@@ -31,17 +31,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Install git-subtree
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git-subtree
-
       - name: Import or update all projects
         shell: bash
         run: |
           set -Eeuo pipefail
           mkdir -p Games
           : > /tmp/synced.tsv
+
           python3 - <<'PY' > /tmp/projects.tsv
           import re
           from pathlib import Path
@@ -60,10 +56,9 @@ jobs:
               if len(cells) < 3 or cells[0].startswith("---") or cells[0] == "Folder / project":
                   continue
               folder = cells[0].strip("`")
-              match = re.search(r"https://github\.com/([^/]+/[^/)]+)", cells[2])
+              match = re.search(r"https://github\\.com/([^/]+/[^/)]+)", cells[2])
               if not match:
-                  # The two n-elnouby entries use their branch URL in column 3.
-                  match = re.search(r"https://github\.com/([^/]+/[^/]+)/tree/", cells[2])
+                  match = re.search(r"https://github\\.com/([^/]+/[^/]+)/tree/", cells[2])
               if not match or folder in seen:
                   continue
               repo = match.group(1)
@@ -87,30 +82,28 @@ jobs:
               exit 1
             fi
 
-            if [[ -d "Games/$folder" ]]; then
-              echo "Updating $repo ($branch)"
-              git subtree pull --prefix="Games/$folder" "$url" "$branch" --message="Sync $repo ($branch)"
-            else
-              echo "Importing $repo ($branch)"
-              git subtree add --prefix="Games/$folder" "$url" "$branch" --message="Import $repo ($branch)"
-            fi
-            printf '%s\t%s\t%s\n' "$folder" "$repo" "$branch" >> /tmp/synced.tsv
+            tmp="$(mktemp -d)"
+            git clone --quiet --depth 1 --single-branch --branch "$branch" "$url" "$tmp/source"
+            upstream_sha="$(git -C "$tmp/source" rev-parse HEAD)"
+            mkdir -p "Games/$folder"
+            rsync -a --delete --exclude='.git' "$tmp/source/" "Games/$folder/"
+            rm -rf "$tmp"
+            printf '%s\t%s\t%s\t%s\n' "$folder" "$repo" "$branch" "$upstream_sha" >> /tmp/synced.tsv
+            echo "Synced $repo ($branch) at $upstream_sha"
           done < /tmp/projects.tsv
 
           python3 - <<'PY'
-          import json, subprocess
+          import json
           from pathlib import Path
           rows = []
           for line in Path("/tmp/synced.tsv").read_text().splitlines():
-              folder, repo, branch = line.split("\t")
-              sha = subprocess.check_output(
-                  ["git", "log", "-1", "--format=%H", f"--", f"Games/{folder}"],
-                  text=True
-              ).strip()
-              rows.append({"folder": folder, "repository": repo, "branch": branch, "last_import_commit": sha})
+              folder, repo, branch, sha = line.split("\t")
+              rows.append({"folder": folder, "repository": repo, "branch": branch, "upstream_commit": sha})
           Path("UPSTREAM-MANIFEST.json").write_text(
               json.dumps({"projects": rows}, indent=2) + "\n", encoding="utf-8"
           )
+          if len(rows) != 55:
+              raise SystemExit(f"Expected 55 successful imports, got {len(rows)}")
           PY
 
       - name: Commit manifest and push sync
