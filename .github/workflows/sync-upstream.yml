@@ -59,14 +59,14 @@ jobs:
                   branch = "ios-port"
               else:
                   continue
-              if repo == "ibuhs/AssassinCreedRevelationsiOS":
+              if repo in ("ibuhs/AssassinCreedRevelationsiOS", "ibuhs/IronMan2iOS"):
                   continue
               if folder in seen:
                   continue
               print(f"{folder}\t{repo}\t{branch}")
               seen.add(folder)
-          if len(seen) != 54:
-              raise SystemExit(f"Project discovery found {len(seen)} of 54 available repositories")
+          if len(seen) != 53:
+              raise SystemExit(f"Project discovery found {len(seen)} of 53 available repositories")
           PY
           parse_rc=$?
           if [[ $parse_rc -ne 0 ]]; then
@@ -124,8 +124,8 @@ jobs:
           errors = Path("/tmp/errors.txt")
           if errors.exists() and errors.stat().st_size:
               print(errors.read_text())
-          print(f"Imported successfully: {len(rows)}/54")
-          if len(rows) != 54 or (errors.exists() and errors.stat().st_size):
+          print(f"Imported successfully: {len(rows)}/53")
+          if len(rows) != 53 or (errors.exists() and errors.stat().st_size):
               raise SystemExit(1)
           PY
 
@@ -148,7 +148,7 @@ jobs:
           errors = Path("/tmp/errors.txt").read_text() if Path("/tmp/errors.txt").exists() else ""
           report = {
               "successful_imports": len(rows),
-              "expected_imports": 54,
+              "expected_imports": 53,
               "projects": rows,
               "errors": errors.splitlines()
           }
