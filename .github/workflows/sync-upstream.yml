@@ -153,7 +153,7 @@ jobs:
               "errors": errors.splitlines()
           }
           Path("reports/latest-sync-report.json").write_text(json.dumps(report, indent=2) + "\n")
-          lines = ["## Upstream sync report", "", f"**Successful:** {len(rows)}/54", "", "### Imported projects"]
+          lines = ["## Upstream sync report", "", f"**Successful:** {len(rows)}/53", "", "### Imported projects"]
           lines += [f"- `{x['folder']}` — `{x['repository']}` @ `{x['commit'][:12]}`" for x in rows]
           lines += ["", "### Errors"] + ([f"- {x}" for x in errors.splitlines()] if errors else ["- None recorded."])
           Path("reports/latest-sync-report.md").write_text("\n".join(lines) + "\n")
