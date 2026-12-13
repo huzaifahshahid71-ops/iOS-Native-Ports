@@ -2,7 +2,7 @@
 
 A consolidated catalogue of the Xbox 360-to-iOS static recompilation projects listed by [ibuhs/NativeiOSPorts](https://github.com/ibuhs/NativeiOSPorts).
 
-> **Current state:** Catalogue/index only. This repository does not yet mirror upstream source code. Each upstream repository remains authoritative until its redistribution terms have been checked.
+> **Sync:** Source imports are managed by [the upstream sync workflow](.github/workflows/sync-upstream.yml). It imports the latest default-branch snapshot for ibuhs projects and the `ios-port` branches for n-elnouby's two projects, then checks daily for updates. See [UPSTREAM-MANIFEST.json](UPSTREAM-MANIFEST.json) for imported revisions after the first successful run.
 
 ## Projects
 
@@ -75,9 +75,7 @@ These are separate projects maintained by [n-elnouby](https://github.com/n-elnou
 
 ## Attribution and source import policy
 
-This repository links to the original projects and identifies their upstream maintainers. No upstream source code has been copied in this initial catalogue commit.
-
-Before importing a project's contents, its license and third-party notices must be checked. A repository with no license does not grant general permission to copy or redistribute its source. Where reuse is permitted, the original license, copyright notices, and attribution will be retained in that project's named directory.
+This repository identifies the original projects and their maintainers. Source imports are made with permission from the relevant project developers. Original copyright notices, license files, third-party notices, and developer attribution must remain with their respective project directories. The sync workflow imports project source; it does not include commercial game data or assets.
 
 ## Upstream resources
 
