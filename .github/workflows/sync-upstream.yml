@@ -41,6 +41,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p Games
+          : > /tmp/synced.tsv
           python3 - <<'PY' > /tmp/projects.tsv
           import re
           from pathlib import Path
@@ -59,10 +60,10 @@ jobs:
               if len(cells) < 3 or cells[0].startswith("---") or cells[0] == "Folder / project":
                   continue
               folder = cells[0].strip("`")
-              match = re.search(r"https://github\\.com/([^/]+/[^/)]+)", cells[2])
+              match = re.search(r"https://github\.com/([^/]+/[^/)]+)", cells[2])
               if not match:
                   # The two n-elnouby entries use their branch URL in column 3.
-                  match = re.search(r"https://github\\.com/([^/]+/[^/]+)/tree/", cells[2])
+                  match = re.search(r"https://github\.com/([^/]+/[^/]+)/tree/", cells[2])
               if not match or folder in seen:
                   continue
               repo = match.group(1)
