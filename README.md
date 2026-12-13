@@ -60,7 +60,7 @@ Folder names follow the actual upstream repository names. Compatibility and perf
 | `AmazingSpidermaniOS` | The Amazing Spider-Man | [AmazingSpidermaniOS](https://github.com/ibuhs/AmazingSpidermaniOS) | Start of the story playable; 56 missions from all 13 chapters opened on a Mac; shaders built before the game starts |
 | `AmazingSpiderman2iOS` | The Amazing Spider-Man 2 | [AmazingSpiderman2iOS](https://github.com/ibuhs/AmazingSpiderman2iOS) | Start of the story playable; 55 of the story list's 59 entries opened on a Mac; shaders built before the game starts |
 | `LanterniOS` | Green Lantern: Rise of the Manhunters | [LanterniOS](https://github.com/ibuhs/LanterniOS) | Start of the story playable; all ten levels run on a Mac; shaders built before the game starts |
-| `AssassinCreedRevelationsiOS` | Assassin's Creed Revelations | [AssassinCreedRevelationsiOS](https://github.com/ibuhs/AssassinCreedRevelationsiOS) | Story Mode opening on Duo, Sequence 1 in Masyaf on Mac. Menu audio can stutter |
+| `AssassinCreedRevelationsiOS` | Assassin's Creed Revelations | Unavailable upstream (`ibuhs/AssassinCreedRevelationsiOS`) | Not imported: upstream repository appears unavailable |
 | `IronMan2iOS` | Iron Man 2 | [IronMan2iOS](https://github.com/ibuhs/IronMan2iOS) | First mission and the start of the second on the phone; all eleven mission levels run on a Mac; shaders built before the game starts |
 | `ironManiOS` | Iron Man | [ironManiOS](https://github.com/ibuhs/ironManiOS) | Start of the story playable, through the desert mission; all 13 missions run on a Mac; shaders built before the game starts |
 
