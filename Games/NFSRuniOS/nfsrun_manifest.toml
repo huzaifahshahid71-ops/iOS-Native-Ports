@@ -1,0 +1,37 @@
+template_dir = "templates"
+
+[project]
+name = "nfsrun"
+sdk_version = "0.13.1"
+game_root = "input"
+
+# Version 0.0.0.4, media 7ADE6DD0. Every address below belongs to the executables whose hashes
+# are pinned in disc-manifest.json.
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+
+[[modules]]
+file_path = "input/nfs.splash.xex"
+guest_path = 'game:\nfs.splash.xex'
+project_name = "nfsrun_splash"
+out_directory_path = "generated/splash"
+# CRT jump buffer (longjmp 0x440 before setjmp, as in the Battlefield 3 and 4 splash modules).
+setjmp_address = 0x833D1130
+longjmp_address = 0x833D0CF0
+
+[[modules]]
+file_path = "input/nfs.main.xex"
+guest_path = 'game:\nfs.main.xex'
+project_name = "nfsrun_main"
+out_directory_path = "generated/main"
+# CRT jump buffer, used by protected script calls (longjmp 0x2D0 after setjmp, as in the
+# Battlefield 3 and 4 main modules).
+setjmp_address = 0x839B5610
+longjmp_address = 0x839B58E0
+
+[[modules]]
+file_path = "input/engine.buildinfo.xex"
+guest_path = 'game:\engine.buildinfo.xex'
+project_name = "nfsrun_buildinfo"
+out_directory_path = "generated/buildinfo"

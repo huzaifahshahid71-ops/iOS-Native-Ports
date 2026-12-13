@@ -1,0 +1,64 @@
+template_dir = "templates"
+
+[project]
+name = "bfh"
+sdk_version = "0.13.1"
+game_root = "input"
+
+# Disc 2 (single player), version 0.0.0.3. Every address below belongs to the executables whose
+# hashes are pinned in disc-manifest.json.
+[entrypoint]
+file_path = "input/Default.xex"
+out_directory_path = "generated/default"
+
+[[modules]]
+file_path = "input/BF.Splash.xex"
+guest_path = 'game:\BF.Splash.xex'
+project_name = "bfh_splash"
+out_directory_path = "generated/splash"
+# CRT jump buffer (longjmp 0x440 before setjmp, as in the other Battlefield splash modules).
+setjmp_address = 0x887D6570
+longjmp_address = 0x887D6130
+
+[[modules]]
+file_path = "input/BF.Main.xex"
+guest_path = 'game:\BF.Main.xex'
+project_name = "bfh_main"
+out_directory_path = "generated/main"
+# The default table (0x89E80000) runs over Engine.BuildInfo.xex at 0x8B000000.
+function_table_base = 0x8C000000
+# CRT jump buffer, used by protected script calls (longjmp 0x2D0 after setjmp, as in Battlefield 4).
+setjmp_address = 0x8952C460
+longjmp_address = 0x8952C730
+
+# Job completion: a node whose callback was already run and cleared has nothing left to run or
+# return (Battlefield 4 and NFS Rivals needed the same guard). One per completion function.
+[[modules.midasm_hook]]
+address = 0x88385DD4
+name = "BfhIsNullGuestAddress"
+registers = ["ctr"]
+jump_address_on_true = 0x88385DFC
+
+[[modules.midasm_hook]]
+address = 0x883AC4D8
+name = "BfhIsNullGuestAddress"
+registers = ["ctr"]
+jump_address_on_true = 0x883AC500
+
+# A job worker has created its own event.
+[[modules.midasm_hook]]
+address = 0x883ACCB8
+name = "BfhJobWorkerEvent"
+registers = ["r3", "r26"]
+
+# The "wait for these jobs" loop, where it has found no job to run itself (cmplwi r30,0).
+[[modules.midasm_hook]]
+address = 0x88BDBCB8
+name = "BfhJobWaitIdle"
+registers = ["r30"]
+
+[[modules]]
+file_path = "input/Engine.BuildInfo.xex"
+guest_path = 'game:\Engine.BuildInfo.xex'
+project_name = "bfh_buildinfo"
+out_directory_path = "generated/buildinfo"

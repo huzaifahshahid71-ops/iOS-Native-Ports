@@ -1,0 +1,26 @@
+template_dir = "templates"
+
+[project]
+name = "fh2"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+includes = ["overrides.toml"]
+
+# The game loads its media and speech code from two more executables on the disc.
+[[modules]]
+file_path = "input/xmediafacade_default.xex"
+guest_path = 'game:\xmediafacade_default.xex'
+project_name = "fh2_xmedia"
+out_directory_path = "generated/xmedia"
+includes = ["overrides_xmediafacade.toml"]
+
+[[modules]]
+file_path = "input/speechfacade_default.xex"
+guest_path = 'game:\speechfacade_default.xex'
+project_name = "fh2_speech"
+out_directory_path = "generated/speech"
+includes = ["overrides_speechfacade.toml"]

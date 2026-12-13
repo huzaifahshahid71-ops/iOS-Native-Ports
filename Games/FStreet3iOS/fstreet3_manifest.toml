@@ -1,0 +1,14 @@
+template_dir = "templates"
+
+[project]
+name = "fstreet3"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp (default.xex 0.0.0.1): setjmp stores r13-r31 from offset 152 and the
+# vector registers from 320; longjmp restores them from r7 and checks the flag at 312.
+setjmp_address = 0x82580FD0
+longjmp_address = 0x82580CB0

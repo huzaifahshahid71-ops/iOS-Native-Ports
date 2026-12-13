@@ -1,0 +1,28 @@
+template_dir = "templates"
+
+[project]
+name = "fifastreet"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# default.xex ends at 0x821C0000 and its function table would follow it up to 0x82412E90,
+# over the game DLL's image at 0x82300000. Put the table after the DLL's table (which ends at
+# 0x86B66318) and below the competition DLL at 0x88000000.
+function_table_base = 0x87000000
+
+# default.xex is a small launcher; the game itself is in fifadllzf.xex.dll.
+[[modules]]
+file_path = "input/fifadllzf.xex.dll"
+guest_path = 'game:\fifadllzf.xex.dll'
+project_name = "fifastreet_fifa"
+out_directory_path = "generated/fifa"
+includes = ["overrides_fifa.toml"]
+
+[[modules]]
+file_path = "input/dlc/dlc_footballcompeng/dlc/footballcompeng/footballcompengzf.xex.dll"
+guest_path = 'game:\dlc\dlc_footballcompeng\dlc\footballcompeng\footballcompengzf.xex.dll'
+project_name = "fifastreet_compeng"
+out_directory_path = "generated/compeng"

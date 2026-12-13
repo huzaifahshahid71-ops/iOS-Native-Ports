@@ -1,0 +1,31 @@
+template_dir = "templates"
+
+[project]
+name = "prototype2"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp (default.xex 0.0.0.16), found by their register save and restore
+# (std r13,152(r3) / ld r13,152(...)), one of each in the listings.
+setjmp_address = 0x82C325C0
+longjmp_address = 0x82C32890
+
+[functions]
+# One-instruction thunk (b 0x829B2E90) reached only by the tail branches of two adjustor thunks
+# (0x829B2B88 and 0x829B2E8C); codegen reported "target in no function".
+"0x829B3078" = { size = 0x4 }
+
+# XAPI fibers (block 0x82C40568-0x82C40798). SwitchToFiber is a "b" into a hand-written context
+# switch at 0x82C49260 (saves r14-r31, f14-f31, v64-v127, CR and LR into the fiber at
+# KTHREAD+0x164) that a recompiled program cannot run, so all five go native. Same 0xA50-byte
+# fiber layout as Forza Horizon 2, Far Cry 4 and Injustice: lpParameter at +0, stack fields at
+# +4/+8/+0xC copied from KTHREAD +0xD0/+0x5C/+0x60.
+[shim]
+ConvertThreadToFiber = 0x82C40568
+ConvertFiberToThread = 0x82C405F8
+CreateFiber = 0x82C40648
+DeleteFiber = 0x82C40728
+SwitchToFiber = 0x82C40788

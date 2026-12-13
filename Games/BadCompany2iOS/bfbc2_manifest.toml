@@ -1,0 +1,30 @@
+template_dir = "templates"
+
+[project]
+name = "bfbc2"
+sdk_version = "0.13.1"
+game_root = "input"
+
+# Version 0.0.0.4, media 1016DA55. Every address below belongs to the executables whose hashes
+# are pinned in disc-manifest.json.
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+
+[[modules]]
+file_path = "input/splash.xex"
+guest_path = 'game:\splash.xex'
+project_name = "bfbc2_splash"
+out_directory_path = "generated/splash"
+# CRT jump buffer (longjmp 0x440 before setjmp, as in the Battlefield 3 and 4 splash modules).
+setjmp_address = 0x82F14580
+longjmp_address = 0x82F14140
+
+[[modules]]
+file_path = "input/game.xex"
+guest_path = 'game:\game.xex'
+project_name = "bfbc2_game"
+out_directory_path = "generated/game"
+# CRT jump buffer (longjmp 0x2D0 after setjmp, as in the Battlefield 3 and 4 main modules).
+setjmp_address = 0x82F909B0
+longjmp_address = 0x82F90C80

@@ -1,0 +1,19 @@
+template_dir = "templates"
+
+[project]
+name = "masseffect3"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp (image and movie decoders recover from errors with them).
+setjmp_address = 0x8331DFE0
+longjmp_address = 0x8331DCC0
+
+# sub_82B68808 polls a Direct3D query (Unreal's occlusion queries) until the GPU has answered,
+# pausing with db16cyc, which translates to nothing. The hook in game_fixes.cpp is the pause.
+[[entrypoint.midasm_hook]]
+address = 0x82B68860
+name = "MassEffect3QueryPollPause"

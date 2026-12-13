@@ -1,0 +1,29 @@
+template_dir = "templates"
+
+[project]
+name = "tasm2"
+sdk_version = "0.13.1"
+game_root = "input"
+
+# Version 0.0.0.2, media 65642734. Every address below belongs to the executable whose hash is
+# pinned in disc-manifest.json.
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp, found by their register save and restore (std r13,152(r3) /
+# ld r13,152(r7)) before the first run.
+setjmp_address = 0x823E18D0
+longjmp_address = 0x823E13A0
+
+# sub_82214748 is laid out in nine pieces with other functions between them. Each piece ends in a
+# jump to the next and reads only r3, so the pieces are declared as functions of their own and the
+# jumps become tail calls; codegen otherwise leaves the branches inside them unresolved.
+[functions]
+"0x822148E8" = { size = 0xC8 }
+"0x82214A88" = { size = 0xC8 }
+"0x82214C28" = { size = 0xC8 }
+"0x82214DC8" = { size = 0xC8 }
+"0x82214F68" = { size = 0xC8 }
+"0x82215108" = { size = 0xC8 }
+"0x822152A8" = { size = 0xC8 }
+"0x82215448" = { size = 0xDC }

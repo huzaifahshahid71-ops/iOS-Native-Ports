@@ -1,0 +1,61 @@
+template_dir = "templates"
+
+[project]
+name = "fightnight3"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp (default.xex 0.0.0.2), found by their register save and restore
+# (std r13,152(r3) / ld r13,152(r7)) before the first run; longjmp sits before setjmp.
+setjmp_address = 0x826FE6D0
+longjmp_address = 0x826FE5B0
+
+# The audio mixer's poll loop, at the point where a sound has fewer decoded samples than the mixer
+# wants (game_fixes.cpp).
+[[entrypoint.midasm_hook]]
+address = 0x8243CA78
+name = "FightNight3XmaShort"
+registers = ["r31", "r30", "r27"]
+
+# The audio output thread marks a buffer as submitted after it has handed it to XAudio; the mark now
+# comes first, and the game's own store is skipped (game_fixes.cpp).
+[[entrypoint.midasm_hook]]
+address = 0x82445738
+name = "FightNight3MarkSubmitted"
+registers = ["r31"]
+
+[[entrypoint.midasm_hook]]
+address = 0x82445758
+name = "FightNight3SkipLateMark"
+jump_address = 0x8244575C
+
+[functions]
+# A block of COM adjustor thunks (addi r3,r3,N; b <target>) reached only through vtables. codegen
+# folded all of them and the AddRef at 0x824DCA50 that the first ones jump to into one function,
+# which left every other entry unregistered.
+"0x824DC9A0" = { size = 0x8 }
+"0x824DC9A8" = { size = 0x8 }
+"0x824DC9B0" = { size = 0x8 }
+"0x824DC9B8" = { size = 0x8 }
+"0x824DC9C0" = { size = 0x8 }
+"0x824DC9C8" = { size = 0x8 }
+"0x824DC9D0" = { size = 0x8 }
+"0x824DC9D8" = { size = 0x8 }
+"0x824DC9E0" = { size = 0x8 }
+"0x824DC9E8" = { size = 0x8 }
+"0x824DC9F0" = { size = 0x8 }
+"0x824DC9F8" = { size = 0x8 }
+"0x824DCA00" = { size = 0x8 }
+"0x824DCA08" = { size = 0x8 }
+"0x824DCA10" = { size = 0x8 }
+"0x824DCA18" = { size = 0x8 }
+"0x824DCA20" = { size = 0x8 }
+"0x824DCA28" = { size = 0x8 }
+"0x824DCA30" = { size = 0x8 }
+"0x824DCA38" = { size = 0x8 }
+"0x824DCA40" = { size = 0x8 }
+"0x824DCA48" = { size = 0x8 }
+"0x824DCA50" = { size = 0x14 }

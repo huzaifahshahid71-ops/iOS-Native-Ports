@@ -1,0 +1,39 @@
+template_dir = "templates"
+
+[project]
+name = "bf3"
+sdk_version = "0.13.1"
+game_root = "input"
+
+# Disc 2 (campaign), version 0.0.0.5. Every address below belongs to the executables
+# whose hashes are pinned in disc-manifest.json.
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+
+[[modules]]
+file_path = "input/bf.splash.xex"
+guest_path = 'game:\bf.splash.xex'
+project_name = "bf3_splash"
+out_directory_path = "generated/splash"
+# CRT jump buffer (longjmp 0x440 before setjmp, as in Battlefield 4's splash module).
+setjmp_address = 0x83CC2250
+longjmp_address = 0x83CC1E10
+
+
+[[modules]]
+file_path = "input/bf.main.xex"
+guest_path = 'game:\bf.main.xex'
+project_name = "bf3_main"
+out_directory_path = "generated/main"
+# CRT jump buffer, used by protected script calls (longjmp 0x2D0 after setjmp, as in
+# Battlefield 4's main module).
+setjmp_address = 0x83DF2720
+longjmp_address = 0x83DF29F0
+
+
+[[modules]]
+file_path = "input/engine.buildinfo.xex"
+guest_path = 'game:\engine.buildinfo.xex'
+project_name = "bf3_buildinfo"
+out_directory_path = "generated/buildinfo"

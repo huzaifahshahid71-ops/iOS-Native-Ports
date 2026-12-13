@@ -1,0 +1,25 @@
+template_dir = "templates"
+
+[project]
+name = "ironman"
+sdk_version = "0.13.1"
+game_root = "input"
+
+# Version 0.0.0.1, media 3A8D6F4B. Every address below belongs to the executable whose hash is
+# pinned in disc-manifest.json.
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp, found by their register save and restore (std r13,152(r3) /
+# ld r13,152(r7)) before the first run.
+setjmp_address = 0x82607D40
+longjmp_address = 0x826044A0
+
+# The shadow pass sorts its work through a list of 256 groups and never checks that a new group
+# still fits; the 257th overwrites the list's own length. With the list full, take the way the game
+# takes when it runs out of group records: leave this object out (game_fixes.cpp).
+[[entrypoint.midasm_hook]]
+address = 0x8225799C
+name = "IronManGroupListFull"
+registers = ["r27"]
+jump_address_on_true = 0x82257AD4

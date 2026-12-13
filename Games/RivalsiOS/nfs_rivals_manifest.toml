@@ -1,0 +1,91 @@
+template_dir = "templates"
+
+[project]
+name = "nfs_rivals"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+
+[[modules]]
+file_path = "input/race.splash.xex"
+guest_path = 'game:\race.splash.xex'
+project_name = "nfs_rivals_splash"
+out_directory_path = "generated/splash"
+# The splash image decoder uses the CRT jump buffer when it tries a different format.
+setjmp_address = 0x88628A10
+longjmp_address = 0x886285D0
+
+[[modules]]
+file_path = "input/race.main.xex"
+guest_path = 'game:\race.main.xex'
+project_name = "nfs_rivals_main"
+out_directory_path = "generated/main"
+# The default table overlaps engine.buildinfo.xex at 0x8B000000.
+function_table_base = 0x8C000000
+# Lua reports errors through the game CRT's protected calls.
+setjmp_address = 0x88FBE4A0
+longjmp_address = 0x88FBE770
+
+# The job pools use an untagged free-list head with PowerPC load reservations.
+# Protect each reservation through its conditional store on the translated host.
+[[modules.midasm_hook]]
+address = 0x88A2AE28
+name = "RivalsLockJobPool"
+registers = ["r3"]
+
+[[modules.midasm_hook]]
+address = 0x88A2AE40
+name = "RivalsUnlockJobPool"
+registers = ["r3"]
+
+[[modules.midasm_hook]]
+address = 0x88A2AE48
+name = "RivalsLockJobPool"
+registers = ["r3"]
+
+[[modules.midasm_hook]]
+address = 0x88A2AE68
+name = "RivalsUnlockJobPool"
+registers = ["r3"]
+
+[[modules.midasm_hook]]
+address = 0x88A2AE84
+name = "RivalsUnlockJobPool"
+registers = ["r3"]
+
+[[modules.midasm_hook]]
+# An already-cleared completion node has no callback to run or storage to return.
+address = 0x88A2BD60
+name = "RivalsIsNullGuestAddress"
+registers = ["ctr"]
+jump_address_on_true = 0x88A2BD88
+
+[[modules.midasm_hook]]
+# Use the existing render parameter default if the optional resource is absent.
+address = 0x889D7EE4
+name = "RivalsIsNullGuestAddress"
+registers = ["r10"]
+jump_address_on_true = 0x889D7EF4
+
+[[modules.midasm_hook]]
+# Skip this render pass before it binds resources if the render context is absent.
+address = 0x889B3BE0
+name = "RivalsHasNoRenderContext"
+registers = ["r22"]
+jump_address_on_true = 0x889B70A8
+
+[[modules.midasm_hook]]
+# Use the renderer's empty-list path if an entry has no resource.
+address = 0x889B639C
+name = "RivalsIsNullGuestAddress"
+registers = ["r7"]
+jump_address_on_true = 0x889B62F8
+
+[[modules]]
+file_path = "input/engine.buildinfo.xex"
+guest_path = 'game:\engine.buildinfo.xex'
+project_name = "nfs_rivals_buildinfo"
+out_directory_path = "generated/buildinfo"

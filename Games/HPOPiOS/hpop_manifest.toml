@@ -1,0 +1,16 @@
+template_dir = "templates"
+
+[project]
+name = "hpop"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+
+[functions]
+# A two-instruction leaf (clrlwi r3,r4,31; blr) reached only through a vtable slot at 0x820B7040.
+"0x8219DE58" = { size = 0x8 }
+# The function after it, which codegen had taken for the tail of sub_8219DB60 (it jumps here).
+"0x8219DE60" = { size = 0x78 }

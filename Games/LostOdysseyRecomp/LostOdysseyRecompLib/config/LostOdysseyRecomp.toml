@@ -1,0 +1,254 @@
+# XenonRecomp 配置模板
+# 地址字段全部待填：在 Ghidra 里定位后替换 0x00000000。
+# 格式参考 tools/XenonRecomp/README.md 与 UnleashedRecompLib/config/SWA.toml
+
+[main]
+file_path = "../private/disc1/default.xex"
+out_directory_path = "../ppc"
+switch_table_file_path = "switch_tables.toml"
+
+skip_lr = false
+skip_msr = false
+ctr_as_local = false
+xer_as_local = false
+reserved_as_local = false
+cr_as_local = false
+non_argument_as_local = false
+non_volatile_as_local = false
+
+# 编译器生成的寄存器保存/恢复函数，用 XenonAnalyse 或 Ghidra 搜索
+restgprlr_14_address = 0x82B7A700
+savegprlr_14_address = 0x82B7A6B0
+restfpr_14_address   = 0x82B7B17C
+savefpr_14_address   = 0x82B7B130
+restvmx_14_address   = 0x82DF2D98
+savevmx_14_address   = 0x82DF2B00
+restvmx_64_address   = 0x82DF2E2C
+savevmx_64_address   = 0x82DF2B94
+
+longjmp_address = 0x82DF3060
+setjmp_address  = 0x82DF34A0
+
+# 手动指定函数边界：{ address, size }
+functions = [
+    { address = 0x82296FE8, size = 0x1F8 },
+    { address = 0x823067C0, size = 0xC0 },
+    { address = 0x82321720, size = 0xB0 },
+    { address = 0x82321A00, size = 0xE0 },
+    { address = 0x82329AC0, size = 0x80 },
+    { address = 0x82338748, size = 0x90 },
+    { address = 0x82368030, size = 0x6E8 },
+    { address = 0x82377668, size = 0x80 },
+    { address = 0x8238BE38, size = 0x1E0 },
+    { address = 0x8238C210, size = 0x1D8 },
+    { address = 0x823B18D8, size = 0x218 },
+    { address = 0x823BDE68, size = 0x70 },
+    { address = 0x823BDED8, size = 0x28 },
+    { address = 0x823CCFE0, size = 0x70 },
+    { address = 0x824B1F40, size = 0x88 },
+    { address = 0x824DC178, size = 0x60 },
+    { address = 0x824DC1D8, size = 0x60 },
+    { address = 0x824DE7B8, size = 0x80 },
+    { address = 0x824DE838, size = 0x80 },
+    { address = 0x824DE8B8, size = 0x60 },
+    { address = 0x824DE918, size = 0xB0 },
+    { address = 0x82567920, size = 0xE0 },
+    { address = 0x82567A00, size = 0xE0 },
+    { address = 0x82567AE0, size = 0xE0 },
+    { address = 0x825D3E78, size = 0x168 },
+    { address = 0x8263FA78, size = 0x98 },
+    { address = 0x8265B578, size = 0x90 },
+    { address = 0x82683200, size = 0x58 },
+    { address = 0x82683258, size = 0x38 },
+    { address = 0x82683290, size = 0x58 },
+    { address = 0x826832E8, size = 0x138 },
+    { address = 0x82683420, size = 0x18 },
+    { address = 0x82683438, size = 0x18 },
+    { address = 0x82683450, size = 0x58 },
+    { address = 0x826834A8, size = 0x38 },
+    { address = 0x82683E18, size = 0x198 },
+    { address = 0x82683FB0, size = 0xD0 },
+    { address = 0x82684080, size = 0x38 },
+    { address = 0x826840B8, size = 0x1B0 },
+    { address = 0x82684268, size = 0xC0 },
+    { address = 0x82684328, size = 0x278 },
+    { address = 0x826845A0, size = 0xE8 },
+    { address = 0x82684688, size = 0x40 },
+    { address = 0x826853A0, size = 0x168 },
+    { address = 0x82685508, size = 0x198 },
+    { address = 0x82688648, size = 0xA0 },
+    { address = 0x826886E8, size = 0x70 },
+    { address = 0x826B5900, size = 0x88 },
+    { address = 0x826D68F0, size = 0xA0 },
+    { address = 0x827325D0, size = 0x458 },
+    { address = 0x8273E570, size = 0xB0 },
+    { address = 0x82777F30, size = 0x270 },
+    { address = 0x827C39F8, size = 0x18 },
+    { address = 0x827F7868, size = 0x30 },
+    { address = 0x827F7898, size = 0xE0 },
+    { address = 0x82810084, size = 0x1C },
+    { address = 0x82820880, size = 0x78 },
+    { address = 0x82822880, size = 0x100 },
+    { address = 0x8285B620, size = 0x98 },
+    { address = 0x8286D378, size = 0x78 },
+    { address = 0x8286D3E0, size = 0x10 },
+    { address = 0x8286DA38, size = 0xB0 },
+    { address = 0x828B7B28, size = 0x250 },
+    { address = 0x828EC0D0, size = 0x198 },
+    { address = 0x829870C0, size = 0x70 },
+    { address = 0x829AFF30, size = 0xB8 },
+    { address = 0x829AFFE8, size = 0x10 },
+    { address = 0x829AFFF8, size = 0x8 },
+    { address = 0x829B0000, size = 0x8 },
+    { address = 0x829B0008, size = 0x38 },
+    { address = 0x829B0634, size = 0x4 },
+    { address = 0x829BDA90, size = 0x120 },
+    { address = 0x829BDC80, size = 0x148 },
+    { address = 0x82A31CC8, size = 0x70 },
+    { address = 0x82A31D38, size = 0x38 },
+    { address = 0x82A337E8, size = 0x188 },
+    { address = 0x82AD8E98, size = 0xC8 },
+    { address = 0x82AD8F60, size = 0x8 },
+    { address = 0x82AD9360, size = 0xA8 },
+    { address = 0x82AD9408, size = 0xA8 },
+    { address = 0x82AE09A8, size = 0x70 },
+    { address = 0x82AF21E8, size = 0xC0 },
+    # Separate indirect-only leaf entries after the preceding restgprlr tails.
+    # Keeping them inside the previous bound leaves their dispatch slots missing (#5).
+    { address = 0x82AFA2E8, size = 0xA0 },
+    { address = 0x82AFA388, size = 0xB4 },
+    { address = 0x82AFD038, size = 0x118 },
+    { address = 0x82AFD150, size = 0xC8 },
+    { address = 0x82B02E70, size = 0x8 },
+    { address = 0x82B120E0, size = 0xD0 },
+    { address = 0x82B69CA8, size = 0x268 },
+    { address = 0x82B71D90, size = 0xD8 },
+    { address = 0x82BC4F00, size = 0x60 },
+    { address = 0x82BC4F60, size = 0x60 },
+    { address = 0x82BC4FC0, size = 0x68 },
+    { address = 0x82BC5028, size = 0x50 },
+    { address = 0x82C35B00, size = 0x118 },
+    { address = 0x82C84850, size = 0x110 },
+    { address = 0x82CF1918, size = 0x120 },
+    { address = 0x82CF1B70, size = 0xD0 },
+    { address = 0x82CF1C40, size = 0x4D8 },
+    { address = 0x82CF21C0, size = 0x368 },
+    { address = 0x82CF2528, size = 0x30 },
+    { address = 0x82CF2558, size = 0x48 },
+    { address = 0x82D19328, size = 0x228 },
+    { address = 0x82D2A498, size = 0xD8 },
+    { address = 0x82DCB880, size = 0x60 },
+    { address = 0x82E1005C, size = 0x4 },
+    { address = 0x82EF8D68, size = 0x1B0 },
+    { address = 0x82EF8F18, size = 0x1F0 },
+    # Keep the seven-way comparison switch and its shared return in one body.
+    { address = 0x82F80F48, size = 0x108 },
+    { address = 0x82F81038, size = 0xC },
+    { address = 0x82F81044, size = 0xC },
+    { address = 0x82FAC238, size = 0x80 },
+    { address = 0x8303C5A0, size = 0x78 },
+    { address = 0x830842B0, size = 0x68 },
+    { address = 0x83084318, size = 0x68 },
+    { address = 0x83084380, size = 0x60 },
+    { address = 0x830843E0, size = 0x198 },
+    { address = 0x83084578, size = 0x170 },
+    { address = 0x8308E6C0, size = 0x6358 },
+]
+
+# 指令 XenonRecomp 无法处理时在此跳过：{ data, size }
+invalid_instructions = [
+    { data = 0x00000000, size = 4 },  # padding between functions
+    { data = 0x82B7A940, size = 8 },  # C++ frame handler descriptor (handler ptr + scope table), 2165 occurrences
+    { data = 0x830D9F4C, size = 8 },  # C specific frame handler descriptor, 35 occurrences
+    { data = 0x46000201, size = 4 },  # data words at 830DA0BC.. (undecodable opcodes, tail of .text)
+    { data = 0x46000202, size = 4 },
+    { data = 0x47000201, size = 4 },
+    { data = 0x47000202, size = 4 },
+]
+
+[[midasm_hook]]
+name = "HorPlusViewProjection"
+address = 0x82301DA0
+registers = ["r1", "r31"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "FramePlanBeforeExecute"
+address = 0x824857C8
+registers = ["r1", "r31"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "FramePlanAfterExecute"
+address = 0x824857F8
+registers = []
+after_instruction = false
+
+[[midasm_hook]]
+name = "FramePlanDirectCanvas"
+address = 0x825B2A4C
+registers = ["r1", "r9"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "FramePlanDirectCanvas"
+address = 0x823039C8
+registers = ["r1", "r27"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "FramePlanDirectCanvas"
+address = 0x823E98E0
+registers = ["r1", "r30"]
+after_instruction = false
+
+# Publish storage requests and their busy status under the worker's existing
+# critical section. Boundaries exclude synchronous content/file I/O and sit
+# outside both atomic-store retry loops (manager remains in r31).
+[[midasm_hook]]
+name = "SaveWorkerRequestBegin"
+address = 0x82DCC0A0
+registers = ["r31"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "SaveWorkerRequestEnd"
+address = 0x82DCC0DC
+registers = ["r31"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "SaveWorkerRequestBegin"
+address = 0x82DCC138
+registers = ["r31"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "SaveWorkerRequestEnd"
+address = 0x82DCC178
+registers = ["r31"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "SaveWorkerRequestBegin"
+address = 0x82DCC1E0
+registers = ["r31"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "SaveWorkerRequestEnd"
+address = 0x82DCC21C
+registers = ["r31"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "SaveWorkerRequestBegin"
+address = 0x82DCC51C
+registers = ["r31"]
+after_instruction = false
+
+[[midasm_hook]]
+name = "SaveWorkerRequestEnd"
+address = 0x82DCC55C
+registers = ["r31"]
+after_instruction = false

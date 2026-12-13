@@ -1,0 +1,79 @@
+template_dir = "templates"
+
+[project]
+name = "bf4"
+sdk_version = "0.13.1"
+game_root = "input"
+
+# Disc 2 (campaign), version 0.0.0.5. Every address below belongs to the executables
+# whose hashes are pinned in disc-manifest.json.
+[entrypoint]
+file_path = "input/Default.xex"
+out_directory_path = "generated/default"
+
+[[modules]]
+file_path = "input/BF.Splash.xex"
+guest_path = 'game:\BF.Splash.xex'
+project_name = "bf4_splash"
+out_directory_path = "generated/splash"
+# CRT jump buffer (same layout and spacing as NFS Rivals' splash module).
+setjmp_address = 0x887F6500
+longjmp_address = 0x887F60C0
+
+[[modules]]
+file_path = "input/BF.Main.xex"
+guest_path = 'game:\BF.Main.xex'
+project_name = "bf4_main"
+out_directory_path = "generated/main"
+# The default table (0x89A30000) runs over Engine.BuildInfo.xex at 0x8B000000.
+function_table_base = 0x8C000000
+# CRT jump buffer, used by protected script calls (same as NFS Rivals' race module).
+setjmp_address = 0x89142740
+longjmp_address = 0x89142A10
+
+# Job pool free lists: push (0x88E59648) and pop (0x88E59668) hold a per-pool mutex from the
+# reservation to its conditional store, on every path (NFS Rivals' race module needed the same).
+[[modules.midasm_hook]]
+address = 0x88E59648
+name = "Bf4LockJobPool"
+registers = ["r3"]
+
+[[modules.midasm_hook]]
+address = 0x88E59660
+name = "Bf4UnlockJobPool"
+registers = ["r3"]
+
+[[modules.midasm_hook]]
+address = 0x88E59668
+name = "Bf4LockJobPool"
+registers = ["r3"]
+
+[[modules.midasm_hook]]
+address = 0x88E59688
+name = "Bf4UnlockJobPool"
+registers = ["r3"]
+
+[[modules.midasm_hook]]
+address = 0x88E596A4
+name = "Bf4UnlockJobPool"
+registers = ["r3"]
+
+# Job completion: a node whose callback was already run and cleared has nothing left to run or
+# return (NFS Rivals needed the same guard in its race module). One per completion function.
+[[modules.midasm_hook]]
+address = 0x88E5A580
+name = "Bf4IsNullGuestAddress"
+registers = ["ctr"]
+jump_address_on_true = 0x88E5A5A8
+
+[[modules.midasm_hook]]
+address = 0x88E5A3AC
+name = "Bf4IsNullGuestAddress"
+registers = ["ctr"]
+jump_address_on_true = 0x88E5A3D4
+
+[[modules]]
+file_path = "input/Engine.BuildInfo.xex"
+guest_path = 'game:\Engine.BuildInfo.xex'
+project_name = "bf4_buildinfo"
+out_directory_path = "generated/buildinfo"

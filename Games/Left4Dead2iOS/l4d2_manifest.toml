@@ -1,0 +1,154 @@
+template_dir = "templates"
+
+[project]
+name = "l4d2"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+# default.xex is a small launcher; it loads bin\launcher_360.dll, which loads the rest of the
+# Source engine as DLLs.
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+
+[[modules]]
+file_path = "input/bin/datacache_360.dll"
+guest_path = 'game:\bin\datacache_360.dll'
+project_name = "l4d2_datacache"
+out_directory_path = "generated/datacache"
+
+[[modules]]
+file_path = "input/bin/engine_360.dll"
+guest_path = 'game:\bin\engine_360.dll'
+project_name = "l4d2_engine"
+out_directory_path = "generated/engine"
+# The module's own CRT setjmp/longjmp (found by register save/restore pattern).
+setjmp_address = 0x86EC2940
+longjmp_address = 0x86EC2620
+
+[[modules]]
+file_path = "input/bin/filesystem_stdio_360.dll"
+guest_path = 'game:\bin\filesystem_stdio_360.dll'
+project_name = "l4d2_filesystem_stdio"
+out_directory_path = "generated/filesystem_stdio"
+
+[[modules]]
+file_path = "input/bin/gameui_360.dll"
+guest_path = 'game:\bin\gameui_360.dll'
+project_name = "l4d2_gameui"
+out_directory_path = "generated/gameui"
+
+[[modules]]
+file_path = "input/bin/inputsystem_360.dll"
+guest_path = 'game:\bin\inputsystem_360.dll'
+project_name = "l4d2_inputsystem"
+out_directory_path = "generated/inputsystem"
+
+[[modules]]
+file_path = "input/bin/launcher_360.dll"
+guest_path = 'game:\bin\launcher_360.dll'
+project_name = "l4d2_launcher"
+out_directory_path = "generated/launcher"
+
+[[modules]]
+file_path = "input/bin/materialsystem_360.dll"
+guest_path = 'game:\bin\materialsystem_360.dll'
+project_name = "l4d2_materialsystem"
+out_directory_path = "generated/materialsystem"
+
+[[modules]]
+file_path = "input/bin/scenefilecache_360.dll"
+guest_path = 'game:\bin\scenefilecache_360.dll'
+project_name = "l4d2_scenefilecache"
+out_directory_path = "generated/scenefilecache"
+
+[[modules]]
+file_path = "input/bin/shaderapidx9_360.dll"
+guest_path = 'game:\bin\shaderapidx9_360.dll'
+project_name = "l4d2_shaderapidx9"
+out_directory_path = "generated/shaderapidx9"
+# The module's own CRT setjmp/longjmp (found by register save/restore pattern).
+setjmp_address = 0x853CCEE0
+longjmp_address = 0x853CCBC0
+
+[[modules]]
+file_path = "input/bin/soundemittersystem_360.dll"
+guest_path = 'game:\bin\soundemittersystem_360.dll'
+project_name = "l4d2_soundemittersystem"
+out_directory_path = "generated/soundemittersystem"
+
+[[modules]]
+file_path = "input/bin/stdshader_dx9_360.dll"
+guest_path = 'game:\bin\stdshader_dx9_360.dll'
+project_name = "l4d2_stdshader_dx9"
+out_directory_path = "generated/stdshader_dx9"
+
+[[modules]]
+file_path = "input/bin/studiorender_360.dll"
+guest_path = 'game:\bin\studiorender_360.dll'
+project_name = "l4d2_studiorender"
+out_directory_path = "generated/studiorender"
+
+[[modules]]
+file_path = "input/bin/tier0_360.dll"
+guest_path = 'game:\bin\tier0_360.dll'
+project_name = "l4d2_tier0"
+out_directory_path = "generated/tier0"
+
+[[modules]]
+file_path = "input/bin/vgui2_360.dll"
+guest_path = 'game:\bin\vgui2_360.dll'
+project_name = "l4d2_vgui2"
+out_directory_path = "generated/vgui2"
+
+[[modules]]
+file_path = "input/bin/vguimatsurface_360.dll"
+guest_path = 'game:\bin\vguimatsurface_360.dll'
+project_name = "l4d2_vguimatsurface"
+out_directory_path = "generated/vguimatsurface"
+
+[[modules]]
+file_path = "input/bin/vphysics_360.dll"
+guest_path = 'game:\bin\vphysics_360.dll'
+project_name = "l4d2_vphysics"
+out_directory_path = "generated/vphysics"
+# The module's own CRT setjmp/longjmp (found by register save/restore pattern).
+setjmp_address = 0x822DB910
+longjmp_address = 0x822DBBE0
+
+[[modules]]
+file_path = "input/bin/vscript_360.dll"
+guest_path = 'game:\bin\vscript_360.dll'
+project_name = "l4d2_vscript"
+out_directory_path = "generated/vscript"
+# The module's own CRT setjmp/longjmp (found by register save/restore pattern).
+setjmp_address = 0x8485B100
+longjmp_address = 0x8484E840
+# The table would start at the image end (0x84870000) and run to 0x849275F0, over
+# materialsystem_360.dll at 0x84900000. Moved into the gap after engine_360.dll's table
+# (ends 0x878BBE30), below client_360.dll at 0x88100000.
+function_table_base = 0x87900000
+
+[[modules]]
+file_path = "input/bin/vstdlib_360.dll"
+guest_path = 'game:\bin\vstdlib_360.dll'
+project_name = "l4d2_vstdlib"
+out_directory_path = "generated/vstdlib"
+
+[[modules]]
+file_path = "input/left4dead2/bin/client_360.dll"
+guest_path = 'game:\left4dead2\bin\client_360.dll'
+project_name = "l4d2_client"
+out_directory_path = "generated/client"
+
+[[modules]]
+file_path = "input/left4dead2/bin/server_360.dll"
+guest_path = 'game:\left4dead2\bin\server_360.dll'
+project_name = "l4d2_server"
+out_directory_path = "generated/server"
+
+[[modules]]
+file_path = "input/left4dead2/bin/matchmaking_360.dll"
+guest_path = 'game:\left4dead2\bin\matchmaking_360.dll'
+project_name = "l4d2_matchmaking"
+out_directory_path = "generated/matchmaking"

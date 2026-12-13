@@ -1,0 +1,33 @@
+template_dir = "templates"
+
+[project]
+name = "marvelultimate"
+sdk_version = "0.13.1"
+game_root = "input"
+
+# Version 0.0.0.3, media 5A20A6D4. Every address below belongs to the executable whose hash is
+# pinned in disc-manifest.json.
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp, found by their register save and restore (std r13,152(r3) /
+# ld r13,152(r7)) before the first run.
+setjmp_address = 0x8285E7F0
+longjmp_address = 0x8285E6D0
+
+# The sound streaming thread checks its request ring again after every wait (game_fixes.cpp).
+[[entrypoint.midasm_hook]]
+address = 0x823BE5BC
+name = "MarvelUltimateStreamWoke"
+jump_address = 0x823BE584
+
+# The main loop's two frame limiters: time passed since the last frame, time to wait for.
+[[entrypoint.midasm_hook]]
+address = 0x82121DCC
+name = "MarvelUltimateFrameWait"
+registers = ["f0", "f13"]
+
+[[entrypoint.midasm_hook]]
+address = 0x82121E40
+name = "MarvelUltimateFrameWait"
+registers = ["f0", "f30"]

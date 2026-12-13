@@ -1,0 +1,281 @@
+template_dir = "templates"
+
+[project]
+name = "injustice"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# Keep guest registers in C++ locals where the compiler can hold them in host registers,
+# instead of loading and storing the context structure on every use.
+skip_msr = true
+ctr_as_local = true
+xer_as_local = true
+reserved_as_local = true
+cr_as_local = true
+non_argument_as_local = true
+
+# This function continues in a block that sits inside its neighbour at 0x82D00DE8, and the
+# analyzer stopped that block four instructions before its end.
+[functions]
+0x82D00DF0 = { parent = 0x82D00AC0, end = 0x82D00E88 }
+
+# These functions use register values their caller left in place (reported by codegen), so
+# their saved registers stay in the shared context instead of in locals.
+0x822FF8C8 = { share_registers = true }
+0x822FFBF8 = { share_registers = true }
+0x822FFD00 = { share_registers = true }
+0x822FFED8 = { share_registers = true }
+0x82303750 = { share_registers = true }
+0x8259B770 = { share_registers = true }
+0x8259B878 = { share_registers = true }
+0x8259B9F8 = { share_registers = true }
+0x8259DE70 = { share_registers = true }
+0x8259DEA8 = { share_registers = true }
+0x8259DF78 = { share_registers = true }
+0x827B58B8 = { share_registers = true }
+0x827B5D00 = { share_registers = true }
+0x827C2928 = { share_registers = true }
+0x827C6368 = { share_registers = true }
+0x827C66D8 = { share_registers = true }
+0x827C68A8 = { share_registers = true }
+0x827C6B10 = { share_registers = true }
+0x827C7BD8 = { share_registers = true }
+0x8295C908 = { share_registers = true }
+0x8295CF48 = { share_registers = true }
+0x8295D078 = { share_registers = true }
+0x8295EE60 = { share_registers = true }
+0x82A3C6D8 = { share_registers = true }
+0x82A3EC38 = { share_registers = true }
+0x82A4D258 = { share_registers = true }
+0x82A4FF40 = { share_registers = true }
+0x82A50128 = { share_registers = true }
+0x82AAF498 = { share_registers = true }
+0x82AB1D20 = { share_registers = true }
+0x82AB1ED0 = { share_registers = true }
+0x82C35A08 = { share_registers = true }
+0x82C35A50 = { share_registers = true }
+0x82CB8480 = { share_registers = true }
+0x82D32450 = { share_registers = true }
+0x82D4CCD0 = { share_registers = true }
+0x82D4CF58 = { share_registers = true }
+0x82D4D020 = { share_registers = true }
+0x82D4D080 = { share_registers = true }
+0x82D4D0F0 = { share_registers = true }
+0x82D4D0F8 = { share_registers = true }
+0x82D4D100 = { share_registers = true }
+0x82D4D160 = { share_registers = true }
+0x82D4D1D0 = { share_registers = true }
+0x82D4D228 = { share_registers = true }
+0x82D4D548 = { share_registers = true }
+0x82D4DA10 = { share_registers = true }
+0x82D4DA88 = { share_registers = true }
+0x82D4DC10 = { share_registers = true }
+0x82D4DC70 = { share_registers = true }
+0x82D4E0C8 = { share_registers = true }
+0x82D4E138 = { share_registers = true }
+0x82D4E1C0 = { share_registers = true }
+0x82D4EBD0 = { share_registers = true }
+0x82D4EC08 = { share_registers = true }
+0x82D4EE60 = { share_registers = true }
+0x82D4FF40 = { share_registers = true }
+0x82D4FFB8 = { share_registers = true }
+0x82D50708 = { share_registers = true }
+0x82D50920 = { share_registers = true }
+0x82D50928 = { share_registers = true }
+0x82D50930 = { share_registers = true }
+0x82D510F8 = { share_registers = true }
+0x82D512C0 = { share_registers = true }
+0x82D512C8 = { share_registers = true }
+0x82D512D0 = { share_registers = true }
+0x82D543A8 = { share_registers = true }
+0x82D54660 = { share_registers = true }
+0x82D54910 = { share_registers = true }
+0x82D54E98 = { share_registers = true }
+0x82D54EA0 = { share_registers = true }
+0x82D54EA8 = { share_registers = true }
+0x82D552D8 = { share_registers = true }
+0x82D55368 = { share_registers = true }
+0x82D553F8 = { share_registers = true }
+0x82D55488 = { share_registers = true }
+0x82D55518 = { share_registers = true }
+0x82D55CF0 = { share_registers = true }
+0x82D55D60 = { share_registers = true }
+0x82D55DD8 = { share_registers = true }
+0x82D55E38 = { share_registers = true }
+0x82D55F08 = { share_registers = true }
+0x82D55FD8 = { share_registers = true }
+0x82D56048 = { share_registers = true }
+0x82D56110 = { share_registers = true }
+0x82D561D8 = { share_registers = true }
+0x82D56248 = { share_registers = true }
+0x82D56318 = { share_registers = true }
+0x82D563E8 = { share_registers = true }
+0x82D56458 = { share_registers = true }
+0x82D564B0 = { share_registers = true }
+0x82D56508 = { share_registers = true }
+0x82D56558 = { share_registers = true }
+0x82D565A8 = { share_registers = true }
+0x82D56608 = { share_registers = true }
+0x82D60E60 = { share_registers = true }
+0x82D636E0 = { share_registers = true }
+0x82D65AF8 = { share_registers = true }
+0x82D7B2D0 = { share_registers = true }
+0x82D7C230 = { share_registers = true }
+0x82D7C2B0 = { share_registers = true }
+0x82D7C428 = { share_registers = true }
+0x82D84E98 = { share_registers = true }
+0x82D851E0 = { share_registers = true }
+0x82D85E70 = { share_registers = true }
+0x82D86068 = { share_registers = true }
+0x82D879F8 = { share_registers = true }
+0x82D87DF0 = { share_registers = true }
+0x82DC0608 = { share_registers = true }
+0x82DC1F58 = { share_registers = true }
+0x82E13548 = { share_registers = true }
+0x82E13758 = { share_registers = true }
+0x82E15C50 = { share_registers = true }
+0x82E15C58 = { share_registers = true }
+0x82E17210 = { share_registers = true }
+0x82E173A8 = { share_registers = true }
+0x82E36408 = { share_registers = true }
+0x82E36990 = { share_registers = true }
+0x82E6BB18 = { share_registers = true }
+0x82E6E678 = { share_registers = true }
+0x82E6E9D0 = { share_registers = true }
+0x82E6EFE8 = { share_registers = true }
+0x82E6F9F8 = { share_registers = true }
+0x82E6FAF8 = { share_registers = true }
+0x82E6FCB0 = { share_registers = true }
+0x82E759A8 = { share_registers = true }
+0x82E75B08 = { share_registers = true }
+0x82E7FA00 = { share_registers = true }
+0x82E877B8 = { share_registers = true }
+0x82E87B78 = { share_registers = true }
+0x82E87D38 = { share_registers = true }
+0x82EA5180 = { share_registers = true }
+0x82F5DBC0 = { share_registers = true }
+0x82F5E190 = { share_registers = true }
+0x83027C58 = { share_registers = true }
+0x83039788 = { share_registers = true }
+0x8303C9F8 = { share_registers = true }
+0x8303D6D0 = { share_registers = true }
+0x8305FC20 = { share_registers = true }
+0x8305FD10 = { share_registers = true }
+0x8305FDB8 = { share_registers = true }
+0x830600C0 = { share_registers = true }
+0x83060248 = { share_registers = true }
+0x830602A0 = { share_registers = true }
+0x830603E8 = { share_registers = true }
+0x83060408 = { share_registers = true }
+0x830605D8 = { share_registers = true }
+0x83060730 = { share_registers = true }
+0x83060C10 = { share_registers = true }
+0x83060C68 = { share_registers = true }
+0x83060CC0 = { share_registers = true }
+0x83060FE0 = { share_registers = true }
+0x830610E8 = { share_registers = true }
+0x830611F0 = { share_registers = true }
+0x83061210 = { share_registers = true }
+0x83067C90 = { share_registers = true }
+0x83067D30 = { share_registers = true }
+0x83068648 = { share_registers = true }
+0x83069E68 = { share_registers = true }
+0x8306CEA0 = { share_registers = true }
+0x8306E500 = { share_registers = true }
+0x83085688 = { share_registers = true }
+0x830874B8 = { share_registers = true }
+0x830920B0 = { share_registers = true }
+0x830944D0 = { share_registers = true }
+0x830A9D40 = { share_registers = true }
+0x830B9940 = { share_registers = true }
+0x830D2450 = { share_registers = true }
+0x831109C0 = { share_registers = true }
+0x83110A40 = { share_registers = true }
+0x83110A98 = { share_registers = true }
+0x83110C70 = { share_registers = true }
+0x83110CF8 = { share_registers = true }
+0x83110D58 = { share_registers = true }
+0x83110F28 = { share_registers = true }
+0x83110FA8 = { share_registers = true }
+0x83111000 = { share_registers = true }
+0x83116230 = { share_registers = true }
+0x83116868 = { share_registers = true }
+0x83119770 = { share_registers = true }
+0x831650A0 = { share_registers = true }
+0x83165468 = { share_registers = true }
+0x831654F0 = { share_registers = true }
+0x831659B8 = { share_registers = true }
+0x83166178 = { share_registers = true }
+0x83166978 = { share_registers = true }
+0x83168D68 = { share_registers = true }
+0x83169608 = { share_registers = true }
+0x8316A8A8 = { share_registers = true }
+0x8316AFE0 = { share_registers = true }
+0x8316C770 = { share_registers = true }
+0x8316DA00 = { share_registers = true }
+0x83170908 = { share_registers = true }
+0x83171A68 = { share_registers = true }
+0x83173010 = { share_registers = true }
+0x83175D40 = { share_registers = true }
+0x838C5650 = { share_registers = true }
+0x83AE0288 = { share_registers = true }
+0x83AE0330 = { share_registers = true }
+0x83AE10E8 = { share_registers = true }
+0x83AE1460 = { share_registers = true }
+0x83AE3AD0 = { share_registers = true }
+0x83AE3B40 = { share_registers = true }
+0x83AE3C98 = { share_registers = true }
+0x83AE47F8 = { share_registers = true }
+0x83AE6D78 = { share_registers = true }
+0x83AE6DE8 = { share_registers = true }
+0x83AE7378 = { share_registers = true }
+0x83AE76F0 = { share_registers = true }
+0x83AE7820 = { share_registers = true }
+0x83AE7828 = { share_registers = true }
+0x83AE7940 = { share_registers = true }
+0x83AE7AB0 = { share_registers = true }
+0x83AE7BF0 = { share_registers = true }
+0x83AE7D98 = { share_registers = true }
+0x83AE8350 = { share_registers = true }
+0x83B02D80 = { share_registers = true }
+0x83B1B518 = { share_registers = true }
+0x83B1BC88 = { share_registers = true }
+0x83B1CC70 = { share_registers = true }
+0x83B1D058 = { share_registers = true }
+0x83B1D6A8 = { share_registers = true }
+0x83B1DC00 = { share_registers = true }
+0x83B1E170 = { share_registers = true }
+0x83B1E188 = { share_registers = true }
+0x83B1E530 = { share_registers = true }
+0x83B1E7F0 = { share_registers = true }
+0x83B1EA58 = { share_registers = true }
+0x83B20268 = { share_registers = true }
+0x83B31CB8 = { share_registers = true }
+0x83B31E10 = { share_registers = true }
+0x83B31F60 = { share_registers = true }
+0x83B320A8 = { share_registers = true }
+0x83B321F8 = { share_registers = true }
+0x83B32458 = { share_registers = true }
+0x83B325B0 = { share_registers = true }
+0x83B32828 = { share_registers = true }
+0x83B32990 = { share_registers = true }
+0x83B32C48 = { share_registers = true }
+0x83B33040 = { share_registers = true }
+0x83B5E588 = { share_registers = true }
+0x83B5F680 = { share_registers = true }
+0x83B5FEB8 = { share_registers = true }
+0x83B608D0 = { share_registers = true }
+
+# The game switches between fibers (its scripting runs on them). A fiber switch replaces the
+# stack and every register, which translated code cannot do in place, so the console library's
+# fiber routines are replaced by the runtime's, which run each guest fiber on a host fiber.
+# SwitchToFiber is given at its thunk; the routine itself is at 0x82D3C240.
+[shim]
+ConvertThreadToFiber = 0x82D2F460
+ConvertFiberToThread = 0x82D2F4F0
+CreateFiber = 0x82D2F540
+DeleteFiber = 0x82D2F620
+SwitchToFiber = 0x82D2F680

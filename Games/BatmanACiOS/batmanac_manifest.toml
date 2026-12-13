@@ -1,0 +1,15 @@
+template_dir = "templates"
+
+[project]
+name = "batmanac"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp (Disc 1 default.xex 0.0.0.11), found by their register save and restore
+# (std r13,152(r3) / ld r13,152(r7)) before the first run; longjmp sits 0x320 before setjmp, as in
+# Mortal Kombat (also Unreal Engine 3), whose longjmp body matches this one.
+setjmp_address = 0x82D20080
+longjmp_address = 0x82D1FD60

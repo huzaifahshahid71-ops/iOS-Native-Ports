@@ -1,0 +1,26 @@
+template_dir = "templates"
+
+[project]
+name = "codbo2"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp (default.xex 0.0.0.2), found by their register save and restore
+# (std r13,152(r3) / ld r13,152(r7)) before the first run; the script VM recovers from errors
+# with them.
+setjmp_address = 0x826CA660
+longjmp_address = 0x826CAAF0
+
+# The render backend's wait for its next frame or for the GPU (sub_823B4918) polls without a pause.
+# Its test has just failed whenever this address is reached; game_fixes.cpp sleeps briefly there
+# when no job is waiting.
+[[entrypoint.midasm_hook]]
+address = 0x823B4944
+name = "CodBo2BackendPause"
+
+# The C library's memcpy, run natively: the job queue copies every 252-byte job record with it.
+[shim]
+memcpy = 0x826C7810

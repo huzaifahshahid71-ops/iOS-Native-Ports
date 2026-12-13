@@ -1,0 +1,31 @@
+template_dir = "templates"
+
+[project]
+name = "nfsmw"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp (default.xex 0.0.0.1), found by their register save and restore
+# (std r13,152(r3) / ld r13,152(r7)) before the first run; longjmp sits before setjmp.
+setjmp_address = 0x826BF180
+longjmp_address = 0x826BCD30
+
+# The render command queue at 0x828F9650 (+0 records written, +4 read, +8 producer done,
+# +20 write cursor, +24 read cursor) is filled by one thread (sub_823C8210) while another drains
+# it (sub_823C8290). The game has no barrier between writing a record and publishing it; the
+# Xenon kept those stores in order, a host core does not, and the drain once read a record whose
+# function word was still 0 ("Call to invalid or unregistered function at guest address 0").
+# Release before the producer publishes the cursor and count:
+[[entrypoint.midasm_hook]]
+address = 0x823C8274
+name = "NfsmwQueuePublishFence"
+registers = ["r31"]
+
+# Acquire before the consumer reads the record it found:
+[[entrypoint.midasm_hook]]
+address = 0x823C82E8
+name = "NfsmwQueueReadFence"
+registers = ["r30"]

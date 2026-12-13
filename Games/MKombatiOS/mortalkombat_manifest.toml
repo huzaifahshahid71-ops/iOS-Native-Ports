@@ -1,0 +1,25 @@
+template_dir = "templates"
+
+[project]
+name = "mortalkombat"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+# C runtime setjmp/longjmp (default.xex 0.0.0.8), found by their register save and restore
+# (std r13,152(r3) / ld r13,152(r7)); longjmp sits before setjmp.
+setjmp_address = 0x82FE1340
+longjmp_address = 0x82FE1020
+
+[shim]
+# XAPI fibers (block 0x82BDC240-0x82BDC38C). SwitchToFiber is a "b" into a hand-written context
+# switch at 0x82BDCC80 (saves r1, r14-r31, CR, LR and f14-f31 into the fiber found at KTHREAD+0x164),
+# which a recompiled program cannot run, so the routines go native. The layout matches FH2's:
+# ConvertThreadToFiber allocates 0xA50 bytes and copies KTHREAD +0xD0/+0x5C/+0x60. The game has no
+# CreateFiber (MmCreateKernelStack is not imported); its one user is sub_82AFAB28.
+ConvertThreadToFiber = 0x82BDC240
+ConvertFiberToThread = 0x82BDC2D0
+DeleteFiber = 0x82BDC320
+SwitchToFiber = 0x82BDC380

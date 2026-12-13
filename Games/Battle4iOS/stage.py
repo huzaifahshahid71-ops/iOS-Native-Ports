@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Stage the verified Battlefield 4 campaign-disc executables for local ReXGlue code generation.
+
+The recompiled executables come from Disc 2 (campaign). Disc 1 supplies only the install package.
+"""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tempfile
+
+
+PROJECT = Path(__file__).resolve().parent
+sys.path.insert(0, str(PROJECT / "tools"))
+from verify_disc import DiscImage, verify
+
+
+def write_if_changed(path: Path, data: bytes) -> None:
+    if path.is_file() and path.read_bytes() == data:
+        return
+    with tempfile.TemporaryDirectory(dir=path.parent) as scratch:
+        staged = Path(scratch) / path.name
+        staged.write_bytes(data)
+        staged.replace(path)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path, help="an ISO or a folder containing one ISO")
+    parser.add_argument("--work-dir", type=Path, default=PROJECT / "local")
+    args = parser.parse_args()
+    source = args.source
+
+    try:
+        if source.is_dir():
+            images = [
+                path for path in source.iterdir()
+                if path.is_file() and path.suffix.lower() == ".iso" and not path.name.startswith(".")
+            ]
+            if len(images) != 1:
+                raise ValueError("expected one ISO in the source folder")
+            source = images[0]
+
+        manifest = json.loads((PROJECT / "disc-manifest.json").read_text(encoding="utf-8"))
+        disc = verify(source, manifest)
+        if disc != 2:
+            raise ValueError(f"disc {disc} given; the executables are staged from Disc 2 (campaign)")
+        executables = {}
+        with source.open("rb") as stream:
+            image = DiscImage(stream, source.stat().st_size)
+            for name, expected in manifest["discs"][str(disc)]["executables"].items():
+                entry = image.find_file(name)
+                executables[name] = image.read(entry.offset, entry.length)
+                if hashlib.sha256(executables[name]).hexdigest() != expected:
+                    raise ValueError(f"{name} changed after disc verification")
+
+        work_dir = args.work_dir.resolve()
+        work_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        (work_dir / "input").mkdir(exist_ok=True)
+        for name, executable in executables.items():
+            (work_dir / "input" / name).parent.mkdir(parents=True, exist_ok=True)
+            write_if_changed(work_dir / "input" / name, executable)
+        write_if_changed(
+            work_dir / "bf4_manifest.toml",
+            (PROJECT / "bf4_manifest.toml").read_bytes(),
+        )
+        template = Path("templates/codegen/register_cpp.inja")
+        (work_dir / template.parent).mkdir(parents=True, exist_ok=True)
+        write_if_changed(work_dir / template, (PROJECT / template).read_bytes())
+        (work_dir / "src").mkdir(exist_ok=True)
+        write_if_changed(work_dir / "CMakeLists.txt", (PROJECT / "mac-app/CMakeLists.txt").read_bytes())
+        write_if_changed(work_dir / "src/main.cpp", (PROJECT / "mac-app/main.cpp").read_bytes())
+        write_if_changed(work_dir / "src/main_hooks.cpp", (PROJECT / "main_hooks.cpp").read_bytes())
+        write_if_changed(work_dir / "src/hd_content.h", (PROJECT / "hd_content.h").read_bytes())
+        write_if_changed(work_dir / "src/renderer_options.h", (PROJECT / "renderer_options.h").read_bytes())
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"FAIL Battlefield 4: {exc}\n")
+
+    print(f"Staged verified executables and ReXGlue inputs in {work_dir}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
