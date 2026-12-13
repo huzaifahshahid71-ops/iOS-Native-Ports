@@ -1,0 +1,121 @@
+name: Sync upstream iOS ports
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+  push:
+    paths:
+      - ".github/workflows/sync-upstream.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-port-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out monorepo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Install git-subtree
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-subtree
+
+      - name: Import or update all projects
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p Games
+          python3 - <<'PY' > /tmp/projects.tsv
+          import re
+          from pathlib import Path
+          text = Path("README.md").read_text(encoding="utf-8")
+          in_table = False
+          seen = set()
+          for line in text.splitlines():
+              if line.startswith("| Folder / project |"):
+                  in_table = True
+                  continue
+              if in_table and not line.startswith("|"):
+                  in_table = False
+              if not in_table or not line.startswith("|"):
+                  continue
+              cells = [x.strip() for x in line.strip().strip("|").split("|")]
+              if len(cells) < 3 or cells[0].startswith("---") or cells[0] == "Folder / project":
+                  continue
+              folder = cells[0].strip("`")
+              match = re.search(r"https://github\\.com/([^/]+/[^/)]+)", cells[2])
+              if not match:
+                  # The two n-elnouby entries use their branch URL in column 3.
+                  match = re.search(r"https://github\\.com/([^/]+/[^/]+)/tree/", cells[2])
+              if not match or folder in seen:
+                  continue
+              repo = match.group(1)
+              branch = "ios-port" if repo.startswith("n-elnouby/") else ""
+              print(f"{folder}\t{repo}\t{branch}")
+              seen.add(folder)
+          if len(seen) != 55:
+              raise SystemExit(f"Expected 55 projects from README, found {len(seen)}")
+          PY
+
+          while IFS=$'\t' read -r folder repo pinned_branch; do
+            [[ -n "$folder" && -n "$repo" ]] || continue
+            url="https://github.com/${repo}.git"
+            if [[ -n "$pinned_branch" ]]; then
+              branch="$pinned_branch"
+            else
+              branch="$(git ls-remote --symref "$url" HEAD | awk '/^ref:/ {sub("refs/heads/","",$2); print $2; exit}')"
+            fi
+            if [[ -z "$branch" ]]; then
+              echo "::error::Could not resolve default branch for $repo"
+              exit 1
+            fi
+
+            if [[ -d "Games/$folder" ]]; then
+              echo "Updating $repo ($branch)"
+              git subtree pull --prefix="Games/$folder" "$url" "$branch" --message="Sync $repo ($branch)"
+            else
+              echo "Importing $repo ($branch)"
+              git subtree add --prefix="Games/$folder" "$url" "$branch" --message="Import $repo ($branch)"
+            fi
+            printf '%s\t%s\t%s\n' "$folder" "$repo" "$branch" >> /tmp/synced.tsv
+          done < /tmp/projects.tsv
+
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          rows = []
+          for line in Path("/tmp/synced.tsv").read_text().splitlines():
+              folder, repo, branch = line.split("\t")
+              sha = subprocess.check_output(
+                  ["git", "log", "-1", "--format=%H", f"--", f"Games/{folder}"],
+                  text=True
+              ).strip()
+              rows.append({"folder": folder, "repository": repo, "branch": branch, "last_import_commit": sha})
+          Path("UPSTREAM-MANIFEST.json").write_text(
+              json.dumps({"projects": rows}, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Commit manifest and push sync
+        run: |
+          git add UPSTREAM-MANIFEST.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update upstream import manifest"
+          fi
+          git push origin HEAD:${GITHUB_REF_NAME:-main}
