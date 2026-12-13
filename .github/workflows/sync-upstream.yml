@@ -80,7 +80,10 @@ jobs:
               if [[ -n "$pinned_branch" ]]; then
                 branch="$pinned_branch"
               else
-                branch="$(git ls-remote --symref "$url" HEAD 2>>/tmp/errors.txt | awk '/^ref:/ {sub("refs/heads/","",$2); print $2; exit}')"
+                if ! branch="$(git ls-remote --symref "$url" HEAD 2>>/tmp/errors.txt | awk '/^ref:/ {sub("refs/heads/","",$2); print $2; exit}')"; then
+                  echo "FAIL $repo: repository unavailable or default branch lookup failed" | tee -a /tmp/errors.txt
+                  continue
+                fi
               fi
               if [[ -z "$branch" ]]; then
                 echo "FAIL $repo: could not resolve default branch" | tee -a /tmp/errors.txt
