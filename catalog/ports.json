@@ -31,6 +31,13 @@
       "url": "https://ports.matheusbrauna.com.br/",
       "type": "community-directory",
       "note": "Additional discovery source for native ports and recompilations."
+    },
+    {
+      "id": "portlibrary-github",
+      "name": "PortLibrary public GitHub account",
+      "url": "https://github.com/PortLibrary",
+      "type": "upstream-publisher-account",
+      "note": "Audited public repositories owned by the PortLibrary account. This is not a complete audit of every third-party listing on the PortLibrary website."
     }
   ],
   "projects": [
@@ -94,6 +101,148 @@
       ],
       "integration": "link-only",
       "review_notes": "Do not mirror or vendor until the repository's purpose, actual iOS build status, license, and included files are reviewed."
+    },
+    {
+      "id": "hells-gate-ios",
+      "name": "Hell's Gate Recomp — iOS adaptation",
+      "game": "Dante's Inferno",
+      "category": [
+        "action",
+        "static-recompilation",
+        "xbox-360"
+      ],
+      "kind": "existing-ios-port-source-companion",
+      "status": "upstream-claimed",
+      "upstream": {
+        "repository": "PortLibrary/hells-gate-ios",
+        "url": "https://github.com/PortLibrary/hells-gate-ios",
+        "branch": "main",
+        "engine_repository": "florinp93/hells-gate-recomp"
+      },
+      "license": {
+        "repository_code": "not-declared",
+        "game_content": "not-included"
+      },
+      "target_platforms": [
+        "iOS",
+        "iPadOS"
+      ],
+      "technical_notes": [
+        "README describes an experimental ARM64 AOT adaptation using ReXGlue, SDL3 and MoltenVK.",
+        "Maintainer reports reaching playable gameplay on iPhone 17 Pro running iOS 27.",
+        "R10 is described as a development preview; full-game completion, sustained frame rate and save/load are not certified.",
+        "Repository contains iOS-specific source modules but is not a standalone one-command build."
+      ],
+      "integration": "link-only",
+      "review_notes": "No LICENSE file or GitHub license metadata was found. Do not mirror or vendor until the PortLibrary-specific source license and all upstream component obligations are clarified. No IPA, game assets, generated game code or title-update binaries are described as included."
+    },
+    {
+      "id": "tekken-tag-tournament-2-ios",
+      "name": "Tekken Tag Tournament 2 — iOS adaptation",
+      "game": "Tekken Tag Tournament 2",
+      "category": [
+        "fighting",
+        "static-recompilation",
+        "wii-u"
+      ],
+      "kind": "existing-ios-port-source-companion",
+      "status": "upstream-claimed",
+      "upstream": {
+        "repository": "PortLibrary/TTT2-iOS",
+        "url": "https://github.com/PortLibrary/TTT2-iOS",
+        "branch": "main",
+        "engine_repository": "Erikssen04/ttt2-nx",
+        "launcher_repository": "Petexy/Golden-Fist-Launcher"
+      },
+      "license": {
+        "repository_code": "MIT",
+        "game_content": "not-included"
+      },
+      "target_platforms": [
+        "iOS",
+        "iPadOS"
+      ],
+      "technical_notes": [
+        "README describes an experimental ARM64 static-recompilation adaptation using Vulkan through MoltenVK/Metal.",
+        "Reports WUA import, executable revision validation, Apple AudioQueue, touch controls and GameController support.",
+        "Maintainer reports Mac Metal testing and successful launch on an iPhone; sustained frame rate, audio correctness and broad device compatibility remain unvalidated.",
+        "Requires a compatible European Wii U WUA and update v16; other regions and ISO/WUD/WUX boot are not implemented.",
+        "BUILDING.md pins upstream-nx at 2f64ab979505fdcb3ddf186886b4659431993d50 and Golden-Fist-Launcher at 7cb41fd8b50e68cb4034fdf22971927e1b1414aa."
+      ],
+      "integration": "link-only",
+      "review_notes": "Repository declares MIT for its source. Preserve LICENSE and review all dependency licenses before any redistribution. Game data and generated game code are not included. Not independently built or tested by this repository."
+    },
+    {
+      "id": "forza-horizon-2-ios-portlibrary",
+      "name": "Forza Horizon 2 — PortLibrary Europe adaptation",
+      "game": "Forza Horizon 2",
+      "category": [
+        "racing",
+        "static-recompilation",
+        "xbox-360"
+      ],
+      "kind": "experimental-ios-adaptation",
+      "status": "upstream-claimed",
+      "upstream": {
+        "repository": "PortLibrary/forza-horizon-2-ios",
+        "url": "https://github.com/PortLibrary/forza-horizon-2-ios",
+        "branch": "main",
+        "engine_repository": "ibuhs/Horizon2iOS",
+        "tested_engine_commit": "f4ddcdcebfbd7ea723b466639d4d3104685df269"
+      },
+      "license": {
+        "repository_code": "not-declared",
+        "game_content": "not-included"
+      },
+      "target_platforms": [
+        "iOS",
+        "iPadOS",
+        "macOS (limited testing described)"
+      ],
+      "technical_notes": [
+        "Repository describes a source-only pre-release Europe adaptation patch for Horizon2iOS.",
+        "Reports local ARM64 iOS 26 build and Direct Metal initialization success.",
+        "Mac PlayCover test reported about 30 guest FPS after shader compilation but ended with SIGSEGV; relationship to shutdown is unknown.",
+        "Racing stability and physical iPhone support are explicitly unverified.",
+        "USA engine is not included; dual-region support is not implemented."
+      ],
+      "integration": "link-only",
+      "review_notes": "No repository license is declared. This is a patch against ibuhs/Horizon2iOS, not a standalone port. Do not vendor until license compatibility and patch redistribution rights are reviewed."
+    },
+    {
+      "id": "spider-man-edge-of-time-ios",
+      "name": "Spider-Man: Edge of Time — iOS adaptation",
+      "game": "Spider-Man: Edge of Time",
+      "category": [
+        "action",
+        "static-recompilation",
+        "xbox-360"
+      ],
+      "kind": "existing-ios-port-source-companion",
+      "status": "upstream-claimed",
+      "upstream": {
+        "repository": "PortLibrary/edge-of-time-ios",
+        "url": "https://github.com/PortLibrary/edge-of-time-ios",
+        "branch": "main",
+        "engine_repository": "goliathret/EdgeOfTimeRecomp",
+        "runtime_repository": "rexglue/rexglue-sdk"
+      },
+      "license": {
+        "repository_code": "BSD-3-Clause (declared; scope of PortLibrary-specific additions requires confirmation)",
+        "game_content": "not-included"
+      },
+      "target_platforms": [
+        "iOS",
+        "iPadOS"
+      ],
+      "technical_notes": [
+        "README describes an ARM64 AOT adaptation with UIKit launcher, ISO import, touch/controller input, FPS display, Vulkan/MoltenVK and local saves.",
+        "Targets iOS/iPadOS 18+ and requires matching game disc and Title Update #1.",
+        "Developer reports smooth operation of a Fix 3 build; full campaign and all device support are not independently verified.",
+        "Repository is a source companion, not a standalone playable download; matching shader inputs and game data are not included."
+      ],
+      "integration": "link-only",
+      "review_notes": "LICENSE file contains BSD-3-Clause text attributed to goliath-tilers; confirm that this license covers PortLibrary's own modifications before mirroring. Preserve all third-party notices. No game files or generated game code are included."
     }
   ],
   "runtime_research": [
