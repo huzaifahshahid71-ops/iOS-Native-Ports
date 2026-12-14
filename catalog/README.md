@@ -28,6 +28,8 @@ When redistribution is not clearly permitted, keep a link and metadata entry ins
 - **Compatibility runtime:** a runtime or translation layer; not a game port by itself.
 - **Research candidate:** a repository whose iOS status, license, or technical scope still needs verification.
 
+The PortLibrary audit records use six finer values in `classification`: `native-ios-port`, `static-recompilation`, `decompilation`, `engine-reimplementation`, `compatibility-runtime`, `experimental-proof-of-concept` (definitions in the [audit report](../reports/portlibrary-audit-2026-12-15.md#classification-key)).
+
 ## Status meanings
 
 - `verified`: independently built or tested by this repository's maintainers.
@@ -63,7 +65,37 @@ The PortLibrary public GitHub account was queried and its public repositories we
 - None of these entries is independently built or tested by this repository. Their statuses therefore remain `upstream-claimed`.
 - No game ISOs/WUAs, title updates, proprietary game assets, generated game code, signed IPAs or certificates are imported.
 - The PortLibrary account also exposes an unrelated `iSolution` repository; it was excluded from the game catalogue.
-- The account-level audit does not establish the complete contents of [PortLibrary's website library](https://portlibrary.com/library/). Website entries owned by other developers still need their own upstream-repository and license review.
+- The account-level audit does not establish the complete contents of [PortLibrary's website library](https://portlibrary.com/library/). That gap is closed by the full website audit below.
+
+
+## PortLibrary full website audit (2026-12-15)
+
+Every listing on <https://portlibrary.com/library/> was enumerated and each linked upstream repository was inspected. Full report with the complete inventory table: **[reports/portlibrary-audit-2026-12-15.md](../reports/portlibrary-audit-2026-12-15.md)**. Machine-readable data: `portlibrary_audit` and `upstream_repositories` in [ports.json](ports.json) (schema v2; earlier keys unchanged).
+
+| Measure | Result |
+|---|---|
+| Website listings / listed versions | 205 / 227 |
+| Versions with a linked source repository | 225 (2 have none: *Silksong Launcher*, *Prototype iOS*) |
+| Distinct upstream repositories inspected | 208, all reachable on 2026-12-15 |
+| Classification (versions) | static recompilation 85 · decompilation 51 · engine reimplementation 37 · native iOS port 26 · compatibility runtime 19 · experimental / proof of concept 9 |
+| Repositories with OSI-only license file | 151 |
+| Repositories with **no** license file | 39 |
+| Source with iOS build files (+ macOS CI workflow) | 189 versions (99 with CI; CI results not checked) |
+| No buildable source (README-only, IPA-only, patch-only) | 10 versions |
+| Independently built or device-tested here | **0** |
+
+### Key findings
+
+- **No result is independently verified.** Device lists, frame rates, minimum iOS versions and "playable" states come from PortLibrary pages or developer READMEs. Where a repository's own build files state a deployment target, it is recorded separately as repository evidence.
+- **Import blockers.** Six upstream repositories track material that must never be imported: prebuilt IPAs (`IGVartolu/halo3-ios-port-beta`, `royilkom-alt/applejr-cypwn-mirror`, `DevZer0D4Y/nfsu2-ios`, `LNPANDY/NX2Apple`) and Xbox 360 `default.xex` executables (`trishatiqui1224-ai/dmc4-ios`, `trishatiqui1224-ai/tekken6-ios`).
+- **Prebuilt-IPA mirror.** The iSolution PS2 listings (Black, DBZ BT3, FFX, Guitar Hero II / Encore, Kingdom Hearts, MK Shaolin Monks, Naruto UN4/UN5, NFS MW PS2, Downhill Domination) link to `royilkom-alt/applejr-cypwn-mirror`, which holds only IPAs. Their buildable source is the generic PS2-to-iOS builder `royilkom-alt/PS2Apple` (MIT), not per-game source.
+- **License claims on PortLibrary are not always right.** 7 versions state a license that the repository's license file does not match (including two that state GPL where no license file exists). Always use the repository's file, never the listing.
+- **Many entries are companions, not complete sources.** HarbourMasters-based iOS ports, Quake-family ports and several Xbox 360 recompilations are overlays or build scripts over a separately fetched upstream; their original upstreams are recorded per repository under `original_upstream_per_readme`.
+- **Upstream links that no longer resolve.** 13 repositories referenced from upstream READMEs could not be reached, including `SwagSoftware/KisakCOD` (the engine base cited by ReCoD4) and `Thealexbarney/LibHac`.
+
+### Integration decision
+
+All PortLibrary entries are **link-only**. No git submodules were added: no upstream iOS build was reproduced, license detection is heuristic, and none of the candidates has had maintainer review. The report's *Projects suitable for future iOS adaptation work* section lists 89 repositories that pass an automated screen (full source, OSI-only license, no flagged binaries/keys/ROMs, iOS build files, commits since 2026-06-01) as the starting point for that review.
 
 
 ## Adding a project
