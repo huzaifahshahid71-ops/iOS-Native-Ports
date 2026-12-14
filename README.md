@@ -85,3 +85,16 @@ This repository identifies the original projects and their maintainers. Source i
 ## Disclaimer
 
 Game titles and trademarks belong to their respective owners. These independent projects are not affiliated with or endorsed by game publishers. Game data and assets are not included.
+
+## Extended ecosystem catalogue
+
+The original `Games/` tree and scheduled upstream sync remain focused on the existing Xbox 360 static-recompilation imports. A separate, curated index now tracks additional iOS ports, research candidates, and runtime projects discovered across the wider community.
+
+- **[Extended port catalogue](catalog/README.md)** — review policy, project classifications, and contribution guidance.
+- **[Machine-readable catalogue](catalog/ports.json)** — upstream links, license review, platform claims, and integration status.
+- **[PortLibrary](https://portlibrary.com/library/)** — community discovery directory.
+
+External projects are link-only by default. We only vendor or mirror source after checking the exact upstream license, third-party notices, bundled content, and redistribution permissions. A repository's code license does not automatically license the commercial game's assets bundled alongside it.
+
+The initial review queue includes the upstream [Super Smash Flash 2 iOS project](https://github.com/DevZer0D4Y/SSF2-iOS), a Melee decompilation lead, and GameMaker Classic runtime research. Upstream-reported capabilities are clearly distinguished from projects independently built or tested here.
+
