@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/osu-lazer-ios/> · Platform: PC
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/osu-lazer-ios/> · Platform: 
 
 - Developer: ppy
 - Upstream: [ppy/osu](https://github.com/ppy/osu)
+- Submodule: [`ppy__osu`](ppy__osu) @ `654bd693e057`
 - Classification: `native-ios-port` (official open-source game (native .NET/osu-framework iOS target))
 - Listed version: 2026.1117.0-lazer
 - Repository license file: MIT

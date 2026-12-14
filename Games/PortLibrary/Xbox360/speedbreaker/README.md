@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/speedbreaker/> · Platform: 360
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/speedbreaker/> · Platform: 3
 
 - Developer: SpeedBreaker Project
 - Upstream: [SpeedBreakerProject/speedbreaker](https://github.com/SpeedBreakerProject/speedbreaker)
+- Submodule: [`SpeedBreakerProject__speedbreaker`](SpeedBreakerProject__speedbreaker) @ `35aba398ada2`
 - Classification: `static-recompilation` (static recomp (X360))
 - Listed version: v0.2.8
 - Repository license file: GPL-3.0
@@ -22,6 +23,7 @@ PortLibrary listing: <https://portlibrary.com/port/speedbreaker/> · Platform: 3
 
 - Developer: bep1s69
 - Upstream: [bep1s69/nfsmw-ios](https://github.com/bep1s69/nfsmw-ios)
+- Submodule: [`bep1s69__nfsmw-ios`](bep1s69__nfsmw-ios) @ `556cc7458f42`
 - Classification: `static-recompilation` (static recomp (X360))
 - Listed version: v0.6.2
 - Repository license file: GPL-3.0

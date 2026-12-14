@@ -95,9 +95,9 @@ Every listing on <https://portlibrary.com/library/> was enumerated and each link
 
 ### Integration decision
 
-Each listing also has a link-only folder under [`Games/PortLibrary/<platform>/<slug>/`](../Games/PortLibrary/README.md) with a README and `port.json`; no upstream code is copied.
+Each listing has a folder under [`Games/PortLibrary/<platform>/<slug>/`](../Games/PortLibrary/README.md) with a README and `port.json`.
 
-All PortLibrary entries are **link-only**. No git submodules were added: no upstream iOS build was reproduced, license detection is heuristic, and none of the candidates has had maintainer review. The report's *Projects suitable for future iOS adaptation work* section lists 89 repositories that pass an automated screen (full source, OSI-only license, no flagged binaries/keys/ROMs, iOS build files, commits since 2026-06-01) as the starting point for that review.
+**Update (2026-12-15, at the repository owner's request):** 202 of the 208 upstream repositories are attached as git submodules in those folders, pinned to the audited commits (shared repositories in `Games/PortLibrary/_shared/`). Mapping: [`reports/portlibrary-submodules-2026-12-15.json`](../reports/portlibrary-submodules-2026-12-15.json). Copying the files directly was not possible: the combined source is about 17.5 GB, far beyond GitHub's push and repository limits. The 6 repositories that track IPAs or Xbox 360 executables are not attached. No upstream iOS build has been reproduced, and 34 attached repositories have no license file — submodules reference that code; they grant no rights to it. The report's *Projects suitable for future iOS adaptation work* section lists 89 repositories that pass an automated screen (full source, OSI-only license, no flagged binaries/keys/ROMs, iOS build files, commits since 2026-06-01) as the starting point for that review.
 
 
 ## Adding a project

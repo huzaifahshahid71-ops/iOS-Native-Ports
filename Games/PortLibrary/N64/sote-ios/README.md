@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/sote-ios/> · Platform: N64
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/sote-ios/> · Platform: N64
 
 - Developer: sithewok13-dev
 - Upstream: [sithewok13-dev/sote-ios](https://github.com/sithewok13-dev/sote-ios)
+- Submodule: [`sithewok13-dev__sote-ios`](sithewok13-dev__sote-ios) @ `4774b5002bc5`
 - Classification: `static-recompilation` (static recomp (N64Recomp + RT64))
 - Listed version: 0.9.5
 - Repository license file: GPL-3.0 (PortLibrary states MIT (page, upstream SotE-Recomp); **mismatch**)

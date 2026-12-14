@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/pt-ios/> · Platform: PS4
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/pt-ios/> · Platform: PS4
 
 - Developer: ignusloki
 - Upstream: [ignusloki/pt-pc](https://github.com/ignusloki/pt-pc)
+- Submodule: [`ignusloki__pt-pc`](ignusloki__pt-pc) @ `063ec10aec9d`
 - Original upstream (per README): [LoreanXavier/pt-pc](https://github.com/LoreanXavier/pt-pc)
 - Classification: `engine-reimplementation` (engine reimplementation (Hallway Engine))
 - Listed version: 1.1.3 iOS beta

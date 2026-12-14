@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/2ship2harkinian-ios/> · Platform: N64
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/2ship2harkinian-ios/> · Plat
 
 - Developer: rebelancap
 - Upstream: [rebelancap/2ship2harkinian-ios](https://github.com/rebelancap/2ship2harkinian-ios)
+- Submodule: [`rebelancap__2ship2harkinian-ios`](rebelancap__2ship2harkinian-ios) @ `d2809358d096`
 - Original upstream (per README): [HarbourMasters/2ship2harkinian](https://github.com/HarbourMasters/2ship2harkinian)
 - Classification: `decompilation` (decompilation (2S2H))
 - Listed version: 1.1.2
@@ -22,6 +23,7 @@ PortLibrary listing: <https://portlibrary.com/port/2ship2harkinian-ios/> · Plat
 
 - Developer: Linkzenic
 - Upstream: [linkzenic/2ship2harkinian-Ports](https://github.com/linkzenic/2ship2harkinian-Ports)
+- Submodule: [`linkzenic__2ship2harkinian-Ports`](linkzenic__2ship2harkinian-Ports) @ `f4c9201910b7`
 - Classification: `decompilation` (decompilation (2S2H))
 - Listed version: v5.0.1.ports.5
 - Repository license file: CC0-1.0

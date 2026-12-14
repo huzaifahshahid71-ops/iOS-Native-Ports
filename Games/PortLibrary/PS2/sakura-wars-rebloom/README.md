@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/sakura-wars-rebloom/> · Platform: PS2
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/sakura-wars-rebloom/> · Plat
 
 - Developer: dea7hsmiless
 - Upstream: [dea7hsmiless/Sakura-Wars-So-Long-My-Love-Rebloom](https://github.com/dea7hsmiless/Sakura-Wars-So-Long-My-Love-Rebloom)
+- Submodule: [`dea7hsmiless__Sakura-Wars-So-Long-My-Love-Rebloom`](dea7hsmiless__Sakura-Wars-So-Long-My-Love-Rebloom) @ `d5280420da30`
 - Classification: `static-recompilation` (static recomp (PS2))
 - Listed version: 0.4
 - Repository license file: MIT

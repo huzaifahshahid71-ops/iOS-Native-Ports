@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/rsdkv3-sonic-cd-ios/> · Platform: SEGA
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/rsdkv3-sonic-cd-ios/> · Plat
 
 - Developer: RadiantDelux
 - Upstream: [RadiantDelux/RSDKv3-Decompilation-iOS](https://github.com/RadiantDelux/RSDKv3-Decompilation-iOS)
+- Submodule: [`RadiantDelux__RSDKv3-Decompilation-iOS`](RadiantDelux__RSDKv3-Decompilation-iOS) @ `b9bca550e7cd`
 - Original upstream (per README): [RSDKModding/RSDKv3-Decompilation](https://github.com/RSDKModding/RSDKv3-Decompilation)
 - Classification: `decompilation` (decompilation (RSDKv3))
 - Listed version: 1.1.0

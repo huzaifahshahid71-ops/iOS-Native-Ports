@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/mario-kart-8-deluxe-ios/> · Platform: NSW
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/mario-kart-8-deluxe-ios/> · 
 
 - Developer: c0co10
 - Upstream: [c0co10/mush8](https://github.com/c0co10/mush8)
+- Submodule: [`c0co10__mush8`](c0co10__mush8) @ `602dd833aece`
 - Classification: `compatibility-runtime` (native (Switch NXNative-style))
 - Listed version: 2.1.0
 - Repository license file: GPL-3.0

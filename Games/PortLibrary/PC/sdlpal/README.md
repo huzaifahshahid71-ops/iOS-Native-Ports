@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/sdlpal/> · Platform: PC
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/sdlpal/> · Platform: PC
 
 - Developer: SDLPAL team
 - Upstream: [sdlpal/sdlpal](https://github.com/sdlpal/sdlpal)
+- Submodule: [`sdlpal__sdlpal`](sdlpal__sdlpal) @ `df638445cbc1`
 - Classification: `engine-reimplementation` (engine reimplementation)
 - Listed version: 3.0.2025.0616
 - Repository license file: GPL-3.0

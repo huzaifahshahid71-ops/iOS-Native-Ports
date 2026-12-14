@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/unleashed-recompiled-ios/> · Platform: 360
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/unleashed-recompiled-ios/> ·
 
 - Developer: DevZer0D4Y
 - Upstream: [DevZer0D4Y/UnleashedRecompilediOS](https://github.com/DevZer0D4Y/UnleashedRecompilediOS)
+- Submodule: [`DevZer0D4Y__UnleashedRecompilediOS`](DevZer0D4Y__UnleashedRecompilediOS) @ `b3e47b0f5f8f`
 - Original upstream (per README): [DevZer0D4Y/plume](https://github.com/DevZer0D4Y/plume)
 - Classification: `static-recompilation` (static recomp (XenonRecomp))
 - Listed version: v1.1.0
@@ -23,6 +24,7 @@ PortLibrary listing: <https://portlibrary.com/port/unleashed-recompiled-ios/> ·
 
 - Developer: Markos-Th09
 - Upstream: [Markos-Th09/UnleashedRecomp-iOS](https://github.com/Markos-Th09/UnleashedRecomp-iOS)
+- Submodule: [`Markos-Th09__UnleashedRecomp-iOS`](Markos-Th09__UnleashedRecomp-iOS) @ `7f12a05ea147`
 - Classification: `static-recompilation` (static recomp (XenonRecomp))
 - Listed version: v1.0.3-beta.ios
 - Repository license file: GPL-3.0

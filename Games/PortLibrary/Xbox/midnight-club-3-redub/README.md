@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/midnight-club-3-redub/> · Platform: XBOX
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/midnight-club-3-redub/> · Pl
 
 - Developer: dea7hsmiless
 - Upstream: [dea7hsmiless/Midnight-Club-3-ReDUB](https://github.com/dea7hsmiless/Midnight-Club-3-ReDUB)
+- Submodule: [`dea7hsmiless__Midnight-Club-3-ReDUB`](dea7hsmiless__Midnight-Club-3-ReDUB) @ `c74675068b1b`
 - Original upstream (per README): [laureladastra/mcdub3-nx](https://github.com/laureladastra/mcdub3-nx)
 - Classification: `static-recompilation` (static recomp (Xbox -> C))
 - Listed version: 0.2.10
@@ -23,6 +24,7 @@ PortLibrary listing: <https://portlibrary.com/port/midnight-club-3-redub/> · Pl
 
 - Developer: Prams43
 - Upstream: [Prams43/Midnight3Metal](https://github.com/Prams43/Midnight3Metal)
+- Submodule: [`Prams43__Midnight3Metal`](Prams43__Midnight3Metal) @ `50eb1eeb4159`
 - Classification: `static-recompilation` (static recomp (Metal))
 - Listed version: v0.3
 - Repository license file: GPL-3.0

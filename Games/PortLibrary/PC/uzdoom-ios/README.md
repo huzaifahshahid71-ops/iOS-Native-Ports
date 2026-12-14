@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/uzdoom-ios/> · Platform: PC
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/uzdoom-ios/> · Platform: PC
 
 - Developer: sithewok13-dev
 - Upstream: [sithewok13-dev/UZDoom](https://github.com/sithewok13-dev/UZDoom)
+- Submodule: [`sithewok13-dev__UZDoom`](sithewok13-dev__UZDoom) @ `e374d1392e6e`
 - Original upstream (per README): [UZDoom/UZDoom](https://github.com/UZDoom/UZDoom)
 - Classification: `native-ios-port` (native (source port))
 - Listed version: ios-v0.1
@@ -23,6 +24,7 @@ PortLibrary listing: <https://portlibrary.com/port/uzdoom-ios/> · Platform: PC
 
 - Developer: yoshisuga
 - Upstream: [yoshisuga/gzdoom](https://github.com/yoshisuga/gzdoom)
+- Submodule: [`yoshisuga__gzdoom`](yoshisuga__gzdoom) @ `068ffdb4d09e`
 - Classification: `native-ios-port` (native (source port))
 - Listed version: ios-preview-1
 - Repository license file: GPL-3.0

@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/wwe-svr11-ios/> · Platform: 360
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/wwe-svr11-ios/> · Platform: 
 
 - Developer: Ke619
 - Upstream: [Ke619/WWE-SvR11-IOS](https://github.com/Ke619/WWE-SvR11-IOS)
+- Submodule: [`Ke619__WWE-SvR11-IOS`](Ke619__WWE-SvR11-IOS) @ `626b70bda93c`
 - Original upstream (per README): [xenia-project/xenia](https://github.com/xenia-project/xenia)
 - Classification: `static-recompilation` (static recomp (ReXGlue))
 - Listed version: 2.2.6

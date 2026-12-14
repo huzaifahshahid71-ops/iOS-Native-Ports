@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/opentyrian2000/> · Platform: PC
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/opentyrian2000/> · Platform:
 
 - Developer: andyvand
 - Upstream: [andyvand/opentyrian2000](https://github.com/andyvand/opentyrian2000)
+- Submodule: [`andyvand__opentyrian2000`](andyvand__opentyrian2000) @ `49047938d80a`
 - Classification: `engine-reimplementation` (engine reimplementation (OpenTyrian))
 - Listed version: 3.0.0-SDL3
 - Repository license file: GPL-2.0

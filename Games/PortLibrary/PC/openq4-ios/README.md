@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/openq4-ios/> · Platform: PC
 
-> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. Build from the upstream repository with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,6 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/openq4-ios/> · Platform: PC
 
 - Developer: rebelancap
 - Upstream: [rebelancap/openQ4-ios](https://github.com/rebelancap/openQ4-ios)
+- Submodule: [`rebelancap__openQ4-ios`](rebelancap__openQ4-ios) @ `7f9dffa791b7`
 - Original upstream (per README): [themuffinator/openQ4](https://github.com/themuffinator/openQ4)
 - Classification: `native-ios-port` (native (OpenQ4 source port))
 - Listed version: 1.2.0
