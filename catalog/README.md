@@ -95,6 +95,8 @@ Every listing on <https://portlibrary.com/library/> was enumerated and each link
 
 ### Integration decision
 
+Each listing also has a link-only folder under [`Games/PortLibrary/<platform>/<slug>/`](../Games/PortLibrary/README.md) with a README and `port.json`; no upstream code is copied.
+
 All PortLibrary entries are **link-only**. No git submodules were added: no upstream iOS build was reproduced, license detection is heuristic, and none of the candidates has had maintainer review. The report's *Projects suitable for future iOS adaptation work* section lists 89 repositories that pass an automated screen (full source, OSI-only license, no flagged binaries/keys/ROMs, iOS build files, commits since 2026-06-01) as the starting point for that review.
 
 
