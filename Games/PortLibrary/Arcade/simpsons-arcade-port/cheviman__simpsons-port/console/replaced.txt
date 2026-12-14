@@ -1,0 +1,41 @@
+# The game's functions the console build (The Simpsons) puts its own in place of (console/*.c): tools/decompile.py
+# writes their definitions as CONSOLE_ORIGINAL(name), which is original_name there and the game's own elsewhere.
+attract                  # the console's front end over the attract mode: its presentation, its menus on the TV, the
+                         # game started from ARCADE
+game_mode_frame          # the character choice over the game's portraits; the pause's QUIT GAME and RESTART: the
+                         # game ended at its next frame, back to the menu
+gauge_draw_picture       # no coins at home: PRESS START where a player's box shows INSERT COIN (gauges.c); the box's
+                         # picture of the character its slot plays
+draw_layer_columns       # WIDE (wide.c): a whole layer drawn, what its ring holds from then
+draw_layer_columns_with_floor_map
+spawn_stage_objects      # WIDE: the spawns past the wider screen's sides
+enemy_remove_off_screen  # WIDE: the objects out, stopped and on the screen by the wider screen's sides
+remove_off_screen
+stop_beyond_screen_edge
+enemy_on_screen
+enemy_wait_while_target_down    # WIDE: the enemies' moves 9 and 3 stop them past the wider screen's sides (a player's
+enemy_back_off                   # report, Sebas: "hay un enemigo ahí fijo"), not in them
+ninja_rush_leap          # WIDE: the leaping ninja bounces off the wider screen's sides, the clown on his ball hops on
+clown_on_ball_hop        # in them and Krusty's balloon, knocked up, bounces off them (not off the board's edges, in
+krusty_balloon_fly_up    # the picture's sides' sight)
+prop_leave               # WIDE: a prop taken away past its leave x less the wider screen's left side
+carried_obstacle_update  # WIDE: a fat goon's obstacle removed past the wider screen's sides, not while he holds it
+obstacle_start           # WIDE: an obstacle (stage 2's mailbox) put up and shown once in the wider screen's sight
+                         # (the players' issue 29: unseen as stage 2 begins, past the board's right side)
+cemetery_obstacle_raise_floor    # WIDE: stage 3's barrels in the wider screen's right side wait for the floor under
+                                 # them (the players' issue 45: broken by themselves as the elevator stopped)
+story_actor_finish_frame # WIDE: a scene's actor taken off past the wider screen's sides, not in them (stage 1's opening:
+                         # Smithers' goons gone at the cabinet's edge; Sebas, "Desaparece en 4:3")
+story_actor_next_operation   # and a scene's end (its script's FF) waits for its actors leaving the wider screen's sides
+player_check_motion      # WIDE: the players to the wider screen's edges
+player_check_screen_edges
+player_run_all           # the Konami code's REPEAT CHARACTERS (same_character.c): a slot another character plays with
+                         # that character's kind while the players run, its team-ups' player bits back to the slots
+players_update_second_sprites    # and its second sprite (what is over its head, its balloons, what it throws)
+draw_object              # and drawn with that character's sprites (its object's set of animations)
+insert_high_score        # REPEAT CHARACTERS: a slot's score goes in the high score table as the character it plays
+name_entry_draw_picture  # and its face in the name entry
+player_flash_palette     # and the box that flashes when a player is hit is his slot's, not his character's slot's
+count_players_in_game    # FRANK GRIMES LIFE (modes.c): the game counts four players while its one player plays
+check_skip               # the scenes a button skips (the stories, the title cards, the stages' and bonus games' ends,
+                         # the ending): no pause there, a START skips them as the attack does (console.c)

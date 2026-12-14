@@ -1,0 +1,410 @@
+name: SkyRecompiled CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── macOS (Apple Silicon arm64) ───────────────────────────────────────────
+  build-macos:
+    name: macOS (Apple Silicon arm64)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Homebrew Dependencies
+        run: |
+          brew install cmake ninja sdl3
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Bootstrap Third-Party Dependencies
+        run: |
+          ./scripts/setup_third_party.sh
+
+      - name: Run PMDSky Bindings Generator & Full Test Suite
+        run: |
+          python3 translator/gen_pmdsky_bindings.py --strict
+          python3 -m unittest discover tests/
+
+      - name: Build and Test Avalonia Desktop Launcher
+        run: |
+          dotnet build src/SkyRecompiled.Launcher/SkyRecompiled.Launcher.csproj -c Release
+          dotnet run --project tests/SkyRecompiled.Launcher.Tests/SkyRecompiled.Launcher.Tests.csproj -c Release
+
+      - name: Build Static Recompiler & Run Test Suite
+        run: |
+          cmake -S translator -B build/cmake/recompiler -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DSKY_RECOMPILER_OUTPUT_DIR="$PWD/build/recompiler"
+          cmake --build build/cmake/recompiler
+          ctest --test-dir build/cmake/recompiler --output-on-failure
+
+      - name: Generate FreeBIOS Banks
+        run: |
+          mkdir -p build/generated_bios
+          build/recompiler/nds_recompile --config third_party/ndsrecomp/bios/freebios9.toml \
+            --bin third_party/ndsrecomp/third_party/freebios/drastic_bios_arm9.bin \
+            --out build/generated_bios --bank freebios_arm9 --shards 1
+          build/recompiler/nds_recompile --config third_party/ndsrecomp/bios/freebios7.toml \
+            --bin third_party/ndsrecomp/third_party/freebios/drastic_bios_arm7.bin \
+            --out build/generated_bios --bank freebios_arm7 --shards 1
+          echo "// Clean-room stub" > build/generated_bios/arm9_bios.c
+          echo "// Clean-room stub" > build/generated_bios/arm7_bios.c
+          echo '#include "runtime_arm.h"' > build/generated_bios/arm9_bios_dispatch.c
+          echo 'const NdsDispatchEntry g_dispatch_arm9_bios[] = {}; const unsigned g_dispatch_arm9_bios_len = 0;' >> build/generated_bios/arm9_bios_dispatch.c
+          echo '#include "runtime_arm.h"' > build/generated_bios/arm7_bios_dispatch.c
+          echo 'const NdsDispatchEntry g_dispatch_arm7_bios[] = {}; const unsigned g_dispatch_arm7_bios_len = 0;' >> build/generated_bios/arm7_bios_dispatch.c
+
+      - name: Build macOS Runner (cartridge runtime execution)
+        run: |
+          python3 scripts/build.py --without-game-banks
+          python3 tests/test_nitrofs_runner_e2e.py --runner build/runner-fallback/nds_runner
+          python3 tests/test_custom_asm_e2e.py --require-e2e --runner build/runner-fallback/nds_runner --recompiler build/recompiler/nds_recompile
+
+      - name: Package and Smoke Test macOS Distribution
+        run: |
+          python3 scripts/package_release.py --platform macos --without-game-banks --require-avalonia
+          zip_path=(build/dist/SkyRecompiled-*-macos-arm64.zip)
+          test_dir="$RUNNER_TEMP/macos-package-test"
+          mkdir -p "$test_dir"
+          unzip -q "${zip_path[0]}" -d "$test_dir"
+          launcher="$test_dir/SkyRecompiled.app/Contents/MacOS/SkyRecompiled"
+          runner="$test_dir/SkyRecompiled.app/Contents/MacOS/nds_runner"
+          test -x "$launcher"
+          file "$launcher" | grep -E "Mach-O 64-bit.*arm64"
+          "$launcher" --check-runner >/dev/null
+          test -x "$runner"
+          file "$runner" | grep -E "Mach-O 64-bit.*arm64"
+          "$runner" --help >/dev/null
+
+      - name: Upload macOS Recompiler Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyrecompiled-recompiler-macos-arm64
+          path: build/recompiler/nds_recompile
+          if-no-files-found: warn
+
+      - name: Upload macOS Application Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyrecompiled-dist-macos-arm64
+          path: build/dist/SkyRecompiled-*-macos-arm64.zip
+          if-no-files-found: error
+
+  # ── Linux (Ubuntu 24.04 x86_64) ───────────────────────────────────────────
+  build-linux:
+    name: Linux (Ubuntu 24.04 x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential pkg-config \
+            libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+            libasound2-dev libpulse-dev libaudio-dev libfribidi-dev libjack-dev libsndio-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+            libdrm-dev libgbm-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
+            libthai-dev libusb-1.0-0-dev libpipewire-0.3-dev libwayland-dev libdecor-0-dev liburing-dev libcurl4-openssl-dev
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Bootstrap Third-Party Dependencies
+        run: |
+          ./scripts/setup_third_party.sh
+
+      - name: Run PMDSky Bindings Generator & Full Test Suite
+        run: |
+          python3 translator/gen_pmdsky_bindings.py --strict
+          python3 -m unittest discover tests/
+
+      - name: Build and Test Avalonia Desktop Launcher
+        run: |
+          dotnet build src/SkyRecompiled.Launcher/SkyRecompiled.Launcher.csproj -c Release
+          dotnet run --project tests/SkyRecompiled.Launcher.Tests/SkyRecompiled.Launcher.Tests.csproj -c Release
+
+      - name: Set up SDL3 SDK
+        run: |
+          curl -fsSL "https://github.com/libsdl-org/SDL/releases/download/release-3.4.14/SDL3-3.4.14.tar.gz" -o "$RUNNER_TEMP/SDL3-3.4.14.tar.gz"
+          echo "30d4aa2b3037718142b32dffd4e72f917ebb6cc5227150e7bb9c45efb2153aeb  $RUNNER_TEMP/SDL3-3.4.14.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/SDL3-3.4.14.tar.gz" -C "$RUNNER_TEMP"
+          cmake -S "$RUNNER_TEMP/SDL3-3.4.14" -B "$RUNNER_TEMP/sdl3-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl3-install" \
+            -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+          cmake --build "$RUNNER_TEMP/sdl3-build"
+          cmake --install "$RUNNER_TEMP/sdl3-build"
+          cp "$RUNNER_TEMP/SDL3-3.4.14/LICENSE.txt" "$RUNNER_TEMP/sdl3-install/LICENSE.txt"
+
+      # CI has no ROM. The Linux archive runs cartridge code through the runtime.
+      - name: Build, Package, and Smoke Test Linux Distribution
+        run: |
+          python3 scripts/build.py --without-game-banks --sdl3-sdk "$RUNNER_TEMP/sdl3-install"
+          python3 tests/test_nitrofs_runner_e2e.py --runner build/runner-fallback/nds_runner
+          SKY_SDL3_SDK="$RUNNER_TEMP/sdl3-install" python3 tests/test_custom_asm_e2e.py --require-e2e --runner build/runner-fallback/nds_runner --recompiler build/recompiler/nds_recompile
+          python3 scripts/package_release.py --platform linux --without-game-banks --require-avalonia
+          tarball=(build/dist/SkyRecompiled-*-linux-x86_64.tar.gz)
+          test_dir="$RUNNER_TEMP/linux-package-test"
+          mkdir -p "$test_dir"
+          tar -xzf "${tarball[0]}" -C "$test_dir"
+          pkg_dir=("$test_dir"/SkyRecompiled-*-linux-x86_64)
+          test -f "${pkg_dir[0]}/bin/libSDL3.so.0"
+          test -f "${pkg_dir[0]}/bin/SDL3-LICENSE.txt"
+          test -x "${pkg_dir[0]}/bin/SkyRecompiled.Launcher"
+          file "${pkg_dir[0]}/bin/SkyRecompiled.Launcher" | grep -E "ELF 64-bit LSB.*x86-64"
+          file "${pkg_dir[0]}/bin/nds_runner" | grep -E "ELF 64-bit LSB.*x86-64"
+          readelf -d "${pkg_dir[0]}/bin/nds_runner" | grep -F "NEEDED" | grep -F "[libSDL3.so.0]"
+          "${pkg_dir[0]}/SkyRecompiled" --check-runner
+
+      - name: Run Static Recompiler Test Suite
+        run: |
+          cmake --build build/cmake/recompiler
+          ctest --test-dir build/cmake/recompiler --output-on-failure
+
+      - name: Upload Linux Recompiler Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyrecompiled-recompiler-linux-x86_64
+          path: build/recompiler/nds_recompile
+          if-no-files-found: warn
+
+      - name: Upload Linux Distribution Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyrecompiled-dist-linux-x86_64
+          path: build/dist/SkyRecompiled-*-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  # ── Windows (x86_64 MinGW) ────────────────────────────────────────────────
+  build-windows:
+    name: Windows (x86_64 MinGW)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Set up MinGW
+        uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: MINGW64
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+
+      - name: Add MinGW tools to PATH
+        shell: pwsh
+        env:
+          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
+        run: Join-Path $env:MSYS2_LOCATION "mingw64/bin" >> $env:GITHUB_PATH
+
+      - name: Bootstrap Third-Party Dependencies
+        shell: bash
+        run: |
+          bash ./scripts/setup_third_party.sh
+
+      - name: Run PMDSky Bindings Generator & Full Test Suite
+        shell: bash
+        run: |
+          python3 translator/gen_pmdsky_bindings.py --strict
+          python3 -m unittest discover tests/
+
+      - name: Build and Test Avalonia Desktop Launcher
+        shell: pwsh
+        run: |
+          dotnet build src/SkyRecompiled.Launcher/SkyRecompiled.Launcher.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/SkyRecompiled.Launcher.Tests/SkyRecompiled.Launcher.Tests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Set up SDL3 MinGW SDK
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "SDL3-devel-3.4.14-mingw.zip"
+          Invoke-WebRequest "https://github.com/libsdl-org/SDL/releases/download/release-3.4.14/SDL3-devel-3.4.14-mingw.zip" -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne "5f43d6dfadaf13c63c8f52a9f8a31bcfd497faeb569cae9ba6165126d1ebb960") {
+            throw "SDL3 SDK checksum mismatch"
+          }
+          Expand-Archive $archive -DestinationPath $env:RUNNER_TEMP
+
+      # CI has no ROM. The Windows ZIP runs cartridge code through the runtime.
+      - name: Build, Package, and Smoke Test Windows Distribution
+        shell: pwsh
+        run: |
+          python scripts/build.py --without-game-banks --sdl3-sdk "$env:RUNNER_TEMP/SDL3-3.4.14"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_nitrofs_runner_e2e.py --runner build/runner-fallback/nds_runner.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:SKY_SDL3_SDK = "$env:RUNNER_TEMP/SDL3-3.4.14"
+          python tests/test_custom_asm_e2e.py --require-e2e --runner build/runner-fallback/nds_runner.exe --recompiler build/recompiler/nds_recompile.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/package_release.py --platform windows --without-game-banks --require-avalonia
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zip = Get-Item "build/dist/SkyRecompiled-*-windows-x64.zip"
+          $testDir = Join-Path $env:RUNNER_TEMP "Windows package test"
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $testDir
+          $pkgDir = Join-Path $testDir "$($zip.BaseName)"
+          $avaloniaExe = Join-Path $pkgDir "SkyRecompiled.exe"
+          if (-not (Test-Path -LiteralPath $avaloniaExe -PathType Leaf)) {
+            throw "Missing SkyRecompiled.exe in Windows package"
+          }
+          $launcher = Join-Path $pkgDir "SkyRecompiled.ps1"
+          # Check that the executables load with their bundled DLLs and Windows system DLLs.
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          & $avaloniaExe --check-runner
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $launcher -CheckRunner
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run Static Recompiler Test Suite
+        shell: pwsh
+        run: |
+          cmake --build build/cmake/recompiler
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build/cmake/recompiler --output-on-failure
+
+      - name: Upload Windows Recompiler Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyrecompiled-recompiler-windows-x64
+          path: build/recompiler/nds_recompile.exe
+          if-no-files-found: warn
+
+      - name: Upload Windows Distribution Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyrecompiled-dist-windows-x64
+          path: build/dist/SkyRecompiled-*-windows-x64.zip
+          if-no-files-found: error
+
+  # ── iOS (device arm64) ────────────────────────────────────────────────────
+  build-ios:
+    name: iOS (device arm64)
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build ROM-free iOS IPA
+        run: python3 scripts/build_ios.py
+
+      - name: Package versioned IPA
+        run: python3 scripts/package_release.py --platform ios
+
+      - name: Upload iOS Distribution Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyrecompiled-dist-ios
+          path: build/dist/SkyRecompiled-*-ios.ipa
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish release and platform packages
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-macos, build-linux, build-windows, build-ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download platform packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: skyrecompiled-dist-*
+          path: build/dist
+          merge-multiple: true
+
+      - name: Verify complete package set
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            "build/dist/SkyRecompiled-${GITHUB_REF_NAME}-macos-arm64.zip"
+            "build/dist/SkyRecompiled-${GITHUB_REF_NAME}-windows-x64.zip"
+            "build/dist/SkyRecompiled-${GITHUB_REF_NAME}-linux-x86_64.tar.gz"
+            "build/dist/SkyRecompiled-${GITHUB_REF_NAME}-ios.ipa"
+          )
+          for file in "${files[@]}"; do
+            test -s "$file" || { echo "Missing release package: $file" >&2; exit 1; }
+          done
+
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
+          ## What's new in v0.2.3
+
+          This patch release addresses the final iOS issues found during on-device testing:
+
+          - Touch navigation works throughout the settings overlay and returns cleanly to gameplay.
+          - Hybrid view keeps Ground Mode character scenes as the main image through dialogue and pauses between lines.
+          - Chapter cards promote the bottom screen when the top screen is blank, and short-lived scene-state gaps no longer switch focus back to the background.
+
+          This builds on v0.2.2, which added the configurable FPS meter and the Milestone 3 graphics, runtime, and settings features. All packages are ROM-free; provide your own legally dumped Explorers of Sky ROM. Desktop release packages execute cartridge code at runtime.
+
+          All four platform packages pass their automated build/package checks. The iOS touch and hybrid scene changes were verified on an iPhone 17 Pro.
+          EOF
+          release_flags=(--verify-tag)
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            release_flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "SkyRecompiled ${GITHUB_REF_NAME}" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            "${release_flags[@]}" \
+            build/dist/SkyRecompiled-"${GITHUB_REF_NAME}"-macos-arm64.zip \
+            build/dist/SkyRecompiled-"${GITHUB_REF_NAME}"-windows-x64.zip \
+            build/dist/SkyRecompiled-"${GITHUB_REF_NAME}"-linux-x86_64.tar.gz \
+            build/dist/SkyRecompiled-"${GITHUB_REF_NAME}"-ios.ipa

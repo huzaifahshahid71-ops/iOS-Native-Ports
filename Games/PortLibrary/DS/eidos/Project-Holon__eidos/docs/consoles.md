@@ -1,0 +1,539 @@
+# Consoles: the Switch and the Vita
+
+Status (2026-11-07): the Switch program builds (`eidos.nro`) and runs in
+Ryubing through the opening; the Vita program builds (`eidos.vpk`) and
+stops at its first frame in Vita3K (below, "The Vita build"). This page holds
+the plan, what is ready, and the measurements that decide the route. The
+research behind it (sources, prior art, open questions) is in the project's
+research notes; the facts that matter are repeated here.
+
+## The route
+
+Both consoles take the 64-bit route the desktops use for 64-bit
+(docs/lp64.md): the game compiled to wasm32, translated to C by wasm2c, and
+linked with a native host (host/). The game's records then keep the DS's
+layout on any CPU, and the host is the only part that knows the platform.
+
+What a console changes:
+
+- **Memory checks.** A desktop reserves 8 GiB of address space and lets
+  guard pages catch a stray access. Horizon (Switch) and the Vita's kernel
+  give neither the reservation nor fault signals. The host option
+  `EIDOS_HOST_BOUNDS_CHECKS` builds the same program with an explicit check
+  on every access, and the module's memory is one heap block of a fixed
+  budget (`EIDOS_HOST_MEMORY_MB`), grown once at start so it never moves
+  (host/main.c; the SDL surfaces made from module pixels rely on that).
+  It builds and runs on a desktop, so its cost is measured here first.
+- **Graphics.** The Switch has OpenGL 4.3 through devkitPro's Mesa
+  (nouveau): the OpenGL backend as it is. The Vita has a GLES2-class GPU
+  (vitaGL): the presenter runs there (below). The GPU 2D path needs
+  integer textures, so the CPU composes the 2D screens on the Vita. The
+  GPU 3D path has a form of its own for that class of GPU ("GPU 3D on the
+  Vita", below), off by default.
+- **The host layer.** Files, threads (fibers: host/fiber.c's AArch64 stack
+  switch), sockets, audio and input go through libnx or VitaSDK.  SDL2 is
+  the packaged SDL on both (devkitPro `switch-sdl2`, VitaSDK); SDL3's own
+  Switch port exists but only for licensed developers.  So the host keeps
+  its SDL3 calls and a layer answers them with SDL2 (host/switch/, below).
+- **Left out at first:** the launcher, mods (WAMR), multiplayer (mbedtls),
+  the crash handler. The ROM is extracted on a PC (or on the console) and
+  the data folder copied to the SD card.
+- **Layout:** the one-screen layout only (docs/building.md's phone plan:
+  touch is the bottom screen, buttons map straight).
+
+## Toolchains
+
+They install inside the Ubuntu WSL distribution, so Windows stays clean.
+
+- Switch: devkitPro's Docker image `devkitpro/devkita64` (devkitA64 15.2,
+  libnx 4.12, SDL2 2.28.5, Mesa 20.1 with EGL and GLES, glad).  devkitPro's
+  package servers refuse command-line downloads, so the image is the way
+  in; it runs under Docker inside the Ubuntu WSL distribution.
+- Vita: VitaSDK (`vdpm`), the same way, once the Switch build runs.
+- Testing: an emulator first (Ryujinx's maintained fork for the Switch;
+  Vita3K for the Vita), then the owner's modded Switch.
+
+## Steps
+
+1. Measure the bounds-checked build on a desktop. Done for Windows x64;
+   numbers below.
+2. Toolchain. Done (the Docker image above).
+3. Compile the wasm2c output and the runtime with devkitA64. Done: the 96
+   files of the game compile with no error or warning (39 MB of code).
+4. Host layer for libnx with SDL2, packaged as an `.nro`. Done, not run
+   yet: `host/switch/build.sh` (below).
+5. Run in the emulator, then on the console; measure; tune (workers: 3,
+   internal resolution 1x).
+6. The Vita after that, with the GLES2 presenter first. Done (vitaGL,
+   below): it runs in Vita3K.
+
+## The Switch build
+
+`host/switch/build.sh <host build dir> <wabt source> <SDL3 include dir>
+<out dir>`, in devkitPro's image, makes `eidos.nro` from a 64-bit host
+build made with `EIDOS_HOST_BOUNDS_CHECKS=ON` (its `game_*.c`, `game.h`
+and `gl_imports.c`).  The pieces:
+
+- **The SDL3-on-SDL2 layer** (`host/switch/`).  `sdl3_on_sdl2.c` is built
+  with SDL3's headers and gives the host every SDL3 function it calls, in
+  SDL3's own types: an event is written in SDL3's layout, because
+  host/sdl.c copies its bytes to the game.  `sdl2_side.c` does the work
+  with SDL2.  Both libraries use the same names, so the build renames
+  SDL2's in a copy of its library (`S2_SDL_*`, about 1,170 names) and the
+  two files talk through `sw2.h` in plain C types.
+  `sdl3_gpu_stubs.c` (written by `gen_gpu_stubs.py` from SDL_gpu.h) makes
+  every GPU function fail, so the game finds no native renderer and draws
+  with OpenGL ES, as on any system where it cannot start.
+- **The host on the Switch.** It takes the phones' way (`HOST_MOBILE`):
+  the folder `sdmc:/switch/eidos/` holds `extract/` (the game data),
+  `extract-IRAO/` (White's, when added), `profiles/` (`Black/` and
+  `White/`; an older version's `profile/` is copied in once and left
+  there), `args.txt`, `env.txt` and `stderr.txt`; Mesa's desktop
+  OpenGL (4.3 core) first, as the desktop draws, and OpenGL ES 3.0 when
+  that context does not come up (`HOST_GL_ES_FALLBACK`, host/sdl.c); the
+  one-screen layout.  The ROM for the first run is the first `.nds` file
+  in that folder (`host/pick_switch.c`).  Fibers use the AArch64 stack
+  switch with 4 MiB stacks, since Horizon commits heap memory when it is
+  allocated.  `host/switch/include/` covers what newlib lacks
+  (`sys/mman.h`, `sigsetjmp`); `timegm` is written out in host/main.c.
+- **Memory.** The game's memory is taken at start: 1024 MiB when the process
+  has 2 GiB or more, else 512 (`host/switch/vmem.c`; `EIDOS_SWITCH_MEMORY_MB`
+  in `env.txt` sets it).  Of the 754 battle spots, 14 do not build their real
+  map in 512 MiB (Route 3, Route 13, Nacrene City, Giant Chasm, Lacunosa
+  Town: the tall grass asks for one block of up to 75 MiB) and all do in
+  768 and in 1024, on a Windows build with that limit.  512 MiB is more
+  than an applet (the Album) gets, so the program is started over a game
+  (holding R while starting one) for the full memory.
+- **First runs (Ryubing 1.3.3, 2026-11-07).** The opening plays; 2400
+  frames, no crash.  `--profile` per game frame: the game's own step 0.7 ms,
+  the CPU 2D compositor 57 ms, sound 29 ms (it renders as much sound as the
+  frame lasted), 3D 6 ms.  The same scene on the desktop: 0.06, 3.2, 0.2
+  and 0.7 ms.  The emulator costs 10 to 18 times; the real cost on the
+  console is the 2D compositor, about 16 ms at a Switch core's speed, so
+  the GPU 2D path is the Switch's work for 60 fps.  The picture is whole (2026-11-08):
+  the "column one sixth of its width" seen before was the read-back, not
+  the frame.  In Ryubing one `glReadPixels` of the whole 1920x1080 window
+  returns only the first part of each row (RGB or RGBA alike), while
+  one row is whole.  The Switch host's `glReadPixels` (tools/
+  wasm_gl_imports.py) now reads a row at a time, into memory or a
+  pixel-pack buffer: the dump shows the DS rectangle whole, and the GPU 2D
+  check (`EIDOS_G2D_GPU_CHECK`) went from 1098 of 2393 screens different
+  (only the first 64 columns of each read back) to none.  A
+  minimal SDL2 + Mesa program (clear, full-window quad, half-window
+  viewport) drew the whole window as well.
+
+## The Vita build
+
+The Vita takes the native 32-bit route, not wasm2c: its Cortex-A9 at 444 MHz
+has no room for the bounds checks, and the native build is ILP32 already.
+VitaSDK's Docker image (`vitasdk/vitasdk`) has SDL3, vitaGL and kubridge;
+the build is this project's CMake with `vita.toolchain.cmake`, packaged by
+`vita_create_vpk` (title id `EIDS00001`).  A VitaSDK toolchain unpacked by
+hand (the Windows one of `vitasdk/autobuilds` builds it too) needs these
+packages of `vitasdk/packages` in its `arm-vita-eabi` folder: zlib, taihen,
+kubridge, libmathneon, SceShaccCgExt, vitaShaRK, vitaGL, sdl3 and
+vita-rss-libdl (the libdl that calls SceSblSsMgr's hash; vita-libdl is
+another library with the same file names).
+
+- **The DS's layout.** ARM EABI aligns a 64-bit member to 8 and sizes an
+  enum to its values; the DS does neither.  The game's sources get
+  `sdk/wasm_layout.h`'s `#pragma pack(4)` (as wasm32) and
+  `-fno-short-enums`; the files that talk to SDL3 and the C library keep
+  the system's own layout and enum size.
+- **The program's folder** is `ux0:data/eidos/` (extract/, extract-IRAO/
+  for White, profiles/ with Black/ and White/, args.txt, env.txt,
+  stderr.txt; an older version's profile/ is copied in once and left
+  there), the ROM the first `.nds` file there; the
+  C heap is 160 MiB.  The package asks for the extended memory budget
+  (`ATTRIBUTE2=12` in param.sfo: about 365 MiB in place of an application's
+  256), which the heap beside the GPU's memory and vitaGL's pools needs.
+- **Clocks and cores.** At start the program sets the CPU to 444 MHz (an
+  application starts at 333), the bus and the GPU to 222 and the GPU's
+  crossbar to 166, and says the clocks and the free memory once in
+  stderr.txt (`eidos: vita: clocks ...; free memory ...`).  The C library
+  counts one core, so `bw_cpu_count` says 3 (the cores an application has):
+  the screens' compositor then has two workers.  The game's thread is kept on
+  core 0 and the threads it starts take cores 1 and 2 in turn.  For a
+  comparison on a console, in env.txt: `EIDOS_VITA_CLOCKS=0` (the system's
+  clocks), `EIDOS_VITA_PIN=0` (threads on any core), `EIDOS_VITA_CORES=1` or
+  `2` (fewer cores counted).  None of the three is measured on a console
+  yet; Vita3K shows the memory and the core count's effect, not the clocks.
+- **The presenter.** OpenGL through vitaGL when the player has extracted
+  the console's shader compiler (`ur0:data/libshacccg.suprx`, or
+  `ur0:data/external/`); it comes from the player's own firmware and is
+  never shipped.  Without it, SDL's renderer on GXM.  vitaGL takes OpenGL
+  ES 2.0's GLSL, so plat_gl.c rewrites each GLSL 3.30 shader before it
+  compiles (`vita_glsl`): in/out become attribute/varying, the output is
+  gl_FragColor, `texelFetch` reads the texel's centre, the quad's corner
+  is a vertex attribute instead of gl_VertexID, and `clamp` gets integer
+  forms.  The shaders compare vectors with `all(equal())` and
+  `any(notEqual())` on every system, since Cg compares a component at a
+  time.  The programs that show CPU-drawn screens are compiled this way:
+  the screens, the panel, the blur and the interface canvas.  The
+  scene-change blend needs `glBlendColor`, which vitaGL lacks, so the
+  Vita cuts instead.  vitaGL's pools are fixed (32 MiB RAM, 64 MiB video
+  memory, 16 MiB physically contiguous) and the window is 960x544; the
+  value vglInit* returns says the resolution fell back, not that it
+  failed.  It runs in Vita3K (2026-11-08): every program compiles with
+  the console's own compiler and the one-screen layout shows.
+- **GPU 3D on the Vita** (2026-12-01, on by default; the line
+  `EIDOS_VITA_GPU3D=0` in `ux0:data/eidos/env.txt` turns it off, and the
+  CPU rasteriser then draws the 3D as before).  The DS's 3D engine drawn by
+  the GPU, with shaders written for OpenGL ES 2.0 as it is:
+  `plat_gl3d_es2.h` (the polygons) and `plat_gl_es2.h` (the screen with
+  its 3D, and the one-screen world).  With it the one-screen layout shows
+  its full-window world on the Vita, where the CPU path shows the DS
+  rectangle.  What it draws: Z-buffer and W-buffer frames (the title and
+  the main menu are W-buffer frames), textures, translucency, the toon
+  table, the two-pass rule for textures with partial alpha.  What it does
+  not: edge marking is not drawn (the other systems draw none at their
+  default setting either), and a frame with fog stays on the CPU
+  rasteriser, as does the battle backdrop.  A W-buffer frame's depth comes
+  from the vertex, since this fragment shader cannot write it:
+  `plat_gl3d.c` clips each polygon to the game's z planes and gives every
+  vertex the clip z that makes the GPU's own depth 1 - c / w
+  (`wbuf_by_vertex`).  That depth is exact per pixel (1 / w is linear on
+  the screen) and keeps w's order.  Its 24 bits lie differently from
+  w / 2^24: two surfaces closer together than (far w)^2 / (c * 2^24) test
+  as equal.  Checked on a desktop GPU against the shader's own depth
+  (`EIDOS_GL_WBUF_VERTEX=1`, OpenGL on Windows, the title and the main
+  menu in both layouts): the main menu's pictures are identical, the
+  title's differ in 1 to 11 single pixels on the dragon's edges, of 0.9 to
+  3.7 million.  Measured in Vita3K on
+  the field walk in Nimbasa City: 100% game speed and 60 pictures a second,
+  against 60 to 70% and 16 to 20 with the CPU rasteriser.  Vita3K draws
+  with the PC's graphics card, so this number shows the CPU time saved and
+  not a Vita GPU's fill speed.  What vitaGL and the console's compiler
+  needed, each found by test in Vita3K:
+  - no integer arithmetic in a shader, and no integer uniforms: a value is
+    a float that holds a whole number, and a switch is set with
+    `glUniform1f` (`GL_SWITCH`).  With integer uniforms a run of polygons
+    drawn alone left no pixel.
+  - no GLSL `mod`: with it the field's tree leaves and the plaza's tile
+    lines (textures that repeat) were not drawn.  The wrap is
+    `v - m * floor(v / m)`, with which they are.  The cause: vitaGL's
+    GLSL header has `#define mod(x,y) fmod(x,y)`, and `fmod`'s result takes
+    the sign of a negative x, where GLSL's `mod` is never negative.  The
+    same header gives `dFdx` (as `ddx`) and `texture2DLod` (as `tex2Dlod`),
+    and no `dFdy`.
+  - the fragment shader writes no depth: a depth it wrote landed as the
+    nearest one.  This is why a W-buffer frame's depth comes from the
+    vertex there.
+  - one `discard` in the shader, taken on a single condition: three
+    separate ones together left no pixel.
+  - a pixel's place comes from the quad's own coordinate, not from
+    `gl_FragCoord`, whose y depends on the target the library last drew to.
+  - one pass into a target at start-up, before the first frame: without
+    it every target stays empty and the window's next pass is lost.
+  - `glPixelStorei` knows `GL_UNPACK_ROW_LENGTH` alone and raises
+    `GL_INVALID_ENUM` for the rest, so the 3D frame does not set the
+    alignment there and clears older errors before it starts.
+  - no pixel-pack buffer: a frame read back for the DS-size picture is
+    read at once.
+  Vita3K copies a target back to the program only with
+  `disable-surface-sync: false`, which a picture test needs
+  (`EIDOS_GL_DUMP`, `EIDOS_VITA_G3D_DUMP`) and a measurement must not use.
+  Checked in Vita3K: the field and the field menu in the one-screen
+  layout, the field in the two-screen layout, and the party screen, the
+  Pokédex list and the Bag over the blurred field (the blur's own program
+  runs as it is).  Open points:
+  - In Vita3K a picture drawn into a target sits one row low.  A quad over
+    a whole target of 256x192, 339x192 or 960x544 leaves the target's top
+    row unwritten (the clear does not reach it either) and loses its own
+    bottom row.  The 3D picture is therefore one of its rows low: one
+    window row in the one-screen world, one empty row at the top of the DS
+    screen in the two-screen layout.  The window's own pass has no such
+    shift.  Whether a console does the same is not known, so nothing
+    corrects it.
+  - vitaGL halves a viewport's width as an integer, so a target with an
+    odd width loses its last column.  The window's size and the DS sizes
+    are even.  `EIDOS_3D_ROWS` can give an odd width.
+  Until aletheia `1bbe027609` (docs/aletheia-pin.md) the Bag and the party
+  screen stopped in Vita3K with either 3D path: PROCSYS_StepProc read the
+  proc's data at its DS address in the overlay it had just loaded
+  (0x021BB96C for the Bag in overlay 70, 0x021BED00 for the party in
+  overlay 91), from the field menu's proc table in overlay 10
+  (`d_021712CC`, 12 records of overlay id and proc data), whose proc data
+  words the data registry typed as numbers.  The Pokédex list made an
+  invalid read and write at 0x02FE3FF8 every frame (its VBlank task reached
+  the IRQ check word through an enum-typed base that tools/dsaddr.py did not
+  rewrite).  On a console the run-time layer below covers such an access,
+  Vita3K does not: a screen that opens in Vita3K has no access of that kind
+  left on its way.  The test: open the screen from the field menu with
+  scripted keys, take pictures of it, and count the `invalid_access` lines
+  in the emulator's log (run with `LOG_INVALID_ACCESS=1`), which must be 0.
+  Battles (2026-12-01): the battle stands on the game's own background on
+  the Vita.  The real-map scene behind a one-screen battle needs a program
+  this renderer has not, and the battle asks for it only where the
+  renderer names it (`G3D_SNAP_BACKDROP`, sdk/battle_view.c `real_map`).
+  Before that rule a Vita battle was drawn on black, with either 3D path.
+  In Vita3K a battle did not get past its first lines at aletheia
+  `1bbe027609`: the battle overlay's data held function addresses that the
+  data registry typed as numbers (its proc data, then a table of about a
+  hundred handlers), and the first call through one stopped the game.  A
+  scan of every overlay for such words (a word of the data range that is a
+  function's address and has no row in the overlay's relocation table)
+  counted 240 in 32 overlays.  Aletheia typed them (`329f89c88e`), and at
+  the pin `1b81d55f7b` the scan counts none in an overlay's own functions
+  and a whole wild battle runs in Vita3K, from the encounter to the field
+  again, with no invalid access in the emulator's log.  Two more faults of
+  that battle went on the way: the gauges' OBJ VRAM base and the lower
+  screen's move buttons' (33,312 and 1,024 invalid writes a battle), each
+  an enum constant the port's rewrite could not see, each a byte pointer
+  on the host now (`f81b271dd7`, `1b81d55f7b`).
+- **Real-map battles on the Vita** (2026-12-01).  The battle backdrop's renderer (the placed map
+  behind a one-screen battle, `plat_gl3d.c` `backdrop_draw`) has one GLSL
+  3.30 fragment shader for the map, the cloud dome and the pass drawn again
+  over a Pokemon, with seven discards.  The Vita's compiler takes one
+  discard on one condition, so `plat_gl3d_bd_es2.h` has a program for each
+  thing the game's own frames draw: the map (its texture, its alpha window,
+  its fog), the map in a frame with clearance entries (the trees and the
+  surfaces the camera's clearance takes out), and the cloud dome.  The 3.30
+  shader's pass over a Pokemon is the spot editor's alone, so it has no
+  program there; the game's pass after its sprites and its depth passes for
+  the grass leaves are the map's program again.
+  - A frame takes the clearance program only when it has entries, and of
+    four programs (loops of 4, 8, 16 and 32 entries) the shortest that
+    holds them: the compiler unrolls a loop, so a pixel pays for the loop's
+    length.  The entries rise through a battle's opening camera move to 20
+    and more, so the longest is in use often.
+  - In that loop an entry is taken whole through a select (the entry
+    inside the count, zeros past it) and the body has no branch: each
+    entry gives one truth value made of comparisons joined with `&&` and
+    `||`.  That form was found by test.  Written as the 3.30 shader has it
+    (an `if` for the count around an `if` for a tree entry around the `if`
+    of the tag), the tag test never held on the Vita build: a tree the
+    camera's clearance had taken out stayed drawn, in front of the camera
+    (Route 3: the tree of tag 35, on 44,969 pixels).  The entry's four
+    values and the tree's own tag were right in the shader, read back as
+    colours.  The body as one expression with the entry read straight from
+    the list still drew the tree, and drew it no more once a statement
+    that only copied the entry stood in the loop.  With the select the
+    tree is gone.  The cause is not known (the compiler, or Vita3K's
+    reading of its output), so a console may behave another way.  The map
+    program's fog block still has its nested `if`s, and no scene with fog
+    was run on the Vita build.
+  - A sprite's depth of its place comes from the vertex
+    (`sprite_z_vertices`): the fragment shader cannot write a depth there.
+    The depth is linear in the cell's own, so clip z = K w + 0.05 z gives
+    every pixel the 3.30 shader's value.  Each corner is held between the
+    near and the far plane, where that shader holds each pixel.
+  - The pictures' smaller copies are made by the same rule as on a PC
+    (alpha-weighted, with a cut-out picture's covered share kept) and
+    written over the chain vitaGL's `glGenerateMipmap` lays out, level by
+    level.  That chain ends at the level whose shorter side is 2, and a
+    picture whose sides are not powers of two has none.
+  - The same fragment sources run on a desktop GPU with
+    `EIDOS_GL_BD_ES2=1`, under a GLSL 3.30 prelude, with the sprites' depth
+    from the vertex.  Against the 3.30 shader, 16 wild battles (forest,
+    tall grass, routes, a city, a cave: 64 pictures at 960x540, the clock
+    fixed and the animations held) are the same pixel for pixel but for 59
+    pixels of one walkway's edge in two pictures, 6 steps of 255 apart.
+    Those are a different mip level: the 3.30 shader reads its texture
+    after its discards, where a pixel's neighbours may be gone and the
+    level is not defined.  With both shaders reading level 0, a test of
+    that one battle (4 pictures, on the first form of the Vita text), the
+    pictures were the same.
+  It is on by default since 2026-12-03 (`EIDOS_VITA_REALMAP=0` leaves it
+  out).  What is known of it there:
+  - **Memory.**  The C heap is 240 MiB (`demo/eidos_boot.c`), and vitaGL's
+    video memory pool 100 MiB (`engine/platform/plat_gl.c`).  In use with
+    the battle's map placed, in Vita3K: Nimbasa City 61 MiB, Pinwheel
+    Forest 128, Route 3 with its tall grass (2.9 million vertices) 136, of
+    which the game holds about 50 before a battle.  The map's builder holds
+    one copy of the vertices (it was three at its peak: the list in the
+    order it was made, the sorted one, and the battle's own copy), makes
+    the tall grass straight into the scene, and the last battle's map is
+    freed before the next one is made.  A battle whose map is not built
+    keeps the game's own background (`sdk/battle_view.c`, `no_map`).  So
+    does one whose map is built without its tall grass
+    (`BmapScene.grass_lost`, set wherever the grass's memory is refused):
+    bare ground with the grass tiles' marks is not the place.
+  - **Speed.**  Not measured on a console.  Vita3K draws with the PC's
+    graphics card.  A scene is some 130,000 triangles a frame and more,
+    and the clearance program is long.
+  - **Fog frames.**  A frame with fog, about 13 at the flash that opens a
+    battle, is drawn by the CPU there, with no real map.
+  - **Not seen on the Vita build yet:** the map laid again over a
+    sprite it stands before (the pass after the sprites, by the stencil),
+    and the camera's clearance cutting a wall, as against a tree.  Each of
+    those ran in the Nimbasa City battle without a fault to see, but no
+    picture there shows its effect.
+  The scene is built on the Vita as on a PC where it fits (Nimbasa City:
+  391,653 vertices, 360 draws, 240 textures of 2 MB together).  What
+  vitaGL needed, each found by test in Vita3K:
+  - an array draw of at most 0xC000 vertices.  vitaGL draws arrays through
+    one shared list of 16-bit indices that long (`MAX_IDX_NUMBER`), and a
+    longer draw reads past its end: the map came out as random triangles.
+    `draw_tris` draws in parts of that length there.  The game's own
+    polygons go through it too.
+  - the vertex layout set again at every draw of the scene.  Set once at
+    the upload, as the vertex array object keeps it elsewhere, the scene
+    was right for its first frames and random triangles after.
+  - no indexed draws for the see-through parts.  Their far-to-near order as
+    a list of 32-bit indices, in a buffer or handed over directly, gave
+    random triangles frame by frame.  The parts' vertices themselves go up
+    in the order, as a second vertex buffer, each time the camera moves.
+  - the whole scene not sent in one frame: with no upload ahead (the
+    vertices in one call, the pictures in the next, over the blank frames
+    before the battle shows) the first frame was garbage and the run died.
+- **First runs (Vita3K, 2026-11-07).** With SDL's renderer the opening and
+  the title play, as the two DS screens (that renderer has no one-screen
+  picture) at about 8 fps.  With vitaGL, numbers below.  Vita3K reads
+  unmapped memory as zeros and goes on instead of raising the prefetch
+  abort, so a call through a DS code address (GX_LoadBGPltt's, after the
+  title) runs on there at a crawl; a Vita's kubridge handler catches it.
+- **Calls to DS code addresses** (a table in one overlay names a function
+  of another, not yet loaded, overlay; 13 call sites seen on Win32) are
+  caught by kubridge's prefetch-abort handler and sent to the function
+  (sdk/plat_crash.c).  Vita3K stores that handler but does not call it yet.
+- **The open question: the DS address space.** A Vita program cannot be
+  given the DS's own addresses as Win32 and the 64-bit route are
+  (identity mapping), as far as anyone documents: its memory starts at
+  0x81000000.  So the DS memory is movable host blocks, and that mode is
+  not complete for the whole game: a DS data address the metadata does not
+  list stays a DS address in the data (the save table's pointer at
+  `_MainSaveDesc`, read by SAVEDATA_BuildLayout, is the first one met), and
+  Win32 with `BW_DS_IDENTITY=0` stops even earlier on a host address handed
+  to `bw_ds_ptr`.  Done so far (2026-11-07), testable on Win32 with
+  `BW_DS_IDENTITY=0`: the data pointers the metadata misses are listed
+  (`UNLISTED_DATA_POINTERS`, tools/armdata.py; until 2026-12-03 every word
+  in main RAM's range was taken for one, which broke about 390 numbers,
+  82 pairs of the sine table among them), `bw_ds_ptr` hands back a value no DS memory backs as the
+  host pointer it already is, and the archive opener (sdk/fs.c) takes a
+  converted table entry as the string.  The boot, the save system and the
+  title's overlays now run, to frame 348 of the opening.  The next stop is
+  of another kind: SDK code that builds an I/O register's address at run
+  time (G2x_SetBGyAffine_ writing 0x04000020 from ov179's opening) rather
+  than as a literal `tools/dsaddr.py` rewrites.  Identity mapping makes
+  those real; here each is a fault, so the rest of this mode is that class.
+- **Identity mapping is impossible on the hardware.**  VitaSDK's kernel
+  headers (`psp2kern/kernel/sysmem/data_transfers.h`): 0x40000000 and up
+  is all of userland, everything below the kernel's, and every DS address
+  lies below.  So the Vita runs movable blocks, in two layers:
+  1. **Proven at build time** (fast, no system dependency): the data
+     scan above; `tools/dsaddr.py`'s CALLEES now matched by their
+     `src/game` names too (G2x_SetBGyAffine_ and the blend functions had
+     been skipped); `bw_ds_game_ptr` for the interface's "is this a game
+     pointer" checks (they compared against 0x02000000..0x02400000).
+     With these, Win32 with `BW_DS_IDENTITY=0` plays the opening and the
+     title in the one-screen layout; loading the field stops in ov021's
+     weather setup (layer 2's case, below).  An earlier run of the same
+     scene, before the interface's checks were fixed, reached a trainer
+     battle (drawn as the DS screens); why it passed the weather setup is
+     not known yet.
+  2. **Caught at run time**: kubridge's data-abort handler performs a
+     faulting load or store on `bw_ds_ptr`'s byte and goes on, logging
+     each site once (to move a frequent one into layer 1).  This is what
+     covers a pointer from one overlay into another that the listing does
+     not annotate: ov021's weather kinds point into the weather overlays
+     (0x021EE8C2), and scanning overlay data for such words is not safe,
+     since their tables hold packed numbers in the same range (ov088's
+     0x02010502).  Vita3K dispatches data aborts, so this is testable
+     there; calls through code addresses (prefetch aborts, which Vita3K
+     does not dispatch) get fixed at their call sites.
+
+## Measurements
+
+### Bounds checks against guard pages (2026-11-07)
+
+The same game module, two hosts: the desktop's guard pages, and
+`EIDOS_HOST_BOUNDS_CHECKS=ON` with a 512 MiB budget. Windows x64 (MinGW GCC
+-O1, wasm-opt -O2), OpenGL, hidden window, 1280x720, tools/bench.py with
+hyle's `saves/bench-field.sav`; 3000 frames each.
+
+| Scene | Mode | Guard pages | Bounds checks |
+|---|---|---|---|
+| Field | max speed | 295 fps, work 1.95 ms (median) | 225 fps, work 2.75 ms |
+| Field | paced | 60.2 fps | 59.5 fps |
+| Battle | max speed | 454 fps, work 1.49 ms | 317 fps, work 2.02 ms |
+| Battle | paced | 60.2 fps | 60.2 fps |
+
+The checks cost about 25 to 30% of the speed (the work per frame goes up by
+about 40%), less than the micro-benchmark's 2x in docs/lp64.md, and the game
+fits the 512 MiB budget. A Switch core is roughly four to six times slower
+than this desktop's: about 11 to 17 ms of work per frame in the field on one
+core before the workers share the 2D and the 3D, against a 16.7 ms frame.
+Tight, but in reach, and the workers and a 1x internal resolution are the
+margin.
+
+### In the emulators (2026-11-08)
+
+`--bench` and `--profile` on this PC, so these are emulator numbers, not a
+console's: they say what runs and where the time goes, not the speed on
+the hardware.
+
+| Console | Scene | Presenter | Frame (mean) | Notes |
+|---|---|---|---|---|
+| Switch (Ryubing 1.3.3) | field, walking (bench-field.sav), 600 frames | desktop OpenGL 4.3 (Mesa) | 124.7 ms (8 fps) | step 13.6, 3D geometry 29.5, 2D 28.5, present 11 ms |
+| Vita (Vita3K) | opening, frames 800-1700 | vitaGL | 32.9 ms (30 fps) | present 0.4 ms; SDL's renderer on GXM ran the same opening at about 8 fps |
+
+| Vita (Vita3K) | field, walking (Nimbasa City), 649 frames, 2026-12-01 | vitaGL, 3D by the CPU at DS resolution | 23 to 26 ms a step: the game at 60 to 67% of its speed, 16 to 19 pictures shown a second | the 3D rasteriser 27 to 31 ms on each frame with 3D (every second one), the 2D compose 5 to 6 ms on each frame drawn, the game's own code 2.4 ms |
+
+The field needs every code pointer of the game's data relocated: Vita3K does
+not raise the prefetch abort a call through a DS code address needs (above),
+and neither hands a bad read to the port.  hyle's `bench-field.sav` stands on
+a gimmick map, whose tables the pin does not list yet, so the Vita's row is a
+save in Nimbasa City.  The frame time counts the game's steps: behind by two
+frames or more, the port shows one frame in up to four (`boot_frame`,
+`demo/eidos_boot.c`), so the pictures shown a second are the run's frames
+with a present.
+
+### The Switch without the bounds checks (2026-11-09)
+
+`host/switch/vmem.c` gives the game module guard-page memory on Horizon
+(`EIDOS_SWITCH_MEMCHECK=guard`, the default): it reserves the module's
+8 GiB of code-region address space and maps heap blocks into it with
+`svcMapProcessCodeMemory`, read-write through
+`svcSetProcessMemoryPermission`, so the game's code carries no check on its
+accesses.  Without the program's own process handle, or when the kernel
+refuses the probe mapping, it falls back to one block of the budget with a
+no-access block after it (still no check per access); the log names the
+one that runs.  Ryubing takes the fallback.  `EIDOS_SWITCH_MEMCHECK=bounds`
+builds the old way.
+
+The same source both ways, Ryubing 1.3.3, the field walk above (600 frames):
+
+| Build | Frame (mean / median) | step | 3D geometry | main 2D | render | present |
+|---|---|---|---|---|---|---|
+| bounds checks | 132.0 / 92.9 ms | 14.4 | 32.0 | 23.1 | 45.8 | 17.7 ms |
+| no checks | 76.0 / 65.1 ms | 5.7 | 16.4 | 5.0 | 13.4 | 34.3 ms |
+
+The CPU's share of a frame goes from about 114 ms to about 42 ms; the
+rest is the wait at the present, most of it the emulator's GPU.  The
+program is 7 MB smaller (34.1 MB).  The guard-page path itself has not run
+yet: it needs a console.
+
+### The Switch, 2026-12-03
+
+The same program in Ryubing 1.3.3 (docked, 1920x1080), a player's settings,
+sound on.  Emulator numbers: a console was not measured.
+
+| Scene | Before | After |
+|---|---|---|
+| city, walking (Nimbasa, one-screen) | 50% speed, 11 pictures a second | 100%, 60 |
+
+What was wrong, each found by test:
+
+- **Reading a picture back.**  The driver answers `glReadPixels` by waiting for
+  the GPU, also with a pixel-pack buffer bound, and the emulator returned only
+  a part of each row of a larger read, so the port read a row at a time: 192
+  waits for a DS screen (21 ms).  A compute shader copies the picture into the
+  buffer instead (`host/switch/gl_read.c`, OpenGL 4.3): 0.07 ms.  The same
+  bytes.  A console has not run it.
+- **The sound thread.**  SDL2's Switch audio plays at the lowest priority
+  there is and, once the game's thread was busy all the time, or a stall let
+  its buffers run dry, never took another sample: the queue stayed full, the
+  game's sound stopped, and the title, which waits for it, took no button.
+  `host/switch/nx_audio.c` plays through the audio renderer from a thread of
+  its own (core 2, above the game's) and restarts a voice that stopped.
+- **The heap.**  The module's memory was grown to its budget at start and stood at its maximum from then on, so each
+  grow the module's malloc asked for failed: the heap was the 256 MiB the module is linked with, whatever the budget, and
+  a large outdoor map was not built (the battle kept the game's backdrop).  The memory is still made whole at start, and
+  counts as its first size again, so malloc grows into it (`host/main.c`).
+- **Files.**  A console reads its SD card for each open: the battle's experience bar opened a table every frame (kept in
+  memory now, `sdk/fs.c`), and the menu after the title listed the saves and opened each one three times a frame.
+- **The one-screen world's shader.**  With an early `return` in the middle of
+  `main`, the code after it went on in the Switch's OpenGL (seen in an
+  emulator): the sides of the wide view got the backdrop colour added to the
+  3D.  It has one exit now, and the desktop's pictures did not change.
