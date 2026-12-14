@@ -1,0 +1,125 @@
+{
+  "format": 1,
+  "comment": "The recipe of The Gallery Contract. Everything named here is ours: the model, the photos, sounds, map and newspaper art (written by make_recipe.py) and the text. Base-scene objects are named by the base preset's template names (tools/port/scene/bases/M01.json). docs/modding/levels/recipe-format.md describes every key.",
+  "id": "gallery_contract",
+  "title": "The Gallery Contract",
+  "scene_code": "GC1",
+  "base": "M01",
+  "model": "gallery_contract.glb",
+  "ambient": [0.30, 0.30, 0.30],
+  "light_scale": 50.0,
+  "texture_format": "p8",
+  "max_texture_size": 256,
+  "start_from": "view_LoadingDoor",
+  "actor_types": {
+    "guard_patrol": {"role": "guard", "template": "guard_rifle",
+                     "script": {"imports": {"registersWithQuarters": 0, "keepsWeaponDrawn": 0, "quarters": "@Quarters"}}},
+    "guard_hallway": {"role": "guard", "template": "guard_smg",
+                      "script": {"imports": {"registersWithQuarters": 0, "keepsWeaponDrawn": 0, "quarters": "@Quarters"}}},
+    "worker": {"role": "civilian", "template": "worker"},
+    "target_don": {"role": "target", "template": "target_older", "script": "target"},
+    "target_son": {"role": "target", "template": "target_younger", "script": "target"},
+    "target_agent": {"role": "target", "template": "target_agent", "script": "target"}
+  },
+  "objects": [
+    {"name": "Quarters", "template": "guard_quarters"},
+    {"name": "Exit", "template": "exit"},
+    {"name": "ExitList", "template": "exit_list", "properties": {"GeomList": ["@Exit"]}},
+    {"name": "HallHum", "template": "sound_emitter"}
+  ],
+  "mission": {
+    "script": "mission.lua",
+    "targets": [
+      {"actor": "Don", "photo": "photos/victor_kane.png",
+       "who": "Victor Kane", "objective": "Eliminate Victor Kane",
+       "detail": "Kane keeps the books for a smuggling ring and works late in the gallery office. He trusts nobody, least of all his own guards.",
+       "age": "58", "height": "5 ft 9 in", "weight": "170 lbs", "hair": "Grey",
+       "short": "Mr. Kane", "title": "art dealer"},
+      {"actor": "DonSon", "photo": "photos/marco_kane.png",
+       "who": "Marco Kane", "objective": "Eliminate Marco Kane",
+       "detail": "Victor's son runs the ring's couriers. He paces the gallery above the hall when a shipment is late.",
+       "age": "31", "height": "6 ft 1 in", "weight": "190 lbs", "hair": "Black",
+       "short": "Kane jr.", "title": "son,"},
+      {"actor": "Broker", "photo": "photos/elias_brandt.png",
+       "who": "Elias Brandt", "objective": "Eliminate Elias Brandt",
+       "detail": "Brandt sells the ring's routes to the highest bidder. Tonight he walks the hall floor and waits to be paid.",
+       "age": "45", "height": "5 ft 11 in", "weight": "180 lbs", "hair": "Brown"}
+    ],
+    "exit_list": "ExitList",
+    "exit_objective": {"who": "The storeroom exit", "objective": "Leave through the storeroom exit",
+                       "detail": "When all three targets are dead, the loading door in the storeroom opens."},
+    "briefing": [
+      "Good evening, 47. A gallery by the docks closes its doors tonight for a private viewing. The guests are Victor Kane, his son Marco and a broker named Elias Brandt.",
+      "The paintings are a front. The three of them run the smuggling routes our client wants closed. All three must die.",
+      "Kane's guards patrol the hall, the gallery and the office. A worker is still on shift in the storeroom.",
+      "When the job is done, leave through the loading door in the storeroom. An alarm will sound when the last of them falls, so do not linger."
+    ],
+    "location": {"brief": "A gallery by the docks.\nA double-height hall with a gallery, an office and a storeroom.",
+                 "detail": "The office is east of the hall, the storeroom south of it. Stairs on the west wall lead up to the gallery.",
+                 "time": "night"},
+    "hints": [
+      "One guard walks the stairs to the gallery and back.",
+      "Brandt crosses the hall floor while he waits."
+    ],
+    "sounds": [
+      {"name": "openblood_hum", "wav": "sounds/hum.wav",
+       "fields": {"m_Volume": 100, "m_fMinDist": 4.0, "m_lFlags": 3, "m_lLoops": 1, "m_iMaxDistanceModel": 0},
+       "emitters": ["HallHum"]},
+      {"name": "openblood_alarm", "wav": "sounds/alarm.wav",
+       "fields": {"m_Volume": 110, "m_fMinDist": 8.0, "m_lFlags": 2, "m_lLoops": 0, "m_iMaxDistanceModel": 0},
+       "play": "all_targets_dead", "at": "AlarmSpeaker"}
+    ]
+  },
+  "map": {"image": "map.png", "title": "The Gallery"},
+  "debriefing": {"backdrop": {"wall": "debriefing/brick.png", "stone": "debriefing/concrete.png",
+                              "floor": "debriefing/marble.png", "wood": "debriefing/planks.png",
+                              "barrel": "debriefing/crate.png", "plaster": "debriefing/plaster.png"}},
+  "news": {
+    "page": "news/page.png",
+    "pictures": {"TargetPic": "photos/victor_kane.png", "StoryPic": "news/story.png",
+                 "FillerPicA": "news/filler_a.png", "FillerPicB": "news/filler_b.png"},
+    "mission_data": {
+      "city": "Port Halden", "date": "the 3rd of March", "hospital": "St. Agnes Hospital",
+      "location": "the Halden Gallery", "location_prefix": "at", "police": "harbour police",
+      "police_article": "harbour police", "time_of_murder": "late last night",
+      "innocent": "visitor", "innocents": "visitors",
+      "target1_picture_text": "Victor Kane sold paintings to anyone who paid in cash.",
+      "target1_background": [
+        "Victor Kane ran the Halden Gallery for twenty years, and few of its paintings were ever sold to anyone who asked for a receipt.",
+        "Harbour police had questioned him twice about crates that came through the docks with more than paintings in them. Both times he walked away.",
+        "Friends describe a careful man who trusted nobody, least of all his own guards."]
+    },
+    "articles": {
+      "Story": {"headline": "Harbour Board Votes On New Quay",
+                "byline": "[Chronicle Staff]",
+                "paragraphs": [
+                  "The Port Halden harbour board meets on Thursday to decide whether a new deep-water quay will be built on the site of the old fish market.",
+                  "Supporters say the quay would bring two hundred jobs back to the docks. Opponents point to the cost, and to the market traders who would lose their stalls.",
+                  "Board chairman Ruth Okafor said the vote would be close. [SEE QUAY, P. A4]"],
+                "caption": "The old fish market at low tide."},
+      "FillerLongA": {"headline": "Fog Delays Ferry Crossings",
+                      "byline": "by Anna Lindqvist",
+                      "paragraphs": [
+                        "Thick fog closed the harbour mouth for most of Tuesday, and the morning ferries waited at the pier until noon.",
+                        "The harbour master said visibility fell below fifty metres at dawn, the worst this spring.",
+                        "Passengers were offered coffee and a seat in the waiting hall. Most took the coffee.",
+                        "The coastguard expects more fog this week as warm air moves in over the cold water.",
+                        "Ferry timetables are posted at the terminal and read out on the morning radio.",
+                        "Freight traffic was not affected: the container berths lie inside the breakwater."]},
+      "FillerLongB": {"headline": "Museum Wins Grant For New Wing",
+                      "byline": "by Peter Hale",
+                      "caption": "The museum's model of the old ferry.",
+                      "paragraphs": [
+                        "The maritime museum has been awarded a grant to build a new wing for its collection of ship models.",
+                        "Work begins in the autumn and should take two years.",
+                        "The museum will stay open throughout, with the models on show in the old customs house.",
+                        "Volunteers are wanted to help move the collection."]},
+      "FillerShortA": {"headline": "Lighthouse Keeper Retires",
+                       "byline": "by Peter Hale",
+                       "paragraphs": [
+                         "After forty years on the point, Tom Ashby has climbed the lighthouse stairs for the last time.",
+                         "The light has run itself since 1994, but Ashby stayed on to keep it in order.",
+                         "He plans to take up sailing."]}
+    }
+  }
+}

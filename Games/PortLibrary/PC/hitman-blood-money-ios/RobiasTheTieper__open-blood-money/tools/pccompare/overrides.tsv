@@ -1,0 +1,137 @@
+# Reviewed corrections to the PC/PS2 mapping (read by build_mapping.py, stage "reviewed").
+# action  force: pair the PC function with the PS2 function before every other stage; several force
+#                 rows with one PC address make a folded PC function. A forced pair replaces whatever
+#                 the stages would have chosen for either function.
+#         forbid: never pair them; '*' on one side forbids every partner of the other function
+#                 (a PC-only function, or a PS2 function that the PC inlined everywhere).
+# A swap is two force rows. The PC address of a force row that Ghidra did not make a function is
+# seeded by ghidra_export.py. source is the review page and section the row comes from.
+action	pc_addr	ps2_addr	ps2_name	source	note
+# ---- gui-and-input.md, "Wrong pairs found"
+force	00670630	003b6a48	ZGui::SetupPostFilters	gui-and-input.md#wrong-pairs-found	tail-called by ZGui::ClassInit2 (0x670ea0); was mapped to ZHM3LevelControlM13::SetupPostFilters
+forbid	005e5220	*	ZGui::SetupPostFilters	gui-and-input.md#wrong-pairs-found	PC-only ZHM3CameraScope post-filter setup, called by ZHM3CameraScope::Activate
+force	00669db0	003aef10	ZActionMenu::MakeRetrieveActionAsDefaultAction	gui-and-input.md#wrong-pairs-found	was mapped to ZActionMenuBase::GetLineObject
+forbid	*	003ad6f8	ZActionMenuBase::GetLineObject	gui-and-input.md#wrong-pairs-found	MSVC inlined GetLineObject everywhere
+force	006605c0	003a5b90	ZOSD::ShowWeaponDisplay	gui-and-input.md#wrong-pairs-found	mov [ecx+0x1a], al; was mapped to ZHM3Camera::Hitman
+forbid	006605d0	*	ZOSD::ShowWeaponDisplay	gui-and-input.md#wrong-pairs-found	PC-only forwarder to the cheat menu (m_pCheatsMenu->Command)
+forbid	0067a410	*	ZMissionBreakDown::GetExpenses	gui-and-input.md#wrong-pairs-found	std::string::insert(pos, const char *)
+forbid	*	003c1304	ZMissionBreakDown::GetExpenses	gui-and-input.md#wrong-pairs-found	probably inlined into ZMissionBreakDown::SetText (PC 0x67aa30)
+force	0067c400	003c4980	ZTextSlider::SetText	gui-and-input.md#wrong-pairs-found	SetText with GetTotalNumOfLines inlined; was mapped to GetTotalNumOfLines
+forbid	*	003c47f4	ZTextSlider::GetTotalNumOfLines	gui-and-input.md#wrong-pairs-found	no PC copy
+force	004d5cf0	0044da28	IGUIElement::Use	gui-and-input.md#wrong-pairs-found	folded mov al, 1; ret in slot 6 of the IGUIElement RTTI vtable (0x77f63c)
+forbid	00695ce0	*	IGUIElement::Use	gui-and-input.md#wrong-pairs-found	slot 6 of the PC-only ZGraphicRankingArrow vtable (0x7a7238)
+# ---- gui-and-input.md, "Missing pairs and wrong labels found while reading"
+force	006cf0f0	00405a3c	ZMoneySystem::CalculateDamageControlExpense	gui-and-input.md#wrong-pairs-found	identical code, both sides were unmatched
+force	006cf140	00405a84	ZMoneySystem::CalculateRetrieveWeaponsExpense	gui-and-input.md#wrong-pairs-found	identical code, both sides were unmatched
+force	006cf170	00405aac	ZMoneySystem::CalculateReplacemenSuitExpense	gui-and-input.md#wrong-pairs-found	identical code, both sides were unmatched
+force	005e0de0	00306e00	ZHM3CameraBaseFunc::LoadObject	gui-and-input.md#wrong-pairs-found	MSVC folded LoadObject and SaveObject
+force	005e0de0	00306e94	ZHM3CameraBaseFunc::SaveObject	gui-and-input.md#wrong-pairs-found	MSVC folded LoadObject and SaveObject
+force	005575d0	0020e170	ZSIMPLEHTML::GetTagType	gui-and-input.md#wrong-pairs-found	zsimplehtml.cpp helper, by size
+force	00557bb0	00210804	ZSIMPLEHTML::FillJustify	gui-and-input.md#wrong-pairs-found	zsimplehtml.cpp helper, by size
+force	00557e80	00210ac8	ZSIMPLEHTML::CenterJustify	gui-and-input.md#wrong-pairs-found	zsimplehtml.cpp helper, by size
+force	00558020	00210c30	ZSIMPLEHTML::RightJustify	gui-and-input.md#wrong-pairs-found	zsimplehtml.cpp helper, by size
+force	00551800	00206fec	ZWinInput::Update	gui-and-input.md#wrong-pairs-found	the PC version has no stick handling
+# ---- game-and-characters.md, "Wrong pairs found"
+force	005c0df0	002dbb6c	ZHM3MovementGuideList::GetNearbyGuide	game-and-characters.md#wrong-pairs-found	was mapped to ZHM3MovementGuideTools::IsPlayerMovingTowardsGuide
+force	00620e80	00354758	ZHM3MovementGuideTools::IsPlayerMovingTowardsGuide	game-and-characters.md#wrong-pairs-found	was mapped to ZHM3ActionControl::CanLookKeyhole, whose PC partner was not found
+force	005c6e90	002e43c0	CBodyContainer::Close	game-and-characters.md#wrong-pairs-found	swapped with Open
+force	005c6e30	002e4354	CBodyContainer::Open	game-and-characters.md#wrong-pairs-found	swapped with Close
+force	005f19d0	0032f660	ZHitman3::CanHitmanClimbHatch	game-and-characters.md#wrong-pairs-found	was mapped to ZHitman3::IsBalconyJumpable
+force	00606990	003378f0	ZHitmanActionCloseCombatHit::DisplaySpecialAttackTighten	game-and-characters.md#wrong-pairs-found	was mapped to AdjustForStatus (shifted vtable slots)
+force	00614180	00337dac	ZHitmanActionCloseCombatHit::IsSpecialAttackAligned	game-and-characters.md#wrong-pairs-found	was mapped to DisplaySpecialAttackTighten (shifted vtable slots)
+force	0064c540	0038f664	ZHM3ItemBomb::ProjectileHitEvent	game-and-characters.md#wrong-pairs-found	was mapped to ZHitman3::CanDragBody, whose PC partner was not found
+force	0069d3c0	003d9d74	ZHM3GameData::OnDecalRemoval	game-and-characters.md#wrong-pairs-found	was mapped to ZHM3GameData::Load (PS2 stub)
+force	006b10c0	003e1124	ZLevelLinking::Clear	game-and-characters.md#wrong-pairs-found	swapped with Initialize
+force	006b1200	003df4b0	ZLevelLinking::Initialize	game-and-characters.md#wrong-pairs-found	swapped with Clear
+force	006b2760	003e2b08	ZHM3LevelControlHideout::CheckCustomWeaponState	game-and-characters.md#wrong-pairs-found	swapped with ReplaceCustomPistolWithDualShit
+force	006b2440	003e2c68	ZHM3LevelControlHideout::ReplaceCustomPistolWithDualShit	game-and-characters.md#wrong-pairs-found	swapped with CheckCustomWeaponState (y - 15 placement)
+force	006cd4b0	004014c8	ZMusicController::Fade	game-and-characters.md#wrong-pairs-found	swapped with ControlMix
+force	006ca0f0	004016a8	ZMusicController::ControlMix	game-and-characters.md#wrong-pairs-found	swapped with Fade (PLF_Mix, (100 - mix) * 0.01 lowpass)
+force	0062c600	003642d0	ZHitman3ControlMouse::SetHitmanMovementStatusStrafe	game-and-characters.md#wrong-pairs-found	swapped with ZHitman3ControlConsole::SetHitmanMovementStatusStrafe (m_vMove dead-zone tests)
+force	0062d4d0	00365200	ZHitman3ControlConsole::SetHitmanMovementStatusStrafe	game-and-characters.md#wrong-pairs-found	swapped with ZHitman3ControlMouse::SetHitmanMovementStatusStrafe (stick angle sectors 35/55/125/145 degrees)
+# ---- game-and-characters.md, wrong callee mappings and unmatched partners
+force	006ac280	003dd6d0	ZHM3LevelControl::AddWitness	game-and-characters.md#wrong-pairs-found	REFTAB Exists/Add; was mapped to ZHitman3::GetCurrentZone
+force	005f2220	003312dc	ZHitman3::GetCurrentZone	game-and-characters.md#wrong-pairs-found	the real GetCurrentZone
+force	005dbfb0	003011e8	ZTrailControl::OnDecalRemoval	game-and-characters.md#wrong-pairs-found	DeactivateElement inlined; was mapped to ZTrailControl::DeactivateElement
+forbid	00501510	*	ZActor::PathChanged	game-and-characters.md#wrong-pairs-found	ZHumanBoid::IsMovementPausing, inline in human.h on the PS2 (also engine-core.md)
+forbid	005eaa50	*	ZHitman3::UpdateCurrentStatusBuffer	game-and-characters.md#wrong-pairs-found	a float setter that clamps this+0x24 to [0, 1]
+force	005ada80	002c3aa0	ZHFlow::FlowInstanceLineColi	game-and-characters.md#wrong-pairs-found	unmatched PC partner identified on the way
+force	005eb4a0	00317200	ZHitman3::GetCombineItemInHands	game-and-characters.md#wrong-pairs-found	unmatched PC partner identified on the way
+force	0063f5f0	0037c3c8	ZHM3ActorProperties::GetInspectionMultiplier	game-and-characters.md#wrong-pairs-found	unmatched PC partner identified on the way
+# ---- engine-core.md, "Wrong pairs found"
+force	0045b100	0014756c	ZEngineDataBase::GetEventScheduler	engine-core.md#wrong-pairs-found	lazy new of a ZScheduledUpdate; PS2 FrameUpdate is inlined into PC MainLoop 0x45d530
+force	00465fb0	0014e070	ZScheduledUpdate::AddEvent	engine-core.md#wrong-pairs-found	the ZScheduledScript constructor is inlined on the PC
+force	004e0930	00174894	ZEventBase::ChangeEventActivity	engine-core.md#wrong-pairs-found	was mapped to ZScheduledUpdate::AddEvent
+force	00466610	0014dd20	ZScheduledUpdate::ScheduleEvents	engine-core.md#wrong-pairs-found	was mapped to AttachEvent; 0x4664f0 (a clear helper) had ScheduleEvents
+forbid	004664f0	0014dd20	ZScheduledUpdate::ScheduleEvents	engine-core.md#wrong-pairs-found	empties the 16 running lists and the sleeping list; probably ~ZScheduledUpdate or a clear helper
+force	00465bb0	0014d620	ZScheduledEvent::SetPriority	engine-core.md#wrong-pairs-found	was mapped to ZScheduledScript::Sleep
+force	00465c50	0014d8ac	ZScheduledEventList::InsertSorted	engine-core.md#wrong-pairs-found	was mapped to ZScheduledEventList::First
+force	0052b410	001d22cc	ZActionController::Remove	engine-core.md#wrong-pairs-found	was mapped to ZActionController::Add
+force	0052a9a0	001d21b0	ZActionController::Add	engine-core.md#wrong-pairs-found	the real Add; calls ZDistCheck::Add
+force	0052a7f0	001d1d48	ZDistCheck::Add	engine-core.md#wrong-pairs-found	called by ZActionController::Add
+forbid	00401100	*	ZScriptC::SetName	engine-core.md#wrong-pairs-found	the WinMain-style startup (CreateMutexA "Hitboy", main.ini, Hitman.cfg)
+force	00549670	001fb3c0	ZScriptC::SetName	engine-core.md#wrong-pairs-found	not a Ghidra function before seeding (follows 0x549620)
+forbid	0056f9d0	*	CRagdoll2::ComputeParticlePositionsSub	engine-core.md#wrong-pairs-found	the local helper ZHelper::SetStuff, which GCC inlined 16 times
+force	005706f0	00245f14	CRagdoll2::ComputeParticlePositionsSub	engine-core.md#wrong-pairs-found	calls 0x56f930 and 0x56f9d0 per index
+force	00501730	0019ede4	GetV2DirRelativeToActorDir	engine-core.md#wrong-pairs-found	v2GlobalToLocalSpace is inlined on the PC
+forbid	*	0019ec0c	v2GlobalToLocalSpace	engine-core.md#wrong-pairs-found	inlined on the PC
+force	0051ce80	001be3a8	ZLNKWHANDS::ZLNKWHANDS	engine-core.md#wrong-pairs-found	both ZIKHANDs inlined; was mapped to ZIKHAND::ZIKHAND
+forbid	00654c50	*	ISerializerStream::Exchange<char>	engine-core.md#wrong-pairs-found	per-element exchange of a ZActorCommunication radio user, inlined by GCC into PostLoad/PostSave
+force	004f88b0	00193504	ZSHAPE::GetTimeFromPos	engine-core.md#wrong-pairs-found	GetSegmentTimeFromPos is inlined on the PC
+force	005932a0	002600e4	CSpring1D::SetParamsHeavyCar	engine-core.md#wrong-pairs-found	CDamper::SetParamsHeavyCar is inlined into the PC CDamper constructor 0x592810
+# ---- engine-core.md, "Other mapping problems found on the way"
+forbid	00431050	002beb54	vlen	engine-core.md#wrong-pairs-found	PC 0x431050 is the in-place vsub(a, b); the PS2 has no out-of-line copy
+force	0043b050	00127204	ZStringMemoryManager::GetStringObject	engine-core.md#wrong-pairs-found	hashes and searches buckets; was mapped to the ZStringMemoryManager constructor
+force	004e0190	0017420c	ZEntityTracker::GetClosest	engine-core.md#wrong-pairs-found	unmatched PC function with a clear PS2 partner
+force	00502830	001a347c	ZActor::UpdateFootDust	engine-core.md#wrong-pairs-found	dust-disable flag at g_pGameData+0xa14, clamp 50, wrap at 150
+force	0052d060	001d8338	ZCheckVisible::ExcludeCellsByDistance	engine-core.md#wrong-pairs-found	probable (157 against 152 bytes)
+force	0052d100	001d83d0	ZCheckVisible::ExcludeCellsByAngleToAxis	engine-core.md#wrong-pairs-found	probable (154 against 152 bytes)
+# ---- platform-and-audio.md, "Wrong pairs found"
+force	0046e8a0	0013ce38	ZBoneModifyBase::CalcCenSize	platform-and-audio.md#wrong-pairs-found	was mapped to ZOldDrawIdListMirrorGroup::GetMirrorBound
+force	006f7400	0043b644	ZRender::GetRenderName	platform-and-audio.md#wrong-pairs-found	the folded return 0 in slot 74 of ZRender (vtable 0x76052c)
+forbid	00488220	*	ZRender::GetRenderName	platform-and-audio.md#wrong-pairs-found	ZRenderWintelD3D::GetRenderName ("Direct3D9"), a PC-only override
+forbid	0047ac40	*	ZOldViewBase::GetVisibleGeomsRecur	platform-and-audio.md#wrong-pairs-found	room collector in PC-only engine/drawing/zviewspace.cpp
+forbid	004788b0	*	ZOldDrawBase::GeomCreate	platform-and-audio.md#wrong-pairs-found	constructor of the PC-only ZRenderEntryBones (vtable 0x761cac)
+forbid	0047cfa0	*	AddSingleDecal	platform-and-audio.md#wrong-pairs-found	the D3D decal builder, with AddSingleDecal inlined
+force	004266a0	001105d4	CCom::RemoveVal	platform-and-audio.md#wrong-pairs-found	was mapped to CCom::Exists
+force	00426770	001106c4	CCom::Exists	platform-and-audio.md#wrong-pairs-found	the loop without the free
+force	0044bee0	00134124	ZOffsetAlloc::Alloc	platform-and-audio.md#wrong-pairs-found	was mapped to CCom::Alloc, which MSVC inlines
+forbid	*	00110370	CCom::Alloc	platform-and-audio.md#wrong-pairs-found	MSVC appears to inline CCom::Alloc
+forbid	00446cf0	*	ZOffsetAlloc::Alloc	platform-and-audio.md#wrong-pairs-found	an unrelated RGB888 to 15-bit colour packing loop
+forbid	00456920	*	ZRTStringObject::operator delete	platform-and-audio.md#wrong-pairs-found	ZRTString::operator=(const char *), the zrtstring.h inline kept out of line
+force	004586e0	0016821c	ZPackedInput::Init	platform-and-audio.md#wrong-pairs-found	CheckSignature inlined; was mapped to CheckSignature
+forbid	*	001681c8	ZPackedInput::CheckSignature	platform-and-audio.md#wrong-pairs-found	no PC function
+force	004c5770	0015d6dc	ZDllSound::CalcVolume(float)	platform-and-audio.md#wrong-pairs-found	slot 105: -10000, 0.01, 3000 and log10; the overload slots are reversed
+forbid	004c73b0	*	ZDllSound::CalcVolume(float)	platform-and-audio.md#wrong-pairs-found	PC ZDllSound slot 118, no known PS2 partner
+force	00442100	0012a140	ZSysFile::PrepareSaveGame	platform-and-audio.md#wrong-pairs-found	return 0 on both sides
+force	00441e30	00129ec4	ZSysFile::ConvertFilename	platform-and-audio.md#wrong-pairs-found	was mapped to PrepareSaveGame
+force	00447400	0012f68c	CConfiguration::WriteIniSettings(const char *)	platform-and-audio.md#wrong-pairs-found	the 930-byte ini writer
+force	004473e0	0012f3b8	CConfiguration::WriteIniSettings()	platform-and-audio.md#wrong-pairs-found	calls slot 12 with the stored file name; MSVC reversed the overloads
+force	0059f780	0026c658	Zlink__Canplayanimsegment	platform-and-audio.md#wrong-pairs-found	entry 21 of the script-interface table (the sitable stage gives the same pair)
+forbid	00446c90	*	ZEventBuffer::FreeEventBuffer	platform-and-audio.md#wrong-pairs-found	"set current colour" of the PC debug memory tracker
+# ---- platform-and-audio.md, unmatched PS2 functions whose PC partner turned up
+force	0043bf40	00127580	ScriptEngine::AttachSceneScripts	platform-and-audio.md#wrong-pairs-found	LoadLibraryA of the level DLL, copies the 716-entry interface table
+force	004c57f0	0015d7dc	ZDllSound::CanPlayInRoom	platform-and-audio.md#wrong-pairs-found	the same two chains and the 0x80000000 end marker
+force	004ca890	00161f5c	ZSoundGraph::GetGateVertices	platform-and-audio.md#wrong-pairs-found	called from ZSoundGraph::TestRooms
+force	004ca000	00162c64	ZSoundGraph::TestGraph	platform-and-audio.md#wrong-pairs-found	likely (1,068 against 1,216 bytes)
+force	00449f00	00131918	ZTokenStream::Swallow(EToken, char *)	platform-and-audio.md#wrong-pairs-found	the same Peek test, copies the name and calls ParseToken
+force	00449ec0	001318cc	ZTokenStream::Swallow(EToken)	platform-and-audio.md#wrong-pairs-found	probable; called beside 0x449f00 from ZActionManager::ParseExp
+forbid	0069d3c0	003d93f0	ZHM3GameData::Load	game-and-characters.md#wrong-pairs-found	PC 0x69d3c0 is OnDecalRemoval; the PC partner of the empty PS2 Load was not found
+# ---- reviewed-correct pairs that the stages lose once the corrections above are in place
+force	006b0950	003e0ff8	ZLevelLinking::OverrideAction	game-and-characters.md#zlevellinking-profile-key-bindings	reviewed real; the call-graph stage paired the PC function with ZHM3SavePS2::SaveProfile
+force	006bda20	003f1770	ZHM3LevelControlM05::OpenGarage	game-and-characters.md#m05	reviewed real; a low pair that the corrected neighbours no longer carry
+force	006bdb20	003f1860	ZHM3LevelControlM05::CloseGarage	game-and-characters.md#m05	reviewed real; a low pair that the corrected neighbours no longer carry
+force	00432900	0011e6f4	ZBaseGeom::GetOwnerRoom	gui-and-input.md#hitman3camera-srchitman3camera	reviewed callee of ZHM3CameraEventCameraClass::PushEvent (the bomb-trigger room test); a low pair the corrected run lost
+# ---- PS2 functions the reviews found inlined on the PC or without a PC copy: no partner at all
+forbid	*	001475e8	ZEngineDataBase::FrameUpdate	engine-core.md#wrong-pairs-found	inlined into PC MainLoop 0x45d530
+forbid	*	0014d714	ZScheduledScript::ZScheduledScript	engine-core.md#wrong-pairs-found	inlined into the PC ZScheduledUpdate::AddEvent
+forbid	*	001bded8	ZIKHAND::ZIKHAND	engine-core.md#wrong-pairs-found	inlined into the PC ZLNKWHANDS constructor
+forbid	*	001933fc	ZSHAPE::GetSegmentTimeFromPos	engine-core.md#wrong-pairs-found	inlined into the PC ZSHAPE::GetTimeFromPos
+forbid	*	0025f90c	CDamper::SetParamsHeavyCar	engine-core.md#wrong-pairs-found	inlined into the PC CDamper constructor 0x592810
+forbid	*	001a7bec	ZActor::PathChanged	engine-core.md#wrong-pairs-found	no PC partner found; probably inlined into its caller
+forbid	*	00443244	ISerializerStream::Exchange<char>	engine-core.md#wrong-pairs-found	no PC partner found; may be inlined everywhere
+forbid	*	00301490	ZTrailControl::DeactivateElement	game-and-characters.md#wrong-pairs-found	inlined into the PC ZTrailControl::OnDecalRemoval
+forbid	*	00280314	ZOldViewBase::GetVisibleGeomsRecur	platform-and-audio.md#wrong-pairs-found	no PC partner; the D3D renderer culls rooms in PC-only zviewspace.cpp
+forbid	*	00274ca0	ZOldDrawBase::GeomCreate	platform-and-audio.md#wrong-pairs-found	no PC partner; the PC splits draw-entry creation into per-type classes
+forbid	*	00282df4	AddSingleDecal	platform-and-audio.md#wrong-pairs-found	inlined into the PC D3D decal builder 0x47cfa0
+forbid	*	00126c24	ZRTStringObject::operator delete	platform-and-audio.md#wrong-pairs-found	no PC partner found; probably inlined

@@ -1,0 +1,175 @@
+site_name: Open Blood Money
+site_description: Play, mod and study Hitman Blood Money, rebuilt from its decompiled source.
+site_url: https://robiasthetieper.github.io/open-blood-money/
+repo_url: https://github.com/RobiasTheTieper/open-blood-money
+repo_name: RobiasTheTieper/open-blood-money
+edit_uri: edit/main/docs/
+docs_dir: docs
+site_dir: build/site
+strict: true
+
+exclude_docs: |
+  development/progresshandler/research-tools/
+
+hooks:
+  - tools/mkdocs_hooks.py
+
+theme:
+  name: material
+  icon:
+    logo: material/crosshairs
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: red
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: red
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+markdown_extensions:
+  - toc:
+      permalink: true
+  - tables
+  - admonition
+  - attr_list
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+  - pymdownx.inlinehilite
+
+validation:
+  links:
+    anchors: warn
+
+nav:
+  - Home: README.md
+  - Guide:
+      - guide/README.md
+      - Building from Source: guide/building.md
+      - Launcher and Settings: guide/launcher.md
+      - Enhancements: guide/enhancements.md
+      - Frame Rate: guide/frame-rate.md
+      - Resolution and Widescreen: guide/resolution-and-widescreen.md
+  - Modding:
+      - modding/README.md
+      - Built-in Mods: modding/builtin.md
+      - The Manifest (mod.json): modding/manifest.md
+      - Assets and Models: modding/assets.md
+      - The Lua Runtime: modding/lua.md
+      - API Reference: modding/api.md
+      - Console, Testing and Hotkeys: modding/tools.md
+      - Example Mods: modding/examples.md
+      - The Randomiser: modding/randomiser.md
+      - New Levels:
+          - modding/levels/README.md
+          - Knowledge Base: modding/levels/knowledge-base.md
+          - Level Mods as Recipes: modding/levels/architecture.md
+          - Level Recipes (level.json): modding/levels/recipe-format.md
+          - Mission Scripts (Lua): modding/levels/mission-script.md
+          - Briefings and Newspapers: modding/levels/front-end-scenes.md
+          - Building a Scene: modding/levels/new-scene.md
+          - Blender Level Editor: modding/levels/blender-addon.md
+  - Glacier Internals:
+      - internals/README.md
+      - Engine Core: internals/engine-core.md
+      - Geoms, Classes and Properties: internals/objects.md
+      - Events, Messages and Actions: internals/events.md
+      - Characters, AI and the Player: internals/characters.md
+      - Gameplay and Stealth Systems: internals/gameplay-systems.md
+      - Missions, Scenes and Scripts: internals/missions.md
+      - Rendering: internals/rendering.md
+      - Scene Scripts:
+          - Scene Scripts as C: internals/scripts/scene-scripts.md
+          - Script SDK: internals/scripts/script-sdk.md
+          - Script Interfaces: internals/scripts/script-thunks.md
+          - Message Payloads: internals/scripts/payload-layouts.md
+          - Script Modules (.PS2): internals/formats/script-modules.md
+      - Scene Formats:
+          - Scene Archives (.ZIP): internals/formats/scene.md
+          - Geometry List (.GMS): internals/formats/gms.md
+          - Properties (.PRP): internals/formats/prp.md
+          - Static Buffer (.BUF): internals/formats/buf.md
+          - Prim Data (.PRM): internals/formats/prm.md
+          - Textures (.TEX): internals/formats/tex.md
+          - Materials (.MAT, PC): internals/formats/mat.md
+          - Animations (.ANM): internals/formats/anm.md
+          - Collision Trees (.OCT): internals/formats/oct.md
+          - Room Trees (.RMC, .RMI): internals/formats/rooms.md
+          - Sound (.SND, .WHD, .WAV): internals/formats/snd.md
+          - Sound Graph (.SGP): internals/formats/sgp.md
+          - Localisation (.LOC): internals/formats/loc.md
+          - Small Members (.SUP, .ZGF, .SGD): internals/formats/scene-small.md
+      - VU Microprograms: internals/formats/vu-programs.md
+  - Development:
+      - development/README.md
+      - Decompiling: development/decompiling.md
+      - Readability Standard: development/READABILITY.md
+      - Matching Techniques: development/techniques.md
+      - Generated Functions: development/GENERATED-FUNCTIONS.md
+      - Data Defined in Source: development/elf-only-data.md
+      - CI and Releases: development/ci.md
+      - ProgressHandler: development/progresshandler/README.md
+      - PC Comparison: development/pc-comparison.md
+      - PC Differences:
+          - development/pc-differences/README.md
+          - GUI, Camera and Input: development/pc-differences/gui-and-input.md
+          - Game and Characters: development/pc-differences/game-and-characters.md
+          - Engine Core: development/pc-differences/engine-core.md
+          - Platform and Audio: development/pc-differences/platform-and-audio.md
+      - Reprisal Differences:
+          - development/reprisal-differences/README.md
+          - Controls, Camera and Aiming: development/reprisal-differences/controls-camera-aim.md
+          - Instinct, Highlights and Gaze: development/reprisal-differences/instinct-and-highlights.md
+          - Gameplay Rules: development/reprisal-differences/gameplay-rules.md
+          - HUD: development/reprisal-differences/hud.md
+          - Menus and Front End: development/reprisal-differences/menus-and-frontend.md
+          - Touch Controls: development/reprisal-differences/touch-controls.md
+          - Rendering and Platform: development/reprisal-differences/rendering-and-platform.md
+      - Worked Fixes:
+          - adda.s and Header Cycles: development/fixes/adda-s-and-header-cycles.md
+          - Register Allocation Ties: development/fixes/register-allocation-ties.md
+          - Square Root Register Order: development/fixes/sqrt-abs-register-order.md
+          - TIMETYPE Copy and Reload: development/fixes/timetype-aliasing-reload.md
+          - TIMETYPE Rebuilt: development/fixes/timetype-rebuild.md
+          - Unsafe Math by Default: development/fixes/unsafe-math-default.md
+          - ZBBox Reset and Expand: development/fixes/zbbox-unrolled-reset-expand.md
+          - ZStackArray Iterator: development/fixes/zstackarrayinsert-inlines.md
+          - zstring Destructor Inlining: development/fixes/zstring-destructor-inlining.md
+      - The SDL3 Port:
+          - development/port/README.md
+          - Display and Projection: development/port/display.md
+          - Frame Timing: development/port/frame-timing.md
+          - Graphics and Gameplay Implementation: development/port/enhancements.md
+          - PC Rendering: development/port/pc-rendering.md
+          - Overrides: development/port/overrides.md
+          - Native Scene Scripts: development/port/native-scripts.md
+          - Textures: development/port/textures.md
+          - Prim Decoding: development/port/prim-decode.md
+          - Sound and Movies: development/port/sound-and-movies.md
+          - PC Installation Data: development/port/pc-data.md
+          - PC Assets in a Disc Run: development/port/pc-assets.md
+          - Debug Overlay: development/port/debug-ui.md
+          - Debug Server: development/port/debug-server.md
+          - Stability: development/port/stability.md
+          - 64-bit Layouts: development/port/native-width-audit.md
+          - Platform Symbols: development/port/platform-symbols.md
+  - Legal: legal.md

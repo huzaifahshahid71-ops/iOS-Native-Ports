@@ -1,0 +1,6367 @@
+#include "openblood/decompiled.h"
+#include "shared-scripts.h"
+#include "payloads.h"
+#include "Alllevels/Civilian.h"
+#include "Alllevels/Useable_Useable_Object.h"
+
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_OnKnockedUnconscious_fc;
+extern const STATECONTROLLER Alllevels_Basefunc_WaitForPushEndState;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_SetPathFollowerWaypointList_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_TryPlayIdleAnimationSegment_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_TryPlayAnimationSegment_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_TryPlayIdleAnimationRangePf_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_TryPlayAnimationSegmentAndWait_fc;
+extern const STATECONTROLLER Alllevels_Basefunc_DeadState;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WaitOneSecond_fc;
+extern const STATECONTROLLER Alllevels_Basefunc_DragAmbientState;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_FindBestCoverFromPosition_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_ResolveAnimationId_fc;
+extern const STATECONTROLLER Alllevels_Basefunc_WaitUntilDizzyState;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_F22_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_MoveToLocationWaitingForElevator_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_PerformWaypointAction_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_HandleDeath_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_PrepareForDeath_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_InitializeFollowPath_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_ArriveAtWaypoint_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_ReactToHit_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_UseAtWaypoint_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_RecoverFromUnconsciousness_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_CheckWaypointUsable_fc;
+extern const STATECONTROLLER Alllevels_Basefunc_FollowPathState;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_PlayIdleAnimationSegment_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_PlayIdleInterpolatedAnimationAtObject_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_PlayInterpolatedAnimationAndWait_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_PlayAnimationRangeAndWait_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_PlayAnimationWithHandTarget_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_PlayScriptUbAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_ResetScriptUbAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_FollowObjectRunning_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_RunToPosition_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_RunToPositionWithFollowUp_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_RunToLocation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_RunToObjectRelativePosition_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_RunToWaypoint_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_SendDelayedMessageInFork_fc;
+extern const STATECONTROLLER Alllevels_Basefunc_DelayedCommandState;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_FetchLevelCoverList_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_StartEventCamera_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_StartEventCameraWithPosition_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_StartInfectionCountdown_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_StopMovement_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_StopScriptUbAnimation_fc;
+extern const STATECONTROLLER Alllevels_Basefunc_BeingStrangledState;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_ApplyDamage_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WaitForAnimationToEnd_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_SendDamagePerceptionAfterAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WalkOrRunToPositionByDistance_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WalkIfNearElseRunToPosition_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WalkToOffsetFromObject_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_FollowObjectWalking_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WalkToPosition_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WalkToPositionAndFace_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WalkToPositionWithFollowUp_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WalkToLocation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WalkToWaypoint_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Basefunc_WalkToWaypointAndUseObject_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_IsActorBeingPushed_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_AttachItemToLeftHand_fc;
+extern const STATECONTROLLER Alllevels_Human_AttackTargetState;
+extern const FUNCTIONCONTROLLER Alllevels_Human_MakeActorVisible_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SaveInterruptedState_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_StartEatingBites_fc;
+extern const STATECONTROLLER Alllevels_Human_ConsumeItemState;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlayWaitingIdle_fc;
+extern const STATECONTROLLER Alllevels_Human_DropRightHandItemState;
+extern const FUNCTIONCONTROLLER Alllevels_Human_DetachItemFromLeftHand_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_DrawWeapon_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_root_enter_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Civilian_InvestigateBody_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_FindSitDownPosition_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_FireWeaponWithPrecision_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_AimAtTargetOrPosition_fc;
+extern const STATECONTROLLER Alllevels_Human_HideFromThreatState;
+extern const STATECONTROLLER Alllevels_Human_FleeFromThreatState;
+extern const FUNCTIONCONTROLLER Alllevels_Human_GetAimDelay_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_StartWalkingToCar_fc;
+extern const STATECONTROLLER Alllevels_Human_ExitCarState;
+extern const STATECONTROLLER Alllevels_Human_ToggleLightSwitchState;
+extern const FUNCTIONCONTROLLER Alllevels_Human_RetrieveItem_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_HandleWeaponPickup_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_HolsterWeapon_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_IsTargetHumanShield_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_F121_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlayIdleSpeech_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_ShouldJoinFight_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_AttachItemToHand_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PickUpItemWithDistanceAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SetDefaultSitAnimations_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_LieDown_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_AimWeaponAtObject_fc;
+extern const STATECONTROLLER Alllevels_Human_SleepState;
+extern const FUNCTIONCONTROLLER Alllevels_Human_TakePositionInCover_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_StartHurtReaction_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_F118_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_HolsterWeaponBeforeHiding_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_ReactToDamageStatus_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_OnFleeEnded_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_AfterSpeakingToTarget_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_OnFleeStarted_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_HandleLargeWeaponPickup_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_OnPatrolEndReached_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_OnPatrolTurnBack_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_IsHitmanVisible_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_EnterNearDeathState_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_HolsterWeaponBeforeMovingToHide_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_HandleItemPickedUp_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_HandlePickedUpWeapon_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_F158_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_DisableUpperBodyHoldAnimations_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_OnStandUp_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_BeforeSpeakingToTarget_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_AskForHelp_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PickUpItemLeftHand100Animation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PickUpItemLeftHand120Animation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PickUpItemLeftHand75Animation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PickUpItemLeftHandDefaultAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PickUpItemWithLeftHand_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_WalkToAndPickUpItemWithRightHand_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlayHitReaction_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_StartDialogue_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlayRelaxedStandAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SpeakSeeBody_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PressButton_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_BeforeItemPickup_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_HandlePickedUpProjectileWeapon_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlayRandomSpeechLine_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlayRandomTalkGesture_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlayTalkingAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PutDownDrinkFromLeftHand_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceLeftHandItem100Animation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceLeftHandItemAtObject100Animation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceLeftHandItem120Animation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceLeftHandItemAtObject120Animation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceRightHandItemAtObject120Animation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceLeftHandItem75Animation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceLeftHandItemAtObject75Animation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceLeftHandItemDefaultAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceLeftHandItemAtObjectDefaultAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceLeftHandItem_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaceRightHandItemAtObject_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_ReportDeadBody_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_ReportCorpseVisible_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_ReactToDroppedWeapon_fc;
+extern const SCRIPTCREATOR __ob_script_Alllevels_Human;
+extern const STATECONTROLLER Alllevels_Human_root;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SearchAroundCovers_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SetRandomAngryMood_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SetRandomHappyMood_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SetRandomMood_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SetRandomFriendlyMood_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SetRandomDistressedMood_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_RegisterRadioChannel_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_LoadWeaponSettings_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SetRandomPuzzledMood_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SetRandomAnxiousMood_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_SitDown_fc;
+extern const STATECONTROLLER Alllevels_Human_SitState;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlaySeatedAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlayStandAnimationByTension_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_RunIdleBehaviour_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlayScaredStandAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_PlayTenseStandAnimation_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_StartHuntingTarget_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_EnterCarSeat_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_ReserveCarSeatAndEnter_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_FaceTargetAndSpeak_fc;
+extern const STATECONTROLLER Alllevels_Human_ReactToBrokenLightState;
+extern const FUNCTIONCONTROLLER Alllevels_Human_TurnByAngle_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_TurnToFaceDirection_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_TurnToFaceObject_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Human_CopyActorToReference_fc;
+extern const STATECONTROLLER Alllevels_Human_UnconsciousState;
+extern const STATECONTROLLER Alllevels_Human_ZombieState;
+extern const STATECONTROLLER Alllevels_Human_RagdollWaitState;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_ClassifySoundPerception_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_ClassifyPerceptionLevel_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_FilterPerceptionEvent_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_IsMovementVisible_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_IsSoundPerception_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_IsContainerSuspicious_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_IsSameTargetAndDress_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_IsVisualPerception_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_LookAtIfNotAlready_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_DispatchPerceptionToHandler_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_F13_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_AdjustSoundPerceptionLevel_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_AdjustFinalPerceptionLevel_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_ComputePerceptionPriority_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_SetFightTarget_fc;
+extern const FUNCTIONCONTROLLER Alllevels_Perceptionconverter_SetAlertLevel_fc;
+extern const STATECONTROLLER TerminateState;
+void Alllevels_Human_Imports(ScriptState *pSS);
+extern anim Alllevels_Basefunc_savedAnim_Movement_Ambient_Stand_Relaxed;
+extern u32 Alllevels_Civilian_savedLockpickingWarner;
+extern u32 Alllevels_Civilian_savedPuzzlingSourceWalker;
+extern u32 Alllevels_Civilian_savedTrespassWarner;
+extern u8 Alllevels_Human_savedBodyReported;
+extern anim Alllevels_Human_savedAnim_AI_Deny_Access_01_2;
+extern anim Alllevels_Human_savedAnim_AI_Deny_Access_03;
+extern anim Alllevels_Human_savedAnim_AI_Deny_Access_04;
+extern anim Alllevels_Human_savedAnim_Ambient_02_Spot_Body_Kneel;
+extern anim Alllevels_Human_savedAnim_UpperBody_Grumble;
+extern anim Alllevels_Human_savedAnim_UpperBody_HeadLook;
+extern anim Alllevels_Human_savedAnim_AI_Point_Direction;
+extern anim Alllevels_Human_savedAnim_UpperBody_ScratchHead;
+extern anim Alllevels_Human_savedAnim_UpperBody_Shrug_Shoulder;
+extern anim Alllevels_Human_savedAnim_Movement_Ambient_Stand_Tense;
+extern u32 Alllevels_Human_savedMissingClothesSuit;
+extern ScriptBloodTrailStatus Alllevels_Perceptionconverter_savedBloodTrails[5];
+extern sDifficultySettings Alllevels_Perceptionconverter_savedDifficultySettings;
+extern u32 Alllevels_Perceptionconverter_savedNotoriety;
+extern REF Alllevels_Perceptionconverter_savedHitman;
+
+extern f32 Alllevels_Civilian_savedStatic3;
+
+const FUNCTIONCONTROLLER Alllevels_Civilian_ShouldReactToVisibleWeapon_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_TurnToFaceDisturbanceState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_TurnToFaceDisturbanceState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReportDeadBody_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_PullItemsFromPockets_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_root_enter_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_RunToDisturbanceState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_RunToDisturbanceState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_RunToPositionThenFollowUpState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_RunToPositionThenFollowUpState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToSeeingBlood_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToPerceivedEvent_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_RespondToSuspiciousSound_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakWarningForPerceptionLevel_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_FollowBloodTrailState_enter_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_FollowBloodTrailState_destroy_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_FollowBloodTrailState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_FollowBloodTrailState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_InvestigateDistractionSound_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_KeyholeReactionState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_KeyholeReactionState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnAboutTrespassing_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_InvestigateFootstepsState_enter_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_InvestigateFootstepsState_destroy_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_InvestigateFootstepsState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_InvestigateFootstepsState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToFootstepsState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_ReactToFootstepsState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToInterestingNotoriety_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_F154_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToVisibleBody_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_WalkToSuitcasePlaceState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_WalkToSuitcasePlaceState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToDangerousPerception_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_F175_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToInterestingPerception_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_EnterIdle_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToStrangePerception_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToSuspiciousPerception_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToThreateningPerception_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakSeeCorpse_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakSuspiciousHitmanBehavior_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakThreateningHitmanBehavior_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_PlayHandGesture_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakWarning_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToIntrusion_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakStandDown_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakTrespassWarning_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_LookAtTargetState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_LookAtTargetState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_root_run_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ApproachHitmanIfFar_fc;
+const STATECONTROLLER Alllevels_Civilian_root;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ChooseIdleStateFromPathFollower_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_IdleState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_IdleState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_WalkToPuzzlingSourceState_enter_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_WalkToPuzzlingSourceState_destroy_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_WalkToPuzzlingSourceState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_WalkToPuzzlingSourceState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_SoundResponseState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_SoundResponseState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnHitmanState_enter_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnHitmanState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_WarnHitmanState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_PerceptionReactionState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_PerceptionReactionState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_TurnToFaceDisturbanceState_F181_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ProtectDoorState_destroy_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_CallForHelpState_enter_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_CallForHelpState_destroy_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_CallForHelpState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_CallForHelpState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ProtectDoorState_run_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_HideFromThreat_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnAboutLockpickingState_enter_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnAboutLockpickingState_destroy_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnAboutLockpickingState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_WarnAboutLockpickingState;
+const STATECONTROLLER Alllevels_Civilian_ProtectDoorState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToPoster_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToPerceivedThreat_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ThreatReactionState_run_fc;
+const STATECONTROLLER Alllevels_Civilian_ThreatReactionState;
+const FUNCTIONCONTROLLER Alllevels_Civilian_RespondToNotoriety_fc;
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToBodyFound_fc;
+f32 Alllevels_Civilian_ShouldReactToVisibleWeapon(ScriptState *pSS);
+f32 Alllevels_Civilian_TurnToFaceDisturbanceState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_ReportDeadBody(ScriptState *pSS);
+f32 Alllevels_Civilian_PullItemsFromPockets(ScriptState *pSS);
+f32 Alllevels_Civilian_root_enter(ScriptState *pSS);
+f32 Alllevels_Civilian_RunToDisturbanceState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_RunToPositionThenFollowUpState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToSeeingBlood(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToPerceivedEvent(ScriptState *pSS);
+f32 Alllevels_Civilian_RespondToSuspiciousSound(ScriptState *pSS);
+f32 Alllevels_Civilian_SpeakWarningForPerceptionLevel(ScriptState *pSS);
+f32 Alllevels_Civilian_FollowBloodTrailState_enter(ScriptState *pSS);
+f32 Alllevels_Civilian_FollowBloodTrailState_destroy(ScriptState *pSS);
+f32 Alllevels_Civilian_FollowBloodTrailState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_InvestigateDistractionSound(ScriptState *pSS);
+f32 Alllevels_Civilian_KeyholeReactionState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_WarnAboutTrespassing(ScriptState *pSS);
+void Alllevels_Civilian_Imports(ScriptState *pSS);
+f32 Alllevels_Civilian_InvestigateFootstepsState_enter(ScriptState *pSS);
+f32 Alllevels_Civilian_InvestigateFootstepsState_destroy(ScriptState *pSS);
+void Alllevels_Civilian_InvestigateFootstepsState_on_perception(ScriptState *pSS, ZMSG msg, void *pData);
+void Alllevels_Civilian_InvestigateFootstepsState_messages(ScriptState *pSS, ZMSG msg, void *pData);
+f32 Alllevels_Civilian_InvestigateFootstepsState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToFootstepsState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToInterestingNotoriety(ScriptState *pSS);
+f32 Alllevels_Civilian_F154(ScriptState *pSS);
+void Alllevels_Civilian_on_other(ScriptState *pSS, ZMSG msg, void *pData);
+void Alllevels_Civilian_on_perception(ScriptState *pSS, ZMSG msg, void *pData);
+f32 Alllevels_Civilian_ReactToVisibleBody(ScriptState *pSS);
+f32 Alllevels_Civilian_WalkToSuitcasePlaceState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToDangerousPerception(ScriptState *pSS);
+f32 Alllevels_Civilian_F175(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToInterestingPerception(ScriptState *pSS);
+f32 Alllevels_Civilian_EnterIdle(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToStrangePerception(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToSuspiciousPerception(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToThreateningPerception(ScriptState *pSS);
+void Alllevels_Civilian_ProcessMessage(ScriptState *pSS, ZMSG msg, void *pData);
+f32 Alllevels_Civilian_SpeakSeeCorpse(ScriptState *pSS);
+f32 Alllevels_Civilian_SpeakSuspiciousHitmanBehavior(ScriptState *pSS);
+f32 Alllevels_Civilian_SpeakThreateningHitmanBehavior(ScriptState *pSS);
+f32 Alllevels_Civilian_PlayHandGesture(ScriptState *pSS);
+f32 Alllevels_Civilian_SpeakWarning(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToIntrusion(ScriptState *pSS);
+f32 Alllevels_Civilian_SpeakStandDown(ScriptState *pSS);
+f32 Alllevels_Civilian_SpeakTrespassWarning(ScriptState *pSS);
+void Alllevels_Civilian_LookAtTargetState_on_other(ScriptState *pSS, ZMSG msg, void *pData);
+void Alllevels_Civilian_LookAtTargetState_messages(ScriptState *pSS, ZMSG msg, void *pData);
+f32 Alllevels_Civilian_LookAtTargetState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_root_run(ScriptState *pSS);
+f32 Alllevels_Civilian_ApproachHitmanIfFar(ScriptState *pSS);
+void Alllevels_Civilian_StaticImports(ScriptState *pSS);
+void Alllevels_Civilian_Initialize(void);
+f32 Alllevels_Civilian_ChooseIdleStateFromPathFollower(ScriptState *pSS);
+f32 Alllevels_Civilian_IdleState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_WalkToPuzzlingSourceState_enter(ScriptState *pSS);
+f32 Alllevels_Civilian_WalkToPuzzlingSourceState_destroy(ScriptState *pSS);
+f32 Alllevels_Civilian_WalkToPuzzlingSourceState_run(ScriptState *pSS);
+void Alllevels_Civilian_SoundResponseState_on_perception(ScriptState *pSS, ZMSG msg, void *pData);
+void Alllevels_Civilian_SoundResponseState_messages(ScriptState *pSS, ZMSG msg, void *pData);
+f32 Alllevels_Civilian_SoundResponseState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_WarnHitmanState_enter(ScriptState *pSS);
+f32 Alllevels_Civilian_WarnHitmanState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_PerceptionReactionState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_TurnToFaceDisturbanceState_F181(ScriptState *pSS);
+f32 Alllevels_Civilian_ProtectDoorState_destroy(ScriptState *pSS);
+f32 Alllevels_Civilian_CallForHelpState_enter(ScriptState *pSS);
+f32 Alllevels_Civilian_CallForHelpState_destroy(ScriptState *pSS);
+void Alllevels_Civilian_CallForHelpState_on_perception(ScriptState *pSS, ZMSG msg, void *pData);
+void Alllevels_Civilian_CallForHelpState_messages(ScriptState *pSS, ZMSG msg, void *pData);
+f32 Alllevels_Civilian_CallForHelpState_run(ScriptState *pSS);
+void Alllevels_Civilian_ProtectDoorState_on_doorprotectopen(ScriptState *pSS, ZMSG msg, void *pData);
+void Alllevels_Civilian_ProtectDoorState_messages(ScriptState *pSS, ZMSG msg, void *pData);
+f32 Alllevels_Civilian_ProtectDoorState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_HideFromThreat(ScriptState *pSS);
+f32 Alllevels_Civilian_WarnAboutLockpickingState_enter(ScriptState *pSS);
+f32 Alllevels_Civilian_WarnAboutLockpickingState_destroy(ScriptState *pSS);
+void Alllevels_Civilian_WarnAboutLockpickingState_on_perception(ScriptState *pSS, ZMSG msg, void *pData);
+void Alllevels_Civilian_WarnAboutLockpickingState_messages(ScriptState *pSS, ZMSG msg, void *pData);
+f32 Alllevels_Civilian_WarnAboutLockpickingState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToPoster(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToPerceivedThreat(ScriptState *pSS);
+f32 Alllevels_Civilian_ThreatReactionState_run(ScriptState *pSS);
+f32 Alllevels_Civilian_RespondToNotoriety(ScriptState *pSS);
+void Alllevels_Civilian_UnpackResources(ScriptState *pSS);
+void Alllevels_Civilian_UnpackStaticResources(ScriptState *pSS);
+f32 Alllevels_Civilian_ReactToBodyFound(ScriptState *pSS);
+f32 Alllevels_Civilian_InvestigateBody(ScriptState *pSS);
+
+static const FUNCTIONCONTROLLER *const Alllevels_Civilian_functions[] = {
+    &Alllevels_Perceptionconverter_SetAlertLevel_fc,
+    &Alllevels_Perceptionconverter_ComputePerceptionPriority_fc,
+    &Alllevels_Perceptionconverter_IsSameTargetAndDress_fc,
+    &Alllevels_Civilian_EnterIdle_fc,
+    &Alllevels_Civilian_ReactToInterestingPerception_fc,
+    &Alllevels_Civilian_ReactToStrangePerception_fc,
+    &Alllevels_Civilian_ReactToSuspiciousPerception_fc,
+    &Alllevels_Civilian_ReactToThreateningPerception_fc,
+    &Alllevels_Civilian_ReactToDangerousPerception_fc,
+    &Alllevels_Perceptionconverter_AdjustSoundPerceptionLevel_fc,
+    &Alllevels_Perceptionconverter_IsContainerSuspicious_fc,
+    &Alllevels_Perceptionconverter_AdjustFinalPerceptionLevel_fc,
+    &Alllevels_Perceptionconverter_ClassifyPerceptionLevel_fc,
+    &Alllevels_Perceptionconverter_F13_fc,
+    &Alllevels_Perceptionconverter_FilterPerceptionEvent_fc,
+    &Alllevels_Perceptionconverter_DispatchPerceptionToHandler_fc,
+    &Alllevels_Basefunc_MoveToLocationWaitingForElevator_fc,
+    &Alllevels_Basefunc_StopMovement_fc,
+    &Alllevels_Basefunc_SetPathFollowerWaypointList_fc,
+    &Alllevels_Human_PlayWaitingIdle_fc,
+    &Alllevels_Basefunc_WalkToLocation_fc,
+    &Alllevels_Basefunc_WalkToWaypointAndUseObject_fc,
+    &Alllevels_Basefunc_F22_fc,
+    &Alllevels_Basefunc_WalkToPosition_fc,
+    &Alllevels_Basefunc_FollowObjectWalking_fc,
+    &Alllevels_Basefunc_WalkToOffsetFromObject_fc,
+    &Alllevels_Basefunc_RunToLocation_fc,
+    &Alllevels_Basefunc_FollowObjectRunning_fc,
+    &Alllevels_Basefunc_RunToPosition_fc,
+    &Alllevels_Basefunc_WalkToPositionAndFace_fc,
+    &Alllevels_Basefunc_RunToObjectRelativePosition_fc,
+    &Alllevels_Basefunc_WalkOrRunToPositionByDistance_fc,
+    &Alllevels_Basefunc_ResolveAnimationId_fc,
+    &Alllevels_Basefunc_PlayAnimationRangeAndWait_fc,
+    &Alllevels_Basefunc_TryPlayIdleAnimationRangePf_fc,
+    &Alllevels_Basefunc_TryPlayAnimationSegment_fc,
+    &Alllevels_Basefunc_PlayIdleAnimationSegment_fc,
+    &Alllevels_Basefunc_PlayIdleInterpolatedAnimationAtObject_fc,
+    &Alllevels_Basefunc_TryPlayIdleAnimationSegment_fc,
+    &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc,
+    &Alllevels_Basefunc_PlayInterpolatedAnimationAndWait_fc,
+    &Alllevels_Basefunc_TryPlayAnimationSegmentAndWait_fc,
+    &Alllevels_Basefunc_PlayScriptUbAnimation_fc,
+    &Alllevels_Basefunc_StopScriptUbAnimation_fc,
+    &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc,
+    &Alllevels_Basefunc_ResetScriptUbAnimation_fc,
+    &Alllevels_Basefunc_WaitForAnimationToEnd_fc,
+    &Alllevels_Basefunc_PlayAnimationWithHandTarget_fc,
+    &Alllevels_Basefunc_FetchLevelCoverList_fc,
+    &Alllevels_Basefunc_FindBestCoverFromPosition_fc,
+    &Alllevels_Human_CopyActorToReference_fc,
+    &Alllevels_Basefunc_WaitOneSecond_fc,
+    &Alllevels_Basefunc_CheckWaypointUsable_fc,
+    &Alllevels_Basefunc_InitializeFollowPath_fc,
+    &Alllevels_Basefunc_ArriveAtWaypoint_fc,
+    &Alllevels_Basefunc_PerformWaypointAction_fc,
+    &Alllevels_Basefunc_UseAtWaypoint_fc,
+    &Alllevels_Basefunc_StartInfectionCountdown_fc,
+    &Alllevels_Human_ReactToDamageStatus_fc,
+    &Alllevels_Basefunc_ReactToHit_fc,
+    &Alllevels_Human_EnterNearDeathState_fc,
+    &Alllevels_Basefunc_SendDamagePerceptionAfterAnimation_fc,
+    &Alllevels_Human_PlayHitReaction_fc,
+    &Alllevels_Basefunc_ApplyDamage_fc,
+    &Alllevels_Basefunc_RecoverFromUnconsciousness_fc,
+    &Alllevels_Basefunc_OnKnockedUnconscious_fc,
+    &Alllevels_Basefunc_PrepareForDeath_fc,
+    &Alllevels_Basefunc_HandleDeath_fc,
+    &Alllevels_Human_StartHurtReaction_fc,
+    &Alllevels_Basefunc_StartEventCameraWithPosition_fc,
+    &Alllevels_Basefunc_SendDelayedMessageInFork_fc,
+    &Alllevels_Human_SetDefaultSitAnimations_fc,
+    &Alllevels_Human_SetRandomMood_fc,
+    &Alllevels_Human_SetRandomFriendlyMood_fc,
+    &Alllevels_Human_SetRandomHappyMood_fc,
+    &Alllevels_Human_SetRandomAngryMood_fc,
+    &Alllevels_Human_SetRandomDistressedMood_fc,
+    &Alllevels_Human_SetRandomAnxiousMood_fc,
+    &Alllevels_Human_IsActorBeingPushed_fc,
+    &Alllevels_Human_PlayTalkingAnimation_fc,
+    &Alllevels_Human_PlayRandomTalkGesture_fc,
+    &Alllevels_Human_ReserveCarSeatAndEnter_fc,
+    &Alllevels_Human_StartWalkingToCar_fc,
+    &Alllevels_Human_EnterCarSeat_fc,
+    &Alllevels_Human_FindSitDownPosition_fc,
+    &Alllevels_Human_SitDown_fc,
+    &Alllevels_Human_LieDown_fc,
+    &Alllevels_Human_RegisterRadioChannel_fc,
+    &Alllevels_Human_AttachItemToLeftHand_fc,
+    &Alllevels_Human_DetachItemFromLeftHand_fc,
+    &Alllevels_Human_PickUpItemLeftHandDefaultAnimation_fc,
+    &Alllevels_Human_PickUpItemLeftHand75Animation_fc,
+    &Alllevels_Human_PickUpItemLeftHand100Animation_fc,
+    &Alllevels_Human_PickUpItemLeftHand120Animation_fc,
+    &Alllevels_Human_PickUpItemWithLeftHand_fc,
+    &Alllevels_Human_AttachItemToHand_fc,
+    &Alllevels_Human_PickUpItemWithDistanceAnimation_fc,
+    &Alllevels_Human_PlaceLeftHandItemDefaultAnimation_fc,
+    &Alllevels_Human_PlaceLeftHandItem75Animation_fc,
+    &Alllevels_Human_PlaceLeftHandItem100Animation_fc,
+    &Alllevels_Human_PlaceLeftHandItem120Animation_fc,
+    &Alllevels_Human_PlaceLeftHandItem_fc,
+    &Alllevels_Human_PlaceLeftHandItemAtObjectDefaultAnimation_fc,
+    &Alllevels_Human_PlaceLeftHandItemAtObject75Animation_fc,
+    &Alllevels_Human_PlaceLeftHandItemAtObject100Animation_fc,
+    &Alllevels_Human_PlaceLeftHandItemAtObject120Animation_fc,
+    &Alllevels_Human_PlaceRightHandItemAtObject120Animation_fc,
+    &Alllevels_Human_PlaceRightHandItemAtObject_fc,
+    &Alllevels_Human_PutDownDrinkFromLeftHand_fc,
+    &Alllevels_Human_WalkToAndPickUpItemWithRightHand_fc,
+    &Alllevels_Human_LoadWeaponSettings_fc,
+    &Alllevels_Human_HolsterWeapon_fc,
+    &Alllevels_Human_AimWeaponAtObject_fc,
+    &Alllevels_Human_GetAimDelay_fc,
+    &Alllevels_Human_AimAtTargetOrPosition_fc,
+    &Alllevels_Human_FireWeaponWithPrecision_fc,
+    &Alllevels_Human_ShouldJoinFight_fc,
+    &Alllevels_Human_MakeActorVisible_fc,
+    &Alllevels_Human_F118_fc,
+    &Alllevels_Human_IsTargetHumanShield_fc,
+    &Alllevels_Human_StartHuntingTarget_fc,
+    &Alllevels_Human_F121_fc,
+    &Alllevels_Human_PlayIdleSpeech_fc,
+    &Alllevels_Human_PlayTenseStandAnimation_fc,
+    &Alllevels_Human_PlayScaredStandAnimation_fc,
+    &Alllevels_Human_HandlePickedUpWeapon_fc,
+    &Alllevels_Human_HandleLargeWeaponPickup_fc,
+    &Alllevels_Human_ReactToDroppedWeapon_fc,
+    &Alllevels_Human_HandlePickedUpProjectileWeapon_fc,
+    &Alllevels_Human_HandleWeaponPickup_fc,
+    &Alllevels_Human_HandleItemPickedUp_fc,
+    &Alllevels_Human_BeforeItemPickup_fc,
+    &Alllevels_Human_RetrieveItem_fc,
+    &Alllevels_Human_SpeakSeeBody_fc,
+    &Alllevels_Civilian_SpeakSeeCorpse_fc,
+    &Alllevels_Human_ReportDeadBody_fc,
+    &Alllevels_Human_ReportCorpseVisible_fc,
+    &Alllevels_Human_SearchAroundCovers_fc,
+    &Alllevels_Human_OnPatrolEndReached_fc,
+    &Alllevels_Human_IsHitmanVisible_fc,
+    &Alllevels_Human_OnPatrolTurnBack_fc,
+    &Alllevels_Human_TurnToFaceDirection_fc,
+    &Alllevels_Human_TurnByAngle_fc,
+    &Alllevels_Human_StartEatingBites_fc,
+    &Alllevels_Human_PlaySeatedAnimation_fc,
+    &Alllevels_Human_DisableUpperBodyHoldAnimations_fc,
+    &Alllevels_Human_OnStandUp_fc,
+    &Alllevels_Human_SaveInterruptedState_fc,
+    &Alllevels_Human_PressButton_fc,
+    &Alllevels_Human_AskForHelp_fc,
+    &Alllevels_Human_OnFleeStarted_fc,
+    &Alllevels_Human_OnFleeEnded_fc,
+    &Alllevels_Human_HolsterWeaponBeforeHiding_fc,
+    &Alllevels_Human_HolsterWeaponBeforeMovingToHide_fc,
+    &Alllevels_Civilian_F154_fc,
+    &Alllevels_Human_BeforeSpeakingToTarget_fc,
+    &Alllevels_Human_AfterSpeakingToTarget_fc,
+    &Alllevels_Human_StartDialogue_fc,
+    &Alllevels_Human_F158_fc,
+    &Alllevels_Human_PlayRandomSpeechLine_fc,
+    &Alllevels_Human_PlayRelaxedStandAnimation_fc,
+    &Alllevels_Civilian_SpeakWarning_fc,
+    &Alllevels_Civilian_SpeakSuspiciousHitmanBehavior_fc,
+    &Alllevels_Civilian_SpeakThreateningHitmanBehavior_fc,
+    &Alllevels_Civilian_ReactToIntrusion_fc,
+    &Alllevels_Civilian_SpeakStandDown_fc,
+    &Alllevels_Civilian_SpeakTrespassWarning_fc,
+    &Alllevels_Civilian_ReactToBodyFound_fc,
+    &Alllevels_Civilian_ShouldReactToVisibleWeapon_fc,
+    &Alllevels_Civilian_ReactToPerceivedEvent_fc,
+    &Alllevels_Civilian_ReactToVisibleBody_fc,
+    &Alllevels_Civilian_RespondToSuspiciousSound_fc,
+    &Alllevels_Civilian_SpeakWarningForPerceptionLevel_fc,
+    &Alllevels_Civilian_InvestigateDistractionSound_fc,
+    &Alllevels_Civilian_WarnAboutTrespassing_fc,
+    &Alllevels_Civilian_F175_fc,
+    &Alllevels_Civilian_ReactToInterestingNotoriety_fc,
+    &Alllevels_Civilian_ReactToPerceivedThreat_fc,
+    &Alllevels_Civilian_PlayHandGesture_fc,
+    &Alllevels_Civilian_ReactToPoster_fc,
+    &Alllevels_Civilian_RespondToNotoriety_fc,
+};
+enum {
+    VSlot_SetAlertLevel = 0,
+    VSlot_EnterIdle = 3,
+    VSlot_SetRandomMood = 72,
+    VSlot_SpeakWarning = 161,
+    VSlot_SpeakSuspiciousHitmanBehavior = 162,
+    VSlot_SpeakStandDown = 165,
+    VSlot_ReactToPerceivedEvent = 169,
+    VSlot_PlayHandGesture = 178,
+    VSlot_ReactToPoster = 179
+};
+static const FUNCTIONCONTROLLER *const Alllevels_Civilian_TurnToFaceDisturbanceState_functions[] = {
+    &Alllevels_Perceptionconverter_SetAlertLevel_fc,
+    &Alllevels_Perceptionconverter_ComputePerceptionPriority_fc,
+    &Alllevels_Perceptionconverter_IsSameTargetAndDress_fc,
+    &Alllevels_Civilian_EnterIdle_fc,
+    &Alllevels_Civilian_ReactToInterestingPerception_fc,
+    &Alllevels_Civilian_ReactToStrangePerception_fc,
+    &Alllevels_Civilian_ReactToSuspiciousPerception_fc,
+    &Alllevels_Civilian_ReactToThreateningPerception_fc,
+    &Alllevels_Civilian_ReactToDangerousPerception_fc,
+    &Alllevels_Perceptionconverter_AdjustSoundPerceptionLevel_fc,
+    &Alllevels_Perceptionconverter_IsContainerSuspicious_fc,
+    &Alllevels_Perceptionconverter_AdjustFinalPerceptionLevel_fc,
+    &Alllevels_Perceptionconverter_ClassifyPerceptionLevel_fc,
+    &Alllevels_Perceptionconverter_F13_fc,
+    &Alllevels_Perceptionconverter_FilterPerceptionEvent_fc,
+    &Alllevels_Perceptionconverter_DispatchPerceptionToHandler_fc,
+    &Alllevels_Basefunc_MoveToLocationWaitingForElevator_fc,
+    &Alllevels_Basefunc_StopMovement_fc,
+    &Alllevels_Basefunc_SetPathFollowerWaypointList_fc,
+    &Alllevels_Human_PlayWaitingIdle_fc,
+    &Alllevels_Basefunc_WalkToLocation_fc,
+    &Alllevels_Basefunc_WalkToWaypointAndUseObject_fc,
+    &Alllevels_Basefunc_F22_fc,
+    &Alllevels_Basefunc_WalkToPosition_fc,
+    &Alllevels_Basefunc_FollowObjectWalking_fc,
+    &Alllevels_Basefunc_WalkToOffsetFromObject_fc,
+    &Alllevels_Basefunc_RunToLocation_fc,
+    &Alllevels_Basefunc_FollowObjectRunning_fc,
+    &Alllevels_Basefunc_RunToPosition_fc,
+    &Alllevels_Basefunc_WalkToPositionAndFace_fc,
+    &Alllevels_Basefunc_RunToObjectRelativePosition_fc,
+    &Alllevels_Basefunc_WalkOrRunToPositionByDistance_fc,
+    &Alllevels_Basefunc_ResolveAnimationId_fc,
+    &Alllevels_Basefunc_PlayAnimationRangeAndWait_fc,
+    &Alllevels_Basefunc_TryPlayIdleAnimationRangePf_fc,
+    &Alllevels_Basefunc_TryPlayAnimationSegment_fc,
+    &Alllevels_Basefunc_PlayIdleAnimationSegment_fc,
+    &Alllevels_Basefunc_PlayIdleInterpolatedAnimationAtObject_fc,
+    &Alllevels_Basefunc_TryPlayIdleAnimationSegment_fc,
+    &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc,
+    &Alllevels_Basefunc_PlayInterpolatedAnimationAndWait_fc,
+    &Alllevels_Basefunc_TryPlayAnimationSegmentAndWait_fc,
+    &Alllevels_Basefunc_PlayScriptUbAnimation_fc,
+    &Alllevels_Basefunc_StopScriptUbAnimation_fc,
+    &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc,
+    &Alllevels_Basefunc_ResetScriptUbAnimation_fc,
+    &Alllevels_Basefunc_WaitForAnimationToEnd_fc,
+    &Alllevels_Basefunc_PlayAnimationWithHandTarget_fc,
+    &Alllevels_Basefunc_FetchLevelCoverList_fc,
+    &Alllevels_Basefunc_FindBestCoverFromPosition_fc,
+    &Alllevels_Human_CopyActorToReference_fc,
+    &Alllevels_Basefunc_WaitOneSecond_fc,
+    &Alllevels_Basefunc_CheckWaypointUsable_fc,
+    &Alllevels_Basefunc_InitializeFollowPath_fc,
+    &Alllevels_Basefunc_ArriveAtWaypoint_fc,
+    &Alllevels_Basefunc_PerformWaypointAction_fc,
+    &Alllevels_Basefunc_UseAtWaypoint_fc,
+    &Alllevels_Basefunc_StartInfectionCountdown_fc,
+    &Alllevels_Human_ReactToDamageStatus_fc,
+    &Alllevels_Basefunc_ReactToHit_fc,
+    &Alllevels_Human_EnterNearDeathState_fc,
+    &Alllevels_Basefunc_SendDamagePerceptionAfterAnimation_fc,
+    &Alllevels_Human_PlayHitReaction_fc,
+    &Alllevels_Basefunc_ApplyDamage_fc,
+    &Alllevels_Basefunc_RecoverFromUnconsciousness_fc,
+    &Alllevels_Basefunc_OnKnockedUnconscious_fc,
+    &Alllevels_Basefunc_PrepareForDeath_fc,
+    &Alllevels_Basefunc_HandleDeath_fc,
+    &Alllevels_Human_StartHurtReaction_fc,
+    &Alllevels_Basefunc_StartEventCameraWithPosition_fc,
+    &Alllevels_Basefunc_SendDelayedMessageInFork_fc,
+    &Alllevels_Human_SetDefaultSitAnimations_fc,
+    &Alllevels_Human_SetRandomMood_fc,
+    &Alllevels_Human_SetRandomFriendlyMood_fc,
+    &Alllevels_Human_SetRandomHappyMood_fc,
+    &Alllevels_Human_SetRandomAngryMood_fc,
+    &Alllevels_Human_SetRandomDistressedMood_fc,
+    &Alllevels_Human_SetRandomAnxiousMood_fc,
+    &Alllevels_Human_IsActorBeingPushed_fc,
+    &Alllevels_Human_PlayTalkingAnimation_fc,
+    &Alllevels_Human_PlayRandomTalkGesture_fc,
+    &Alllevels_Human_ReserveCarSeatAndEnter_fc,
+    &Alllevels_Human_StartWalkingToCar_fc,
+    &Alllevels_Human_EnterCarSeat_fc,
+    &Alllevels_Human_FindSitDownPosition_fc,
+    &Alllevels_Human_SitDown_fc,
+    &Alllevels_Human_LieDown_fc,
+    &Alllevels_Human_RegisterRadioChannel_fc,
+    &Alllevels_Human_AttachItemToLeftHand_fc,
+    &Alllevels_Human_DetachItemFromLeftHand_fc,
+    &Alllevels_Human_PickUpItemLeftHandDefaultAnimation_fc,
+    &Alllevels_Human_PickUpItemLeftHand75Animation_fc,
+    &Alllevels_Human_PickUpItemLeftHand100Animation_fc,
+    &Alllevels_Human_PickUpItemLeftHand120Animation_fc,
+    &Alllevels_Human_PickUpItemWithLeftHand_fc,
+    &Alllevels_Human_AttachItemToHand_fc,
+    &Alllevels_Human_PickUpItemWithDistanceAnimation_fc,
+    &Alllevels_Human_PlaceLeftHandItemDefaultAnimation_fc,
+    &Alllevels_Human_PlaceLeftHandItem75Animation_fc,
+    &Alllevels_Human_PlaceLeftHandItem100Animation_fc,
+    &Alllevels_Human_PlaceLeftHandItem120Animation_fc,
+    &Alllevels_Human_PlaceLeftHandItem_fc,
+    &Alllevels_Human_PlaceLeftHandItemAtObjectDefaultAnimation_fc,
+    &Alllevels_Human_PlaceLeftHandItemAtObject75Animation_fc,
+    &Alllevels_Human_PlaceLeftHandItemAtObject100Animation_fc,
+    &Alllevels_Human_PlaceLeftHandItemAtObject120Animation_fc,
+    &Alllevels_Human_PlaceRightHandItemAtObject120Animation_fc,
+    &Alllevels_Human_PlaceRightHandItemAtObject_fc,
+    &Alllevels_Human_PutDownDrinkFromLeftHand_fc,
+    &Alllevels_Human_WalkToAndPickUpItemWithRightHand_fc,
+    &Alllevels_Human_LoadWeaponSettings_fc,
+    &Alllevels_Human_HolsterWeapon_fc,
+    &Alllevels_Human_AimWeaponAtObject_fc,
+    &Alllevels_Human_GetAimDelay_fc,
+    &Alllevels_Human_AimAtTargetOrPosition_fc,
+    &Alllevels_Human_FireWeaponWithPrecision_fc,
+    &Alllevels_Human_ShouldJoinFight_fc,
+    &Alllevels_Human_MakeActorVisible_fc,
+    &Alllevels_Human_F118_fc,
+    &Alllevels_Human_IsTargetHumanShield_fc,
+    &Alllevels_Human_StartHuntingTarget_fc,
+    &Alllevels_Human_F121_fc,
+    &Alllevels_Human_PlayIdleSpeech_fc,
+    &Alllevels_Human_PlayTenseStandAnimation_fc,
+    &Alllevels_Human_PlayScaredStandAnimation_fc,
+    &Alllevels_Human_HandlePickedUpWeapon_fc,
+    &Alllevels_Human_HandleLargeWeaponPickup_fc,
+    &Alllevels_Human_ReactToDroppedWeapon_fc,
+    &Alllevels_Human_HandlePickedUpProjectileWeapon_fc,
+    &Alllevels_Human_HandleWeaponPickup_fc,
+    &Alllevels_Human_HandleItemPickedUp_fc,
+    &Alllevels_Human_BeforeItemPickup_fc,
+    &Alllevels_Human_RetrieveItem_fc,
+    &Alllevels_Human_SpeakSeeBody_fc,
+    &Alllevels_Civilian_SpeakSeeCorpse_fc,
+    &Alllevels_Human_ReportDeadBody_fc,
+    &Alllevels_Human_ReportCorpseVisible_fc,
+    &Alllevels_Human_SearchAroundCovers_fc,
+    &Alllevels_Human_OnPatrolEndReached_fc,
+    &Alllevels_Human_IsHitmanVisible_fc,
+    &Alllevels_Human_OnPatrolTurnBack_fc,
+    &Alllevels_Human_TurnToFaceDirection_fc,
+    &Alllevels_Human_TurnByAngle_fc,
+    &Alllevels_Human_StartEatingBites_fc,
+    &Alllevels_Human_PlaySeatedAnimation_fc,
+    &Alllevels_Human_DisableUpperBodyHoldAnimations_fc,
+    &Alllevels_Human_OnStandUp_fc,
+    &Alllevels_Human_SaveInterruptedState_fc,
+    &Alllevels_Human_PressButton_fc,
+    &Alllevels_Human_AskForHelp_fc,
+    &Alllevels_Human_OnFleeStarted_fc,
+    &Alllevels_Human_OnFleeEnded_fc,
+    &Alllevels_Human_HolsterWeaponBeforeHiding_fc,
+    &Alllevels_Human_HolsterWeaponBeforeMovingToHide_fc,
+    &Alllevels_Civilian_F154_fc,
+    &Alllevels_Human_BeforeSpeakingToTarget_fc,
+    &Alllevels_Human_AfterSpeakingToTarget_fc,
+    &Alllevels_Human_StartDialogue_fc,
+    &Alllevels_Human_F158_fc,
+    &Alllevels_Human_PlayRandomSpeechLine_fc,
+    &Alllevels_Human_PlayRelaxedStandAnimation_fc,
+    &Alllevels_Civilian_SpeakWarning_fc,
+    &Alllevels_Civilian_SpeakSuspiciousHitmanBehavior_fc,
+    &Alllevels_Civilian_SpeakThreateningHitmanBehavior_fc,
+    &Alllevels_Civilian_ReactToIntrusion_fc,
+    &Alllevels_Civilian_SpeakStandDown_fc,
+    &Alllevels_Civilian_SpeakTrespassWarning_fc,
+    &Alllevels_Civilian_ReactToBodyFound_fc,
+    &Alllevels_Civilian_ShouldReactToVisibleWeapon_fc,
+    &Alllevels_Civilian_ReactToPerceivedEvent_fc,
+    &Alllevels_Civilian_ReactToVisibleBody_fc,
+    &Alllevels_Civilian_RespondToSuspiciousSound_fc,
+    &Alllevels_Civilian_SpeakWarningForPerceptionLevel_fc,
+    &Alllevels_Civilian_InvestigateDistractionSound_fc,
+    &Alllevels_Civilian_WarnAboutTrespassing_fc,
+    &Alllevels_Civilian_F175_fc,
+    &Alllevels_Civilian_ReactToInterestingNotoriety_fc,
+    &Alllevels_Civilian_ReactToPerceivedThreat_fc,
+    &Alllevels_Civilian_PlayHandGesture_fc,
+    &Alllevels_Civilian_ReactToPoster_fc,
+    &Alllevels_Civilian_RespondToNotoriety_fc,
+    &Alllevels_Civilian_TurnToFaceDisturbanceState_F181_fc,
+};
+static const STATECONTROLLER *const Alllevels_Civilian_virtual_states[] = {
+    &Alllevels_Basefunc_DragAmbientState,
+    &Alllevels_Basefunc_WaitUntilDizzyState,
+    &Alllevels_Human_UnconsciousState,
+    &Alllevels_Basefunc_DeadState,
+    &Alllevels_Basefunc_WaitForPushEndState,
+    &Alllevels_Basefunc_BeingStrangledState,
+    &Alllevels_Basefunc_DelayedCommandState,
+    &Alllevels_Human_ExitCarState,
+    &Alllevels_Human_AttackTargetState,
+    &Alllevels_Human_DropRightHandItemState,
+    &Alllevels_Human_ConsumeItemState,
+    &Alllevels_Human_SitState,
+    &Alllevels_Human_SleepState,
+    &Alllevels_Human_ReactToBrokenLightState,
+    &Alllevels_Human_ToggleLightSwitchState,
+    &Alllevels_Human_FleeFromThreatState,
+    &Alllevels_Human_RagdollWaitState,
+    &Alllevels_Human_ZombieState,
+    &Alllevels_Civilian_WalkToSuitcasePlaceState,
+    &Alllevels_Civilian_ReactToFootstepsState,
+    &Alllevels_Civilian_KeyholeReactionState,
+    &Alllevels_Civilian_RunToDisturbanceState,
+    &Alllevels_Civilian_PerceptionReactionState,
+    &Alllevels_Civilian_ThreatReactionState,
+};
+const FUNCTIONCONTROLLER Alllevels_Civilian_ShouldReactToVisibleWeapon_fc = { Alllevels_Civilian_ShouldReactToVisibleWeapon, sizeof(Alllevels_Civilian_ShouldReactToVisibleWeapon_Frame), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_TurnToFaceDisturbanceState_run_fc = { Alllevels_Civilian_TurnToFaceDisturbanceState_run, sizeof(Alllevels_Civilian_TurnToFaceDisturbanceState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_TurnToFaceDisturbanceState_run_Frame, resultFlags), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReportDeadBody_fc = { Alllevels_Civilian_ReportDeadBody, sizeof(Alllevels_Civilian_ReportDeadBody_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ReportDeadBody_Frame, turnResult), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_PullItemsFromPockets_fc = { Alllevels_Civilian_PullItemsFromPockets, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_root_enter_fc = { Alllevels_Civilian_root_enter, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_RunToDisturbanceState_run_fc = { Alllevels_Civilian_RunToDisturbanceState_run, sizeof(Alllevels_Civilian_RunToDisturbanceState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_RunToDisturbanceState_run_Frame, moveResult), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_RunToPositionThenFollowUpState_run_fc = { Alllevels_Civilian_RunToPositionThenFollowUpState_run, sizeof(Alllevels_Civilian_RunToPositionThenFollowUpState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_RunToPositionThenFollowUpState_run_Frame, runResult), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToSeeingBlood_fc = { Alllevels_Civilian_ReactToSeeingBlood, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToPerceivedEvent_fc = { Alllevels_Civilian_ReactToPerceivedEvent, sizeof(Alllevels_Civilian_ReactToPerceivedEvent_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ReactToPerceivedEvent_Frame, trespassFlags), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_RespondToSuspiciousSound_fc = { Alllevels_Civilian_RespondToSuspiciousSound, sizeof(Alllevels_Civilian_RespondToSuspiciousSound_Frame), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakWarningForPerceptionLevel_fc = { Alllevels_Civilian_SpeakWarningForPerceptionLevel, sizeof(Alllevels_Civilian_SpeakWarningForPerceptionLevel_Frame), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_FollowBloodTrailState_enter_fc = { Alllevels_Civilian_FollowBloodTrailState_enter, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_FollowBloodTrailState_destroy_fc = { Alllevels_Civilian_FollowBloodTrailState_destroy, sizeof(Alllevels_Civilian_FollowBloodTrailState_destroy_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_FollowBloodTrailState_destroy_Frame, trailIndex), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_FollowBloodTrailState_run_fc = { Alllevels_Civilian_FollowBloodTrailState_run, sizeof(Alllevels_Civilian_FollowBloodTrailState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_FollowBloodTrailState_run_Frame, nextTrailPoint), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_InvestigateDistractionSound_fc = { Alllevels_Civilian_InvestigateDistractionSound, sizeof(Alllevels_Civilian_InvestigateDistractionSound_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_InvestigateDistractionSound_Frame, moveResult), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_KeyholeReactionState_run_fc = { Alllevels_Civilian_KeyholeReactionState_run, sizeof(Alllevels_Civilian_KeyholeReactionState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_KeyholeReactionState_run_Frame, approachResult), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnAboutTrespassing_fc = { Alllevels_Civilian_WarnAboutTrespassing, sizeof(Alllevels_Civilian_WarnAboutTrespassing_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_WarnAboutTrespassing_Frame, trespassFlags), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_InvestigateFootstepsState_enter_fc = { Alllevels_Civilian_InvestigateFootstepsState_enter, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_InvestigateFootstepsState_destroy_fc = { Alllevels_Civilian_InvestigateFootstepsState_destroy, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_InvestigateFootstepsState_run_fc = { Alllevels_Civilian_InvestigateFootstepsState_run, sizeof(Alllevels_Civilian_InvestigateFootstepsState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_InvestigateFootstepsState_run_Frame, turnResults), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToFootstepsState_run_fc = { Alllevels_Civilian_ReactToFootstepsState_run, sizeof(Alllevels_Civilian_ReactToFootstepsState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ReactToFootstepsState_run_Frame, unknown17), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToInterestingNotoriety_fc = { Alllevels_Civilian_ReactToInterestingNotoriety, sizeof(Alllevels_Civilian_ReactToInterestingNotoriety_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ReactToInterestingNotoriety_Frame, walkResult), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_F154_fc = { Alllevels_Civilian_F154, sizeof(Alllevels_Civilian_F154_Frame), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToVisibleBody_fc = { Alllevels_Civilian_ReactToVisibleBody, sizeof(Alllevels_Civilian_ReactToVisibleBody_Frame), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_WalkToSuitcasePlaceState_run_fc = { Alllevels_Civilian_WalkToSuitcasePlaceState_run, sizeof(Alllevels_Civilian_WalkToSuitcasePlaceState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_WalkToSuitcasePlaceState_run_Frame, flags), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToDangerousPerception_fc = { Alllevels_Civilian_ReactToDangerousPerception, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_F175_fc = { Alllevels_Civilian_F175, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToInterestingPerception_fc = { Alllevels_Civilian_ReactToInterestingPerception, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_EnterIdle_fc = { Alllevels_Civilian_EnterIdle, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToStrangePerception_fc = { Alllevels_Civilian_ReactToStrangePerception, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToSuspiciousPerception_fc = { Alllevels_Civilian_ReactToSuspiciousPerception, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToThreateningPerception_fc = { Alllevels_Civilian_ReactToThreateningPerception, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakSeeCorpse_fc = { Alllevels_Civilian_SpeakSeeCorpse, sizeof(Alllevels_Civilian_SpeakSeeCorpse_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_SpeakSeeCorpse_Frame, civilianScript), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakSuspiciousHitmanBehavior_fc = { Alllevels_Civilian_SpeakSuspiciousHitmanBehavior, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakThreateningHitmanBehavior_fc = { Alllevels_Civilian_SpeakThreateningHitmanBehavior, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_PlayHandGesture_fc = { Alllevels_Civilian_PlayHandGesture, sizeof(Alllevels_Civilian_PlayHandGesture_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_PlayHandGesture_Frame, frameFlags), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakWarning_fc = { Alllevels_Civilian_SpeakWarning, sizeof(Alllevels_Civilian_SpeakWarning_Frame), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToIntrusion_fc = { Alllevels_Civilian_ReactToIntrusion, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakStandDown_fc = { Alllevels_Civilian_SpeakStandDown, sizeof(Alllevels_Civilian_SpeakStandDown_Frame), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_SpeakTrespassWarning_fc = { Alllevels_Civilian_SpeakTrespassWarning, sizeof(Alllevels_Civilian_SpeakTrespassWarning_Frame), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_LookAtTargetState_run_fc = { Alllevels_Civilian_LookAtTargetState_run, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_root_run_fc = { Alllevels_Civilian_root_run, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ApproachHitmanIfFar_fc = { Alllevels_Civilian_ApproachHitmanIfFar, sizeof(Alllevels_Civilian_ApproachHitmanIfFar_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ApproachHitmanIfFar_Frame, followResult), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ChooseIdleStateFromPathFollower_fc = { Alllevels_Civilian_ChooseIdleStateFromPathFollower, sizeof(Alllevels_Civilian_ChooseIdleStateFromPathFollower_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ChooseIdleStateFromPathFollower_Frame, pathFollower), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_IdleState_run_fc = { Alllevels_Civilian_IdleState_run, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_WalkToPuzzlingSourceState_enter_fc = { Alllevels_Civilian_WalkToPuzzlingSourceState_enter, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_WalkToPuzzlingSourceState_destroy_fc = { Alllevels_Civilian_WalkToPuzzlingSourceState_destroy, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_WalkToPuzzlingSourceState_run_fc = { Alllevels_Civilian_WalkToPuzzlingSourceState_run, sizeof(Alllevels_Civilian_WalkToPuzzlingSourceState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_WalkToPuzzlingSourceState_run_Frame, approachResult), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_SoundResponseState_run_fc = { Alllevels_Civilian_SoundResponseState_run, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnHitmanState_enter_fc = { Alllevels_Civilian_WarnHitmanState_enter, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnHitmanState_run_fc = { Alllevels_Civilian_WarnHitmanState_run, sizeof(Alllevels_Civilian_WarnHitmanState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_WarnHitmanState_run_Frame, turnFlags), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_PerceptionReactionState_run_fc = { Alllevels_Civilian_PerceptionReactionState_run, sizeof(Alllevels_Civilian_PerceptionReactionState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_PerceptionReactionState_run_Frame, unknown17), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_TurnToFaceDisturbanceState_F181_fc = { Alllevels_Civilian_TurnToFaceDisturbanceState_F181, sizeof(Alllevels_Civilian_TurnToFaceDisturbanceState_F181_Frame), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ProtectDoorState_destroy_fc = { Alllevels_Civilian_ProtectDoorState_destroy, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_CallForHelpState_enter_fc = { Alllevels_Civilian_CallForHelpState_enter, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_CallForHelpState_destroy_fc = { Alllevels_Civilian_CallForHelpState_destroy, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_CallForHelpState_run_fc = { Alllevels_Civilian_CallForHelpState_run, sizeof(Alllevels_Civilian_CallForHelpState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_CallForHelpState_run_Frame, turnFlags), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ProtectDoorState_run_fc = { Alllevels_Civilian_ProtectDoorState_run, sizeof(Alllevels_Civilian_ProtectDoorState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ProtectDoorState_run_Frame, alertTarget), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_HideFromThreat_fc = { Alllevels_Civilian_HideFromThreat, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnAboutLockpickingState_enter_fc = { Alllevels_Civilian_WarnAboutLockpickingState_enter, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnAboutLockpickingState_destroy_fc = { Alllevels_Civilian_WarnAboutLockpickingState_destroy, sizeof(LocalVarEntry), 0, 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_WarnAboutLockpickingState_run_fc = { Alllevels_Civilian_WarnAboutLockpickingState_run, sizeof(Alllevels_Civilian_WarnAboutLockpickingState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_WarnAboutLockpickingState_run_Frame, frameFlags), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToPoster_fc = { Alllevels_Civilian_ReactToPoster, sizeof(Alllevels_Civilian_ReactToPoster_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ReactToPoster_Frame, frameFlags), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToPerceivedThreat_fc = { Alllevels_Civilian_ReactToPerceivedThreat, sizeof(Alllevels_Civilian_ReactToPerceivedThreat_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ReactToPerceivedThreat_Frame, unknown3F), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ThreatReactionState_run_fc = { Alllevels_Civilian_ThreatReactionState_run, sizeof(Alllevels_Civilian_ThreatReactionState_run_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ThreatReactionState_run_Frame, unknown17), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_RespondToNotoriety_fc = { Alllevels_Civilian_RespondToNotoriety, sizeof(Alllevels_Civilian_RespondToNotoriety_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_RespondToNotoriety_Frame, turnResult), 0 };
+const FUNCTIONCONTROLLER Alllevels_Civilian_ReactToBodyFound_fc = { Alllevels_Civilian_ReactToBodyFound, sizeof(Alllevels_Civilian_ReactToBodyFound_Frame), SC_LOCALS_SIZE(Alllevels_Civilian_ReactToBodyFound_Frame, callFlags), 0 };
+const STATECONTROLLER Alllevels_Civilian_root = { &Alllevels_Civilian_root_run_fc, &Alllevels_Civilian_root_enter_fc, 0, 0, Alllevels_Civilian_functions, 1, 4, &Alllevels_Human_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_TurnToFaceDisturbanceState = { &Alllevels_Civilian_TurnToFaceDisturbanceState_run_fc, 0, 0, 0, Alllevels_Civilian_TurnToFaceDisturbanceState_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_RunToDisturbanceState = { &Alllevels_Civilian_RunToDisturbanceState_run_fc, 0, 0, 0, Alllevels_Civilian_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_RunToPositionThenFollowUpState = { &Alllevels_Civilian_RunToPositionThenFollowUpState_run_fc, 0, 0, 0, Alllevels_Civilian_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_FollowBloodTrailState = { &Alllevels_Civilian_FollowBloodTrailState_run_fc, &Alllevels_Civilian_FollowBloodTrailState_enter_fc, &Alllevels_Civilian_FollowBloodTrailState_destroy_fc, 0, Alllevels_Civilian_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_KeyholeReactionState = { &Alllevels_Civilian_KeyholeReactionState_run_fc, 0, 0, 0, Alllevels_Civilian_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_InvestigateFootstepsState = { &Alllevels_Civilian_InvestigateFootstepsState_run_fc, &Alllevels_Civilian_InvestigateFootstepsState_enter_fc, &Alllevels_Civilian_InvestigateFootstepsState_destroy_fc, Alllevels_Civilian_InvestigateFootstepsState_messages, Alllevels_Civilian_functions, 3, 4, &Alllevels_Civilian_ReactToFootstepsState, 0 };
+const STATECONTROLLER Alllevels_Civilian_ReactToFootstepsState = { &Alllevels_Civilian_ReactToFootstepsState_run_fc, 0, 0, 0, Alllevels_Civilian_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_WalkToSuitcasePlaceState = { &Alllevels_Civilian_WalkToSuitcasePlaceState_run_fc, 0, 0, 0, Alllevels_Civilian_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_LookAtTargetState = { &Alllevels_Civilian_LookAtTargetState_run_fc, 0, 0, Alllevels_Civilian_LookAtTargetState_messages, Alllevels_Civilian_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_IdleState = { &Alllevels_Civilian_IdleState_run_fc, 0, 0, 0, Alllevels_Civilian_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_WalkToPuzzlingSourceState = { &Alllevels_Civilian_WalkToPuzzlingSourceState_run_fc, &Alllevels_Civilian_WalkToPuzzlingSourceState_enter_fc, &Alllevels_Civilian_WalkToPuzzlingSourceState_destroy_fc, 0, Alllevels_Civilian_functions, 3, 4, &Alllevels_Civilian_PerceptionReactionState, 0 };
+const STATECONTROLLER Alllevels_Civilian_SoundResponseState = { &Alllevels_Civilian_SoundResponseState_run_fc, 0, 0, Alllevels_Civilian_SoundResponseState_messages, Alllevels_Civilian_functions, 3, 4, &Alllevels_Civilian_PerceptionReactionState, 0 };
+const STATECONTROLLER Alllevels_Civilian_WarnHitmanState = { &Alllevels_Civilian_WarnHitmanState_run_fc, &Alllevels_Civilian_WarnHitmanState_enter_fc, 0, 0, Alllevels_Civilian_functions, 3, 4, &Alllevels_Civilian_PerceptionReactionState, 0 };
+const STATECONTROLLER Alllevels_Civilian_PerceptionReactionState = { &Alllevels_Civilian_PerceptionReactionState_run_fc, 0, 0, 0, Alllevels_Civilian_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_CallForHelpState = { &Alllevels_Civilian_CallForHelpState_run_fc, &Alllevels_Civilian_CallForHelpState_enter_fc, &Alllevels_Civilian_CallForHelpState_destroy_fc, Alllevels_Civilian_CallForHelpState_messages, Alllevels_Civilian_TurnToFaceDisturbanceState_functions, 3, 4, &Alllevels_Civilian_ProtectDoorState, 0 };
+const STATECONTROLLER Alllevels_Civilian_WarnAboutLockpickingState = { &Alllevels_Civilian_WarnAboutLockpickingState_run_fc, &Alllevels_Civilian_WarnAboutLockpickingState_enter_fc, &Alllevels_Civilian_WarnAboutLockpickingState_destroy_fc, Alllevels_Civilian_WarnAboutLockpickingState_messages, Alllevels_Civilian_TurnToFaceDisturbanceState_functions, 3, 4, &Alllevels_Civilian_ProtectDoorState, 0 };
+const STATECONTROLLER Alllevels_Civilian_ProtectDoorState = { &Alllevels_Civilian_ProtectDoorState_run_fc, 0, &Alllevels_Civilian_ProtectDoorState_destroy_fc, Alllevels_Civilian_ProtectDoorState_messages, Alllevels_Civilian_TurnToFaceDisturbanceState_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+const STATECONTROLLER Alllevels_Civilian_ThreatReactionState = { &Alllevels_Civilian_ThreatReactionState_run_fc, 0, 0, 0, Alllevels_Civilian_TurnToFaceDisturbanceState_functions, 2, 4, &Alllevels_Civilian_root, 0 };
+static const SCRIPTIMPORT Alllevels_Civilian_properties[] = { { SIT_BYTE, 1 }, { SIT_BYTE, 1 }, { SIT_LONG, 1 }, { SIT_REF, 1 }, { SIT_LONG, 1 }, { SIT_LONG, 1 }, { SIT_BYTE, 1 }, { SIT_END, 0 } };
+extern u32 Alllevels_Civilian_savedPuzzlingSourceWalker;
+extern u32 Alllevels_Civilian_savedTrespassWarner;
+extern u32 Alllevels_Civilian_savedLockpickingWarner;
+static const SAVEGAMESTATICS Alllevels_Civilian_statics[] = { { SGST_RAW, sizeof(Alllevels_Civilian_savedPuzzlingSourceWalker), &Alllevels_Civilian_savedPuzzlingSourceWalker }, { SGST_RAW, sizeof(Alllevels_Civilian_savedTrespassWarner), &Alllevels_Civilian_savedTrespassWarner }, { SGST_RAW, sizeof(Alllevels_Civilian_savedLockpickingWarner), &Alllevels_Civilian_savedLockpickingWarner }, { SGST_RAW, sizeof(Alllevels_Civilian_savedStatic3), &Alllevels_Civilian_savedStatic3 }, { SGST_END, 0, 0 } };
+const SCRIPTCREATOR __ob_script_Alllevels_Civilian = {
+    "Alllevels_Civilian",
+    sizeof(Alllevels_Civilian_Variables),
+    sizeof(Alllevels_Civilian_StateVariables),
+    &Alllevels_Civilian_root,
+    &__ob_script_Alllevels_Human,
+    Alllevels_Civilian_virtual_states,
+    Alllevels_Civilian_ProcessMessage,
+    Alllevels_Civilian_Initialize,
+    Alllevels_Civilian_statics,
+    Alllevels_Civilian_Imports,
+    Alllevels_Civilian_StaticImports,
+    Alllevels_Civilian_UnpackResources,
+    Alllevels_Civilian_UnpackStaticResources,
+    Alllevels_Civilian_properties
+};
+
+
+
+f32 Alllevels_Civilian_ShouldReactToVisibleWeapon(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_ShouldReactToVisibleWeapon_Frame *frame;
+
+    pFrame = __ob_rt_frame(pSS);
+    frame = (Alllevels_Civilian_ShouldReactToVisibleWeapon_Frame *)pFrame;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        *(s8 *)&frame->frameFlags = 1;
+    }
+    return __ob_rt_return(pSS);
+}
+
+typedef union {
+    Alllevels_Human_SetRandomDistressedMood_Frame Alllevels_Human_SetRandomDistressedMood;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_TurnToFaceDisturbanceState_run_Children;
+
+f32 Alllevels_Civilian_TurnToFaceDisturbanceState_run(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        u8 resultFlags;
+        volatile REF objectScript;
+    } CivilianObjectFrame;
+    typedef struct {
+        LocalVarEntry header;
+        REF baseScript;
+    } UseObjectArguments;
+    enum { ChildFrameSize = sizeof(Alllevels_Civilian_TurnToFaceDisturbanceState_run_Children),
+        Turned = 1,
+        UseObjectSlot = 0x18 };
+    LocalVarEntry *pFrame;
+    CivilianObjectFrame *frame;
+    const Alllevels_Civilian_Variables *variables;
+    u16 frameSize = ChildFrameSize;
+
+    pFrame = __ob_rt_frame(pSS);
+    variables = pSS->m_pScriptVariables;
+    frame = (CivilianObjectFrame *)pFrame;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0: {
+        u16 requiredSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        LocalVarEntry *next = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = next;
+        if (next == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomDistressedMood_fc);
+        return SC_CONTINUE;
+    case 2:
+        frame->objectScript = SF.FindScriptStateByRef(variables->perception.source, "alllevels.useable.useable_object");
+        if (frame->objectScript != 0) {
+            const FUNCTIONCONTROLLER *controller = SF.GetAlienVirtualTableEntry(
+                frame->objectScript, UseObjectSlot);
+            if (frame->objectScript != 0) {
+                const u16 requiredSize = controller->m_lInputSize;
+                if (pFrame->m_lNextVariablesSize < requiredSize) {
+                    __ob_rt_copy_async(pSS, &pFrame->m_lNextVariablesSize, requiredSize);
+                }
+            }
+            UseObjectArguments *child = (UseObjectArguments *)pFrame->m_pNextVariables;
+            child->baseScript = SF.FindScriptStateByRef(pSS->m_rThis, "alllevels.basefunc");
+            return __ob_rt_alien_call(pSS, frame->objectScript, pFrame, 3, controller);
+        }
+    case 4:
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->target = variables->perception.source;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->quickTurn = 1;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 5, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    case 3:
+        __ob_rt_call(pSS, pFrame, 4, SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle));
+        return SC_CONTINUE;
+    case 5: {
+        LocalVarEntry *child = pFrame->m_pNextVariables;
+        frame->resultFlags = (frame->resultFlags & ~Turned) |
+            (((const Alllevels_Human_TurnToFaceObject_Frame *)child)->result & Turned);
+        ((ScriptStateTransitionFrame *)child)->target = &Alllevels_Human_FleeFromThreatState;
+        __ob_rt_call_state(pSS, pFrame, 6, &__ob_rt_change_state);
+        return SC_CONTINUE;
+    }
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        break;
+    case 6:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (SF.CheckTimeout()) {
+            return 0.0f;
+        }
+        goto resume;
+    }
+    return 0.0f;
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame Alllevels_Basefunc_PlayAnimationSegmentAndWait;
+    Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame Alllevels_Basefunc_WalkIfNearElseRunToPosition;
+    Alllevels_Human_SetRandomAnxiousMood_Frame Alllevels_Human_SetRandomAnxiousMood;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+} Alllevels_Civilian_ReportDeadBody_Children;
+
+f32 Alllevels_Civilian_ReportDeadBody(ScriptState *pSS) {
+    const FUNCTIONCONTROLLER *virtualFunction;
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_ReportDeadBody_Frame *frame;
+    volatile Alllevels_Civilian_ReportDeadBody_Frame *vframe;
+    LocalVarEntry *child;
+    u16 frameSize = sizeof(Alllevels_Civilian_ReportDeadBody_Children);
+    u16 inputSize;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    frame = (Alllevels_Civilian_ReportDeadBody_Frame *)pFrame;
+    vframe = (volatile Alllevels_Civilian_ReportDeadBody_Frame *)pFrame;
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, 175)->m_lInputSize;
+        if (frameSize < inputSize) {
+            frameSize = inputSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomAnxiousMood_fc);
+        return SC_CONTINUE;
+    case 2:
+        virtualFunction = SC_VIRTUAL_FUNCTION(pSS, 175);
+        __ob_rt_call(pSS, pFrame, 3, virtualFunction);
+        return SC_CONTINUE;
+    case 3:
+        ((volatile Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame *)pFrame->m_pNextVariables)->targetPos = pScriptVariables->perception.pos;
+        ((volatile Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame *)pFrame->m_pNextVariables)->walkThreshold = 500.0f;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Basefunc_WalkIfNearElseRunToPosition_fc);
+        return SC_CONTINUE;
+    case 4:
+        *(volatile ScriptArgumentWord *)&frame->moveResult = *(ScriptArgumentWord *)&((Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame *)pFrame->m_pNextVariables)->result;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->target = pScriptVariables->perception.source;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->quickTurn = 0;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 5, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    case 5:
+        frame->turnResult = (vframe->turnResult & 0xFE) | ((u8)((Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->frameFlags & 1);
+        ((volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *)pFrame->m_pNextVariables)->clip = Alllevels_Human_savedAnim_Ambient_02_Spot_Body_Kneel;
+        ((volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *)pFrame->m_pNextVariables)->playbackMode = ANIMCON_StopMatching;
+        __ob_rt_call(pSS, pFrame, 6, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+        return SC_CONTINUE;
+    case 6:
+        ScriptImports.Zhm3Actor__Registerdeadbody(pSS->m_rThis, pScriptVariables->perception.source);
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_PullItemsFromPockets(ScriptState *pSS) {
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    Alllevels_Civilian_Variables *pockets = pSS->m_pScriptVariables;
+    u16 frameSize;
+
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        frameSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_SetRandomMood)->m_lInputSize;
+        if (frameSize != 0) {
+            LocalVarEntry *child = SF.Alloc(frameSize);
+            pFrame->m_pNextVariables = child;
+            if (child == NULL) {
+                pFrame->m_lFunctionIndex = 0;
+                return 0.0f;
+            }
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (pockets->leftPocketItem != 0) {
+        case 2:
+        case 3:
+        case 5:
+            if (ScriptImports.Zhm3Actor__Pullitemfromleftpocket(pSS->m_rThis, pockets->leftPocketItem) == 0) {
+                if (__ob_rt_check_timeout(pSS, 4)) {
+                    return 0.0f;
+                }
+            case 4:
+                pFrame->m_lFunctionIndex = 5;
+                return 0.2f;
+            }
+        case 6:
+            pockets->leftPocketItem = 0;
+        }
+        if (pockets->rightPocketItem != 0) {
+        case 7:
+        case 8:
+        case 10:
+            if (ScriptImports.Zhm3Actor__Pullitemfromrightpocket(pSS->m_rThis, pockets->rightPocketItem) == 0) {
+                if (__ob_rt_check_timeout(pSS, 9)) {
+                    return 0.0f;
+                }
+            case 9:
+                pFrame->m_lFunctionIndex = 10;
+                return 0.2f;
+            }
+        case 11:
+            pockets->rightPocketItem = 0;
+        }
+        __ob_rt_call(pSS, pFrame, 12, SC_VIRTUAL_FUNCTION(pSS, VSlot_SetRandomMood));
+        return SC_CONTINUE;
+    case 12:
+        break;
+    }
+    if (pFrame->m_lNextVariablesSize != 0) {
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+    }
+    return __ob_rt_return(pSS);
+}
+typedef union {
+    Alllevels_Civilian_ChooseIdleStateFromPathFollower_Frame Alllevels_Civilian_ChooseIdleStateFromPathFollower;
+    Alllevels_Human_root_enter_Frame Alllevels_Human_root_enter;
+} Alllevels_Civilian_root_enter_Children;
+
+f32 Alllevels_Civilian_root_enter(ScriptState *pSS) {
+    typedef union {
+        u32 word;
+        s32 signedWord;
+        struct {
+            u8 : 1;
+            u8 : 1;
+            u8 : 1;
+            u8 : 1;
+            u8 : 1;
+            u8 ignoreHelpRequests : 1;
+            u8 : 2;
+            u8 : 1;
+            u8 civilianPerception : 1;
+        } bits;
+    } __attribute__((aligned(4))) HumanFlags;
+    typedef struct {
+        u8 ignoreHelpRequests : 1;
+        u8 bodyFoundCounted : 1;
+        u8 armedResponse : 1;
+        u8 sedatedBodyFoundCounted : 1;
+        u8 guardPickupMode : 1;
+        u8 protectingDoor : 1;
+        u8 : 2;
+        s8 warningCount;
+    } __attribute__((aligned(4))) CivilianFlags;
+    typedef struct {
+        HumanFlags humanFlags;
+        u8 beforeCivilianFlags[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, civFlags) - SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, lastVisualFlags)];
+        CivilianFlags flags;
+        s32 lastThreatCategory;
+        REF lastThreat;
+        u8 beforePocketItems[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, leftPocketItem) - SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, activeFinder)];
+        REF leftPocketItem;
+        REF rightPocketItem;
+        REF protectedDoor;
+    } CivilianVariables;
+    enum { IgnoreHelpRequests = 1 << 5 };
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    CivilianVariables *variables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0: {
+        LocalVarEntry *child = SF.Alloc(sizeof(Alllevels_Civilian_root_enter_Children));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Civilian_root_enter_Children);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_root_enter_fc);
+        return SC_CONTINUE;
+    case 2:
+        variables->leftPocketItem = 0;
+        variables->rightPocketItem = 0;
+        variables->protectedDoor = 0;
+        variables->lastThreat = 0;
+        variables->lastThreatCategory = 0;
+        variables->flags.guardPickupMode = 0;
+        variables->flags.armedResponse = 0;
+        variables->flags.bodyFoundCounted = 0;
+        variables->flags.sedatedBodyFoundCounted = 0;
+        variables->flags.protectingDoor = 0;
+        variables->flags.warningCount = 0;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Civilian_ChooseIdleStateFromPathFollower_fc);
+        return SC_CONTINUE;
+    case 3:
+        variables->humanFlags.bits.civilianPerception = 1;
+        variables->humanFlags.bits.ignoreHelpRequests = variables->flags.ignoreHelpRequests;
+        ScriptImports.Zhm3Actor__Setignorehelprequests(
+            pSS->m_rThis, (variables->humanFlags.signedWord & IgnoreHelpRequests) != 0);
+        ScriptImports.Zhm3Actor__Initmapicon(pSS->m_rThis);
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+typedef union {
+    Alllevels_Basefunc_RunToPositionWithFollowUp_Frame Alllevels_Basefunc_RunToPositionWithFollowUp;
+    Alllevels_Human_PlayStandAnimationByTension_Frame Alllevels_Human_PlayStandAnimationByTension;
+    Alllevels_Human_SearchAroundCovers_Frame Alllevels_Human_SearchAroundCovers;
+} Alllevels_Civilian_RunToDisturbanceState_run_Children;
+
+f32 Alllevels_Civilian_RunToDisturbanceState_run(ScriptState *pSS) {
+    const FUNCTIONCONTROLLER *virtualFunction;
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_RunToDisturbanceState_run_Frame *frame;
+    LocalVarEntry *child;
+    u16 frameSize = sizeof(Alllevels_Civilian_RunToDisturbanceState_run_Children);
+    u16 inputSize;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    frame = (Alllevels_Civilian_RunToDisturbanceState_run_Frame *)pFrame;
+    pScriptVariables = pSS->m_pScriptVariables;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle)->m_lInputSize;
+        if (frameSize < inputSize) {
+            frameSize = inputSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -200.0f);
+        {
+            volatile Alllevels_Basefunc_RunToPositionWithFollowUp_Frame *args = (volatile Alllevels_Basefunc_RunToPositionWithFollowUp_Frame *)pFrame->m_pNextVariables;
+            args->targetPos = pScriptVariables->perception.pos;
+            args->followUp = NULL;
+        }
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Basefunc_RunToPositionWithFollowUp_fc);
+        return SC_CONTINUE;
+    case 2:
+        *(volatile ScriptArgumentWord *)&frame->moveResult = *(ScriptArgumentWord *)&((Alllevels_Basefunc_RunToPositionWithFollowUp_Frame *)pFrame->m_pNextVariables)->result;
+        {
+            volatile Alllevels_Human_SearchAroundCovers_Frame *args = (volatile Alllevels_Human_SearchAroundCovers_Frame *)pFrame->m_pNextVariables;
+            args->pos = pScriptVariables->perception.pos;
+            args->running = 0;
+        }
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Human_SearchAroundCovers_fc);
+        return SC_CONTINUE;
+    case 3:
+        ((volatile Alllevels_Human_PlayStandAnimationByTension_Frame *)pFrame->m_pNextVariables)->duration = 0;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Human_PlayStandAnimationByTension_fc);
+        return SC_CONTINUE;
+    case 4:
+        virtualFunction = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle);
+        __ob_rt_call(pSS, pFrame, 5, virtualFunction);
+        return SC_CONTINUE;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        break;
+    case 5:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (SF.CheckTimeout()) {
+            return 0.0f;
+        }
+        goto resume;
+    }
+    return 0.0f;
+}
+
+typedef union {
+    Alllevels_Basefunc_RunToPositionWithFollowUp_Frame Alllevels_Basefunc_RunToPositionWithFollowUp;
+    Alllevels_Human_PlayStandAnimationByTension_Frame Alllevels_Human_PlayStandAnimationByTension;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_RunToPositionThenFollowUpState_run_Children;
+
+f32 Alllevels_Civilian_RunToPositionThenFollowUpState_run(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_RunToPositionThenFollowUpState_run_Frame *frame;
+    Alllevels_Basefunc_RunToPositionWithFollowUp_Frame *next;
+    LocalVarEntry *next2;
+    LocalVarEntry *child;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    frame = (Alllevels_Civilian_RunToPositionThenFollowUpState_run_Frame *)pFrame;
+    pScriptVariables = pSS->m_pScriptVariables;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(Alllevels_Civilian_RunToPositionThenFollowUpState_run_Children));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Civilian_RunToPositionThenFollowUpState_run_Children);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -200.0f);
+        next = (Alllevels_Basefunc_RunToPositionWithFollowUp_Frame *)pFrame->m_pNextVariables;
+        ((volatile Alllevels_Basefunc_RunToPositionWithFollowUp_TargetWord *)next)->targetPosX = (SC_POINTER_TYPED_WORD(const STATECONTROLLER *))*(SC_POINTER_TYPED_WORD(const STATECONTROLLER *)*)&pScriptVariables->perception.pos.x;
+        *(volatile s32 *)&next->targetPos.y = *(volatile s32 *)&pScriptVariables->perception.pos.y;
+        *(volatile s32 *)&next->targetPos.z = *(volatile s32 *)&pScriptVariables->perception.pos.z;
+        *(volatile SC_POINTER_SLOT(s32) *)&next->followUp = 0;
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Basefunc_RunToPositionWithFollowUp_fc);
+        return SC_CONTINUE;
+    case 2:
+        next2 = pFrame->m_pNextVariables;
+        frame->runResult = ((Alllevels_Basefunc_RunToPositionWithFollowUp_Frame *)next2)->result;
+        ((Alllevels_Human_PlayStandAnimationByTension_Frame *)next2)->duration = 0;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Human_PlayStandAnimationByTension_fc);
+        return SC_CONTINUE;
+    case 3:
+        ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Human_HideFromThreatState;
+        __ob_rt_call_state(pSS, pFrame, 4, &__ob_rt_change_state);
+        return SC_CONTINUE;
+    case 4:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+}
+
+f32 Alllevels_Civilian_ReactToSeeingBlood(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+
+    pFrame = __ob_rt_frame(pSS);
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_SEEBLOOD, eAudioEvent_NONE);
+        {
+            typedef struct {
+                LocalVarEntry header;
+                volatile s32 mode;
+                volatile anim clip;
+            } AnimationArguments;
+            f32 roll = ScriptImports.Engine__Random();
+            if (0.5f < roll) {
+                AnimationArguments *arguments = (AnimationArguments *)pFrame->m_pNextVariables;
+                arguments->clip = Alllevels_Human_savedAnim_UpperBody_HeadLook;
+                arguments->mode = ANIMCON_StopMatching;
+                __ob_rt_call(pSS, pFrame, 2, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+                return SC_CONTINUE;
+            }
+            {
+                AnimationArguments *arguments = (AnimationArguments *)pFrame->m_pNextVariables;
+                arguments->clip = Alllevels_Human_savedAnim_Ambient_02_Spot_Body_Kneel;
+                arguments->mode = ANIMCON_StopMatching;
+                __ob_rt_call(pSS, pFrame, 3, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+                return SC_CONTINUE;
+            }
+        }
+    case 2:
+    case 3:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame Alllevels_Basefunc_PlayScriptUbAnimationAndWait;
+    Alllevels_Civilian_ReportDeadBody_Frame Alllevels_Civilian_ReportDeadBody;
+    Alllevels_Human_PlayStandAnimationByTension_Frame Alllevels_Human_PlayStandAnimationByTension;
+    Alllevels_Perceptionconverter_IsSoundPerception_Frame Alllevels_Perceptionconverter_IsSoundPerception;
+    Alllevels_Perceptionconverter_SetFightTarget_Frame Alllevels_Perceptionconverter_SetFightTarget;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_ReactToPerceivedEvent_Children;
+
+f32 Alllevels_Civilian_ReactToPerceivedEvent(ScriptState *pSS) {
+    enum {
+        BaseFrameSize = sizeof(Alllevels_Civilian_ReactToPerceivedEvent_Children),
+        ReactToDroppedWeaponSlot = 127,
+        HandleWeaponPickupSlot = 129,
+        RetrieveItemSlot = 132,
+        ShouldReactToVisibleWeaponSlot = 168,
+        ReactToVisibleBodySlot = 170,
+        RespondToSuspiciousSoundSlot = 171,
+        SpeakWarningForPerceptionLevelSlot = 172,
+        InvestigateDistractionSoundSlot = 173,
+        ReactToInterestingNotorietySlot = 176,
+        KeyholeReactionStateSlot = 20,
+        ReactToBodyFoundOffset = 167 * sizeof(u32),
+        UseObjectOffset = 6 * sizeof(u32),
+    };
+
+    u16 frameSize = BaseFrameSize;
+    u16 requiredSize;
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    Alllevels_Civilian_Variables *variables = pSS->m_pScriptVariables;
+    Alllevels_Civilian_ReactToPerceivedEvent_Frame *frame = (Alllevels_Civilian_ReactToPerceivedEvent_Frame *)pFrame;
+    volatile Alllevels_Civilian_ReactToPerceivedEvent_Frame *vframe = (volatile Alllevels_Civilian_ReactToPerceivedEvent_Frame *)pFrame;
+
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        requiredSize = SC_VIRTUAL_FUNCTION(pSS, ShouldReactToVisibleWeaponSlot)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = SC_VIRTUAL_FUNCTION(pSS, ReactToVisibleBodySlot)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = SC_VIRTUAL_FUNCTION(pSS, RespondToSuspiciousSoundSlot)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = SC_VIRTUAL_FUNCTION(pSS, ReactToInterestingNotorietySlot)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = SC_VIRTUAL_FUNCTION(pSS, SpeakWarningForPerceptionLevelSlot)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = SC_VIRTUAL_FUNCTION(pSS, ReactToDroppedWeaponSlot)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = SC_VIRTUAL_FUNCTION(pSS, HandleWeaponPickupSlot)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = SC_VIRTUAL_FUNCTION(pSS, RetrieveItemSlot)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = SC_VIRTUAL_FUNCTION(pSS, InvestigateDistractionSoundSlot)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        pFrame->m_pNextVariables = SF.Alloc(frameSize);
+        if (pFrame->m_pNextVariables == NULL) {
+            ((volatile LocalVarEntry *)pFrame)->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        vframe->canPickup = 1;
+        vframe->friskBox = 0;
+        vframe->civAlien = SF.FindScriptStateByRef(vframe->perception.source, "alllevels.civilian");
+        vframe->useableAlien = SF.FindScriptStateByRef(vframe->perception.source, "alllevels.useable.useable_object");
+        if (vframe->perception.type == ePerceptionType_TargetVisible) {
+            REF source = vframe->perception.source;
+            if (source == *(volatile REF *)&Alllevels_Perceptionconverter_savedHitman) {
+                volatile Alllevels_Perceptionconverter_SetFightTarget_Frame *args = (volatile Alllevels_Perceptionconverter_SetFightTarget_Frame *)pFrame->m_pNextVariables;
+                args->target = source;
+                args->dress = vframe->perception.dress;
+                __ob_rt_call(pSS, pFrame, 2, &Alllevels_Perceptionconverter_SetFightTarget_fc);
+                return SC_CONTINUE;
+            }
+        }
+        if (vframe->perception.type == ePerceptionType_Sound_Distraction) {
+            __ob_rt_call(pSS, pFrame, 3, SC_VIRTUAL_FUNCTION(pSS, InvestigateDistractionSoundSlot));
+            return SC_CONTINUE;
+        }
+        if (vframe->perception.type == ePerceptionType_Radio_TargetLost) {
+            if (vframe->perception.dress != 0) {
+                volatile Alllevels_Perceptionconverter_SetFightTarget_Frame *args = (volatile Alllevels_Perceptionconverter_SetFightTarget_Frame *)pFrame->m_pNextVariables;
+                args->target = vframe->perception.source;
+                args->dress = vframe->perception.dress;
+                __ob_rt_call(pSS, pFrame, 4, &Alllevels_Perceptionconverter_SetFightTarget_fc);
+                return SC_CONTINUE;
+            }
+            break;
+        }
+        if (vframe->perception.type == ePerceptionType_WeaponVisible) {
+            __ob_rt_call(pSS, pFrame, 5, SC_VIRTUAL_FUNCTION(pSS, ShouldReactToVisibleWeaponSlot));
+            return SC_CONTINUE;
+        }
+        if (vframe->perception.type == ePerceptionType_ItemVisible) {
+            vframe->canPickup = 1;
+            vframe->friskBox = 0;
+            vframe->friskBox = ScriptImports.Silevelcontrol__Getguardsfriskbox(pSS->m_rThis);
+            if (vframe->friskBox != 0 &&
+                ScriptImports.Friskbox__Canpickupweaponsitems(vframe->friskBox) == 0) {
+                vframe->canPickup = 0;
+            }
+            if (vframe->canPickup) {
+                ((volatile Alllevels_Human_RetrieveItem_Frame *)pFrame->m_pNextVariables)->item = vframe->perception.source;
+                __ob_rt_call(pSS, pFrame, 8, SC_VIRTUAL_FUNCTION(pSS, RetrieveItemSlot));
+                return SC_CONTINUE;
+            }
+            break;
+        }
+        if (vframe->perception.info == ePerceptionInfo_HMLOKINGTHROUGHKEYHOLE) {
+            ((volatile ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target =
+                SC_VIRTUAL_STATE(pSS, KeyholeReactionStateSlot);
+            __ob_rt_call_state(pSS, pFrame, 9, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        {
+            Alllevels_Perceptionconverter_IsSoundPerception_Frame *args = (Alllevels_Perceptionconverter_IsSoundPerception_Frame *)pFrame->m_pNextVariables;
+            args->perception = frame->perception;
+            __ob_rt_call(pSS, pFrame, 10, &Alllevels_Perceptionconverter_IsSoundPerception_fc);
+            return SC_CONTINUE;
+        }
+    case 5:
+        vframe->itemCheck = ((const Alllevels_Civilian_ShouldReactToVisibleWeapon_Frame *)pFrame->m_pNextVariables)->resultByte & 1;
+        if (!(variables->flags & 0x400)) {
+            if (!vframe->itemCheck || vframe->perception.info != ePerceptionInfo_FIREARM) {
+                break;
+            }
+        }
+        vframe->canPickup = 1;
+        vframe->friskBox = 0;
+        vframe->friskBox = ScriptImports.Silevelcontrol__Getguardsfriskbox(pSS->m_rThis);
+        if (vframe->friskBox != 0 &&
+            ScriptImports.Friskbox__Canpickupweaponsitems(vframe->friskBox) == 0) {
+            vframe->canPickup = 0;
+        }
+        if ((variables->flags & 0x400) &&
+            (!vframe->canPickup ||
+                ScriptImports.Zhm3Actor__Hasfreehand(pSS->m_rThis) == 0)) {
+            ((volatile Alllevels_Human_ReactToDroppedWeapon_Frame *)pFrame->m_pNextVariables)->weapon = vframe->perception.source;
+            __ob_rt_call(pSS, pFrame, 6, SC_VIRTUAL_FUNCTION(pSS, ReactToDroppedWeaponSlot));
+            return SC_CONTINUE;
+        }
+        if (ScriptImports.Zhm3Actor__Hasfreehand(pSS->m_rThis)) {
+            volatile Alllevels_Human_HandleWeaponPickup_Frame *args = (volatile Alllevels_Human_HandleWeaponPickup_Frame *)pFrame->m_pNextVariables;
+            args->weapon = vframe->perception.source;
+            args->flag = (variables->civFlags >> 4) & 1;
+            __ob_rt_call(pSS, pFrame, 7, SC_VIRTUAL_FUNCTION(pSS, HandleWeaponPickupSlot));
+            return SC_CONTINUE;
+        }
+        break;
+    case 10:
+        vframe->isSound = ((const Alllevels_Perceptionconverter_IsSoundPerception_Frame *)pFrame->m_pNextVariables)->result;
+        if (vframe->isSound) {
+            eInterestlevel level = vframe->perception.level;
+            if (level != eInterestlevel_Strange) {
+                if (level != eInterestlevel_Suspicious) {
+                    break;
+                }
+                ((Alllevels_Civilian_SpeakWarningForPerceptionLevel_Frame *)pFrame->m_pNextVariables)->perception = frame->perception;
+                __ob_rt_call(pSS, pFrame, 12, SC_VIRTUAL_FUNCTION(pSS, SpeakWarningForPerceptionLevelSlot));
+                return SC_CONTINUE;
+            } else {
+                ((Alllevels_Civilian_RespondToSuspiciousSound_Frame *)pFrame->m_pNextVariables)->perception = frame->perception;
+                __ob_rt_call(pSS, pFrame, 11, SC_VIRTUAL_FUNCTION(pSS, RespondToSuspiciousSoundSlot));
+                return SC_CONTINUE;
+            }
+        }
+        if (vframe->perception.info == ePerceptionInfo_NOTORIETY) {
+            if (vframe->perception.level == eInterestlevel_Interesting) {
+                __ob_rt_call(pSS, pFrame, 13, SC_VIRTUAL_FUNCTION(pSS, ReactToInterestingNotorietySlot));
+                return SC_CONTINUE;
+            }
+            break;
+        }
+        if (vframe->perception.type == ePerceptionType_BloodTrail) {
+            pSS->m_Flags |= SC_KEEP_RUNNING;
+            vframe->trailNum = ScriptImports.Bloodtrail__Gettrailnumber(variables->perception.source);
+            if ((variables->flags & 0x400) || ScriptImports.Engine__Random() < 0.25f) {
+                (void)vframe->trailNum;
+                ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Civilian_FollowBloodTrailState;
+                Alllevels_Perceptionconverter_savedBloodTrails[vframe->trailNum].investigators += 1;
+                __ob_rt_call_state(pSS, pFrame, 14, &__ob_rt_change_state);
+                return SC_CONTINUE;
+            }
+            Alllevels_Perceptionconverter_savedBloodTrails[vframe->trailNum].skipped = 1;
+            ((volatile ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Human_HideFromThreatState;
+            __ob_rt_call_state(pSS, pFrame, 15, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        if (vframe->perception.info == ePerceptionInfo_DISGUISESUSPECTED && *(volatile s32 *)&Alllevels_Civilian_savedPuzzlingSourceWalker == 0) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Civilian_WalkToPuzzlingSourceState;
+            __ob_rt_call_state(pSS, pFrame, 16, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        if (vframe->perception.type == ePerceptionType_BloodStain) {
+            *(volatile u16 *)&pSS->m_Flags |= SC_KEEP_RUNNING;
+            if (*(volatile u32 *)&variables->flags & 0x400) {
+                ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Civilian_RunToDisturbanceState;
+                __ob_rt_call_state(pSS, pFrame, 17, &__ob_rt_change_state);
+                return SC_CONTINUE;
+            }
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Civilian_RunToPositionThenFollowUpState;
+            __ob_rt_call_state(pSS, pFrame, 18, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        if (vframe->perception.info == ePerceptionInfo_HITMANTHROWING) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Civilian_WarnHitmanState;
+            __ob_rt_call_state(pSS, pFrame, 19, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        if (vframe->civAlien != 0 && vframe->perception.type != ePerceptionType_Radio_DeadBodyFound) {
+            const FUNCTIONCONTROLLER *fc = SF.GetAlienVirtualTableEntry(vframe->civAlien, ReactToBodyFoundOffset);
+            if (vframe->civAlien != 0) {
+                u16 need = fc->m_lInputSize;
+                if (pFrame->m_lNextVariablesSize < need) {
+                    __ob_rt_copy_async(pSS, &pFrame->m_lNextVariablesSize, need);
+                }
+            }
+            ((Alllevels_Civilian_ReactToBodyFound_Frame *)pFrame->m_pNextVariables)->finder = SF.FindScriptStateByRef(pSS->m_rThis, "alllevels.civilian");
+            return __ob_rt_alien_call(pSS, vframe->civAlien, pFrame, 20, fc);
+        }
+        if (vframe->civAlien == 0 && vframe->perception.type == ePerceptionType_CorpseVisible) {
+            __ob_rt_call(pSS, pFrame, 22, &Alllevels_Civilian_ReportDeadBody_fc);
+            return SC_CONTINUE;
+        }
+        if (vframe->useableAlien != 0) {
+            const FUNCTIONCONTROLLER *fc = SF.GetAlienVirtualTableEntry(vframe->useableAlien, UseObjectOffset);
+            if (vframe->useableAlien != 0) {
+                u16 need = fc->m_lInputSize;
+                if (pFrame->m_lNextVariablesSize < need) {
+                    __ob_rt_copy_async(pSS, &pFrame->m_lNextVariablesSize, need);
+                }
+            }
+            ((Alllevels_Useable_Useable_Object_UseObject_Frame *)pFrame->m_pNextVariables)->actor = SF.FindScriptStateByRef(pSS->m_rThis, "alllevels.basefunc");
+            return __ob_rt_alien_call(pSS, vframe->useableAlien, pFrame, 23, fc);
+        }
+        if (ScriptImports.Item__Getrhanditem(pSS->m_rThis) == 0) {
+            volatile Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame *args = (volatile Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame *)pFrame->m_pNextVariables;
+            args->clip = Alllevels_Human_savedAnim_UpperBody_Grumble;
+            args->rightHand = 1;
+            __ob_rt_call(pSS, pFrame, 24, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+            return SC_CONTINUE;
+        }
+        if (ScriptImports.Item__Getlhanditem(pSS->m_rThis) == 0) {
+            volatile Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame *args = (volatile Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame *)pFrame->m_pNextVariables;
+            args->clip = Alllevels_Human_savedAnim_UpperBody_Grumble;
+            args->rightHand = 0;
+            __ob_rt_call(pSS, pFrame, 25, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+            return SC_CONTINUE;
+        }
+        ((volatile Alllevels_Human_PlayStandAnimationByTension_Frame *)pFrame->m_pNextVariables)->duration = 0;
+        __ob_rt_call(pSS, pFrame, 26, &Alllevels_Human_PlayStandAnimationByTension_fc);
+        return SC_CONTINUE;
+    case 14:
+    case 15:
+    case 17:
+    case 18:
+        pSS->m_Flags &= ~SC_KEEP_RUNNING;
+        break;
+    case 20:
+        if (vframe->perception.type == ePerceptionType_CorpseVisible &&
+            ScriptImports.Zhm3Actor__Isbodybag(pSS->m_rThis, vframe->perception.source) == 0) {
+            ((volatile Alllevels_Civilian_ReactToVisibleBody_Frame *)pFrame->m_pNextVariables)->actor = vframe->perception.source;
+            __ob_rt_call(pSS, pFrame, 21, SC_VIRTUAL_FUNCTION(pSS, ReactToVisibleBodySlot));
+            return SC_CONTINUE;
+        }
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 11:
+    case 12:
+    case 13:
+    case 16:
+    case 19:
+    case 21:
+    case 22:
+    case 23:
+    case 24:
+    case 25:
+    case 26:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_RespondToSuspiciousSound(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+
+    pFrame = __ob_rt_frame(pSS);
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(ScriptStateTransitionFrame));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(ScriptStateTransitionFrame);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Civilian_SoundResponseState;
+        __ob_rt_call_state(pSS, pFrame, 2, &__ob_rt_change_state);
+        return SC_CONTINUE;
+    case 2:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_SpeakWarningForPerceptionLevel(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    u32 inputSize;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_SpeakWarning)->m_lInputSize;
+        if (inputSize != 0) {
+            child = SF.Alloc(inputSize);
+            pFrame->m_pNextVariables = child;
+            if (child == NULL) {
+                pFrame->m_lFunctionIndex = 0;
+                return 0.0f;
+            }
+        }
+        pFrame->m_lNextVariablesSize = inputSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ((Alllevels_Civilian_SpeakWarning_Frame *)pFrame->m_pNextVariables)->level = pScriptVariables->perception.level;
+        __ob_rt_call(pSS, pFrame, 2, SC_VIRTUAL_FUNCTION(pSS, VSlot_SpeakWarning));
+        return SC_CONTINUE;
+    case 2:
+        break;
+    }
+    if (pFrame->m_lNextVariablesSize != 0) {
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        return __ob_rt_return(pSS);
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_FollowBloodTrailState_enter(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    Alllevels_Civilian_FollowBloodTrailState_Variables *pStateVariables;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    pStateVariables = pSS->m_pStateVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(Alllevels_Human_SetRandomDistressedMood_Frame));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Human_SetRandomDistressedMood_Frame);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        pStateVariables->reachedTrailEnd = 0;
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomDistressedMood_fc);
+        return SC_CONTINUE;
+    case 2: {
+        s32 secondValue = pScriptVariables->moveSet;
+        s32 firstValue = pScriptVariables->perception.source;
+        pStateVariables->previousMode = secondValue;
+        pStateVariables->trailPoint = firstValue;
+    }
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_FollowBloodTrailState_destroy(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        s32 trailIndex;
+    } TrailFrame;
+    TrailFrame *frame;
+    const volatile TrailFrame *savedFrame;
+    const Alllevels_Civilian_FollowBloodTrailState_Variables *state;
+    Alllevels_Civilian_Variables *variables;
+
+    frame = (TrailFrame *)__ob_rt_frame(pSS);
+    savedFrame = frame;
+    variables = pSS->m_pScriptVariables;
+    state = pSS->m_pStateVariables;
+    switch ((u16)(frame->header.m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        frame->header.m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        frame->trailIndex = ScriptImports.Bloodtrail__Gettrailnumber(state->trailPoint);
+        if (savedFrame->trailIndex < 6) {
+            (void)savedFrame->trailIndex;
+        }
+        if (variables->perception.type == ePerceptionType_CorpseVisible || state->reachedTrailEnd) {
+            ++Alllevels_Perceptionconverter_savedBloodTrails[savedFrame->trailIndex].finishedInvestigations;
+            if (Alllevels_Perceptionconverter_savedBloodTrails[savedFrame->trailIndex].finishedInvestigations == Alllevels_Perceptionconverter_savedBloodTrails[savedFrame->trailIndex].investigators) {
+                ScriptImports.Silevelcontrol__Incbloodtrailsfound();
+                ScriptImports.Bloodtrail__Deactivatetrail(state->trailPoint);
+                Alllevels_Perceptionconverter_savedBloodTrails[savedFrame->trailIndex].investigators = 0;
+                Alllevels_Perceptionconverter_savedBloodTrails[savedFrame->trailIndex].finishedInvestigations = 0;
+                Alllevels_Perceptionconverter_savedBloodTrails[savedFrame->trailIndex].skipped = 0;
+            }
+        } else {
+            --Alllevels_Perceptionconverter_savedBloodTrails[savedFrame->trailIndex].investigators;
+        }
+        variables->moveSet = state->previousMode;
+    }
+    return __ob_rt_return(pSS);
+}
+
+typedef union {
+    Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame Alllevels_Basefunc_WalkIfNearElseRunToPosition;
+    Alllevels_Basefunc_WalkToWaypoint_Frame Alllevels_Basefunc_WalkToWaypoint;
+    LocalVarEntry header;
+    Alllevels_Human_DrawWeapon_Frame Alllevels_Human_DrawWeapon;
+    Alllevels_Human_SearchAroundCovers_Frame Alllevels_Human_SearchAroundCovers;
+} Alllevels_Civilian_FollowBloodTrailState_run_Children;
+
+f32 Alllevels_Civilian_FollowBloodTrailState_run(ScriptState *pSS) {
+    enum { DrawWeaponFirst = 1 << 10 };
+    LocalVarEntry *pFrame;
+    LocalVarEntry *childFrame;
+    Alllevels_Civilian_FollowBloodTrailState_run_Frame *trail;
+    const volatile Alllevels_Civilian_FollowBloodTrailState_run_Frame *progress;
+    const FUNCTIONCONTROLLER *reaction;
+    u16 frameSize = sizeof(Alllevels_Civilian_FollowBloodTrailState_run_Children);
+    u16 reactionSize;
+    Alllevels_Civilian_Variables *variables;
+    Alllevels_Civilian_FollowBloodTrailState_Variables *state;
+
+    pFrame = __ob_rt_frame(pSS);
+    variables = pSS->m_pScriptVariables;
+    state = pSS->m_pStateVariables;
+    trail = (Alllevels_Civilian_FollowBloodTrailState_run_Frame *)pFrame;
+    progress = trail;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        reactionSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle)->m_lInputSize;
+        if (frameSize < reactionSize) {
+            frameSize = reactionSize;
+        }
+        childFrame = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = childFrame;
+        if (childFrame == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (variables->flags & DrawWeaponFirst) {
+            ((volatile Alllevels_Human_DrawWeapon_Frame *)pFrame->m_pNextVariables)->waitForLinkAction = 1;
+            __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_DrawWeapon_fc);
+            return SC_CONTINUE;
+        }
+    case 2: {
+        volatile Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame *search;
+
+        ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -50.0f);
+        search = (volatile Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame *)pFrame->m_pNextVariables;
+        search->targetPos = variables->perception.pos;
+        search->walkThreshold = 500.0f;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Basefunc_WalkIfNearElseRunToPosition_fc);
+        return SC_CONTINUE;
+    }
+    case 3:
+        trail->searchResult = ((volatile Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame *)pFrame->m_pNextVariables)->result;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Civilian_ReactToSeeingBlood_fc);
+        return SC_CONTINUE;
+    case 4:
+        if (0.5f < ScriptImports.Engine__Random()) {
+            variables->moveSet = eMoveSet_SNEAK;
+        }
+        trail->nextTrailPoint = ScriptImports.Bloodtrail__Getnexttrailpoint(state->trailPoint);
+    case 5:
+    case 6:
+checkTrail:
+        if (progress->nextTrailPoint != 0) {
+            if (__ob_rt_check_timeout(pSS, 7)) {
+                return 0.0f;
+            }
+        case 7: {
+            volatile Alllevels_Basefunc_WalkToWaypoint_Frame *approach;
+
+            state->trailPoint = progress->nextTrailPoint;
+            ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -50.0f);
+            approach = (volatile Alllevels_Basefunc_WalkToWaypoint_Frame *)pFrame->m_pNextVariables;
+            approach->target = progress->nextTrailPoint;
+            approach->followUp = NULL;
+            approach->runFollowUp = 0;
+            __ob_rt_call(pSS, pFrame, 8, &Alllevels_Basefunc_WalkToWaypoint_fc);
+            return SC_CONTINUE;
+        }
+        } else {
+        case 10: {
+            volatile Alllevels_Human_SearchAroundCovers_Frame *walk;
+
+            ScriptImports.Scene__Getobjectposition(&trail->trailEnd, state->trailPoint);
+            state->reachedTrailEnd = 1;
+            walk = (volatile Alllevels_Human_SearchAroundCovers_Frame *)pFrame->m_pNextVariables;
+            walk->pos = progress->trailEnd;
+            walk->running = 0;
+            __ob_rt_call(pSS, pFrame, 11, &Alllevels_Human_SearchAroundCovers_fc);
+            return SC_CONTINUE;
+        }
+        }
+    case 8:
+        trail->approachResult = ((volatile Alllevels_Basefunc_WalkToWaypoint_Frame *)pFrame->m_pNextVariables)->result;
+        __ob_rt_call(pSS, pFrame, 9, &Alllevels_Civilian_ReactToSeeingBlood_fc);
+        return SC_CONTINUE;
+    case 9:
+        trail->nextTrailPoint = ScriptImports.Bloodtrail__Getnexttrailpoint(state->trailPoint);
+        goto checkTrail;
+    case 11:
+        reaction = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle);
+        __ob_rt_call(pSS, pFrame, 12, reaction);
+        return SC_CONTINUE;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        break;
+    case 12:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame Alllevels_Basefunc_PlayScriptUbAnimationAndWait;
+    Alllevels_Basefunc_WalkToPositionWithFollowUp_Frame Alllevels_Basefunc_WalkToPositionWithFollowUp;
+    Alllevels_Human_PlayStandAnimationByTension_Frame Alllevels_Human_PlayStandAnimationByTension;
+    Alllevels_Human_SetRandomPuzzledMood_Frame Alllevels_Human_SetRandomPuzzledMood;
+} Alllevels_Civilian_InvestigateDistractionSound_Children;
+
+f32 Alllevels_Civilian_InvestigateDistractionSound(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        u8 options;
+        u16 clip;
+    } GestureArguments;
+    enum { MirrorGesture = 1 };
+    LocalVarEntry *pFrame;
+    LocalVarEntry *childFrame;
+    Alllevels_Civilian_InvestigateDistractionSound_Frame *retreat;
+    Alllevels_Civilian_Variables *variables;
+    u16 frameSize = sizeof(Alllevels_Civilian_InvestigateDistractionSound_Children);
+    u16 warningFrameSize;
+
+    pFrame = __ob_rt_frame(pSS);
+    retreat = (Alllevels_Civilian_InvestigateDistractionSound_Frame *)pFrame;
+    variables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        warningFrameSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_SpeakWarning)->m_lInputSize;
+        if (frameSize < warningFrameSize) {
+            frameSize = warningFrameSize;
+        }
+        childFrame = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = childFrame;
+        if (childFrame == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomPuzzledMood_fc);
+        return SC_CONTINUE;
+    case 2:
+        ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -70.0f);
+        ((Alllevels_Civilian_SpeakWarning_Frame *)pFrame->m_pNextVariables)->level = variables->perception.level;
+        __ob_rt_call(pSS, pFrame, 3, SC_VIRTUAL_FUNCTION(pSS, VSlot_SpeakWarning));
+        return SC_CONTINUE;
+    case 3: {
+        volatile Alllevels_Basefunc_WalkToPositionWithFollowUp_Frame *move = (volatile Alllevels_Basefunc_WalkToPositionWithFollowUp_Frame *)pFrame->m_pNextVariables;
+        move->destination = variables->perception.pos;
+        move->followUp = NULL;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Basefunc_WalkToPositionWithFollowUp_fc);
+        return SC_CONTINUE;
+    }
+    case 4: {
+        REF actor = pSS->m_rThis;
+        retreat->moveResult = ((Alllevels_Basefunc_WalkToPositionWithFollowUp_Frame *)pFrame->m_pNextVariables)->result;
+        if (!ScriptImports.Zhm3Actor__Isubanimlocked(actor)) {
+            if (ScriptImports.Item__Getrhanditem(pSS->m_rThis) == 0) {
+                volatile GestureArguments *gesture = (volatile GestureArguments *)pFrame->m_pNextVariables;
+                gesture->clip = (u16)Alllevels_Human_savedAnim_UpperBody_Grumble;
+                gesture->options |= MirrorGesture;
+                __ob_rt_call(pSS, pFrame, 5, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+                return SC_CONTINUE;
+            }
+            if (ScriptImports.Item__Getlhanditem(pSS->m_rThis) == 0) {
+                volatile GestureArguments *gesture = (volatile GestureArguments *)pFrame->m_pNextVariables;
+                gesture->clip = Alllevels_Human_savedAnim_UpperBody_Grumble;
+                gesture->options &= ~MirrorGesture;
+                __ob_rt_call(pSS, pFrame, 6, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+                return SC_CONTINUE;
+            }
+        } else {
+            ((Alllevels_Human_PlayStandAnimationByTension_Frame *)pFrame->m_pNextVariables)->duration = 0;
+            __ob_rt_call(pSS, pFrame, 7, &Alllevels_Human_PlayStandAnimationByTension_fc);
+            return SC_CONTINUE;
+        }
+        break;
+    }
+    case 5:
+    case 6:
+    case 7:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+typedef union {
+    Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame Alllevels_Basefunc_PlayScriptUbAnimationAndWait;
+    Alllevels_Basefunc_RunToWaypoint_Frame Alllevels_Basefunc_RunToWaypoint;
+    Alllevels_Human_PlayStandAnimationByTension_Frame Alllevels_Human_PlayStandAnimationByTension;
+    Alllevels_Human_SetRandomPuzzledMood_Frame Alllevels_Human_SetRandomPuzzledMood;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_KeyholeReactionState_run_Children;
+
+f32 Alllevels_Civilian_KeyholeReactionState_run(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        u8 rightHand : 1;
+        u8 : 7;
+        u8 padding;
+        anim clip;
+    } UpperBodyArguments;
+    typedef char check_upper_body_arguments[(sizeof(void *) != 4 || sizeof(UpperBodyArguments) == 0x18) ? 1 : -1];
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_KeyholeReactionState_run_Frame *frame;
+    LocalVarEntry *childFrame;
+    const FUNCTIONCONTROLLER *reaction;
+    u16 frameSize = sizeof(Alllevels_Civilian_KeyholeReactionState_run_Children);
+    u16 reactionSize;
+
+    pFrame = __ob_rt_frame(pSS);
+    frame = (Alllevels_Civilian_KeyholeReactionState_run_Frame *)pFrame;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        reactionSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle)->m_lInputSize;
+        if (frameSize < reactionSize) {
+            frameSize = reactionSize;
+        }
+        childFrame = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = childFrame;
+        if (childFrame == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomPuzzledMood_fc);
+        return SC_CONTINUE;
+    case 3:
+        frame->approachResult = ((s32)((volatile Alllevels_Basefunc_RunToWaypoint_Frame *)pFrame->m_pNextVariables)->result);
+        if (ScriptImports.Silevelcontrol__Ishitmanloookingthroughkeyhole()) {
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMPICKLOCK, eAudioEvent_NONE);
+            if (ScriptImports.Item__Getrhanditem(pSS->m_rThis) == 0) {
+                volatile UpperBodyArguments *gesture = (volatile UpperBodyArguments *)pFrame->m_pNextVariables;
+                gesture->clip = Alllevels_Human_savedAnim_UpperBody_Grumble;
+                ((volatile Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame *)gesture)->rightHand = 1;
+                __ob_rt_call(pSS, pFrame, 4, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+                return SC_CONTINUE;
+            case 4:;
+            } else if (ScriptImports.Item__Getlhanditem(pSS->m_rThis) == 0) {
+                volatile UpperBodyArguments *gesture = (volatile UpperBodyArguments *)pFrame->m_pNextVariables;
+                gesture->clip = Alllevels_Human_savedAnim_UpperBody_Grumble;
+                ((volatile Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame *)gesture)->rightHand = 0;
+                __ob_rt_call(pSS, pFrame, 5, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+                return SC_CONTINUE;
+            }
+        case 5:
+            if (ScriptImports.Silevelcontrol__Ishitmanloookingthroughkeyhole()) {
+                ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Human_HideFromThreatState;
+                __ob_rt_call_state(pSS, pFrame, 6, &__ob_rt_change_state);
+                return SC_CONTINUE;
+            }
+        case 6:
+react:
+            reaction = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle);
+            __ob_rt_call(pSS, pFrame, 8, reaction);
+            return SC_CONTINUE;
+        } else {
+            ((Alllevels_Human_PlayStandAnimationByTension_Frame *)pFrame->m_pNextVariables)->duration = 0;
+            __ob_rt_call(pSS, pFrame, 7, &Alllevels_Human_PlayStandAnimationByTension_fc);
+            return SC_CONTINUE;
+        case 7:
+            goto react;
+        }
+    case 2: {
+        volatile Alllevels_Basefunc_RunToWaypoint_Frame *approach;
+
+        ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -150.0f);
+        approach = (volatile Alllevels_Basefunc_RunToWaypoint_Frame *)pFrame->m_pNextVariables;
+        approach->target = Alllevels_Perceptionconverter_savedHitman;
+        approach->followUp = NULL;
+        approach->runFollowUp = 0;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Basefunc_RunToWaypoint_fc);
+        return SC_CONTINUE;
+    }
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        break;
+    case 8:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+typedef union {
+    Alllevels_Basefunc_FollowObjectRunning_Frame Alllevels_Basefunc_FollowObjectRunning;
+    Alllevels_Basefunc_FollowObjectWalking_Frame Alllevels_Basefunc_FollowObjectWalking;
+    Alllevels_Basefunc_PlayIdleAnimationSegment_Frame Alllevels_Basefunc_PlayIdleAnimationSegment;
+    Alllevels_Basefunc_RunToWaypoint_Frame Alllevels_Basefunc_RunToWaypoint;
+    Alllevels_Basefunc_StartEventCamera_Frame Alllevels_Basefunc_StartEventCamera;
+    Alllevels_Human_SetRandomAngryMood_Frame Alllevels_Human_SetRandomAngryMood;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+    Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame Alllevels_Perceptionconverter_LookAtIfNotAlready;
+    LocalVarEntry noArguments;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_WarnAboutTrespassing_Children;
+
+f32 Alllevels_Civilian_WarnAboutTrespassing(ScriptState *pSS) {
+#if __GNUC__ == 3
+#define TRESPASS_OFFSET(type, member) (SC_MEMBER_OFFSET(type, member))
+#else
+#define TRESPASS_OFFSET(type, member) __builtin_offsetof(type, member)
+#endif
+    typedef struct {
+        u32 importedFlags;
+        u8 beforeHumanFlags[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, status) - SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, lastVisualFlags)];
+        u32 humanFlags;
+        u8 beforeWarnings[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, civFlags) + 0x1 - SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, secondsUntilDizzy)];
+        s8 repeatedTrespasses;
+        u8 beforeWarnedDress[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, warnedDress) - (SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, civFlags) + 0x2)];
+        ScriptReference warnedDress;
+        ScriptReference warnedSource;
+    } TrespassVariables;
+    typedef struct {
+        LocalVarEntry header;
+        volatile ScriptPerception perception;
+        volatile u8 turnedAfterWarning : 1;
+        volatile u8 turnedToHitman : 1;
+        volatile u8 turnedToTrespasser : 1;
+        volatile u8 keepWarning : 1;
+        volatile u8 hitmanVisible : 1;
+        u8 : 3;
+        volatile s32 followResult;
+        volatile s32 approachResult;
+        volatile s32 warnings;
+        volatile f32 hitmanDistance;
+        volatile f32 warningDeadline;
+        volatile f32 warningDuration;
+        volatile f32 warningStart;
+        volatile f32 warningInterval;
+        volatile f32 nextWarningTime;
+        volatile s32 searchResult;
+        volatile s32 walkResult;
+    } TrespassFrame;
+    typedef struct {
+        LocalVarEntry header;
+        s32 result;
+        u8 faceWaypoint : 1;
+        u8 : 7;
+        uptr waypoint;
+        const FUNCTIONCONTROLLER *followUp;
+    } WaypointArguments;
+    typedef struct {
+        LocalVarEntry header;
+        s32 result;
+        f32 stopDistance;
+        REF target;
+        const FUNCTIONCONTROLLER *followUp;
+    } FollowArguments;
+    typedef struct {
+        LocalVarEntry header;
+        s32 result;
+        f32 speed;
+        f32 stopDistance;
+        REF target;
+        sptr options;
+    } ApproachArguments;
+    typedef struct {
+        LocalVarEntry header;
+        s32 mode;
+        anim clip;
+    } AnimationArguments;
+    typedef struct {
+        LocalVarEntry header;
+        s32 mode;
+        f32 duration;
+        s32 delay;
+        REF actor;
+        s32 priority;
+    } LookArguments;
+    typedef struct {
+        LocalVarEntry header;
+        s32 warning;
+    } WarningArguments;
+    typedef struct {
+        LocalVarEntry header;
+        uptr target;
+    } TargetArguments;
+    typedef char check_trespass_variables[(sizeof(void *) != 4 || (sizeof(TrespassVariables) == 0x27C && TRESPASS_OFFSET(TrespassVariables, humanFlags) == 0xEC && TRESPASS_OFFSET(TrespassVariables, repeatedTrespasses) == 0x271 && TRESPASS_OFFSET(TrespassVariables, warnedDress) == 0x274 && TRESPASS_OFFSET(TrespassVariables, warnedSource) == 0x278)) ? 1 : -1];
+    typedef char check_trespass_frame[(sizeof(void *) != 4 || (sizeof(TrespassFrame) == 0x6C && TRESPASS_OFFSET(TrespassFrame, perception.source) == 0x28 && TRESPASS_OFFSET(TrespassFrame, followResult) == 0x40 && TRESPASS_OFFSET(TrespassFrame, hitmanDistance) == 0x4C && TRESPASS_OFFSET(TrespassFrame, nextWarningTime) == 0x60 && TRESPASS_OFFSET(TrespassFrame, walkResult) == 0x68)) ? 1 : -1];
+    typedef char check_trespass_arguments[(sizeof(void *) != 4 || (TRESPASS_OFFSET(Alllevels_Human_TurnToFaceObject_Frame, angleTolerance) == 0x18 && TRESPASS_OFFSET(Alllevels_Human_TurnToFaceObject_Frame, target) == 0x1C && TRESPASS_OFFSET(WaypointArguments, waypoint) == 0x1C && TRESPASS_OFFSET(WaypointArguments, followUp) == 0x20 && TRESPASS_OFFSET(FollowArguments, followUp) == 0x20 && TRESPASS_OFFSET(ApproachArguments, options) == 0x24 && TRESPASS_OFFSET(AnimationArguments, clip) == 0x18 && TRESPASS_OFFSET(LookArguments, priority) == 0x24 && TRESPASS_OFFSET(TargetArguments, target) == 0x14)) ? 1 : -1];
+    /* Big enough for every frame it calls (WarnAboutTrespassing_Children). */
+    enum { MinimumChildFrame = sizeof(Alllevels_Civilian_WarnAboutTrespassing_Children),
+        Play = 1,
+        MaximumWarnings = 3,
+        Unarmed = 0x8000,
+        SkipFacingHitman = 0x100 };
+    enum { EnterIdle = 3,
+        SpeakWarning = 166 };
+    TrespassFrame *pFrame;
+    TrespassVariables *variables;
+    const FUNCTIONCONTROLLER *const *controllers;
+    u16 frameSize = MinimumChildFrame;
+    u16 requiredSize;
+    LocalVarEntry *child;
+    u32 *const trespassAlert = (u32 *)&Alllevels_Civilian_savedTrespassWarner;
+
+    pFrame = (TrespassFrame *)__ob_rt_frame(pSS);
+    variables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->header.m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        controllers = pSS->m_pFunctionsVirtualTable;
+        pSS->m_Flags |= SC_DEFER_ASYNC_CALLS;
+        requiredSize = controllers[EnterIdle]->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = controllers[SpeakWarning]->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->header.m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->header.m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->header.m_lNextVariablesSize = frameSize;
+        pFrame->header.m_lExitFunctionIndex = 37;
+    case 1:
+        if (pFrame->perception.source != variables->warnedSource || pFrame->perception.dress != variables->warnedDress) {
+            variables->warnedSource = pFrame->perception.source;
+            variables->warnedDress = pFrame->perception.dress;
+            variables->repeatedTrespasses = 0;
+        }
+        __ob_rt_call(pSS, &pFrame->header, 2, &Alllevels_Human_SetRandomAngryMood_fc);
+        return SC_CONTINUE;
+    case 2:
+        pSS->m_Flags &= ~SC_DEFER_ASYNC_CALLS;
+        if (variables->repeatedTrespasses >= MaximumWarnings) {
+            ((ScriptStateChangeArguments *)pFrame->header.m_pNextVariables)->target = &Alllevels_Human_HideFromThreatState;
+            __ob_rt_call_state(pSS, &pFrame->header, 3, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+    case 3:
+        if (ScriptImports.Zhm3Actor__Ishitmanvisible(pSS->m_rThis)) {
+            ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -200.0f);
+            ((volatile WaypointArguments *)pFrame->header.m_pNextVariables)->waypoint = pFrame->perception.source;
+            ((volatile WaypointArguments *)pFrame->header.m_pNextVariables)->followUp = NULL;
+            ((volatile WaypointArguments *)pFrame->header.m_pNextVariables)->faceWaypoint = 0;
+            __ob_rt_call(pSS, &pFrame->header, 4, &Alllevels_Basefunc_RunToWaypoint_fc);
+            return SC_CONTINUE;
+        }
+        __ob_rt_call(pSS, &pFrame->header, 35, &Alllevels_Human_PlayTenseStandAnimation_fc);
+        return SC_CONTINUE;
+    case 4:
+        pFrame->walkResult = ((WaypointArguments *)pFrame->header.m_pNextVariables)->result;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->header.m_pNextVariables)->target = Alllevels_Perceptionconverter_savedHitman;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->header.m_pNextVariables)->quickTurn = 1;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->header.m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, &pFrame->header, 5, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    case 5: {
+        LocalVarEntry *result = pFrame->header.m_pNextVariables;
+        pFrame->turnedToTrespasser = ((Alllevels_Human_TurnToFaceObject_Frame *)result)->result;
+        pFrame->warnings = 0;
+        if (!(variables->importedFlags & Unarmed)) {
+            volatile LookArguments *look = (volatile LookArguments *)result;
+            look->actor = pSS->m_rThis;
+            look->priority = 4;
+            look->mode = Play;
+            look->duration = 3.0f;
+            look->delay = 0;
+            __ob_rt_call_any(pSS, &pFrame->header, 6, &Alllevels_Basefunc_StartEventCamera_fc);
+            return SC_CONTINUE;
+        }
+    }
+    case 6:
+        ((volatile AnimationArguments *)pFrame->header.m_pNextVariables)->clip = Alllevels_Human_savedAnim_AI_Deny_Access_01_2;
+        ((volatile AnimationArguments *)pFrame->header.m_pNextVariables)->mode = Play;
+        __ob_rt_call(pSS, &pFrame->header, 7, &Alllevels_Basefunc_PlayIdleAnimationSegment_fc);
+        return SC_CONTINUE;
+    case 10:
+waitWhileWatched:
+        pFrame->header.m_lFunctionIndex = 11;
+        return 0.1f;
+    case 7:
+    case 8:
+    case 9:
+    case 11:
+        if (ScriptImports.Zhm3Actor__Ishitmanvisible(pSS->m_rThis) && !(variables->humanFlags & SkipFacingHitman)) {
+            if (__ob_rt_check_timeout(pSS, 10)) {
+                return 0.0f;
+            }
+            goto waitWhileWatched;
+        }
+    case 12: {
+        LocalVarEntry *turn;
+        pFrame->warningDuration = 30.0f;
+        pFrame->warningInterval = pFrame->warningDuration * 0.3333333f;
+        pFrame->warningStart = ScriptImports.Engine__Gettime();
+        turn = pFrame->header.m_pNextVariables;
+        pFrame->nextWarningTime = pFrame->warningStart + pFrame->warningInterval;
+        pFrame->warningDeadline = pFrame->warningStart + pFrame->warningDuration;
+        pFrame->keepWarning = 1;
+        {
+            volatile Alllevels_Human_TurnToFaceObject_Frame *vargs = (volatile Alllevels_Human_TurnToFaceObject_Frame *)turn;
+            vargs->target = Alllevels_Perceptionconverter_savedHitman;
+            vargs->quickTurn = 1;
+        }
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->header.m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, &pFrame->header, 13, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    }
+    case 13:
+        pFrame->turnedAfterWarning = ((Alllevels_Human_TurnToFaceObject_Frame *)pFrame->header.m_pNextVariables)->result;
+    case 14:
+    case 15:
+checkTrespass:
+        if (pFrame->keepWarning) {
+            if (__ob_rt_check_timeout(pSS, 16)) {
+                return 0.0f;
+            }
+        case 16:
+            ((WarningArguments *)pFrame->header.m_pNextVariables)->warning = variables->repeatedTrespasses++;
+            __ob_rt_call(pSS, &pFrame->header, 17, SC_VIRTUAL_FUNCTION(pSS, SpeakWarning));
+            return SC_CONTINUE;
+        }
+    case 34:
+    case 35:
+        __ob_rt_call(pSS, &pFrame->header, 36, SC_VIRTUAL_FUNCTION(pSS, EnterIdle));
+        return SC_CONTINUE;
+    case 17:
+        if (pFrame->warningDeadline < ScriptImports.Engine__Gettime() || variables->repeatedTrespasses >= MaximumWarnings) {
+            ((ScriptStateChangeArguments *)pFrame->header.m_pNextVariables)->target = &Alllevels_Human_HideFromThreatState;
+            __ob_rt_call_state(pSS, &pFrame->header, 18, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+    case 18:
+    case 19:
+    case 20:
+checkWarningTime:
+        if (!(pFrame->nextWarningTime <= ScriptImports.Engine__Gettime()) && pFrame->keepWarning) {
+            if (__ob_rt_check_timeout(pSS, 21)) {
+                return 0.0f;
+            }
+        case 21:
+            pFrame->hitmanDistance = ScriptImports.Zgeom__Getdistancetoobject(pSS->m_rThis, Alllevels_Perceptionconverter_savedHitman);
+            pFrame->hitmanVisible = ScriptImports.Zhm3Actor__Ishitmanvisible(pSS->m_rThis);
+            if (300.0f < pFrame->hitmanDistance || !pFrame->hitmanVisible) {
+                if (pFrame->hitmanVisible) {
+                    if (pFrame->hitmanDistance < 600.0f) {
+                        ((volatile FollowArguments *)pFrame->header.m_pNextVariables)->target = Alllevels_Perceptionconverter_savedHitman;
+                        ((volatile FollowArguments *)pFrame->header.m_pNextVariables)->stopDistance = -150.0f;
+                        ((volatile FollowArguments *)pFrame->header.m_pNextVariables)->followUp = &Alllevels_Civilian_ApproachHitmanIfFar_fc;
+                        __ob_rt_call(pSS, &pFrame->header, 22, &Alllevels_Basefunc_FollowObjectWalking_fc);
+                        return SC_CONTINUE;
+                    }
+                    ((volatile ApproachArguments *)pFrame->header.m_pNextVariables)->target = Alllevels_Perceptionconverter_savedHitman;
+                    ((volatile ApproachArguments *)pFrame->header.m_pNextVariables)->stopDistance = -150.0f;
+                    ((volatile ApproachArguments *)pFrame->header.m_pNextVariables)->options = 0;
+                    ((volatile ApproachArguments *)pFrame->header.m_pNextVariables)->speed = 20.0f;
+                    __ob_rt_call(pSS, &pFrame->header, 23, &Alllevels_Basefunc_FollowObjectRunning_fc);
+                    return SC_CONTINUE;
+                }
+                ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -150.0f);
+                ((volatile WaypointArguments *)pFrame->header.m_pNextVariables)->waypoint = Alllevels_Perceptionconverter_savedHitman;
+                ((volatile WaypointArguments *)pFrame->header.m_pNextVariables)->followUp = NULL;
+                ((volatile WaypointArguments *)pFrame->header.m_pNextVariables)->faceWaypoint = 0;
+                __ob_rt_call(pSS, &pFrame->header, 24, &Alllevels_Basefunc_RunToWaypoint_fc);
+                return SC_CONTINUE;
+            }
+            ((volatile AnimationArguments *)pFrame->header.m_pNextVariables)->clip = Alllevels_Human_savedAnim_Movement_Ambient_Stand_Tense;
+            ((volatile AnimationArguments *)pFrame->header.m_pNextVariables)->mode = Play;
+            __ob_rt_call(pSS, &pFrame->header, 25, &Alllevels_Basefunc_PlayIdleAnimationSegment_fc);
+            return SC_CONTINUE;
+        } else {
+        case 33:
+            pFrame->nextWarningTime = pFrame->nextWarningTime + pFrame->warningInterval;
+            goto checkTrespass;
+        }
+    case 22:
+        pFrame->followResult = ((volatile FollowArguments *)pFrame->header.m_pNextVariables)->result;
+    case 32:
+updateTrespass:
+        pFrame->hitmanVisible = ScriptImports.Zhm3Actor__Ishitmanvisible(pSS->m_rThis);
+        pFrame->keepWarning = ScriptImports.Silevelcontrol__Ishitmantrespassing() &&
+            (ScriptImports.Zgeom__Getdistancetoobject(pSS->m_rThis, Alllevels_Perceptionconverter_savedHitman) <= 1000.0f ||
+                pFrame->hitmanVisible);
+        goto checkWarningTime;
+    case 23:
+        pFrame->approachResult = ((volatile ApproachArguments *)pFrame->header.m_pNextVariables)->result;
+        goto updateTrespass;
+    case 24:
+        pFrame->searchResult = ((volatile WaypointArguments *)pFrame->header.m_pNextVariables)->result;
+        goto updateTrespass;
+    case 25:
+    case 26:
+    case 27:
+    case 31:
+        if (!(300.0f <= ScriptImports.Zgeom__Getdistancetoobject(pSS->m_rThis, Alllevels_Perceptionconverter_savedHitman)) &&
+            !(variables->humanFlags & SkipFacingHitman)) {
+            if (__ob_rt_check_timeout(pSS, 28)) {
+                return 0.0f;
+            }
+        case 28:
+            ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->header.m_pNextVariables)->target = Alllevels_Perceptionconverter_savedHitman;
+            ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->header.m_pNextVariables)->quickTurn = 0;
+            ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->header.m_pNextVariables)->angleTolerance = 10.0f;
+            __ob_rt_call(pSS, &pFrame->header, 29, &Alllevels_Human_TurnToFaceObject_fc);
+            return SC_CONTINUE;
+        }
+        goto updateTrespass;
+    case 29:
+        pFrame->turnedToHitman = ((Alllevels_Human_TurnToFaceObject_Frame *)pFrame->header.m_pNextVariables)->result;
+        ((volatile TargetArguments *)pFrame->header.m_pNextVariables)->target = Alllevels_Perceptionconverter_savedHitman;
+        __ob_rt_call(pSS, &pFrame->header, 30, &Alllevels_Perceptionconverter_LookAtIfNotAlready_fc);
+        return SC_CONTINUE;
+    case 30:
+        pFrame->header.m_lFunctionIndex = 31;
+        return 0.25f;
+    case 36:
+        if (__ob_rt_check_timeout(pSS, 37)) {
+            return 0.0f;
+        }
+    case 37:
+        *trespassAlert = 0;
+        pSS->m_Flags |= SC_DEFER_ASYNC_CALLS;
+    }
+    SF.Free(pFrame->header.m_pNextVariables);
+    pFrame->header.m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+void Alllevels_Civilian_Imports(ScriptState *pSS) {
+    u8 importedValue;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pScriptVariables = pSS->m_pScriptVariables;
+    Alllevels_Human_Imports(pSS);
+    SF.Input(&pScriptVariables->gender, sizeof(pScriptVariables->gender));
+    SF.Input(&importedValue, sizeof(importedValue));
+    pScriptVariables->ignoreHelpRequests2 = importedValue;
+}
+
+f32 Alllevels_Civilian_InvestigateFootstepsState_enter(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    f32 now;
+    Alllevels_Civilian_InvestigateFootstepsState_Variables *pStateVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pStateVariables = pSS->m_pStateVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        now = ScriptImports.Engine__Gettime();
+        pStateVariables->suspicion = 0;
+        pStateVariables->nextLookTime = (f32)(now + 5.0f);
+        pStateVariables->lookAtDeadline = (f32)(ScriptImports.Engine__Gettime() + 4.0f);
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_InvestigateFootstepsState_destroy(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    Alllevels_Civilian_InvestigateFootstepsState_Variables *pStateVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pStateVariables = pSS->m_pStateVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1: {
+        const Alllevels_Civilian_InvestigateFootstepsState_Variables *state = pStateVariables;
+        if (state->lookAtDeadline < ScriptImports.Engine__Gettime()) {
+        case 2:
+            SF.SetForkStateController(&Alllevels_Civilian_LookAtTargetState);
+            pFrame->m_lFunctionIndex = 3;
+            return SC_FORK;
+        } else {
+            ((Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame *)pFrame->m_pNextVariables)->target = 0;
+            __ob_rt_call(pSS, pFrame, 4, &Alllevels_Perceptionconverter_LookAtIfNotAlready_fc);
+            return SC_CONTINUE;
+        }
+    }
+    case 3:
+        if (SF.GetForkThread() == NULL) {
+            pFrame->m_lFunctionIndex = 2;
+            return SC_YIELD;
+        }
+        break;
+    case 4:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+void Alllevels_Civilian_InvestigateFootstepsState_on_perception(ScriptState *pSS, ZMSG msg, void *pData) {
+    const ScriptPerception *payload = pData;
+    Alllevels_Civilian_InvestigateFootstepsState_Variables *pStateVariables;
+
+    pStateVariables = pSS->m_pStateVariables;
+    if (payload->type == ePerceptionType_Sound_FootStep) {
+        pStateVariables->suspicion = (f32)(pStateVariables->suspicion + 0.05f);
+    }
+    while (pSS->m_pMessageHandler != NULL) {
+        const SCRIPTCREATOR *pCreator = pSS->m_pMessageHandler;
+        const SCRIPTCREATOR *pParent = pCreator->m_pParentCreator;
+        void (*pProcess)(ScriptState *, ZMSG, void *) = pCreator->ProcessMessage;
+        pSS->m_pMessageHandler = pParent;
+        if (pProcess != NULL) {
+            pProcess(pSS, msg, pData);
+            return;
+        }
+    }
+}
+
+void Alllevels_Civilian_InvestigateFootstepsState_messages(ScriptState *pSS, ZMSG msg, void *pData) {
+    int bHandled;
+
+    bHandled = 1;
+    switch (msg) {
+    case MSG_perception:
+        Alllevels_Civilian_InvestigateFootstepsState_on_perception(pSS, msg, pData);
+        return;
+    }
+    while (pSS->m_pMessageHandler != NULL) {
+        const SCRIPTCREATOR *pCreator = pSS->m_pMessageHandler;
+        const SCRIPTCREATOR *pParent = pCreator->m_pParentCreator;
+        void (*pProcess)(ScriptState *, ZMSG, void *) = pCreator->ProcessMessage;
+        pSS->m_pMessageHandler = pParent;
+        if (pProcess != NULL) {
+            pProcess(pSS, msg, pData);
+            bHandled = 0;
+            return;
+        }
+    }
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame Alllevels_Basefunc_PlayAnimationSegmentAndWait;
+    Alllevels_Basefunc_PlayIdleAnimationSegment_Frame Alllevels_Basefunc_PlayIdleAnimationSegment;
+    Alllevels_Human_SetRandomPuzzledMood_Frame Alllevels_Human_SetRandomPuzzledMood;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+    Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame Alllevels_Perceptionconverter_LookAtIfNotAlready;
+} Alllevels_Civilian_InvestigateFootstepsState_run_Children;
+
+f32 Alllevels_Civilian_InvestigateFootstepsState_run(ScriptState *pSS) {
+    enum { PlayOnce = 1 };
+    enum { StillTurning = 1,
+        TurnedToSound = 2,
+        TurnedAgain = 4 };
+    LocalVarEntry *pFrame;
+    LocalVarEntry *childFrame;
+    Alllevels_Civilian_InvestigateFootstepsState_run_Frame *footstep;
+    const volatile Alllevels_Civilian_InvestigateFootstepsState_run_Frame *current;
+    const FUNCTIONCONTROLLER *reaction;
+    u16 frameSize = sizeof(Alllevels_Civilian_InvestigateFootstepsState_run_Children);
+    u16 reactionSize;
+    const Alllevels_Civilian_Variables *variables;
+    Alllevels_Civilian_InvestigateFootstepsState_Variables *state;
+
+    pFrame = __ob_rt_frame(pSS);
+    variables = pSS->m_pScriptVariables;
+    state = pSS->m_pStateVariables;
+    footstep = (Alllevels_Civilian_InvestigateFootstepsState_run_Frame *)pFrame;
+    current = footstep;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        reactionSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle)->m_lInputSize;
+        if (frameSize < reactionSize) {
+            frameSize = reactionSize;
+        }
+        childFrame = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = childFrame;
+        if (childFrame == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomPuzzledMood_fc);
+        return SC_CONTINUE;
+    case 2:
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->target = variables->perception.source;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->quickTurn = 0;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    case 3: {
+        LocalVarEntry *next = pFrame->m_pNextVariables;
+        footstep->turnResults = (current->turnResults & ~TurnedToSound) |
+            ((((const Alllevels_Human_TurnToFaceObject_Frame *)next)->result & 1) * TurnedToSound);
+        ((Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame *)next)->target = Alllevels_Perceptionconverter_savedHitman;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Perceptionconverter_LookAtIfNotAlready_fc);
+        return SC_CONTINUE;
+    }
+    case 4:
+    case 5:
+    case 6:
+    case 18:
+        if (!(200.0f <= ScriptImports.Zgeom__Getdistancetoobject(pSS->m_rThis, Alllevels_Perceptionconverter_savedHitman)) && !(state->lookAtDeadline <= ScriptImports.Engine__Gettime())) {
+            if (__ob_rt_check_timeout(pSS, 7)) {
+                return 0.0f;
+            }
+        case 7:
+            ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->target = variables->perception.source;
+            ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->quickTurn = 1;
+            ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+            __ob_rt_call(pSS, pFrame, 8, &Alllevels_Human_TurnToFaceObject_fc);
+            return SC_CONTINUE;
+        } else {
+        case 19:
+            reaction = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle);
+            __ob_rt_call(pSS, pFrame, 20, reaction);
+            return SC_CONTINUE;
+        }
+    case 8:
+        footstep->turnResults = (current->turnResults & ~TurnedAgain) |
+            ((((const Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->result & 1) * TurnedAgain);
+        if (current->turnResults & TurnedAgain) {
+            state->suspicion += 0.2f;
+        }
+        if (!ScriptImports.Zlink__Checkanimrunning(pSS->m_rThis, variables->idleAnimation)) {
+            footstep->now = ScriptImports.Engine__Gettime();
+            if (state->nextLookTime + 30.0f < current->now || (state->nextLookTime < current->now && 1.0f < state->suspicion) || 2.0f < state->suspicion) {
+                state->nextLookTime = current->now + 10.0f;
+                state->suspicion = 0.0f;
+            case 9:
+            case 10:
+            case 13:
+                ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->target = variables->perception.source;
+                ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->quickTurn = 1;
+                ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+                __ob_rt_call(pSS, pFrame, 11, &Alllevels_Human_TurnToFaceObject_fc);
+                return SC_CONTINUE;
+            case 11:
+                footstep->turnResults = (current->turnResults & ~StillTurning) |
+                    (((const Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->result & 1);
+                if (current->turnResults & StillTurning) {
+                    if (__ob_rt_check_timeout(pSS, 12)) {
+                        return 0.0f;
+                    }
+                case 12:
+                    pFrame->m_lFunctionIndex = 13;
+                    return 0.01f;
+                }
+            case 14:
+                ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMSNEAKBY, eAudioEvent_NONE);
+                if (0.5f < ScriptImports.Engine__Random()) {
+                    ((volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *)pFrame->m_pNextVariables)->clip = Alllevels_Human_savedAnim_AI_Deny_Access_03;
+                    ((volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *)pFrame->m_pNextVariables)->playbackMode = PlayOnce;
+                    __ob_rt_call(pSS, pFrame, 15, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+                    return SC_CONTINUE;
+                case 15:;
+                } else {
+                    ((volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *)pFrame->m_pNextVariables)->clip = Alllevels_Human_savedAnim_AI_Deny_Access_04;
+                    ((volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *)pFrame->m_pNextVariables)->playbackMode = PlayOnce;
+                    __ob_rt_call(pSS, pFrame, 16, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+                    return SC_CONTINUE;
+                case 16:;
+                }
+            }
+            ((volatile Alllevels_Basefunc_PlayIdleAnimationSegment_Frame *)pFrame->m_pNextVariables)->clip = Alllevels_Basefunc_savedAnim_Movement_Ambient_Stand_Relaxed;
+            ((volatile Alllevels_Basefunc_PlayIdleAnimationSegment_Frame *)pFrame->m_pNextVariables)->playbackMode = PlayOnce;
+            __ob_rt_call(pSS, pFrame, 17, &Alllevels_Basefunc_PlayIdleAnimationSegment_fc);
+            return SC_CONTINUE;
+        }
+    case 17:
+        pFrame->m_lFunctionIndex = 18;
+        return 0.5f;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        break;
+    case 20:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+typedef union {
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+    Alllevels_Perceptionconverter_IsSoundPerception_Frame Alllevels_Perceptionconverter_IsSoundPerception;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_ReactToFootstepsState_run_Children;
+
+f32 Alllevels_Civilian_ReactToFootstepsState_run(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        u8 canHide;
+        ScriptPerception perception;
+    } HidingArguments;
+    typedef struct {
+        LocalVarEntry header;
+        eInterestlevel interest;
+    } WarningArguments;
+    typedef struct {
+        LocalVarEntry header;
+        u8 resultFlags;
+    } CivilianTurnFrame;
+    typedef struct {
+        LocalVarEntry header;
+        ScriptPerception perception;
+    } PerceptionArguments;
+    enum { Turned = 1,
+        Hidden = 2,
+        ChildFrameSize = sizeof(Alllevels_Civilian_ReactToFootstepsState_run_Children) };
+    LocalVarEntry *pFrame;
+    CivilianTurnFrame *result;
+    const Alllevels_Civilian_Variables *variables;
+    u16 frameSize = ChildFrameSize;
+    pFrame = __ob_rt_frame(pSS);
+    variables = pSS->m_pScriptVariables;
+    result = (CivilianTurnFrame *)pFrame;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0: {
+        const FUNCTIONCONTROLLER *const *table = pSS->m_pFunctionsVirtualTable;
+        u16 requiredSize;
+        requiredSize = table[VSlot_EnterIdle]->m_lInputSize;
+        if (requiredSize > frameSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = table[VSlot_ReactToPerceivedEvent]->m_lInputSize;
+        if (requiredSize > frameSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = table[VSlot_SpeakStandDown]->m_lInputSize;
+        if (requiredSize > frameSize) {
+            frameSize = requiredSize;
+        }
+        LocalVarEntry *next = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = next;
+        if (next == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    case 1:
+        if (variables->perception.type == ePerceptionType_Sound_FootStep) {
+            ((volatile ScriptStateTransitionFrame *)pFrame->m_pNextVariables)->target = &Alllevels_Civilian_InvestigateFootstepsState;
+            __ob_rt_call_state(pSS, pFrame, 2, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+    case 2:
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->target = variables->perception.source;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->quickTurn = 0;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    case 3: {
+        PerceptionArguments *next = (PerceptionArguments *)pFrame->m_pNextVariables;
+        result->resultFlags = (((const volatile CivilianTurnFrame *)result)->resultFlags & ~Turned) |
+            (((const Alllevels_Human_TurnToFaceObject_Frame *)next)->result & Turned);
+        next->perception = variables->perception;
+        __ob_rt_call(pSS, pFrame, 4, SC_VIRTUAL_FUNCTION(pSS, VSlot_ReactToPerceivedEvent));
+        return SC_CONTINUE;
+    }
+    case 4:
+        ((HidingArguments *)pFrame->m_pNextVariables)->perception = variables->perception;
+        __ob_rt_call(pSS, pFrame, 5, &Alllevels_Perceptionconverter_IsSoundPerception_fc);
+        return SC_CONTINUE;
+    case 5: {
+        LocalVarEntry *next = pFrame->m_pNextVariables;
+        result->resultFlags = (((const volatile CivilianTurnFrame *)result)->resultFlags & ~Hidden) |
+            ((((const HidingArguments *)next)->canHide & 1) * Hidden);
+        if (((const volatile CivilianTurnFrame *)result)->resultFlags & Hidden) {
+            ((WarningArguments *)next)->interest = variables->perception.level;
+            __ob_rt_call(pSS, pFrame, 6, SC_VIRTUAL_FUNCTION(pSS, VSlot_SpeakStandDown));
+            return SC_CONTINUE;
+        }
+    }
+    case 6:
+        __ob_rt_call(pSS, pFrame, 7, SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle));
+        return SC_CONTINUE;
+    case 7:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame Alllevels_Basefunc_PlayAnimationSegmentAndWait;
+    Alllevels_Basefunc_WalkToWaypoint_Frame Alllevels_Basefunc_WalkToWaypoint;
+} Alllevels_Civilian_ReactToInterestingNotoriety_Children;
+
+f32 Alllevels_Civilian_ReactToInterestingNotoriety(ScriptState *pSS) {
+    const FUNCTIONCONTROLLER *virtualFunction;
+    Alllevels_Basefunc_WalkToWaypoint_Frame *next;
+    volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *next2;
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_ReactToInterestingNotoriety_Frame *frame;
+    LocalVarEntry *child;
+    u16 frameSize = sizeof(Alllevels_Civilian_ReactToInterestingNotoriety_Children);
+    u16 inputSize;
+
+    pFrame = __ob_rt_frame(pSS);
+    frame = (Alllevels_Civilian_ReactToInterestingNotoriety_Frame *)pFrame;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_PlayHandGesture)->m_lInputSize;
+        if (frameSize < inputSize) {
+            frameSize = inputSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (((s32)Alllevels_Perceptionconverter_savedNotoriety) < 0x1F) {
+            virtualFunction = SC_VIRTUAL_FUNCTION(pSS, VSlot_PlayHandGesture);
+            __ob_rt_call(pSS, pFrame, 2, virtualFunction);
+            return SC_CONTINUE;
+        }
+        ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -150.0f);
+        next = (Alllevels_Basefunc_WalkToWaypoint_Frame *)pFrame->m_pNextVariables;
+        ((volatile Alllevels_Basefunc_WalkToWaypoint_Frame *)next)->target = (s32)Alllevels_Perceptionconverter_savedHitman;
+        *(volatile SC_POINTER_SLOT(s32) *)&next->followUp = 0;
+        *(volatile u8 *)&next->user = *(volatile u8 *)&next->user & 0xFE;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Basefunc_WalkToWaypoint_fc);
+        return SC_CONTINUE;
+    case 2:
+    case 4:
+        next2 = (volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *)pFrame->m_pNextVariables;
+        next2->clip = Alllevels_Human_savedAnim_UpperBody_Shrug_Shoulder;
+        next2->playbackMode = ANIMCON_StopMatching;
+        __ob_rt_call(pSS, pFrame, 5, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+        return SC_CONTINUE;
+    case 3:
+        virtualFunction = SC_VIRTUAL_FUNCTION(pSS, VSlot_PlayHandGesture);
+        frame->walkResult = ((volatile Alllevels_Basefunc_WalkToWaypoint_Frame *)pFrame->m_pNextVariables)->result;
+        __ob_rt_call(pSS, pFrame, 4, virtualFunction);
+        return SC_CONTINUE;
+    case 5:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_F154(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_F154_Frame *frame;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    frame = (Alllevels_Civilian_F154_Frame *)pFrame;
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        *(s8 *)&frame->frameFlags = pScriptVariables->gender == 1;
+    }
+    return __ob_rt_return(pSS);
+}
+
+void Alllevels_Civilian_on_other(ScriptState *pSS, ZMSG msg, void *pData) {
+
+    while (pSS->m_pMessageHandler != NULL) {
+        const SCRIPTCREATOR *pCreator = pSS->m_pMessageHandler;
+        const SCRIPTCREATOR *pParent = pCreator->m_pParentCreator;
+        void (*pProcess)(ScriptState *, ZMSG, void *) = pCreator->ProcessMessage;
+        pSS->m_pMessageHandler = pParent;
+        if (pProcess != NULL) {
+            pProcess(pSS, msg, pData);
+            return;
+        }
+    }
+}
+
+void Alllevels_Civilian_on_perception(ScriptState *pSS, ZMSG msg, void *pData) {
+    const ScriptPerception *payload = pData;
+    const SCRIPTCREATOR *parent;
+    const SCRIPTCREATOR *parent2;
+    const SCRIPTCREATOR *handler;
+    const SCRIPTCREATOR *handler2;
+    void (*process)(ScriptState *, u16, void *);
+
+    if ((payload->type == ePerceptionType_CorpseVisible) && (payload->info == ePerceptionInfo_HELPREQUEST)) {
+        if ((ScriptImports.Zhm3Actor__Isbodyknownandunchanged(pSS->m_rThis, payload->source) == 0) && (pSS->m_pMessageHandler != NULL)) {
+loop_4:
+            handler = pSS->m_pMessageHandler;
+            parent = handler->m_pParentCreator;
+            process = handler->ProcessMessage;
+            pSS->m_pMessageHandler = parent;
+            if (process == NULL) {
+                if (parent != NULL) {
+                    goto loop_4;
+                }
+            } else {
+                goto dispatch_message;
+            }
+        }
+    } else if (pSS->m_pMessageHandler != NULL) {
+loop_9:
+        handler2 = pSS->m_pMessageHandler;
+        parent2 = handler2->m_pParentCreator;
+        process = handler2->ProcessMessage;
+        pSS->m_pMessageHandler = parent2;
+        if (process == NULL) {
+            if (parent2 == NULL) {
+
+            } else {
+                goto loop_9;
+            }
+        } else {
+dispatch_message:
+            process(pSS, msg, pData);
+        }
+    }
+}
+
+f32 Alllevels_Civilian_ReactToVisibleBody(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+
+    pFrame = __ob_rt_frame(pSS);
+    if (!(pFrame->m_lFunctionIndex & SC_EXIT)) {
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    return __ob_rt_return(pSS);
+}
+
+typedef union {
+    Alllevels_Basefunc_WalkToPositionWithFollowUp_Frame Alllevels_Basefunc_WalkToPositionWithFollowUp;
+    Alllevels_Human_PlayStandAnimationByTension_Frame Alllevels_Human_PlayStandAnimationByTension;
+    Alllevels_Human_TurnToFaceDirection_Frame Alllevels_Human_TurnToFaceDirection;
+} Alllevels_Civilian_WalkToSuitcasePlaceState_run_Children;
+
+f32 Alllevels_Civilian_WalkToSuitcasePlaceState_run(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        volatile u8 flags;
+        volatile s32 moveResult;
+    } RunFrame;
+    typedef volatile struct {
+        LocalVarEntry header;
+        s32 result;
+        const FUNCTIONCONTROLLER *followUp;
+        v3 destination;
+    } MoveArguments;
+    typedef struct {
+        LocalVarEntry header;
+        u8 result;
+        u8 turnOptions;
+        f32 angleTolerance;
+        v3 facing;
+    } FaceArguments;
+    typedef volatile struct {
+        LocalVarEntry header;
+        sptr duration;
+    } FinishArguments;
+    enum { DID_TURN = 1,
+        QUICK_TURN = 1 };
+    v3 position;
+    LocalVarEntry *pFrame;
+    LocalVarEntry *childFrame;
+    RunFrame *arguments;
+    Alllevels_Civilian_Variables *variables;
+
+    pFrame = __ob_rt_frame(pSS);
+    arguments = (RunFrame *)pFrame;
+    variables = pSS->m_pScriptVariables;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        childFrame = SF.Alloc(sizeof(Alllevels_Civilian_WalkToSuitcasePlaceState_run_Children));
+        pFrame->m_pNextVariables = childFrame;
+        if (childFrame == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Civilian_WalkToSuitcasePlaceState_run_Children);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ScriptImports.Scene__Getobjectposition(&position, pSS->m_rThis);
+        if (50.0f < ScriptImports.Math__Vdist(&variables->destination, &position)) {
+            {
+                MoveArguments *args = (MoveArguments *)pFrame->m_pNextVariables;
+                args->destination = variables->destination;
+                args->followUp = NULL;
+            }
+            __ob_rt_call(pSS, pFrame, 2, &Alllevels_Basefunc_WalkToPositionWithFollowUp_fc);
+            return SC_CONTINUE;
+        }
+        goto face_destination;
+    case 2:
+        arguments->moveResult = ((MoveArguments *)pFrame->m_pNextVariables)->result;
+face_destination:
+        ((volatile FaceArguments *)pFrame->m_pNextVariables)->facing = variables->suitcasePlaceDir;
+        ((volatile FaceArguments *)pFrame->m_pNextVariables)->turnOptions &= ~QUICK_TURN;
+        ((volatile FaceArguments *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Human_TurnToFaceDirection_fc);
+        return SC_CONTINUE;
+    case 3:
+        arguments->flags = (arguments->flags & ~DID_TURN) |
+            (((const FaceArguments *)pFrame->m_pNextVariables)->result & DID_TURN);
+        ((FinishArguments *)pFrame->m_pNextVariables)->duration = 0;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Human_PlayStandAnimationByTension_fc);
+        return SC_CONTINUE;
+    case 4:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+}
+
+f32 Alllevels_Civilian_ReactToDangerousPerception(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    const STATECONTROLLER *nextState;
+    u16 frameSize = sizeof(ScriptStateTransitionFrame);
+    u32 inputSize;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel)->m_lInputSize;
+        if (frameSize < inputSize) {
+            frameSize = inputSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (((sptr)pScriptVariables->objectInteraction) != 0) {
+            ((Alllevels_Perceptionconverter_SetAlertLevel_Frame *)pFrame->m_pNextVariables)->tension = eInterestlevel_Dangerous;
+            __ob_rt_call(pSS, pFrame, 2, SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel));
+            return SC_CONTINUE;
+        }
+        break;
+    case 2:
+        nextState = pScriptVariables->objectInteraction;
+        if (nextState != NULL) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = nextState;
+            __ob_rt_call_state(pSS, pFrame, 3, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        break;
+    case 3:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_F175(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+
+    pFrame = __ob_rt_frame(pSS);
+    if (!(pFrame->m_lFunctionIndex & SC_EXIT)) {
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_ReactToInterestingPerception(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    const STATECONTROLLER *nextState;
+    u16 frameSize = sizeof(ScriptStateTransitionFrame);
+    u32 inputSize;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel)->m_lInputSize;
+        if (frameSize < inputSize) {
+            frameSize = inputSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (((sptr)pScriptVariables->turnTowardSource) != 0) {
+            ((Alllevels_Perceptionconverter_SetAlertLevel_Frame *)pFrame->m_pNextVariables)->tension = eInterestlevel_Interesting;
+            __ob_rt_call(pSS, pFrame, 2, SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel));
+            return SC_CONTINUE;
+        }
+        break;
+    case 2:
+        nextState = pScriptVariables->turnTowardSource;
+        if (nextState != NULL) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = nextState;
+            __ob_rt_call_state(pSS, pFrame, 3, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        break;
+    case 3:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+typedef union {
+    LocalVarEntry header;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_EnterIdle_Children;
+
+f32 Alllevels_Civilian_EnterIdle(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    const STATECONTROLLER *nextState;
+    u16 frameSize = sizeof(Alllevels_Civilian_EnterIdle_Children);
+    u32 inputSize;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel)->m_lInputSize;
+        if (frameSize < inputSize) {
+            frameSize = inputSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (((sptr)pScriptVariables->idleState) != 0) {
+            __ob_rt_call_any(pSS, pFrame, 2, &Alllevels_Civilian_PullItemsFromPockets_fc);
+            return SC_CONTINUE;
+        }
+        break;
+    case 2:
+        pScriptVariables->perception.level = eInterestlevel_Neutral;
+        ((Alllevels_Perceptionconverter_SetAlertLevel_Frame *)pFrame->m_pNextVariables)->tension = eInterestlevel_Neutral;
+        __ob_rt_call(pSS, pFrame, 3, SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel));
+        return SC_CONTINUE;
+    case 3:
+        nextState = pScriptVariables->idleState;
+        if (nextState != NULL) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = nextState;
+            __ob_rt_call_state(pSS, pFrame, 4, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        break;
+    case 4:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_ReactToStrangePerception(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    const STATECONTROLLER *nextState;
+    u16 frameSize = sizeof(ScriptStateTransitionFrame);
+    u32 inputSize;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel)->m_lInputSize;
+        if (frameSize < inputSize) {
+            frameSize = inputSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (((sptr)pScriptVariables->approachSource) != 0) {
+            ((Alllevels_Perceptionconverter_SetAlertLevel_Frame *)pFrame->m_pNextVariables)->tension = eInterestlevel_Strange;
+            __ob_rt_call(pSS, pFrame, 2, SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel));
+            return SC_CONTINUE;
+        }
+        break;
+    case 2:
+        nextState = pScriptVariables->approachSource;
+        if (nextState != NULL) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = nextState;
+            __ob_rt_call_state(pSS, pFrame, 3, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        break;
+    case 3:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_ReactToSuspiciousPerception(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    const STATECONTROLLER *nextState;
+    u16 frameSize = sizeof(ScriptStateTransitionFrame);
+    u32 inputSize;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel)->m_lInputSize;
+        if (frameSize < inputSize) {
+            frameSize = inputSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (((sptr)pScriptVariables->protectDoor) != 0) {
+            ((Alllevels_Perceptionconverter_SetAlertLevel_Frame *)pFrame->m_pNextVariables)->tension = eInterestlevel_Suspicious;
+            __ob_rt_call(pSS, pFrame, 2, SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel));
+            return SC_CONTINUE;
+        }
+        break;
+    case 2:
+        nextState = pScriptVariables->protectDoor;
+        if (nextState != NULL) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = nextState;
+            __ob_rt_call_state(pSS, pFrame, 3, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        break;
+    case 3:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_ReactToThreateningPerception(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    const STATECONTROLLER *nextState;
+    u16 frameSize = sizeof(ScriptStateTransitionFrame);
+    u32 inputSize;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel)->m_lInputSize;
+        if (frameSize < inputSize) {
+            frameSize = inputSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (((sptr)pScriptVariables->respondToThreat) != 0) {
+            ((Alllevels_Perceptionconverter_SetAlertLevel_Frame *)pFrame->m_pNextVariables)->tension = eInterestlevel_Suspicious;
+            __ob_rt_call(pSS, pFrame, 2, SC_VIRTUAL_FUNCTION(pSS, VSlot_SetAlertLevel));
+            return SC_CONTINUE;
+        }
+        break;
+    case 2:
+        nextState = pScriptVariables->respondToThreat;
+        if (nextState != NULL) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = nextState;
+            __ob_rt_call_state(pSS, pFrame, 3, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        break;
+    case 3:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+void Alllevels_Civilian_ProcessMessage(ScriptState *pSS, ZMSG msg, void *pData) {
+    int bHandled;
+
+    bHandled = 1;
+    switch (msg) {
+    case MSG_perception:
+        Alllevels_Civilian_on_perception(pSS, msg, pData);
+        return;
+    }
+    Alllevels_Civilian_on_other(pSS, msg, pData);
+    bHandled = 0;
+}
+
+f32 Alllevels_Civilian_SpeakSeeCorpse(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_SpeakSeeCorpse_Frame *frame;
+    const volatile Alllevels_Civilian_SpeakSeeCorpse_Frame *vframe;
+    ScriptState *alien;
+
+    pFrame = __ob_rt_frame(pSS);
+    frame = (Alllevels_Civilian_SpeakSeeCorpse_Frame *)pFrame;
+    vframe = (const volatile Alllevels_Civilian_SpeakSeeCorpse_Frame *)pFrame;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (vframe->body != 0) {
+            frame->civilianScript = SF.FindScriptStateByRef(vframe->body, "alllevels.civilian");
+            if (vframe->civilianScript != 0) {
+                alien = SF.GetAlienScriptState(vframe->civilianScript);
+                if (alien == NULL) {
+                    return SC_TERMINATE;
+                }
+                if ((((Alllevels_Civilian_Variables *)alien->m_pScriptVariables)->gender) == 1) {
+                    ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_SEECORPSEFEMALE, eAudioEvent_NONE);
+                    break;
+                }
+            }
+        }
+        ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_SEECORPSE, eAudioEvent_NONE);
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_SpeakSuspiciousHitmanBehavior(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1: {
+        const Alllevels_Civilian_Variables *actor = pScriptVariables;
+        switch (actor->perception.info) {
+        case ePerceptionInfo_PICKLOCK:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMPICKLOCK, eAudioEvent_HITMAN_SUSPICIOUS);
+            break;
+        case ePerceptionInfo_SNEAK:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMSNEAKBY, eAudioEvent_HITMAN_SUSPICIOUS);
+            break;
+        case ePerceptionInfo_CLIMBLADDERWALLWINDOW:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMWINDOWWALL, eAudioEvent_NONE);
+            break;
+        case ePerceptionInfo_NOTORIETY:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_NOTORIETYRECOGNITION, eAudioEvent_NONE);
+            break;
+        }
+        break;
+    }
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_SpeakThreateningHitmanBehavior(ScriptState *pSS) {
+    enum { ReactToIntrusion = 164 };
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    const Alllevels_Civilian_Variables *variables = pSS->m_pScriptVariables;
+    u16 frameSize;
+
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        frameSize = SC_VIRTUAL_FUNCTION(pSS, ReactToIntrusion)->m_lInputSize;
+        if (frameSize != 0) {
+            pFrame->m_pNextVariables = SF.Alloc(frameSize);
+            if (pFrame->m_pNextVariables == NULL) {
+                pFrame->m_lFunctionIndex = 0;
+                return 0.0f;
+            }
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        switch (variables->perception.info) {
+        case ePerceptionInfo_ATTACKING:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMATTACKING, eAudioEvent_HITMAN_THREATENING);
+            break;
+        case ePerceptionInfo_CHANGINGCLOTHES:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMSWAPINGCLOTHES, eAudioEvent_HITMAN_THREATENING);
+            break;
+        case ePerceptionInfo_DRAGGINGMALEBODY:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMDRAGMALEBODY, eAudioEvent_HITMAN_THREATENING);
+            break;
+        case ePerceptionInfo_DRAGGINGFEMALEBODY:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMDRAGFEMALEBODY, eAudioEvent_HITMAN_THREATENING);
+            break;
+        case ePerceptionInfo_HASGUN:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMHASGUN, eAudioEvent_HITMAN_THREATENING);
+            break;
+        case ePerceptionInfo_HASNONGUN:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMHASNOGUN, eAudioEvent_HITMAN_THREATENING);
+            break;
+        case ePerceptionInfo_NOTORIETY:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_NOTORIETYATTACK, eAudioEvent_HITMAN_THREATENING);
+            break;
+        case ePerceptionInfo_INTRUDING:
+            __ob_rt_call(pSS, pFrame, 2, SC_VIRTUAL_FUNCTION(pSS, ReactToIntrusion));
+            return SC_CONTINUE;
+        }
+    case 2:
+    case SC_EXIT:
+        break;
+    }
+    if (pFrame->m_lNextVariablesSize != 0) {
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_PlayHandGesture(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        u8 rightHand : 1;
+        u8 : 7;
+        u8 padding;
+        anim clip;
+    } UpperBodyArguments;
+    typedef char check_upper_body_arguments[(sizeof(void *) != 4 || sizeof(UpperBodyArguments) == 0x18) ? 1 : -1];
+    typedef struct {
+        LocalVarEntry header;
+        u8 useRightHand : 1;
+        u8 : 7;
+        f32 roll;
+    } GestureFrame;
+    typedef char check_gesture_frame[(sizeof(void *) != 4 || sizeof(GestureFrame) == 0x1C) ? 1 : -1];
+    LocalVarEntry *pFrame;
+    volatile GestureFrame *gesture;
+    LocalVarEntry *childFrame;
+
+    pFrame = __ob_rt_frame(pSS);
+    gesture = (volatile GestureFrame *)pFrame;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        childFrame = SF.Alloc(sizeof(Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame));
+        pFrame->m_pNextVariables = childFrame;
+        if (childFrame == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        gesture->useRightHand = 0;
+        if (ScriptImports.Item__Getlhanditem(pSS->m_rThis) != 0) {
+            if (ScriptImports.Item__Isitemlarge(ScriptImports.Item__Getlhanditem(pSS->m_rThis))) {
+                break;
+            }
+            gesture->useRightHand = 1;
+        } else if (ScriptImports.Item__Getrhanditem(pSS->m_rThis) != 0 && ScriptImports.Item__Isitemlarge(ScriptImports.Item__Getrhanditem(pSS->m_rThis)) != 0) {
+            break;
+        }
+        gesture->roll = ScriptImports.Engine__Random();
+        if (gesture->roll < 0.5f) {
+            volatile UpperBodyArguments *upperBody = (volatile UpperBodyArguments *)pFrame->m_pNextVariables;
+            upperBody->clip = Alllevels_Human_savedAnim_UpperBody_Grumble;
+            upperBody->rightHand = gesture->useRightHand;
+            __ob_rt_call(pSS, pFrame, 2, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+            return SC_CONTINUE;
+        } else {
+            volatile UpperBodyArguments *upperBody = (volatile UpperBodyArguments *)pFrame->m_pNextVariables;
+            upperBody->clip = Alllevels_Human_savedAnim_UpperBody_ScratchHead;
+            upperBody->rightHand = gesture->useRightHand;
+            __ob_rt_call(pSS, pFrame, 3, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+            return SC_CONTINUE;
+        }
+    case 2:
+    case 3:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_SpeakWarning(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1: {
+        const Alllevels_Civilian_Variables *actor = pScriptVariables;
+        if (actor->perception.type != ePerceptionType_Sound_HelpRequest) {
+            typedef struct {
+                LocalVarEntry header;
+                volatile u32 warning;
+            } SpeechFrame;
+            const SpeechFrame *speech = (const SpeechFrame *)pFrame;
+            switch (speech->warning) {
+            case 1:
+                ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_INTERESTINGSOUND, eAudioEvent_NONE);
+                break;
+            case 2:
+                ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_STRANGESOUND, eAudioEvent_NONE);
+                break;
+            case 3:
+                ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_SUSPICIOUSSOUND, eAudioEvent_NONE);
+                break;
+            case 4:
+                ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_THREATENINGSOUND, eAudioEvent_NONE);
+                break;
+            }
+            break;
+        }
+    }
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_ReactToIntrusion(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+
+    pFrame = __ob_rt_frame(pSS);
+    if (!(pFrame->m_lFunctionIndex & SC_EXIT)) {
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_SpeakStandDown(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1: {
+        const Alllevels_Civilian_Variables *actor = pScriptVariables;
+        if (actor->perception.type != ePerceptionType_Sound_HelpRequest) {
+            typedef struct {
+                LocalVarEntry header;
+                volatile u32 warning;
+            } SpeechFrame;
+            const SpeechFrame *speech = (const SpeechFrame *)pFrame;
+            switch (speech->warning) {
+            case 1:
+                ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_STANDDOWNINTERESTING, eAudioEvent_NONE);
+                break;
+            case 2:
+                ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_STANDDOWNSTRANGE, eAudioEvent_NONE);
+                break;
+            case 3:
+                ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_STANDDOWNSUSPICIOUS, eAudioEvent_NONE);
+                break;
+            }
+            break;
+        }
+    }
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_SpeakTrespassWarning(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+
+    pFrame = __ob_rt_frame(pSS);
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1: {
+        typedef struct {
+            LocalVarEntry header;
+            volatile s32 warning;
+        } SpeechFrame;
+        const SpeechFrame *speech = (const SpeechFrame *)pFrame;
+        switch (speech->warning) {
+        case 0:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_TRESPASS1, eAudioEvent_NONE);
+            break;
+        case 1:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_TRESPASS2, eAudioEvent_NONE);
+            break;
+        case 2:
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_TRESPASS3, eAudioEvent_NONE);
+            break;
+        }
+        break;
+    }
+    }
+    return __ob_rt_return(pSS);
+}
+
+void Alllevels_Civilian_LookAtTargetState_on_other(ScriptState *pSS, ZMSG msg, void *pData) {
+}
+
+void Alllevels_Civilian_LookAtTargetState_messages(ScriptState *pSS, ZMSG msg, void *pData) {
+    int bHandled = 1;
+
+    Alllevels_Civilian_LookAtTargetState_on_other(pSS, msg, pData);
+    bHandled = 0;
+}
+
+typedef union {
+    Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame Alllevels_Perceptionconverter_LookAtIfNotAlready;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_LookAtTargetState_run_Children;
+
+f32 Alllevels_Civilian_LookAtTargetState_run(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+
+    pFrame = __ob_rt_frame(pSS);
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(Alllevels_Civilian_LookAtTargetState_run_Children));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Civilian_LookAtTargetState_run_Children);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ScriptImports.Zhm3Actor__Setvisionrangesandfovs(pSS->m_rThis, 600.0f, 360.0f, Alllevels_Perceptionconverter_savedDifficultySettings.factoralertvisionrange, Alllevels_Perceptionconverter_savedDifficultySettings.factoralertfov);
+        pFrame->m_lFunctionIndex = 2;
+        return 3.0f;
+    case 2:
+        ((Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame *)pFrame->m_pNextVariables)->target = 0;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Perceptionconverter_LookAtIfNotAlready_fc);
+        return SC_CONTINUE;
+    case 3:
+        ScriptImports.Zhm3Actor__Setvisionrangesandfovs(pSS->m_rThis, Alllevels_Perceptionconverter_savedDifficultySettings.factorrelaxedvisionrange, Alllevels_Perceptionconverter_savedDifficultySettings.factorrelaxedfov, Alllevels_Perceptionconverter_savedDifficultySettings.factoralertvisionrange, Alllevels_Perceptionconverter_savedDifficultySettings.factoralertfov);
+        ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &TerminateState;
+        __ob_rt_call_state(pSS, pFrame, 4, &__ob_rt_change_state);
+        return SC_CONTINUE;
+    case 4:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+}
+
+f32 Alllevels_Civilian_root_run(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *enterFrame;
+    LocalVarEntry *stateChangeFrame;
+
+    pFrame = __ob_rt_frame(pSS);
+    switch (pFrame->m_lFunctionIndex) {
+    case 0:
+        pSS->m_pFunctionsVirtualTable = pSS->m_pCreator->m_pStateController->m_pFunctionsVirtualTable;
+    case 1:
+        enterFrame = SF.Alloc(sizeof(LocalVarEntry));
+        pFrame->m_pNextVariables = enterFrame;
+        if (enterFrame == NULL) {
+            pFrame->m_lFunctionIndex = 1;
+            pSS->m_Flags &= ~SC_KEEP_RUNNING_MASK;
+            return 0.0f;
+        }
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 2:
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Civilian_root_enter_fc);
+        return SC_CONTINUE;
+    case 3:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+    case 4:
+        stateChangeFrame = SF.Alloc(sizeof(ScriptStateTransitionFrame));
+        pFrame->m_pNextVariables = stateChangeFrame;
+        if (stateChangeFrame == NULL) {
+            pFrame->m_lFunctionIndex = 4;
+            pSS->m_Flags &= ~SC_KEEP_RUNNING_MASK;
+            return 0.0f;
+        }
+        pSS->m_Flags &= ~(SC_BLOCKS_ASYNC | SC_MESSAGE_CUE);
+        pFrame->m_lFunctionIndex = 5;
+        return 0.0f;
+    case 5:
+        ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Civilian_IdleState;
+        __ob_rt_call_state(pSS, pFrame, 6, &__ob_rt_change_state);
+        return 0.0f;
+    case 6:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+    }
+    return SC_TERMINATE;
+}
+
+f32 Alllevels_Civilian_ApproachHitmanIfFar(ScriptState *pSS) {
+    Alllevels_Basefunc_FollowObjectRunning_Frame *next;
+    LocalVarEntry *pFrame;
+    volatile Alllevels_Civilian_ApproachHitmanIfFar_Frame *vframe;
+    LocalVarEntry *child;
+
+    pFrame = __ob_rt_frame(pSS);
+    vframe = (volatile Alllevels_Civilian_ApproachHitmanIfFar_Frame *)pFrame;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(Alllevels_Basefunc_FollowObjectRunning_Frame));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Basefunc_FollowObjectRunning_Frame);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        vframe->distancetoobject = ScriptImports.Zgeom__Getdistancetoobject(pSS->m_rThis, Alllevels_Perceptionconverter_savedHitman);
+        if (500.0f < vframe->distancetoobject) {
+            next = (Alllevels_Basefunc_FollowObjectRunning_Frame *)pFrame->m_pNextVariables;
+            {
+                volatile Alllevels_Basefunc_FollowObjectRunning_Frame *vargs = (volatile Alllevels_Basefunc_FollowObjectRunning_Frame *)next;
+                vargs->target = Alllevels_Perceptionconverter_savedHitman;
+                vargs->stopDistance = -150.0f;
+            }
+            *(volatile SC_POINTER_SLOT(s32) *)&next->followUp = 0;
+            ((volatile Alllevels_Basefunc_FollowObjectRunning_Frame *)next)->angleTol = 20.0f;
+            __ob_rt_call(pSS, pFrame, 2, &Alllevels_Basefunc_FollowObjectRunning_fc);
+            return SC_CONTINUE;
+        case 2:
+            vframe->followResult = ((volatile Alllevels_Basefunc_FollowObjectRunning_Frame *)pFrame->m_pNextVariables)->result;
+        }
+        pFrame->m_lFunctionIndex = 3;
+        return 0.2f;
+    case 3:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+void Alllevels_Civilian_StaticImports(ScriptState *pSS) {
+}
+
+void Alllevels_Civilian_Initialize(void) {
+    Alllevels_Civilian_savedPuzzlingSourceWalker = 0;
+    Alllevels_Civilian_savedStatic3 = -10.0f;
+    Alllevels_Civilian_savedTrespassWarner = 0;
+    Alllevels_Civilian_savedLockpickingWarner = 0;
+}
+
+f32 Alllevels_Civilian_ChooseIdleStateFromPathFollower(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        volatile REF pathFollower;
+    } PathFollowerFrame;
+    LocalVarEntry *pFrame;
+    const char *controllerName;
+    Alllevels_Civilian_Variables *variables;
+
+    pFrame = __ob_rt_frame(pSS);
+    variables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        controllerName = "PathFollower";
+        if (ScriptImports.Scene__Objecthascontroller(pSS->m_rThis, controllerName)) {
+            PathFollowerFrame *path = (PathFollowerFrame *)pFrame;
+            path->pathFollower = ScriptImports.Zgeom__Getcontroller(pSS->m_rThis, controllerName);
+            if (ScriptImports.Pathfollower__Ispathfollowervalid(path->pathFollower)) {
+                variables->idleState = &Alllevels_Basefunc_FollowPathState;
+            } else {
+                variables->idleState = &Alllevels_Civilian_WalkToSuitcasePlaceState;
+            }
+        } else {
+            variables->idleState = &Alllevels_Civilian_WalkToSuitcasePlaceState;
+        }
+        variables->turnTowardSource = &Alllevels_Civilian_ReactToFootstepsState;
+        variables->approachSource = &Alllevels_Civilian_PerceptionReactionState;
+        variables->protectDoor = &Alllevels_Civilian_ProtectDoorState;
+        variables->respondToThreat = &Alllevels_Civilian_ThreatReactionState;
+        variables->objectInteraction = &Alllevels_Civilian_TurnToFaceDisturbanceState;
+    }
+    return __ob_rt_return(pSS);
+}
+f32 Alllevels_Civilian_IdleState_run(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    u16 inputSize;
+
+    pFrame = __ob_rt_frame(pSS);
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        inputSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle)->m_lInputSize;
+        if (inputSize != 0) {
+            child = SF.Alloc(inputSize);
+            pFrame->m_pNextVariables = child;
+            if (child == NULL) {
+                pFrame->m_lFunctionIndex = 0;
+                return 0.0f;
+            }
+        }
+        pFrame->m_lNextVariablesSize = inputSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle));
+        return SC_CONTINUE;
+    case 2:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    case SC_EXIT:
+        if (pFrame->m_lNextVariablesSize != 0) {
+            SF.Free(pFrame->m_pNextVariables);
+            pFrame->m_pNextVariables = NULL;
+        }
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+}
+
+typedef union {
+    Alllevels_Human_SetRandomPuzzledMood_Frame Alllevels_Human_SetRandomPuzzledMood;
+    Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame Alllevels_Perceptionconverter_LookAtIfNotAlready;
+} Alllevels_Civilian_WalkToPuzzlingSourceState_enter_Children;
+
+f32 Alllevels_Civilian_WalkToPuzzlingSourceState_enter(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+
+    pFrame = __ob_rt_frame(pSS);
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(Alllevels_Civilian_WalkToPuzzlingSourceState_enter_Children));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Civilian_WalkToPuzzlingSourceState_enter_Children);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomPuzzledMood_fc);
+        return SC_CONTINUE;
+    case 2:
+        Alllevels_Civilian_savedPuzzlingSourceWalker = pSS->m_rThis;
+        ((Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame *)pFrame->m_pNextVariables)->target = (s32)Alllevels_Perceptionconverter_savedHitman;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Perceptionconverter_LookAtIfNotAlready_fc);
+        return SC_CONTINUE;
+    case 3:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_WalkToPuzzlingSourceState_destroy(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+
+    pFrame = __ob_rt_frame(pSS);
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ((Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame *)pFrame->m_pNextVariables)->target = 0;
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Perceptionconverter_LookAtIfNotAlready_fc);
+        return SC_CONTINUE;
+    case 2:
+        Alllevels_Civilian_savedPuzzlingSourceWalker = 0;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame Alllevels_Basefunc_PlayScriptUbAnimationAndWait;
+    Alllevels_Basefunc_WalkToWaypoint_Frame Alllevels_Basefunc_WalkToWaypoint;
+} Alllevels_Civilian_WalkToPuzzlingSourceState_run_Children;
+
+f32 Alllevels_Civilian_WalkToPuzzlingSourceState_run(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        u8 rightHand : 1;
+        u8 : 7;
+        u8 padding;
+        anim clip;
+    } UpperBodyArguments;
+    typedef char check_upper_body_arguments[(sizeof(void *) != 4 || sizeof(UpperBodyArguments) == 0x18) ? 1 : -1];
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_WalkToPuzzlingSourceState_run_Frame *frame;
+    LocalVarEntry *childFrame;
+    const FUNCTIONCONTROLLER *reaction;
+    u16 frameSize = sizeof(Alllevels_Civilian_WalkToPuzzlingSourceState_run_Children);
+    u16 reactionSize;
+
+    pFrame = __ob_rt_frame(pSS);
+    frame = (Alllevels_Civilian_WalkToPuzzlingSourceState_run_Frame *)pFrame;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        reactionSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle)->m_lInputSize;
+        if (frameSize < reactionSize) {
+            frameSize = reactionSize;
+        }
+        childFrame = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = childFrame;
+        if (childFrame == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (ScriptImports.Item__Getrhanditem(pSS->m_rThis) == 0) {
+            volatile UpperBodyArguments *gesture = (volatile UpperBodyArguments *)pFrame->m_pNextVariables;
+            gesture->clip = Alllevels_Human_savedAnim_UpperBody_Grumble;
+            ((volatile Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame *)gesture)->rightHand = 1;
+            __ob_rt_call(pSS, pFrame, 2, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+            return SC_CONTINUE;
+        case 2:;
+        } else if (ScriptImports.Item__Getlhanditem(pSS->m_rThis) == 0) {
+            volatile UpperBodyArguments *gesture = (volatile UpperBodyArguments *)pFrame->m_pNextVariables;
+            gesture->clip = Alllevels_Human_savedAnim_UpperBody_Grumble;
+            ((volatile Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame *)gesture)->rightHand = 0;
+            __ob_rt_call(pSS, pFrame, 3, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+            return SC_CONTINUE;
+        }
+    case 3: {
+        volatile Alllevels_Basefunc_WalkToWaypoint_Frame *approach;
+
+        ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -200.0f);
+        approach = (volatile Alllevels_Basefunc_WalkToWaypoint_Frame *)pFrame->m_pNextVariables;
+        approach->target = Alllevels_Perceptionconverter_savedHitman;
+        approach->followUp = NULL;
+        approach->runFollowUp = 0;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Basefunc_WalkToWaypoint_fc);
+        return SC_CONTINUE;
+    }
+    case 4:
+        reaction = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle);
+        frame->approachResult = ((volatile Alllevels_Basefunc_WalkToWaypoint_Frame *)pFrame->m_pNextVariables)->result;
+        __ob_rt_call(pSS, pFrame, 5, reaction);
+        return SC_CONTINUE;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        break;
+    case 5:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+void Alllevels_Civilian_SoundResponseState_on_perception(ScriptState *pSS, ZMSG msg, void *pData) {
+    typedef struct {
+        LocalVarEntry header;
+        union {
+            u8 isSound;
+            eInterestlevel interest;
+        } result;
+        ScriptPerception perception;
+        eInterestlevel classified;
+        eInterestlevel soundLevel;
+    } SoundFrame;
+    Alllevels_Civilian_Variables *variables = pSS->m_pScriptVariables;
+    ScriptPerception *perception = pData;
+    LocalVarEntry *frame = SF.Alloc(sizeof(SoundFrame));
+    SoundFrame *sound = (SoundFrame *)frame;
+    volatile u8 isSound;
+    volatile eInterestlevel interest;
+
+    if (frame == NULL) {
+        ZDebugBreak();
+    }
+    sound->perception = *perception;
+    __ob_rt_call(pSS, frame, 8, &Alllevels_Perceptionconverter_IsSoundPerception_fc);
+    isSound = sound->result.isSound;
+    if (isSound) {
+        sound->perception = *perception;
+        __ob_rt_call(pSS, frame, 9, &Alllevels_Perceptionconverter_ClassifySoundPerception_fc);
+        interest = sound->result.interest;
+        if (interest == variables->perception.level &&
+            200.0f < ScriptImports.Math__Vdist(&variables->perception.pos, &perception->pos)) {
+            variables->perception = *perception;
+            ((ScriptStateTransitionFrame *)frame)->target = &Alllevels_Civilian_SoundResponseState;
+            __ob_rt_call_state(pSS, frame, 10, &__ob_rt_change_state);
+        } else {
+            while (pSS->m_pMessageHandler != NULL) {
+                const SCRIPTCREATOR *creator = pSS->m_pMessageHandler;
+                const SCRIPTCREATOR *parent = creator->m_pParentCreator;
+                void (*handler)(ScriptState *, ZMSG, void *) = creator->ProcessMessage;
+                pSS->m_pMessageHandler = parent;
+                if (handler != NULL) {
+                    handler(pSS, msg, perception);
+                    break;
+                }
+            }
+        }
+    } else {
+        while (pSS->m_pMessageHandler != NULL) {
+            const SCRIPTCREATOR *creator = pSS->m_pMessageHandler;
+            const SCRIPTCREATOR *parent = creator->m_pParentCreator;
+            void (*handler)(ScriptState *, ZMSG, void *) = creator->ProcessMessage;
+            pSS->m_pMessageHandler = parent;
+            if (handler != NULL) {
+                handler(pSS, msg, perception);
+                break;
+            }
+        }
+    }
+    SF.Free(frame);
+}
+
+void Alllevels_Civilian_SoundResponseState_messages(ScriptState *pSS, ZMSG msg, void *pData) {
+    int bHandled;
+
+    bHandled = 1;
+    switch (msg) {
+    case MSG_perception:
+        Alllevels_Civilian_SoundResponseState_on_perception(pSS, msg, pData);
+        return;
+    }
+    while (pSS->m_pMessageHandler != NULL) {
+        const SCRIPTCREATOR *pCreator = pSS->m_pMessageHandler;
+        const SCRIPTCREATOR *pParent = pCreator->m_pParentCreator;
+        void (*pProcess)(ScriptState *, ZMSG, void *) = pCreator->ProcessMessage;
+        pSS->m_pMessageHandler = pParent;
+        if (pProcess != NULL) {
+            pProcess(pSS, msg, pData);
+            bHandled = 0;
+            return;
+        }
+    }
+}
+
+typedef union {
+    Alllevels_Human_PlayStandAnimationByTension_Frame Alllevels_Human_PlayStandAnimationByTension;
+    Alllevels_Human_SetRandomPuzzledMood_Frame Alllevels_Human_SetRandomPuzzledMood;
+    Alllevels_Human_TakePositionInCover_Frame Alllevels_Human_TakePositionInCover;
+} Alllevels_Civilian_SoundResponseState_run_Children;
+
+f32 Alllevels_Civilian_SoundResponseState_run(ScriptState *pSS) {
+    enum { MinimumFrameSize = sizeof(Alllevels_Civilian_SoundResponseState_run_Children),
+        Idle = 3,
+        ReactToSound = 161,
+        StandDownSpeech = 165 };
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    const Alllevels_Civilian_Variables *variables;
+    const FUNCTIONCONTROLLER *const *controllers;
+    u16 requiredSize;
+    u16 frameSize = MinimumFrameSize;
+
+    pFrame = __ob_rt_frame(pSS);
+    variables = pSS->m_pScriptVariables;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        controllers = pSS->m_pFunctionsVirtualTable;
+        requiredSize = controllers[Idle]->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = controllers[ReactToSound]->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = controllers[StandDownSpeech]->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomPuzzledMood_fc);
+        return SC_CONTINUE;
+    case 2:
+        ((Alllevels_Civilian_SpeakWarning_Frame *)pFrame->m_pNextVariables)->level = variables->perception.level;
+        __ob_rt_call(pSS, pFrame, 3, SC_VIRTUAL_FUNCTION(pSS, ReactToSound));
+        return SC_CONTINUE;
+    case 3: {
+        Alllevels_Human_TakePositionInCover_Frame *position = (Alllevels_Human_TakePositionInCover_Frame *)pFrame->m_pNextVariables;
+        position->targetPos = variables->perception.pos;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Human_TakePositionInCover_fc);
+        return SC_CONTINUE;
+    }
+    case 4:
+        ((Alllevels_Human_PlayStandAnimationByTension_Frame *)pFrame->m_pNextVariables)->duration = 0;
+        __ob_rt_call(pSS, pFrame, 5, &Alllevels_Human_PlayStandAnimationByTension_fc);
+        return SC_CONTINUE;
+    case 5:
+        ((Alllevels_Civilian_SpeakStandDown_Frame *)pFrame->m_pNextVariables)->level = variables->perception.level;
+        __ob_rt_call(pSS, pFrame, 6, SC_VIRTUAL_FUNCTION(pSS, StandDownSpeech));
+        return SC_CONTINUE;
+    case 6:
+        __ob_rt_call(pSS, pFrame, 7, SC_VIRTUAL_FUNCTION(pSS, Idle));
+        return SC_CONTINUE;
+    case 7:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+}
+
+f32 Alllevels_Civilian_WarnHitmanState_enter(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    f32 now;
+    Alllevels_Civilian_WarnHitmanState_Variables *pStateVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pStateVariables = pSS->m_pStateVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        now = ScriptImports.Engine__Gettime();
+        pStateVariables->suspicion = 0;
+        pStateVariables->nextWarningTime = (f32)(now + 5.0f);
+        pStateVariables->warnEndTime = (f32)(ScriptImports.Engine__Gettime() + 10.0f);
+    }
+    return __ob_rt_return(pSS);
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame Alllevels_Basefunc_PlayAnimationSegmentAndWait;
+    Alllevels_Basefunc_PlayIdleAnimationSegment_Frame Alllevels_Basefunc_PlayIdleAnimationSegment;
+    Alllevels_Human_RunIdleBehaviour_Frame Alllevels_Human_RunIdleBehaviour;
+    Alllevels_Human_SetRandomPuzzledMood_Frame Alllevels_Human_SetRandomPuzzledMood;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+    Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame Alllevels_Perceptionconverter_LookAtIfNotAlready;
+} Alllevels_Civilian_WarnHitmanState_run_Children;
+
+f32 Alllevels_Civilian_WarnHitmanState_run(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        u8 turnFlags;
+        u8 pad[3];
+        volatile f32 now;
+    } ThrowingReactionFrame;
+    typedef struct {
+        LocalVarEntry header;
+        u8 turned : 1;
+        u8 : 7;
+        u8 quickTurn : 1;
+        u8 : 7;
+        f32 tolerance;
+        uptr target;
+    } TurnArgs;
+    typedef struct {
+        LocalVarEntry header;
+        uptr target;
+    } LookAtArgs;
+    typedef struct {
+        LocalVarEntry header;
+        volatile s32 mode;
+        volatile anim clip;
+    } PlayAnimArgs;
+    enum {
+        MinimumChildFrameSize = sizeof(Alllevels_Civilian_WarnHitmanState_run_Children),
+        VirtualResumeSlot = 3,
+        TurnedInit = 1 << 2,
+        TurnedWait = 1 << 3,
+        TurnedWarning = 1 << 0,
+        TurnedExit = 1 << 1,
+        AnimModePlay = 1,
+    };
+
+    u32 childSize = MinimumChildFrameSize;
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    Alllevels_Civilian_Variables *variables = pSS->m_pScriptVariables;
+    Alllevels_Civilian_WarnHitmanState_Variables *state = pSS->m_pStateVariables;
+    ThrowingReactionFrame *frame = (ThrowingReactionFrame *)pFrame;
+    volatile ThrowingReactionFrame *vframe = (volatile ThrowingReactionFrame *)pFrame;
+
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0: {
+        u32 slotSize = SC_VIRTUAL_FUNCTION(pSS, VirtualResumeSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        pFrame->m_pNextVariables = SF.Alloc(childSize);
+        if (pFrame->m_pNextVariables == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = (u16)childSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomPuzzledMood_fc);
+        return SC_CONTINUE;
+    case 2: {
+        volatile TurnArgs *turn = (volatile TurnArgs *)pFrame->m_pNextVariables;
+        turn->target = variables->perception.source;
+        turn->quickTurn = 0;
+        ((volatile TurnArgs *)pFrame->m_pNextVariables)->tolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    }
+    case 3: {
+        LocalVarEntry *child = pFrame->m_pNextVariables;
+        frame->turnFlags = (u8)((frame->turnFlags & ~TurnedInit) |
+            ((((const TurnArgs *)child)->turned & 1) << 2));
+        ((LookAtArgs *)child)->target = Alllevels_Perceptionconverter_savedHitman;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Perceptionconverter_LookAtIfNotAlready_fc);
+        return SC_CONTINUE;
+    }
+    case 4:
+    case 5:
+    case 6:
+    case 18:
+        if (ScriptImports.Silevelcontrol__Ishitmanthrowingstuff() != 0 &&
+            (!(500.0f <= ScriptImports.Zgeom__Getdistancetoobject(pSS->m_rThis, Alllevels_Perceptionconverter_savedHitman)) ||
+                ScriptImports.Zhm3Actor__Ishitmanvisible(pSS->m_rThis) != 0)) {
+            if (__ob_rt_check_timeout(pSS, 7)) {
+                return 0.0f;
+            }
+        } else {
+exitTurn:
+            {
+                volatile TurnArgs *turn = (volatile TurnArgs *)pFrame->m_pNextVariables;
+                turn->target = variables->perception.source;
+                turn->quickTurn = 0;
+                ((volatile TurnArgs *)pFrame->m_pNextVariables)->tolerance = 10.0f;
+                __ob_rt_call(pSS, pFrame, 20, &Alllevels_Human_TurnToFaceObject_fc);
+                return SC_CONTINUE;
+            }
+        }
+    case 7: {
+        volatile TurnArgs *turn = (volatile TurnArgs *)pFrame->m_pNextVariables;
+        turn->target = variables->perception.source;
+        turn->quickTurn = 1;
+        ((volatile TurnArgs *)pFrame->m_pNextVariables)->tolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 8, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    }
+    case 8:
+        vframe->turnFlags = (u8)((frame->turnFlags & ~TurnedWait) |
+            ((((const TurnArgs *)pFrame->m_pNextVariables)->turned & 1) << 3));
+        if (vframe->turnFlags & TurnedWait) {
+            state->suspicion += 0.2f;
+        }
+        if (!ScriptImports.Zlink__Checkanimrunning(pSS->m_rThis, variables->idleAnimation)) {
+            frame->now = ScriptImports.Engine__Gettime();
+            if ((state->nextWarningTime + 30.0f) < frame->now ||
+                (state->nextWarningTime < frame->now && 1.0f < state->suspicion) ||
+                2.0f < state->suspicion) {
+                f32 now = frame->now;
+                state->suspicion = 0.0f;
+                state->nextWarningTime = now + 10.0f;
+            case 9:
+            case 10:
+            case 13: {
+                volatile TurnArgs *turn = (volatile TurnArgs *)pFrame->m_pNextVariables;
+                turn->target = variables->perception.source;
+                turn->quickTurn = 1;
+                ((volatile TurnArgs *)pFrame->m_pNextVariables)->tolerance = 10.0f;
+                __ob_rt_call(pSS, pFrame, 11, &Alllevels_Human_TurnToFaceObject_fc);
+                return SC_CONTINUE;
+            }
+            case 15: {
+                PlayAnimArgs *animArgs = (PlayAnimArgs *)pFrame->m_pNextVariables;
+                animArgs->clip = Alllevels_Basefunc_savedAnim_Movement_Ambient_Stand_Relaxed;
+                animArgs->mode = AnimModePlay;
+                __ob_rt_call(pSS, pFrame, 17, &Alllevels_Basefunc_PlayIdleAnimationSegment_fc);
+                return SC_CONTINUE;
+            }
+            case 16: {
+                PlayAnimArgs *animArgs = (PlayAnimArgs *)pFrame->m_pNextVariables;
+                animArgs->clip = Alllevels_Basefunc_savedAnim_Movement_Ambient_Stand_Relaxed;
+                animArgs->mode = AnimModePlay;
+                __ob_rt_call(pSS, pFrame, 17, &Alllevels_Basefunc_PlayIdleAnimationSegment_fc);
+                return SC_CONTINUE;
+            }
+            } else {
+                PlayAnimArgs *animArgs = (PlayAnimArgs *)pFrame->m_pNextVariables;
+                animArgs->clip = Alllevels_Basefunc_savedAnim_Movement_Ambient_Stand_Relaxed;
+                animArgs->mode = AnimModePlay;
+                __ob_rt_call(pSS, pFrame, 17, &Alllevels_Basefunc_PlayIdleAnimationSegment_fc);
+                return SC_CONTINUE;
+            }
+        }
+    case 17:
+        pFrame->m_lFunctionIndex = 18;
+        return 0.5f;
+    case 11:
+        vframe->turnFlags = (u8)((frame->turnFlags & ~TurnedWarning) |
+            (((const volatile TurnArgs *)pFrame->m_pNextVariables)->turned & TurnedWarning));
+        if (frame->turnFlags & TurnedWarning) {
+            if (__ob_rt_check_timeout(pSS, 12)) {
+                return 0.0f;
+            }
+        case 12:
+            pFrame->m_lFunctionIndex = 13;
+            return 0.01f;
+        }
+    case 14: {
+        ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMSNEAKBY, eAudioEvent_NONE);
+        if (0.5f < ScriptImports.Engine__Random()) {
+            PlayAnimArgs *animArgs = (PlayAnimArgs *)pFrame->m_pNextVariables;
+            animArgs->clip = Alllevels_Human_savedAnim_AI_Deny_Access_03;
+            animArgs->mode = AnimModePlay;
+            __ob_rt_call(pSS, pFrame, 15, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+            return SC_CONTINUE;
+        }
+        {
+            PlayAnimArgs *animArgs = (PlayAnimArgs *)pFrame->m_pNextVariables;
+            animArgs->clip = Alllevels_Human_savedAnim_AI_Deny_Access_04;
+            animArgs->mode = AnimModePlay;
+            __ob_rt_call(pSS, pFrame, 16, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+            return SC_CONTINUE;
+        }
+    }
+    case 19:
+        goto exitTurn;
+    case 20:
+        frame->turnFlags = (u8)((frame->turnFlags & ~TurnedExit) |
+            ((((const TurnArgs *)pFrame->m_pNextVariables)->turned & 1) << 1));
+        __ob_rt_call(pSS, pFrame, 21, &Alllevels_Human_RunIdleBehaviour_fc);
+        return SC_CONTINUE;
+    case 21:
+        __ob_rt_call(pSS, pFrame, 22, SC_VIRTUAL_FUNCTION(pSS, VirtualResumeSlot));
+        return SC_CONTINUE;
+    case 22:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+}
+
+f32 Alllevels_Civilian_PerceptionReactionState_run(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        volatile u8 turned : 1;
+        u8 : 7;
+    } ReactionFrame;
+    typedef struct {
+        LocalVarEntry header;
+        ScriptPerception perception;
+    } PerceptionArguments;
+    enum { MinimumFrameSize = sizeof(Alllevels_Human_TurnToFaceObject_Frame),
+        Idle = 3,
+        HandlePerception = 169 };
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    const Alllevels_Civilian_Variables *variables;
+    const FUNCTIONCONTROLLER *const *controllers;
+    u16 requiredSize;
+    u16 frameSize = MinimumFrameSize;
+
+    pFrame = __ob_rt_frame(pSS);
+    variables = pSS->m_pScriptVariables;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        controllers = pSS->m_pFunctionsVirtualTable;
+        requiredSize = controllers[Idle]->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = controllers[HandlePerception]->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1: {
+        volatile Alllevels_Human_TurnToFaceObject_Frame *turn = (volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables;
+        turn->target = variables->perception.source;
+        turn->quickTurn = 1;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    }
+    case 2: {
+        LocalVarEntry *next = pFrame->m_pNextVariables;
+        ReactionFrame *reaction = (ReactionFrame *)pFrame;
+        reaction->turned = ((const Alllevels_Human_TurnToFaceObject_Frame *)next)->resultByte;
+        ((PerceptionArguments *)next)->perception = variables->perception;
+        __ob_rt_call(pSS, pFrame, 3, SC_VIRTUAL_FUNCTION(pSS, HandlePerception));
+        return SC_CONTINUE;
+    }
+    case 3:
+        __ob_rt_call(pSS, pFrame, 4, SC_VIRTUAL_FUNCTION(pSS, Idle));
+        return SC_CONTINUE;
+    case 4:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+}
+
+f32 Alllevels_Civilian_TurnToFaceDisturbanceState_F181(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    const volatile Alllevels_Civilian_TurnToFaceDisturbanceState_F181_Frame *vframe;
+    LocalVarEntry *child;
+
+    pFrame = __ob_rt_frame(pSS);
+    vframe = (const volatile Alllevels_Civilian_TurnToFaceDisturbanceState_F181_Frame *)pFrame;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(LocalVarEntry));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(LocalVarEntry);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (ScriptImports.Scene__Getdoorstatus(vframe->target) == 0 || ScriptImports.Scene__Getdoorstatus(vframe->target) == 2) {
+            __ob_rt_call(pSS, pFrame, 2, &Alllevels_Civilian_HideFromThreat_fc);
+            return SC_CONTINUE;
+        }
+        break;
+    case 2:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_ProtectDoorState_destroy(ScriptState *pSS) {
+    u32 messageData;
+    LocalVarEntry *pFrame;
+    f32 result;
+    s32 resume;
+    u32 self;
+    Alllevels_Civilian_Variables *pScriptVariables;
+    pFrame = __ob_rt_frame(pSS);
+    pScriptVariables = pSS->m_pScriptVariables;
+    resume = pFrame->m_lFunctionIndex & SC_EXIT;
+    switch (resume) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (*(u32 *)&pScriptVariables->pickedDoor == 0 || !(*(s32 *)&pScriptVariables->civFlags & CIVILIAN_FLAG_PROTECTING_DOOR)) {
+            break;
+        }
+        self = pSS->m_rThis;
+        messageData = self;
+        SF.SendCommand(*(u32 *)&pScriptVariables->pickedDoor, MSG_doorunprotect, &messageData, self);
+        result = 0.0f;
+        if (!__ob_rt_check_timeout(pSS, 2)) {
+            break;
+        }
+        return 0.0f;
+    case 2:
+        break;
+    }
+    result = __ob_rt_return(pSS);
+    return result;
+}
+
+f32 Alllevels_Civilian_CallForHelpState_enter(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_CallForHelpState_Variables *pStateVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    pStateVariables = pSS->m_pStateVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        pStateVariables->lastVisibleMovementTime = ScriptImports.Engine__Gettime();
+        pStateVariables->helpCalled = 1;
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_CallForHelpState_destroy(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+
+    pFrame = __ob_rt_frame(pSS);
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ((volatile Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame *)pFrame->m_pNextVariables)->target = 0;
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Perceptionconverter_LookAtIfNotAlready_fc);
+        return SC_CONTINUE;
+    case 2:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+void Alllevels_Civilian_CallForHelpState_on_perception(ScriptState *pSS, ZMSG msg, void *pData) {
+    Alllevels_Civilian_CallForHelpState_Variables *state = pSS->m_pStateVariables;
+    const ScriptPerception *event = pData;
+    Alllevels_Perceptionconverter_IsMovementVisible_Frame *frame = SF.Alloc(sizeof(Alllevels_Perceptionconverter_IsMovementVisible_Frame));
+    if (frame == NULL) {
+        ZDebugBreak();
+    }
+    if (event->type == ePerceptionType_HitmanVisible) {
+        __ob_rt_call(pSS, &frame->header, 3, &Alllevels_Perceptionconverter_IsMovementVisible_fc);
+        volatile u8 movementVisible = frame->movementVisible;
+        if (movementVisible) {
+            state->lastVisibleMovementTime = ScriptImports.Engine__Gettime();
+        }
+    }
+    Alllevels_Civilian_ProtectDoorState_messages(pSS, msg, pData);
+    SF.Free(frame);
+}
+
+void Alllevels_Civilian_CallForHelpState_messages(ScriptState *pSS, ZMSG msg, void *pData) {
+    int bHandled;
+
+    bHandled = 1;
+    switch (msg) {
+    case MSG_perception:
+        Alllevels_Civilian_CallForHelpState_on_perception(pSS, msg, pData);
+        return;
+    }
+    Alllevels_Civilian_ProtectDoorState_messages(pSS, msg, pData);
+    bHandled = 0;
+}
+
+typedef union {
+    Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame Alllevels_Basefunc_WalkIfNearElseRunToPosition;
+    Alllevels_Human_FaceTargetAndSpeak_Frame Alllevels_Human_FaceTargetAndSpeak;
+    Alllevels_Human_SetRandomAngryMood_Frame Alllevels_Human_SetRandomAngryMood;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_CallForHelpState_run_Children;
+
+f32 Alllevels_Civilian_CallForHelpState_run(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        u8 turnFlags;
+        volatile REF nearbyAlly;
+        ScriptArgumentWord moveResult;
+        v3 searchDirection;
+    } RetreatFrame;
+    typedef struct {
+        LocalVarEntry header;
+        ScriptArgumentWord result;
+        f32 walkingRange;
+        v3 destination;
+    } MovementArguments;
+    typedef struct {
+        LocalVarEntry header;
+        u8 didTurn;
+        u8 options;
+        f32 tolerance;
+        uptr target;
+    } FacingArguments;
+    enum {
+        DidTurn = 1,
+        QuickTurn = 1,
+        AlertAllies = (1 << eCharacterType_Enemy) | (1 << eCharacterType_Policeman)
+    };
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+    Alllevels_Civilian_Variables *variables;
+    Alllevels_Civilian_CallForHelpState_Variables *state;
+    RetreatFrame *retreat;
+    u16 frameSize = sizeof(Alllevels_Civilian_CallForHelpState_run_Children);
+    u16 reactionFrameSize;
+
+    pFrame = __ob_rt_frame(pSS);
+    retreat = (RetreatFrame *)pFrame;
+    variables = pSS->m_pScriptVariables;
+    state = pSS->m_pStateVariables;
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        reactionFrameSize = SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle)->m_lInputSize;
+        if (frameSize < reactionFrameSize) {
+            frameSize = reactionFrameSize;
+        }
+        child = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            ((volatile LocalVarEntry *)pFrame)->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomAngryMood_fc);
+        return SC_CONTINUE;
+    case 2: {
+        volatile Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame *movement;
+
+        ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -200.0f);
+        movement = (volatile Alllevels_Basefunc_WalkIfNearElseRunToPosition_Frame *)pFrame->m_pNextVariables;
+        movement->targetPos = variables->perception.pos;
+        movement->walkThreshold = 1000.0f;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Basefunc_WalkIfNearElseRunToPosition_fc);
+        return SC_CONTINUE;
+    }
+    case 3: {
+        LocalVarEntry *childFrame = pFrame->m_pNextVariables;
+        FacingArguments *facing = (FacingArguments *)childFrame;
+        const REF *hitman = &Alllevels_Perceptionconverter_savedHitman;
+        ((volatile RetreatFrame *)retreat)->moveResult = ((const MovementArguments *)childFrame)->result;
+        ((Alllevels_Human_TurnToFaceObject_Frame *)facing)->target = *hitman;
+        facing->options |= QuickTurn;
+        ((Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    }
+    case 4: {
+        volatile Alllevels_Human_FaceTargetAndSpeak_Frame *warning;
+
+        retreat->turnFlags = (((const volatile RetreatFrame *)retreat)->turnFlags & ~DidTurn) |
+            (((const FacingArguments *)pFrame->m_pNextVariables)->didTurn & DidTurn);
+        ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_HMSNEAKBY, eAudioEvent_NONE);
+        warning = (volatile Alllevels_Human_FaceTargetAndSpeak_Frame *)pFrame->m_pNextVariables;
+        warning->target = variables->perception.source;
+        warning->warningLevel = 1;
+        __ob_rt_call(pSS, pFrame, 5, &Alllevels_Human_FaceTargetAndSpeak_fc);
+        return SC_CONTINUE;
+    }
+    case 5:
+        pFrame->m_lFunctionIndex = 6;
+        return 4.0f;
+    case 6:
+        if (3.0f < (ScriptImports.Engine__Gettime() - state->lastVisibleMovementTime)) {
+            __ob_rt_call(pSS, pFrame, 7, SC_VIRTUAL_FUNCTION(pSS, VSlot_EnterIdle));
+            return SC_CONTINUE;
+        }
+        {
+            volatile RetreatFrame *vargs = (volatile RetreatFrame *)retreat;
+            vargs->searchDirection.x = 0.0f;
+            vargs->searchDirection.y = 0.0f;
+            vargs->searchDirection.z = 0.0f;
+        }
+        retreat->nearbyAlly = ScriptImports.Zhm3Actor__Findclosestcharactertype(
+            pSS->m_rThis, AlertAllies, &retreat->searchDirection, 1500.0f);
+        if (retreat->nearbyAlly != 0) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Human_HideFromThreatState;
+            __ob_rt_call_state(pSS, pFrame, 8, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        break;
+    case 7:
+        goto restart;
+    case 8:
+        break;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+restart:
+    pFrame->m_lFunctionIndex = 1;
+    if (SF.CheckTimeout()) {
+        return 0.0f;
+    }
+    goto resume;
+}
+void Alllevels_Civilian_ProtectDoorState_on_doorprotectopen(ScriptState *pSS, ZMSG msg, void *pData) {
+    const MSG_doorprotectopen_Payload *payload = pData;
+    LocalVarEntry *callFrame;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pScriptVariables = pSS->m_pScriptVariables;
+    callFrame = SF.Alloc(sizeof(LocalVarEntry));
+    if (callFrame == NULL) {
+        ZDebugBreak();
+    }
+    if ((payload->door == pScriptVariables->pickedDoor) && (payload->opener == Alllevels_Perceptionconverter_savedHitman)) {
+        __ob_rt_call(pSS, callFrame, 4, &Alllevels_Civilian_HideFromThreat_fc);
+    }
+    SF.Free(callFrame);
+}
+
+void Alllevels_Civilian_ProtectDoorState_messages(ScriptState *pSS, ZMSG msg, void *pData) {
+    int bHandled;
+
+    bHandled = 1;
+    switch (msg) {
+    case MSG_doorprotectopen:
+        Alllevels_Civilian_ProtectDoorState_on_doorprotectopen(pSS, msg, pData);
+        return;
+    }
+    while (pSS->m_pMessageHandler != NULL) {
+        const SCRIPTCREATOR *pCreator = pSS->m_pMessageHandler;
+        const SCRIPTCREATOR *pParent = pCreator->m_pParentCreator;
+        void (*pProcess)(ScriptState *, ZMSG, void *) = pCreator->ProcessMessage;
+        pSS->m_pMessageHandler = pParent;
+        if (pProcess != NULL) {
+            pProcess(pSS, msg, pData);
+            bHandled = 0;
+            return;
+        }
+    }
+}
+
+typedef union {
+    Alllevels_Civilian_TurnToFaceDisturbanceState_F181_Frame Alllevels_Civilian_TurnToFaceDisturbanceState_F181;
+    Alllevels_Human_SetRandomAnxiousMood_Frame Alllevels_Human_SetRandomAnxiousMood;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_ProtectDoorState_run_Children;
+
+f32 Alllevels_Civilian_ProtectDoorState_run(ScriptState *pSS) {
+    enum {
+        MinimumChildFrameSize = sizeof(Alllevels_Civilian_ProtectDoorState_run_Children),
+        EnterIdleSlot = 3,
+        SpeakSuspicionSlot = 162,
+        ReactToThreatSlot = 177,
+        WarnAboutTrespassingSlot = 174,
+    };
+
+    u32 childSize = MinimumChildFrameSize;
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    Alllevels_Civilian_Variables *variables = pSS->m_pScriptVariables;
+    Alllevels_Civilian_ProtectDoorState_run_Frame *frame = (Alllevels_Civilian_ProtectDoorState_run_Frame *)pFrame;
+
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0: {
+        u32 slotSize = SC_VIRTUAL_FUNCTION(pSS, EnterIdleSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        slotSize = SC_VIRTUAL_FUNCTION(pSS, SpeakSuspicionSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        slotSize = SC_VIRTUAL_FUNCTION(pSS, ReactToThreatSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        slotSize = SC_VIRTUAL_FUNCTION(pSS, WarnAboutTrespassingSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        pFrame->m_pNextVariables = SF.Alloc(childSize);
+        if (pFrame->m_pNextVariables == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = (u16)childSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomAnxiousMood_fc);
+        return SC_CONTINUE;
+    case 2:
+        if (variables->perception.info == ePerceptionInfo_PICKLOCK &&
+            ScriptImports.Silevelcontrol__Ishitmanlockpicking() != 0 &&
+            ScriptImports.Zhm3Actor__Ishitmanvisible(pSS->m_rThis) != 0) {
+            REF door = ScriptImports.Silevelcontrol__Getdoorpickedbyhm();
+            variables->pickedDoor = door;
+            if (door != 0) {
+                MSG_doorprotect_Payload payload;
+                ((Alllevels_Civilian_TurnToFaceDisturbanceState_F181_Frame *)pFrame->m_pNextVariables)->target = door;
+                __ob_rt_call(pSS, pFrame, 3, &Alllevels_Civilian_TurnToFaceDisturbanceState_F181_fc);
+                return SC_CONTINUE;
+            case 3:
+                variables->protectingDoor = 1;
+                payload.protector = pSS->m_rThis;
+                SF.SendCommand(variables->pickedDoor, MSG_doorprotect, &payload, payload.protector);
+                if (__ob_rt_check_timeout(pSS, 4)) {
+                    return 0.0f;
+                }
+            }
+        case 4:
+            __ob_rt_call(pSS, pFrame, 5, SC_VIRTUAL_FUNCTION(pSS, SpeakSuspicionSlot));
+            return SC_CONTINUE;
+        case 5:
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Civilian_WarnAboutLockpickingState;
+            __ob_rt_call_state(pSS, pFrame, 6, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+    case 6:
+        ((Alllevels_Civilian_ReactToPerceivedThreat_Frame *)pFrame->m_pNextVariables)->perception = variables->perception;
+        __ob_rt_call(pSS, pFrame, 7, SC_VIRTUAL_FUNCTION(pSS, ReactToThreatSlot));
+        return SC_CONTINUE;
+    case 7:
+        if (variables->perception.type == ePerceptionType_Sound_HelpRequest) {
+            volatile MSG_helprequestaccepted_Payload alert;
+            REF sender;
+            void (*send)(REF, ZMSG, void *, REF);
+            send = SF.SendScriptCommand;
+            frame->alertTarget = variables->perception.source;
+            alert.accepted = 0;
+            sender = pSS->m_rThis;
+            alert.target = sender;
+            (*send)(frame->alertTarget, MSG_helprequestaccepted, (void *)&alert, sender);
+            if (__ob_rt_check_timeout(pSS, 8)) {
+                return 0.0f;
+            }
+        }
+    case 8:
+        if (variables->perception.type == ePerceptionType_HitmanTrespasing && variables->armedResponse &&
+            Alllevels_Civilian_savedTrespassWarner == 0) {
+            Alllevels_Civilian_savedTrespassWarner = pSS->m_rThis;
+            ((Alllevels_Civilian_WarnAboutTrespassing_Frame *)pFrame->m_pNextVariables)->perception = variables->perception;
+            __ob_rt_call(pSS, pFrame, 9, SC_VIRTUAL_FUNCTION(pSS, WarnAboutTrespassingSlot));
+            return SC_CONTINUE;
+        }
+        if (variables->perception.info == ePerceptionInfo_RUNNING || variables->perception.info == ePerceptionInfo_SNEAK) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Civilian_CallForHelpState;
+            __ob_rt_call_state(pSS, pFrame, 10, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        if (variables->perception.info == ePerceptionInfo_NOTORIETY) {
+            __ob_rt_call(pSS, pFrame, 11, SC_VIRTUAL_FUNCTION(pSS, EnterIdleSlot));
+            return SC_CONTINUE;
+        }
+        if (variables->perception.type != ePerceptionType_Sound_HelpRequest) {
+            ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Human_HideFromThreatState;
+            __ob_rt_call_state(pSS, pFrame, 12, &__ob_rt_change_state);
+            return SC_CONTINUE;
+        }
+        __ob_rt_call(pSS, pFrame, 13, SC_VIRTUAL_FUNCTION(pSS, EnterIdleSlot));
+        return SC_CONTINUE;
+    case 9:
+        goto restart9;
+    case 10:
+        goto restart10;
+    case 11:
+        goto restart11;
+    case 12:
+        goto restart12;
+    case 13:
+        goto restart13;
+    default:
+restart9:
+restart10:
+restart11:
+restart12:
+restart13:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+}
+
+f32 Alllevels_Civilian_HideFromThreat(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    LocalVarEntry *child;
+
+    pFrame = __ob_rt_frame(pSS);
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(ScriptStateTransitionFrame));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(ScriptStateTransitionFrame);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Human_HideFromThreatState;
+        __ob_rt_call_state(pSS, pFrame, 2, &__ob_rt_change_state);
+        return SC_CONTINUE;
+    case 2:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_WarnAboutLockpickingState_enter(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+
+    pFrame = __ob_rt_frame(pSS);
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        if (Alllevels_Civilian_savedLockpickingWarner == 0) {
+            Alllevels_Civilian_savedLockpickingWarner = pSS->m_rThis;
+        }
+    }
+    return __ob_rt_return(pSS);
+}
+
+f32 Alllevels_Civilian_WarnAboutLockpickingState_destroy(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+
+    pFrame = __ob_rt_frame(pSS);
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        Alllevels_Civilian_savedLockpickingWarner = ((Alllevels_Civilian_savedLockpickingWarner ^ pSS->m_rThis) == 0) ? 0 : Alllevels_Civilian_savedLockpickingWarner;
+    }
+    return __ob_rt_return(pSS);
+}
+
+void Alllevels_Civilian_WarnAboutLockpickingState_on_perception(ScriptState *pSS, ZMSG msg, void *pData) {
+    const ScriptPerception *payload = pData;
+    MSG_doorprotect_Payload message;
+    REF self;
+    REF door;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pScriptVariables = pSS->m_pScriptVariables;
+    if (payload->info == ePerceptionInfo_PICKLOCK) {
+        if (!(pScriptVariables->civFlags & CIVILIAN_FLAG_PROTECTING_DOOR)) {
+            door = ScriptImports.Silevelcontrol__Getdoorpickedbyhm();
+            pScriptVariables->pickedDoor = door;
+            if (door != 0) {
+                pScriptVariables->protectingDoor = 1;
+                self = pSS->m_rThis;
+                message.protector = self;
+                SF.SendCommand(pScriptVariables->pickedDoor, MSG_doorprotect, &message, self);
+            }
+        }
+    }
+    Alllevels_Civilian_ProtectDoorState_messages(pSS, msg, pData);
+}
+
+void Alllevels_Civilian_WarnAboutLockpickingState_messages(ScriptState *pSS, ZMSG msg, void *pData) {
+    int bHandled;
+
+    bHandled = 1;
+    switch (msg) {
+    case MSG_perception:
+        Alllevels_Civilian_WarnAboutLockpickingState_on_perception(pSS, msg, pData);
+        return;
+    }
+    Alllevels_Civilian_ProtectDoorState_messages(pSS, msg, pData);
+    bHandled = 0;
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame Alllevels_Basefunc_PlayAnimationSegmentAndWait;
+    Alllevels_Basefunc_PlayIdleAnimationSegment_Frame Alllevels_Basefunc_PlayIdleAnimationSegment;
+    Alllevels_Basefunc_RunToPositionWithFollowUp_Frame Alllevels_Basefunc_RunToPositionWithFollowUp;
+    LocalVarEntry header;
+    Alllevels_Civilian_TurnToFaceDisturbanceState_F181_Frame Alllevels_Civilian_TurnToFaceDisturbanceState_F181;
+    Alllevels_Human_SetRandomAngryMood_Frame Alllevels_Human_SetRandomAngryMood;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+} Alllevels_Civilian_WarnAboutLockpickingState_run_Children;
+
+f32 Alllevels_Civilian_WarnAboutLockpickingState_run(ScriptState *pSS) {
+    typedef struct {
+        u8 header[sizeof(LocalVarEntry)];
+        u8 turnWarn : 1;
+        u8 turnWatch : 1;
+        u8 turnHitman : 1;
+        u8 turnSource : 1;
+        u8 turnInitial : 1;
+    } FrameBitFlags;
+    typedef struct {
+        u8 header[sizeof(LocalVarEntry)];
+        struct {
+            u8 result : 1;
+            u8 : 7;
+        } status;
+    } BitResultArgs;
+    typedef struct {
+        u8 header[sizeof(LocalVarEntry) + 4];
+        s32 warnCount;
+        f32 nextWarnTime;
+        f32 hitmanDist;
+        f32 currentTime;
+        f32 warnCheckTime;
+        f32 nextTurnTime;
+        s32 moveResult;
+    } LockpickStateFrame;
+    typedef char check_lockpick_frame[(sizeof(void *) != 4 ||
+                                          SC_MEMBER_OFFSET(LockpickStateFrame, moveResult) == 0x30)
+            ? 1
+            : -1];
+    typedef struct {
+        u8 pad0[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, perception.pos)];
+        v3 perceptionPos;
+        REF perceptionSource;
+        eInterestlevel perceptionLevel;
+        u8 pad6C[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, idleAnimation) - SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, perception.dress)];
+        s32 animHandle;
+        u8 padF8[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, civFlags) - SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, playback)];
+        union {
+            u32 word;
+            struct {
+                u32 low : 5;
+                u32 doorProtected : 1;
+                u32 high : 26;
+            } bits;
+        } civFlags;
+        u8 pad274[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, pickedDoor) - SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, warnedDress)];
+        REF pickedDoor;
+    } CivilianLockpickVariables;
+    typedef char check_lockpick_vars[(sizeof(void *) != 4 ||
+                                         SC_MEMBER_OFFSET(CivilianLockpickVariables, pickedDoor) == 0x288)
+            ? 1
+            : -1];
+    typedef struct {
+        LocalVarEntry header;
+        struct {
+            u8 result : 1;
+            u8 : 7;
+        } status;
+        struct {
+            u8 quickTurn : 1;
+            u8 : 7;
+        } flags;
+        u8 pad16[2];
+        f32 tolerance;
+        uptr target;
+    } TurnToObjectArgs;
+    typedef struct {
+        LocalVarEntry header;
+        s32 result;
+        sptr moveMode;
+        v3 targetPos;
+    } MovePosArgs;
+    typedef char check_lockpick_move_args[(sizeof(void *) != 4 ||
+                                              SC_MEMBER_OFFSET(MovePosArgs, targetPos) == 0x1C)
+            ? 1
+            : -1];
+    typedef struct {
+        LocalVarEntry header;
+        s32 mode;
+        anim clip;
+    } PlayAnimArgs;
+    enum {
+        BaseFrameSize = sizeof(Alllevels_Civilian_WarnAboutLockpickingState_run_Children),
+        VirtualFinishStateSlot = 3,
+    };
+
+    u16 frameSize = BaseFrameSize;
+    u16 requiredSize;
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    FrameBitFlags *frameBits = (FrameBitFlags *)pFrame;
+    CivilianLockpickVariables *variables = (CivilianLockpickVariables *)pSS->m_pScriptVariables;
+    LockpickStateFrame *frame = (LockpickStateFrame *)pFrame;
+    volatile Alllevels_Civilian_WarnAboutLockpickingState_run_Frame *vframe = (volatile Alllevels_Civilian_WarnAboutLockpickingState_run_Frame *)pFrame;
+
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        requiredSize = SC_VIRTUAL_FUNCTION(pSS, VirtualFinishStateSlot)->m_lInputSize;
+        if (frameSize < requiredSize) {
+            frameSize = requiredSize;
+        }
+        pFrame->m_pNextVariables = SF.Alloc(frameSize);
+        if (pFrame->m_pNextVariables == NULL) {
+            ((volatile LocalVarEntry *)pFrame)->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomAngryMood_fc);
+        return SC_CONTINUE;
+    case 2:
+        if (100.0f < ScriptImports.Zgeom__Getdistancetopos(pSS->m_rThis, &variables->perceptionPos)) {
+            ScriptImports.Zactor__Setstopdistance(pSS->m_rThis, -100.0f);
+            {
+                volatile MovePosArgs *args = (volatile MovePosArgs *)pFrame->m_pNextVariables;
+                args->targetPos = variables->perceptionPos;
+                args->moveMode = 0;
+                __ob_rt_call(pSS, pFrame, 3, &Alllevels_Basefunc_RunToPositionWithFollowUp_fc);
+                return SC_CONTINUE;
+            }
+        case 3:
+            vframe->moveResult = ((const volatile MovePosArgs *)pFrame->m_pNextVariables)->result;
+        }
+        {
+            volatile TurnToObjectArgs *args = (volatile TurnToObjectArgs *)pFrame->m_pNextVariables;
+            args->target = Alllevels_Perceptionconverter_savedHitman;
+            args->flags.quickTurn = 1;
+            ((TurnToObjectArgs *)pFrame->m_pNextVariables)->tolerance = 10.0f;
+            __ob_rt_call(pSS, pFrame, 4, &Alllevels_Human_TurnToFaceObject_fc);
+            return SC_CONTINUE;
+        }
+    case 4:
+        frameBits->turnInitial = ((const BitResultArgs *)pFrame->m_pNextVariables)->status.result;
+        if (ScriptImports.Silevelcontrol__Ishitmanlockpicking()) {
+            if (!(variables->civFlags.word & CIVILIAN_FLAG_PROTECTING_DOOR)) {
+                variables->pickedDoor = ScriptImports.Silevelcontrol__Getdoorpickedbyhm();
+                if (variables->pickedDoor != 0) {
+                    ((volatile Alllevels_Civilian_TurnToFaceDisturbanceState_F181_Frame *)pFrame->m_pNextVariables)->target = variables->pickedDoor;
+                    __ob_rt_call(pSS, pFrame, 5, &Alllevels_Civilian_TurnToFaceDisturbanceState_F181_fc);
+                    return SC_CONTINUE;
+                }
+            }
+        case 6:
+case6_cont:
+            vframe->nextWarnTime = ScriptImports.Engine__Gettime() + 3.5f;
+            vframe->warnCount = 1;
+        case 7:
+        case 8:
+        case 12:
+            if (300.0f <= ScriptImports.Scene__Getdistancebetweenobjects(Alllevels_Perceptionconverter_savedHitman, variables->pickedDoor)) {
+                goto watch_hitman;
+            }
+            if (__ob_rt_check_timeout(pSS, 9)) {
+                return 0.0f;
+            }
+        case 9: {
+            volatile TurnToObjectArgs *args = (volatile TurnToObjectArgs *)pFrame->m_pNextVariables;
+            args->target = Alllevels_Perceptionconverter_savedHitman;
+            args->flags.quickTurn = 1;
+            ((TurnToObjectArgs *)pFrame->m_pNextVariables)->tolerance = 10.0f;
+            __ob_rt_call(pSS, pFrame, 10, &Alllevels_Human_TurnToFaceObject_fc);
+            return SC_CONTINUE;
+        }
+        }
+    case 13:
+watch_hitman:
+        variables->perceptionLevel = eInterestlevel_Strange;
+        {
+            volatile TurnToObjectArgs *args = (volatile TurnToObjectArgs *)pFrame->m_pNextVariables;
+            args->target = Alllevels_Perceptionconverter_savedHitman;
+            args->flags.quickTurn = 1;
+            ((TurnToObjectArgs *)pFrame->m_pNextVariables)->tolerance = 10.0f;
+            __ob_rt_call(pSS, pFrame, 14, &Alllevels_Human_TurnToFaceObject_fc);
+            return SC_CONTINUE;
+        }
+    case 5: {
+        REF self;
+        variables->civFlags.bits.doorProtected = 1;
+        self = pSS->m_rThis;
+        SF.SendCommand(*(REF *)&variables->pickedDoor, MSG_doorprotect, &self, self);
+        if (__ob_rt_check_timeout(pSS, 6)) {
+            return 0.0f;
+        }
+        goto case6_cont;
+    }
+    case 10:
+        frameBits->turnWarn = ((const BitResultArgs *)pFrame->m_pNextVariables)->status.result;
+        vframe->warnCheckTime = ScriptImports.Engine__Gettime();
+        if (vframe->warnCheckTime > vframe->nextWarnTime) {
+            if (vframe->warnCount >= 4) {
+                __ob_rt_call(pSS, pFrame, 11, &Alllevels_Civilian_HideFromThreat_fc);
+                return SC_CONTINUE;
+            }
+        case 11:
+            vframe->nextWarnTime = vframe->warnCheckTime + 3.5f;
+            vframe->warnCount++;
+            if (Alllevels_Civilian_savedLockpickingWarner == pSS->m_rThis) {
+                switch (vframe->warnCount) {
+                case 2:
+                    ScriptImports.Zhm3Actor__Playactorspeech(Alllevels_Civilian_savedLockpickingWarner, eAudioType_PICKLOCKWARNING1, eAudioEvent_NONE);
+                    break;
+                case 3:
+                    ScriptImports.Zhm3Actor__Playactorspeech(Alllevels_Civilian_savedLockpickingWarner, eAudioType_PICKLOCKWARNING2, eAudioEvent_NONE);
+                    break;
+                }
+            }
+        }
+        pFrame->m_lFunctionIndex = 12;
+        return 0.2f;
+    case 14:
+        frameBits->turnWatch = ((const BitResultArgs *)pFrame->m_pNextVariables)->status.result;
+        vframe->nextTurnTime = ScriptImports.Engine__Gettime() + 10.0f;
+        vframe->hitmanDist = ScriptImports.Zgeom__Getdistancetoobject(pSS->m_rThis, Alllevels_Perceptionconverter_savedHitman);
+watch_loop:
+    case 15:
+    case 16:
+        if ((300.0f <= vframe->hitmanDist && ScriptImports.Zhm3Actor__Ishitmanvisible(pSS->m_rThis) == 0) ||
+            Alllevels_Civilian_savedLockpickingWarner != pSS->m_rThis) {
+            goto finish_watch;
+        }
+        if (__ob_rt_check_timeout(pSS, 17)) {
+            return 0.0f;
+        }
+    case 17: {
+        volatile TurnToObjectArgs *args = (volatile TurnToObjectArgs *)pFrame->m_pNextVariables;
+        args->target = Alllevels_Perceptionconverter_savedHitman;
+        args->flags.quickTurn = 1;
+        ((TurnToObjectArgs *)pFrame->m_pNextVariables)->tolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 18, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    }
+    case 29:
+finish_watch:
+        __ob_rt_call(pSS, pFrame, 30, SC_VIRTUAL_FUNCTION(pSS, VirtualFinishStateSlot));
+        return SC_CONTINUE;
+    case 18:
+        frameBits->turnHitman = ((const BitResultArgs *)pFrame->m_pNextVariables)->status.result;
+        if (ScriptImports.Zlink__Checkanimrunning(pSS->m_rThis, variables->animHandle)) {
+            goto wait_anim;
+        }
+        vframe->currentTime = ScriptImports.Engine__Gettime();
+        if (vframe->currentTime > vframe->nextTurnTime) {
+            vframe->nextTurnTime = vframe->currentTime + 10.0f;
+        case 19:
+        case 20:
+        case 23: {
+            volatile TurnToObjectArgs *args = (volatile TurnToObjectArgs *)pFrame->m_pNextVariables;
+            args->target = variables->perceptionSource;
+            args->flags.quickTurn = 1;
+            ((TurnToObjectArgs *)pFrame->m_pNextVariables)->tolerance = 10.0f;
+            __ob_rt_call(pSS, pFrame, 21, &Alllevels_Human_TurnToFaceObject_fc);
+            return SC_CONTINUE;
+        }
+        }
+        goto play_relaxed;
+    case 27:
+wait_anim:
+        pFrame->m_lFunctionIndex = 28;
+        return 0.5f;
+    case 25:
+        goto play_relaxed25;
+    case 26:
+        goto play_relaxed26;
+play_relaxed25:
+play_relaxed26:
+play_relaxed:
+        {
+            volatile PlayAnimArgs *args = (volatile PlayAnimArgs *)pFrame->m_pNextVariables;
+            {
+                volatile Alllevels_Basefunc_PlayIdleAnimationSegment_Frame *vargs = (volatile Alllevels_Basefunc_PlayIdleAnimationSegment_Frame *)args;
+                vargs->clip = Alllevels_Basefunc_savedAnim_Movement_Ambient_Stand_Relaxed;
+                vargs->playbackMode = ANIMCON_StopMatching;
+            }
+            __ob_rt_call(pSS, pFrame, 27, &Alllevels_Basefunc_PlayIdleAnimationSegment_fc);
+            return SC_CONTINUE;
+        }
+    case 21:
+        frameBits->turnSource = ((const BitResultArgs *)pFrame->m_pNextVariables)->status.result;
+        if (((volatile FrameBitFlags *)pFrame)->turnSource) {
+            if (__ob_rt_check_timeout(pSS, 22)) {
+                return 0.0f;
+            }
+        case 22:
+            pFrame->m_lFunctionIndex = 23;
+            return 0.01f;
+        }
+    case 24:
+        if (vframe->hitmanDist < 400.0f) {
+            ScriptImports.Zhm3Actor__Playactorspeech(pSS->m_rThis, eAudioType_LEAVEDOOR, eAudioEvent_NONE);
+            if (0.5f < ScriptImports.Engine__Random()) {
+                volatile PlayAnimArgs *args = (volatile PlayAnimArgs *)pFrame->m_pNextVariables;
+                {
+                    volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *vargs = (volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *)args;
+                    vargs->clip = Alllevels_Human_savedAnim_AI_Deny_Access_03;
+                    vargs->playbackMode = ANIMCON_StopMatching;
+                }
+                __ob_rt_call(pSS, pFrame, 25, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+                return SC_CONTINUE;
+            }
+            {
+                volatile PlayAnimArgs *args = (volatile PlayAnimArgs *)pFrame->m_pNextVariables;
+                {
+                    volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *vargs = (volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *)args;
+                    vargs->clip = Alllevels_Human_savedAnim_AI_Deny_Access_04;
+                    vargs->playbackMode = ANIMCON_StopMatching;
+                }
+                __ob_rt_call(pSS, pFrame, 26, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+                return SC_CONTINUE;
+            }
+        }
+        goto play_relaxed;
+    case 28:
+        vframe->hitmanDist = ScriptImports.Zgeom__Getdistancetoobject(pSS->m_rThis, Alllevels_Perceptionconverter_savedHitman);
+        goto watch_loop;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    case 30:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    }
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame Alllevels_Basefunc_PlayScriptUbAnimationAndWait;
+    Alllevels_Basefunc_RunToPositionWithFollowUp_Frame Alllevels_Basefunc_RunToPositionWithFollowUp;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+    Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame Alllevels_Perceptionconverter_LookAtIfNotAlready;
+} Alllevels_Civilian_ReactToPoster_Children;
+
+f32 Alllevels_Civilian_ReactToPoster(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        struct {
+            volatile u8 lookedAtPoster : 1;
+            u8 : 7;
+        } bits;
+        u8 pad15[3];
+        volatile f32 roll;
+        volatile REF poster;
+        volatile s32 approachResult;
+        volatile v3 posterPos;
+    } PosterCheckFrame;
+    typedef char check_poster_frame[(sizeof(void *) != 4 || sizeof(PosterCheckFrame) == 0x30) ? 1 : -1];
+    typedef struct {
+        LocalVarEntry header;
+        s32 result;
+        sptr mode;
+        v3 targetPos;
+    } MoveToPosArgs;
+    typedef struct {
+        LocalVarEntry header;
+        struct {
+            u8 value : 1;
+            u8 : 7;
+        } result;
+        struct {
+            u8 value : 1;
+            u8 : 7;
+        } flag;
+        u8 pad16[2];
+        f32 distance;
+        uptr target;
+    } LookAtPosterArgs;
+    typedef struct {
+        LocalVarEntry header;
+        u8 rightHand : 1;
+        u8 : 7;
+        anim clip;
+    } UpperBodyGestureArgs;
+    typedef struct {
+        LocalVarEntry header;
+        ScriptPerception perception;
+    } PerceptionCallArgs;
+    typedef struct {
+        LocalVarEntry header;
+        sptr value;
+    } CleanupArgs;
+    enum {
+        MinimumChildFrameSize = sizeof(Alllevels_Civilian_ReactToPoster_Children),
+        ExitResumeIndex = 13,
+        VirtualResumeSlot = 3,
+        VirtualPerceptionSlot = 15,
+        VirtualPosterReactSlot = 178,
+        InterestLevelRelevant = 4,
+    };
+
+    u32 childSize = MinimumChildFrameSize;
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    Alllevels_Civilian_Variables *variables = pSS->m_pScriptVariables;
+    PosterCheckFrame *frame = (PosterCheckFrame *)pFrame;
+
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0: {
+        u32 slotSize = SC_VIRTUAL_FUNCTION(pSS, VirtualResumeSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        slotSize = SC_VIRTUAL_FUNCTION(pSS, VirtualPerceptionSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        slotSize = SC_VIRTUAL_FUNCTION(pSS, VirtualPosterReactSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        pFrame->m_pNextVariables = SF.Alloc(childSize);
+        if (pFrame->m_pNextVariables == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = (u16)childSize;
+        pFrame->m_lExitFunctionIndex = ExitResumeIndex;
+    }
+    case 1:
+        frame->poster = 0;
+        ScriptImports.Silevelcontrol__Getclosestposter(pSS->m_rThis, (REF *)&frame->poster, (v3 *)&frame->posterPos);
+        if (frame->poster != 0) {
+            volatile MoveToPosArgs *args = (volatile MoveToPosArgs *)pFrame->m_pNextVariables;
+            args->targetPos = frame->posterPos;
+            args->mode = 0;
+            __ob_rt_call(pSS, pFrame, 2, &Alllevels_Basefunc_RunToPositionWithFollowUp_fc);
+            return SC_CONTINUE;
+        }
+        if (ScriptImports.Item__Getrhanditem(pSS->m_rThis) == 0) {
+            frame->roll = ScriptImports.Engine__Random();
+            if (frame->roll < 0.8f) {
+                volatile UpperBodyGestureArgs *args = (volatile UpperBodyGestureArgs *)pFrame->m_pNextVariables;
+                args->clip = Alllevels_Human_savedAnim_UpperBody_Grumble;
+                args->rightHand = 1;
+                __ob_rt_call(pSS, pFrame, 7, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+                return SC_CONTINUE;
+            }
+            {
+                volatile UpperBodyGestureArgs *args = (volatile UpperBodyGestureArgs *)pFrame->m_pNextVariables;
+                args->clip = Alllevels_Human_savedAnim_UpperBody_ScratchHead;
+                args->rightHand = 1;
+                __ob_rt_call(pSS, pFrame, 8, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+                return SC_CONTINUE;
+            }
+        } else if (ScriptImports.Item__Getlhanditem(pSS->m_rThis) == 0) {
+            frame->roll = ScriptImports.Engine__Random();
+            if (frame->roll < 0.8f) {
+                volatile UpperBodyGestureArgs *args = (volatile UpperBodyGestureArgs *)pFrame->m_pNextVariables;
+                args->clip = Alllevels_Human_savedAnim_UpperBody_Grumble;
+                args->rightHand = 0;
+                __ob_rt_call(pSS, pFrame, 9, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+                return SC_CONTINUE;
+            }
+            {
+                volatile UpperBodyGestureArgs *args = (volatile UpperBodyGestureArgs *)pFrame->m_pNextVariables;
+                args->clip = Alllevels_Human_savedAnim_UpperBody_ScratchHead;
+                args->rightHand = 0;
+                __ob_rt_call(pSS, pFrame, 10, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+                return SC_CONTINUE;
+            }
+        } else {
+        case 7:
+        case 8:
+        case 9:
+        case 10: {
+            volatile UpperBodyGestureArgs *args = (volatile UpperBodyGestureArgs *)pFrame->m_pNextVariables;
+            args->clip = Alllevels_Human_savedAnim_UpperBody_Shrug_Shoulder;
+            args->rightHand = 0;
+            __ob_rt_call(pSS, pFrame, 11, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+            return SC_CONTINUE;
+        }
+        }
+    case 2:
+        frame->approachResult = ((MoveToPosArgs *)pFrame->m_pNextVariables)->result;
+        {
+            volatile LookAtPosterArgs *args = (volatile LookAtPosterArgs *)pFrame->m_pNextVariables;
+            args->target = frame->poster;
+            args->flag.value = 0;
+        }
+        ((LookAtPosterArgs *)pFrame->m_pNextVariables)->distance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    case 3:
+        frame->bits.lookedAtPoster = ((LookAtPosterArgs *)pFrame->m_pNextVariables)->result.value;
+        __ob_rt_call(pSS, pFrame, 4, SC_VIRTUAL_FUNCTION(pSS, VirtualPosterReactSlot));
+        return SC_CONTINUE;
+    case 4:
+        frame->roll = (f32)(*(s32 *)&Alllevels_Perceptionconverter_savedNotoriety);
+        if (frame->roll < 60.0f) {
+            if (ScriptImports.Engine__Random() < 0.5f) {
+                variables->perception.level = InterestLevelRelevant;
+                ((PerceptionCallArgs *)pFrame->m_pNextVariables)->perception = variables->perception;
+                __ob_rt_call(pSS, pFrame, 5, SC_VIRTUAL_FUNCTION(pSS, VirtualPerceptionSlot));
+                return SC_CONTINUE;
+            }
+        } else {
+            if (ScriptImports.Engine__Random() < 0.75f) {
+                variables->perception.level = InterestLevelRelevant;
+                ((PerceptionCallArgs *)pFrame->m_pNextVariables)->perception = variables->perception;
+                __ob_rt_call(pSS, pFrame, 6, SC_VIRTUAL_FUNCTION(pSS, VirtualPerceptionSlot));
+                return SC_CONTINUE;
+            }
+        }
+    case 5:
+    case 6:
+    case 11:
+        __ob_rt_call(pSS, pFrame, 12, SC_VIRTUAL_FUNCTION(pSS, VirtualResumeSlot));
+        return SC_CONTINUE;
+    case 12:
+        if (__ob_rt_check_timeout(pSS, 13)) {
+            return 0.0f;
+        }
+    case 13:
+        pSS->m_Flags |= SC_DEFER_ASYNC_CALLS;
+        ((CleanupArgs *)pFrame->m_pNextVariables)->value = 0;
+        __ob_rt_call(pSS, pFrame, 14, &Alllevels_Perceptionconverter_LookAtIfNotAlready_fc);
+        return SC_CONTINUE;
+    case 14:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+typedef union {
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+    Alllevels_Perceptionconverter_IsSoundPerception_Frame Alllevels_Perceptionconverter_IsSoundPerception;
+} Alllevels_Civilian_ReactToPerceivedThreat_Children;
+
+f32 Alllevels_Civilian_ReactToPerceivedThreat(ScriptState *pSS) {
+    typedef struct {
+        LocalVarEntry header;
+        u8 canHide;
+        ScriptPerception perception;
+    } HidingArguments;
+    typedef struct {
+        LocalVarEntry header;
+        eInterestlevel interest;
+    } WarningArguments;
+    typedef struct {
+        LocalVarEntry header;
+        ScriptPerception perception;
+        volatile u8 resultFlags;
+    } CivilianPerceptionFrame;
+    enum { CanHide = 1,
+        Turned = 2,
+        ChildFrameSize = sizeof(Alllevels_Civilian_ReactToPerceivedThreat_Children) };
+    LocalVarEntry *pFrame;
+    CivilianPerceptionFrame *result;
+    const Alllevels_Civilian_Variables *variables;
+    u16 frameSize = ChildFrameSize;
+    pFrame = __ob_rt_frame(pSS);
+    variables = pSS->m_pScriptVariables;
+    result = (CivilianPerceptionFrame *)pFrame;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0: {
+        const FUNCTIONCONTROLLER *const *table = pSS->m_pFunctionsVirtualTable;
+        u16 requiredSize;
+        requiredSize = table[VSlot_SpeakSuspiciousHitmanBehavior]->m_lInputSize;
+        if (requiredSize > frameSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = table[VSlot_SpeakWarning]->m_lInputSize;
+        if (requiredSize > frameSize) {
+            frameSize = requiredSize;
+        }
+        requiredSize = table[VSlot_ReactToPoster]->m_lInputSize;
+        if (requiredSize > frameSize) {
+            frameSize = requiredSize;
+        }
+        LocalVarEntry *next = SF.Alloc(frameSize);
+        pFrame->m_pNextVariables = next;
+        if (next == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = frameSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    case 1:
+        ((HidingArguments *)pFrame->m_pNextVariables)->perception = variables->perception;
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Perceptionconverter_IsSoundPerception_fc);
+        return SC_CONTINUE;
+    case 2: {
+        LocalVarEntry *next = pFrame->m_pNextVariables;
+        result->resultFlags = (result->resultFlags & ~CanHide) | (((const HidingArguments *)next)->canHide & CanHide);
+        if (result->resultFlags & CanHide) {
+            ((WarningArguments *)next)->interest = variables->perception.level;
+            __ob_rt_call(pSS, pFrame, 3, SC_VIRTUAL_FUNCTION(pSS, VSlot_SpeakWarning));
+            return SC_CONTINUE;
+        }
+        if (variables->perception.source == Alllevels_Perceptionconverter_savedHitman) {
+            __ob_rt_call(pSS, pFrame, 4, SC_VIRTUAL_FUNCTION(pSS, VSlot_SpeakSuspiciousHitmanBehavior));
+            return SC_CONTINUE;
+        }
+    }
+    case 3:
+    case 4:
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->target = ((const volatile CivilianPerceptionFrame *)result)->perception.source;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->quickTurn = 1;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 5, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    case 5: {
+        const Alllevels_Human_TurnToFaceObject_Frame *turnResult = (const Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables;
+        result->resultFlags = (result->resultFlags & ~Turned) |
+            ((turnResult->result & 1) * Turned);
+        if (((const volatile CivilianPerceptionFrame *)result)->perception.info == ePerceptionInfo_NOTORIETY) {
+            __ob_rt_call(pSS, pFrame, 6, SC_VIRTUAL_FUNCTION(pSS, VSlot_ReactToPoster));
+            return SC_CONTINUE;
+        }
+        break;
+    }
+    case 6:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+typedef union {
+    Alllevels_Human_SetRandomDistressedMood_Frame Alllevels_Human_SetRandomDistressedMood;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+    Alllevels_Perceptionconverter_IsSoundPerception_Frame Alllevels_Perceptionconverter_IsSoundPerception;
+    Alllevels_Perceptionconverter_IsVisualPerception_Frame Alllevels_Perceptionconverter_IsVisualPerception;
+    Alllevels_Perceptionconverter_SetFightTarget_Frame Alllevels_Perceptionconverter_SetFightTarget;
+    ScriptStateTransitionFrame stateChange;
+} Alllevels_Civilian_ThreatReactionState_run_Children;
+
+f32 Alllevels_Civilian_ThreatReactionState_run(ScriptState *pSS) {
+    typedef struct {
+        u8 beforePerception[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, perception)];
+        ScriptPerception perception;
+        u8 beforeStatus[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, status) - SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, lastPerception)];
+        u32 status;
+        u8 beforeActorFlags[SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, actorFlags) - SC_MEMBER_OFFSET(Alllevels_Civilian_Variables, secondsUntilDizzy)];
+        u32 actorFlags;
+    } CivilianWitnessVariables;
+    typedef char check_civ_witness_vars[(sizeof(void *) != 4 || sizeof(CivilianWitnessVariables) == 0x180) ? 1 : -1];
+    typedef struct {
+        u8 reportedSecond : 1;
+        u8 reactedFirst : 1;
+        u8 turned : 1;
+        u8 reportedFirst : 1;
+        u8 shouldSpeak : 1;
+        u8 : 3;
+    } WitnessFlags;
+    typedef struct {
+        LocalVarEntry header;
+        volatile WitnessFlags flags;
+        u8 pad[3];
+    } CivilianWitnessFrame;
+    typedef struct {
+        LocalVarEntry header;
+        u8 result : 1;
+        u8 : 7;
+        u8 pad[3];
+        ScriptPerception perception;
+    } CheckPerceptionArgs;
+    typedef struct {
+        LocalVarEntry header;
+        eInterestlevel level;
+    } LevelSpeechArgs;
+    typedef struct {
+        LocalVarEntry header;
+        u8 turned : 1;
+        u8 : 7;
+        u8 quickTurn : 1;
+        u8 : 7;
+        f32 tolerance;
+        uptr target;
+    } TurnArgs;
+    typedef struct {
+        LocalVarEntry header;
+        REF dress;
+        REF target;
+    } AttackReportArgs;
+    enum {
+        MinimumChildFrameSize = sizeof(Alllevels_Civilian_ThreatReactionState_run_Children),
+        VirtualLevelSpeechSlot = 161,
+        VirtualReactSlot = 163,
+        VirtualSpecialSlot = 180,
+        VirtualAttackStateSlot = 8,
+        StatusArmed = 1 << 7,
+        ActorForceAttack = 1 << 28,
+        PerceptionInfoSpecial = ePerceptionInfo_NOTORIETY,
+        PerceptionTypeAlwaysAttack = 0x26,
+    };
+
+    u32 childSize = MinimumChildFrameSize;
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    CivilianWitnessVariables *variables = pSS->m_pScriptVariables;
+    CivilianWitnessFrame *frame = (CivilianWitnessFrame *)pFrame;
+
+resume:
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0: {
+        u32 slotSize = SC_VIRTUAL_FUNCTION(pSS, VirtualLevelSpeechSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        slotSize = SC_VIRTUAL_FUNCTION(pSS, VirtualReactSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        slotSize = SC_VIRTUAL_FUNCTION(pSS, VirtualSpecialSlot)->m_lInputSize;
+        if (slotSize > childSize) {
+            childSize = slotSize;
+        }
+        pFrame->m_pNextVariables = SF.Alloc(childSize);
+        if (pFrame->m_pNextVariables == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = (u16)childSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    case 1:
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_SetRandomDistressedMood_fc);
+        return SC_CONTINUE;
+    case 2:
+        ((CheckPerceptionArgs *)pFrame->m_pNextVariables)->perception = variables->perception;
+        __ob_rt_call(pSS, pFrame, 3, &Alllevels_Perceptionconverter_IsSoundPerception_fc);
+        return SC_CONTINUE;
+    case 3: {
+        LocalVarEntry *child = pFrame->m_pNextVariables;
+        frame->flags.reactedFirst = ((const CheckPerceptionArgs *)child)->result;
+        frame->flags.shouldSpeak = frame->flags.reactedFirst;
+        if (frame->flags.shouldSpeak) {
+            ((LevelSpeechArgs *)child)->level = variables->perception.level;
+            __ob_rt_call(pSS, pFrame, 4, SC_VIRTUAL_FUNCTION(pSS, VirtualLevelSpeechSlot));
+            return SC_CONTINUE;
+        }
+    }
+    case 4: {
+        volatile TurnArgs *turn = (volatile TurnArgs *)pFrame->m_pNextVariables;
+        turn->target = variables->perception.source;
+        turn->quickTurn = 1;
+        ((volatile TurnArgs *)pFrame->m_pNextVariables)->tolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 5, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    }
+    case 5:
+        frame->flags.turned = ((const TurnArgs *)pFrame->m_pNextVariables)->turned;
+        __ob_rt_call(pSS, pFrame, 6, SC_VIRTUAL_FUNCTION(pSS, VirtualReactSlot));
+        return SC_CONTINUE;
+    case 6:
+        if (variables->perception.info == PerceptionInfoSpecial) {
+            __ob_rt_call(pSS, pFrame, 7, SC_VIRTUAL_FUNCTION(pSS, VirtualSpecialSlot));
+            return SC_CONTINUE;
+        }
+    case 7:
+        ((CheckPerceptionArgs *)pFrame->m_pNextVariables)->perception = variables->perception;
+        __ob_rt_call(pSS, pFrame, 8, &Alllevels_Perceptionconverter_IsVisualPerception_fc);
+        return SC_CONTINUE;
+    case 8:
+        frame->flags.reportedFirst = ((const CheckPerceptionArgs *)pFrame->m_pNextVariables)->result;
+        if (variables->perception.source == Alllevels_Perceptionconverter_savedHitman &&
+            (frame->flags.reportedFirst || variables->perception.type == PerceptionTypeAlwaysAttack) &&
+            (variables->status & StatusArmed) &&
+            (ScriptImports.Engine__Random() < Alllevels_Perceptionconverter_savedDifficultySettings.fciviliansattackhmpercentage ||
+                (variables->actorFlags & ActorForceAttack))) {
+            REF source = variables->perception.source;
+            volatile AttackReportArgs *attack = (volatile AttackReportArgs *)pFrame->m_pNextVariables;
+            attack->target = source;
+            attack->dress = ((const volatile ScriptPerception *)&variables->perception)->dress;
+            __ob_rt_call(pSS, pFrame, 9, &Alllevels_Perceptionconverter_SetFightTarget_fc);
+            return SC_CONTINUE;
+        }
+        ((CheckPerceptionArgs *)pFrame->m_pNextVariables)->perception = variables->perception;
+        __ob_rt_call(pSS, pFrame, 11, &Alllevels_Perceptionconverter_IsVisualPerception_fc);
+        return SC_CONTINUE;
+    case 9:
+        ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target =
+            ((STATECONTROLLER *const *)pSS->m_pCreator->m_pStatesVirtualTable)[VirtualAttackStateSlot];
+        __ob_rt_call_state(pSS, pFrame, 10, &__ob_rt_change_state);
+        return SC_CONTINUE;
+    case 10:
+    case 13:
+    default:
+        pFrame->m_lFunctionIndex = 1;
+        if (!SF.CheckTimeout()) {
+            goto resume;
+        }
+        return 0.0f;
+    case 11: {
+        LocalVarEntry *child = pFrame->m_pNextVariables;
+        frame->flags.reportedSecond = ((const CheckPerceptionArgs *)child)->result;
+        if (variables->perception.source == Alllevels_Perceptionconverter_savedHitman && frame->flags.reportedSecond) {
+            ((AttackReportArgs *)child)->target = variables->perception.source;
+            ((volatile ScriptPerception *)&variables->perception)->type = ePerceptionType_TargetVisible;
+            ((volatile AttackReportArgs *)child)->dress = ((const volatile ScriptPerception *)&variables->perception)->dress;
+            __ob_rt_call(pSS, pFrame, 12, &Alllevels_Perceptionconverter_SetFightTarget_fc);
+            return SC_CONTINUE;
+        }
+    }
+    case 12:
+        ((ScriptStateChangeArguments *)pFrame->m_pNextVariables)->target = &Alllevels_Human_FleeFromThreatState;
+        __ob_rt_call_state(pSS, pFrame, 13, &__ob_rt_change_state);
+        return SC_CONTINUE;
+    case SC_EXIT:
+        SF.Free(pFrame->m_pNextVariables);
+        pFrame->m_pNextVariables = NULL;
+        pSS->m_pVariables->m_pFunctionController = NULL;
+        return 0.0f;
+    }
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame Alllevels_Basefunc_PlayScriptUbAnimationAndWait;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+} Alllevels_Civilian_RespondToNotoriety_Children;
+
+f32 Alllevels_Civilian_RespondToNotoriety(ScriptState *pSS) {
+    LocalVarEntry *pFrame;
+    Alllevels_Civilian_RespondToNotoriety_Frame *frame;
+    volatile Alllevels_Civilian_RespondToNotoriety_Frame *vframe;
+    LocalVarEntry *child;
+    Alllevels_Civilian_Variables *pScriptVariables;
+
+    pFrame = __ob_rt_frame(pSS);
+    frame = (Alllevels_Civilian_RespondToNotoriety_Frame *)pFrame;
+    vframe = (volatile Alllevels_Civilian_RespondToNotoriety_Frame *)pFrame;
+    pScriptVariables = pSS->m_pScriptVariables;
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        child = SF.Alloc(sizeof(Alllevels_Civilian_RespondToNotoriety_Children));
+        pFrame->m_pNextVariables = child;
+        if (child == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = sizeof(Alllevels_Civilian_RespondToNotoriety_Children);
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    case 1:
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->target = (s32)pScriptVariables->perception.source;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->quickTurn = 1;
+        ((volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Human_TurnToFaceObject_fc);
+        return SC_CONTINUE;
+    case 2:
+        frame->turnResult = (frame->turnResult & ~1) | (*(volatile u8 *)&((Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->frameFlags & 1);
+        frame->time = ScriptImports.Engine__Gettime();
+        if (!(((*(volatile f32 *)&Alllevels_Civilian_savedStatic3) + 2.0f) < vframe->time)) {
+            break;
+        }
+        Alllevels_Civilian_savedStatic3 = vframe->time;
+        if (ScriptImports.Item__Getlhanditem(pSS->m_rThis) == 0) {
+            *(volatile u16 *)&((Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame *)pFrame->m_pNextVariables)->clip = Alllevels_Human_savedAnim_AI_Point_Direction;
+            ((volatile Alllevels_Basefunc_PlayScriptUbAnimationAndWait_Frame *)pFrame->m_pNextVariables)->rightHand = 0;
+            __ob_rt_call(pSS, pFrame, 3, &Alllevels_Basefunc_PlayScriptUbAnimationAndWait_fc);
+            return SC_CONTINUE;
+        }
+        break;
+    case 3:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+void Alllevels_Civilian_UnpackResources(ScriptState *pSS) {
+}
+
+void Alllevels_Civilian_UnpackStaticResources(ScriptState *pSS) {
+}
+
+f32 Alllevels_Civilian_ReactToBodyFound(ScriptState *pSS) {
+    typedef struct {
+        u8 naked : 1;
+        u8 wearingOriginalSuit : 1;
+        u8 showNotification : 1;
+        u8 : 5;
+    } BodyFlags;
+    typedef struct {
+        LocalVarEntry header;
+        volatile REF finder;
+        volatile BodyFlags bodyFlags;
+        u8 pad[3];
+        volatile REF originalSuit;
+        volatile REF hitmanSuit;
+    } BodyDiscoveredFrame;
+    typedef char check_body_frame[(sizeof(void *) != 4 || sizeof(BodyDiscoveredFrame) == 0x24) ? 1 : -1];
+    typedef struct {
+        LocalVarEntry header;
+        REF body;
+    } AlienBodyArgs;
+    enum {
+        MinimumChildFrameSize = sizeof(Alllevels_Civilian_InvestigateBody_Frame),
+        CountedDeadBit = 1 << 1,
+        CountedSedatedBit = 1 << 3,
+        AlienWakeSlotOffset = 0x220,
+        AlienReactSlotOffset = 0x21C,
+    };
+
+    u32 childSize = MinimumChildFrameSize;
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    Alllevels_Civilian_Variables *variables = pSS->m_pScriptVariables;
+    BodyDiscoveredFrame *frame = (BodyDiscoveredFrame *)pFrame;
+
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0:
+        if (frame->finder != 0) {
+            u32 slotSize = SF.GetAlienVirtualTableEntry(frame->finder, AlienWakeSlotOffset)->m_lInputSize;
+            if (slotSize > childSize) {
+                childSize = slotSize;
+            }
+        }
+        if (frame->finder != 0) {
+            u32 slotSize = SF.GetAlienVirtualTableEntry(frame->finder, AlienReactSlotOffset)->m_lInputSize;
+            if (slotSize > childSize) {
+                childSize = slotSize;
+            }
+        }
+        pFrame->m_pNextVariables = SF.Alloc(childSize);
+        if (pFrame->m_pNextVariables == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = (u16)childSize;
+        pFrame->m_lExitFunctionIndex = 5;
+    case 1:
+        if (ScriptImports.Zactor__Isdead(pSS->m_rThis) != 0 ||
+            ScriptImports.Zactor__Isunconscious(pSS->m_rThis) != 0) {
+            REF self;
+            if (!(variables->civFlags & CountedDeadBit) &&
+                ScriptImports.Zactor__Isunconscious(pSS->m_rThis) == 0) {
+                variables->bodyFoundCounted = 1;
+                ScriptImports.Silevelcontrol__Incbodiesfound(pSS->m_rThis);
+            }
+            if (!(variables->civFlags & CountedSedatedBit) &&
+                ScriptImports.Zactor__Isunconscious(pSS->m_rThis) != 0) {
+                variables->sedatedBodyFoundCounted = 1;
+                ScriptImports.Silevelcontrol__Incsedatedbodiesfound();
+            }
+            self = pSS->m_rThis;
+            frame->bodyFlags.naked = (ScriptImports.Zhm3Actor__Iswearingclothes(self, self) == 0);
+            if (variables->activeFinder == 0) {
+                ScriptState *finderState = SF.GetAlienScriptState(frame->finder);
+                Alllevels_Civilian_InvestigateBody_Frame *notifyArgs;
+                if (finderState == NULL) {
+                    return SC_TERMINATE;
+                }
+                variables->activeFinder = finderState->m_rThis;
+                frame->bodyFlags.wearingOriginalSuit = 0;
+                frame->hitmanSuit = 0;
+                if (frame->bodyFlags.naked) {
+                    REF actor;
+                    frame->hitmanSuit = ScriptImports.Silevelcontrol__Getcurrenthitmansuit();
+                    actor = pSS->m_rThis;
+                    frame->originalSuit = ScriptImports.Zhm3Actor__Getoriginalsuit(actor, actor);
+                    frame->bodyFlags.wearingOriginalSuit = (frame->hitmanSuit == frame->originalSuit);
+                }
+                frame->bodyFlags.showNotification = (!Alllevels_Human_savedBodyReported ||
+                    (frame->bodyFlags.wearingOriginalSuit && frame->hitmanSuit != Alllevels_Human_savedMissingClothesSuit));
+                if (frame->bodyFlags.showNotification) {
+                    if (frame->bodyFlags.wearingOriginalSuit) {
+                        Alllevels_Human_savedMissingClothesSuit = frame->hitmanSuit;
+                        ScriptImports.Hm3Gui__Displaypipwarning("/AllLevels/Info/BodyMissingClothes");
+                    } else {
+                        ScriptImports.Hm3Gui__Displaypipinfo("/AllLevels/Info/GuardsFoundBody");
+                    }
+                }
+                notifyArgs = (Alllevels_Civilian_InvestigateBody_Frame *)pFrame->m_pNextVariables;
+                notifyArgs->body = pSS->m_rThis;
+                ((volatile Alllevels_Civilian_InvestigateBody_Frame *)notifyArgs)->reportBody = frame->bodyFlags.showNotification;
+                return __ob_rt_alien_call(pSS, frame->finder, pFrame, 2, &Alllevels_Civilian_InvestigateBody_fc);
+            }
+        } else {
+            goto waitCleanup;
+        }
+    case 3:
+case3_entry:
+        if (ScriptImports.Zactor__Isdead(pSS->m_rThis) != 0 ||
+            (ScriptImports.Zactor__Isunconscious(pSS->m_rThis) != 0 && frame->bodyFlags.naked)) {
+            const FUNCTIONCONTROLLER *reactFn = SF.GetAlienVirtualTableEntry(frame->finder, AlienReactSlotOffset);
+            if (frame->finder != 0) {
+                u16 required = reactFn->m_lInputSize;
+                if ((u16)pFrame->m_lNextVariablesSize < required) {
+                    __ob_rt_copy_async(pSS, &pFrame->m_lNextVariablesSize, required);
+                }
+            }
+            ((AlienBodyArgs *)pFrame->m_pNextVariables)->body = pSS->m_rThis;
+            return __ob_rt_alien_call(pSS, frame->finder, pFrame, 4, reactFn);
+        }
+    case 4:
+waitCleanup:
+        if (__ob_rt_check_timeout(pSS, 5)) {
+            return 0.0f;
+        }
+    case 5: {
+        ScriptState *finderState;
+        pSS->m_Flags |= SC_DEFER_ASYNC_CALLS;
+        finderState = SF.GetAlienScriptState(frame->finder);
+        if (finderState == NULL) {
+            return SC_TERMINATE;
+        }
+        if (variables->activeFinder == finderState->m_rThis) {
+            variables->activeFinder = 0;
+        }
+        break;
+    }
+    case 2:
+        if (ScriptImports.Zactor__Isunconscious(pSS->m_rThis) != 0 && !frame->bodyFlags.naked) {
+            const FUNCTIONCONTROLLER *wakeFn = SF.GetAlienVirtualTableEntry(frame->finder, AlienWakeSlotOffset);
+            if (frame->finder != 0) {
+                u16 required = wakeFn->m_lInputSize;
+                if ((u16)pFrame->m_lNextVariablesSize < required) {
+                    __ob_rt_copy_async(pSS, &pFrame->m_lNextVariablesSize, required);
+                }
+            }
+            ((AlienBodyArgs *)pFrame->m_pNextVariables)->body = pSS->m_rThis;
+            return __ob_rt_alien_call(pSS, frame->finder, pFrame, 3, wakeFn);
+        }
+        goto case3_entry;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}
+
+typedef union {
+    Alllevels_Basefunc_PlayAnimationRangeAndWait_Frame Alllevels_Basefunc_PlayAnimationRangeAndWait;
+    Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame Alllevels_Basefunc_PlayAnimationSegmentAndWait;
+    Alllevels_Basefunc_PlayInterpolatedAnimationAndWait_Frame Alllevels_Basefunc_PlayInterpolatedAnimationAndWait;
+    Alllevels_Basefunc_StartEventCamera_Frame Alllevels_Basefunc_StartEventCamera;
+    Alllevels_Human_PlayStandAnimationByTension_Frame Alllevels_Human_PlayStandAnimationByTension;
+    Alllevels_Human_SetRandomAnxiousMood_Frame Alllevels_Human_SetRandomAnxiousMood;
+    Alllevels_Human_TakePositionInCover_Frame Alllevels_Human_TakePositionInCover;
+    Alllevels_Human_TurnToFaceObject_Frame Alllevels_Human_TurnToFaceObject;
+    Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame Alllevels_Perceptionconverter_LookAtIfNotAlready;
+} Alllevels_Civilian_InvestigateBody_Children;
+
+f32 Alllevels_Civilian_InvestigateBody(ScriptState *pSS) {
+    typedef struct {
+        u8 header[sizeof(LocalVarEntry) + 8];
+        u8 lookedAtFar : 1;
+        u8 lookedAtNear : 1;
+        u8 hasCheckPos : 1;
+    } FrameBitFlags;
+    enum {
+        MinimumChildFrameSize = sizeof(Alllevels_Civilian_InvestigateBody_Children),
+        VirtualReactSlot = 133,
+        BaseFlagSuppressBodyReport = 0x8000,
+    };
+
+    LocalVarEntry *pFrame = __ob_rt_frame(pSS);
+    Alllevels_Civilian_Variables *variables = pSS->m_pScriptVariables;
+    Alllevels_Civilian_InvestigateBody_Frame *frame = (Alllevels_Civilian_InvestigateBody_Frame *)pFrame;
+    volatile Alllevels_Civilian_InvestigateBody_Frame *vframe = (volatile Alllevels_Civilian_InvestigateBody_Frame *)pFrame;
+    u16 childSize = MinimumChildFrameSize;
+
+    switch ((u16)(pFrame->m_lFunctionIndex & SC_EXIT)) {
+    case 0: {
+        u16 reactSize = SC_VIRTUAL_FUNCTION(pSS, VirtualReactSlot)->m_lInputSize;
+        if (childSize < reactSize) {
+            childSize = reactSize;
+        }
+        pFrame->m_pNextVariables = SF.Alloc(childSize);
+        if (pFrame->m_pNextVariables == NULL) {
+            pFrame->m_lFunctionIndex = 0;
+            return 0.0f;
+        }
+        pFrame->m_lNextVariablesSize = childSize;
+        pFrame->m_lExitFunctionIndex = SC_EXIT;
+    }
+    case 1:
+        frame->status = 0;
+        ((Alllevels_Perceptionconverter_LookAtIfNotAlready_Frame *)pFrame->m_pNextVariables)->target = 0;
+        __ob_rt_call(pSS, pFrame, 2, &Alllevels_Perceptionconverter_LookAtIfNotAlready_fc);
+        return SC_CONTINUE;
+    case 2:
+        if (!ScriptImports.Zhm3Actor__Isbodybag(pSS->m_rThis, vframe->body)) {
+            __ob_rt_call(pSS, pFrame, 3, SC_VIRTUAL_FUNCTION(pSS, VirtualReactSlot));
+            return SC_CONTINUE;
+        }
+    case 3:
+        vframe->hasCheckPos = ScriptImports.Zhm3Actor__Getbodycheckposdir(
+            pSS->m_rThis, vframe->body, &frame->checkPos, &frame->checkDir);
+        if (!vframe->hasCheckPos) {
+            ScriptImports.Scene__Getobjectposition(&frame->checkPos, vframe->body);
+        }
+        ((Alllevels_Human_TakePositionInCover_Frame *)pFrame->m_pNextVariables)->targetPos = vframe->checkPos;
+        __ob_rt_call(pSS, pFrame, 4, &Alllevels_Human_TakePositionInCover_fc);
+        return SC_CONTINUE;
+    case 4:
+        if (!ScriptImports.Pathfinder__Isposinside(vframe->checkPos.x, vframe->checkPos.y, vframe->checkPos.z)) {
+            break;
+        }
+        vframe->bodyDistance = ScriptImports.Zgeom__Getdistancetoobject(pSS->m_rThis, vframe->body);
+        if (vframe->bodyDistance < 150.0f && ScriptImports.Silevelcontrol__Isactorinwaterbox(vframe->body) == 0) {
+            __ob_rt_call(pSS, pFrame, 5, &Alllevels_Human_SetRandomAnxiousMood_fc);
+            return SC_CONTINUE;
+        }
+        {
+            REF bodyRef = vframe->body;
+            volatile Alllevels_Human_TurnToFaceObject_Frame *args = (volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables;
+            args->target = bodyRef;
+            args->quickTurn = 0;
+            ((Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+            __ob_rt_call(pSS, pFrame, 12, &Alllevels_Human_TurnToFaceObject_fc);
+            return SC_CONTINUE;
+        }
+    case 5:
+        if (vframe->hasCheckPos) {
+            volatile Alllevels_Basefunc_PlayInterpolatedAnimationAndWait_Frame *args;
+            ScriptImports.Zgeom__Getposition(&frame->checkPos, pSS->m_rThis);
+            args = (volatile Alllevels_Basefunc_PlayInterpolatedAnimationAndWait_Frame *)pFrame->m_pNextVariables;
+            args->clip = Alllevels_Human_savedAnim_Ambient_02_Spot_Body_Kneel;
+            args->pos = vframe->checkPos;
+            args->dir = vframe->checkDir;
+            args->blendOut = 10.0f;
+            args->start = 0.0f;
+            args->blendIn = 10.0f;
+            args->blendInFrames = 1.0f;
+            args->flags = ANIMCON_StopMatching;
+            args->followUp = NULL;
+            __ob_rt_call(pSS, pFrame, 6, &Alllevels_Basefunc_PlayInterpolatedAnimationAndWait_fc);
+            return SC_CONTINUE;
+        }
+        {
+            REF bodyRef = vframe->body;
+            volatile Alllevels_Human_TurnToFaceObject_Frame *args = (volatile Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables;
+            args->target = bodyRef;
+            args->quickTurn = 0;
+            ((Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->angleTolerance = 10.0f;
+            __ob_rt_call(pSS, pFrame, 9, &Alllevels_Human_TurnToFaceObject_fc);
+            return SC_CONTINUE;
+        }
+    case 6:
+        if ((variables->flags & BaseFlagSuppressBodyReport) == 0 && vframe->reportBody) {
+            volatile Alllevels_Basefunc_StartEventCamera_Frame *args = (volatile Alllevels_Basefunc_StartEventCamera_Frame *)pFrame->m_pNextVariables;
+            *(_Bool *)&Alllevels_Human_savedBodyReported = 1;
+            args->subject = pSS->m_rThis;
+            args->type = eEventCameraType_DeadBody;
+            args->priority = 1;
+            args->duration = 3.0f;
+            args->lookAt = vframe->body;
+            __ob_rt_call_any(pSS, pFrame, 7, &Alllevels_Basefunc_StartEventCamera_fc);
+            return SC_CONTINUE;
+        }
+    case 7: {
+        volatile ScriptAnimationSegmentFrame *playback =
+            (volatile ScriptAnimationSegmentFrame *)pFrame->m_pNextVariables;
+        playback->clip = Alllevels_Human_savedAnim_Ambient_02_Spot_Body_Kneel;
+        playback->mode = ANIMCON_StopMatching;
+        playback->from = 11.0f;
+        playback->to = 115.0f;
+        playback->speed = 1.0f;
+        __ob_rt_call(pSS, pFrame, 8, &Alllevels_Basefunc_PlayAnimationRangeAndWait_fc);
+        return SC_CONTINUE;
+    }
+    case 9: {
+        void *next = pFrame->m_pNextVariables;
+        vframe->lookedAtNear = ((Alllevels_Human_TurnToFaceObject_Frame *)next)->result;
+        if ((variables->flags & BaseFlagSuppressBodyReport) == 0 && vframe->reportBody) {
+            volatile Alllevels_Basefunc_StartEventCamera_Frame *args = (volatile Alllevels_Basefunc_StartEventCamera_Frame *)next;
+            *(_Bool *)&Alllevels_Human_savedBodyReported = 1;
+            args->subject = pSS->m_rThis;
+            args->type = eEventCameraType_DeadBody;
+            args->priority = 1;
+            args->duration = 3.0f;
+            args->lookAt = vframe->body;
+            __ob_rt_call_any(pSS, pFrame, 10, &Alllevels_Basefunc_StartEventCamera_fc);
+            return SC_CONTINUE;
+        }
+    }
+    case 10: {
+        volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *args = (volatile Alllevels_Basefunc_PlayAnimationSegmentAndWait_Frame *)pFrame->m_pNextVariables;
+        args->clip = Alllevels_Human_savedAnim_Ambient_02_Spot_Body_Kneel;
+        args->playbackMode = ANIMCON_StopMatching;
+        __ob_rt_call(pSS, pFrame, 11, &Alllevels_Basefunc_PlayAnimationSegmentAndWait_fc);
+        return SC_CONTINUE;
+    }
+    case 12:
+        ((FrameBitFlags *)pFrame)->lookedAtFar = ((Alllevels_Human_TurnToFaceObject_Frame *)pFrame->m_pNextVariables)->result;
+        ((Alllevels_Human_PlayStandAnimationByTension_Frame *)pFrame->m_pNextVariables)->duration = 0;
+        __ob_rt_call(pSS, pFrame, 13, &Alllevels_Human_PlayStandAnimationByTension_fc);
+        return SC_CONTINUE;
+    case 8:
+    case 11:
+    case 13:
+        break;
+    }
+    SF.Free(pFrame->m_pNextVariables);
+    pFrame->m_pNextVariables = NULL;
+    return __ob_rt_return(pSS);
+}

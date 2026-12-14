@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "goal": "Hitman: Blood Money game code and IO Interactive engine/shared/audio code",
+  "policy": "Recover first-party game code. Linked SDK, compiler runtime and third-party library functions are outside completion percentages; the build copies their code from the original executable. Review unclassified functions before assigning ownership. No PS2 BIOS image is an input or a decompilation target.",
+  "source_prefixes": {
+    "game": ["src/hitman3/", "src/engine/", "src/common/", "src/audiolib/"]
+  },
+  "dependency_origin_prefixes": {
+    "third_party": ["libraries/"],
+    "runtime": ["gcc-3.2-ee-030926/", "src/gcc/", "src/newlib/"]
+  },
+  "sdk_objects": [
+    "alalc.c", "alarm.c", "cache.c", "csc.c", "deci2.c", "defhandler.c", "diei.c", "eecdvd.c",
+    "eeloadfile.c", "error.c", "exit.c", "ext.c", "filestub.c", "glue.c", "graphdev.c",
+    "initsys.c", "intr.c", "iopheap.c", "iopnotify.c", "iopreset.c", "ipuinit.c", "klib.s",
+    "kprintf2.c", "libdma.c", "libipu.c", "libmc.c", "libosd.c", "libpad.c", "libscf.c", "mm.c",
+    "mpc.c", "mpeg.c", "output.c", "pack.c", "sifcmd.c", "sifrpc.c", "thread.c", "timer.c",
+    "timeralarm.c", "tlbfunc.c", "tlbtrap.s", "tty.c"
+  ],
+  "function_overrides": {
+    "ob_00435678": "sdk", "ob_004356b0": "sdk", "ob_004377a8": "sdk", "ob_004377e0": "sdk"
+  },
+  "evidence": [
+    "First-party source descriptors name Z:\\code\\hitman3, engine, common, and audiolib. Their PS2 adapters remain part of the game goal.",
+    "GCC/newlib paths identify compiler and C runtime functions; libraries/zlib identifies the linked compression library.",
+    "Definition paths under libraries/STLport-4.6.1 identify library functions instantiated in game translation units.",
+    "The reviewed flat SDK object records contain sceSif*, sceCd*, sceGs*, scePad*, sceMc*, sceMpeg*, sceIpu*, kernel-call wrappers and related support routines. graphdev.c and eecdvd.c name several objects each; all keep this attribution.",
+    "Names alone are not sufficient: IOI's common/zstl/vectorS defines custom containers in namespace std and stays in scope.",
+    "Four functions have no debug source record. Their two _waitIpuIdle/_flushBuf pairs sit inside Sony libmpeg code, between _sceMpegFlushBuf and _skipMB0 in mpc.c and between _extensionAndUserData and _sceMpegNextHeader in ext.c, so they are per-object libmpeg static helpers and are overridden to sdk."
+  ]
+}

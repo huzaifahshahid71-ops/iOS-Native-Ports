@@ -1,0 +1,2 @@
+-- Contracts Mode mod: enables the Contracts screen in the launcher via
+-- "contracts": true in mod.json.

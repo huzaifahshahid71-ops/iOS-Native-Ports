@@ -1,0 +1,78 @@
+{
+  "comment": "The base preset A Vintage Year (M01) for level recipes (docs/modding/levels/recipe-format.md): which disc scenes a level is built from, what is stripped from them, and the names a recipe may use for the base scene's characters and mission objects. It holds paths into the player's disc, never its data.",
+  "level": "M01",
+  "level_number": 1,
+  "base": {
+    "archive": "SCENES/M01/M01_MAIN.ZIP",
+    "scene": "Scenes/M01/M01_main",
+    "loose_dir": "SCENES/M01",
+    "loose": ["M01_MAIN.WAV", "M01_MAIN.WHD"]
+  },
+  "remove": [
+    {"path": "ROOT\\M01__Backdrop_01"},
+    {"path": "ROOT\\M01/M01_CHARACTERS.zip\\M01/M01_LOCATIONS.zip"},
+    {"path": "ROOT\\M01/M01_CHARACTERS.zip\\M01/M01_CoverPoints.zip"},
+    {"prefix": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!"},
+    {"prefix": "ROOT\\M01/M01_CHARACTERS.zip\\Items!"},
+    {"prefix": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!"},
+    {"prefix": "ROOT\\M01/M01_CHARACTERS.zip\\ZoneControlBoxes!"},
+    {"prefix": "ROOT\\M01/M01_CHARACTERS.zip\\UtilitiyBoxSetup!"},
+    {"path": "ROOT\\M01/M01_CHARACTERS.zip\\WaterBox"},
+    {"path": "ROOT\\ZoneControl"},
+    {"prefix": "ROOT\\M01/M01_Audio.zip!"},
+    {"prefix": "ROOT\\M01/M01_Audio_Music.zip!"},
+    {"prefix": "ROOT\\M01/M01_PostFilters.zip!"},
+    {"prefix": "ROOT\\CloneGroup_M01/"},
+    {"path": "ROOT\\M01/M01_MAP.zip"}
+  ],
+  "keep": [
+    {"path": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!Levelcontroller"},
+    {"path": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!EscapeCut"}
+  ],
+  "defines": {},
+  "level_group": "Level",
+  "start_groups": [
+    "ROOT\\M01/M01_CHARACTERS.zip\\AllLevels/herosetup_openjacket.zip\\HitmanCloth",
+    "ROOT\\M01/M01_CHARACTERS.zip\\AllLevels/herosetup_openjacket.zip\\HitmanTemplate",
+    "ROOT\\M01/M01_CHARACTERS.zip\\AllLevels/herosetup_openjacket.zip\\Hero",
+    "ROOT\\M01/M01_CHARACTERS.zip\\AllLevels/herosetup_openjacket.zip\\AllLevels/herocutscenes_openjacket.zip"
+  ],
+  "level_control": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!Levelcontroller",
+  "cutsequence": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!EscapeCut",
+  "templates": {
+    "guard_rifle": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Guards!WineCellar!Guard_Patrol_WineCellar",
+    "guard_smg": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Guards!Hacienda1stFloor!Guard_Patrol_Hallway",
+    "worker": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Civilians!Workers!LoadingYardWorkers!LoadingYardWorker_02",
+    "target_older": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Special_characters!DonChilean",
+    "target_younger": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Special_characters!DonChileanSon",
+    "target_agent": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Special_characters!MovieStarAgent",
+    "guard_quarters": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!GuardQuaters_BodyStorage!GuardHouse!GuardQuarters_GuardHouse",
+    "exit": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!ExitAreas!PlaneExit",
+    "exit_list": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!ExitAreas!00_ExitList",
+    "sound_emitter": "ROOT\\M01/M01_Audio.zip!Objects!Gramaphone",
+    "map_group": "ROOT\\M01/M01_MAP.zip\\M01__MAP_WineCellar"
+  },
+  "scripts": {
+    "target": {"name": "alllevels\\civilian",
+               "imports": {"allowScriptPause": 1, "recalculatePriority": 0, "characterType": 3, "waypointList": "", "moodProfile": 0,
+                           "gender": 0, "ignoreHelpRequests2": 1}}
+  },
+  "briefing_pictures": {"group": "BriefingMenuResources\\Graphic\\", "spare_slots": [
+    "BriefingMenuResources\\Graphic\\BriefingNotCompletedArrow#05",
+    "BriefingMenuResources\\Graphic\\BriefingCompletedArrow#05"]},
+  "front_end": {
+    "premission": {"archive": "SCENES/M01/M01_PREM.ZIP", "scene": "Scenes/M01/M01_premission",
+                   "loose_dir": "SCENES/M01", "loose": ["M01_PREM.WAV", "M01_PREM.WHD"], "suffix": "Premission"},
+    "postmission": {"archive": "SCENES/M01/M01_POST.ZIP", "scene": "Scenes/M01/M01_postmission",
+                    "loose_dir": "SCENES/M01", "loose": ["M01_POST.WAV", "M01_POST.WHD"], "suffix": "postmission",
+                    "backdrop": {"wall": ["WallBrick", "Stone_Wall"], "stone": ["Stone_07", "Worldcoli#Stone"],
+                                 "floor": ["loorStone", "Floor_Storne", "Floor_BricksGranit"],
+                                 "wood": ["Wood_", "Door_M01", "Chair_02", "Desk_Classic", "SkirtingBoard", "WoodEnd", "orWood"],
+                                 "barrel": ["WineBarrel"], "plaster": ["Plaster_Plain", "ncrete_M01"]}},
+    "news": {"archive": "SCENES/M01/M01_NEWS.ZIP", "scene": "Scenes/M01/M01_news",
+             "loose_dir": "SCENES/M01", "loose": ["M01_NEWS.WAV", "M01_NEWS.WHD"], "suffix": "News",
+             "pictures": {"page": "ZoomGroup\\BackgroundPictures", "TargetPic": "ZoomGroup\\TargetPic",
+                          "StoryPic": "ZoomGroup\\StoryPic_M01", "FillerPicA": "ZoomGroup\\FillerPic_M01_As",
+                          "FillerPicB": "ZoomGroup\\FillerPic_M01_Bl"}}
+  }
+}

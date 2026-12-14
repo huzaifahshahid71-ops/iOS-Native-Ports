@@ -1,0 +1,117 @@
+#ifndef OPENBLOOD_INCLUDE_COMMON_ZSTL_VECTORS
+#define OPENBLOOD_INCLUDE_COMMON_ZSTL_VECTORS
+
+#include "openblood/engine_types.h"
+#include "common/zstl/zstltree.h"
+#include "openblood/crt.h"
+
+namespace std {
+
+template <class T>
+inline T *copy(const T *first, const T *last, T *result) {
+    if (last != first) {
+        memmove(result, first, sizeof(T) * (last - first));
+    }
+    return result;
+}
+template <class T, class Size>
+inline pair<const T *, T *> __copy_n(const T *__first, Size __count, T *__result, const random_access_iterator_tag &) {
+    const T *__last = __first + __count;
+    typedef typename __type_traits<T>::has_trivial_assignment_operator _TrivialAss;
+    return pair<const T *, T *>(__last, __copy_ptrs(__first, __last, __result, _TrivialAss()));
+}
+
+template <class T, class Size>
+inline pair<const T *, T *> copy_n(const T *__first, Size __count, T *__result) {
+    return __copy_n(__first, __count, __result, random_access_iterator_tag());
+}
+
+template <class T, unsigned int N>
+struct vectorS {
+    uint32 m_iSize;
+    T m_Data[N];
+
+    vectorS() { m_iSize = 0; }
+    vectorS(const vectorS &RHS) { *this = RHS; }
+
+    T *begin() { return m_Data; }
+    const T *begin() const { return m_Data; }
+    T *end() { return m_Data + m_iSize; }
+    const T *end() const { return m_Data + m_iSize; }
+    T &operator[](unsigned int index) { return m_Data[index]; }
+    const T &operator[](unsigned int index) const { return m_Data[index]; }
+    void clear() { m_iSize = 0; }
+    unsigned int size() const { return m_iSize; }
+
+    vectorS &operator=(const vectorS &RHS) {
+        m_iSize = RHS.m_iSize;
+        copy_n(RHS.begin(), RHS.m_iSize, begin());
+        return *this;
+    }
+
+    void push_back(const T &value) {
+        if (m_iSize < N) {
+            m_Data[m_iSize] = value;
+            ++m_iSize;
+        }
+    }
+
+    void insert(unsigned int index, const T &value) {
+        if (m_iSize <= index) {
+            m_Data[index] = value;
+            ++m_iSize;
+            return;
+        }
+        unsigned int i = m_iSize - 1;
+        while (i != index) {
+            m_Data[i + 1] = m_Data[i];
+            --i;
+        }
+        m_Data[i + 1] = m_Data[i];
+        m_Data[index] = value;
+        ++m_iSize;
+    }
+
+    T *erase(unsigned int index) {
+        if (index != m_iSize) {
+            unsigned int i = index;
+            while (i < size() - 1) {
+                m_Data[i] = m_Data[i + 1];
+                ++i;
+            }
+            --m_iSize;
+        }
+        return &m_Data[index];
+    }
+
+    void erase(unsigned int iFirst, unsigned int iLast) {
+        if (iFirst == iLast) {
+            erase(iFirst);
+        } else {
+            unsigned int e = size() - iLast;
+            unsigned int i = 0;
+            while (i < e) {
+                m_Data[iFirst + i] = m_Data[iFirst + i + (iLast - iFirst)];
+                ++i;
+            }
+            m_iSize -= iLast - iFirst;
+        }
+    }
+
+    T *erase(T *it) { return erase(it - begin()); }
+    void erase(T *first, T *last) { erase(first - begin(), last - begin()); }
+
+    void resize(unsigned int size);
+};
+
+template <class T, unsigned int N>
+inline void vectorS<T, N>::resize(unsigned int size) {
+    unsigned int iCapacity = N;
+    if (iCapacity < size)
+        size = iCapacity;
+    m_iSize = size;
+}
+
+}
+
+#endif

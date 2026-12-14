@@ -1,0 +1,105 @@
+{
+ "comment": [
+  "Our own dialogs and records (not the original's: no Blizzard text or art), which the runtime puts beside the",
+  "original's (kp_ui_data.c): tools/defs_c.py compiles them as KBIN, KEXT and KLAB, each BIN by",
+  "tools/research/scdata/formats/dialog.py build(). koprulu\\video.bin: the video options in place of",
+  "rez\\video.bin (kp_ui_options.c): the gamma (ID 1), then radio groups by ID, the first of each Auto:",
+  "the art 10..13, the fog 20..22, the water 30..32, the text 40..42, the portraits 50..52 (none, still,",
+  "animated), the lighting 60..62 (Auto, off, on), the renderer 70..72 (Auto, OpenGL, SDL_GPU: its text the",
+  "host's API, Metal or Vulkan; taken at OK), the note 80 (hidden; shown when the data has no HD variant: why the",
+  "art, the animated water and the lighting are disabled). koprulu\\language.bin: the languages (ADR 0016; a glue",
+  "popup over pDPopup.pcx, kp_ui_menus.c): OK 1, Cancel 3, the text's label 4 and its button 5, the speech's",
+  "label 6 and button 7 (a button's text is the language's own name, set at run time; a click takes the next",
+  "language). koprulu\\address.bin: the host's address of the join screen (phase N, stage N5; an edit popup over",
+  "pEPopup.pcx in rez\\gluPEdit.bin's layout, kp_ui_menus.c): OK 1, the prompt 2, Cancel 3, the edit 4, the label 5",
+  "shown when the address has no host. \"extend\": records appended to an original's dialog after its own (their",
+  "indices go on from its last): rez\\gluMain.bin's Language (ID 11), shown when there is more than one language to",
+  "choose; rez\\gluCustm.bin's labels of an unverified replay (IDs 39..41, by reason), Load Replay's Import and Export",
+  "(42, 43) and Play Custom's Import (44, above Ok: its slots fill the space under the list), shown when the platform",
+  "has a file picker; rez\\gluJoin.bin's Address (16, beside Create Game), shown when the provider takes one. Each",
+  "widget: type (the original's control types), id, flags, rect [x, y, width, height] (the container's on the",
+  "original's 640 x 480 screen, the others in it) and text (with flag 0x200 its first byte the hotkey,",
+  "\\u0004..\\u0001 the hotkey's colour). \"labels\": texts we give an original's records that have none, by",
+  "record index: rez\\gluMain.bin's version label (ID 10, kp_ui_menus.c's version_label: %s is the original's version",
+  "in place of gluAll 3's \"%s\" of the remake's own). defs/l10n/koprulu-<locale>.json has a language's texts of them."
+ ],
+ "dialogs": {
+  "koprulu\\video.bin": [
+   {"type": 0, "id": 0, "flags": 8, "rect": [70, 20, 500, 346], "text": "Video"},
+   {"type": 1, "id": -2, "flags": 2584, "rect": [126, 306, 104, 28], "text": "o\u0004O\u0001K"},
+   {"type": 2, "id": -3, "flags": 2584, "rect": [270, 306, 104, 28], "text": "c\u0004C\u0001ancel"},
+   {"type": 6, "id": 1, "flags": 24, "rect": [344, 58, 136, 12]},
+   {"type": 3, "id": 10, "flags": 24, "rect": [12, 58, 152, 20], "text": "Auto"},
+   {"type": 3, "id": 11, "flags": 24, "rect": [12, 80, 152, 20], "text": "Original"},
+   {"type": 3, "id": 12, "flags": 24, "rect": [12, 102, 152, 20], "text": "HD (2x)"},
+   {"type": 3, "id": 13, "flags": 24, "rect": [12, 124, 152, 20], "text": "HD (4x)"},
+   {"type": 3, "id": 40, "flags": 24, "rect": [12, 172, 152, 20], "text": "Auto"},
+   {"type": 3, "id": 41, "flags": 24, "rect": [12, 194, 152, 20], "text": "Original"},
+   {"type": 3, "id": 42, "flags": 24, "rect": [12, 216, 152, 20], "text": "Vector"},
+   {"type": 3, "id": 20, "flags": 24, "rect": [174, 58, 152, 20], "text": "Auto"},
+   {"type": 3, "id": 21, "flags": 24, "rect": [174, 80, 152, 20], "text": "Original"},
+   {"type": 3, "id": 22, "flags": 24, "rect": [174, 102, 152, 20], "text": "Smooth"},
+   {"type": 3, "id": 30, "flags": 24, "rect": [174, 150, 152, 20], "text": "Auto"},
+   {"type": 3, "id": 31, "flags": 24, "rect": [174, 172, 152, 20], "text": "Still"},
+   {"type": 3, "id": 32, "flags": 24, "rect": [174, 194, 152, 20], "text": "Animated"},
+   {"type": 3, "id": 52, "flags": 24, "rect": [336, 112, 152, 20], "text": "Animated"},
+   {"type": 3, "id": 51, "flags": 24, "rect": [336, 134, 152, 20], "text": "Still"},
+   {"type": 3, "id": 50, "flags": 24, "rect": [336, 156, 152, 20], "text": "Disabled"},
+   {"type": 3, "id": 60, "flags": 24, "rect": [336, 202, 152, 20], "text": "Auto"},
+   {"type": 3, "id": 61, "flags": 24, "rect": [336, 224, 152, 20], "text": "Off"},
+   {"type": 3, "id": 62, "flags": 24, "rect": [336, 246, 152, 20], "text": "On"},
+   {"type": 3, "id": 70, "flags": 24, "rect": [12, 262, 100, 20], "text": "Auto"},
+   {"type": 3, "id": 71, "flags": 24, "rect": [114, 262, 104, 20], "text": "OpenGL"},
+   {"type": 3, "id": 72, "flags": 24, "rect": [220, 262, 106, 20], "text": "Vulkan"},
+   {"type": 9, "id": -1, "flags": 8, "rect": [336, 40, 152, 14], "text": "Gamma"},
+   {"type": 9, "id": -1, "flags": 1032, "rect": [342, 72, 60, 12], "text": "min"},
+   {"type": 11, "id": -1, "flags": 1032, "rect": [420, 72, 60, 12], "text": "max"},
+   {"type": 9, "id": -1, "flags": 8, "rect": [12, 40, 152, 14], "text": "Graphics"},
+   {"type": 9, "id": -1, "flags": 8, "rect": [12, 154, 152, 14], "text": "Text"},
+   {"type": 9, "id": -1, "flags": 8, "rect": [174, 40, 152, 14], "text": "Fog"},
+   {"type": 9, "id": -1, "flags": 8, "rect": [174, 132, 152, 14], "text": "Water"},
+   {"type": 9, "id": -1, "flags": 8, "rect": [336, 94, 152, 14], "text": "Unit portraits"},
+   {"type": 9, "id": -1, "flags": 8, "rect": [336, 184, 152, 14], "text": "Lighting"},
+   {"type": 9, "id": -1, "flags": 8, "rect": [12, 246, 314, 14], "text": "Renderer"},
+   {"type": 10, "id": 80, "flags": 0, "rect": [60, 284, 440, 14], "text": "HD art, water and lighting need StarCraft: Remastered"},
+   {"type": 10, "id": -1, "flags": 2056, "rect": [0, 8, 500, 24], "text": "Video Options"}
+  ],
+  "koprulu\\language.bin": [
+   {"type": 0, "id": 0, "flags": 8, "rect": [140, 140, 360, 200], "text": "Language"},
+   {"type": 14, "id": 1, "flags": 36176408, "rect": [17, 159, 158, 29], "text": "o\u0004O\u0001k"},
+   {"type": 14, "id": 3, "flags": 35652184, "rect": [186, 159, 158, 29], "text": "c\u0004C\u0001ancel"},
+   {"type": 9, "id": -1, "flags": 2056, "rect": [10, 10, 340, 24], "text": "Language"},
+   {"type": 9, "id": 4, "flags": 8, "rect": [24, 60, 120, 20], "text": "Text"},
+   {"type": 14, "id": 5, "flags": 34619416, "rect": [150, 60, 190, 20]},
+   {"type": 9, "id": 6, "flags": 8, "rect": [24, 100, 120, 20], "text": "Speech"},
+   {"type": 14, "id": 7, "flags": 34619416, "rect": [150, 100, 190, 20]}
+  ],
+  "koprulu\\address.bin": [
+   {"type": 0, "id": 0, "flags": 8, "rect": [140, 140, 360, 200], "text": "Address"},
+   {"type": 14, "id": 1, "flags": 36176408, "rect": [17, 159, 158, 29], "text": "o\u0004O\u0001k"},
+   {"type": 9, "id": 2, "flags": 2056, "rect": [10, 10, 340, 64], "text": "The host's address: a name or an IP, then :port if not 6111"},
+   {"type": 14, "id": 3, "flags": 35652184, "rect": [186, 159, 158, 29], "text": "c\u0004C\u0001ancel"},
+   {"type": 8, "id": 4, "flags": 24, "rect": [23, 80, 322, 27]},
+   {"type": 9, "id": 5, "flags": 2048, "rect": [10, 114, 340, 20], "text": "No host was found at this address."}
+  ]
+ },
+ "extend": {
+  "rez\\gluMain.bin": [
+   {"type": 14, "id": 11, "flags": 34619928, "rect": [80, 370, 170, 20], "text": "l\u0004L\u0001anguage"}
+  ],
+  "rez\\gluCustm.bin": [
+   {"type": 9, "id": 39, "flags": 0, "rect": [418, 302, 172, 20], "text": "Unverified: saves loaded"},
+   {"type": 9, "id": 40, "flags": 0, "rect": [418, 302, 172, 20], "text": "Unverified: other version"},
+   {"type": 9, "id": 41, "flags": 0, "rect": [418, 302, 172, 20], "text": "Unverified: other data"},
+   {"type": 14, "id": 42, "flags": 34619928, "rect": [40, 330, 150, 20], "text": "i\u0004I\u0001mport"},
+   {"type": 14, "id": 43, "flags": 34619928, "rect": [190, 330, 150, 20], "text": "e\u0004E\u0001xport"},
+   {"type": 14, "id": 44, "flags": 35668504, "rect": [442, 348, 150, 20], "text": "i\u0004I\u0001mport"}
+  ],
+  "rez\\gluJoin.bin": [
+   {"type": 14, "id": 16, "flags": 2114072, "rect": [212, 333, 146, 20], "text": "a\u0004A\u0001ddress"}
+  ]
+ },
+ "labels": {
+  "rez\\gluMain.bin": {"10": "Remake based on the original version %s"}
+ }
+}

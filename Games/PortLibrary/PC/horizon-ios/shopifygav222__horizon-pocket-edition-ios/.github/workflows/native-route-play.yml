@@ -1,0 +1,304 @@
+name: native-route-play
+# An older-format mod built the way a 5-minute build would build it, and played.
+#
+# The game is prepared once for every older mod (the source made readable as for any of them,
+# horizon-materialize and native_mod_adapt.py, the same whatever the mods), then staged with a
+# replacement slot on only the functions the 35 mods patch (HORIZON_PE_SLOTS), and built. Then the
+# mod under test: its bundle's rows give patched copies of only the functions it changes
+# (horizon-pe-patch, horizon-mixins), compiled as crates of their own and installed in their slots
+# when the game starts (older_mod_wire.py). What the second build compiles, and how long it takes,
+# is a mod build's cost; the game is then played and the mod's features tried
+# (older_mod_smoke.py).
+# Linux, a virtual screen and a software GPU. Nothing is kept or offered.
+on:
+  push:
+    branches: [older-mods, sync/0.9.0]
+    paths:
+      - .github/workflows/native-route-play.yml
+      - tools/older_mod_wire.py
+      - tools/older_mod_slots.py
+      - tools/older_mod_base.py
+      - tools/older_mod_try.sh
+      - tools/older_mod_features.py
+      - crates/horizon-mod-api-gen/src/bin/horizon-pe-patch.rs
+      - crates/horizon-mod-api-gen/src/bin/horizon-pe-widen.rs
+      - crates/horizon-mod-api-gen/src/patch.rs
+      - crates/horizon-mod-api-gen/src/pe_slots.rs
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  HORIZON_TELEMETRY_URL: "off"
+  HORIZON_LAUNCHER_NO_SELF_UPDATE: "1"
+  HORIZON_NO_AUDIO: "1"
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_FAST_DEBUG: "0"
+  MODS: >-
+    atlas ayynoxs_map_pack classic_zoom distant_horizons elytratrails fair_freecam
+    fullbright_horizon fullbright_nofog held_item_info inventory_profiles
+    invisible_frames jei killc light_overlay lookat rarity_borders resourcify rider_hud
+    rmotd shulker_peek stuck veinminer waymap waypoints appleskin armor_status coords_hud
+    dynamiclights enchantmenthints jade rightharvest smartf3 status_effect_hud treefall zoom
+   
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install what the game links against
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
+            libfontconfig-dev libvulkan-dev libasound2-dev libudev-dev zstd
+          bash tools/ci/rustup_install.sh --profile minimal
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: older-mods-smoke
+          save-if: false
+      - uses: actions/cache@v4
+        with:
+          path: minecraft
+          key: world-upgrade-minecraft-${{ hashFiles('research-lock.json') }}
+      - name: Prepare the game files
+        run: |
+          set -euo pipefail
+          python3 - "$PWD/minecraft" > server-jar.txt <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools')
+          import ios_prepare
+          import lab
+          print(ios_prepare.download_game(lab.pinned_version(), Path(sys.argv[1]).resolve()))
+          PY
+          server=$(tail -n 1 server-jar.txt)
+          export HORIZON_HOME="$RUNNER_TEMP/prepare/home" HORIZON_LAUNCHER_HOME="$RUNNER_TEMP/prepare/launcher"
+          export XDG_DATA_HOME="$RUNNER_TEMP/prepare/data" XDG_CONFIG_HOME="$RUNNER_TEMP/prepare/config"
+          cargo run --release -p horizon-prepare -- --root "$PWD" --prepare --complete \
+            --minecraft-dir "$GITHUB_WORKSPACE/minecraft" --server-jar "$server" --java-home "$JAVA_HOME" \
+            --output "$RUNNER_TEMP/resources"
+          tar -C "$RUNNER_TEMP" -cf - resources | zstd -3 -T0 -o "$RUNNER_TEMP/resources.tar.zst"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: route-play-resources
+          path: ${{ runner.temp }}/resources.tar.zst
+          retention-days: 2
+          compression-level: 0
+
+  # Every mod's patches made, applied and wired on the prepared game, nothing compiled: what the
+  # patch generator or horizon-mixins refuses shows here in about ten minutes, beside the parts
+  # that build and play.
+  patches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install what the tools need
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
+            libfontconfig-dev libvulkan-dev libasound2-dev libudev-dev zstd
+          bash tools/ci/rustup_install.sh --profile minimal
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/starling-native
+          key: native-mixins-${{ runner.os }}-${{ hashFiles('packaging/android/native_build.sh') }}
+      - name: The kept horizon-mixins, when the cache has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rev=$(sed -n 's/^MIXINS_REV=\([0-9a-f]\{40\}\)$/\1/p' packaging/android/native_build.sh)
+          tool=$HOME/.cache/starling-native/mixins-${rev:0:12}/bin/horizon-mixins
+          if [ ! -x "$tool" ]; then
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=horizon-mixins-kept&per_page=20" \
+              --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id // empty')
+            test -n "$run"
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name horizon-mixins-kept --dir "$RUNNER_TEMP/kept"
+            mkdir -p "$HOME/.cache"
+            tar -C "$HOME/.cache" -xzf "$RUNNER_TEMP/kept/starling-native-linux-x64.tar.gz"
+          fi
+          test -x "$tool"
+          echo "MIXINS=$tool" >> "$GITHUB_ENV"
+      - name: The tools
+        run: |
+          set -euo pipefail
+          cargo build --release --target-dir "$RUNNER_TEMP/tools" -p horizon-mod-api-gen \
+            --bin horizon-stage --bin horizon-pe-patch --bin horizon-materialize --bin horizon-pe-widen 2>&1 | tail -n 3
+          echo "TOOLS=$RUNNER_TEMP/tools/release" >> "$GITHUB_ENV"
+      - name: The mods' bundles
+        run: |
+          set -euo pipefail
+          cp packaging/ios/registry/older.json "$RUNNER_TEMP/index.json"
+          mkdir -p "$RUNNER_TEMP/all"
+          set -- $MODS
+          half=$(( ($# + 1) / 2 ))
+          for part in "${*:1:$half}" "${*:$((half + 1))}"; do
+            python3 tools/ios_native_mods.py fetch "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/part" $part > "$RUNNER_TEMP/fetch.txt" 2>&1 \
+              || { tail -n 20 "$RUNNER_TEMP/fetch.txt"; exit 1; }
+            cp -R "$RUNNER_TEMP/part/bundles/." "$RUNNER_TEMP/all/"
+          done
+      - name: The game prepared for older mods
+        run: |
+          set -euo pipefail
+          echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          python3 tools/older_mod_base.py . "$RUNNER_TEMP/base" "$RUNNER_TEMP/all" "$TOOLS" "$RUNNER_TEMP/prepared"
+          echo "HORIZON_PE_SLOTS=$RUNNER_TEMP/prepared/slots.txt" >> "$GITHUB_ENV"
+      - name: Every mod's patches
+        env:
+          ONLY_PATCHES: "1"
+        run: |
+          set -uo pipefail
+          for file in Cargo.toml Cargo.lock crates/horizon-game/Cargo.toml crates/horizon-game/src/lib.rs; do
+            mkdir -p "$RUNNER_TEMP/clean/$(dirname "$file")"
+            cp -p "$RUNNER_TEMP/base/$file" "$RUNNER_TEMP/clean/$file"
+          done
+          for mod in $MODS; do
+            bash tools/older_mod_try.sh "$mod" > /dev/null
+          done
+          { echo '### Patches'; echo '```'; cat "$RUNNER_TEMP/results.txt"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          ! grep -vq ': patches made, applied and wired$' "$RUNNER_TEMP/results.txt"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: route-patches
+          path: |
+            ${{ runner.temp }}/results.txt
+            ${{ runner.temp }}/try/*/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  play:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: a
+            mods: zoom classic_zoom veinminer appleskin armor_status coords_hud dynamiclights enchantmenthints jade rightharvest
+          - part: b
+            mods: shulker_peek smartf3 status_effect_hud treefall waymap atlas ayynoxs_map_pack distant_horizons
+          - part: c
+            mods: elytratrails fair_freecam fullbright_horizon fullbright_nofog held_item_info inventory_profiles invisible_frames jei
+          - part: d
+            mods: killc light_overlay lookat rarity_borders resourcify rider_hud rmotd stuck waypoints
+    env:
+      PART_MODS: ${{ matrix.mods }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install what the game links against, a virtual screen and a software GPU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
+            libfontconfig-dev libvulkan-dev libasound2-dev libudev-dev xvfb xauth mesa-vulkan-drivers libvulkan1 zstd
+          bash tools/ci/rustup_install.sh --profile minimal
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/starling-native
+          key: native-mixins-${{ runner.os }}-${{ hashFiles('packaging/android/native_build.sh') }}
+      - name: The kept horizon-mixins, when the cache has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rev=$(sed -n 's/^MIXINS_REV=\([0-9a-f]\{40\}\)$/\1/p' packaging/android/native_build.sh)
+          tool=$HOME/.cache/starling-native/mixins-${rev:0:12}/bin/horizon-mixins
+          if [ ! -x "$tool" ]; then
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=horizon-mixins-kept&per_page=20" \
+              --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id // empty')
+            test -n "$run"
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name horizon-mixins-kept --dir "$RUNNER_TEMP/kept"
+            mkdir -p "$HOME/.cache"
+            tar -C "$HOME/.cache" -xzf "$RUNNER_TEMP/kept/starling-native-linux-x64.tar.gz"
+          fi
+          test -x "$tool"
+          echo "MIXINS=$tool" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: route-play-resources
+          path: ${{ runner.temp }}/got
+      - name: The tools
+        run: |
+          set -euo pipefail
+          zstd -dc "$RUNNER_TEMP/got/resources.tar.zst" | tar -C "$RUNNER_TEMP" -xf -
+          cargo build --release --target-dir "$RUNNER_TEMP/tools" -p horizon-mod-api-gen \
+            --bin horizon-stage --bin horizon-pe-patch --bin horizon-materialize --bin horizon-pe-widen 2>&1 | tail -n 3
+          echo "TOOLS=$RUNNER_TEMP/tools/release" >> "$GITHUB_ENV"
+      - name: The 35 mods' bundles
+        run: |
+          set -euo pipefail
+          cp packaging/ios/registry/older.json "$RUNNER_TEMP/index.json"
+          mkdir -p "$RUNNER_TEMP/all"
+          set -- $MODS
+          half=$(( ($# + 1) / 2 ))
+          for part in "${*:1:$half}" "${*:$((half + 1))}"; do
+            python3 tools/ios_native_mods.py fetch "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/part" $part > "$RUNNER_TEMP/fetch.txt" 2>&1 \
+              || { tail -n 20 "$RUNNER_TEMP/fetch.txt"; exit 1; }
+            cp -R "$RUNNER_TEMP/part/bundles/." "$RUNNER_TEMP/all/"
+          done
+          ls "$RUNNER_TEMP/all" | wc -l
+      - name: The game prepared for older mods, with slots on what they patch
+        run: |
+          set -euo pipefail
+          echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          python3 tools/older_mod_base.py . "$RUNNER_TEMP/base" "$RUNNER_TEMP/all" "$TOOLS" "$RUNNER_TEMP/prepared"
+          echo "HORIZON_PE_SLOTS=$RUNNER_TEMP/prepared/slots.txt" >> "$GITHUB_ENV"
+          wc -l "$RUNNER_TEMP/prepared/slots.txt"
+      - name: Build it (what is kept for a release)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/base"
+          began=$SECONDS
+          if ! HORIZON_GAME_BUILD_ID=$COMMIT cargo build --profile fast -p horizon-game --bin horizon-client > "$RUNNER_TEMP/base-build.log" 2>&1; then
+            grep -E '^(error|warning: unused)' -A 14 "$RUNNER_TEMP/base-build.log" | head -n 160
+            exit 1
+          fi
+          echo "::notice::the prepared game: built in $((SECONDS - began)) s"
+      - name: Each mod of this part, as a build with it does, then played
+        run: |
+          set -uo pipefail
+          python3 -m pip install --quiet --user pillow
+          # The kept game as built, put back after each mod.
+          for file in Cargo.toml Cargo.lock crates/horizon-game/Cargo.toml crates/horizon-game/src/lib.rs; do
+            mkdir -p "$RUNNER_TEMP/clean/$(dirname "$file")"
+            cp -p "$RUNNER_TEMP/base/$file" "$RUNNER_TEMP/clean/$file"
+          done
+          for mod in $PART_MODS; do
+            echo "::group::$mod"
+            bash tools/older_mod_try.sh "$mod"
+            echo "::endgroup::"
+          done
+          {
+            echo "### Part ${{ matrix.part }}"
+            echo '```'
+            cat "$RUNNER_TEMP/results.txt"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: route-play-${{ matrix.part }}
+          path: |
+            ${{ runner.temp }}/results.txt
+            ${{ runner.temp }}/prepared/slots.txt
+            ${{ runner.temp }}/try/*/*.log
+            ${{ runner.temp }}/try/*/smoke.txt
+            ${{ runner.temp }}/try/*/patch/plan.json
+            ${{ runner.temp }}/try/*/pictures/
+            ${{ runner.temp }}/try/*/patch-src/*/src/lib.rs
+          retention-days: 7
+          if-no-files-found: ignore

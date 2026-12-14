@@ -1,0 +1,658 @@
+{
+  "comment": "Milestone 4: the two-room mission with logic, text and sound of its own. Three targets; our mission in Lua (tools/port/scene/levels/contract/mission.lua, run by the port's mod runtime while the level is loaded; docs/modding/levels/mission-script.md); our objectives, target names and briefing in the scene's LOC; a synthesised hum played by an emitter in the hall and an alarm the mission plays when the last target dies. tools/port/scene/build_scene.py and mission.py read this, the player's disc and nothing else; docs/modding/levels/new-scene.md explains every entry.",
+  "base": {
+    "archive": "SCENES/M01/M01_MAIN.ZIP",
+    "scene": "Scenes/M01/M01_main",
+    "loose_dir": "SCENES/M01",
+    "loose": [
+      "M01_MAIN.WAV",
+      "M01_MAIN.WHD"
+    ]
+  },
+  "scene": {
+    "path": "Scenes/M01/Contract_main",
+    "archive": "SCENES/M01/CONTRACT.ZIP"
+  },
+  "remove": [
+    {
+      "path": "ROOT\\M01__Backdrop_01"
+    },
+    {
+      "path": "ROOT\\M01/M01_CHARACTERS.zip\\M01/M01_LOCATIONS.zip"
+    },
+    {
+      "path": "ROOT\\M01/M01_CHARACTERS.zip\\M01/M01_CoverPoints.zip"
+    },
+    {
+      "prefix": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!"
+    },
+    {
+      "prefix": "ROOT\\M01/M01_CHARACTERS.zip\\Items!"
+    },
+    {
+      "prefix": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!"
+    },
+    {
+      "prefix": "ROOT\\M01/M01_CHARACTERS.zip\\ZoneControlBoxes!"
+    },
+    {
+      "prefix": "ROOT\\M01/M01_CHARACTERS.zip\\UtilitiyBoxSetup!"
+    },
+    {
+      "path": "ROOT\\M01/M01_CHARACTERS.zip\\WaterBox"
+    },
+    {
+      "path": "ROOT\\ZoneControl"
+    },
+    {
+      "prefix": "ROOT\\M01/M01_Audio.zip!"
+    },
+    {
+      "prefix": "ROOT\\M01/M01_Audio_Music.zip!"
+    },
+    {
+      "prefix": "ROOT\\M01/M01_PostFilters.zip!"
+    },
+    {
+      "prefix": "ROOT\\CloneGroup_M01/"
+    }
+  ],
+  "keep": [
+    {
+      "path": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!Levelcontroller"
+    },
+    {
+      "path": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!EscapeCut"
+    }
+  ],
+  "defines": {},
+  "start": {
+    "groups": [
+      "ROOT\\M01/M01_CHARACTERS.zip\\AllLevels/herosetup_openjacket.zip\\HitmanCloth",
+      "ROOT\\M01/M01_CHARACTERS.zip\\AllLevels/herosetup_openjacket.zip\\HitmanTemplate",
+      "ROOT\\M01/M01_CHARACTERS.zip\\AllLevels/herosetup_openjacket.zip\\Hero",
+      "ROOT\\M01/M01_CHARACTERS.zip\\AllLevels/herosetup_openjacket.zip\\AllLevels/herocutscenes_openjacket.zip"
+    ],
+    "position": [
+      -350.0,
+      0.0,
+      300.0
+    ],
+    "yaw": 90.0
+  },
+  "rooms": [
+    {
+      "name": "Hall",
+      "mesh_name": "HallShell",
+      "centre": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        1200.0,
+        1000.0,
+        400.0
+      ],
+      "tile": 100.0,
+      "cells": 6,
+      "vertex_colour": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "coli_bits": 98,
+      "geom_control": 131298,
+      "nav_margin": 40.0,
+      "lights": [
+        {
+          "name": "_env_ambient",
+          "room_environment": true,
+          "ambient": true,
+          "character": false,
+          "colour": [
+            72,
+            68,
+            64,
+            255
+          ],
+          "back_colour": [
+            40,
+            40,
+            48,
+            255
+          ],
+          "position": [
+            0.0,
+            350.0,
+            0.0
+          ]
+        },
+        {
+          "name": "_env_character",
+          "ambient": true,
+          "character": true,
+          "colour": [
+            150,
+            140,
+            125,
+            255
+          ],
+          "back_colour": [
+            60,
+            60,
+            70,
+            255
+          ],
+          "position": [
+            0.0,
+            350.0,
+            0.0
+          ],
+          "yaw": 30.0,
+          "pitch": 50.0
+        }
+      ]
+    },
+    {
+      "name": "Office",
+      "mesh_name": "OfficeShell",
+      "centre": [
+        1100.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        1000.0,
+        1000.0,
+        400.0
+      ],
+      "tile": 100.0,
+      "cells": 5,
+      "vertex_colour": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "coli_bits": 98,
+      "geom_control": 131298,
+      "nav_margin": 40.0,
+      "texture": {
+        "name": "office_tiles",
+        "size": 128,
+        "tiles": 4,
+        "colour": [
+          120,
+          140,
+          170
+        ],
+        "colour2": [
+          90,
+          100,
+          130
+        ],
+        "grout": [
+          40,
+          40,
+          50
+        ],
+        "material": 1
+      },
+      "lights": [
+        {
+          "name": "_env_ambient",
+          "room_environment": true,
+          "ambient": true,
+          "character": false,
+          "colour": [
+            64,
+            68,
+            76,
+            255
+          ],
+          "back_colour": [
+            36,
+            40,
+            52,
+            255
+          ],
+          "position": [
+            0.0,
+            350.0,
+            0.0
+          ]
+        },
+        {
+          "name": "_env_character",
+          "ambient": true,
+          "character": true,
+          "colour": [
+            140,
+            145,
+            160,
+            255
+          ],
+          "back_colour": [
+            55,
+            60,
+            75,
+            255
+          ],
+          "position": [
+            0.0,
+            350.0,
+            0.0
+          ],
+          "yaw": -40.0,
+          "pitch": 55.0
+        }
+      ]
+    }
+  ],
+  "doorways": [
+    {
+      "rooms": [
+        "Hall",
+        "Office"
+      ],
+      "centre": 0.0,
+      "width": 300.0,
+      "height": 260.0
+    }
+  ],
+  "texture": {
+    "name": "hall_tiles",
+    "size": 128,
+    "tiles": 2,
+    "colour": [
+      196,
+      170,
+      120
+    ],
+    "colour2": [
+      150,
+      120,
+      80
+    ],
+    "grout": [
+      60,
+      50,
+      40
+    ],
+    "material": 1
+  },
+  "level_group": "Level",
+  "objects": [
+    {
+      "name": "Quarters",
+      "template": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!GuardQuaters_BodyStorage!GuardHouse!GuardQuarters_GuardHouse",
+      "position": [
+        -500.0,
+        0.0,
+        -400.0
+      ]
+    },
+    {
+      "name": "Exit",
+      "template": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!ExitAreas!PlaneExit",
+      "position": [
+        -450.0,
+        0.0,
+        380.0
+      ]
+    },
+    {
+      "name": "ExitList",
+      "template": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!ExitAreas!00_ExitList",
+      "properties": {
+        "GeomList": [
+          "@Exit"
+        ]
+      }
+    },
+    {
+      "name": "HallHum",
+      "template": "ROOT\\M01/M01_Audio.zip!Objects!Gramaphone",
+      "position": [
+        -100.0,
+        250.0,
+        0.0
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "name": "Guard_Patrol",
+      "role": "guard",
+      "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Guards!WineCellar!Guard_Patrol_WineCellar",
+      "position": [
+        -300.0,
+        0.0,
+        -300.0
+      ],
+      "yaw": 90.0,
+      "script": {
+        "imports": {
+          "registersWithQuarters": 0,
+          "keepsWeaponDrawn": 0,
+          "quarters": "@Quarters"
+        }
+      },
+      "route": {
+        "type": "LOOPING",
+        "points": [
+          [
+            -300.0,
+            0.0,
+            -300.0
+          ],
+          [
+            1300.0,
+            0.0,
+            -300.0
+          ],
+          [
+            1300.0,
+            0.0,
+            300.0
+          ],
+          [
+            -300.0,
+            0.0,
+            300.0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "Guard_Office",
+      "role": "guard",
+      "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Guards!Hacienda1stFloor!Guard_Patrol_Hallway",
+      "position": [
+        1400.0,
+        0.0,
+        350.0
+      ],
+      "yaw": 180.0,
+      "script": {
+        "imports": {
+          "registersWithQuarters": 0,
+          "quarters": "@Quarters"
+        }
+      },
+      "route": {
+        "type": "PINGPONG",
+        "points": [
+          [
+            1400.0,
+            0.0,
+            350.0
+          ],
+          [
+            1400.0,
+            0.0,
+            -350.0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "Worker",
+      "role": "civilian",
+      "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Civilians!Workers!LoadingYardWorkers!LoadingYardWorker_02",
+      "position": [
+        -450.0,
+        0.0,
+        -150.0
+      ],
+      "yaw": 0.0,
+      "route": {
+        "type": "PINGPONG",
+        "points": [
+          [
+            -450.0,
+            0.0,
+            -150.0
+          ],
+          [
+            300.0,
+            0.0,
+            -150.0
+          ],
+          [
+            300.0,
+            0.0,
+            150.0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "Don",
+      "role": "target",
+      "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Special_characters!DonChilean",
+      "position": [
+        1200.0,
+        0.0,
+        0.0
+      ],
+      "yaw": -90.0,
+      "script": {
+        "name": "alllevels\\civilian",
+        "imports": {
+          "allowScriptPause": 1,
+          "recalculatePriority": 0,
+          "characterType": 3,
+          "waypointList": "",
+          "moodProfile": 0,
+          "gender": 0,
+          "ignoreHelpRequests2": 1
+        }
+      },
+      "route": {
+        "type": "PINGPONG",
+        "points": [
+          [
+            1200.0,
+            0.0,
+            0.0
+          ],
+          [
+            900.0,
+            0.0,
+            300.0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "DonSon",
+      "role": "target",
+      "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Special_characters!DonChileanSon",
+      "position": [
+        300.0,
+        0.0,
+        300.0
+      ],
+      "yaw": 180.0,
+      "script": {
+        "name": "alllevels\\civilian",
+        "imports": {
+          "allowScriptPause": 1,
+          "recalculatePriority": 0,
+          "characterType": 3,
+          "waypointList": "",
+          "moodProfile": 0,
+          "gender": 0,
+          "ignoreHelpRequests2": 1
+        }
+      }
+    },
+    {
+      "name": "Broker",
+      "role": "target",
+      "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Special_characters!MovieStarAgent",
+      "position": [
+        -150.0,
+        0.0,
+        -380.0
+      ],
+      "yaw": 0.0,
+      "script": {
+        "name": "alllevels\\civilian",
+        "imports": {
+          "allowScriptPause": 1,
+          "recalculatePriority": 0,
+          "characterType": 3,
+          "waypointList": "",
+          "moodProfile": 0,
+          "gender": 0,
+          "ignoreHelpRequests2": 1
+        }
+      },
+      "route": {
+        "type": "PINGPONG",
+        "points": [
+          [
+            -150.0,
+            0.0,
+            -380.0
+          ],
+          [
+            450.0,
+            0.0,
+            -380.0
+          ]
+        ]
+      }
+    }
+  ],
+  "mission": {
+    "level_control": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!Levelcontroller",
+    "lua": "tools/port/scene/levels/contract/mission.lua",
+    "targets": [
+      {
+        "actor": "@Don",
+        "text": {
+          "who": "Victor Kane",
+          "objective": "Eliminate Victor Kane",
+          "detail": "Kane keeps the books for a smuggling ring and works late in the office. He trusts nobody, least of all his own guards.",
+          "age": "58",
+          "height": "5 ft 9 in",
+          "weight": "170 lbs",
+          "hair": "Grey"
+        }
+      },
+      {
+        "actor": "@DonSon",
+        "text": {
+          "who": "Marco Kane",
+          "objective": "Eliminate Marco Kane",
+          "detail": "Victor's son runs the ring's couriers. He paces the hall when a shipment is late.",
+          "age": "31",
+          "height": "6 ft 1 in",
+          "weight": "190 lbs",
+          "hair": "Black"
+        }
+      },
+      {
+        "actor": "@Broker",
+        "text": {
+          "who": "Elias Brandt",
+          "objective": "Eliminate Elias Brandt",
+          "detail": "Brandt sells the ring's routes to the highest bidder. Tonight he is here to collect.",
+          "age": "45",
+          "height": "5 ft 11 in",
+          "weight": "180 lbs",
+          "hair": "Brown"
+        }
+      }
+    ],
+    "exit_list": "@ExitList",
+    "cutsequence": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!EscapeCut",
+    "exit_objective": {
+      "who": "The hall exit",
+      "objective": "Leave through the hall exit",
+      "detail": "When all three targets are dead, the exit in the south-west corner of the hall opens."
+    },
+    "text": {
+      "briefing": [
+        "Good evening, 47. Three people meet tonight in a warehouse office: Victor Kane, his son Marco and a broker named Elias Brandt.",
+        "Together they run the smuggling routes our client wants closed. All three must die.",
+        "Kane's guards patrol the hall and the office. A worker is still on shift.",
+        "When the job is done, leave through the exit in the hall. An alarm will sound when the last of them falls, so do not linger."
+      ],
+      "location": {
+        "brief": "A warehouse office.\nTwo rooms: a hall and an office, joined by one doorway.",
+        "detail": "The hall holds the exit; the office is where Victor Kane works.",
+        "time": "night"
+      },
+      "hints": [
+        "The guards' route passes through the doorway on every round.",
+        "Brandt walks the length of the hall while he waits."
+      ]
+    },
+    "sounds": [
+      {
+        "name": "openblood_hum",
+        "synth": {
+          "kind": "hum",
+          "seconds": 2.0
+        },
+        "rate": 22050,
+        "fields": {
+          "m_Volume": 100,
+          "m_fMinDist": 4.0,
+          "m_lFlags": 3,
+          "m_lLoops": 1,
+          "m_iMaxDistanceModel": 0
+        },
+        "emitters": [
+          "@HallHum"
+        ]
+      },
+      {
+        "name": "openblood_alarm",
+        "synth": {
+          "kind": "alarm"
+        },
+        "rate": 22050,
+        "fields": {
+          "m_Volume": 110,
+          "m_fMinDist": 8.0,
+          "m_lFlags": 2,
+          "m_lLoops": 0,
+          "m_iMaxDistanceModel": 0
+        },
+        "at": [
+          -450.0,
+          300.0,
+          380.0
+        ],
+        "source_name": "AlarmSpeaker"
+      }
+    ]
+  },
+  "mod": {
+    "files_dir": "raw",
+    "manifest": {
+      "schema_version": 1,
+      "id": "openblood.contract",
+      "name": "Contract",
+      "version": "0.1.0",
+      "author": "Open Blood Money",
+      "category": "level",
+      "description": "Milestone 4 of the scene builder: the two-room mission with three targets, its own mission in Lua, objectives, briefing and sounds. Kill all three, then leave through the exit in the hall.",
+      "levels": [
+        {
+          "id": "contract",
+          "title": "Contract",
+          "base_scene": "M01/Contract_main",
+          "briefing": "Three targets in a hall and an office. Eliminate all three and leave through the exit in the hall."
+        }
+      ]
+    }
+  }
+}
