@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/bf3-pocket/> · Platform: 360
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/bf3-pocket/> · Platform: 360
 
 - Developer: LoveRecompWithAI
 - Upstream: [LoveRecompWithAI/bf3-pocket](https://github.com/LoveRecompWithAI/bf3-pocket)
-- Submodule: [`LoveRecompWithAI__bf3-pocket`](LoveRecompWithAI__bf3-pocket) @ `b2a0b790c609`
+- Copied source: [`LoveRecompWithAI__bf3-pocket`](LoveRecompWithAI__bf3-pocket/) (284 files copied, 1 excluded)
 - Original upstream (per README): [vrcnx/mw2-recompiled-ios](https://github.com/vrcnx/mw2-recompiled-ios)
 - Classification: `static-recompilation` (static recomp (XenonRecomp))
 - Listed version: 0.2.0

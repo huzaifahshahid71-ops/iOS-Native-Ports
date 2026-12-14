@@ -16,7 +16,7 @@ PLAT = {"360": "Xbox360", "XBOX": "Xbox", "ONE": "XboxOne", "PS1": "PS1", "PS2":
 base = os.path.join(ROOT, "Games", "PortLibrary")
 index = collections.defaultdict(list)
 VLOG = {}
-_vl = os.path.join(ROOT, "reports", "portlibrary-submodules-2026-12-15.json")
+_vl = os.path.join(ROOT, "reports", "portlibrary-vendoring-2026-12-15.json")
 if os.path.exists(_vl):
     VLOG = json.load(open(_vl))
 
@@ -35,13 +35,13 @@ for e in a["listings"]:
             repos[r.lower()] = R.get(r.lower(), {"repository": r, "reachable": False})
     with open(os.path.join(d, "port.json"), "w", encoding="utf-8") as f:
         json.dump({"listing": e, "upstream_repositories": repos,
-                   "integration": "submodule" if VLOG else "link-only", "source_of_truth": "catalog/ports.json"}, f, indent=2, ensure_ascii=False)
+                   "integration": "vendored" if VLOG else "link-only", "source_of_truth": "catalog/ports.json"}, f, indent=2, ensure_ascii=False)
         f.write("\n")
     L = [f"# {e['game']}\n",
          f"PortLibrary listing: <{e['url']}> · Platform: {e['platform_tag'] or 'not stated'}\n",
-         ("> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit "
-          "(run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. "
-          "Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.\n") if VLOG else
+         ("> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). "
+          "Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. "
+          "Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.\n") if VLOG else
          ("> **Link-only entry.** No upstream source, game data, IPA, ROM, disc image, key or certificate is stored here. "
           "Build from the upstream repository with your own legally obtained game files. "
           "Nothing below has been built or tested by this repository's maintainers.\n"),
@@ -55,11 +55,12 @@ for e in a["listings"]:
         L.append("- Upstream: " + (", ".join(f"[{r}](https://github.com/{r})" for r in v["repositories"]) or "**no source repository linked**"))
         for r in v["repositories"]:
             vl = VLOG.get(r.lower())
-            if vl and vl.get("status") == "submodule":
-                rel = os.path.relpath(os.path.join(ROOT, vl["path"]), d)
-                L.append(f"- Submodule: [`{rel}`]({rel}) @ `{vl['commit'][:12]}`")
+            if vl and vl.get("status") == "copied":
+                rel = os.path.relpath(os.path.join(ROOT, vl["destination"]), d)
+                ex = sum(vl["excluded"].values())
+                L.append(f"- Copied source: [`{rel}`]({rel}/) ({vl['copied']} files copied, {ex} excluded)")
             elif vl:
-                L.append(f"- Submodule for {r}: **not attached** — {vl.get('reason')}")
+                L.append(f"- Source for {r}: **not copied** — {vl.get('status')}")
         rec = repos.get(v["repositories"][0].lower()) if v["repositories"] else None
         if rec and rec.get("original_upstream_per_readme"):
             o = rec["original_upstream_per_readme"]["repository"]
@@ -87,11 +88,10 @@ for e in a["listings"]:
 L = ["# PortLibrary games (link-only)\n",
      f"One folder per [PortLibrary](https://portlibrary.com/library/) listing ({len(a['listings'])} games), grouped by original platform. "
      "Each folder holds a `README.md` and a `port.json` record pointing to the upstream repositories.\n",
-     ("Each folder attaches its upstream repositories as **git submodules** pinned to the audited commit (repositories used by several games live in `_shared/`). "
-      "Fetch everything with `git submodule update --init --recursive --depth 1` (about 17.5 GB), or one game with `git submodule update --init <path>`. "
-      "Submodules were used instead of copying files because the combined source is far beyond GitHub's repository and push limits. "
-      "Repositories that track IPAs or console executables are not attached. Mapping: `reports/portlibrary-submodules-2026-12-15.json`. "
-      "**Licensing:** 34 of the attached repositories have no license file; their code is referenced, not relicensed, and each upstream's own terms apply.\n") if VLOG else
+     ("Each folder holds a **copy of its upstream repositories' code** at the audited commit (repositories used by several games live in `_shared/`), with an `UPSTREAM.md` naming the source and commit. "
+      "Excluded from every copy: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. "
+      "The 6 repositories that track IPAs or console executables are not copied. Per-repository counts: `reports/portlibrary-vendoring-2026-12-15.json`. "
+      "**Licensing:** 34 copied repositories have no license file, so their authors granted no redistribution right; every copy keeps its upstream license files and each upstream's own terms apply.\n") if VLOG else
      ("These folders **do not contain upstream source code**.\n"),
      "These folders are separate from the Xbox 360 imports in `Games/` and are not touched by the `sync-upstream` workflow.\n"]
 for plat in sorted(index):

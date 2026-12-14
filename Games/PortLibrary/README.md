@@ -2,7 +2,7 @@
 
 One folder per [PortLibrary](https://portlibrary.com/library/) listing (205 games), grouped by original platform. Each folder holds a `README.md` and a `port.json` record pointing to the upstream repositories.
 
-Each folder attaches its upstream repositories as **git submodules** pinned to the audited commit (repositories used by several games live in `_shared/`). Fetch everything with `git submodule update --init --recursive --depth 1` (about 17.5 GB), or one game with `git submodule update --init <path>`. Submodules were used instead of copying files because the combined source is far beyond GitHub's repository and push limits. Repositories that track IPAs or console executables are not attached. Mapping: `reports/portlibrary-submodules-2026-12-15.json`. **Licensing:** 34 of the attached repositories have no license file; their code is referenced, not relicensed, and each upstream's own terms apply.
+Each folder holds a **copy of its upstream repositories' code** at the audited commit (repositories used by several games live in `_shared/`), with an `UPSTREAM.md` naming the source and commit. Excluded from every copy: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. The 6 repositories that track IPAs or console executables are not copied. Per-repository counts: `reports/portlibrary-vendoring-2026-12-15.json`. **Licensing:** 34 copied repositories have no license file, so their authors granted no redistribution right; every copy keeps its upstream license files and each upstream's own terms apply.
 
 These folders are separate from the Xbox 360 imports in `Games/` and are not touched by the `sync-upstream` workflow.
 

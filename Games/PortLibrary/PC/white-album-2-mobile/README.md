@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/white-album-2-mobile/> · Platform: PC
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/white-album-2-mobile/> · Pla
 
 - Developer: arewhyand
 - Upstream: [arewhyand/white-album-2-mobile-port](https://github.com/arewhyand/white-album-2-mobile-port)
-- Submodule: [`arewhyand__white-album-2-mobile-port`](arewhyand__white-album-2-mobile-port) @ `d2a0134a7532`
+- Copied source: [`arewhyand__white-album-2-mobile-port`](arewhyand__white-album-2-mobile-port/) (378 files copied, 0 excluded)
 - Original upstream (per README): [galhack/WhiteAlbum2_iOS](https://github.com/galhack/WhiteAlbum2_iOS)
 - Classification: `engine-reimplementation` (engine reimplementation (VN engine; method per README))
 - Listed version: 0.5.4-build.67

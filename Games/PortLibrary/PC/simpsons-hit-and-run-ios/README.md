@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/simpsons-hit-and-run-ios/> · Platform: PC
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/simpsons-hit-and-run-ios/> ·
 
 - Developer: creeper4004
 - Upstream: [creeper4004/The-Simpsons-Hit-and-Run-iOS](https://github.com/creeper4004/The-Simpsons-Hit-and-Run-iOS)
-- Submodule: [`creeper4004__The-Simpsons-Hit-and-Run-iOS`](creeper4004__The-Simpsons-Hit-and-Run-iOS) @ `d8c05620f05b`
+- Copied source: [`creeper4004__The-Simpsons-Hit-and-Run-iOS`](creeper4004__The-Simpsons-Hit-and-Run-iOS/) (17416 files copied, 1 excluded)
 - Classification: `native-ios-port` (native (from Carlox33 Android port of leaked/rebuilt source; provenance unclear))
 - Listed version: 0.2
 - Repository license file: none-found

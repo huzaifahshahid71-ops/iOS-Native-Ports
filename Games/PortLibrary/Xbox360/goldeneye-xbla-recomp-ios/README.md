@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/goldeneye-xbla-recomp-ios/> Â· Platform: 360
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/goldeneye-xbla-recomp-ios/> Â
 
 - Developer: rebelancap
 - Upstream: [rebelancap/GoldenEye-Recomp-ios](https://github.com/rebelancap/GoldenEye-Recomp-ios)
-- Submodule: [`rebelancap__GoldenEye-Recomp-ios`](rebelancap__GoldenEye-Recomp-ios) @ `cd480f3a6747`
+- Copied source: [`rebelancap__GoldenEye-Recomp-ios`](rebelancap__GoldenEye-Recomp-ios/) (169 files copied, 0 excluded)
 - Original upstream (per README): [SunJaycy/GoldenEye-Recomp](https://github.com/SunJaycy/GoldenEye-Recomp)
 - Classification: `static-recompilation` (static recomp (X360))
 - Listed version: 1.0.2

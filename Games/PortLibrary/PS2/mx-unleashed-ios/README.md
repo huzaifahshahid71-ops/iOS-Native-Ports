@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/mx-unleashed-ios/> · Platform: PS2
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/mx-unleashed-ios/> · Platfor
 
 - Developer: FIZL0
 - Upstream: [FIZL0/openmx](https://github.com/FIZL0/openmx)
-- Submodule: [`FIZL0__openmx`](FIZL0__openmx) @ `042e3bcecc1e`
+- Copied source: [`FIZL0__openmx`](FIZL0__openmx/) (6334 files copied, 1 excluded)
 - Classification: `engine-reimplementation` (engine reimplementation (Rust))
 - Listed version: 0.30.0
 - Repository license file: GPL-3.0

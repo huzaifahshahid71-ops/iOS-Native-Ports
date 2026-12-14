@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/the-simpsons-game-ios/> · Platform: 360
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/the-simpsons-game-ios/> · Pl
 
 - Developer: DevZer0D4Y
 - Upstream: [DevZer0D4Y/TheSimpsonsGame-iOS](https://github.com/DevZer0D4Y/TheSimpsonsGame-iOS)
-- Submodule: [`DevZer0D4Y__TheSimpsonsGame-iOS`](DevZer0D4Y__TheSimpsonsGame-iOS) @ `16e21e211b59`
+- Copied source: [`DevZer0D4Y__TheSimpsonsGame-iOS`](DevZer0D4Y__TheSimpsonsGame-iOS/) (40134 files copied, 521 excluded)
 - Classification: `static-recompilation` (static recomp (ReXGlue))
 - Listed version: 0.2.4
 - Repository license file: GPL-3.0

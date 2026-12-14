@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/halo-ce-ios/> · Platform: XBOX
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/halo-ce-ios/> · Platform: XB
 
 - Developer: SnailBBQ
 - Upstream: [SnailBBQ/Halo-CE-IOS](https://github.com/SnailBBQ/Halo-CE-IOS)
-- Submodule: [`SnailBBQ__Halo-CE-IOS`](SnailBBQ__Halo-CE-IOS) @ `72544c1931f2`
+- Copied source: [`SnailBBQ__Halo-CE-IOS`](SnailBBQ__Halo-CE-IOS/) (9447 files copied, 1 excluded)
 - Classification: `native-ios-port` (native (OpenCE engine))
 - Listed version: v0.2.118-beta
 - Repository license file: AGPL-3.0
@@ -23,7 +23,7 @@ PortLibrary listing: <https://portlibrary.com/port/halo-ce-ios/> · Platform: XB
 
 - Developer: NicholasDominici
 - Upstream: [NicholasDominici/halo-ce-ios](https://github.com/NicholasDominici/halo-ce-ios)
-- Submodule: [`NicholasDominici__halo-ce-ios`](NicholasDominici__halo-ce-ios) @ `b25500030da4`
+- Copied source: [`NicholasDominici__halo-ce-ios`](NicholasDominici__halo-ce-ios/) (3806 files copied, 0 excluded)
 - Original upstream (per README): [OpenCommunityEdition/OpenCE](https://github.com/OpenCommunityEdition/OpenCE)
 - Classification: `decompilation` (decompilation)
 - Listed version: v0.1.2-ios
@@ -36,7 +36,7 @@ PortLibrary listing: <https://portlibrary.com/port/halo-ce-ios/> · Platform: XB
 
 - Developer: JizzyRivers
 - Upstream: [JizzyRivers/chupathingyce-ios](https://github.com/JizzyRivers/chupathingyce-ios)
-- Submodule: [`JizzyRivers__chupathingyce-ios`](JizzyRivers__chupathingyce-ios) @ `f6a7d60b33f5`
+- Copied source: [`JizzyRivers__chupathingyce-ios`](JizzyRivers__chupathingyce-ios/) (50 files copied, 0 excluded)
 - Original upstream (per README): [ChupathingyCE/chupathingyce](https://github.com/ChupathingyCE/chupathingyce)
 - Classification: `decompilation` (decompilation (ChupathingyCE 0.9.2))
 - Listed version: v0.5.0 pre

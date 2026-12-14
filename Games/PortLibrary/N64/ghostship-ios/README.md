@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/ghostship-ios/> · Platform: N64
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/ghostship-ios/> · Platform: 
 
 - Developer: rebelancap
 - Upstream: [rebelancap/Ghostship-ios](https://github.com/rebelancap/Ghostship-ios)
-- Submodule: [`rebelancap__Ghostship-ios`](rebelancap__Ghostship-ios) @ `490ceade6963`
+- Copied source: [`rebelancap__Ghostship-ios`](rebelancap__Ghostship-ios/) (77 files copied, 0 excluded)
 - Original upstream (per README): [HarbourMasters/Ghostship](https://github.com/HarbourMasters/Ghostship)
 - Classification: `decompilation` (native (decomp))
 - Listed version: 1.0.2
@@ -23,7 +23,7 @@ PortLibrary listing: <https://portlibrary.com/port/ghostship-ios/> · Platform: 
 
 - Developer: LeoManrique
 - Upstream: [LeoManrique/sm64coopdx-ios](https://github.com/LeoManrique/sm64coopdx-ios)
-- Submodule: [`LeoManrique__sm64coopdx-ios`](LeoManrique__sm64coopdx-ios) @ `c67680a61517`
+- Copied source: [`LeoManrique__sm64coopdx-ios`](LeoManrique__sm64coopdx-ios/) (4603 files copied, 0 excluded)
 - Original upstream (per README): [coop-deluxe/sm64coopdx](https://github.com/coop-deluxe/sm64coopdx)
 - Classification: `decompilation` (native (decomp))
 - Listed version: 151.1.0

@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/forza-horizon-2/> · Platform: 360
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/forza-horizon-2/> · Platform
 
 - Developer: PortLibrary
 - Upstream: [PortLibrary/forza-horizon-2-ios](https://github.com/PortLibrary/forza-horizon-2-ios)
-- Submodule: [`PortLibrary__forza-horizon-2-ios`](PortLibrary__forza-horizon-2-ios) @ `acad30a704c2`
+- Copied source: [`PortLibrary__forza-horizon-2-ios`](PortLibrary__forza-horizon-2-ios/) (2 files copied, 0 excluded)
 - Classification: `static-recompilation` (static recomp (X360))
 - Listed version: v0.1.0-alpha.1
 - Repository license file: none-found

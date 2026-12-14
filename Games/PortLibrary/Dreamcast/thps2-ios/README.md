@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/thps2-ios/> · Platform: DC
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/thps2-ios/> · Platform: DC
 
 - Developer: DevZer0D4Y
 - Upstream: [DevZer0D4Y/NativePorts](https://github.com/DevZer0D4Y/NativePorts)
-- Submodule: [`../../_shared/DevZer0D4Y__NativePorts`](../../_shared/DevZer0D4Y__NativePorts) @ `182575f02fc9`
+- Copied source: [`../../_shared/DevZer0D4Y__NativePorts`](../../_shared/DevZer0D4Y__NativePorts/) (187 files copied, 0 excluded)
 - Classification: `compatibility-runtime` (emulated (embedded Flycast core))
 - Listed version: 0.4.6
 - Repository license file: MIT

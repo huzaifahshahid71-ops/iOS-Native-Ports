@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/sly-3-ios/> · Platform: PS2
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/sly-3-ios/> · Platform: PS2
 
 - Developer: FridiNaTor1
 - Upstream: [FridiNaTor1/SafeHouse](https://github.com/FridiNaTor1/SafeHouse)
-- Submodule: [`../../_shared/FridiNaTor1__SafeHouse`](../../_shared/FridiNaTor1__SafeHouse) @ `1479a8659d8f`
+- Copied source: [`../../_shared/FridiNaTor1__SafeHouse`](../../_shared/FridiNaTor1__SafeHouse/) (3082 files copied, 1 excluded)
 - Original upstream (per README): [theclub654/ProjectCane](https://github.com/theclub654/ProjectCane)
 - Classification: `decompilation` (decompilation (native engine))
 - Listed version: 0.4.189

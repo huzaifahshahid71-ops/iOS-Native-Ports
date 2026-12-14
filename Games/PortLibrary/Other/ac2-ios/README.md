@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/ac2-ios/> · Platform: not stated
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/ac2-ios/> · Platform: not st
 
 - Developer: Ke619
 - Upstream: [Ke619/LamaCelata2-iOS](https://github.com/Ke619/LamaCelata2-iOS)
-- Submodule: [`Ke619__LamaCelata2-iOS`](Ke619__LamaCelata2-iOS) @ `a982b50fd862`
+- Copied source: [`Ke619__LamaCelata2-iOS`](Ke619__LamaCelata2-iOS/) (505 files copied, 0 excluded)
 - Original upstream (per README): [T01iK/scimitar-recomp](https://github.com/T01iK/scimitar-recomp)
 - Classification: `static-recompilation` (static recomp (Mac exe -> arm64 C++))
 - Listed version: 1.0

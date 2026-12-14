@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/fallout2-ce/> · Platform: PC
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/fallout2-ce/> · Platform: PC
 
 - Developer: Alexander Batalov
 - Upstream: [alexbatalov/fallout2-ce](https://github.com/alexbatalov/fallout2-ce)
-- Submodule: [`alexbatalov__fallout2-ce`](alexbatalov__fallout2-ce) @ `e97087b9582f`
+- Copied source: [`alexbatalov__fallout2-ce`](alexbatalov__fallout2-ce/) (338 files copied, 0 excluded)
 - Classification: `decompilation` (engine reimplementation (decomp-based))
 - Listed version: 1.3.0
 - Repository license file: Sustainable-Use-License
@@ -23,7 +23,7 @@ PortLibrary listing: <https://portlibrary.com/port/fallout2-ce/> · Platform: PC
 
 - Developer: chrissotraidis
 - Upstream: [chrissotraidis/vaultpad](https://github.com/chrissotraidis/vaultpad)
-- Submodule: [`chrissotraidis__vaultpad`](chrissotraidis__vaultpad) @ `be5f40f96cfd`
+- Copied source: [`chrissotraidis__vaultpad`](chrissotraidis__vaultpad/) (44 files copied, 0 excluded)
 - Original upstream (per README): [fallout2-ce/fallout2-ce](https://github.com/fallout2-ce/fallout2-ce)
 - Classification: `native-ios-port` (native (Fallout 2 CE fork))
 - Listed version: 0.1.1-preview.4

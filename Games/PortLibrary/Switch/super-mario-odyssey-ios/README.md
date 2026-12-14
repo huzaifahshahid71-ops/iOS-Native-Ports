@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/super-mario-odyssey-ios/> · Platform: NSW
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/super-mario-odyssey-ios/> · 
 
 - Developer: NicholasDominici
 - Upstream: [NicholasDominici/super-mario-odyssey-ios](https://github.com/NicholasDominici/super-mario-odyssey-ios)
-- Submodule: [`NicholasDominici__super-mario-odyssey-ios`](NicholasDominici__super-mario-odyssey-ios) @ `67253b2adc9f`
+- Copied source: [`NicholasDominici__super-mario-odyssey-ios`](NicholasDominici__super-mario-odyssey-ios/) (1117 files copied, 0 excluded)
 - Original upstream (per README): [seedds/nxnative](https://github.com/seedds/nxnative)
 - Classification: `compatibility-runtime` (native (nxnative))
 - Listed version: —
@@ -23,7 +23,7 @@ PortLibrary listing: <https://portlibrary.com/port/super-mario-odyssey-ios/> · 
 
 - Developer: u4pak
 - Upstream: [u4pak/smo-ios](https://github.com/u4pak/smo-ios)
-- Submodule: [`u4pak__smo-ios`](u4pak__smo-ios) @ `9b32b9dccda8`
+- Copied source: [`u4pak__smo-ios`](u4pak__smo-ios/) (1160 files copied, 0 excluded)
 - Classification: `compatibility-runtime` (native (nxnative fork))
 - Listed version: —
 - Repository license file: MIT

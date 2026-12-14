@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/melee-pc/> · Platform: GC
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/melee-pc/> · Platform: GC
 
 - Developer: 999sian
 - Upstream: [999sian/melee-pc](https://github.com/999sian/melee-pc)
-- Submodule: [`999sian__melee-pc`](999sian__melee-pc) @ `0fb0af3304d3`
+- Copied source: [`999sian__melee-pc`](999sian__melee-pc/) (2993 files copied, 0 excluded)
 - Classification: `decompilation` (decompilation (GC))
 - Listed version: 0.4.2
 - Repository license file: none-found

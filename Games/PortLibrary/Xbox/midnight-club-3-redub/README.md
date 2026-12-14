@@ -2,7 +2,7 @@
 
 PortLibrary listing: <https://portlibrary.com/port/midnight-club-3-redub/> · Platform: XBOX
 
-> **Upstream source as git submodules.** Each linked repository is attached as a submodule pinned to the audited commit (run `git submodule update --init <path>` or clone with `--recurse-submodules`). Repositories that track IPAs or console executables are not attached. Game files are never included: build with your own legally obtained copy. Nothing below has been built or tested by this repository's maintainers.
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
 
 ## Versions
 
@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/midnight-club-3-redub/> · Pl
 
 - Developer: dea7hsmiless
 - Upstream: [dea7hsmiless/Midnight-Club-3-ReDUB](https://github.com/dea7hsmiless/Midnight-Club-3-ReDUB)
-- Submodule: [`dea7hsmiless__Midnight-Club-3-ReDUB`](dea7hsmiless__Midnight-Club-3-ReDUB) @ `c74675068b1b`
+- Copied source: [`dea7hsmiless__Midnight-Club-3-ReDUB`](dea7hsmiless__Midnight-Club-3-ReDUB/) (777 files copied, 1 excluded)
 - Original upstream (per README): [laureladastra/mcdub3-nx](https://github.com/laureladastra/mcdub3-nx)
 - Classification: `static-recompilation` (static recomp (Xbox -> C))
 - Listed version: 0.2.10
@@ -24,7 +24,7 @@ PortLibrary listing: <https://portlibrary.com/port/midnight-club-3-redub/> · Pl
 
 - Developer: Prams43
 - Upstream: [Prams43/Midnight3Metal](https://github.com/Prams43/Midnight3Metal)
-- Submodule: [`Prams43__Midnight3Metal`](Prams43__Midnight3Metal) @ `50eb1eeb4159`
+- Copied source: [`Prams43__Midnight3Metal`](Prams43__Midnight3Metal/) (240 files copied, 0 excluded)
 - Classification: `static-recompilation` (static recomp (Metal))
 - Listed version: v0.3
 - Repository license file: GPL-3.0
