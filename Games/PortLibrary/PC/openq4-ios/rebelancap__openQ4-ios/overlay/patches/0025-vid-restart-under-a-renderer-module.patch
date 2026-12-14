@@ -1,0 +1,98 @@
+--- a/src/renderer/RenderSystem_init.cpp
++++ b/src/renderer/RenderSystem_init.cpp
+@@ -267,6 +267,35 @@
+ thread_local glconfig_t glConfig;
+ #else
+ glconfig_t	glConfig;
++#endif
++
++#if defined( OPENQ4_RENDERER_VK_MODULE ) && defined( OPENQ4_RENDERER_MODULE_STATIC ) && defined( __APPLE__ ) && TARGET_OS_IPHONE
++/*
++ * openQ4-ios (D-118). The Vulkan module's glConfig is thread_local since
++ * v0.14.1 (its render thread works from a copy). The iOS shell initialises the
++ * renderer on the MAIN thread and runs every later frame on its engine thread,
++ * where glConfig would start zeroed: isInitialized false, so EndFrame returns
++ * before issuing a single command and the screen freezes on the last frame
++ * init presented. The main thread snapshots its config once init is done and
++ * the engine thread adopts it before its first frame (beside the renderer
++ * owner hand-off, overlay 0029). Any later renderer restart runs on the engine
++ * thread and writes the engine thread's copy, which is the one frames read.
++ */
++static glconfig_t	r_iosConfigHandoff;
++static bool			r_iosConfigHandoffValid = false;
++
++extern "C" void OpenQ4_iOS_SnapshotRendererConfig( void ) {
++	r_iosConfigHandoff = glConfig;
++	r_iosConfigHandoffValid = true;
++}
++
++extern "C" int OpenQ4_iOS_AdoptRendererConfig( void ) {
++	if ( !r_iosConfigHandoffValid ) {
++		return 0;
++	}
++	glConfig = r_iosConfigHandoff;
++	return 1;
++}
+ #endif
+ 
+ const char *r_rendererArgs[] = { "best", "arb2", "modern", "glesd3", "arb", "Cg", "exp", "nv10", "nv20", "r200", NULL };
+@@ -6230,6 +6259,42 @@
+ 		}
+ 	}
+ 
++	/*
++	 * A FULL restart is a GL-only flow, and under a renderer MODULE it is
++	 * fatal (openQ4-ios D-091).
++	 *
++	 * R_PerformFullVidRestart calls R_InitOpenGL, whose second act is
++	 * GLimp_Init. Under the Vulkan backend that symbol is one of
++	 * src/renderer/Vulkan/vk_Backend.cpp's "residual link surface" stubs — it
++	 * warns "GLimp_Init reached under the Vulkan backend" and returns false —
++	 * so R_InitOpenGL retries once and then calls
++	 * common->FatalError( "Unable to initialize OpenGL" ). The process dies,
++	 * from the console command that is supposed to REstart the renderer. That
++	 * file's own comment says "R_InitOpenGL and the GL vid-restart flow stay
++	 * compiled but unreachable under the Vulkan seam"; this path is how they
++	 * are reachable.
++	 *
++	 * The PARTIAL flow is implemented there (GLimp_SetScreenParms ->
++	 * ApplyScreenParms + VK_Device_RecreateSwapchain), and it does everything a
++	 * restart means for a module renderer: the device re-applies the window
++	 * parameters and rebuilds the swapchain, and the common tail below still
++	 * bumps videoRestartCount and regenerates the world. So a module renderer
++	 * takes it, loudly, instead of taking a flow that cannot work.
++	 *
++	 * Deliberately NOT platform-gated: this kills the macOS oracle at
++	 * `r_renderApi vulkan` exactly as it killed the iPhone and the Vision Pro.
++	 * Upstreaming candidate.
++	 */
++	if ( full ) {
++		const rendererModuleStatus_t &rmStatus = R_RendererModule_GetStatus();
++		if ( rmStatus.activeApi != RENDER_MODULE_API_GL ) {
++			common->Printf( "vid_restart: the '%s' renderer has no full-restart path; "
++					"restarting the render device instead\n",
++					R_RendererModule_ApiName( rmStatus.activeApi ) );
++			full = false;
++		}
++	}
++
+ 	R_NormalizeDisplayCvars();
+ 
+ 	// this could take a while, so give them the cursor back ASAP
+@@ -6265,8 +6330,16 @@
+ 		parms.multiSamples = r_windowCarriesMultisampling ? r_multiSamples.GetInteger() : 0;
+ 		parms.stereo = false;
+ 		if ( !GLimp_SetScreenParms( parms ) ) {
++			// Same reason as above: for a module renderer the full flow is a
++			// FatalError, so a failed partial restart must stay a warning
++			// rather than escalate into killing the process.
++			if ( R_RendererModule_GetStatus().activeApi != RENDER_MODULE_API_GL ) {
++				common->Warning( "vid_restart: the render device refused the new screen "
++						"parameters; the renderer is unchanged" );
++			} else {
+ 			common->Printf( "^3vid_restart partial failed, retrying full restart\n" );
+ 			R_PerformFullVidRestart( forceWindow );
++			}
+ 		} else {
+ 			(void)R_ClearPendingGLErrors();
+ 			// The context survived, but a mode change can alter the UI viewport.

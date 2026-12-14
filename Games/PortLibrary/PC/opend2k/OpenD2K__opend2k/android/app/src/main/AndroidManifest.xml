@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OpenD2K Android app (docs/android.md); based on SDL 3.4's android-project manifest. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    android:installLocation="auto">
+
+    <!-- SDL_gpu: Vulkan (3D mode, GPU renderer); without it SDL falls back to OpenGL ES 2 (no 3D mode) -->
+    <uses-feature android:glEsVersion="0x00020000" />
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-feature android:name="android.hardware.type.pc" android:required="false" />
+    <!-- Android TV / Google TV (docs/gamepad.md): listed on the TV home screen, playable with a gamepad or an air mouse -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <!-- "Send to another device" reads the receiving device's QR code (SDL3 camera API, docs/wifi-receive.md); optional -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- the art pack download (Options > Art pack) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- multiplayer LAN discovery (UDP broadcast beacons; docs/multiplayer.md) -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- "Send to another device": the QR code scanner (SDL asks for it at run time when the page opens the camera) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <application android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/banner"
+        android:allowBackup="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:theme="@style/AppTheme"
+        android:enableOnBackInvokedCallback="false"
+        android:resizeableActivity="true"
+        android:hardwareAccelerated="true">
+
+        <!-- Some OEM "full screen display" compatibility modes (letterbox apps that do not declare a wide aspect ratio,
+             e.g. the RedMagic's per-app switch) key off this legacy value; 3.0 covers every phone (21:9, 20:9). -->
+        <meta-data android:name="android.max_aspect" android:value="3.0" />
+
+        <!-- The game is landscape only (the original's 4:3 / 16:9 battlefield + sidebar) -->
+        <activity android:name="org.libsdl.app.SDLActivity"
+            android:label="@string/app_name"
+            android:alwaysRetainTaskState="true"
+            android:launchMode="singleInstance"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:preferMinimalPostProcessing="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blood Map Studio</title>
+<style>
+:root { --bg: #141012; --panel: #1d1719; --panel2: #261e21; --line: #3a2c30; --text: #e9e0dc; --dim: #a59490; --acc: #c8302c; --acc2: #e8a33c; --ok: #5bb36a; --warn: #e8a33c; --err: #e5534b; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; cursor: pointer; white-space: nowrap; }
+button:hover { border-color: #6a4a50; }
+button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+input, select, textarea { background: #100c0d; border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; }
+input[type=number] { width: 90px; }
+input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--acc); }
+#app { display: grid; grid-template-rows: auto 1fr; grid-template-columns: 300px 1fr 320px; height: 100%; }
+#top { grid-column: 1 / 4; display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+#top .logo { font-weight: 700; letter-spacing: .5px; color: var(--acc); margin-right: 6px; }
+#top .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 3px; }
+#top .grow { flex: 1; }
+#status { padding: 4px 10px; border-radius: 12px; font-weight: 600; cursor: pointer; }
+#status.ok { background: #1f3a24; color: #9fe0a8; } #status.warn { background: #45351a; color: #f3c77a; } #status.err { background: #4a1d1b; color: #ffaaa3; }
+.side { background: var(--panel); overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+#left { border-right: 1px solid var(--line); } #right { border-left: 1px solid var(--line); }
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; padding: 8px 4px; color: var(--dim); }
+.tabs button.on { color: var(--text); box-shadow: inset 0 -2px var(--acc); background: transparent; }
+.pane { flex: 1; overflow: auto; padding: 8px; display: none; min-height: 0; }
+.pane.on { display: block; }
+#center { position: relative; overflow: hidden; background: #0c0909; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#toolopts { position: absolute; left: 8px; top: 8px; background: rgba(29,23,25,.92); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; display: none; gap: 6px; align-items: center; max-width: calc(100% - 16px); flex-wrap: wrap; }
+#toolopts.on { display: flex; }
+#coords { position: absolute; right: 8px; bottom: 6px; color: var(--dim); font-size: 12px; pointer-events: none; text-shadow: 0 1px 2px #000; }
+#hint { position: absolute; left: 8px; bottom: 6px; color: var(--dim); font-size: 12px; pointer-events: none; text-shadow: 0 1px 2px #000; max-width: 70%; }
+h3 { margin: 10px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--dim); }
+h3:first-child { margin-top: 2px; }
+.search { width: 100%; margin-bottom: 6px; }
+.list { display: flex; flex-direction: column; gap: 3px; }
+.item { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); cursor: pointer; }
+.item:hover { border-color: #6a4a50; }
+.item.on { border-color: var(--acc); background: #3a1d1e; }
+.item .n { font-weight: 600; }
+.item .d { color: var(--dim); font-size: 12px; }
+.grp { color: var(--acc2); font-size: 12px; margin: 8px 0 2px; text-transform: uppercase; letter-spacing: .5px; }
+.tex { display: grid; grid-template-columns: 48px 1fr; gap: 6px; align-items: center; }
+.tex canvas, .tex .sw { width: 48px; height: 48px; image-rendering: pixelated; border-radius: 4px; background: #000; }
+.row { display: grid; grid-template-columns: 110px 1fr; gap: 6px; align-items: center; margin: 4px 0; }
+.row label { color: var(--dim); font-size: 13px; }
+.row .pair { display: flex; gap: 4px; } .row .pair input { width: 100%; }
+.row input[type=text], .row select { width: 100%; }
+.note { color: var(--dim); font-size: 12px; margin: 4px 0; }
+.prob { padding: 6px 8px; border-left: 3px solid var(--line); margin: 3px 0; background: var(--panel2); border-radius: 4px; cursor: pointer; }
+.prob.error { border-color: var(--err); } .prob.warning { border-color: var(--warn); } .prob.note { border-color: #5a6a8a; }
+.prob .at { color: var(--dim); font-size: 12px; } .prob .fix { color: #b9d7a6; font-size: 12px; }
+textarea.json { width: 100%; height: calc(100% - 40px); min-height: 300px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre; tab-size: 2; }
+.link { border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin: 4px 0; background: var(--panel2); display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 4px; }
+.link input { width: 100%; }
+.btns { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+#overlay { position: fixed; inset: 0; z-index: 20; display: none; background: #000; }
+#overlay.open { display: block; }
+.v3d { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.v3d-top { position: absolute; left: 8px; top: 8px; right: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.v3d-info { color: #fff; text-shadow: 0 1px 2px #000; margin-left: 6px; }
+.v3d-top [data-m=close] { margin-left: auto; }
+#v3d .v3d-use, #v3d .v3d-jump, #v3d .v3d-run { bottom: 20px; }
+.v3d-stick { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); display: none; }
+.v3d-stick.on { display: block; } .v3d-knob { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.4); }
+.v3d-use, .v3d-jump, .v3d-run { position: absolute; bottom: 20px; display: none; padding: 14px 16px; opacity: .8; }
+#overlay.walking .v3d-use, #overlay.walking .v3d-jump, #overlay.walking .v3d-run { display: block; }
+.v3d-use { right: 20px; } .v3d-jump { right: 100px; } .v3d-run { right: 186px; }
+@media (pointer: fine) { #overlay.walking .v3d-use, #overlay.walking .v3d-jump, #overlay.walking .v3d-run { display: none; } }
+.v3d-msg { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); color: #ffd9a0; font-size: 20px; text-shadow: 0 2px 3px #000; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
+.v3d-msg.show { opacity: 1; }
+.v3d-help { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: rgba(0,0,0,.6); padding: 6px 10px; border-radius: 6px; color: #ddd; font-size: 13px; transition: opacity .6s; max-width: 90%; text-align: center; }
+.v3d-help.gone { opacity: 0; }
+.hud { position: absolute; left: 14px; bottom: 12px; color: #fff; font: 700 22px/1 system-ui, sans-serif; text-shadow: 0 2px 3px #000; pointer-events: none; display: none; gap: 18px; }
+#overlay.walking .hud { display: flex; }
+.hud .hp { color: #ff6f66; } .hud .kills { color: #ffd9a0; }
+.cross { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; pointer-events: none; display: none; }
+#overlay.walking .cross { display: block; }
+.cross::before, .cross::after { content: ""; position: absolute; background: rgba(255,255,255,.8); }
+.cross::before { left: 6px; top: 0; width: 2px; height: 14px; } .cross::after { top: 6px; left: 0; height: 2px; width: 14px; }
+.hurt { position: absolute; inset: 0; background: radial-gradient(transparent 40%, rgba(200,0,0,.55)); opacity: 0; pointer-events: none; transition: opacity .25s; }
+.hurt.on { opacity: 1; transition: none; }
+.flash { position: absolute; left: 50%; bottom: 0; width: 160px; height: 120px; margin-left: -80px; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 100%, rgba(255,220,120,.9), transparent 70%); }
+.flash.on { opacity: 1; }
+#menu { position: fixed; z-index: 15; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px; display: none; min-width: 180px; box-shadow: 0 6px 20px #000a; }
+#menu.open { display: block; } #menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; }
+#menu button:hover { background: var(--panel2); }
+/* the raw editor (../../mapeditor/fulleditor.js) */
+#full { position: fixed; inset: 0; z-index: 18; background: var(--bg); display: none; flex-direction: column; }
+#full.open { display: flex; }
+#full header { display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
+#full header .title { font-weight: 700; color: var(--acc2); white-space: nowrap; }
+#full header input { flex: 1; min-width: 0; text-transform: uppercase; }
+#full .wrap { position: relative; flex: 1; min-height: 0; }
+#full .wrap > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#full .hint { position: absolute; left: 10px; right: 120px; top: 8px; pointer-events: none; color: var(--dim); font-size: 13px; text-shadow: 0 1px 2px #000; }
+#full .badge { position: absolute; right: 10px; top: 8px; }
+#full .tools { display: flex; gap: 6px; padding: 8px; overflow-x: auto; background: var(--panel); border-top: 1px solid var(--line); }
+#full .tools button { flex: 0 0 auto; }
+#full .sheet { background: var(--panel); border-top: 1px solid var(--line); max-height: 52vh; overflow-y: auto; padding: 10px 12px; display: none; }
+#full .sheet.open { display: block; }
+#full .menu { position: fixed; right: 8px; top: 56px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: none; flex-direction: column; gap: 6px; z-index: 19; min-width: 230px; }
+#full .menu.open { display: flex; }
+#full details { border-top: 1px solid var(--line); padding: 4px 0; }
+#full summary { color: var(--acc2); padding: 6px 0; cursor: pointer; }
+#full .chk { display: inline-flex; gap: 4px; align-items: center; font-size: 14px; margin-right: 10px; }
+#full .row { grid-template-columns: 150px 1fr; }
+#v3d { position: fixed; inset: 0; z-index: 21; background: #000; display: none; }
+#v3d.open { display: block; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #2b2124; border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; z-index: 30; opacity: 0; transition: opacity .3s; pointer-events: none; }
+#toast.show { opacity: 1; }
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; max-width: 640px; }
+dialog::backdrop { background: #000a; }
+kbd { background: #2a2224; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; }
+@media (max-width: 900px) {
+  #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr 40%; }
+  #left { display: none; } #app.showleft #left { display: flex; position: fixed; inset: 46px 0 0 0; z-index: 10; }
+  #right { grid-column: 1; border-left: 0; border-top: 1px solid var(--line); }
+  #top { grid-column: 1; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <span class="logo">Blood Map Studio</span>
+    <button id="bNew" title="Start a new map">New</button>
+    <button id="bOpen" title="Open a map script (.json) or a .MAP">Open</button>
+    <button id="bSave" title="Save the map script (.json)">Save script</button>
+    <button id="bExport" class="primary" title="Download the .MAP for the game">Download .MAP</button>
+    <span class="sep"></span>
+    <button id="bUndo" title="Undo (Ctrl+Z)">↶</button><button id="bRedo" title="Redo (Ctrl+Y)">↷</button>
+    <span class="sep"></span>
+    <span id="tools"></span>
+    <span class="sep"></span>
+    <button id="bFit" title="Show the whole map (F)">Fit</button>
+    <button id="bLinks" class="on" title="Show links as arrows">Links</button>
+    <button id="b3d" title="Look at the map in 3D">3D</button>
+    <button id="bWalk" class="primary" title="Walk the map like in the game">▶ Walk</button>
+    <button id="bGameplay" title="Play the map in NotBlood itself">▶ In the game</button>
+    <label title="Monsters move and fight in the walk" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="cMonsters" checked> monsters</label>
+    <span class="grow"></span>
+    <button id="bGame" title="Load your Blood files for real textures">Game files</button>
+    <button id="bRaw" title="Edit every sector, wall and sprite of the map (like XMAPEDIT)">Raw editor</button>
+    <button id="bHelp">?</button>
+    <span id="status" title="Problems">…</span>
+  </div>
+  <div id="left" class="side">
+    <div class="tabs" data-for="left"><button data-p="pAdd" class="on">Add</button><button data-p="pTex">Textures</button><button data-p="pScript">Script</button></div>
+    <div id="pAdd" class="pane on"></div>
+    <div id="pTex" class="pane"></div>
+    <div id="pScript" class="pane"><div class="btns"><button id="bApply" class="primary">Apply</button><button id="bFormat">Tidy</button><span class="note" id="scriptMsg"></span></div><textarea id="script" class="json" spellcheck="false"></textarea></div>
+  </div>
+  <div id="center">
+    <canvas id="cv"></canvas>
+    <div id="toolopts"></div>
+    <div id="hint"></div>
+    <div id="coords"></div>
+  </div>
+  <div id="right" class="side">
+    <div class="tabs" data-for="right"><button data-p="pInspect" class="on">Selected</button><button data-p="pLinks">Links</button><button data-p="pProblems">Problems</button></div>
+    <div id="pInspect" class="pane on"></div>
+    <div id="pLinks" class="pane"></div>
+    <div id="pProblems" class="pane"></div>
+  </div>
+</div>
+<div id="menu"></div>
+<div id="overlay"></div>
+<div id="full"></div>
+<div id="v3d"></div>
+<div id="toast"></div>
+<input type="file" id="fOpen" accept=".json,.map,.MAP" hidden>
+<input type="file" id="fGame" accept=".art,.ART,.rff,.RFF" multiple hidden>
+<dialog id="playDlg">
+  <h2 style="margin-top:0">Play it in NotBlood</h2>
+  <div class="row"><label>Difficulty</label><select id="pSkill"><option value="1">Still Kicking</option><option value="2">Pink on the Inside</option><option value="3" selected>Lightly Broiled</option><option value="4">Well Done</option><option value="5">Extra Crispy</option></select></div>
+  <div class="row"><label>Monsters</label><input type="checkbox" id="pMonsters" checked></div>
+  <p id="pWeb" class="note"></p>
+  <div class="btns"><button id="pBrowser" class="primary">Play in this browser</button><button id="pDownload">Download the .MAP</button></div>
+  <p class="note"><b>On a computer, phone or iPad:</b> put the .MAP in your NotBlood folder (Android: <code>NotBlood</code> in the main storage) and pick it under <i>User Map</i>; online, the other players get it from the server. From a command line: <code id="pCmd"></code></p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog id="help">
+  <h2 style="margin-top:0">Blood Map Studio</h2>
+  <p>You describe the map: rooms, doors, things, switches and what triggers what. Map Studio builds the sectors and walls, sizes everything for Caleb and checks the map can be played.</p>
+  <p><b>Tools</b>: <kbd>V</kbd> select and move (drag a corner to resize), <kbd>R</kbd> draw a room, <kbd>D</kbd> door between two rooms (click one, then the other), <kbd>T</kbd> place a thing, <kbd>S</kbd> a switch on a wall, <kbd>P</kbd> place a template, <kbd>L</kbd> link: click what triggers, then what it does it to.</p>
+  <p><b>View</b>: drag with the right mouse button or two fingers to pan, wheel or pinch to zoom, <kbd>F</kbd> fit. Right-click a place to walk from there. <kbd>Del</kbd> removes the selection, <kbd>Ctrl+Z</kbd> undo, <kbd>Ctrl+D</kbd> copy.</p>
+  <p><b>Walk</b>: <kbd>WASD</kbd> move, mouse to look (click first), click or <kbd>Ctrl</kbd> to shoot, <kbd>E</kbd> use, <kbd>Space</kbd> jump, <kbd>Shift</kbd> run, <kbd>M</kbd> monsters on or off, <kbd>Esc</kbd> back.</p>
+  <p><b>Game files</b>: pick <code>TILES000.ART</code>–<code>TILES017.ART</code>, <code>BLOOD.RFF</code> and <code>SOUNDS.RFF</code> from your Blood folder; they stay in this browser and give real textures, animations and sounds in the 3D view and the lists.</p>
+  <p><b>Agents</b>: the same scripts are built by <code>msmap build</code> and the MCP server; see AGENTS.md.</p>
+  <form method="dialog"><button class="primary">OK</button></form>
+</dialog>
+<script src="../../mapeditor/blooddata.js"></script>
+<script src="../../mapeditor/mapfile.js"></script>
+<script src="../../mapeditor/mapgeo.js"></script>
+<script src="../../mapeditor/gamefiles.js"></script>
+<script src="../../mapeditor/view3d.js"></script>
+<script src="../../mapeditor/fulleditor.js"></script>
+<script src="../lib/tileinfo.js"></script>
+<script src="../lib/textures.js"></script>
+<script src="../lib/blood.js"></script>
+<script src="../lib/geometry.js"></script>
+<script src="../lib/validate.js"></script>
+<script src="../lib/templates.js"></script>
+<script src="../lib/sounds.js"></script>
+<script src="../lib/compile.js"></script>
+<script src="../lib/check.js"></script>
+<script src="../lib/topview.js"></script>
+<script src="examples.js"></script>
+<script src="audio.js"></script>
+<script src="play.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

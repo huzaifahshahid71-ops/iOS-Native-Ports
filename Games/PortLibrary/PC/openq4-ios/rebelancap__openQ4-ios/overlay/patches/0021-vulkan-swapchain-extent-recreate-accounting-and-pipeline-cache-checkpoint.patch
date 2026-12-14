@@ -1,0 +1,304 @@
+--- a/src/renderer/Vulkan/VulkanDevice.cpp
++++ b/src/renderer/Vulkan/VulkanDevice.cpp
+@@ -1056,18 +1056,41 @@
+ 		if ( R_IsRecoverableRendererRestart() || !vkCtx.strictSwapInterval ) return false;
+ 		common->Warning( "Vulkan: swap interval %d is not available on this surface; presenting with vertical sync until it is", requestedInterval );
+ 		presentMode = VK_PRESENT_MODE_FIFO_KHR;
++	}
++
++	// The window's reported pixel size wins over caps.currentExtent whenever it
++	// is smaller.
++	//
++	// On a surface whose size is window-driven (currentExtent 0xFFFFFFFF) the
++	// window is the only source, as before. But on a surface that reports a
++	// concrete currentExtent — every Metal surface, where it is the layer's
++	// current drawableSize — taking it unconditionally made the requested size
++	// unreachable: the extent could only ever equal what the layer already had,
++	// so a front-end that asked for fewer pixels got its request silently
++	// rounded back up to native and the swapchain was recreated to the same
++	// size it started at. Honouring a smaller request is what makes a
++	// render-resolution control possible at all on such a surface; the
++	// presentation engine scales the result to the surface on the way out.
++	//
++	// Only smaller: a request ABOVE currentExtent is a resize the window system
++	// has not agreed to yet, and adopting it here would fight the resize path
++	// rather than follow it.
++	renderModuleWindowInfo_t info;
++	memset( &info, 0, sizeof( info ) );
++	if ( vkWindowServices != NULL && vkWindowServices->RefreshNativeWindowHandles != NULL ) {
++		vkWindowServices->RefreshNativeWindowHandles( &info );
+ 	}
+ 
+ 	VkExtent2D extent = caps.currentExtent;
+ 	if ( extent.width == 0xFFFFFFFFu ) {
+-		// surface size is window-driven; poll the engine window
+-		renderModuleWindowInfo_t info;
+-		memset( &info, 0, sizeof( info ) );
+-		if ( vkWindowServices != NULL && vkWindowServices->RefreshNativeWindowHandles != NULL ) {
+-			vkWindowServices->RefreshNativeWindowHandles( &info );
+-		}
++		// surface size is window-driven; the engine window is the only source
+ 		extent.width = info.pixelWidth > 0 ? (uint32_t)info.pixelWidth : 640u;
+ 		extent.height = info.pixelHeight > 0 ? (uint32_t)info.pixelHeight : 480u;
++	} else if ( info.pixelWidth > 0 && info.pixelHeight > 0
++			&& (uint32_t)info.pixelWidth < extent.width
++			&& (uint32_t)info.pixelHeight < extent.height ) {
++		extent.width = (uint32_t)info.pixelWidth;
++		extent.height = (uint32_t)info.pixelHeight;
+ 	}
+ 	if ( extent.width < caps.minImageExtent.width ) {
+ 		extent.width = caps.minImageExtent.width;
+@@ -1080,7 +1103,19 @@
+ 	}
+ 	if ( caps.maxImageExtent.height > 0 && extent.height > caps.maxImageExtent.height ) {
+ 		extent.height = caps.maxImageExtent.height;
++	}
++	// One line per real change, not per recreate: the extent is the whole
++	// answer to "is the render-resolution setting doing anything".
++	{
++		static VkExtent2D lastLogged = { 0u, 0u };
++		if ( extent.width != lastLogged.width || extent.height != lastLogged.height ) {
++			lastLogged = extent;
++			common->Printf( "Vulkan: swapchain extent %ux%u (window %dx%d, surface %ux%u)\n",
++					extent.width, extent.height, info.pixelWidth, info.pixelHeight,
++					caps.currentExtent.width, caps.currentExtent.height );
++		}
+ 	}
++
+ 	if ( extent.width == 0 || extent.height == 0 ) {
+ 		// minimized window; keep the old swapchain until a real size shows up
+ 		vkCtx.surfaceExtentZero = true;
+@@ -1479,9 +1514,30 @@
+ 		|| caps.currentExtent.height != vkCtx.swapchainExtent.height;
+ }
+ 
++#define VK_PIPELINE_CACHE_CHECK_FRAMES	600
++
+ /*
+ ====================
+-VK_Device_RecreateSwapchain
++Swapchain recreate accounting and thrash limiter
++
++A recreate is a vkDeviceWaitIdle plus a full teardown and rebuild of every
++per-image object. One of them per frame does not look like anything in the
++stage timers -- it is charged to whichever call happens to sit around it -- so
++a presentation engine that reports SUBOPTIMAL forever reads as a mysteriously
++expensive backend, which is exactly how it presented on iOS: ~10 ms of a 16 ms
++frame with every measured stage summing to 3.
++
++Two mechanisms, both platform-neutral:
++
++  * counts per reason, drained onto the r_vkSpeeds report line, so a recreate
++    that repeats is visible in the number everyone already reads.
++  * a limiter. SUBOPTIMAL means "this still works, but the presentation engine
++    would prefer a different swapchain" -- so if recreating for it did not
++    change the extent, recreating again cannot help either. After a second
++    recreate inside one frame, or four inside sixty frames, at an unchanged
++    extent, one warning names the three sizes involved and SUBOPTIMAL stops
++    triggering recreates until the extent actually changes. OUT_OF_DATE is
++    never suppressed: it means the old swapchain cannot be presented at all.
+ ====================
+ */
+ // The worker may discover out-of-date/surface-loss during acquire or present.
+@@ -1490,7 +1546,88 @@
+ // the main thread collects it, never by waiting back on that thread.
+ static bool vkThreadedRecreatePending = false;
+ 
+-bool VK_Device_RecreateSwapchain( void ) {
++#define VK_RECREATE_THRASH_WINDOW_FRAMES	60
++#define VK_RECREATE_THRASH_WINDOW_LIMIT		3
++
++static struct {
++	int			counts[ VK_RECREATE_REASON_COUNT ];
++	int			suppressed;
++	int			frameIndex;
++	int			thisFrame;
++	int			inWindow;
++	int			windowStartFrame;
++	VkExtent2D	lastExtent;
++	bool		suppressSuboptimal;
++	bool		warned;
++} vkRecreate;
++
++void VK_Device_NoteFrameBoundary( void ) {
++	vkRecreate.frameIndex++;
++	// openQ4-ios (D-110, D-116): upstream persists the pipeline cache at level
++	// load and at device shutdown. An iOS app is usually killed rather than
++	// shut down, so a map's compiles would survive only if the player loaded
++	// another map first. Every VK_PIPELINE_CACHE_CHECK_FRAMES presented frames,
++	// persist through upstream's own path, which returns at once unless
++	// something new was compiled.
++	if ( vkRecreate.frameIndex % VK_PIPELINE_CACHE_CHECK_FRAMES == 0 ) {
++		VK_Device_PersistPipelineCache( "in the last 600 frames" );
++	}
++	vkRecreate.thisFrame = 0;
++	if ( vkRecreate.frameIndex - vkRecreate.windowStartFrame >= VK_RECREATE_THRASH_WINDOW_FRAMES ) {
++		vkRecreate.windowStartFrame = vkRecreate.frameIndex;
++		vkRecreate.inWindow = 0;
++	}
++}
++
++void VK_Device_TakeRecreateCounts( int *total, int *poll, int *acquire, int *present, int *suppressed ) {
++	int sum = 0;
++	for ( int i = 0; i < VK_RECREATE_REASON_COUNT; i++ ) {
++		sum += vkRecreate.counts[ i ];
++	}
++	if ( total != NULL ) { *total = sum; }
++	if ( poll != NULL ) { *poll = vkRecreate.counts[ VK_RECREATE_POLL ]; }
++	if ( acquire != NULL ) { *acquire = vkRecreate.counts[ VK_RECREATE_ACQUIRE ]; }
++	if ( present != NULL ) {
++		*present = vkRecreate.counts[ VK_RECREATE_PRESENT_SUBOPTIMAL ]
++				+ vkRecreate.counts[ VK_RECREATE_PRESENT_OUT_OF_DATE ];
++	}
++	if ( suppressed != NULL ) { *suppressed = vkRecreate.suppressed; }
++	memset( vkRecreate.counts, 0, sizeof( vkRecreate.counts ) );
++	vkRecreate.suppressed = 0;
++}
++
++/*
++====================
++VK_Device_WarnSwapchainThrash
++
++Names all three sizes, because which pair disagrees is the whole diagnosis: the
++window against the swapchain is a reconcile that is not landing, the surface
++against the swapchain is a presentation engine that wants a size the extent
++selection refused to adopt.
++====================
++*/
++static void VK_Device_WarnSwapchainThrash( void ) {
++	renderModuleWindowInfo_t info;
++	memset( &info, 0, sizeof( info ) );
++	if ( vkWindowServices != NULL && vkWindowServices->RefreshNativeWindowHandles != NULL ) {
++		vkWindowServices->RefreshNativeWindowHandles( &info );
++	}
++	VkSurfaceCapabilitiesKHR caps;
++	memset( &caps, 0, sizeof( caps ) );
++	(void)vkGetPhysicalDeviceSurfaceCapabilitiesKHR( vkCtx.physicalDevice, vkCtx.surface, &caps );
++	common->Warning( "Vulkan: swapchain thrash: requested %dx%d, surface %ux%u, swapchain %ux%u "
++			"-- suppressing SUBOPTIMAL recreates until the requested extent changes",
++			info.pixelWidth, info.pixelHeight,
++			caps.currentExtent.width, caps.currentExtent.height,
++			vkCtx.swapchainExtent.width, vkCtx.swapchainExtent.height );
++}
++
++/*
++====================
++VK_Device_RecreateSwapchainForReason
++====================
++*/
++bool VK_Device_RecreateSwapchainForReason( vkRecreateReason_t reason ) {
+ 	R_RenderThread_Sync( "device" );
+ 	if ( R_RenderThread_OnRenderThread() ) {
+ 		vkThreadedRecreatePending = true;
+@@ -1499,6 +1636,24 @@
+ 	if ( !vkCtx.initialized || vkCtx.presentationBlocked ) {
+ 		return false;
+ 	}
++	if ( reason < 0 || reason >= VK_RECREATE_REASON_COUNT ) {
++		reason = VK_RECREATE_OTHER;
++	}
++	if ( reason == VK_RECREATE_PRESENT_SUBOPTIMAL ) {
++		if ( vkRecreate.suppressSuboptimal ) {
++			vkRecreate.suppressed++;
++			return false;
++		}
++		if ( vkRecreate.thisFrame > 0 || vkRecreate.inWindow >= VK_RECREATE_THRASH_WINDOW_LIMIT ) {
++			vkRecreate.suppressSuboptimal = true;
++			vkRecreate.suppressed++;
++			if ( !vkRecreate.warned ) {
++				vkRecreate.warned = true;
++				VK_Device_WarnSwapchainThrash();
++			}
++			return false;
++		}
++	}
+ 	if ( vkCtx.surfaceLost ) {
+ 		return VK_Device_RecoverSurface();
+ 	}
+@@ -1524,9 +1679,35 @@
+ 	if ( waited != VK_SUCCESS ) { VK_Device_BlockPresentation( RDP_WAIT_FAILED, waited, "swapchain idle wait" ); return false; }
+ 	R_RendererMetrics_ResetGpuFrameTiming( "Vulkan swapchain recreation" );
+ 	if ( !VK_Device_CreateSwapchain() ) return false;
++	vkRecreate.counts[ reason ]++;
++	vkRecreate.thisFrame++;
++	if ( vkCtx.swapchainExtent.width != vkRecreate.lastExtent.width
++			|| vkCtx.swapchainExtent.height != vkRecreate.lastExtent.height ) {
++		// A real size change: the limiter's evidence is stale, and a
++		// suppression that was protecting the old extent has to lift.
++		vkRecreate.lastExtent = vkCtx.swapchainExtent;
++		vkRecreate.inWindow = 0;
++		vkRecreate.windowStartFrame = vkRecreate.frameIndex;
++		vkRecreate.suppressSuboptimal = false;
++		vkRecreate.warned = false;
++	} else {
++		vkRecreate.inWindow++;
++	}
++	// The swapchain extent IS the render target size, so glConfig has to learn
++	// it here rather than at one privileged call site. The other recreates —
++	// OUT_OF_DATE from acquire and from present, in vk_GuiExecutor.cpp — used
++	// to leave glConfig holding the previous size, and the front-end then spent
++	// the following frames drawing a viewport that no longer matched the images
++	// it was drawing into.
++	glConfig.vidWidth = (int)vkCtx.swapchainExtent.width;
++	glConfig.vidHeight = (int)vkCtx.swapchainExtent.height;
+ 	presentation.Succeeded(); return true;
+ }
+ 
++bool VK_Device_RecreateSwapchain( void ) {
++	return VK_Device_RecreateSwapchainForReason( VK_RECREATE_OTHER );
++}
++
+ /*
+ ====================
+ VK_Device_RecoverSurface
+@@ -1660,6 +1841,7 @@
+ 		vkDeviceAttempt_t &attempt ) {
+ 	renderDisplayChangeScope_t presentation( RDP_INIT_FAILED );
+ 	memset( &vkCtx, 0, sizeof( vkCtx ) );
++	memset( &vkRecreate, 0, sizeof( vkRecreate ) );
+ 	memset( &attempt, 0, sizeof( attempt ) );
+ 	vkWindowServices = windowServices;
+ 
+--- a/src/renderer/Vulkan/VulkanDevice.h
++++ b/src/renderer/Vulkan/VulkanDevice.h
+@@ -280,9 +280,25 @@
+ // Startup only: tears down an adapter that failed after admission without
+ // writing its pipeline cache, so the next candidate starts from a clean slate.
+ void	VK_Device_AbandonAdapter( void );
++
++// Why a swapchain recreate happened. A recreate costs a vkDeviceWaitIdle, so
++// one per frame is a stall the frame timers cannot see and no counter shipped
++// upstream would name: it hides inside the wall time of the frame that caused
++// it. Attributing every recreate to its trigger is what turns "the frame is
++// mysteriously slow" into "the presentation engine calls us suboptimal every
++// frame", which is a different bug entirely.
++typedef enum {
++	VK_RECREATE_POLL = 0,		// window pixel size no longer matches the extent
++	VK_RECREATE_ACQUIRE,		// vkAcquireNextImageKHR returned OUT_OF_DATE
++	VK_RECREATE_PRESENT_SUBOPTIMAL,	// vkQueuePresentKHR returned SUBOPTIMAL
++	VK_RECREATE_PRESENT_OUT_OF_DATE,	// vkQueuePresentKHR returned OUT_OF_DATE
++	VK_RECREATE_OTHER,			// init, screen parms, swap interval, torn-down swapchain
++	VK_RECREATE_REASON_COUNT
++} vkRecreateReason_t;
+ 
+ // recreates the swapchain (resize / OUT_OF_DATE / swap-interval change);
+ // reads the current window pixel size through the services
++bool	VK_Device_RecreateSwapchainForReason( vkRecreateReason_t reason );
+ bool	VK_Device_RecreateSwapchain( void );
+ // VK_ERROR_SURFACE_LOST_KHR: rebuild the surface and swapchain in place;
+ // latches presentation when the window can no longer provide a surface.
+@@ -295,6 +311,14 @@
+ int		VK_Device_RequestedSwapInterval( void );
+ void	VK_Device_BlockPresentation( renderDisplayOutcome_t outcome, VkResult error, const char *operation );
+ 
++// one call per presented frame; owns the thrash detector's notion of "frame"
++void	VK_Device_NoteFrameBoundary( void );
++
++// read-and-reset the per-report-window recreate counts. present is
++// SUBOPTIMAL + OUT_OF_DATE together; other covers everything not triggered by
++// the window or the presentation engine.
++void	VK_Device_TakeRecreateCounts( int *total, int *poll, int *acquire, int *present, int *suppressed );
++
+ // Accounts one ordinary indexed draw the way the OpenGL backend's
+ // RB_DrawElementsWithCounters does, so both backends report the same
+ // workload. Shadow-volume draws keep their own c_shadow* counters, which

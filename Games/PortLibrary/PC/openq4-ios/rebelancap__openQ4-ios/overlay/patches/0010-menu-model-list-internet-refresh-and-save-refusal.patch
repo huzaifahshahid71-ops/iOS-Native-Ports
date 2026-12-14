@@ -1,0 +1,225 @@
+--- a/src/framework/Session_menu.cpp
++++ b/src/framework/Session_menu.cpp
+@@ -49,6 +49,10 @@
+ 
+ #if defined( USE_SDL3 )
+ #include <SDL3/SDL.h>
++#endif
++
++#if defined( __APPLE__ ) && TARGET_OS_IPHONE
++extern "C" void OpenQ4_iOS_ShowModPicker( void );	// ios/shell/openq4_ios_settings.m (D-123)
+ #endif
+ 
+ static bool Session_AndroidSetupAvailable() {
+@@ -1857,6 +1861,32 @@
+ 	MainMenuBuildModelChoices( isTeamGame, menuModelTeam, values, names );
+ 	buildValues.Clear(); buildNames.Clear();
+ 	for ( int i = 0; i < values.Num(); ++i ) MainMenuAppendModelChoice( buildValues, buildNames, values[i].c_str(), names[i].c_str() );
++}
++
++/*
++==============
++MainMenuReadEntityDefWithoutMedia
++
++Copies an entityDef's key/values without precaching the media they name (see
++SetMainMenuMPModelVars). Only for defs with no "inherit" key: a noCaching parse
++also parses inherited defs without caching, and only the named decl is returned
++to the unparsed state here. player_marine_mp_ui inherits nothing in every
++retail pak that defines it (pak001/015/017/020/022).
++==============
++*/
++static bool MainMenuReadEntityDefWithoutMedia( const char *name, idDict &out ) {
++	out.Clear();
++	const idDecl *before = declManager->FindDeclWithoutParsing( DECL_ENTITYDEF, name, false );
++	const bool wasParsed = before != NULL && before->GetState() != DS_UNPARSED;
++	const idDecl *decl = declManager->FindType( DECL_ENTITYDEF, name, false, true );
++	if ( decl == NULL ) {
++		return false;
++	}
++	out = static_cast<const idDeclEntityDef *>( decl )->dict;
++	if ( !wasParsed && decl->GetState() != DS_UNPARSED ) {
++		const_cast<idDecl *>( decl )->Invalidate();
++	}
++	return true;
+ }
+ 
+ static void SetMainMenuMPModelVars( idUserInterface *gui ) {
+@@ -1868,15 +1898,37 @@
+ 	const int menuModelTeam = MainMenuResolveModelTeam();
+ 	MainMenuSyncMPSettingsGuiState( gui, menuModelTeam );
+ 
+-	// Look the fallback up only when it is needed. FindType parses the decl, and
+-	// parsing a player entityDef precaches everything it references -- models,
+-	// animations, weapons and sounds. Resolving both unconditionally paid that
+-	// cost for "player_marine_mp" on every main menu build and then threw the
+-	// result away whenever the _ui variant existed, which it normally does.
+-	const idDeclEntityDef *def = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_ENTITYDEF, "player_marine_mp_ui", false ) );
+-	if ( def == NULL ) {
+-		def = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_ENTITYDEF, "player_marine_mp", false ) );
++	// Only a handful of strings are read from the player def below (the
++	// default model names and the fallback model/head/skin), but parsing an
++	// entityDef with caching runs CacheDictionaryMedia over it: MD5 meshes,
++	// animations, materials, images and BSE effects for the whole multiplayer
++	// player, loaded synchronously outside level load before the menu can
++	// draw. Measured 3.4-3.7 s of every launch on the simulator (D-108).
++	//
++	// So read the dict with caching suppressed (retail resolved this def the
++	// same way), copy the strings out, and if THIS lookup was what parsed the
++	// decl, return it to unparsed: the game resolves player_marine_mp_ui /
++	// player_marine_mp with caching during a level load, and a decl parsed
++	// here would otherwise stay parsed-without-media for the session (decls
++	// parsed outside a level load are never purged). The one model the
++	// preview shows is still cached on demand by MainMenuExtractPlayerModelInfo
++	// and the head lookup in MainMenuApplyPlayerModelPreview.
++	//
++	// The fallback is resolved only when the _ui def is missing, as upstream
++	// 3b89948 does, and still with caching (see below).
++	idDict defDict;
++	bool haveDef = MainMenuReadEntityDefWithoutMedia( "player_marine_mp_ui", defDict );
++	if ( !haveDef ) {
++		// player_marine_mp inherits player_marine, which a noCaching parse
++		// would also leave parsed without media; this path is not taken with
++		// retail 1.4.2 data, so it keeps the caching lookup.
++		const idDeclEntityDef *fallbackDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_ENTITYDEF, "player_marine_mp", false ) );
++		if ( fallbackDef != NULL ) {
++			defDict = fallbackDef->dict;
++			haveDef = true;
++		}
+ 	}
++	const idDict *def = haveDef ? &defDict : NULL;
+ 
+ 	idStr buildValues;
+ 	idStr buildNames;
+@@ -1890,9 +1942,9 @@
+ 	const char *selectedModelDecl = cvarSystem->GetCVarString( modelCVar.c_str() );
+ 	if ( ( !selectedModelDecl || !selectedModelDecl[0] ) && def ) {
+ 		if ( menuModelTeam >= 0 && menuModelTeam < 2 ) {
+-			selectedModelDecl = def->dict.GetString( va( "def_default_model_%s", mainMenuMPTeamNames[ menuModelTeam ] ) );
++			selectedModelDecl = def->GetString( va( "def_default_model_%s", mainMenuMPTeamNames[ menuModelTeam ] ) );
+ 		} else {
+-			selectedModelDecl = def->dict.GetString( "def_default_model" );
++			selectedModelDecl = def->GetString( "def_default_model" );
+ 		}
+ 	}
+ 
+@@ -1925,12 +1977,12 @@
+ 	declManager->FindType( DECL_ENTITYDEF, "weapon_blaster_gui", false );
+ 
+ 	if ( !selectedModelName.Length() && def ) {
+-		selectedModelName = def->dict.GetString( "model" );
+-		selectedHeadName = def->dict.GetString( "def_head_ui" );
++		selectedModelName = def->GetString( "model" );
++		selectedHeadName = def->GetString( "def_head_ui" );
+ 		if ( !selectedHeadName.Length() ) {
+-			selectedHeadName = def->dict.GetString( "def_head" );
++			selectedHeadName = def->GetString( "def_head" );
+ 		}
+-		selectedSkinName = def->dict.GetString( "skin" );
++		selectedSkinName = def->GetString( "skin" );
+ 	}
+ 
+ 	if ( selectedModelName.Length() || selectedHeadName.Length() || selectedSkinName.Length() ) {
+@@ -3659,6 +3711,13 @@
+ 	details.playSeconds = played != NULL ? Max( 0, atoi( played->GetValue() ) ) : -1;
+ 	return true;
+ }
++#endif
++
++#if defined( __APPLE__ ) && TARGET_OS_IPHONE
++// D-114, Session.cpp / openq4_ios_loc.m.
++int Session_iOS_ProbeSaveGame( const char *slotName, idStr *mapOut, idStr *entityFilterOut, idDict *playerInfoOut );
++void Session_iOS_ExplainLoadRefusal( const char *slotName );
++extern "C" const char *OpenQ4_iOS_SaveText( int which );
+ #endif
+ 
+ static bool Session_MenuReadSaveDescription( const idStr &slotName, sessionMenuSaveDescription_t &description ) {
+@@ -3830,7 +3889,38 @@
+ 		return;
+ 	}
+ 
++#if defined( __APPLE__ ) && TARGET_OS_IPHONE
++	/*
++	 * Give the field a usable name up front instead of an empty string.
++	 *
++	 * HandleSaveGameMenuCommand does nothing at all — silently — when
++	 * saveGameName is empty, so on a device the Save button appears broken
++	 * whenever the on-screen keyboard has not produced any text. That made Save
++	 * hostage to iOS keyboard plumbing, which is exactly the sort of dependency
++	 * worth removing rather than perfecting: typing is now optional polish, and
++	 * a player who just wants to save can press Save and get a save.
++	 *
++	 * The map name plus the clock keeps successive saves distinct and sorts
++	 * sensibly in the list.
++	 */
++	{
++		idStr defaultName = mapSpawnData.serverInfo.GetString( "si_map" );
++		defaultName.StripPath();
++		defaultName.StripFileExtension();
++		if ( defaultName.IsEmpty() ) {
++			defaultName = "save";
++		}
++		time_t now;
++		time( &now );
++		struct tm *t = localtime( &now );
++		if ( t != NULL ) {
++			defaultName += va( " %02d-%02d %02d%02d", t->tm_mon + 1, t->tm_mday, t->tm_hour, t->tm_min );
++		}
++		guiActive->SetStateString( "saveGameName", defaultName.c_str() );
++	}
++#else
+ 	guiActive->SetStateString( "saveGameName", "" );
++#endif
+ 	guiActive->SetStateString( "saveGameDescription", "" );
+ 	guiActive->SetStateString( "saveGameDate", "" );
+ 	guiActive->SetStateString( "saveGameTime", "" );
+@@ -3847,6 +3937,16 @@
+ 		} else {
+ 			name = loadGameList[i];
+ 		}
++#if defined( __APPLE__ ) && TARGET_OS_IPHONE
++		// D-114: a save this build cannot restore says so in the list itself,
++		// instead of looking like every other row until it is picked.
++		{
++			const int verdict = Session_iOS_ProbeSaveGame( loadGameList[i].c_str(), NULL, NULL, NULL );
++			if ( verdict == 1 || verdict == 2 ) {
++				name = va( "^8[%s]^0 %s", OpenQ4_iOS_SaveText( 0 ), name.c_str() );
++			}
++		}
++#endif
+ 
+ 		guiActive->SetStateString( va("loadgame_item_%i", i), name);
+ 	}
+@@ -4057,7 +4157,18 @@
+ 	if ( !idStr::Icmp( cmd, "loadGame" ) ) {
+ 		int choice = guiActive->State().GetInt("loadgame_sel_0");
+ 		if ( choice >= 0 && choice < loadGameList.Num() ) {
++#if defined( __APPLE__ ) && TARGET_OS_IPHONE
++			// D-114: ask before loading. A save this build will refuse used to
++			// do nothing at all here (or, from the multiplayer module, swap the
++			// whole game module first and then drop the player at the menu);
++			// now it never starts a load and the player is told why.
++			if ( Session_iOS_ProbeSaveGame( loadGameList[choice].c_str(), NULL, NULL, NULL ) != 0
++					|| !sessLocal.LoadGame( loadGameList[choice] ) ) {
++				Session_iOS_ExplainLoadRefusal( loadGameList[choice].c_str() );
++			}
++#else
+ 			sessLocal.LoadGame( loadGameList[choice] );
++#endif
+ 		}
+ 		return true;
+ 	}
+@@ -8388,6 +8499,14 @@
+ 	// no MODS. A row selects its mod, and LOAD MOD restarts the engine into it
+ 	// as the stock LOAD MOD does.
+ 	if ( !idStr::Icmp( request, "mods" ) && guiRetainedHome == guiRetainedTitle ) {
++#if defined( __APPLE__ ) && TARGET_OS_IPHONE
++		// openQ4-ios (D-123, Q-040): MODS opens the shell's Mods page (the gear's,
++		// which picks the mod for the next launch). LOAD MOD here would reload the
++		// engine in place, which iOS cannot do (Com_ReloadEngine_f).
++		common->Printf( "iOS: MODS opens the iOS Mods page\n" );
++		OpenQ4_iOS_ShowModPicker();
++		return;
++#endif
+ 		PublishRetainedMods( guiRetainedHome );
+ 		guiRetainedHome->HandleNamedEvent( "modsModalShow" );
+ 		return;

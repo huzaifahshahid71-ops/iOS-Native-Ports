@@ -1,0 +1,72 @@
+/******************************************************************************
+ * Copyright (c) 2018-2026 openblack developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/openblack/openblack
+ *
+ * openblack is licensed under the GNU General Public License version 3.
+ *******************************************************************************/
+
+#pragma once
+
+#include <map>
+#include <string_view>
+
+#include "Windowing/WindowingInterface.h"
+
+namespace openblack
+{
+
+enum class GraphicsBackend : uint8_t
+{
+	Noop, // TODO(bwrsandman): Test Noop
+	Direct3D12,
+	Metal,
+	Vulkan,
+};
+
+static const std::map<std::string_view, GraphicsBackend> k_GraphicsBackendStringLookup {
+    std::pair {"Noop", GraphicsBackend::Noop},
+    std::pair {"Direct3D12", GraphicsBackend::Direct3D12},
+    std::pair {"Metal", GraphicsBackend::Metal},
+    std::pair {"Vulkan", GraphicsBackend::Vulkan},
+};
+
+struct EngineConfig
+{
+	bool showVillagerNames {false};
+	bool debugVillagerNames {false};
+	bool debugVillagerStates {false};
+
+	bool viewDetailOverlay {false};
+	bool drawSky {true};
+	bool drawWater {true};
+	bool drawIsland {true};
+	bool drawEntities {true};
+	bool drawVegetation {true};
+	bool drawSprites {true};
+	bool drawBoundingBoxes {false};
+	bool drawFootpaths {false};
+	bool drawStreams {false};
+
+	bool vsync {false}; // TODO(bwrsandman): Tell renderer and gui
+	bool running {false};
+
+	float timeOfDay {12.0f};
+	float skyAlignment {0.0f};
+	float bumpMapStrength {1.0f};
+	float smallBumpMapStrength {1.0f};
+
+	float cameraXFov {70.0f};
+	float cameraNearClip {1.0f};
+	float cameraFarClip {static_cast<float>(0x10000)};
+
+	float guiScale {1.0f};
+
+	GraphicsBackend graphicsBackend {GraphicsBackend::Noop};
+	glm::u16vec2 resolution {256, 256};
+	windowing::DisplayMode displayMode {windowing::DisplayMode::Windowed};
+
+	uint32_t numFramesToSimulate {0};
+};
+} // namespace openblack

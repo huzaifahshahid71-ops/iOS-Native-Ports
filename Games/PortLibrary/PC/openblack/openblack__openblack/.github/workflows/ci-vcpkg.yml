@@ -1,0 +1,376 @@
+name: VCPKG CI
+on:
+  pull_request:
+  push:
+    tags:
+      - '*'
+    branches:
+      - 'master'
+      - 'ci-tests/**'  # Branch namespace can be used to test changes to test before going to master
+
+# Superseded runs are cancelled, except on master where every commit keeps its own result
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/master') }}
+
+permissions:
+  contents: read
+  packages: read
+  pull-requests: write
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # This is the matrix. They form permutations.
+        os: [ubuntu-26.04, macos-26, windows-latest]
+        cc: [""]
+        cxx: [""]
+        # These are additional individual jobs. There are no permutations of these.
+        include:
+          - os: ubuntu-26.04
+            cc: clang
+            cxx: clang++
+          - os: windows-latest
+            cc: clang
+            cxx: clang++
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Add base repo to git config
+        run: git remote add upstream ${{ github.event.pull_request.base.repo.html_url }}
+        if: startsWith(github.event_name, 'pull_request')
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt update -y
+          sudo apt install -y autoconf autoconf-archive automake libtool libgl1-mesa-dev libglu1-mesa-dev libltdl-dev libxext-dev libwayland-dev libwayland-egl-backend-dev mesa-vulkan-drivers
+        if: startsWith(matrix.os, 'ubuntu')
+
+      - name: Export compiler environment
+        run: |
+          echo "CC=${{ matrix.cc }}" >> $GITHUB_ENV
+          echo "CXX=${{ matrix.cxx }}" >> $GITHUB_ENV
+        shell: bash
+        if: matrix.cc != ''
+
+      - name: Download ClangBuildAnalyzer
+        uses: dsaltares/fetch-gh-release-asset@master
+        if: matrix.cc == 'clang' || startsWith(matrix.os, 'macos')
+        with:
+          repo: 'aras-p/ClangBuildAnalyzer'
+          file: ${{ startsWith(matrix.os, 'ubuntu') && 'ClangBuildAnalyzer-linux' || startsWith(matrix.os, 'windows') && 'ClangBuildAnalyzer.exe' || startsWith(matrix.os, 'macos') && 'ClangBuildAnalyzer-mac' }}
+
+      # Setup the build machine with the most recent versions of CMake and Ninja. Both are cached if not already: on subsequent runs both will be quickly restored from GitHub cache service.
+      - uses: lukka/get-cmake@latest
+
+      - name: Restore from cache and setup vcpkg executable and data files.
+        uses: lukka/run-vcpkg@v11
+        env:
+          VCPKG_BINARY_SOURCES: default,rw
+        with:
+          vcpkgJsonGlob: 'vcpkg.json'
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-${{ matrix.os }}-${{ matrix.cc }}-${{ github.sha }}
+          restore-keys: |
+            vcpkg-${{ matrix.os }}-${{ matrix.cc }}-
+
+      - name: Run CMake+vcpkg to build packages.
+        id: build-packages
+        uses: lukka/run-cmake@v10
+        with:
+          configurePreset: 'ninja-multi-vcpkg'
+          configurePresetAdditionalArgs: "['-DCMAKE_EXPORT_COMPILE_COMMANDS=ON', '-DOPENBLACK_WARNINGS_AS_ERRORS=ON', '-DOPENBLACK_TRACE_TIME=ON']"
+
+      - name: Upload logs if failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vcpkg-build-logs-${{ matrix.os }}
+          path: vcpkg/buildtrees/*/*.log
+
+      - name: Clang Build Analysis (Debug).
+        if: matrix.cc == 'clang' || startsWith(matrix.os, 'macos')
+        run: |
+          chmod +x ./${{ startsWith(matrix.os, 'ubuntu') && 'ClangBuildAnalyzer-linux' || startsWith(matrix.os, 'windows') && 'ClangBuildAnalyzer.exe' || startsWith(matrix.os, 'macos') && 'ClangBuildAnalyzer-mac' }}
+          ./${{ startsWith(matrix.os, 'ubuntu') && 'ClangBuildAnalyzer-linux' || startsWith(matrix.os, 'windows') && 'ClangBuildAnalyzer.exe' || startsWith(matrix.os, 'macos') && 'ClangBuildAnalyzer-mac' }} --start cmake-build-presets/ninja-multi-vcpkg
+        shell: bash
+
+      - name: Run CMake+Ninja+CTest to build/test the code (Debug).
+        uses: lukka/run-cmake@v10
+        env:
+          SDL_VIDEO_DRIVER: offscreen
+        with:
+          buildPreset: 'ninja-multi-vcpkg-debug'
+          testPreset: 'ninja-multi-vcpkg-debug'
+
+      - name: Clang Build Analysis (Release).
+        if: matrix.cc == 'clang' || startsWith(matrix.os, 'macos')
+        run: |
+          ./${{ startsWith(matrix.os, 'ubuntu') && 'ClangBuildAnalyzer-linux' || startsWith(matrix.os, 'windows') && 'ClangBuildAnalyzer.exe' || startsWith(matrix.os, 'macos') && 'ClangBuildAnalyzer-mac' }} --stop cmake-build-presets/ninja-multi-vcpkg clang-build-analysis-debug-${{ matrix.os }}.cap
+          ./${{ startsWith(matrix.os, 'ubuntu') && 'ClangBuildAnalyzer-linux' || startsWith(matrix.os, 'windows') && 'ClangBuildAnalyzer.exe' || startsWith(matrix.os, 'macos') && 'ClangBuildAnalyzer-mac' }} --start cmake-build-presets/ninja-multi-vcpkg
+        shell: bash
+
+      - name: Run CMake+Ninja+CTest to build/test the code (Release).
+        uses: lukka/run-cmake@v10
+        env:
+          SDL_VIDEO_DRIVER: offscreen
+        with:
+          buildPreset: 'ninja-multi-vcpkg-release'
+          testPreset: 'ninja-multi-vcpkg-release'
+
+      - name: Display Clang Build Analysis.
+        if: matrix.cc == 'clang' || startsWith(matrix.os, 'macos')
+        run: |
+          ./${{ startsWith(matrix.os, 'ubuntu') && 'ClangBuildAnalyzer-linux' || startsWith(matrix.os, 'windows') && 'ClangBuildAnalyzer.exe' || startsWith(matrix.os, 'macos') && 'ClangBuildAnalyzer-mac' }} --stop cmake-build-presets/ninja-multi-vcpkg clang-build-analysis-release-${{ matrix.os }}.cap
+          ./${{ startsWith(matrix.os, 'ubuntu') && 'ClangBuildAnalyzer-linux' || startsWith(matrix.os, 'windows') && 'ClangBuildAnalyzer.exe' || startsWith(matrix.os, 'macos') && 'ClangBuildAnalyzer-mac' }} --analyze clang-build-analysis-debug-${{ matrix.os }}.cap
+          ./${{ startsWith(matrix.os, 'ubuntu') && 'ClangBuildAnalyzer-linux' || startsWith(matrix.os, 'windows') && 'ClangBuildAnalyzer.exe' || startsWith(matrix.os, 'macos') && 'ClangBuildAnalyzer-mac' }} --analyze clang-build-analysis-release-${{ matrix.os }}.cap
+
+      - name: Upload Clang Build Analysis
+        uses: actions/upload-artifact@v4
+        if: matrix.cc == 'clang' || startsWith(matrix.os, 'macos')
+        with:
+          name: openblack-clang-build-analysis-${{ github.sha }}
+          path: |
+            clang-build-analysis-debug-${{ matrix.os }}.cap
+            clang-build-analysis-release-${{ matrix.os }}.cap
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Upload compile database and system includes
+        uses: actions/upload-artifact@v4
+        if: startsWith(matrix.os, 'ubuntu')
+        with:
+          name: openblack-compile-database-${{ github.sha }}
+          path: |
+            cmake-build-presets/ninja-multi-vcpkg/include
+            cmake-build-presets/ninja-multi-vcpkg/vcpkg_installed/x64-linux/include
+            cmake-build-presets/ninja-multi-vcpkg/compile_commands.json
+          if-no-files-found: error
+          overwrite: true
+
+      - run: echo "GITHUB_REF_NAME_DASHES=${GITHUB_REF_NAME/\//-}" >> $GITHUB_ENV
+        shell: bash
+
+      - name: Upload compiled openblack and tools
+        uses: actions/upload-artifact@v4
+        if: matrix.cc == ''
+        with:
+          name: openblack-${{ matrix.os }}-${{ env.GITHUB_REF_NAME_DASHES }}
+          path: cmake-build-presets/ninja-multi-vcpkg/bin
+          if-no-files-found: error
+
+      - name: Upload generated test data
+        uses: actions/upload-artifact@v4
+        if: matrix.cc == ''
+        with:
+          name: openblack-test-data-${{ env.GITHUB_REF_NAME_DASHES }}
+          path: |
+            cmake-build-presets/ninja-multi-vcpkg/test/*/scenarios
+            cmake-build-presets/ninja-multi-vcpkg/test/mock/Scripts
+            cmake-build-presets/ninja-multi-vcpkg/test/mock/Data
+            cmake-build-presets/ninja-multi-vcpkg/test/mock/Audio
+          if-no-files-found: error
+          overwrite: true
+
+  clang-tidy:
+    needs: build
+    runs-on: ubuntu-26.04
+    if: startsWith(github.event_name, 'pull_request')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Download generated compile database
+        uses: actions/download-artifact@v4
+        with:
+          name: openblack-compile-database-${{ github.sha }}
+          path: cmake-build-presets/ninja-multi-vcpkg
+      - name: Add base repo to git config
+        run: git remote add upstream ${{ github.event.pull_request.base.repo.html_url }}
+        if: startsWith(github.event_name, 'pull_request')
+      - uses: ZedThree/clang-tidy-review@v0.23.1
+        id: review
+        continue-on-error: true
+        with:
+          build_dir: cmake-build-presets/ninja-multi-vcpkg
+          exclude: "*ShaderIncluder.h,*json.hpp,*imgui_impl_sdl*,*stb_image_write.h,*stb_rect_pack.h,*dr_*.h"
+          config_file: ""       # Don't use a single config file
+          clang_tidy_checks: "" # Use checks from .clang-tidy tree
+          split_workflow: true
+      - uses: ZedThree/clang-tidy-review/upload@v0.23.1
+      - name: If there are any comments, fail the check
+        if: steps.review.outputs.total_comments > 0
+        run: exit 1
+
+  run:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # This is the matrix. They form permutations.
+        os: [ ubuntu-26.04, macos-26, windows-latest ]
+    steps:
+      - run: echo "GITHUB_REF_NAME_DASHES=${GITHUB_REF_NAME/\//-}" >> $GITHUB_ENV
+        shell: bash
+      - name: Download compiled openblack and tools
+        uses: actions/download-artifact@v4
+        id: download-binary
+        with:
+          name: openblack-${{ matrix.os }}-${{ env.GITHUB_REF_NAME_DASHES }}
+      - name: Download generated mock data
+        uses: actions/download-artifact@v4
+        id: download-test
+        with:
+          name: openblack-test-data-${{ env.GITHUB_REF_NAME_DASHES }}
+          path: cmake-build-presets/ninja-multi-vcpkg/test
+      - uses: oras-project/setup-oras@005458ad77f1c8facd38a094e4af2e69e5607ff4 # v2.0.2
+      - name: Download Game Data
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ghcr.io/openblack/bw1-assets
+        run: |
+          echo "$GHCR_TOKEN" | oras login ghcr.io --username "${{ github.actor }}" --password-stdin
+          layer=$(oras manifest fetch --platform linux/amd64 "$IMAGE:latest" | jq -r '.layers[0].digest')
+          mkdir -p game-data
+          oras blob fetch "$IMAGE@$layer" --output - | tar -xz -C game-data
+      - name: Enable execute permissions on binary
+        run: chmod +x ${{steps.download-binary.outputs.download-path}}/*/*
+        if: startsWith(matrix.os, 'ubuntu') || startsWith(matrix.os, 'macos')
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   -g ${{steps.download-test.outputs.download-path}}/mock -b Noop --num-frames-to-simulate 10 --log-file stdout --log-level all=debug
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack -g ${{steps.download-test.outputs.download-path}}/mock -b Noop --num-frames-to-simulate 10 --log-file stdout --log-level all=debug
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   -g game-data/bw                                        -b Noop --num-frames-to-simulate 10 --log-file stdout --log-level all=debug
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack -g game-data/bw                                        -b Noop --num-frames-to-simulate 10 --log-file stdout --log-level all=debug
+      - name: Install valgrind and libc6-dbg
+        run: |
+          sudo apt update -y
+          sudo apt install -y valgrind mesa-vulkan-drivers
+        if: startsWith(matrix.os, 'ubuntu')
+      - name: Check unittests for memory leaks
+        run:  |
+          for test in ${{steps.download-binary.outputs.download-path}}/Debug/test* ; do
+              echo Running valgrind on $test
+              valgrind --tool=memcheck --track-origins=yes --leak-check=full --fair-sched=yes -s --error-exitcode=1 "$test"
+          done
+        if: startsWith(matrix.os, 'ubuntu')
+        env:
+          ALSOFT_DRIVERS: "null" # avoid using also which fails, then leaks memory outside of project
+          SDL_VIDEO_DRIVER: offscreen
+      - name: Check openblack for memory leaks (Mock)
+        run: valgrind --tool=memcheck --track-origins=yes --leak-check=full --fair-sched=yes -s --error-exitcode=1 ${{steps.download-binary.outputs.download-path}}/Debug/openblack -g ${{steps.download-test.outputs.download-path}}/mock -b Noop --num-frames-to-simulate 10  --log-level all=error
+        if: startsWith(matrix.os, 'ubuntu')
+        env:
+          ALSOFT_DRIVERS: "null" # avoid using also which fails, then leaks memory outside of project
+      - name: Check openblack for memory leaks (Real)
+        run: valgrind --tool=memcheck --track-origins=yes --leak-check=full --fair-sched=yes -s --error-exitcode=1 ${{steps.download-binary.outputs.download-path}}/Debug/openblack -g game-data/bw -b Noop --num-frames-to-simulate 10  --log-level all=error
+        if: startsWith(matrix.os, 'ubuntu')
+        env:
+          ALSOFT_DRIVERS: "null" # avoid using also which fails, then leaks memory outside of project
+
+  screenshot:
+    needs: run
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # This is the matrix. They form permutations.
+        os: [ ubuntu-26.04 ]
+    env:
+      ARGS: -g game-data/bw --num-frames-to-simulate 10 --screenshot-frame 5 --log-file stdout --log-level all=debug -W 800 -H 600
+      BACKEND: Vulkan
+      # Runners are headless: render through Mesa's lavapipe into an offscreen window
+      SDL_VIDEO_DRIVER: offscreen
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - name: Install Linux dependencies
+        run: |
+          sudo apt update -y
+          sudo apt install -y libvulkan1 mesa-vulkan-drivers
+        if: startsWith(matrix.os, 'ubuntu')
+      - run: echo "GITHUB_REF_NAME_DASHES=${GITHUB_REF_NAME/\//-}" >> $GITHUB_ENV
+        shell: bash
+      - name: Download compiled openblack and tools
+        uses: actions/download-artifact@v4
+        id: download-binary
+        with:
+          name: openblack-${{ matrix.os }}-${{ env.GITHUB_REF_NAME_DASHES }}
+      - name: Download generated mock data
+        uses: actions/download-artifact@v4
+        id: download-test
+        with:
+          name: openblack-test-data-${{ env.GITHUB_REF_NAME_DASHES }}
+      - name: Enable execute permissions on binary
+        run: chmod +x ${{steps.download-binary.outputs.download-path}}/*/*
+        if: startsWith(matrix.os, 'ubuntu') || startsWith(matrix.os, 'macos')
+      # Game data is a private GHCR artifact published by openblack/bw1-assets. Pulling it only needs the
+      # job's GITHUB_TOKEN, which fork pull requests also get, unlike repository secrets.
+      - uses: oras-project/setup-oras@005458ad77f1c8facd38a094e4af2e69e5607ff4 # v2.0.2
+      # The image is FROM scratch with one layer holding bw/, so unpack that layer instead of running it
+      - name: Download Game Data
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ghcr.io/openblack/bw1-assets
+        run: |
+          echo "$GHCR_TOKEN" | oras login ghcr.io --username "${{ github.actor }}" --password-stdin
+          layer=$(oras manifest fetch --platform linux/amd64 "$IMAGE:latest" | jq -r '.layers[0].digest')
+          mkdir -p game-data
+          oras blob fetch "$IMAGE@$layer" --output - | tar -xz -C game-data
+      - name: Get openblack-assets
+        uses: actions/checkout@v4
+        with:
+          repository: openblack/openblack-assets
+          path: openblack-assets
+      - name: Install openblack-assets
+        run: cp -v -r openblack-assets/assets/* game-data/bw
+        shell: bash
+      - name: Set Screenshot Position For Maps
+        shell: bash
+        run: |
+          echo 'START_CAMERA_POS("1788.40,2710.00")' >> game-data/bw/Scripts/Land1.txt
+          echo 'START_CAMERA_POS("2847.10,3063.12")' >> game-data/bw/Scripts/Land2.txt
+          echo 'START_CAMERA_POS("2002.57,2122.02")' >> game-data/bw/Scripts/Land3.txt
+          echo 'START_CAMERA_POS("2689.87,2609.63")' >> game-data/bw/Scripts/Land4.txt
+          echo 'START_CAMERA_POS("2654.25,3059.49")' >> game-data/bw/Scripts/LandT.txt
+          echo 'START_CAMERA_POS("2802.60,2154.76")' >> game-data/bw/Scripts/Playgrounds/ThreeGods.txt
+          echo 'START_CAMERA_POS("1801.69,2012.08")' >> game-data/bw/Scripts/Playgrounds/FourGods.txt
+          echo 'START_CAMERA_POS("2550.00,2000.00")' >> game-data/bw/Scripts/Playgrounds/construct.txt
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   ${{env.ARGS}} -b ${{env.BACKEND}} -s Land1.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-debug-land-1.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack ${{env.ARGS}} -b ${{env.BACKEND}} -s Land1.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-release-land-1.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   ${{env.ARGS}} -b ${{env.BACKEND}} -s Land2.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-debug-land-2.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack ${{env.ARGS}} -b ${{env.BACKEND}} -s Land2.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-release-land-2.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   ${{env.ARGS}} -b ${{env.BACKEND}} -s Land3.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-debug-land-3.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack ${{env.ARGS}} -b ${{env.BACKEND}} -s Land3.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-release-land-3.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   ${{env.ARGS}} -b ${{env.BACKEND}} -s Land4.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-debug-land-4.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack ${{env.ARGS}} -b ${{env.BACKEND}} -s Land4.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-release-land-4.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   ${{env.ARGS}} -b ${{env.BACKEND}} -s Land5.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-debug-land-5.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack ${{env.ARGS}} -b ${{env.BACKEND}} -s Land5.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-release-land-5.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   ${{env.ARGS}} -b ${{env.BACKEND}} -s LandT.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-debug-land-T.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack ${{env.ARGS}} -b ${{env.BACKEND}} -s LandT.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-release-land-T.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   ${{env.ARGS}} -b ${{env.BACKEND}} -s Playgrounds/TwoGods.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-debug-two-gods.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack ${{env.ARGS}} -b ${{env.BACKEND}} -s Playgrounds/TwoGods.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-release-two-gods.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   ${{env.ARGS}} -b ${{env.BACKEND}} -s Playgrounds/ThreeGods.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-debug-three-gods.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack ${{env.ARGS}} -b ${{env.BACKEND}} -s Playgrounds/ThreeGods.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-release-three-gods.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   ${{env.ARGS}} -b ${{env.BACKEND}} -s Playgrounds/FourGods.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-debug-four-gods.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack ${{env.ARGS}} -b ${{env.BACKEND}} -s Playgrounds/FourGods.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-release-four-gods.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Debug/openblack   ${{env.ARGS}} -b ${{env.BACKEND}} -s Playgrounds/construct.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-debug-construct.png"
+      - run: ${{steps.download-binary.outputs.download-path}}/Release/openblack ${{env.ARGS}} -b ${{env.BACKEND}} -s Playgrounds/construct.txt --screenshot-path "screenshot-${{matrix.os}}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-release-construct.png"
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openblack-screenshots
+          path: screenshot-${{ matrix.os }}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}-*.png
+          if-no-files-found: error

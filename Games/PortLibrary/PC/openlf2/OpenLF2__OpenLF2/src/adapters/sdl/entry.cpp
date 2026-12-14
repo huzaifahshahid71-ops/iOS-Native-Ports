@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 OpenLF2 contributors
+
+#include "openlf2/engine/application.hpp"
+#include "openlf2/ports/log.hpp"
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <limits>
+#include <span>
+#include <string>
+#include <streambuf>
+#include <vector>
+#ifdef OPENLF2_PS5
+#include "openlf2/detail/ps5/startup.hpp"
+#define SDL_MAIN_HANDLED
+#include <SDL.h>
+#else
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+#endif
+#ifdef OPENLF2_GUI_SUBSYSTEM
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
+#ifdef __vita__
+#include <psp2/power.h>
+#endif
+
+#ifdef OPENLF2_GUI_SUBSYSTEM
+namespace {
+class WindowsOutputBuffer final : public std::streambuf {
+public:
+    void set_handle(HANDLE handle) {
+        handle_ = handle;
+        DWORD mode = 0;
+        is_console_ = GetConsoleMode(handle, &mode) != 0;
+    }
+
+private:
+    std::streamsize xsputn(const char* data, std::streamsize count) override {
+        if (count <= 0) return 0;
+        const auto input = std::span(data, static_cast<std::size_t>(count));
+        if (!is_console_) return write_bytes(input);
+
+        std::string lines;
+        lines.reserve(input.size());
+        for (const char byte : input) {
+            if (byte == '\n' && previous_byte_ != '\r') lines.push_back('\r');
+            lines.push_back(byte);
+            previous_byte_ = byte;
+        }
+        return write_bytes(std::span(lines.data(), lines.size())) ==
+            static_cast<std::streamsize>(lines.size()) ? count : 0;
+    }
+
+    std::streamsize write_bytes(std::span<const char> bytes) {
+        auto remaining = bytes;
+        while (!remaining.empty()) {
+            const auto chunk = static_cast<DWORD>(std::min<std::size_t>(
+                remaining.size(), std::numeric_limits<DWORD>::max()));
+            DWORD written = 0;
+            if (!WriteFile(handle_, remaining.data(), chunk, &written, nullptr) || written == 0) break;
+            remaining = remaining.subspan(written);
+        }
+        return static_cast<std::streamsize>(bytes.size() - remaining.size());
+    }
+
+    int_type overflow(int_type value) override {
+        if (traits_type::eq_int_type(value, traits_type::eof())) return traits_type::not_eof(value);
+        const char byte = traits_type::to_char_type(value);
+        return xsputn(&byte, 1) == 1 ? value : traits_type::eof();
+    }
+
+    int sync() override { return 0; }
+
+    HANDLE handle_ = INVALID_HANDLE_VALUE;
+    bool is_console_ = false;
+    char previous_byte_ = 0;
+};
+
+bool usable_output_handle(HANDLE handle) {
+    if (handle == nullptr || handle == INVALID_HANDLE_VALUE) return false;
+    SetLastError(NO_ERROR);
+    return GetFileType(handle) != FILE_TYPE_UNKNOWN || GetLastError() == NO_ERROR;
+}
+
+class WindowsOutput final {
+public:
+    WindowsOutput() {
+        // Explorer has no parent console; terminals and redirected build tools can supply one.
+        AttachConsole(ATTACH_PARENT_PROCESS);
+        if (auto handle = GetStdHandle(STD_OUTPUT_HANDLE); usable_output_handle(handle)) {
+            out_.set_handle(handle);
+            previous_out_ = std::cout.rdbuf(&out_);
+        }
+        if (auto handle = GetStdHandle(STD_ERROR_HANDLE); usable_output_handle(handle)) {
+            err_.set_handle(handle);
+            previous_err_ = std::cerr.rdbuf(&err_);
+        }
+    }
+
+    ~WindowsOutput() {
+        if (previous_err_) {
+            std::cerr.flush();
+            std::cerr.rdbuf(previous_err_);
+        }
+        if (previous_out_) {
+            std::cout.flush();
+            std::cout.rdbuf(previous_out_);
+        }
+    }
+
+    bool has_error_output() const { return previous_err_ != nullptr; }
+
+private:
+    WindowsOutputBuffer out_;
+    WindowsOutputBuffer err_;
+    std::streambuf* previous_out_ = nullptr;
+    std::streambuf* previous_err_ = nullptr;
+};
+
+void show_startup_error(const std::string& message) {
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "OpenLF2", message.c_str(), nullptr);
+}
+}
+#endif
+
+static int run_main(int count, char** values) {
+#ifdef OPENLF2_GUI_SUBSYSTEM
+    WindowsOutput windows_output;
+#endif
+    try {
+#ifdef __SWITCH__
+        // The NRO embeds scripts in RomFS and stores settings/installer on SD.
+        if (R_FAILED(romfsInit())) {
+            openlf2::log(openlf2::LogLevel::error) << "Could not mount bundled scripts";
+            return 1;
+        }
+        struct SwitchServices {
+            bool network = false;
+            ~SwitchServices() {
+                if (network) socketExit();
+                romfsExit();
+            }
+        } services;
+        // libnx normally mounts SD before main. A second mount fails because the device
+        // already exists; libnx also unmounts it after main returns.
+        if (!fsdevGetDeviceFileSystem("sdmc") && R_FAILED(fsdevMountSdmc())) {
+            openlf2::log(openlf2::LogLevel::error) << "Could not mount SD card";
+            return 1;
+        }
+        services.network = R_SUCCEEDED(socketInitializeDefault());
+#endif
+        std::vector<std::string> owned;
+        // Homebrew launchers may call main with argc=0 and no argv. A subspan(1)
+        // on an empty span is invalid and made the Switch build read arbitrary memory.
+        if (count > 1 && values != nullptr) {
+            const std::span<char*> arguments(values, static_cast<std::size_t>(count));
+            for (const auto argument : arguments.subspan(1)) owned.emplace_back(argument);
+        }
+#ifdef __ANDROID__
+        // Use the app's files directory supplied by OpenLF2Activity. SDL's Android internal
+        // storage path is not safely readable here.
+        if (owned.empty()) {
+            openlf2::log(openlf2::LogLevel::error) << "OpenLF2Activity did not supply the internal storage path";
+            return 1;
+        }
+        const std::filesystem::path base(owned.front());
+        owned.erase(owned.begin());
+#elif defined(__SWITCH__)
+        const std::filesystem::path base = "romfs:/";
+#elif defined(OPENLF2_PS5)
+        const std::filesystem::path base = "/app0/";
+#elif defined(__EMSCRIPTEN__)
+        const std::filesystem::path base = "/";
+#else
+        const auto* base_cstr = SDL_GetBasePath();
+        if (base_cstr == nullptr) {
+            const std::string error = SDL_GetError();
+            openlf2::log(openlf2::LogLevel::error) << error;
+#ifdef OPENLF2_GUI_SUBSYSTEM
+            if (!windows_output.has_error_output()) show_startup_error(error);
+#endif
+            return 1;
+        }
+        // SDL returns UTF-8; the native narrow-path constructor uses the Windows
+        // code page and can point at a different folder when its name is Unicode.
+        const std::filesystem::path base(reinterpret_cast<const char8_t*>(base_cstr));
+#endif
+        const int result = openlf2::run_application(owned, base);
+#ifdef OPENLF2_GUI_SUBSYSTEM
+        if (result != 0 && !windows_output.has_error_output()) {
+            show_startup_error("OpenLF2 could not start. Run openlf2.exe from a terminal for details.");
+        }
+#endif
+        return result;
+    } catch (const std::exception& error) {
+        openlf2::log(openlf2::LogLevel::error) << "Startup failure: " << error.what();
+#ifdef OPENLF2_GUI_SUBSYSTEM
+        if (!windows_output.has_error_output()) {
+            show_startup_error(std::string("Startup failure: ") + error.what());
+        }
+#endif
+        return 1;
+    }
+}
+
+// C ABI entry point and argv pointers remain confined to the platform boundary.
+int main(int count, char** values) {
+#ifdef OPENLF2_PS5
+    openlf2::ps5::begin_startup_log();
+#endif
+#ifdef __vita__
+    // Apps start at 333 MHz with the GPU at 111 MHz. The interpreted Lua (no JIT on Vita) and the
+    // renderer need the console's full speed, which other software uses too.
+    scePowerSetArmClockFrequency(444);
+    scePowerSetBusClockFrequency(222);
+    scePowerSetGpuClockFrequency(222);
+    scePowerSetGpuXbarClockFrequency(166);
+#endif
+    const int result = run_main(count, values);
+#ifdef SDL_PLATFORM_IOS
+    // SDL keeps UIKit's event loop alive after SDL_main returns. All game resources
+    // and entry-point locals have been released; finish the process explicitly.
+    std::exit(result);
+#else
+    return result;
+#endif
+}

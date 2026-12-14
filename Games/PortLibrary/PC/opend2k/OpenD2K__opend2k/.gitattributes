@@ -1,0 +1,20 @@
+# Normalise line endings in the repository (LF); Windows checkouts may convert text to CRLF.
+* text=auto
+# Scripts must keep LF to run on macOS / Linux even when checked out on Windows.
+*.sh text eol=lf
+*.py text eol=lf
+# Binary assets
+*.glb binary
+*.ttf binary
+*.png binary
+*.ico binary
+# Android (android/): the Gradle wrapper script runs under sh, its .bat under cmd; the wrapper jar is binary.
+android/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+# Campaign texts (every <stem>[.<lang>].ini, incl. uk / zh-CN) and our own language tables: UTF-8 with LF everywhere
+# (formats_test checks it; a Windows checkout with core.autocrlf would otherwise give them CRLF - found on the
+# Legion's 0.0.6-test2 build).
+campaigns/**/*.ini text eol=lf
+assets/lang/**/*.tsv text eol=lf
+assets/lang/**/*.txt text eol=lf
