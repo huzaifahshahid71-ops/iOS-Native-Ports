@@ -1,0 +1,360 @@
+diff --git a/plume_apple.h b/plume_apple.h
+index 731d3c4..6e473f4 100644
+--- a/plume_apple.h
++++ b/plume_apple.h
+@@ -14,6 +14,9 @@
+ namespace plume {
+     RenderDeviceVendor getRenderDeviceVendor(uint64_t registryID);
+ 
++    // iOS: GPU submissions wait while the app is in the background (plume_vulkan.cpp).
++    void setApplicationBackgrounded(bool backgrounded);
++
+     struct CocoaWindowAttributes {
+         int x, y;
+         int width, height;
+@@ -27,8 +30,12 @@ namespace plume {
+ 
+         void updateWindowAttributesInternal(bool forceSync = false);
+         void updateRefreshRateInternal(bool forceSync = false);
++        // iOS: the CAMetalLayer the swap chain presents to (its size is the
++        // drawable's); null on macOS.
++        void* layerHandle = nullptr;
+     public:
+         CocoaWindow(void* window);
++        CocoaWindow(void* window, void* layer);
+         ~CocoaWindow();
+ 
+         // Get cached window attributes, may trigger async update
+diff --git a/plume_apple.mm b/plume_apple.mm
+index 64e4dc9..4723be2 100644
+--- a/plume_apple.mm
++++ b/plume_apple.mm
+@@ -7,8 +7,111 @@
+ 
+ #include "plume_apple.h"
+ 
+-#import <AppKit/AppKit.h>
+ #import <Foundation/Foundation.h>
++#include <TargetConditionals.h>
++
++#if TARGET_OS_IPHONE
++#import <QuartzCore/CAMetalLayer.h>
++#import <UIKit/UIKit.h>
++#include <cmath>
++
++// iOS: the window is the UIWindow the caller made, and sizes are those of
++// the CAMetalLayer the swap chain presents to. Layer geometry may be read on
++// any thread; the window's screen is read on the main thread only.
++namespace plume {
++    RenderDeviceVendor getRenderDeviceVendor(uint64_t registryID) {
++        (void)registryID;
++        return RenderDeviceVendor::APPLE;
++    }
++
++    CocoaWindow::CocoaWindow(void* window) : CocoaWindow(window, nullptr) {}
++
++    // Follows the app between the foreground and the background, by the
++    // application's notifications and the scene's (a scene-based app gets both).
++    static void observeApplicationState() {
++        static dispatch_once_t once;
++        dispatch_once(&once, ^{
++            NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
++            for (NSNotificationName name in @[UIApplicationDidEnterBackgroundNotification, UISceneDidEnterBackgroundNotification]) {
++                [center addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *) {
++                    setApplicationBackgrounded(true);
++                }];
++            }
++            for (NSNotificationName name in @[UIApplicationWillEnterForegroundNotification, UISceneWillEnterForegroundNotification,
++                                              UIApplicationDidBecomeActiveNotification]) {
++                [center addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *) {
++                    setApplicationBackgrounded(false);
++                }];
++            }
++        });
++    }
++
++    CocoaWindow::CocoaWindow(void* window, void* layer)
++        : windowHandle(window), cachedRefreshRate(60), layerHandle(layer) {
++        cachedAttributes = {0, 0, 0, 0};
++        updateWindowAttributesInternal(false);
++        updateRefreshRateInternal(false);
++        if ([NSThread isMainThread]) {
++            observeApplicationState();
++        } else {
++            dispatch_async(dispatch_get_main_queue(), ^{ observeApplicationState(); });
++        }
++    }
++
++    CocoaWindow::~CocoaWindow() {}
++
++    void CocoaWindow::updateWindowAttributesInternal(bool forceSync) {
++        (void)forceSync;
++        CGRect bounds = CGRectZero;
++        CGFloat scale = 1.0;
++        if (layerHandle != nullptr) {
++            CAMetalLayer *layer = (__bridge CAMetalLayer *)layerHandle;
++            bounds = layer.bounds;
++            scale = layer.contentsScale;
++        }
++        if (bounds.size.width <= 0 || bounds.size.height <= 0) {
++            return;
++        }
++        std::lock_guard<std::mutex> lock(attributesMutex);
++        cachedAttributes.x = 0;
++        cachedAttributes.y = 0;
++        cachedAttributes.width = (int)std::lround(bounds.size.width * scale);
++        cachedAttributes.height = (int)std::lround(bounds.size.height * scale);
++    }
++
++    void CocoaWindow::updateRefreshRateInternal(bool forceSync) {
++        void *window = windowHandle;
++        auto updateBlock = ^{
++            UIWindow *uiWindow = (__bridge UIWindow *)window;
++            UIScreen *screen = uiWindow.screen ?: UIScreen.mainScreen;
++            cachedRefreshRate.store((int)screen.maximumFramesPerSecond);
++        };
++        if ([NSThread isMainThread]) {
++            updateBlock();
++        } else if (forceSync) {
++            dispatch_sync(dispatch_get_main_queue(), updateBlock);
++        } else {
++            dispatch_async(dispatch_get_main_queue(), updateBlock);
++        }
++    }
++
++    void CocoaWindow::getWindowAttributes(CocoaWindowAttributes* attributes) const {
++        const_cast<CocoaWindow*>(this)->updateWindowAttributesInternal(false);
++        std::lock_guard<std::mutex> lock(attributesMutex);
++        *attributes = cachedAttributes;
++    }
++
++    int CocoaWindow::getRefreshRate() const {
++        const int rate = cachedRefreshRate.load();
++        const_cast<CocoaWindow*>(this)->updateRefreshRateInternal(false);
++        return rate;
++    }
++
++    void CocoaWindow::toggleFullscreen() {}
++}
++
++#else
++#import <AppKit/AppKit.h>
+ #import <IOKit/IOKitLib.h>
+ 
+ static uint32_t plumeGetEntryProperty(io_registry_entry_t entry, CFStringRef propertyName) {
+@@ -72,6 +175,10 @@ namespace plume {
+         }
+     }
+ 
++    CocoaWindow::CocoaWindow(void* window, void* layer) : CocoaWindow(window) {
++        layerHandle = layer;
++    }
++
+     CocoaWindow::~CocoaWindow() {}
+ 
+     void CocoaWindow::updateWindowAttributesInternal(bool forceSync) {
+@@ -168,3 +275,5 @@ namespace plume {
+         }
+     }
+ }
++
++#endif
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index 1baea3d..f846709 100644
+--- a/plume_vulkan.cpp
++++ b/plume_vulkan.cpp
+@@ -15,6 +15,18 @@
+ #include <climits>
+ #include <unordered_map>
+ 
++#if defined(__APPLE__)
++#   include <TargetConditionals.h>
++#   include <dlfcn.h>
++#endif
++
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++#   include <CoreFoundation/CoreFoundation.h>
++#   include <condition_variable>
++#   include <mutex>
++#   include <pthread.h>
++#endif
++
+ #if DLSS_ENABLED
+ #   include "render/plume_dlss.h"
+ #endif
+@@ -28,6 +40,54 @@
+ // - Fix resource pools.
+ 
+ namespace plume {
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++    // iOS refuses GPU work from an app in the background, and MoltenVK then
++    // loses the device for good. Submissions, presents and acquisitions wait
++    // while the app is in the background (plume_apple.mm follows the app's
++    // state). The main thread keeps its run loop going while it waits: that is
++    // where the notification that ends the wait arrives.
++    static std::mutex backgroundMutex;
++    static std::condition_variable backgroundCondition;
++    static bool applicationBackgrounded = false;
++    static uint32_t submissionsInFlight = 0;
++
++    void setApplicationBackgrounded(bool backgrounded) {
++        std::unique_lock<std::mutex> lock(backgroundMutex);
++        applicationBackgrounded = backgrounded;
++        if (backgrounded) {
++            // Work already being handed to the GPU finishes before the app leaves.
++            backgroundCondition.wait(lock, [] { return submissionsInFlight == 0; });
++        }
++        backgroundCondition.notify_all();
++    }
++
++    struct SubmissionGate {
++        SubmissionGate() {
++            std::unique_lock<std::mutex> lock(backgroundMutex);
++            while (applicationBackgrounded) {
++                if (pthread_main_np()) {
++                    lock.unlock();
++                    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, true);
++                    lock.lock();
++                } else {
++                    backgroundCondition.wait(lock);
++                }
++            }
++            ++submissionsInFlight;
++        }
++
++        ~SubmissionGate() {
++            std::lock_guard<std::mutex> lock(backgroundMutex);
++            if (--submissionsInFlight == 0) {
++                backgroundCondition.notify_all();
++            }
++        }
++    };
++#   define PLUME_SUBMISSION_GATE SubmissionGate submissionGate
++#else
++#   define PLUME_SUBMISSION_GATE
++#endif
++
+     // A Vulkan 1.1 device that has VK_KHR_buffer_device_address (required below)
+     // gives the function only under its extension name. The pointers volk loads
+     // from the instance are never null (the loader's trampolines), yet the core
+@@ -102,10 +162,13 @@ namespace plume {
+     static const std::unordered_set<std::string> RequiredDeviceExtensions = {
+         VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+         VK_EXT_SCALAR_BLOCK_LAYOUT_EXTENSION_NAME,
+-        VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME,
+     };
+     
+     static const std::unordered_set<std::string> OptionalDeviceExtensions = {
++        // MoltenVK offers buffer device addresses only on Metal 3 (iOS 16,
++        // macOS 13); a device without them can still draw everything that
++        // reads its constants from bound buffers.
++        VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME,
+         // Without them: null descriptors use a placeholder buffer, and
+         // mirror-once addressing falls back to mirrored repeat.
+         VK_EXT_ROBUSTNESS_2_EXTENSION_NAME,
+@@ -859,7 +922,9 @@ namespace plume {
+         bufferInfo.usage |= (desc.flags & RenderBufferFlag::SHADER_BINDING_TABLE) ? VK_BUFFER_USAGE_SHADER_BINDING_TABLE_BIT_KHR : 0;
+ 
+         const uint32_t deviceAddressMask = RenderBufferFlag::CONSTANT | RenderBufferFlag::ACCELERATION_STRUCTURE | RenderBufferFlag::ACCELERATION_STRUCTURE_SCRATCH | RenderBufferFlag::ACCELERATION_STRUCTURE_INPUT | RenderBufferFlag::SHADER_BINDING_TABLE;
+-        bufferInfo.usage |= (desc.flags & deviceAddressMask) ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0;
++        if (device->capabilities.bufferDeviceAddress) {
++            bufferInfo.usage |= (desc.flags & deviceAddressMask) ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0;
++        }
+ 
+         VmaAllocationCreateInfo createInfo = {};
+         /* TODO: Debug pools.
+@@ -947,6 +1012,10 @@ namespace plume {
+     }
+ 
+     uint64_t VulkanBuffer::getDeviceAddress() const {
++        if (bufferDeviceAddressFunction == nullptr) {
++            return 0;
++        }
++
+         VkBufferDeviceAddressInfo info;
+         info.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO;
+         info.pNext = nullptr;
+@@ -2161,7 +2230,11 @@ namespace plume {
+         assert(renderWindow.window != 0);
+         assert(renderWindow.view != 0);
+         // Creates a wrapper around the window for storing and fetching sizes.
++#   if TARGET_OS_IPHONE
++        this->windowWrapper = std::make_unique<CocoaWindow>(renderWindow.window, renderWindow.view);
++#   else
+         this->windowWrapper = std::make_unique<CocoaWindow>(renderWindow.window);
++#   endif
+         
+         VkMetalSurfaceCreateInfoEXT surfaceCreateInfo = {};
+         surfaceCreateInfo.sType = VK_STRUCTURE_TYPE_METAL_SURFACE_CREATE_INFO_EXT;
+@@ -2283,6 +2356,7 @@ namespace plume {
+     }
+ 
+     bool VulkanSwapChain::present(uint32_t textureIndex, RenderCommandSemaphore **waitSemaphores, uint32_t waitSemaphoreCount) {
++        PLUME_SUBMISSION_GATE;
+         thread_local std::vector<VkSemaphore> waitSemaphoresVector;
+         waitSemaphoresVector.clear();
+         for (uint32_t i = 0; i < waitSemaphoreCount; i++) {
+@@ -2513,6 +2587,7 @@ namespace plume {
+ 
+     bool VulkanSwapChain::acquireTexture(RenderCommandSemaphore *signalSemaphore, uint32_t *textureIndex) {
+         assert(signalSemaphore != nullptr);
++        PLUME_SUBMISSION_GATE;
+ 
+         VulkanCommandSemaphore *interfaceSemaphore = static_cast<VulkanCommandSemaphore *>(signalSemaphore);
+         VkResult res = vkAcquireNextImageKHR(commandQueue->device->vk, vk, UINT64_MAX, interfaceSemaphore->vk, VK_NULL_HANDLE, textureIndex);
+@@ -3594,6 +3669,7 @@ namespace plume {
+     void VulkanCommandQueue::executeCommandLists(const RenderCommandList **commandLists, uint32_t commandListCount, RenderCommandSemaphore **waitSemaphores, uint32_t waitSemaphoreCount, RenderCommandSemaphore **signalSemaphores, uint32_t signalSemaphoreCount, RenderCommandFence *signalFence) {
+         assert(commandLists != nullptr);
+         assert(commandListCount > 0);
++        PLUME_SUBMISSION_GATE;
+ 
+         thread_local std::vector<VkSemaphore> waitSemaphoreVector;
+         thread_local std::vector<VkSemaphore> signalSemaphoreVector;
+@@ -4055,7 +4131,12 @@ namespace plume {
+             return;
+         }
+ 
+-        loadBufferDeviceAddress(vk, physicalDeviceProperties.apiVersion);
++        if (bufferDeviceAddress) {
++            loadBufferDeviceAddress(vk, physicalDeviceProperties.apiVersion);
++        } else {
++            bufferDeviceAddressFunction = nullptr;
++            bufferDeviceAddressName = "none";
++        }
+ 
+         for (uint32_t i = 0; i < queueFamilyCount; i++) {
+             for (uint32_t j = 0; j < queueFamilies[i].queues.size(); j++) {
+@@ -4131,6 +4212,7 @@ namespace plume {
+         capabilities.scalarBlockLayout = scalarBlockLayout;
+         capabilities.bufferDeviceAddress = bufferDeviceAddress;
+         capabilities.presentWait = presentWait;
++        capabilities.bufferDeviceAddress = bufferDeviceAddress;
+         capabilities.displayTiming = supportedOptionalExtensions.find(VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME) != supportedOptionalExtensions.end();
+         capabilities.maxTextureSize = physicalDeviceProperties.limits.maxImageDimension2D;
+         capabilities.preferHDR = memoryHeapSize > (512 * 1024 * 1024);
+@@ -4470,7 +4552,25 @@ namespace plume {
+ #else
+     VulkanInterface::VulkanInterface() {
+ #endif
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++        // The app carries MoltenVK as Frameworks/MoltenVK.framework, which
++        // volk's own search (relative names) does not find on iOS.
++        VkResult res = VK_ERROR_INITIALIZATION_FAILED;
++        for (const char *path : { "@executable_path/Frameworks/MoltenVK.framework/MoltenVK", "@rpath/MoltenVK.framework/MoltenVK" }) {
++            if (void *module = dlopen(path, RTLD_NOW | RTLD_LOCAL)) {
++                if (auto getInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(module, "vkGetInstanceProcAddr"))) {
++                    volkInitializeCustom(getInstanceProcAddr);
++                    res = VK_SUCCESS;
++                    break;
++                }
++            }
++        }
++        if (res != VK_SUCCESS) {
++            res = volkInitialize();
++        }
++#else
+         VkResult res = volkInitialize();
++#endif
+         if (res != VK_SUCCESS) {
+             fprintf(stderr, "volkInitialize failed with error code 0x%X.\n", res);
+             return;

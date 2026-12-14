@@ -1,0 +1,700 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b2f564e..25c2271 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -29,7 +29,11 @@ set(REEOT_SHADER_CACHE_CPP "${CMAKE_CURRENT_SOURCE_DIR}/generated/shader_cache.c
+ set(REEOT_SHADER_INPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders" CACHE PATH
+     "The game's shader containers, one per file, the shader cache is built from")
+ 
+-include(generated/rexglue.cmake)
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    include(ios/rexglue-ios.cmake)
++else()
++    include(generated/rexglue.cmake)
++endif()
+ # The macOS Vulkan staging in rexglue_setup_target() reads REXGLUE_ROOT.
+ if(REXSDK_DIR AND NOT REXGLUE_ROOT)
+     set(REXGLUE_ROOT "${REXSDK_DIR}")
+@@ -55,8 +59,13 @@ endif()
+ set(REEOT_REFERENCE_PAKS "${_reeot_default_paks}" CACHE PATH
+     "Directory holding the retail Main.pak / Common.pak the content package copies textures from")
+ set(REEOT_PKZ_DATA "${CMAKE_CURRENT_SOURCE_DIR}/pkzlib")
+-add_executable(pkzprep pkzlib/tools/pkzprep.cpp)
+-target_include_directories(pkzprep PRIVATE thirdparty/stb)
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    add_executable(pkzprep IMPORTED GLOBAL)
++    set_target_properties(pkzprep PROPERTIES IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/out/host-tools/pkzprep")
++else()
++    add_executable(pkzprep pkzlib/tools/pkzprep.cpp)
++    target_include_directories(pkzprep PRIVATE thirdparty/stb)
++endif()
+ set(REEOT_PKZ_OUTPUT "${CMAKE_BINARY_DIR}/pkz/ReeotUI.pkz")
+ add_custom_command(
+     OUTPUT "${REEOT_PKZ_OUTPUT}"
+@@ -210,7 +219,15 @@ add_custom_target(reeot_shader_cache_regen
+     COMMENT "Recompiling EOT Xenos shaders into ${REEOT_SHADER_CACHE_CPP}"
+     USES_TERMINAL VERBATIM)
+ 
+-if(EXISTS "${REEOT_SHADER_CACHE_CPP}")
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    enable_language(ASM)
++    set(_ios_shader_dir "${CMAKE_CURRENT_SOURCE_DIR}/out/ios-shader-cache")
++    if(NOT EXISTS "${_ios_shader_dir}/cache_table.cpp")
++        message(FATAL_ERROR "Prepare iOS shader cache first using ios/split_shader_cache.py")
++    endif()
++    add_library(reeot_shader_cache OBJECT "${_ios_shader_dir}/cache_table.cpp" "${_ios_shader_dir}/cache_blob.S")
++    set_source_files_properties("${_ios_shader_dir}/cache_blob.S" PROPERTIES OBJECT_DEPENDS "${_ios_shader_dir}/spirv.bin")
++elseif(EXISTS "${REEOT_SHADER_CACHE_CPP}")
+     add_library(reeot_shader_cache OBJECT "${REEOT_SHADER_CACHE_CPP}")
+ elseif(IS_DIRECTORY "${REEOT_SHADER_INPUT_DIR}")
+     add_custom_command(
+@@ -327,8 +344,22 @@ else()
+     add_executable(reeot ${REEOT_SOURCES})
+ endif()
+ set_target_properties(reeot PROPERTIES OUTPUT_NAME EdgeOfTimeRecomp)
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    target_compile_definitions(reeot PRIVATE REX_PLATFORM_IOS=1)
++    option(EOT_LOCAL_SHADER_DIAGNOSTIC "Capture missing shaders from owned game for local debugging" OFF)
++    if(EOT_LOCAL_SHADER_DIAGNOSTIC)
++        set_source_files_properties(src/gpu/shaders/guest_shaders.cpp PROPERTIES COMPILE_DEFINITIONS EOT_LOCAL_SHADER_DIAGNOSTIC=1)
++    endif()
++    target_sources(reeot PRIVATE ios/iso_reader.cpp ios/title_update.cpp ios/import_ui.mm ios/mobile_ui.mm)
++    set_source_files_properties(ios/import_ui.mm ios/mobile_ui.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
++    target_include_directories(reeot PRIVATE ios)
++endif()
+ 
+ rexglue_setup_target(reeot)
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    target_compile_options(reeot_recomp PRIVATE -g0 -O1)
++    target_compile_options(reeot_GameLogic PRIVATE -g0 -O1)
++endif()
+ 
+ if(TARGET reeot_GameLogic)
+     target_sources(reeot_GameLogic PRIVATE
+@@ -498,6 +529,10 @@ if(REEOT_D3D12)
+             "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/XenosRecomp/thirdparty/dxc-bin/bin/x64/dxcompiler.dll"
+             $<TARGET_FILE_DIR:reeot>
+         VERBATIM)
++elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    target_link_libraries(reeot PRIVATE "-framework UIKit" "-framework QuartzCore" "-framework Metal"
++        "-framework Foundation" "-framework CoreFoundation" "-framework CoreGraphics"
++        "-framework IOKit" "-framework IOSurface" "-framework GameController" "-framework UniformTypeIdentifiers")
+ elseif(APPLE)
+     target_link_libraries(reeot PRIVATE
+         "-framework Cocoa"
+diff --git a/cmake/embed.cmake b/cmake/embed.cmake
+index 36c56b2..90990ec 100644
+--- a/cmake/embed.cmake
++++ b/cmake/embed.cmake
+@@ -34,6 +34,7 @@ function(reeot_embed_directory)
+             OUTPUT "${source}"
+             COMMAND ${CMAKE_COMMAND}
+                     -DINPUT=${input} -DSYMBOL=${symbol} -DOUTPUT=${source}
++                    -DIOS_INCBIN=$<STREQUAL:${CMAKE_SYSTEM_NAME},iOS>
+                     -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/embed_one.cmake"
+             DEPENDS "${input}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/embed_one.cmake"
+             COMMENT "Embedding ${rel}"
+@@ -63,7 +64,8 @@ function(reeot_embed_generated)
+         OUTPUT "${source}"
+         COMMAND ${CMAKE_COMMAND}
+                 -DINPUT=${ARG_INPUT} -DSYMBOL=${symbol} -DOUTPUT=${source} -DWITH_SIZE=ON
+-                -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/embed_one.cmake"
++                -DIOS_INCBIN=$<STREQUAL:${CMAKE_SYSTEM_NAME},iOS>
++                    -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/embed_one.cmake"
+         DEPENDS "${ARG_INPUT}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/embed_one.cmake"
+         COMMENT "Embedding ${ARG_NAME}"
+         VERBATIM)
+diff --git a/cmake/embed_one.cmake b/cmake/embed_one.cmake
+index 2be3fe2..36f2eaa 100644
+--- a/cmake/embed_one.cmake
++++ b/cmake/embed_one.cmake
+@@ -2,6 +2,28 @@ if(NOT DEFINED INPUT OR NOT DEFINED SYMBOL OR NOT DEFINED OUTPUT)
+     message(FATAL_ERROR "embed_one.cmake requires -DINPUT, -DSYMBOL, -DOUTPUT")
+ endif()
+ 
++if(IOS_INCBIN)
++    file(SIZE "${INPUT}" size)
++    set(size_definition "")
++    if(WITH_SIZE)
++        set(size_definition "#include <cstddef>\nextern const size_t ${SYMBOL}_size;\nconst size_t ${SYMBOL}_size = ${size};\n")
++    endif()
++    string(CONFIGURE [=[
++#include <cstdint>
++extern const uint8_t @SYMBOL@[];
++asm(R"(
++.section __DATA_CONST,__const
++.p2align 4
++.globl _@SYMBOL@
++_@SYMBOL@:
++.incbin "@INPUT@"
++)");
++@size_definition@
++]=] source @ONLY)
++    file(WRITE "${OUTPUT}" "${source}")
++    return()
++endif()
++
+ file(READ "${INPUT}" hex HEX)
+ string(LENGTH "${hex}" hex_length)
+ math(EXPR size "${hex_length} / 2")
+diff --git a/src/gpu/device.cpp b/src/gpu/device.cpp
+index 1ce1df8..709fe6f 100644
+--- a/src/gpu/device.cpp
++++ b/src/gpu/device.cpp
+@@ -1219,7 +1219,11 @@ bool Video::CreateHostDevice(rex::ui::Window *window) {
+   }
+ #endif
+   s.ready = true;
++#if defined(REX_PLATFORM_IOS)
++  EOT_INFO("[gpu] iOS mobile baseline: synchronous rendering");
++#else
+   RenderThreadStart();
++#endif
+   EOT_INFO("[gpu] {} on {} ready: swapchain {}x{}, {} bindless texture slots, msaa {}x on the "
+            "full-frame surfaces{}",
+            s.backend_info, s.device->getDescription().name, s.swap_chain->getWidth(),
+diff --git a/src/gpu/pipeline/pso_precache.cpp b/src/gpu/pipeline/pso_precache.cpp
+index 8cc8382..741e4a8 100644
+--- a/src/gpu/pipeline/pso_precache.cpp
++++ b/src/gpu/pipeline/pso_precache.cpp
+@@ -166,7 +166,11 @@ void PsoPrecacheStart() {
+   p.started = true;
+   p.stop = false;
+   const u32 physical = PhysicalCoreCount();
++#if defined(REX_PLATFORM_IOS)
++  const u32 count = std::min<u32>(2, physical);
++#else
+   const u32 count = std::clamp(physical > 2 ? physical - 2 : 1u, kPsoMinThreads, kPsoMaxThreads);
++#endif
+   for (u32 i = 0; i < count; ++i)
+     p.threads.emplace_back(WorkerLoop);
+   EOT_INFO("[pso] {} pipeline worker thread(s) for {} physical cores", count, physical);
+diff --git a/src/gpu/present.cpp b/src/gpu/present.cpp
+index ef4325c..9f27a71 100644
+--- a/src/gpu/present.cpp
++++ b/src/gpu/present.cpp
+@@ -1,3 +1,9 @@
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#if TARGET_OS_IPHONE
++#include "mobile_ui.h"
++#endif
++#endif
+ // gpu/present.cpp
+ // Copyright Rien Gupta <rgupta9@scu.edu>
+ // BSD 3-Clause
+@@ -806,7 +812,7 @@ void PresentLocked(VideoState &s, u32 front_buffer_texture_va) {
+     if (front && !front->host.valid()) {
+       u32 n;
+       if (DiagShouldLog(0x8003, &n))
+-        EOT_DEBUG("[present] front buffer {:#x} has no image (resolve-owned {}, resolved at frame {} of {}, "
++        EOT_WARN("[present] front buffer {:#x} has no image (resolve-owned {}, resolved at frame {} of {}, "
+                   "alias pending {}, base {:#x})",
+                   front_buffer_texture_va, front->resolveOwned, front->lastResolvedFrame, s.guest_frames,
+                   front->aliasPending, front->baseAddress);
+@@ -976,6 +982,9 @@ void PresentLocked(VideoState &s, u32 front_buffer_texture_va) {
+                       : s.swap_chain->present(image, signal, 1);
+ #else
+     const bool presented = s.swap_chain->present(image, signal, 1);
++#endif
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++    if(presented) ios_mobile::CountPresentedFrame();
+ #endif
+     if (!presented) {
+       const bool device_removed = ReportSwapChainFailure(s, "swap-chain present");
+diff --git a/src/gpu/shaders/guest_shaders.cpp b/src/gpu/shaders/guest_shaders.cpp
+index a533e80..801647a 100644
+--- a/src/gpu/shaders/guest_shaders.cpp
++++ b/src/gpu/shaders/guest_shaders.cpp
+@@ -5,6 +5,10 @@
+ #include "gpu/shaders/guest_shaders.h"
+ 
+ #include <algorithm>
++#include <filesystem>
++#include <fstream>
++#include <cstdlib>
++#include <format>
+ #include <cstring>
+ #include <memory>
+ #include <mutex>
+@@ -27,6 +31,12 @@
+ #include <smolv.h>
+ #endif
+ 
++#if defined(REX_PLATFORM_IOS)
++extern const uint32_t g_eotShaderChunkOffsets[];
++extern const uint64_t g_eotShaderCanonical[];
++extern const size_t g_eotShaderChunkCount;
++#endif
++
+ namespace eot::gpu {
+ 
+ namespace {
+@@ -156,10 +166,12 @@ CacheState &cache() {
+ const u8 *EntryBytes(const ShaderCacheEntry &e, u32 *size,
+                      VsVariant variant = VsVariant::Trimmed) {
+   auto &c = cache();
++#if !defined(REX_PLATFORM_IOS)
+   if (c.blob.empty()) {
+     *size = 0;
+     return nullptr;
+   }
++#endif
+   u32 offset = 0;
+ #if defined(EOT_D3D12)
+   offset = e.dxilOffset;
+@@ -188,7 +200,54 @@ const u8 *EntryBytes(const ShaderCacheEntry &e, u32 *size,
+     *size = e.velSpirvSize;
+   }
+ #endif
++#if defined(REX_PLATFORM_IOS)
++  // Independent compressed blocks: a thread owns its scratch buffers.
++  // EntryBytes is consumed before the next call on that same thread.
++  constexpr size_t block_size = 256 * 1024;
++  if (*size == 0 || uint64_t(offset) + *size > g_spirvCacheDecompressedSize) {
++    *size = 0;
++    return nullptr;
++  }
++  struct Scratch {
++    std::vector<u8> block;
++    std::vector<u8> shader;
++    size_t cached = SIZE_MAX;
++  };
++  thread_local Scratch scratch;
++  auto load = [&](size_t index) {
++    if (scratch.cached == index) return true;
++    if (index >= g_eotShaderChunkCount) return false;
++    const size_t begin = g_eotShaderChunkOffsets[index];
++    const size_t end = g_eotShaderChunkOffsets[index+1];
++    if (begin >= end || end > g_spirvCacheCompressedSize) return false;
++    const size_t expected = std::min(block_size, g_spirvCacheDecompressedSize - index * block_size);
++    scratch.cached = SIZE_MAX;
++    scratch.block.resize(expected);
++    const size_t n = ZSTD_decompress(scratch.block.data(), expected, g_compressedSpirvCache+begin, end-begin);
++    if (ZSTD_isError(n) || n != expected) return false;
++    scratch.cached = index;
++    return true;
++  };
++  const size_t first = offset / block_size;
++  const size_t last = (uint64_t(offset) + *size - 1) / block_size;
++  if (first == last) {
++    if (!load(first)) { *size = 0; return nullptr; }
++    return scratch.block.data() + offset % block_size;
++  }
++  scratch.shader.resize(*size);
++  size_t pos = offset, done = 0;
++  while (done < *size) {
++    if (!load(pos / block_size)) { *size = 0; return nullptr; }
++    const size_t at = pos % block_size;
++    const size_t n = std::min<size_t>(*size - done, scratch.block.size() - at);
++    std::memcpy(scratch.shader.data() + done, scratch.block.data() + at, n);
++    done += n;
++    pos += n;
++  }
++  return scratch.shader.data();
++#else
+   return c.blob.data() + offset;
++#endif
+ }
+ 
+ }
+@@ -196,8 +255,7 @@ const u8 *EntryBytes(const ShaderCacheEntry &e, u32 *size,
+ bool GuestShadersInit() {
+   auto &c = cache();
+   if (c.ready)
+-    return !c.blob.empty();
+-  c.ready = true;
++    return true;
+ #if defined(EOT_D3D12)
+   const u8 *compressed = g_compressedDxilCache;
+   const size_t compressed_size = g_dxilCacheCompressedSize;
+@@ -212,6 +270,14 @@ bool GuestShadersInit() {
+               "reeot_shader_cache_regen and rebuild; no guest shader will run");
+     return false;
+   }
++#if defined(REX_PLATFORM_IOS)
++  if (g_eotShaderChunkCount != (decompressed_size + 256*1024 - 1)/(256*1024) ||
++      g_eotShaderChunkOffsets[0] != 0 ||
++      g_eotShaderChunkOffsets[g_eotShaderChunkCount] != compressed_size) {
++    EOT_ERROR("[shaders] invalid mobile shader chunk index");
++    return false;
++  }
++#else
+   c.blob.resize(decompressed_size);
+   const size_t got =
+       ZSTD_decompress(c.blob.data(), decompressed_size, compressed, compressed_size);
+@@ -221,16 +287,22 @@ bool GuestShadersInit() {
+     c.blob.clear();
+     return false;
+   }
++#endif
+   c.by_hash.reserve(g_shaderCacheEntryCount);
+   std::unordered_map<u64, u64> by_bytes;
+   std::string canon_rows;
+   for (size_t i = 0; i < g_shaderCacheEntryCount; ++i) {
+     const ShaderCacheEntry &e = g_shaderCacheEntries[i];
+     c.by_hash.emplace(e.hash, &e);
++#if defined(REX_PLATFORM_IOS)
++    const u64 canon = g_eotShaderCanonical[i];
++    by_bytes.emplace(canon, canon);
++#else
+     u32 size = 0;
+     const u8 *bytes = EntryBytes(e, &size);
+     const u64 bh = bytes && size ? XXH3_64bits(bytes, size) : e.hash;
+     const u64 canon = by_bytes.emplace(bh, e.hash).first->second;
++#endif
+     c.canonical.emplace(e.hash, canon);
+     canon_rows += std::format("{:016x},{:016x}\n", e.hash, canon);
+   }
+@@ -241,8 +313,14 @@ bool GuestShadersInit() {
+     std::fwrite(canon_rows.data(), 1, canon_rows.size(), f);
+     std::fclose(f);
+   }
++#if defined(REX_PLATFORM_IOS)
++  EOT_INFO("[shaders] mobile cache ready: {} shaders, {} independent blocks, {} MiB compressed; on-demand decompression",
++           g_shaderCacheEntryCount, g_eotShaderChunkCount, compressed_size / (1024 * 1024));
++#else
+   EOT_INFO("[shaders] cache ready: {} shaders, {} MB decompressed", g_shaderCacheEntryCount,
+            decompressed_size / (1024 * 1024));
++#endif
++  c.ready = true;
+   return true;
+ }
+ 
+@@ -399,6 +477,23 @@ GuestShader *RegisterGuestShader(VideoState &s, u32 object_va, bool is_pixel) {
+   auto &c = cache();
+   auto it = c.by_hash.find(hash);
+   sh->entry = it == c.by_hash.end() ? nullptr : it->second;
++#if defined(EOT_LOCAL_SHADER_DIAGNOSTIC)
++  if (!sh->entry && uint64_t(virtual_size)+physical_size <= 4*1024*1024) {
++    if (const char* home=std::getenv("HOME")) {
++      std::error_code ec;
++      auto dir=std::filesystem::path(home)/"Library/Application Support/EdgeOfTime/shader-diagnostics";
++      std::filesystem::create_directories(dir,ec);
++      auto path=dir/std::format("{:016x}.bin",hash);
++      if (!ec && !std::filesystem::exists(path,ec)) {
++        std::ofstream f(path,std::ios::binary);
++        f.write(reinterpret_cast<const char*>(virtual_bytes),virtual_size);
++        if(physical_size)f.write(reinterpret_cast<const char*>(physical_bytes),physical_size);
++        EOT_INFO("[shader-diagnostics] captured {:016x}, virtual {} physical {}",hash,virtual_size,physical_size);
++      }
++    }
++  }
++#endif
++
+   if (sh->entry)
+     sh->usesFloatConstants = sh->entry->usesFloatConstants != 0;
+   sh->floatConstantRegs =
+diff --git a/src/gpu/textures.cpp b/src/gpu/textures.cpp
+index ba77cba..7a08a7e 100644
+--- a/src/gpu/textures.cpp
++++ b/src/gpu/textures.cpp
+@@ -651,8 +651,12 @@ GuestTexture *GetGuestTexture(VideoState &s, u32 header_va, bool create_host_ima
+   if (!header_va)
+     return nullptr;
+   u32 fetch[6];
+-  if (!ReadFetch(header_va, fetch))
++  if (!ReadFetch(header_va, fetch)) {
++    u32 n;
++    if (DiagShouldLog(0x5EF0 ^ header_va, &n) && n < 2)
++      EOT_WARN("[textures] {:#x}: empty fetch, cached={}", header_va, s.textures.contains(header_va));
+     return nullptr;
++  }
+   auto &slot = s.textures[header_va];
+   auto same_storage = [](const u32 *a, const u32 *b) {
+     auto fmt = [](u32 d1) {
+diff --git a/src/installer/install_registry.cpp b/src/installer/install_registry.cpp
+index 3a452ad..1df33f9 100644
+--- a/src/installer/install_registry.cpp
++++ b/src/installer/install_registry.cpp
+@@ -5,6 +5,9 @@
+ #include "installer/install_registry.h"
+ 
+ #include <cstdlib>
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#endif
+ #include <filesystem>
+ #include <string>
+ #include <system_error>
+@@ -348,7 +351,9 @@ size_t CopySaves(const fs::path &profiles, const fs::path &dest) {
+ }
+ 
+ void SpawnDeferredDelete(const fs::path &root) {
+-#if defined(_WIN32)
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  (void)root; // iOS owns application removal; do not spawn a shell.
++#elif defined(_WIN32)
+   const std::wstring q = L"\"" + root.wstring() + L"\"";
+   std::wstring cmd = L"cmd.exe /c \"for /l %i in (1,1,30) do (rmdir /s /q " + q + L" 2>nul & if not exist " +
+                      q + L" exit & ping 127.0.0.1 -n 2 >nul)\"";
+diff --git a/src/platform/fatal_dialog.cpp b/src/platform/fatal_dialog.cpp
+index bfbbcf4..d4e2046 100644
+--- a/src/platform/fatal_dialog.cpp
++++ b/src/platform/fatal_dialog.cpp
+@@ -5,6 +5,9 @@
+ #include "platform/fatal_dialog.h"
+ 
+ #include <string>
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#endif
+ 
+ #include <SDL3/SDL.h>
+ 
+@@ -44,7 +47,7 @@ void ShowInfoModal(std::string_view title, std::string_view body) {
+ 
+ #else
+ 
+-#if defined(__APPLE__)
++#if defined(__APPLE__) && !TARGET_OS_IPHONE
+ // AppKit windows may only be raised on the main thread, and a crash can arrive on any thread:
+ // off it, the alert goes through CFUserNotification, which blocks the calling thread instead.
+ bool ShowOffMainThread(std::string_view title, std::string_view body, CFOptionFlags level) {
+@@ -78,7 +81,7 @@ bool PrepareMessageBox() {
+ }
+ 
+ void ShowModal(std::string_view title, std::string_view body, bool warning) {
+-#if defined(__APPLE__)
++#if defined(__APPLE__) && !TARGET_OS_IPHONE
+   if (ShowOffMainThread(title, body, warning ? kCFUserNotificationCautionAlertLevel : kCFUserNotificationStopAlertLevel))
+     return;
+ #endif
+@@ -92,7 +95,7 @@ void ShowModal(std::string_view title, std::string_view body, bool warning) {
+ }
+ 
+ void ShowInfoModal(std::string_view title, std::string_view body) {
+-#if defined(__APPLE__)
++#if defined(__APPLE__) && !TARGET_OS_IPHONE
+   if (ShowOffMainThread(title, body, kCFUserNotificationNoteAlertLevel))
+     return;
+ #endif
+diff --git a/src/platform/moltenvk.cpp b/src/platform/moltenvk.cpp
+index a331790..58e7e3e 100644
+--- a/src/platform/moltenvk.cpp
++++ b/src/platform/moltenvk.cpp
+@@ -7,6 +7,7 @@
+ #include "platform/moltenvk.h"
+ 
+ #include <dlfcn.h>
++#include <TargetConditionals.h>
+ 
+ #include <cstdlib>
+ #include <filesystem>
+@@ -57,6 +58,13 @@ bool PrepareMoltenVK() {
+   SetenvIfUnset("MVK_CONFIG_SEMAPHORE_SUPPORT_STYLE", "3");
+   SetenvIfUnset("MVK_CONFIG_PRESENT_WITH_COMMAND_BUFFER", "1");
+ 
++#if TARGET_OS_IPHONE
++  const fs::path bundled = ProgramDir() / "Frameworks/MoltenVK.framework/MoltenVK";
++  void *mobile_handle = ::dlopen(bundled.c_str(), RTLD_NOW | RTLD_GLOBAL);
++  if (!mobile_handle) { EOT_ERROR("[mvk] bundled MoltenVK unavailable: {}", ::dlerror()); return false; }
++  ok = true;
++  return true;
++#endif
+   const fs::path staged = DataDir() / "vulkan";
+   const fs::path roots[] = {
+       staged / "lib",
+@@ -100,8 +108,11 @@ bool GetMetalRenderWindow(plume::RenderWindow &out) {
+     return false;
+   }
+ 
+-  out.window = SDL_GetPointerProperty(SDL_GetWindowProperties(sdl_window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
+-                                      nullptr);
++#if TARGET_OS_IPHONE
++  out.window = SDL_GetPointerProperty(SDL_GetWindowProperties(sdl_window), SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
++#else
++  out.window = SDL_GetPointerProperty(SDL_GetWindowProperties(sdl_window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
++#endif
+ 
+   static SDL_Window *view_owner = nullptr;
+   static SDL_MetalView metal_view = nullptr;
+@@ -115,7 +126,7 @@ bool GetMetalRenderWindow(plume::RenderWindow &out) {
+   }
+   out.view = SDL_Metal_GetLayer(metal_view);
+   if (!out.window || !out.view) {
+-    EOT_ERROR("The SDL window exposed no NSWindow/CAMetalLayer for the Metal surface");
++    EOT_ERROR("The SDL window exposed no native window/CAMetalLayer for the Metal surface");
+     return false;
+   }
+   return true;
+diff --git a/src/platform/process.cpp b/src/platform/process.cpp
+index 21f3fbf..82cf7ba 100644
+--- a/src/platform/process.cpp
++++ b/src/platform/process.cpp
+@@ -25,8 +25,11 @@
+ #include <sys/file.h>
+ #include <unistd.h>
+ #if defined(__APPLE__)
++#include <TargetConditionals.h>
++#if !TARGET_OS_IPHONE
+ #include <crt_externs.h>
+ #endif
++#endif
+ 
+ #include "platform/user_dirs.h"
+ #endif
+@@ -57,7 +60,10 @@ void ReleaseInstanceLock() {
+ }
+ 
+ bool SpawnProcess(const std::filesystem::path &exe) {
+-#if defined(_WIN32)
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  (void)exe;
++  return false; // iOS apps cannot spawn a replacement process.
++#elif defined(_WIN32)
+   std::wstring cmdline = L"\"" + exe.wstring() + L"\"";
+   int argc = 0;
+   if (LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc)) {
+diff --git a/src/reeot_app.cpp b/src/reeot_app.cpp
+index 3b13bb7..4d9c215 100644
+--- a/src/reeot_app.cpp
++++ b/src/reeot_app.cpp
+@@ -1,3 +1,10 @@
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#if TARGET_OS_IPHONE
++#include "import_ui.h"
++#include "mobile_ui.h"
++#endif
++#endif
+ // reeot_app.cpp
+ // Copyright Rien Gupta <rgupta9@scu.edu>
+ // BSD 3-Clause
+@@ -160,7 +167,11 @@ void PreloadGameLogic() {
+   static void *handle = nullptr;
+   if (handle)
+     return;
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  const std::filesystem::path lib = rex::filesystem::GetExecutableFolder() / "Frameworks/reeot_GameLogic.framework/reeot_GameLogic";
++#else
+   const std::filesystem::path lib = rex::filesystem::GetExecutableFolder() / "reeot_GameLogic";
++#endif
+   handle = dlopen(lib.c_str(), RTLD_NOW);
+   if (handle)
+     EOT_INFO("[boot] game logic module opened from {}", lib.string());
+@@ -258,6 +269,9 @@ void ApplyReeotCvarDefaults() {
+ 
+ // <exe dir>/logs is read-only inside an AppImage and sealed inside the macOS bundle.
+ fs::path LogsFolder() {
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  return eot::platform::HomeDir() / "Library" / "Application Support" / "EdgeOfTime" / "logs";
++#endif
+ #if defined(__linux__)
+   if (const char *appimage = std::getenv("APPIMAGE"); appimage && *appimage)
+     if (const fs::path state = eot::platform::StateHome(); !state.empty())
+@@ -371,17 +385,17 @@ void ReeotApp::UseInstallRoot(const fs::path &root, rex::PathConfig &paths) {
+   g_config_path = paths.config_path;
+ }
+ 
+-void ReeotApp::OnConfigureLogging(rex::LogConfig &config) {
+-  config.flush_interval = std::chrono::seconds(REXCVAR_GET(log_flush_interval));
+-  config.log_file = NextRunLogPath(LogsFolder());
+-}
+-
+ void ReeotApp::OnConfigurePaths(rex::PathConfig &paths) {
+   eot::platform::InstallTerminateHandler();
++  SetCvarValue("log_file", NextRunLogPath(LogsFolder()).string());
+ 
+   active_profile_ = SanitizeProfileName(REXCVAR_GET(profile));
+   REXCVAR_SET(profile, "default");
+ 
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  UseInstallRoot(eot::platform::HomeDir() / "Library" / "Application Support" / "EdgeOfTime", paths);
++  return;
++#endif
+   const std::optional<fs::path> root = EarlyInstallRoot();
+   if (!root) {
+     paths.config_path.clear();
+@@ -530,6 +544,20 @@ rex::PathConfig ReeotApp::PathsForInstall(const rex::PathConfig &defaults,
+ 
+ std::optional<rex::PathConfig>
+ ReeotApp::OnFinalizePaths(const rex::PathConfig &defaults, std::function<void(rex::PathConfig)> resume) {
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  ios_import::Start(install_root_ / "game", [this, defaults, resume=std::move(resume)](fs::path game) mutable {
++    rex::PathConfig paths=defaults;
++    UseInstallRoot(game.parent_path(),paths);
++    paths.game_data_root=game;
++    eot::installer::WritePortFiles(game);
++    LoadTranslation(game);
++    eot::mods::Initialize(install_root_,game,profile_root_);
++    ios_mobile::ApplySettings();
++    resume(std::move(paths));
++  });
++  return std::nullopt;
++#endif
++
+   if (auto named = NamedGameFolder()) {
+     EOT_INFO("[install] game folder {}", named->string());
+     eot::installer::WritePortFiles(*named);
+@@ -742,6 +770,11 @@ void ReeotApp::OnPreSetup(rex::RuntimeConfig &config) {
+   SetCvarValue("eot_debug_pause", "false");
+   SetCvarValue("eot_freecam", "false");
+   SetCvarValue("eot_debug_script", "");
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  SetCvarValue("eot_mouse_look", "false");
++  SetCvarValue("mnk_mode", "false");
++  SetCvarValue("mnk_mouse", "false");
++#endif
+   rex::cvar::RegisterChangeCallback("eot_debug_script",
+                                     [](std::string_view, std::string_view value) {
+                                       eot::debug::InputScriptSet(value);
+@@ -864,9 +897,16 @@ void ReeotApp::OnPreLaunchModule() {
+   app_context().CallInUIThreadDeferred([] { eot::platform::RaiseMainWindow(); });
+   eot::gpu::GuestShadersInit();
+   eot::gpu::PsoCachePrecache();
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  ios_mobile::SetFrameCounter(ios_mobile::ReadPresentedFrames);
++  ios_mobile::InstallControls();
++#endif
+ }
+ 
+ void ReeotApp::OnShutdown() {
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  ios_mobile::StopControls();
++#endif
+   StopPreGuestPump();
+ #ifdef REEOT_BUILD_INSTALLER
+   installer_wizard_.reset();
+diff --git a/src/reeot_app.h b/src/reeot_app.h
+index a6845d8..0ef5142 100644
+--- a/src/reeot_app.h
++++ b/src/reeot_app.h
+@@ -38,7 +38,6 @@ public:
+   ~ReeotApp() override;
+ 
+ protected:
+-  void OnConfigureLogging(rex::LogConfig &config) override;
+   void OnConfigurePaths(rex::PathConfig &paths) override;
+   void OnLoadXexImage(std::string &xex_image) override;
+   void OnPostInitLogging() override;
+diff --git a/thirdparty/CMakeLists.txt b/thirdparty/CMakeLists.txt
+index 475f53c..ad8ca2f 100644
+--- a/thirdparty/CMakeLists.txt
++++ b/thirdparty/CMakeLists.txt
+@@ -16,8 +16,23 @@ endif()
+ set(ZSTD_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+ set(ZSTD_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+ set(ZSTD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+-add_subdirectory(XenosRecomp EXCLUDE_FROM_ALL)
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    # Host executables must never be cross-compiled for a custom build command.
++    add_subdirectory(XenosRecomp/thirdparty/zstd/build/cmake EXCLUDE_FROM_ALL)
++    add_executable(XenosRecomp IMPORTED GLOBAL)
++    set_target_properties(XenosRecomp PROPERTIES IMPORTED_LOCATION
++        "${CMAKE_CURRENT_SOURCE_DIR}/../out/xenos-host/XenosRecomp/XenosRecomp")
++    add_executable(pkztool IMPORTED GLOBAL)
++    set_target_properties(pkztool PROPERTIES IMPORTED_LOCATION
++        "${CMAKE_CURRENT_SOURCE_DIR}/../out/pkz-host/pkztool")
++    set(_dxc "${CMAKE_CURRENT_SOURCE_DIR}/XenosRecomp/thirdparty/dxc-bin")
++    set(REEOT_DXC "${CMAKE_COMMAND};-E;env;DYLD_LIBRARY_PATH=${_dxc}/lib/arm64;${_dxc}/bin/arm64/dxc-macos" CACHE STRING "" FORCE)
++else()
++    add_subdirectory(XenosRecomp EXCLUDE_FROM_ALL)
++endif()
+ 
+ set(PKZLIB_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+ set(PKZLIB_BUILD_TOOLS ON CACHE BOOL "" FORCE)
+-add_subdirectory(PKZLib EXCLUDE_FROM_ALL)
++if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    add_subdirectory(PKZLib EXCLUDE_FROM_ALL)
++endif()

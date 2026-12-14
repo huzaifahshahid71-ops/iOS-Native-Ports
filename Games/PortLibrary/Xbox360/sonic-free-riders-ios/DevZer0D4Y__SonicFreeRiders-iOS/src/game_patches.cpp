@@ -1,0 +1,858 @@
+#include "ppc_recomp_shared.h"
+#include "diagnostic_hooks.h"
+#include "wait_trace.h"
+#include "guest_memory.h"
+#include "guest_graphics.h"
+#include "aspect_settings.h"
+#include "native_input.h"
+#include "avatar_state.h"
+#include "avatar_transform.h"
+#include "avatar_clip_pose.h"
+#include "job_lifetime.h"
+#include <mutex>
+#include <algorithm>
+#include <bit>
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <thread>
+#include <unordered_map>
+#include <vector>
+
+// Compatibility patches for latent bugs in the original game code. Each one
+// is narrow, documented and leaves the original body in charge.
+
+PPC_FUNC_IMPL(__imp__sub_82437F38);
+
+// Camera image object constructor (84 bytes from the game allocator). It
+// opens a NUI image stream (82768C40) and only when that succeeds stores four
+// textures at +12..+24. Its destructor (82438198) releases each nonzero slot,
+// so with no Kinect the stale heap contents there are passed to the D3D
+// release (824F1F50), which decrements an arbitrary word. Clear the four
+// slots first, as freshly committed memory would be, then run the original.
+SFR_CONCURRENT_HOOK(sub_82437F38) {
+    sfr::enter_function(ctx,"sub_82437F38",0x82437F38);
+    const uint32_t object=ctx.r3.u32;
+    sfr::active_memory->check_write(uint64_t(object)+12,16);
+    for(uint32_t offset=12;offset<28;offset+=4)
+        sfr::active_memory->store<uint32_t>(uint64_t(object)+offset,0);
+    __imp__sub_82437F38(ctx,base);
+    std::cerr << "GAME_PATCH camera_image_slots object=0x" << std::hex << object
+              << " initialized=" << std::dec << int(sfr::active_memory->load<uint8_t>(uint64_t(object)+77)) << '\n';
+}
+
+// The logical back-buffer width when it is wider than 16:9 (aspect_settings.h),
+// 0 when the title keeps its own 1280 (original mode, a 16:9 or narrower window).
+static uint32_t wide_logical_width() {
+    using namespace sfr::aspect;
+    const uint32_t width=logical_width(title_layout_width,title_layout_height);
+    return wider_than_16x9(width,title_layout_height) ? width : 0;
+}
+
+PPC_FUNC_IMPL(__imp__sub_8222AB40);
+PPC_FUNC_IMPL(__imp__sub_8222B058);
+PPC_FUNC_IMPL(__imp__sub_82242AB8);
+PPC_FUNC_IMPL(__imp__sub_823F29D8);
+
+// 3D cameras copy their default aspect from a global (0x82B34BE0) when they
+// are constructed. Refresh it from the view being drawn just before, so the
+// 1280/880-wide views (menus, calibration) get 16:9 and a full-width view
+// (a race) the framebuffer's, whatever the previous scene left there.
+static void refresh_camera_aspect() {
+    // Only while the back buffer is wider than 16:9 (aspect_settings.h);
+    // camera_aspect() answers 0 otherwise as well.
+    static const bool enabled=[]{ return wide_logical_width()!=0; }();
+    if(!enabled || !sfr::active_guest_graphics || !sfr::active_guest_graphics->created()) return;
+    const float aspect=sfr::active_guest_graphics->camera_aspect();
+    if(aspect<=0.0f) return;
+    const uint32_t address=0x82B34BE0;
+    sfr::active_memory->store<uint32_t>(address,std::bit_cast<uint32_t>(aspect));
+    sfr::active_memory->store<uint32_t>(address+4,std::bit_cast<uint32_t>(aspect*0.5f));
+}
+SFR_CONCURRENT_HOOK(sub_8222AB40) { sfr::enter_function(ctx,"sub_8222AB40",0x8222AB40); refresh_camera_aspect(); __imp__sub_8222AB40(ctx,base); }
+SFR_CONCURRENT_HOOK(sub_8222B058) { sfr::enter_function(ctx,"sub_8222B058",0x8222B058); refresh_camera_aspect(); __imp__sub_8222B058(ctx,base); }
+SFR_CONCURRENT_HOOK(sub_82242AB8) { sfr::enter_function(ctx,"sub_82242AB8",0x82242AB8); refresh_camera_aspect(); __imp__sub_82242AB8(ctx,base); }
+SFR_CONCURRENT_HOOK(sub_823F29D8) { sfr::enter_function(ctx,"sub_823F29D8",0x823F29D8); refresh_camera_aspect(); __imp__sub_823F29D8(ctx,base); }
+
+PPC_FUNC_IMPL(__imp__sub_8249B068);
+
+// Graphics object initialization. It copies the presentation parameters it is
+// given (word 0 = width) into its own record at +192, and takes the 2D screen
+// size (+116/+120) and the 3D aspect from there. A logical back buffer wider
+// than 16:9 (aspect_settings.h: the window's shape, or SFR_ASPECT_WIDTH) widens
+// the native back buffer (create_device); the guest's record has to say the
+// same, or the 3D view keeps a 16:9 aspect and is stretched across the frame.
+SFR_CONCURRENT_HOOK(sub_8249B068) {
+    sfr::enter_function(ctx,"sub_8249B068",0x8249B068);
+    if(const uint32_t value=wide_logical_width()) {
+        const uint32_t parameters=ctx.r3.u32;
+        if(parameters) {
+            sfr::active_memory->check_write(uint64_t(parameters),4);
+            if(sfr::active_memory->load<uint32_t>(uint64_t(parameters))==sfr::aspect::title_layout_width) {
+                sfr::active_memory->store<uint32_t>(uint64_t(parameters),value);
+                std::cerr << "GAME_PATCH aspect_width parameters=0x" << std::hex << parameters
+                          << std::dec << " width=" << value << '\n';
+            }
+        }
+        // The 3D cameras take their default aspect from a global the title keeps at
+        // 16/9 (0x82B34BE0, with 360.0 before it and aspect/2 after it).
+        const float aspect=float(value)/float(sfr::aspect::title_layout_height);
+        const uint32_t address=0x82B34BE0;
+        sfr::active_memory->check_write(address,8);
+        sfr::active_memory->store<uint32_t>(address,std::bit_cast<uint32_t>(aspect));
+        sfr::active_memory->store<uint32_t>(address+4,std::bit_cast<uint32_t>(aspect*0.5f));
+        std::cerr << "GAME_PATCH camera_aspect=" << aspect << '\n';
+    }
+    __imp__sub_8249B068(ctx,base);
+}
+
+PPC_FUNC_IMPL(__imp__sub_82817B48);
+
+// Movie frame: the game calls the XMV player's RenderNextFrame (vtable +80)
+// every frame with flag bit 0 (return at once when no decoded frame is
+// queued). This compatibility patch predates the per-core scheduler: when
+// the decoder fell behind, presents without a movie frame appeared black.
+// Without the flag the player waits for decoder readiness (828266C8),
+// releasing its execution permit while blocked. Keep that behavior while
+// measuring the current decoder rather than assuming the old bottleneck.
+//
+// Skipping: A, B, START or BACK on the pad (or SFR_SKIP_MOVIES=1) ends the
+// movie as the player's end of file does (XMV_ENDOFFILE, which the callers
+// 8243A728 and 8243A968 test). Decoder throughput depends on the host.
+SFR_CONCURRENT_HOOK(sub_82817B48) {
+    sfr::enter_function(ctx,"sub_82817B48",0x82817B48);
+    // A movie ended before its first frames leaves the title waiting on a
+    // white screen, so SFR_SKIP_MOVIES lets each player show 30 frames.
+    // An empty value is off, like every other switch: the launcher writes the
+    // name with no value when the setting is turned off, and a host that keeps
+    // it in the environment that way (Android) must not read it as on.
+    static const bool skip_all=[]{ const char* t=std::getenv("SFR_SKIP_MOVIES"); return t && *t && *t!='0'; }();
+    // Thirty frames the player really rendered, not thirty calls: on a phone
+    // the decoder can answer every call with nothing for a while, and ending
+    // the movie then left the title on the white screen this allowance is
+    // meant to avoid. A player that renders nothing at all still has to end,
+    // so a wall-clock allowance runs beside it.
+    struct Progress {
+        uint32_t rendered=0, trace_calls=0, trace_success=0;
+        uint64_t trace_total_calls=0;
+        uint32_t trace_last_status=0;
+        double trace_ms=0, trace_max_ms=0;
+        std::chrono::steady_clock::time_point first{}, trace_reported{};
+    };
+    // Its own lock: a player's entry, once made, is its caller's alone.
+    static std::mutex players_lock;
+    static std::unordered_map<uint32_t,Progress> players;
+    const uint32_t player=ctx.r3.u32;
+    Progress& progress=[&]() -> Progress& { std::lock_guard lock(players_lock); return players[player]; }();
+    const auto now=std::chrono::steady_clock::now();
+    if(progress.first==std::chrono::steady_clock::time_point{}) progress.first=now;
+    static const bool trace_movie=[]{ const char* t=std::getenv("SFR_WAIT_TRACE"); return t && *t=='1'; }();
+    if(trace_movie && progress.trace_reported==std::chrono::steady_clock::time_point{}) progress.trace_reported=now;
+    static const uint32_t allowance_ms=[]{
+        const char* t=std::getenv("SFR_MOVIE_ALLOWANCE_MS");
+        const long value=t?std::strtol(t,nullptr,10):10000;
+        return uint32_t(value>0?value:10000);
+    }();
+    const bool started=progress.rendered>30 ||
+        now-progress.first>std::chrono::milliseconds(allowance_ms);
+    constexpr uint16_t skip_buttons=sfr::gamepad_button::a|sfr::gamepad_button::b|sfr::gamepad_button::start|
+                                    sfr::gamepad_button::back;
+    if(started && (skip_all || (sfr::nui_gamepad().buttons & skip_buttons))) {
+        static uint32_t skipped=0;
+        if(skipped++<8)
+            std::cerr << "GAME_PATCH movie_skip player=0x" << std::hex << player << std::dec
+                      << " rendered=" << progress.rendered << '\n';
+        ctx.r3.u64=0x16660026u;  // XMV_ENDOFFILE
+        return;
+    }
+    const uint32_t input_flags=ctx.r4.u32, caller=uint32_t(ctx.lr);
+    ctx.r4.u32&=~1u;
+    const auto call_started=trace_movie?std::chrono::steady_clock::now():std::chrono::steady_clock::time_point{};
+    __imp__sub_82817B48(ctx,base);
+    if(ctx.r3.u32==0) ++progress.rendered;  // retain the existing success-based skip policy
+    if(trace_movie) {
+        const auto ended=std::chrono::steady_clock::now();
+        const double ms=std::chrono::duration<double,std::milli>(ended-call_started).count();
+        ++progress.trace_calls;
+        ++progress.trace_total_calls;
+        progress.trace_success+=ctx.r3.u32==0;
+        progress.trace_ms+=ms;
+        progress.trace_max_ms=std::max(progress.trace_max_ms,ms);
+        if(progress.trace_total_calls==1 || ctx.r3.u32!=progress.trace_last_status ||
+           progress.trace_calls>=30 || ended-progress.trace_reported>=std::chrono::seconds(2)) {
+            std::cerr << "MOVIE_TRACE player=0x" << std::hex << player << " last_status=0x" << ctx.r3.u32 << std::dec
+                << " frame=" << sfr::present_count.load() << " host_ms="
+                << std::chrono::duration_cast<std::chrono::milliseconds>(ended.time_since_epoch()).count()
+                << " window_ms=" << std::chrono::duration<double,std::milli>(ended-progress.trace_reported).count()
+                << " calls=" << progress.trace_calls << " success_returns=" << progress.trace_success
+                << " call_ms=" << progress.trace_ms << " max_call_ms=" << progress.trace_max_ms
+                << " total_calls=" << progress.trace_total_calls << " success_total=" << progress.rendered
+                << " elapsed_ms=" << std::chrono::duration<double,std::milli>(ended-progress.first).count()
+                << " caller=0x" << std::hex << caller << " input_flags=0x" << input_flags << std::dec << '\n';
+            progress.trace_calls=progress.trace_success=0;
+            progress.trace_ms=progress.trace_max_ms=0;
+            progress.trace_reported=ended;
+        }
+        progress.trace_last_status=ctx.r3.u32;
+    }
+}
+
+// The scene can advance from 2 to 3 after the main thread's 823B6D40 wait
+// check but before worker 823B5D40 checks it. That admits a first batch whose
+// actor contexts the next frame's deferred deletion would otherwise destroy
+// before its next wait. Keep batches and helper queue reads alive together;
+// exclusion applies only to deferred deletion, not between helpers.
+namespace {
+sfr::JobLifetime job_lifetime;
+thread_local std::optional<sfr::JobLifetime::Lease> helper_lifetime;
+
+void helper_leaves_job() {
+    helper_lifetime.reset();
+}
+void lifetime_wait() {
+    sfr::traced_host_wait([](void*) { job_lifetime.wait_for_change(); },
+                         nullptr,"job_lifetime",1000000);
+}
+void acquire_lifetime(sfr::JobLifetime::Lease& lease) {
+    while(!lease.try_acquire()) lifetime_wait();
+}
+}
+
+PPC_FUNC_IMPL(__imp__sub_823B5D40);
+SFR_CONCURRENT_HOOK(sub_823B5D40) {
+    sfr::enter_function(ctx,"sub_823B5D40",0x823B5D40);
+    sfr::JobLifetime::Lease batch(job_lifetime,sfr::JobLifetime::Kind::batch);
+    acquire_lifetime(batch);
+    __imp__sub_823B5D40(ctx,base);
+}
+
+PPC_FUNC_IMPL(__imp__sub_823B60C0);
+SFR_CONCURRENT_HOOK(sub_823B60C0) {
+    sfr::enter_function(ctx,"sub_823B60C0",0x823B60C0);
+    struct Cleanup {
+        ~Cleanup() { helper_leaves_job(); }
+    } cleanup;
+    __imp__sub_823B60C0(ctx,base);
+}
+
+// Where the generated code has the job mid-asm hooks (config/freeriders.toml),
+// they do what the whole-function hooks below do by return address; the first
+// one to run turns those off.
+static std::atomic<bool> job_midasm_hooks{false};
+static void admit_helper() {
+    if(!helper_lifetime) {
+        helper_lifetime.emplace(job_lifetime,sfr::JobLifetime::Kind::helper);
+        acquire_lifetime(*helper_lifetime);
+    }
+}
+static bool completion_suspend_handoff() {
+    static const bool handoff=[]{
+        const char* t=std::getenv("SFR_COMPLETION_SUSPEND_HANDOFF");
+        return !t || *t!='0';
+    }();
+    return handoff;
+}
+namespace sfr { void prepare_worker_self_suspend(); }
+
+// Helper 823B60C0 takes a job from the queue (82750B30 at 0x823B60F4) ...
+void HelperQueueTakeMidAsmHook() { job_midasm_hooks.store(true,std::memory_order_relaxed); admit_helper(); }
+// ... and leaves when the take failed (r3 nonzero) ...
+void HelperQueueTakenMidAsmHook(PPCRegister& r3) { if(r3.u32!=0) helper_leaves_job(); }
+// ... or when it signals the jobs it took done (SetEvent at 0x823B614C).
+void HelperDoneMidAsmHook() { job_midasm_hooks.store(true,std::memory_order_relaxed); helper_leaves_job(); }
+// Worker 824C39C8 signals done (SetEvent at 0x824C3A38), then suspends itself.
+void WorkerDoneMidAsmHook() {
+    job_midasm_hooks.store(true,std::memory_order_relaxed);
+    if(completion_suspend_handoff()) sfr::prepare_worker_self_suspend();
+}
+
+PPC_FUNC_IMPL(__imp__sub_82750B30);
+SFR_CONCURRENT_HOOK(sub_82750B30) {
+    sfr::enter_function(ctx,"sub_82750B30",0x82750B30);
+    const bool helper=ctx.lr==0x823B60F8 && !job_midasm_hooks.load(std::memory_order_relaxed);
+    if(helper) admit_helper();
+    __imp__sub_82750B30(ctx,base);
+    // Include the interval before a successful queue take, failed takes,
+    // and null callbacks. An empty poll means the last callback returned.
+    if(helper && ctx.r3.u32!=0) helper_leaves_job();
+}
+
+PPC_FUNC_IMPL(__imp__sub_8249FD50);
+SFR_CONCURRENT_HOOK(sub_8249FD50) {
+    sfr::enter_function(ctx,"sub_8249FD50",0x8249FD50);
+    if(!sfr::has_deferred_job_contexts(ctx.r3.u32,[](uint32_t address) {
+        return sfr::active_memory->load<uint32_t>(address);
+    })) {
+        __imp__sub_8249FD50(ctx,base);
+        return;
+    }
+    sfr::JobLifetime::Lease deletion(job_lifetime,sfr::JobLifetime::Kind::deletion);
+    acquire_lifetime(deletion);
+    // Keep admission closed through derived destructors and the original
+    // job removal flags. A queued next batch then removes those jobs before
+    // publishing work, rather than acquiring a reference to a freed actor.
+    __imp__sub_8249FD50(ctx,base);
+}
+
+PPC_FUNC_IMPL(__imp__sub_824D0B18);
+
+// SetEvent. The helper's own (return address 823B6150) says it has finished
+// the jobs it took.
+SFR_CONCURRENT_HOOK(sub_824D0B18) {
+    sfr::enter_function(ctx,"sub_824D0B18",0x824D0B18);
+    const bool by_address=!job_midasm_hooks.load(std::memory_order_relaxed);
+    if(by_address && ctx.lr==0x823B6150) helper_leaves_job();
+    // Worker 824C39C8 signals done and then suspends itself. A phone can run
+    // the main thread's next ResumeThread between those two calls, losing
+    // that resume and hanging its next completion wait (824C3A98). Register
+    // the suspension before publishing done; its following self-suspend
+    // consumes that registration instead of incrementing the count again.
+    if(by_address && ctx.lr==0x824C3A3C && completion_suspend_handoff()) sfr::prepare_worker_self_suspend();
+    __imp__sub_824D0B18(ctx,base);
+}
+
+PPC_FUNC_IMPL(__imp__sub_824D0B10);
+
+// Work-sharing job 823B5D40 (run by the job system each race frame) queues
+// its items, resumes three helper threads (823B60C0, on processors 1, 4 and
+// 5), drains the queue itself too, then waits for the helpers' done events
+// with WaitForMultipleObjects(3, events, TRUE, 16 ms) and ignores the
+// result: it resets and requeues the items whether or not the helpers have
+// finished. On the console they always have. Here a helper can still be in
+// an item's callback after 16 ms (slower code, waits for the execution
+// permit), and a race start then ran a reset item's callback: the pure
+// virtual call R6025. The wait stays finite - a helper that signals done but
+// suspends itself only after the next frame's resume is released by the
+// next frame's wait - but gets SFR_WORK_SHARE_WAIT_MS (default 1000) instead
+// of 16. Timeouts are reported.
+namespace {
+uint32_t work_share_wait_ms() {
+    static const uint32_t wait_ms=[]{
+        const char* text=std::getenv("SFR_WORK_SHARE_WAIT_MS");
+        const long value=text?std::strtol(text,nullptr,10):1000;
+        return uint32_t(value>0?value:1000);
+    }();
+    return wait_ms;
+}
+void work_share_wait_done(uint32_t status) {
+    if(status==0x102) {
+        static std::atomic<uint32_t> timeouts{0};
+        if(timeouts++<16) std::cerr << "GAME_PATCH work_share_wait_timeout count=" << timeouts << '\n';
+    }
+    // A timed-out helper wait cannot authorize reset of live jobs. Admission
+    // is recorded before the helper inspects the queue, so even a helper
+    // between its empty check and its callback is covered. Waits release the
+    // execution permits needed by callbacks entering host hooks.
+    if(!job_lifetime.helpers_idle()) {
+        while(!job_lifetime.helpers_idle()) lifetime_wait();
+        static std::atomic<uint32_t> waits{0};
+        const uint32_t count=++waits;
+        if(count<=8 || count%256==0)
+            std::cerr << "GAME_PATCH job_drain_wait count=" << count << " still_running=0\n";
+    }
+}
+}
+
+// The same patch as mid-asm hooks (config/freeriders.toml), where the
+// generated code has them: r6 before the call at 0x823B5E9C, r3 after it.
+void WorkShareWaitMidAsmHook(PPCRegister& r6) {
+    static std::atomic<bool> reported{false};
+    if(!reported.exchange(true)) std::cerr << "GAME_PATCH work_share_wait midasm=1 ms=" << work_share_wait_ms() << char(10);
+    r6.u64=work_share_wait_ms();
+}
+void WorkShareWaitDoneMidAsmHook(PPCRegister& r3) { work_share_wait_done(r3.u32); }
+
+// Generated code without those hooks: the call is recognized by its return
+// address and arguments (with them, r6 already holds the longer wait).
+SFR_CONCURRENT_HOOK(sub_824D0B10) {
+    sfr::enter_function(ctx,"sub_824D0B10",0x824D0B10);
+    const bool work_share=ctx.lr==0x823B5EA0 && ctx.r3.u32==3 && ctx.r5.u32==1 && ctx.r6.u32==16;
+    if(work_share) ctx.r6.u64=work_share_wait_ms();
+    __imp__sub_824D0B10(ctx,base);
+    if(work_share) work_share_wait_done(ctx.r3.u32);
+}
+
+PPC_FUNC_IMPL(__imp__sub_824D0150);
+PPC_FUNC_IMPL(__imp__sub_8249F048);
+
+namespace sfr { std::atomic<uint32_t> race_jobs_dispatching{0}; }
+// While 8249F048 runs, its jobs are expected to run (SFR_WATCH_RACERS counts
+// the racer readers that run outside it).
+SFR_CONCURRENT_HOOK(sub_8249F048) {
+    sfr::enter_function(ctx,"sub_8249F048",0x8249F048);
+    sfr::race_jobs_dispatching.fetch_add(1,std::memory_order_relaxed);
+    struct Done { ~Done() { sfr::race_jobs_dispatching.fetch_sub(1,std::memory_order_relaxed); } } done;
+    __imp__sub_8249F048(ctx,base);
+}
+
+// The second job pool has the same flaw (Issue #64). Its dispatcher 8249F048
+// queues a race step's jobs, resumes the pool's three workers (8249EF00),
+// then waits for each worker's done event with WaitForSingleObject(event,
+// 16 ms) and ignores the result. A worker still in a job after 16 ms - more
+// likely on a 4-core PC - kept walking that job's racer list while the game
+// went on to reset it, and read through an emptied slot (sub_82327CF8 and
+// sub_82326518, the reads at +156). A worker signals its event only once the
+// queue is empty and its own job has returned, so the waits get
+// SFR_RACE_JOB_WAIT_MS (default 1000; 16 is the original) instead.
+SFR_CONCURRENT_HOOK(sub_824D0150) {
+    sfr::enter_function(ctx,"sub_824D0150",0x824D0150);
+    static const uint32_t wait_ms=[]{
+        const char* text=std::getenv("SFR_RACE_JOB_WAIT_MS");
+        const long value=text?std::strtol(text,nullptr,10):1000;
+        return uint32_t(value>0?value:1000);
+    }();
+    const bool race_jobs=ctx.lr==0x8249F114 && ctx.r4.u32==16;
+    if(race_jobs) {
+        static std::atomic<bool> reported{false};
+        if(!reported.exchange(true)) std::cerr << "GAME_PATCH race_job_wait ms=" << wait_ms << '\n';
+        ctx.r4.u64=wait_ms;
+    }
+    __imp__sub_824D0150(ctx,base);
+    if(race_jobs && ctx.r3.u32==0x102) {
+        static std::atomic<uint32_t> timeouts{0};
+        const uint32_t count=++timeouts;
+        if(count<=16 || count%256==0) std::cerr << "GAME_PATCH race_job_wait_timeout count=" << count << '\n';
+    }
+}
+
+PPC_FUNC_IMPL(__imp__sub_82A53BC0);
+
+// The CRT's pure virtual call handler (R6025), which the title turns into a
+// KeBugCheck. The job dispatcher 823B5D40 and its helper 823B60C0 pop a job
+// from the queue and call the function word at job+168 (with job+64 and the
+// word at job+520). Both test that word against zero first, so reaching the
+// pure handler means the word held the base class's pure slot: the job was
+// being built, or - what a run with SFR_THREAD_START_DELAY_US=0 shows - had
+// already been taken apart, since 500 ms later the word is zero. The
+// dispatcher resets and reuses its jobs once its wait elapses whether or not
+// the helpers have finished (see the 824D0B10 patch above), and a helper
+// resumed late is still draining the queue then.
+//
+// So: wait briefly in case the job is only half built (without holding the
+// execution permit, so the builder can finish), and otherwise skip the job
+// the way its owner already assumes it is finished, instead of stopping the
+// whole game. This is what stopped about one Grand Prix load in four; the
+// 2 ms SFR_THREAD_START_DELAY_US hid it on this machine, but no fixed delay
+// can be right for every host, and a phone is much slower.
+SFR_CONCURRENT_HOOK(sub_82A53BC0) {
+    sfr::enter_function(ctx,"sub_82A53BC0",0x82A53BC0);
+    // Only the two job-dispatch call sites; any other pure call is a real one.
+    if((ctx.lr==0x823B5E88 || ctx.lr==0x823B6144) && sfr::active_memory) {
+        static const uint32_t wait_ms=[]{
+            const char* text=std::getenv("SFR_JOB_READY_WAIT_MS");
+            const long value=text?std::strtol(text,nullptr,10):20;
+            return uint32_t(value>0?value:20);
+        }();
+        const uint32_t job=ctx.r3.u32;
+        uint32_t call=0;
+        for(uint32_t attempt=0;attempt<wait_ms*10;++attempt) {
+            call=sfr::active_memory->load<uint32_t>(uint64_t(job)+168);
+            if(call && call!=0x82A53BC0) break;
+            call=0;
+            sfr::traced_host_wait([](void*){ std::this_thread::sleep_for(std::chrono::microseconds(100)); },nullptr,"poll_100us",100000);
+        }
+        static std::atomic<uint32_t> late{0}, skipped{0};
+        const uint32_t count=call?++late:++skipped;
+        if(count<=8) {
+            std::ostringstream text;
+            text << "GAME_PATCH " << (call?"job_filled_in_late":"job_skipped_after_reset")
+                 << " job=0x" << std::hex << job << " call=0x" << call << " lr=0x" << ctx.lr << " words=";
+            try {
+                for(uint32_t offset : {160u,164u,168u,172u,176u,180u,184u,492u,496u,516u,520u})
+                    text << std::dec << offset << ':' << std::hex
+                         << sfr::active_memory->load<uint32_t>(uint64_t(job)+offset) << ' ';
+            } catch(...) { text << "unreadable"; }
+            std::cerr << text.str() << std::dec << " count=" << count << '\n';
+        }
+        if(call) ctx.ctr.u64=call, PPC_CALL_INDIRECT_FUNC(call);
+        return;
+    }
+    __imp__sub_82A53BC0(ctx,base);
+}
+
+PPC_FUNC_IMPL(__imp__sub_82750C40);
+
+// The lock-free queue's take. Many owners share it; only the dispatcher's own
+// take (return address 823B5E58) and its helpers' (823B6114) are about jobs.
+// SFR_JOB_TRACE=1 prints what a caller then tests.
+SFR_CONCURRENT_HOOK(sub_82750C40) {
+    sfr::enter_function(ctx,"sub_82750C40",0x82750C40);
+    static const bool trace=[]{ const char* t=std::getenv("SFR_JOB_TRACE"); return t && *t=='1'; }();
+    const uint32_t slot=ctx.r4.u32, caller=uint32_t(ctx.lr);
+    __imp__sub_82750C40(ctx,base);
+    if(!sfr::active_memory || !slot || (caller!=0x823B5E58 && caller!=0x823B6114)) return;
+    uint32_t job=0;
+    try { job=sfr::active_memory->load<uint32_t>(slot); } catch(...) { return; }
+    if(!trace || !job) return;
+    static std::atomic<uint32_t> traced{0};
+    if(traced>=64) return;
+    ++traced;
+    try {
+        std::ostringstream text;
+        text << "JOB_TAKE lr=0x" << std::hex << caller << " job=0x" << job << " words=";
+        for(uint32_t offset : {160u,164u,168u,172u,176u,180u,184u,492u,496u,516u,520u})
+            text << offset << ':' << sfr::active_memory->load<uint32_t>(uint64_t(job)+offset) << ' ';
+        std::cerr << text.str() << std::dec << '\n';
+    } catch(...) {}
+}
+
+// The avatar's parts. Six functions walk the same structure, which the
+// title keeps at [avatar+0x2FC40]: the buffer XamAvatarGetAssets filled, read
+// as a pointer to a count of parts. Each of them forms that address from r3.
+//
+// Without a real avatar system there are no assets, so for some of these
+// objects the first link is null and the walk reads address zero, stopping
+// the run (docs/avatar.md). An avatar with no parts has nothing for them to
+// do, so they are skipped -- the character stays in the race with nothing
+// drawn for it, which is what an empty avatar is.
+//
+// 823B9B50 is left alone: it is the one that builds the structure.
+namespace {
+// The walkers read [list] as the count and [list+4] as the parts, 96 bytes
+// each (823BA468; 823B9F00's are 52). Online, a PC loading a race stopped in
+// 823BA468 with a count but parts that pointed nowhere, so the parts must be
+// readable too; a count past anything an avatar has, parts that cannot be
+// read, or a chain that cannot be read is no body to draw, and is skipped
+// like an empty avatar rather than followed.
+bool avatar_has_parts(uint32_t avatar) {
+    if(!sfr::active_memory || !avatar) return true;
+    auto& memory=*sfr::active_memory;
+    const auto refuse=[](const char* why) {
+        static std::atomic<uint32_t> reported{0};
+        if(reported.fetch_add(1,std::memory_order_relaxed)<8)
+            std::cerr << "GAME_PATCH avatar_parts_unusable reason=" << why << char(10);
+        return false;
+    };
+    try {
+        const uint32_t list=memory.load<uint32_t>(uint64_t(avatar)+0x2FC40);
+        if(!list) return false;
+        const uint32_t entry=memory.load<uint32_t>(list);
+        if(!entry) return false;
+        const uint32_t count=memory.load<uint32_t>(entry);
+        if(!count) return false;
+        if(count>256) return refuse("count");
+        const uint32_t parts=memory.load<uint32_t>(uint64_t(entry)+4);
+        if(!parts || !memory.readable(parts,uint64_t(count)*96)) return refuse("parts");
+        return true;
+    } catch(...) { return refuse("chain"); }
+}
+
+void note_avatar_skip(uint32_t address) {
+    static std::atomic<uint64_t> skipped{0};
+    const uint64_t count=skipped.fetch_add(1,std::memory_order_relaxed)+1;
+    if((count&(count-1))==0)
+        std::cerr << "GAME_PATCH avatar_without_parts function=0x" << std::hex << address << std::dec
+                  << " skipped=" << count << char(10);
+}
+}
+
+#define SFR_AVATAR_PART_WALK(address) \
+    PPC_FUNC_IMPL(__imp__sub_##address); \
+    SFR_CONCURRENT_HOOK(sub_##address) { \
+        sfr::enter_function(ctx,"sub_" #address,0x##address); \
+        if(!avatar_has_parts(ctx.r3.u32)) { note_avatar_skip(0x##address); return; } \
+        __imp__sub_##address(ctx,base); \
+    }
+
+PPC_FUNC_IMPL(__imp__sub_823B9D60);
+SFR_CONCURRENT_HOOK(sub_823B9D60) {
+    sfr::enter_function(ctx, "sub_823B9D60", 0x823B9D60);
+    if (!avatar_has_parts(ctx.r3.u32)) {
+        const uint32_t avatar = ctx.r3.u32;
+        auto& memory = *sfr::active_memory;
+        const uint32_t header = memory.load<uint32_t>(uint64_t(avatar) + 0x2FC40);
+        // A real zero-count header is safe for the original routine. Keep its
+        // overlapped reset and body-size classification after the empty loop.
+        if (!header || !memory.readable(header, 12) || memory.load<uint32_t>(uint64_t(header) + 8) != 0) {
+            note_avatar_skip(0x823B9D60);
+            // 823B9D80 clears seven words before touching the parts header;
+            // 823B9E6C returns true even when the parts count is zero.
+            for (uint32_t offset = 12; offset <= 36; offset += 4)
+                memory.store<uint32_t>(uint64_t(avatar) + offset, 0);
+            ctx.r3.u64 = 1;
+            return;
+        }
+    }
+    __imp__sub_823B9D60(ctx, base);
+}
+
+PPC_FUNC_IMPL(__imp__sub_823B9F00);
+SFR_CONCURRENT_HOOK(sub_823B9F00) {
+    sfr::enter_function(ctx, "sub_823B9F00", 0x823B9F00);
+    if (!avatar_has_parts(ctx.r3.u32)) {
+        note_avatar_skip(0x823B9F00);
+        ctx.r3.u64 = 1;  // the empty-loop return at 823BA01C
+        return;
+    }
+    __imp__sub_823B9F00(ctx, base);
+}
+
+SFR_AVATAR_PART_WALK(823BA028)
+SFR_AVATAR_PART_WALK(823BA468)
+SFR_AVATAR_PART_WALK(823BAFE0)
+SFR_AVATAR_PART_WALK(823BB2E8)
+
+PPC_FUNC_IMPL(__imp__sub_823B97A8);
+namespace {
+// Written as a clip is evaluated, read as the hands and the model are drawn,
+// perhaps on other threads: under avatar_clips_lock, held for the copy only.
+std::array<sfr::AvatarClipPose, 2> avatar_clips;
+std::mutex avatar_clips_lock;
+sfr::AvatarPose read_avatar_pose(const sfr::GuestMemory& memory, uint32_t animation) {
+    sfr::AvatarPose pose;
+    if (!animation || !memory.readable(uint64_t(animation) + 11556, 4)) return pose;
+    const uint32_t current = memory.load<uint32_t>(uint64_t(animation) + 11556);
+    const uint64_t raw = uint64_t(animation) + 16 + 3456ull * current;
+    if (current >= 2 || !memory.readable(raw, 3456)) return pose;
+    pose.valid = true;
+    for (uint32_t bone = 0; bone < pose.bones.size(); ++bone) {
+        for (uint32_t i = 0; i < 3; ++i)
+            pose.bones[bone].translation[i] = std::bit_cast<float>(memory.load<uint32_t>(raw + bone * 48 + i * 4));
+        for (uint32_t i = 0; i < 4; ++i)
+            pose.bones[bone].rotation[i] = std::bit_cast<float>(memory.load<uint32_t>(raw + bone * 48 + 16 + i * 4));
+    }
+    return pose;
+}
+}
+PPC_FUNC_IMPL(__imp__sub_823BBCB8);
+SFR_CONCURRENT_HOOK(sub_823BBCB8) {
+    sfr::enter_function(ctx, "sub_823BBCB8", 0x823BBCB8);
+    const uint32_t controller = ctx.r3.u32, renderer = ctx.r4.u32, animation = ctx.r5.u32;
+    __imp__sub_823BBCB8(ctx, base);
+    if (!sfr::active_memory) return;
+    const auto& memory = *sfr::active_memory;
+    const auto owner = sfr::local_avatar_for_animation(memory, controller, renderer, animation);
+    if (!owner) return;
+    // Preserve evaluated/blended clip output before tracked shoulder corrections.
+    const sfr::AvatarClipPose clip{owner->rider, animation, sfr::present_count.load(), read_avatar_pose(memory, animation), owner->manager, renderer, controller};
+    std::lock_guard lock(avatar_clips_lock);
+    avatar_clips[owner->local_slot] = clip;
+}
+PPC_FUNC_IMPL(__imp__sub_823BC330);
+SFR_CONCURRENT_HOOK(sub_823BC330) {
+    sfr::enter_function(ctx, "sub_823BC330", 0x823BC330);
+    // Only the hand attachment getter used by 8227FD58. Gameplay IK and
+    // all other native palette consumers retain the original SDK matrices.
+    if (ctx.lr == 0x8227FDA4 && (ctx.r4.u32 == 33 || ctx.r4.u32 == 36) && sfr::active_memory) {
+        auto& memory = *sfr::active_memory;
+        const auto owner = sfr::local_avatar_for_animation(memory, ctx.r3.u32);
+        if (owner && memory.readable(ctx.r5.u32, 64)) {
+            auto pose = [&] {
+                std::lock_guard lock(avatar_clips_lock);
+                return avatar_clips[owner->local_slot].current(owner->rider, owner->animation, sfr::present_count.load(), owner->manager, owner->renderer, owner->controller);
+            }();
+            if (pose) {
+                pose->mirrored = memory.load<uint8_t>(uint64_t(owner->renderer) + 8) != 0;
+                if (const auto hand = sfr::avatar_hand_transform(*pose, ctx.r4.u32)) {
+                    for (uint32_t i = 0; i < 16; ++i)
+                        memory.store<uint32_t>(uint64_t(ctx.r5.u32) + i * 4, std::bit_cast<uint32_t>((*hand)[i]));
+                    static const bool trace = std::getenv("SFR_TRACE_AVATAR") != nullptr;
+                    static uint32_t traced = 0;
+                    if (trace && traced++ % 120 == 0)
+                        std::cerr << "AVATAR_HAND present=" << sfr::present_count.load() << " player=" << owner->local_slot
+                                  << " bone=" << ctx.r4.u32 << " xyz=" << (*hand)[12] << ',' << (*hand)[13] << ',' << (*hand)[14]
+                                  << " render_offset=" << std::bit_cast<float>(memory.load<uint32_t>(uint64_t(owner->rider)+208)) << ','
+                                  << std::bit_cast<float>(memory.load<uint32_t>(uint64_t(owner->rider)+212)) << ','
+                                  << std::bit_cast<float>(memory.load<uint32_t>(uint64_t(owner->rider)+216)) << '\n';
+                    return;
+                }
+            }
+        }
+    }
+    __imp__sub_823BC330(ctx, base);
+}
+SFR_CONCURRENT_HOOK(sub_823B97A8) {
+    sfr::enter_function(ctx, "sub_823B97A8", 0x823B97A8);
+    // A scene camera's Avatar draw (the other caller is the shadow pass).
+    // r5/r6/r7 are row-major world, view, projection. Copy before the guest
+    // returns: these point into temporary draw state, not permanent storage.
+    if (ctx.lr == 0x822AB04C && ctx.r9.u32 < 2 && sfr::active_memory) {
+        const auto& memory = *sfr::active_memory;
+        const auto owner = sfr::local_avatar_for_renderer(memory, ctx.r3.u32);
+        if (owner && ctx.r9.u32 < owner->local_count) {
+            const uint32_t rider = owner->rider, character = owner->character;
+            if (memory.readable(ctx.r5.u32, 64) && memory.readable(ctx.r6.u32, 64) && memory.readable(ctx.r7.u32, 64)) {
+                sfr::AvatarFrameTransform frame;
+                for (uint32_t i = 0; i < 16; ++i) {
+                    frame.world[i] = std::bit_cast<float>(memory.load<uint32_t>(uint64_t(ctx.r5.u32) + i * 4));
+                    frame.view[i] = std::bit_cast<float>(memory.load<uint32_t>(uint64_t(ctx.r6.u32) + i * 4));
+                    frame.projection[i] = std::bit_cast<float>(memory.load<uint32_t>(uint64_t(ctx.r7.u32) + i * 4));
+                }
+                {
+                    std::lock_guard lock(avatar_clips_lock);
+                    if (auto clip = avatar_clips[owner->local_slot].current(rider, ctx.r4.u32, sfr::present_count.load(), owner->manager, owner->renderer, owner->controller)) frame.pose = *clip;
+                }
+                // BA028 reflects the completed skeleton across X for goofy.
+                if (memory.readable(uint64_t(ctx.r3.u32) + 8, 1))
+                    frame.pose.mirrored = memory.load<uint8_t>(uint64_t(ctx.r3.u32) + 8) != 0;
+                frame.present = sfr::present_count.load();
+                {
+                    sfr::HostGraphicsScope graphics;
+                    sfr::draw_avatar_model(frame);
+                }
+                static const bool trace_pose = std::getenv("SFR_TRACE_AVATAR_POSE") != nullptr;
+                static const unsigned pose_every = [] {
+                    const char* text = std::getenv("SFR_TRACE_AVATAR_POSE_EVERY");
+                    const unsigned value = text ? unsigned(std::strtoul(text, nullptr, 10)) : 120u;
+                    return value ? value : 120u;
+                }();
+                static uint32_t pose_frames = 0;
+                if (trace_pose && pose_frames++ % pose_every == 0 && memory.readable(uint64_t(ctx.r4.u32) + 11556, 4)) {
+                    const uint32_t current = memory.load<uint32_t>(uint64_t(ctx.r4.u32) + 11556);
+                    const uint64_t raw = uint64_t(ctx.r4.u32) + 16 + 3456ull * current;
+                    const uint32_t controller = memory.readable(uint64_t(character) + 12, 4)
+                        ? memory.load<uint32_t>(uint64_t(character) + 12) : 0;
+                    std::ostringstream dump;
+                    dump << "AVATAR_POSE frame=" << pose_frames << " present=" << sfr::present_count.load() << " buffer=" << current
+                         << " clip_valid=" << frame.pose.valid << " mirrored=" << frame.pose.mirrored
+                         << " clip_chest=" << frame.pose.bones[5].rotation[1] << " clip_root_y=" << frame.pose.bones[0].translation[1];
+                    if (controller && memory.readable(controller, 152)) {
+                        const uint32_t clip = memory.load<uint32_t>(uint64_t(controller) + 136);
+                        dump << " bones=" << memory.load<uint32_t>(uint64_t(controller) + 148) << " clip=0x" << std::hex << clip;
+                        if (clip && memory.readable(clip, 4)) {
+                            const uint32_t vt = memory.load<uint32_t>(clip);
+                            if (vt && memory.readable(vt, 28)) dump << " eval=0x" << memory.load<uint32_t>(uint64_t(vt) + 24);
+                        }
+                        dump << std::dec;
+                    }
+                    if (current < 2 && memory.readable(raw, 3456))
+                        for (uint32_t bone = 0; bone < 72; ++bone) {
+                            dump << " bone" << bone << '=';
+                            for (uint32_t word = 0; word < 12; ++word)
+                                dump << (word ? "," : "") << std::bit_cast<float>(memory.load<uint32_t>(raw + bone * 48 + word * 4));
+                        }
+                    std::cerr << dump.str() << '\n';
+                }
+            }
+        }
+    }
+    static const bool trace = [] {
+        const char* text = std::getenv("SFR_TRACE_AVATAR");
+        return text && *text && *text != '0';
+    }();
+    static unsigned traced = 0;
+    if (trace && traced < 4 && sfr::active_memory) {
+        const auto& memory = *sfr::active_memory;
+        const uint32_t rider = sfr::single_player_avatar_racer(memory);
+        if (rider) {
+            ++traced;
+            std::ostringstream text;
+            text << "AVATAR_MATRICES object=0x" << std::hex << ctx.r3.u32
+                 << " rider=0x" << rider << " lr=0x" << ctx.lr << std::dec
+                 << " camera=" << ctx.r9.u32;
+            for (const auto pointer : {ctx.r5.u32, ctx.r6.u32, ctx.r7.u32}) {
+                text << " matrix=";
+                if (memory.readable(pointer, 64))
+                    for (uint32_t i = 0; i < 16; ++i)
+                        text << (i ? "," : "") << std::bit_cast<float>(memory.load<uint32_t>(uint64_t(pointer) + i * 4));
+                else text << "unreadable";
+            }
+            std::cerr << text.str() << '\n';
+        }
+    }
+    __imp__sub_823B97A8(ctx, base);
+}
+
+// SFR_AUDIO_CUES=1: every cue the CRI sound library looks up, by name
+// (827BCD18), by name in a given sheet (827BCE00) or by ID (827BCFA8), with
+// the caller and the present it was asked on. A voice line that does not fit
+// the race (a winning line after a loss) shows here as the cue the game asked
+// for, which tells the game's choice apart from the wrong sound being played.
+static bool audio_cue_trace() {
+    static const bool on=[]{ const char* t=std::getenv("SFR_AUDIO_CUES"); return t && *t && *t!='0'; }();
+    return on;
+}
+static std::string guest_cue_name(uint32_t address) {
+    std::string name;
+    if(address<0x40000000u) return name;
+    try {
+        for(uint32_t i=0;i<64;++i) {
+            const char c=char(sfr::active_memory->load<uint8_t>(uint64_t(address)+i));
+            if(!c) break;
+            if(c<0x20 || c>0x7E) return {};
+            name+=c;
+        }
+    } catch(...) { return {}; }
+    return name;
+}
+static void report_cue(const char* how, PPCContext& ctx, uint32_t key, bool named) {
+    std::ostringstream line;
+    line << "AUDIO_CUE " << how << " present=" << sfr::present_count.load(std::memory_order_relaxed);
+    if(named) line << " name=" << guest_cue_name(key);
+    line << " key=0x" << std::hex << key << " r3=0x" << ctx.r3.u32 << " r5=0x" << ctx.r5.u32
+         << " lr=0x" << uint32_t(ctx.lr);
+    std::cerr << line.str() << '\n';
+}
+
+PPC_FUNC_IMPL(__imp__sub_827BCD18);
+SFR_CONCURRENT_HOOK(sub_827BCD18) {
+    sfr::enter_function(ctx,"sub_827BCD18",0x827BCD18);
+    if(audio_cue_trace()) report_cue("by_name",ctx,ctx.r4.u32,true);
+    __imp__sub_827BCD18(ctx,base);
+}
+PPC_FUNC_IMPL(__imp__sub_827BCE00);
+SFR_CONCURRENT_HOOK(sub_827BCE00) {
+    sfr::enter_function(ctx,"sub_827BCE00",0x827BCE00);
+    if(audio_cue_trace()) report_cue("in_sheet",ctx,ctx.r4.u32,true);
+    __imp__sub_827BCE00(ctx,base);
+}
+PPC_FUNC_IMPL(__imp__sub_827BCFA8);
+SFR_CONCURRENT_HOOK(sub_827BCFA8) {
+    sfr::enter_function(ctx,"sub_827BCFA8",0x827BCFA8);
+    if(audio_cue_trace()) report_cue("by_id",ctx,ctx.r4.u32,false);
+    __imp__sub_827BCFA8(ctx,base);
+}
+
+// SFR_DUMP_DECOMPRESSED=<directory>: everything the game's LZX decoder
+// produces, for making mods of the compressed files. The decoder is a stream:
+// 824DE658 starts one (and returns its context), then each call of
+// 824DE650 (context, destination, &destination size, source, source size)
+// returns the next part of the file. Each part goes to <directory>/<n>.bin,
+// with a line in index.txt: "<n> <size> <source size> <context> <first 64
+// source bytes>", which find the file on the disc; a stream's start is
+// "R <context>". scripts/unpack_assets.py joins the parts. Off unless set.
+static const std::string& decompressed_dump() {
+    static const std::string directory=[]{ const char* t=std::getenv("SFR_DUMP_DECOMPRESSED"); return std::string(t?t:""); }();
+    return directory;
+}
+static std::mutex decompressed_dump_lock;
+
+PPC_FUNC_IMPL(__imp__sub_824DE658);
+SFR_CONCURRENT_HOOK(sub_824DE658) {
+    sfr::enter_function(ctx,"sub_824DE658",0x824DE658);
+    __imp__sub_824DE658(ctx,base);
+    if(decompressed_dump().empty()) return;
+    std::lock_guard guard(decompressed_dump_lock);
+    std::ofstream(decompressed_dump()+"/index.txt",std::ios::app) << "R " << std::hex << ctx.r3.u32 << '\n';
+}
+
+PPC_FUNC_IMPL(__imp__sub_824DE650);
+SFR_CONCURRENT_HOOK(sub_824DE650) {
+    sfr::enter_function(ctx,"sub_824DE650",0x824DE650);
+    const std::string& directory=decompressed_dump();
+    if(directory.empty()) { __imp__sub_824DE650(ctx,base); return; }
+    const uint32_t context=ctx.r3.u32, destination=ctx.r4.u32, size_at=ctx.r5.u32, source=ctx.r6.u32,
+                   source_size=ctx.r7.u32;
+    __imp__sub_824DE650(ctx,base);
+    if(ctx.r3.s32<0) return;
+    auto& memory=*sfr::active_memory;
+    const uint32_t produced=memory.load<uint32_t>(size_at);
+    static uint32_t count=0;
+    std::lock_guard guard(decompressed_dump_lock);
+    const uint32_t n=count++;
+    std::vector<char> bytes(produced);
+    for(uint32_t i=0;i<produced;++i) bytes[i]=char(memory.load<uint8_t>(uint64_t(destination)+i));
+    std::ofstream(directory+"/"+std::to_string(n)+".bin",std::ios::binary).write(bytes.data(),std::streamsize(bytes.size()));
+    std::ostringstream line;
+    line<<n<<' '<<produced<<' '<<source_size<<' '<<std::hex<<context<<' ';
+    for(uint32_t i=0;i<64 && i<source_size;++i) {
+        const uint32_t b=memory.load<uint8_t>(uint64_t(source)+i);
+        line<<(b<16?"0":"")<<b;
+    }
+    std::ofstream(directory+"/index.txt",std::ios::app)<<line.str()<<'\n';
+}

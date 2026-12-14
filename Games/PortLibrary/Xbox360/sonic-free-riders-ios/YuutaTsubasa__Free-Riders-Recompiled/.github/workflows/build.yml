@@ -1,0 +1,154 @@
+# Builds and tests everything that does not need the game: the recompiler
+# tools, the runtime and its tests, the launcher (Windows, Linux) and the
+# Android launcher libraries. The game itself is C++ generated from each
+# player's own default.xex (scripts/prepare_recomp.py), so no workflow can
+# build or ship it, and no game file is ever fetched here.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Fetch the pinned dependencies
+        run: python scripts/bootstrap.py
+      - name: Build tools, runtime tests and launcher
+        shell: pwsh
+        run: ./scripts/build_tools.ps1 -Jobs 4
+      # The graphics tests need a D3D12 GPU (WARP lacks the features); they run
+      # on Linux against software Vulkan.
+      - name: Test
+        run: ctest --test-dir out/build/host -j 4 --output-on-failure -E "^(native_graphics|native_shaders|native_shader_abi|native_resolution|native_pipeline_prewarm_vulkan|native_pipeline_prewarm_d3d12|native_upload_batch_vulkan|native_upload_batch_d3d12|native_presentation|native_raster_state|native_blend_control|guest_graphics|guest_render_state|guest_blend_request|guest_sampler_filter|guest_texture_binding)$"
+      - name: Python tests (game-file tests skip)
+        run: python -m unittest discover -s tests
+      - uses: actions/upload-artifact@v6
+        with:
+          name: launcher-windows
+          # The launcher, and the probe that checks a real Kinect without the
+          # game (docs/kinect-sensor.md).
+          path: |
+            out/build/host/FreeRidersRecompiled.exe
+            out/build/host/sfr_kinect_probe.exe
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-15 ninja-build pkg-config libsdl2-dev libx11-dev mesa-vulkan-drivers xvfb
+      - name: Fetch the pinned dependencies
+        run: python scripts/bootstrap.py
+      - name: Build
+        run: SFR_LINUX_BUILD="$PWD/out/build/linux" scripts/build_linux.sh
+      - name: Test (software Vulkan in a virtual display)
+        run: xvfb-run -a ctest --test-dir out/build/linux -j 4 --output-on-failure
+      - name: Python tests (game-file tests skip)
+        run: python -m unittest discover -s tests
+      - uses: actions/upload-artifact@v6
+        with:
+          name: launcher-linux
+          path: out/build/linux/FreeRidersRecompiled
+
+  macos:
+    name: macOS (build check)
+    # Apple Silicon: 16 KiB pages and no Vulkan driver on the runner, so this
+    # only checks that the runtime and launcher build and their CPU-side tests
+    # pass; the game has not been run on a Mac.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install packages
+        # Homebrew's LLVM: its libc++ has std::jthread and std::atomic_ref,
+        # which Apple's does not yet.
+        run: |
+          brew install ninja llvm
+          llvm="$(brew --prefix llvm)"
+          echo "CC=$llvm/bin/clang" >> "$GITHUB_ENV"
+          echo "CXX=$llvm/bin/clang++" >> "$GITHUB_ENV"
+          echo "LDFLAGS=-L$llvm/lib/c++ -L$llvm/lib/unwind -lunwind -Wl,-rpath,$llvm/lib/c++" >> "$GITHUB_ENV"
+      - name: Fetch the pinned dependencies
+        run: python scripts/bootstrap.py
+      # ONNX Runtime for macOS and the pose models, so what builds only with
+      # them (the camera motion input, the pose probe, the Kinect replay tool)
+      # is built here too: a Mac release links them (#342's missing
+      # CoreFoundation only showed at 0.10.45's release build).
+      - name: Fetch ONNX Runtime and the pose models
+        run: python scripts/fetch_pose_model.py --platform macos
+      - name: Build
+        run: |
+          # On failure, keep going once more to list every error, not just the first.
+          SFR_LINUX_BUILD="$PWD/out/build/macos" scripts/build_linux.sh ||
+            { ninja -C out/build/macos -k 0 2>&1 | grep -E "error:|undefined" | sort -u | head -80; exit 1; }
+      # Guest memory keeps 4 KiB guest pages on Apple Silicon's 16 KiB host
+      # pages; its own tests run here. The other tests that map guest memory
+      # are still left out until they are tried on a 16 KiB host.
+      - name: Test
+        run: ctest --test-dir out/build/macos -j 4 --output-on-failure -E "^(native_graphics|native_shaders|native_shader_abi|native_resolution|native_pipeline_prewarm_vulkan|native_pipeline_prewarm_d3d12|native_upload_batch_vulkan|native_upload_batch_d3d12|native_presentation|native_raster_state|native_blend_control|guest_graphics|guest_render_state|guest_blend_request|guest_sampler_filter|guest_texture_binding|ansi_string|async_completion_primitives|critical_section|guest_async_files|guest_entry_state|guest_registers|guest_threads|guest_threads_priority_legacy|guest_threads_priority_default|hardware_info|load_halfword_update|multibyte_unicode|native_modules|native_sync_objects|nui_device_status|race_orientation_hooks|resource_coherency|store_float_single_update|store_halfword_update|system_config|system_time|thread_local_storage|vector_memory|video_mode|xex_module)$"
+
+  android:
+    name: Android (launcher and camera probes)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Fetch the pinned dependencies
+        run: python scripts/bootstrap.py
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Build the launcher and SDL for both ABIs
+        run: |
+          export SFR_ANDROID_NDK="$ANDROID_NDK_LATEST_HOME"
+          scripts/build_android.sh --launcher-only --abi arm64-v8a --abi x86_64
+      - name: Build the camera probes for both ABIs
+        run: |
+          for abi in arm64-v8a x86_64; do
+            cmake --build "out/build/android-$abi" --target sfr_android_camera_probes
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: android-launcher-libraries
+          path: android/app/src/main/jniLibs
+
+  no-game-data:
+    name: No game data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Refuse disc images, game files and generated code
+        run: |
+          set -e
+          bad=$(git ls-files | grep -Ei '\.(iso|xex|cpk|csb|wmv|xma|xmplr|fxobj|xpr|xbe)$' || true)
+          bad="$bad$(git ls-files '__ROM__/*' 'private/*' 'game/*' 'generated/*' 'out/*' || true)"
+          bad="$bad$(git ls-files | grep -E '(^|/)ppc_(recomp\.[0-9]+|func_mapping)\.cpp$' || true)"
+          if [ -n "$(echo "$bad" | tr -d '[:space:]')" ]; then
+            echo "Files that must never be committed:"; echo "$bad"; exit 1
+          fi
+          # default.xex alone is 14 MB; the largest tracked file (a docs
+          # screenshot) is about 2 MB.
+          big=$(git ls-files -z | xargs -0 -I{} sh -c 'test -f "{}" && find "{}" -size +4M -print' || true)
+          if [ -n "$big" ]; then echo "Unexpectedly large tracked files:"; echo "$big"; exit 1; fi

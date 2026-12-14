@@ -1,0 +1,20 @@
+diff --git a/Common/CMakeLists.txt b/Common/CMakeLists.txt
+index 38873d9..cf1f043 100644
+--- a/Common/CMakeLists.txt
++++ b/Common/CMakeLists.txt
+@@ -17,7 +17,14 @@ target_include_directories(MoltenVK_Common PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+ 
+ find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
+ find_library(METAL_LIBRARY Metal REQUIRED)
+-find_library(APPKIT_LIBRARY AppKit REQUIRED)
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    find_library(MVK_UIKIT_LIBRARY UIKit REQUIRED)
++    set(APPKIT_LIBRARY ${MVK_UIKIT_LIBRARY})
++    find_library(MVK_COREGRAPHICS_LIBRARY CoreGraphics REQUIRED)
++    target_link_libraries(MoltenVK_Common PUBLIC ${MVK_COREGRAPHICS_LIBRARY})
++else()
++    find_library(APPKIT_LIBRARY AppKit REQUIRED)
++endif()
+ find_library(IOKIT_LIBRARY IOKit REQUIRED)
+ find_library(IOSURFACE_LIBRARY IOSurface REQUIRED)
+ find_library(QUARTZCORE_LIBRARY QuartzCore REQUIRED)

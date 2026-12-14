@@ -1,0 +1,290 @@
+diff --git a/XenosRecomp/shader_recompiler.cpp b/XenosRecomp/shader_recompiler.cpp
+index bb8a47e..432d70a 100644
+--- a/XenosRecomp/shader_recompiler.cpp
++++ b/XenosRecomp/shader_recompiler.cpp
+@@ -1947,6 +1947,48 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
+     uint32_t instrAddress = 0;
+     uint32_t instrSize = shader->size;
+     bool simpleControlFlow = true;
++    // Shaders the pc switch used to run (an unconditional jump) keep its
++    // loops: the body runs once before the count is checked. Free Riders'
++    // lit surfaces turned black when such a loop could run no times.
++    bool switchLoops = false;
++
++    // Structured blocks, opened in control flow order. A forward conditional
++    // jump opens an if that ends at its target. An unconditional forward jump
++    // that is the last instruction of such an if's body (and of no other
++    // block) makes the code from there to its own target that if's else.
++    // Loops nest like blocks. Anything else keeps the pc switch, which Apple
++    // GPUs run with most of the shader's registers spilled to memory.
++    struct Block
++    {
++        uint32_t end;
++        bool loop;
++        uint32_t elseEnd;
++    };
++    std::vector<Block> blocks;
++    uint32_t cfIndex = 0;
++    const auto reachLabel = [&](uint32_t label)
++    {
++        while (!blocks.empty() && !blocks.back().loop && blocks.back().end <= label)
++        {
++            auto& block = blocks.back();
++            if (block.end < label)
++            {
++                simpleControlFlow = false;
++                return;
++            }
++            if (block.elseEnd != 0)
++            {
++                blockActions[label] += 'e';
++                block.end = block.elseEnd;
++                block.elseEnd = 0;
++            }
++            else
++            {
++                blockActions[label] += 'c';
++                blocks.pop_back();
++            }
++        }
++    };
+ 
+     while (instrAddress < instrSize)
+     {
+@@ -1959,6 +2001,22 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
+         {
+             uint32_t address = 0;
+ 
++            reachLabel(cfIndex);
++
++            switch (cfInstr.opcode)
++            {
++            case ControlFlowOpcode::LoopStart:
++                blocks.push_back({ UINT32_MAX, true, 0 });
++                break;
++
++            case ControlFlowOpcode::LoopEnd:
++                if (blocks.empty() || !blocks.back().loop)
++                    simpleControlFlow = false;
++                else
++                    blocks.pop_back();
++                break;
++            }
++
+             switch (cfInstr.opcode)
+             {
+             case ControlFlowOpcode::Exec:
+@@ -1980,10 +2038,40 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
+ 
+             case ControlFlowOpcode::CondJmp:
+             {
+-                if (cfInstr.condJmp.isUnconditional || cfInstr.condJmp.direction)
++                const uint32_t target = cfInstr.condJmp.address;
++                const bool outerEndsHere = blocks.size() >= 2 && !blocks[blocks.size() - 2].loop &&
++                                           blocks[blocks.size() - 2].end <= cfIndex + 1;
++                if (cfInstr.condJmp.direction || target <= cfIndex)
++                {
+                     simpleControlFlow = false;
++                }
++                else if (cfInstr.condJmp.isUnconditional)
++                {
++                    switchLoops = true;
++                    if (target == cfIndex + 1)
++                    {
++                        elseJumps.insert(cfIndex);
++                    }
++                    else if (!blocks.empty() && !blocks.back().loop && blocks.back().end == cfIndex + 1 &&
++                             blocks.back().elseEnd == 0 && !outerEndsHere &&
++                             (blocks.size() < 2 || blocks[blocks.size() - 2].loop || target <= blocks[blocks.size() - 2].end))
++                    {
++                        blocks.back().elseEnd = target;
++                        elseJumps.insert(cfIndex);
++                    }
++                    else
++                    {
++                        simpleControlFlow = false;
++                    }
++                }
++                else if (!blocks.empty() && !blocks.back().loop && target > blocks.back().end)
++                {
++                    simpleControlFlow = false;
++                }
+                 else
+-                    ++ifEndLabels[cfInstr.condJmp.address];
++                {
++                    blocks.push_back({ target, false, 0 });
++                }
+ 
+                 break;
+             }
+@@ -1991,12 +2079,29 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
+ 
+             if (address != 0)
+                 instrSize = std::min<uint32_t>(instrSize, address * 12);
++
++            ++cfIndex;
+         }
+ 
+         controlFlowCode += 3;
+         instrAddress += 12;
+     }
+ 
++    // Blocks still open end with the shader.
++    reachLabel(cfIndex);
++    while (simpleControlFlow && !blocks.empty())
++    {
++        if (blocks.back().loop)
++        {
++            simpleControlFlow = false;
++            break;
++        }
++        if (blocks.back().elseEnd != 0)
++            blockActions[cfIndex] += 'e';
++        blockActions[cfIndex] += 'c';
++        blocks.pop_back();
++    }
++
+     if (simpleControlFlow)
+     {
+         out += '\n';
+@@ -2011,6 +2116,28 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
+         out += "\t\t{\n";
+     }
+ 
++    const auto emitBlockActions = [&](uint32_t label)
++    {
++        auto findResult = blockActions.find(label);
++        if (findResult == blockActions.end())
++            return;
++
++        for (char action : findResult->second)
++        {
++            --indentation;
++            indent();
++            out += "}\n";
++            if (action == 'e')
++            {
++                indent();
++                out += "else\n";
++                indent();
++                out += "{\n";
++                ++indentation;
++            }
++        }
++    };
++
+     controlFlowCode = code;
+     instrAddress = 0;
+     uint32_t pc = 0;
+@@ -2031,16 +2158,7 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
+             }
+             else
+             {
+-                auto findResult = ifEndLabels.find(pc);
+-                if (findResult != ifEndLabels.end())
+-                {
+-                    for (uint32_t i = 0; i < findResult->second; i++)
+-                    {
+-                        --indentation;
+-                        indent();
+-                        out += "}\n";
+-                    }
+-                }
++                emitBlockActions(pc);
+             }
+ 
+             ++pc;
+@@ -2079,7 +2197,17 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
+                 break;
+ 
+             case ControlFlowOpcode::LoopStart:
+-                if (simpleControlFlow)
++                if (simpleControlFlow && switchLoops)
++                {
++                    indent();
++                    out += "aL = 0;\n";
++                    indent();
++                    out += "do\n";
++                    indent();
++                    out += "{\n";
++                    ++indentation;
++                }
++                else if (simpleControlFlow)
+                 {
+                     indent();
+                 #ifdef UNLEASHED_RECOMP
+@@ -2097,7 +2225,15 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
+                 break;
+ 
+             case ControlFlowOpcode::LoopEnd:
+-                if (simpleControlFlow)
++                if (simpleControlFlow && switchLoops)
++                {
++                    indent();
++                    out += "++aL;\n";
++                    --indentation;
++                    indent();
++                    println("}} while (aL < i{}.x);", uint32_t(cfInstr.loopEnd.loopId));
++                }
++                else if (simpleControlFlow)
+                 {
+                     --indentation;
+                     indent();
+@@ -2118,9 +2254,16 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
+             {
+                 if (cfInstr.condJmp.isUnconditional)
+                 {
+-                    assert(!simpleControlFlow);
+-                    println("\t\t\tpc = {};", uint32_t(cfInstr.condJmp.address));
+-                    out += "\t\t\tcontinue;\n";
++                    // In structured code it ended an if's body: the else follows.
++                    if (!simpleControlFlow)
++                    {
++                        println("\t\t\tpc = {};", uint32_t(cfInstr.condJmp.address));
++                        out += "\t\t\tcontinue;\n";
++                    }
++                    else
++                    {
++                        assert(elseJumps.count(pc - 1) != 0);
++                    }
+                 }
+                 else
+                 {
+@@ -2302,6 +2445,13 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
+         out += "\t\tbreak;\n";
+         out += "\t}\n";
+     }
++    else if (blockActions.count(pc) != 0)
++    {
++        // Blocks that end with the shader: a path out of them that did not
++        // return reaches the end, as it reaches the switch's end above.
++        emitBlockActions(pc);
++        out += "\treturn output;\n";
++    }
+ 
+ #ifdef UNLEASHED_RECOMP
+     if (hasMtxProjection)
+diff --git a/XenosRecomp/shader_recompiler.h b/XenosRecomp/shader_recompiler.h
+index 4f468ec..d0b96a9 100644
+--- a/XenosRecomp/shader_recompiler.h
++++ b/XenosRecomp/shader_recompiler.h
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include <unordered_set>
++
+ #include "shader.h"
+ #include "shader_code.h"
+ 
+@@ -32,6 +34,11 @@ struct ShaderRecompiler : StringBuffer
+     std::unordered_map<uint32_t, const char*> boolConstants;
+     std::unordered_map<uint32_t, const char*> samplers;
+     std::unordered_map<uint32_t, uint32_t> ifEndLabels;
++    // Structured control flow: per control flow index, the blocks that end
++    // there ('c' closes one, 'e' turns one into its else), and the
++    // unconditional jumps those elses replace.
++    std::unordered_map<uint32_t, std::string> blockActions;
++    std::unordered_set<uint32_t> elseJumps;
+     uint32_t specConstantsMask = 0;
+ 
+ #ifdef UNLEASHED_RECOMP
