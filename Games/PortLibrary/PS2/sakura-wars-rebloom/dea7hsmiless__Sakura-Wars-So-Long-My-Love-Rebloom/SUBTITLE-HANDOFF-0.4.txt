@@ -1,0 +1,56 @@
+REBLOOM 0.4 - FINAL CURRENT HANDOFF (2026-12-06)
+This supersedes all earlier I/M/Q/R previews and the two-hash workaround. Do not publish or push. All commits local.
+
+USER REQUIREMENTS
+Movie subtitles: clean vector-derived font atlas with small black outline/white fill by default, no off switch. Independent movie color and outline controls.
+In-game dialogue: customization IS wanted, but default MUST look normal. Original(default) preserves original rendering; select Custom to enable separate dialogue text color, outline color and thickness. This does not disable game dialogue. Changing dialogue controls must not restyle movie text.
+Desktop current package: C:/Users/Donte/Desktop/Rebloom-0.4-release/Rebloom-0.4-Windows-x86_64. Open Rebloom Launcher.exe > Settings > Subtitles. Settings take effect next game start. Existing user discs, saves, graphics pack and preferences must be preserved.
+
+SOURCE / COMMITS
+Runtime branch codex/rebloom04-subtitles; latest required commit 03db3cacfb061f6b29c55e0a0c48858ddb7185d8.
+Runtime checkout C:/Users/Donte/Documents/Codex/2026-11-24/h/work/rebloom04-runtime.
+Rebloom branch codex/rebloom-0.4-subtitle-preview; exact latest commit in BUILD-MANIFEST.json and LOCAL-COMMIT.json.
+Main working source outputs/Rebloom-0.4-local/source; clean tracked clone in desktop source/.
+Bundles rebloom-source.bundle and runtime-source.bundle contain the local source history. Clone bundle, check out the recorded commit. The incremental runtime-patch/rebloom-subtitles-0.4.patch applies on top of2416dbd8a985f50962c0d8658c6a5d8a3346917e, NOT upstream9a69495. The previous texture patch is already in2416dbd. Do NOT stack historical Q/R experimental patches.
+C:/recomp/ps2-native-recomp has unrelated dirty gpu.cpp; DO NOT overwrite/revert it. Original build/cache at C:/Users/Donte/.codex/worktrees/rebloom-textures/ps2-native-recomp was read, not modified.
+
+WHY EARLIER BUILDS FAILED
+Checkpoint tests worked while real launches sometimes showed old striped subtitles. Movie writes mark a shared VRAM page as rendered, prematurely rejecting the font lookup. Exact-block identity fallback is now allowed ONLY for512x128 PSMT4 font candidates with an overlay active. Actual GPU readback must still pass font identity checks.
+Whole atlas hashes vary because unused rows100..127 contain changing bytes: observed27ff11f6317f47e4,830237960a2e72f3,58db20ed786d12c6. Enumerating hashes was insufficient and was removed. Used alpha rectangle512x100 matches the canonical font FNV1a64 fafece5cf008c641, plus exact palette, format, dimensions and sampled region. All51200 used alpha bytes participate. No texture address alone can establish font identity.
+The same glyphs are reused for normal dialogue. Broad font matching alone also changed dialogue; fixed by independent role/settings policy.
+
+ROLE CLASSIFICATION - IMPORTANT LIMITATION
+AFTER glyph/palette identity verification, current game-specific role classification treats atlas base0x34df as the tested movie font role; other addresses are dialogue. Normal tested dialogue uses0x3e56. This address is a role discriminator, not identity. It is confirmed for the tested opening and dialogue, NOT all scenes. Next agent must check later movies/dynamic relocation; improve role detection if other layouts appear. Do not claim universal automatic movie detection.
+Default dialogue original mode skips the private font replacement outside the movie role, retaining normal rendering and normal graphics-pack handling. Custom dialogue enables the overlay and dialogue flag131072 in addition to subtitle flag65536. For dark main dialogue glyph draws, custom shader preserves the main draw, suppresses light shadow draws, normalizes RGB modulation and uses separate configured fill/border. Movies preserve light main draws and suppress repeated dark outline draws. Eight-neighbor alpha border; original quad can clip border edges.
+
+LAUNCHER / ENV CONTRACT - SET BEFORE GPU INIT
+Always set PS2_SUBTITLE_PACK to absolute packaged subtitles/font path. Overlay is independent of PS2_TEX_PACK, indexed ahead of primary pack; PS2_TEX_PACK=0 does not disable subtitles.
+Movie: ini subtitle_color=FFFFFF, subtitle_outline_color=000000, subtitle_outline=small.
+Environment PS2_SUBTITLE_COLOR / PS2_SUBTITLE_OUTLINE_COLOR are six RGB hex digits without #; PS2_SUBTITLE_OUTLINE thin|small|strong uses radii0.7/1.0/1.3.
+Dialogue: ini dialogue_style=original(default)|custom, dialogue_color=000000, dialogue_outline_color=FFF4DC, dialogue_outline=thin.
+Environment PS2_DIALOGUE_STYLE=original|custom; PS2_DIALOGUE_COLOR / PS2_DIALOGUE_OUTLINE_COLOR six RGB hex; PS2_DIALOGUE_OUTLINE thin|small|strong. Dialogue custom radii0.7/1.0/1.3. Original mode ignores custom colors and preserves normal look. Unknown style means original. Invalid colors/thickness retain defaults.
+Windows UI has separate Movie and Dialogue controls in Settings > Subtitles. External recomplauncher.json has corresponding groups. No movie off option. Linux/mobile UI equivalents are NOT implemented yet.
+User's current clarity preferences: scale3, look4, deinterlaceoff, dedither0. Do not silently reset other preferences. Filters were not the cause of missing font matching; downscaled presentation can bypass look/sharpening. Gentle shader game/blit-subtitles-gentle.wgsl has Sharp strength0.07 only where that path applies.
+
+FONT / ASSET
+Packaged subtitles/font/27ff11f6317f47e4-20c700f0a35a9eeb-00001e54.dds is the selected I Arial-based4x atlas2048x512. Keep GS alpha0..128; do not normalize to255. It is rasterized vector glyphs, NOT direct vector rendering. Use the exact asset across platforms for parity. The font generator is tools/subtitle-font/build_subtitle_font.py. Default mode=I; M proportional and original-Tt modes are unselected experiments. Glyph rows0..99 confirmed; printable ASCII only, backslash retains yen-style glyph, broader accents/languages unverified. No Arial TTF bundled. Local Arial-derived asset provenance/redistribution still needs review before public publication. Noto TTF+OFL exists as an unapproved alternative; do not silently substitute.
+
+WINDOWS BUILD
+Launcher newly compiled as0.4.0.0 using .NET Framework4 csc and source Build-Launcher.ps1 -NoShortcut -OutPath <path>.
+Native runner incrementally rebuilt from modified gpu.cpp and regenerated gs_wgsl.cpp, replacing those members in a PRIVATE COPY of clean2416dbd libps2runtime.a, then relinked unchanged cached host/game objects. It is not the old0.3 binary. No full clean rebuild performed. Build commands/scripts and logs in build-work; workspace work/build-rebloom04 contains final objects/library/link-args.json. Original cache untouched.
+
+VERIFICATION
+Latest user's actual recorded run: run_2026-12-06_11-13-00_f000000.inputs, original0.4 failed at movie frame2799 with hash58db20ed786d12c6. Replayed with copied initial card and full50461-file texture pack: glyph-area matching produced clean outline. Evidence latest-run-glyph-area-fix.png. Replay intentionally capped at2800 before2929 recording end: exit4 expected incomplete replay, not full replay success.
+Native split tests split04-original and split04-custom reached17200, exit0. Default original dialogue17200 is BYTE-IDENTICAL to prior original rendering. Custom dialogue changes that frame. Movie15400 is BYTE-IDENTICAL between original/custom dialogue profiles. Custom dialogue screenshot inspected for correct readable white/black test profile. Launcher reflection checked default original dialogue, saved setting/environment mapping and rendered full UI (scrollable panel). Final fresh-launch recheck status in FINAL-CHECKS.json.
+Original fullpack old checkpoint15400/15600 was identical with/without pack but missed startup identity history; do not rely only on checkpoint tests.
+Windows Direct3D12 verified. NOT built/tested here: Linux/Vulkan/Android/iOS, all chapters/role addresses, full performance, all fades/bright/dark scenes, both voice discs, accents, experimental hardware backend. Narrow sampled tests are not a full playthrough.
+
+OTHER PLATFORM AGENT
+1. Use exact runtime bundle/commit above; rebuild runtime AND re-embed modified gs.wgsl. Do not reuse stale libps2runtime.a or generated shader sources.
+2. Package exact selected DDS, resolve its real filesystem path, set PS2_SUBTITLE_PACK before graphics initialization. Preserve user's main texture pack. Mobile assets may need extraction.
+3. Port independent Movie and Dialogue settings/env mapping. Dialogue defaults Original; movie clean default always enabled. Rebuild platform launcher/app versions0.4. Existing source/linux and source/mobile build docs/scripts are starting points; REBLOOM_ROOT selects runtime checkout.
+4. Test actual normal launches from copied cards, plus checkpoints. Verify default original dialogue, custom dialogue, independence from movie settings, full pack coexistence, later movies/role addresses, transition/fade/punctuation and fallback for different content at same address. Address-role classification is the main known coverage risk.
+5. Update artifact manifests/checksums and this handoff with results. Keep commits local; no push/tag/upload/release unless user changes instruction.
+
+PRIVATE FIXTURES (NOT PACKAGED)
+Workspace C:/Users/Donte/Documents/Codex/2026-11-24/h. work/latest04-replay contains copied recording/card, captures, audit; work/fresh04-replay earlier recording. work/video-study/run/movie-start.state at15000. Source original atlas work/video-study/pcsx2-test/textures/SLUS-21930/dumps/27ff11f6317f47e4-20c700f0a35a9eeb-00001e54.png. No user discs/cards/states should be added to source or release assets. Raw PPMs precede final presentation; comparison images resized/offscreen are not window screenshots.

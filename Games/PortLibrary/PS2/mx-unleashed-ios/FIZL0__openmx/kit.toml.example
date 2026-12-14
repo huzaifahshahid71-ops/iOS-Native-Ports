@@ -1,0 +1,107 @@
+# ps2-decomp-kit — the one file that makes the kit about *your* game.
+# Copy to `kit.toml` (git-ignored) and fill it in, or run `./kit setup` to be walked through it.
+# Addresses are PS2 virtual addresses; write them as 0x… strings or plain integers.
+
+[game]
+name    = "My PS2 Game"       # free text, used in prompts and logs
+serial  = "SLUS-20000"        # the disc serial; PINE and SYSTEM.CNF must agree, or tools refuse to run
+region  = "US"                # free text: US / EU / JP …
+version = "1.00"              # free text: the disc's build, so notes say which one they describe
+iso     = "game.iso"          # your own dump, relative to the repo root (never committed)
+
+[emu]
+pcsx2      = "pcsx2-qt"       # command on PATH, or an absolute path / AppImage
+pine_slot  = 28011            # PCSX2's default PINE slot; copy N uses pine_slot + N
+vsync_addr = "auto"           # the game's per-frame counter; "auto" = find it with `./kit probe vsync`
+speed      = 1.0              # NominalScalar for kit-managed copies (1.0 = full speed)
+instances  = 8                # how many PCSX2 copies `kit run` may create (one per agent)
+ram_mb     = 32               # EE RAM size (32 on retail PS2)
+
+[boot]
+# The boot ELF named in SYSTEM.CNF. Leave empty and the kit reads it from the disc.
+elf  = ""
+# Where the boot ELF's segments land. Leave empty: taken from the ELF's own program headers.
+load = ""
+
+# Program overlays: code the game loads over a fixed address at runtime (very common on PS2 —
+# a menu overlay, a gameplay overlay, a movie player). One block per overlay. Delete if the game has none;
+# `./kit elf --scan` guesses them from the disc.
+[[overlay]]
+name = "game"                 # the name used everywhere: the dump is named after it, as is `./kit fn -o game …`
+file = "GAME.BIN"             # path inside the disc image
+load = "0x200000"             # the address the loader copies it to
+# off = 0                     # optional: skip a header before the code
+
+[ghidra]
+home    = "/opt/ghidra"       # the Ghidra install (needs the EmotionEngine processor extension)
+project = "context/ghidra"    # project dir (inside the git-ignored context/)
+name    = "ps2"               # project name
+timeout = 7200                # seconds one headless analysis may take
+
+# Programs read for reference only, never run: another build of the game (a PC port, a sequel). Each gets
+# its own Ghidra project beside the PS2 one; `./kit ghidra analyse -o pc`, then `./kit fn <addr> -o pc`.
+[other.pc]
+file = "context/mxvatv-pc/MXvsATV.exe"   # MX vs. ATV Unleashed, PC (research/mxvatv-pc.md)
+
+[other.atv]
+file = "context/mxvatv-ps2/atv_game.elf"  # MX vs. ATV Unleashed, PS2: the boot ELF + GAME_REL.BIN (tools/mxvatv_overlay.py)
+processor = "r5900:LE:32:default"
+
+[build]
+# How `./kit check` runs the port's tests, and `./kit done` gates a commit on them.
+# Any build system: cargo, meson, make, pytest… Leave empty to skip the test gate.
+test = "cargo test -q --message-format=short"
+# Optional second gate (a lint that must stay clean), run only when `test` passed.
+lint = ""
+# Lines matching these mean "the build broke" rather than "a test failed", for `kit check`'s summary.
+build_error = "^error(\\[E[0-9]+\\])?:|: error:"
+
+[git]
+# Where finished work goes, so it never sits on one disk: `./kit done` pushes the branch it just
+# committed on — but only a task's own branch (an agent's task/<ID>, a topic branch), never the
+# shared one: a wrap-up in the main checkout prints the `git push` and leaves it. A `./kit run`
+# pushes the shared branch after each merge that passed the tests (`push_merge`, below), pushes the
+# branch of any task whose merge it left for a human, and drops a merged task/<ID> from the remote
+# once the remote holds the merge.
+# When the remote has moved it is merged in first, never rebased — the run's worktree branches are
+# based on these commits. A push that fails is logged and nothing more: the commit is already safe
+# here. `false` turns it off; a string names a remote other than origin.
+push = "origin"
+# `false`: a run's merges stay local until you push them (it logs the `git push` to run).
+push_merge = true
+
+[run]
+# A merge conflict `./kit run` cannot join mechanically (anything that is not a file of one record
+# per line) goes to an agent session in the merge worktree, which resolves it; the run then tests and
+# pushes it as usual. `false` parks those branches as wip/<ID> for a human.
+fix_merges = true
+fix_timeout = 1200          # seconds one of those may take before the merge is left for a human
+fix_model   = ""            # empty: the model the run's agents use
+
+# `./kit run` and `./kit plan` are agent-runner (https://github.com/FIZL0/agent-runner); the kit's
+# settings for it are in ps2kit/runner.toml. Any of its keys can be overridden here, table by table:
+# [agent-runner.run]
+# slots = 4
+# weekly_max = 80
+
+[paths]
+context = "context"           # private, git-ignored: disc files, dumps, captures, RAM images
+journal = "research/journal"  # notes, in git (no game data)
+plan    = "plan"              # TODO.md / DONE.md / HUMAN.md
+
+[oracle]
+addresses = "research/oracle.txt"   # "name 0xaddr" per line, for the function oracle
+
+# What you saved in each PCSX2 save-state slot. Free text; the kit only quotes it back to the agent so it
+# knows which slot to load. Keep 8 and 9 as scratch — tools overwrite them.
+[states]
+3 = "title screen, just booted"
+4 = "in-game, paused mid-level"
+5 = "a self-running demo/attract loop (no input needed)"
+8 = "scratch — tools overwrite this"
+9 = "scratch — tools overwrite this"
+
+# Named RAM addresses you have identified, so scripts and watch specs can use words instead of hex.
+# `./kit sym` lists them; `./kit pine @player_x` reads one.
+[symbols]
+# player_x = "0x1f4a20"

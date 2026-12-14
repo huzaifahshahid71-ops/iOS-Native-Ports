@@ -1,0 +1,586 @@
+//! M124: the controller assignment (`Screen::Assign`, from the menu and the pause menu's "Controllers") as the match
+//! roster: one card per seat in the character select's style (`roster.rs`: the seat's band, its character's face,
+//! name, hand and costume, the play style and stats), with what drives it. Characters can't be changed here; the
+//! devices move between the seats' characters. Local, 1P focuses a card (the arrows, a tap), picks up its device (✕, a
+//! tap), carries it to the next seats (←→, the card's arrows; it swaps with theirs) and puts it down (✕), takes it off (□ / Tab, the ✕ on the band; 1P's own too) or adds a computer player;
+//! the other devices join a free seat with ✕ and leave with ○; the keyboard (the mouse its pointer) takes the free seat the
+//! focus or the mouse is on, or 1P's from a pad. The focus: a white ring and the menus' pointing hand; no Start button
+//! (the key legend has it). The cards are at most the lobby's compact card's size, centred. Online (the pause over an online match,
+//! [`Menu::net_pause`]) only this machine's own seats can take or swap its pads: the other machines' and the
+//! computer's cards are fixed, and nobody is taken off. Over a match, ○ after a change asks Keep / Undo.
+//!
+//! The cards share the view across (two rows of two in a view taller than it is wide); a card wider than tall puts the
+//! stats beside the face instead of under it.
+
+use bevy::prelude::*;
+
+use super::super::controls::Bindings;
+use super::roster::{BG, PX, PY, Seat, band, dashed, ellipsis, hex, ringed, rounded, seat, stats};
+use super::{C02, CHAR_NAMES, Dev, Draw, GOLD, Menu, Press, RANDOM_TILE, STYLE_NAMES, Text, WHITE, Who, dev_name, legend, look, pointer};
+
+/// The top bar's height (B976: the shared title band and tab's, `look::top`), the margins round the cards and the gap
+/// between them, a card's padding (mockup px).
+const TOP_BAR: f32 = look::TOP_BAR;
+const MARGIN: f32 = 64.0;
+/// Room between the cards for the pointing hand on the focused one's left.
+const GAP: f32 = 64.0;
+const PAD: f32 = 10.0;
+const BAND: f32 = 50.0;
+const FOOT: f32 = 38.0;
+/// The cards stop this far over the view's bottom (the room's 432 on 4:3), over the description bar pinned to it.
+const OVER_BAR: f32 = 34.0;
+/// The face well's tallest (mockup px): a portrait, not the card; and the name lines under it (screen units).
+const FACE: f32 = 96.0;
+const FIGURE_LINES: f32 = 46.0 * PY;
+/// A card's largest (mockup px): the lobby's compact card's width, as tall as the band, face, stats and foot need.
+const CARD_W: f32 = 300.0;
+const CARD_H: f32 = 460.0;
+
+/// The cards' boxes for `n` seats on `view` (left, top, right, bottom): one row, or two rows of two when four share
+/// a view taller than wide.
+pub(super) fn cards(view: [f32; 4], n: usize) -> Vec<[f32; 4]> {
+    let [l, t, r, b] = view;
+    let (top, bottom) = (t + TOP_BAR * PY, b - OVER_BAR);
+    let (w, h) = (r - l - 2.0 * MARGIN * PX, bottom - top);
+    // on screen a unit across is 14/15 of one down
+    let rows = if n == 4 && w * 14.0 / 15.0 < h { 2 } else { 1 };
+    let per = n.div_ceil(rows).max(1);
+    // the lobby's compact card's size at most (`roster::COMPACT_W`), the group centred in what's left
+    let cw = ((w - GAP * PX * (per - 1) as f32) / per as f32).min(CARD_W * PX);
+    let ch = ((h - GAP * PY * (rows - 1) as f32) / rows as f32).min(CARD_H * PY);
+    let x0 = l + MARGIN * PX + (w - cw * per as f32 - GAP * PX * (per - 1) as f32) / 2.0;
+    let y0 = top + (h - ch * rows as f32 - GAP * PY * (rows - 1) as f32) / 2.0;
+    (0..n).map(|p| [x0 + (cw + GAP * PX) * (p % per) as f32, y0 + (ch + GAP * PY) * (p / per) as f32, cw, ch]).collect()
+}
+
+/// What a seat is, for its card: someone on this machine (a device), nobody yet, the computer, another machine's player.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(super) enum Kind {
+    Device(Dev),
+    /// Nobody, a device can take it (`join`: an unseated device here can).
+    Free,
+    Com,
+    Online,
+}
+
+impl Menu {
+    /// The cards in a row: all of them, or two of four on a view taller than wide.
+    pub(super) fn assign_per(&self) -> usize {
+        let n = self.players();
+        let c = cards(self.grid.view, n);
+        if c[0][1] != c[n - 1][1] { n / 2 } else { n }
+    }
+
+    /// M124: seat `p`'s kind on the assignment.
+    pub(super) fn assign_kind(&self, p: usize) -> Kind {
+        match self.seats[p] {
+            Some(d @ (Dev::Keys | Dev::Pad(_))) => Kind::Device(d),
+            _ if self.net_pause.is_some_and(|r| r[p]) => Kind::Online,
+            _ if self.bots[p] => Kind::Com,
+            // B216: on the menu an open seat fills at Start, as a computer player; online only this machine's
+            _ if !self.paused && self.online() && p >= self.local_max() => Kind::Online,
+            _ => Kind::Free,
+        }
+    }
+}
+
+/// The assignment screen.
+pub(super) fn layout(d: &mut Draw, m: &Menu, text: &Text, _bind: &Bindings, pads: &[Entity]) {
+    super::look::backdrop(d);
+    header(d, m);
+    let n = m.players();
+    let focus = m.sel.min(n - 1);
+    let pending = m.lead_pending().flatten();
+    let (mut sliding, mut lifted) = (Vec::new(), Vec::new());
+    for (p, card) in cards(m.grid.view, n).into_iter().enumerate() {
+        let start = d.out.len();
+        glow(d, card, m.flash[p]);
+        sliding.extend(seat_card(d, m, text, pads, card, p, p == focus, pending == Some(p)));
+        bubble(d, m, pads, card, p);
+        // P21a: the card shakes while its pad's right stick moves (its hit rects stay put); a held one is lifted
+        let lift = if m.held && p == focus { 10.0 * PY } else { 0.0 };
+        d.out[start..].iter_mut().for_each(|q| {
+            q.dst[0] += m.shake[p];
+            q.dst[1] -= lift;
+        });
+        // B597: the card the mouse drags follows it, over the rest
+        let quads = d.out.drain(start..).collect();
+        lifted.extend(super::assign_drag::lift(d, m, p, card, quads));
+    }
+    super::assign_drag::target(d, m);
+    d.out.extend(sliding);
+    d.out.extend(lifted);
+    keep_layout(d, m);
+}
+
+/// B976: the top bar every menu page wears (`look::top`): the blue band with the "Controllers" tab hanging from it (a
+/// tap on it is Back, its arrow before the words), and what the screen does in a white pill at the right of the bar's
+/// row, as the lobby's pills sit there; left out where the row has no room for it. Returns where the tab ends and the
+/// pill's rect, if drawn.
+fn header(d: &mut Draw, m: &Menu) -> (f32, Option<[f32; 4]>) {
+    use super::look::{INK, PILL, bar_y, c, top};
+    let [_, t, r, _] = m.grid.view;
+    let tab_end = top(d, m.grid.view, "Controllers", super::online::LOBBY_BAND);
+    let what = if m.net_pause.is_some() {
+        "Only your own controllers can move".to_string()
+    } else {
+        format!("{} - characters stay on their seats", if m.doubles { "Doubles" } else { "Singles" })
+    };
+    let (size, h, pad) = (14.0 * PY, PILL * PY, 12.0 * PX);
+    // B1008: Start (Done over a match) at the row's right end, for the mouse: only a pad's Start or Enter reached it
+    let right = start_pill(d, m, [tab_end, r - MARGIN * PX, bar_y(t), h], size) - 8.0 * PX;
+    let w = (d.width(&what, size) + 2.0 * pad).min(right - tab_end);
+    if w < 80.0 * PX {
+        return (tab_end, None);
+    }
+    let (x, y) = (right - w, bar_y(t));
+    d.pill_at([x, y, w, h], [c(INK), WHITE, WHITE], 128.0);
+    d.label(&what, x + w / 2.0, y + (h - size) / 2.0, size, w - 2.0 * pad, c(INK));
+    (tab_end, Some([x, y, w, h]))
+}
+
+/// B1008: the Controllers' Start (Done over a match) as a yellow pill ending at `right` in the top bar's row (top `y`,
+/// `h` tall), if it fits right of `left`: a tap is the pad's Start. Where the row's room now ends.
+fn start_pill(d: &mut Draw, m: &Menu, [left, right, y, h]: [f32; 4], size: f32) -> f32 {
+    let words = if m.paused { "Done" } else { "Start" };
+    // B1072: the legend's Go key (Start / Enter) before the words
+    let key = Some(legend::GO_GLYPH);
+    let w = d.width(words, size) + size * 1.6 + look::key_room(key, size) + 12.0 * PX;
+    if m.keep.is_some() || right - w < left {
+        return right;
+    }
+    let r = [right - w, y, w, h];
+    look::button(d, r, true);
+    look::keyed_words(d, r, key, words, size, look::c(look::INK));
+    d.hit(r, pointer::press(|k| k.name = true));
+    r[0]
+}
+
+/// B1008: what △ does to seat `p` from its card, as the legend words it (Add COM; over a paused match To COM / Open
+/// Seat), if anything.
+fn card_com(m: &Menu, p: usize) -> Option<&'static str> {
+    if m.drop_in_open()[p] {
+        Some(if m.bots[p] { "Open Seat" } else { "To COM" })
+    } else if m.can_bot(p) && !m.bots[p] {
+        Some("Add COM")
+    } else {
+        None
+    }
+}
+
+/// Over a match, ○ after a change: Keep / Undo, in the newer-version popup's style (`home::stale_layout`).
+fn keep_layout(d: &mut Draw, m: &Menu) {
+    use super::super::menu::{CHOSEN, PANEL, UNCHOSEN};
+    use super::{Anchor, INK, Tex};
+    let Some(a) = m.keep else { return };
+    // a tap off the popup is ○ (stay on the screen)
+    d.popup(Some(pointer::Act::Row(a, Press { back: true, ..default() })));
+    d.anchor = Anchor::Span;
+    d.q(Tex::Solid, [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 640.0, 448.0], [0.0; 3], 80.0);
+    d.anchor = Anchor::Centre;
+    let top = 226.0;
+    d.box3([160.0, top - 56.0, 320.0, 56.0 + 72.0 + 16.0], 16.0, [Some(INK), Some(WHITE), Some(PANEL)], 128.0);
+    d.outlined(|d| d.label("Keep the controller changes?", 320.0, top - 40.0, 22.0, 288.0, WHITE));
+    for (k, word) in ["Keep", "Undo"].into_iter().enumerate() {
+        let y = top + 40.0 * k as f32;
+        let on = k == a;
+        d.pill_at([176.0, y, 288.0, 32.0], [INK, WHITE, if on { CHOSEN } else { UNCHOSEN }], 128.0);
+        d.hit([176.0, y, 288.0, 32.0], pointer::Act::Row(k, pointer::OK));
+        d.label(word, 320.0, y + 6.0, 20.0, 160.0, if on { WHITE } else { UNCHOSEN.map(|c| c * 1.4) });
+    }
+    d.said = "Keep the controller changes?".into();
+}
+
+/// Seat `p`'s card in `card`: `on` 1P's focus, `yours` where 1P's driver goes when it leaves (B437).
+#[allow(clippy::too_many_arguments)]
+fn seat_card(d: &mut Draw, m: &Menu, text: &Text, pads: &[Entity], card: [f32; 4], p: usize, on: bool, yours: bool) -> Vec<super::Quad> {
+    let s = seat(p);
+    let kind = m.assign_kind(p);
+    let [x, y, w, h] = card;
+    let human = matches!(kind, Kind::Device(_) | Kind::Online);
+    if human {
+        ringed(d, card, 14.0, look::RIM, hex(look::INK), s.bg);
+    } else {
+        rounded(d, card, 14.0, s.bg, 128.0);
+        dashed(d, card, 14.0, look::RIM, hex(look::INK), s.bg);
+    }
+    // a tap focuses it and picks up (or puts down) its controller
+    let pick = if m.held { on } else { m.pickable(p) || m.open(p) && m.lead().is_some_and(|l| !m.seats.contains(&Some(l))) };
+    d.hit(card, pointer::Act::Row(p, if pick { pointer::OK } else { Press::default() }));
+    let pl = m.players[p];
+    let picked = !pl.random || pl.ready;
+    let who = m.pick(p).0;
+    let name = match who {
+        _ if !picked => "Not picked yet".to_string(),
+        Who::Mod(i) => m.mods.get(i).map_or("Custom", |md| md.name.as_str()).to_string(),
+        Who::Disc(c) => m.remote_mod_name(p).unwrap_or(CHAR_NAMES[c]).to_string(),
+    };
+    let device = match kind {
+        Kind::Device(dv) => dev_name(Some(dv), pads),
+        Kind::Free if m.paused => "No controller".into(),
+        Kind::Free => "Open".into(),
+        Kind::Com => "COM".into(),
+        Kind::Online => "Online".into(),
+    };
+    let side = if p < (m.players() / 2).max(1) { "Near" } else { "Far" };
+    band(d, &s, [x, y, w, BAND * PY], human, p, m.player_name(p).as_deref(), &name, &device, side, None, m.droppable(p), None);
+    if m.droppable(p) {
+        // the take-off X inside the band's right end, a dark pill like its Near / Far
+        let (bw, bh) = (22.0 * PX, 20.0 * PY);
+        let r = [x + w - 12.0 * PX - bw, y + (BAND * PY - bh) / 2.0, bw, bh];
+        rounded(d, r, 10.0, hex(BG), 128.0);
+        let (cx, cy) = (r[0] + bw / 2.0, r[1] + bh / 2.0);
+        for a in [std::f32::consts::FRAC_PI_4, -std::f32::consts::FRAC_PI_4] {
+            d.q(super::Tex::Solid, [0.0; 4], [cx - 6.0 * PX, cy - 1.0 * PY, 12.0 * PX, 2.0 * PY], WHITE, 128.0);
+            d.out.last_mut().unwrap().angle = a;
+        }
+        d.hit(r, pointer::Act::Drop(p));
+    }
+
+    let (ix, iw) = (x + PAD * PX, w - 2.0 * PAD * PX);
+    let top = y + (BAND + PAD) * PY;
+    let foot_y = y + h - (PAD + FOOT) * PY;
+    let body = [ix, top, iw, foot_y - 8.0 * PY - top];
+    // wider than tall (on screen): the stats beside the face, else under it
+    if body[2] * 14.0 / 15.0 > body[3] * 1.1 {
+        let half = (body[2] - 8.0 * PX) / 2.0;
+        figure(d, m, text, &s, [ix, top, half, body[3]], p, picked, who);
+        style_stats(d, m, text, [ix + half + 8.0 * PX, top, half, body[3]], p, picked, who);
+    } else {
+        let fh = (body[3] * 0.5).max(body[3] - 190.0 * PY).min(FACE * PY + FIGURE_LINES);
+        figure(d, m, text, &s, [ix, top, iw, fh], p, picked, who);
+        style_stats(d, m, text, [ix, top + fh + 8.0 * PY, iw, body[3] - fh - 8.0 * PY], p, picked, who);
+    }
+    let start = d.out.len();
+    foot(d, m, pads, &s, [ix, foot_y, iw, FOOT * PY], p, kind, on, yours);
+    // B1008: △'s Add COM as a pill at the chip's right end (a tap focuses the card and presses △)
+    if let Some(words) = card_com(m, p) {
+        let (size, ph) = (12.0 * PY, (FOOT - 12.0) * PY);
+        let act = pointer::Act::Row(p, Press { card: true, ..default() });
+        let pw = super::pad_pills::width(d, words, size, act);
+        let r = [ix + iw - 6.0 * PX - pw, foot_y + (FOOT * PY - ph) / 2.0, pw, ph];
+        super::pad_pills::pill(d, r, words, size, act);
+    }
+    // a controller that just changed seats slides in from the one it left, over the other cards
+    let [dx, dy] = m.slide[p];
+    let chip: Vec<_> = if dx != 0.0 || dy != 0.0 {
+        // lifted while it travels: a gold rim round it
+        super::frame::ringed(d, [ix - 3.0 * PX, foot_y - 3.0 * PY, iw + 6.0 * PX, (FOOT + 6.0) * PY], 13.0 * PX, 3.0 * PX, GOLD, None);
+        d.out.drain(start..).collect()
+    } else {
+        Vec::new()
+    };
+    // 1P's focus: the lobby's ring round the card (gold while its controller is held) and the menus' pointing hand
+    if on {
+        let rim = if m.held { GOLD } else { WHITE };
+        super::frame::ringed(d, [x - 4.0 * PX, y - 4.0 * PY, w + 8.0 * PX, h + 8.0 * PY], 18.0 * PX, 3.0 * PX, rim, None);
+        d.q(super::Tex::Cursor, [0.0, 0.0, 64.0, 32.0], [x - 52.0, y + (BAND * PY - 32.0) / 2.0, 64.0, 32.0], WHITE, 128.0);
+    }
+    chip.into_iter()
+        .map(|mut q| {
+            q.dst[0] += dx;
+            q.dst[1] += dy;
+            q
+        })
+        .collect()
+}
+
+/// The face well (the seat's number faint behind the character's face), the character's name, hand and costume under it.
+#[allow(clippy::too_many_arguments)]
+fn figure(d: &mut Draw, m: &Menu, text: &Text, s: &Seat, [x, y, w, h]: [f32; 4], p: usize, picked: bool, who: Who) {
+    let wh = (h - FIGURE_LINES).clamp(30.0 * PY, FACE * PY);
+    rounded(d, [x, y, w, wh], 10.0, s.tile, 128.0);
+    let num = format!("{}P", p + 1);
+    let big = (wh * 0.78).min(w * 0.9 * 32.0 / d.width(&num, 32.0));
+    let start = d.out.len();
+    d.centred(&num, x + w / 2.0, y + (wh - big) / 2.0, big, s.ring);
+    d.out[start..].iter_mut().for_each(|q| q.alpha = 26.0);
+    if picked {
+        // the select's baked portrait (`previews.rs`, mods' too): its 128×160, its shape on screen
+        let k = 0.8 * PX / PY;
+        let rh = wh - 4.0 * PY;
+        let rw = (rh * k).min(w);
+        let rh = rw / k;
+        d.q(super::Tex::Preview(p), [0.0; 4], [x + (w - rw) / 2.0, y + (wh - rh) / 2.0, rw, rh], WHITE, 128.0);
+    } else {
+        let fh = (wh - 10.0 * PY).min((w - 10.0 * PX) * PY / PX);
+        let fw = fh * PX / PY;
+        let tw = fw.min(fh * 92.0 / 68.0);
+        d.q(C02, RANDOM_TILE, [x + (w - tw) / 2.0, y + (wh - tw * 68.0 / 92.0) / 2.0, tw, tw * 68.0 / 92.0], WHITE, 128.0);
+    }
+    let pl = m.players[p];
+    let mut cy = y + wh + 6.0 * PY;
+    let ns = 22.0 * PY;
+    let name = match who {
+        _ if !picked => "?".to_string(),
+        Who::Mod(i) => m.mods.get(i).map_or("Custom", |md| md.name.as_str()).to_string(),
+        Who::Disc(c) => m.remote_mod_name(p).unwrap_or(CHAR_NAMES[c]).to_string(),
+    };
+    d.text(&ellipsis(d, &name, ns, w), x, cy, ns, hex(look::INK));
+    cy += ns + 2.0 * PY;
+    let hand = if !picked { "Hand ?" } else if m.hand(text, p) < 0.0 { "Left" } else { "Right" };
+    // B800: a computer player on Random: its picked difficulty
+    let costume = match m.random_rank_name(p) {
+        Some(r) if !picked => r.to_string(),
+        _ if picked => format!("Costume {}", pl.costume + 1),
+        _ => "Costume ?".into(),
+    };
+    let hs = 14.0 * PY;
+    d.text(&ellipsis(d, &format!("{hand} - {costume}"), hs, w), x, cy, hs, s.soft);
+}
+
+/// The play style bar over the stats card (the roster card's own).
+fn style_stats(d: &mut Draw, m: &Menu, text: &Text, [x, y, w, h]: [f32; 4], p: usize, picked: bool, who: Who) {
+    let sh = 24.0 * PY;
+    rounded(d, [x, y, w, sh], 8.0, hex(look::INK), 128.0);
+    let style = match who {
+        _ if !picked => "?",
+        Who::Mod(i) => STYLE_NAMES[text.mods.get(i).map_or(0, |t| t.0).min(3)],
+        Who::Disc(c) => STYLE_NAMES[text.style[c].min(3)],
+    };
+    d.label(style, x + w / 2.0, y + 5.0 * PY, 14.0 * PY, w - 10.0 * PX, hex(0xffd23f));
+    let grades = (picked && !matches!(who, Who::Mod(i) if i >= text.mods.len())).then(|| super::played_grades::played(m, text, p, who));
+    // rows as the select's, not stretched down a tall card
+    stats(d, grades, [x, y + sh + 4.0 * PY, w, (h - sh - 4.0 * PY).clamp(0.0, 170.0 * PY)]);
+}
+
+/// B564: a pressed controller's card glows: gold rings round it, fading with `f` (1 just pressed, 0 gone).
+fn glow(d: &mut Draw, [x, y, w, h]: [f32; 4], f: f32) {
+    if f <= 0.0 {
+        return;
+    }
+    for (g, a) in [(14.0, 30.0), (10.0, 55.0), (7.0, 128.0)] {
+        rounded(d, [x - g * PX, y - g * PY, w + 2.0 * g * PX, h + 2.0 * g * PY], 14.0 + g, GOLD, a * f);
+    }
+}
+
+/// B564: a pressed controller's card: a solid gold ring over it and, above it, a gold "Controller N pressed - this is
+/// you" bubble pointing down at it (the concept board's), shown while `m.flash` is lit.
+fn bubble(d: &mut Draw, m: &Menu, pads: &[Entity], [x, y, w, h]: [f32; 4], p: usize) {
+    let f = m.flash[p];
+    let Kind::Device(dv) = m.assign_kind(p) else { return };
+    if f <= 0.0 {
+        return;
+    }
+    super::frame::ringed(d, [x - 7.0 * PX, y - 7.0 * PY, w + 14.0 * PX, h + 14.0 * PY], 20.0 * PX, 4.0 * PX, GOLD, None);
+    let says = format!("{} pressed - this is you", dev_name(Some(dv), pads));
+    let s = 14.0 * PY;
+    let bw = (d.width(&says, s) + 24.0 * PX).min(w + 40.0 * PX);
+    let (bh, cx) = (26.0 * PY, x + w / 2.0);
+    let by = y - bh - 16.0 * PY;
+    // the tail: a small square turned on its corner under the bubble
+    let t = 6.0;
+    d.q(super::Tex::Solid, [0.0; 4], [cx - t * PX, by + bh - t * PY, 2.0 * t * PX, 2.0 * t * PY], GOLD, 128.0);
+    d.out.last_mut().unwrap().angle = std::f32::consts::FRAC_PI_4;
+    rounded(d, [cx - bw / 2.0, by, bw, bh], 12.0, GOLD, 128.0);
+    d.label(&says, cx, by + (bh - s) / 2.0, s, bw - 12.0 * PX, hex(look::INK));
+}
+
+/// B564: what a seat's badge shows: the controller's number (`pad` true: over a pad's outline), KB, COM, or - when
+/// nobody has it.
+fn badge(kind: Kind, pads: &[Entity]) -> (String, bool) {
+    match kind {
+        Kind::Device(Dev::Pad(e)) => (pads.iter().position(|x| *x == e).map_or(0, |i| i + 1).to_string(), true),
+        Kind::Device(_) => ("KB".into(), false),
+        Kind::Com => ("COM".into(), false),
+        Kind::Free | Kind::Online => ("-".into(), false),
+    }
+}
+
+/// The card's foot: on the left 1P's + / - COM button; the rest a chip in
+/// the seat's colour (B564): a dark badge with the controller's number (KB, COM, - when free) beside what drives the
+/// seat and its role (1P controls / Player, how a free seat joins, "Yours when you leave").
+#[allow(clippy::too_many_arguments)]
+fn foot(d: &mut Draw, m: &Menu, pads: &[Entity], s: &Seat, [x, y, w, h]: [f32; 4], p: usize, kind: Kind, _on: bool, yours: bool) {
+    let lx = x;
+    let lead = Some(p) == m.seats[..m.players()].iter().position(|d| *d == m.lead());
+    let (fill, ink) = match kind {
+        Kind::Device(_) => (s.ring, s.ink),
+        Kind::Free | Kind::Com => (s.well, hex(look::INK)),
+        Kind::Online => (hex(BG), WHITE),
+    };
+    let device = match kind {
+        Kind::Device(dv) => dev_name(Some(dv), pads),
+        Kind::Free if m.paused => "No controller".into(),
+        Kind::Free => "Open".into(),
+        Kind::Com => "Computer".into(),
+        Kind::Online => "Online".into(),
+    };
+    let mut role = match kind {
+        _ if yours => "Yours when you leave".to_string(),
+        Kind::Device(_) if lead => "1P controls".into(),
+        Kind::Device(_) => "Player".into(),
+        Kind::Free if can_join(m, p) => "to join".into(),
+        Kind::Free => "Free".into(),
+        Kind::Com => "Plays itself".into(),
+        Kind::Online => "Another machine".into(),
+    };
+    let cw = x + w - lx;
+    if cw < 30.0 * PX {
+        return;
+    }
+    rounded(d, [lx, y, cw, h], 10.0, fill, 128.0);
+    // the badge: a dark square (on screen) inset in the chip
+    let i = 3.0;
+    let bh = h - 2.0 * i * PY;
+    let bw = bh * PX / PY;
+    let (bx, by) = (lx + i * PX, y + i * PY);
+    rounded(d, [bx, by, bw, bh], 6.0, hex(look::INK), 128.0);
+    let (num, outline) = badge(kind, pads);
+    if outline {
+        // a pad's outline, faint behind the number: the body and its two grips
+        let rim = [s.ring[0] * 0.5 + 20.0, s.ring[1] * 0.5 + 20.0, s.ring[2] * 0.5 + 20.0];
+        let (gw, gh) = (bw * 0.3, bh * 0.45);
+        for gx in [bx + bw * 0.1, bx + bw * 0.6] {
+            rounded(d, [gx, by + bh * 0.42, gw, gh], 4.0, rim, 70.0);
+        }
+        rounded(d, [bx + bw * 0.08, by + bh * 0.22, bw * 0.84, bh * 0.42], 5.0, rim, 70.0);
+    }
+    let ns = if num.len() > 1 { bh * 0.42 } else { bh * 0.78 };
+    d.label(&num, bx + bw / 2.0, by + (bh - ns) / 2.0, ns, bw - 2.0 * PX, if outline { s.sel } else { WHITE });
+    let tx = bx + bw + 6.0 * PX;
+    let tw = lx + cw - 6.0 * PX - tx;
+    if tw < 20.0 * PX {
+        return;
+    }
+    let (ds, rs) = (15.0 * PY, 12.0 * PY);
+    let ty = y + (h - ds - rs - 1.0 * PY) / 2.0;
+    d.text(&ellipsis(d, &device, ds, tw), tx, ty, ds, ink);
+    let mut rx = tx;
+    if matches!(kind, Kind::Free) && can_join(m, p) && let Some(words) = touch_join_role(m, p) {
+        // F135b: on touch no button art: the words alone
+        role = words.into();
+    } else if matches!(kind, Kind::Free) && can_join(m, p) {
+        // the button that joins, in its device's own art: an unseated pad's ✕, else the keyboard's Enter
+        let seated: Vec<Entity> = m.seats.iter().filter_map(|s| if let Some(Dev::Pad(e)) = s { Some(*e) } else { None }).collect();
+        let style = legend::unseated_styles(&seated).first().copied().or((!m.seats.contains(&Some(Dev::Keys))).then_some(legend::Style::Keys));
+        if let Some(style) = style {
+            let ih = rs * 1.5;
+            let iw = legend::ok_aspect(style) * ih;
+            d.q(super::Tex::Button(style), [0.0; 4], [rx, ty + ds + 1.0 * PY + rs / 2.0 - ih / 2.0, iw, ih], WHITE, 128.0);
+            rx += iw + 3.0 * PX;
+        } else {
+            role = "Free".into();
+        }
+    }
+    let start = d.out.len();
+    d.text(&ellipsis(d, &role, rs, tx + tw - rx), rx, ty + ds + 1.0 * PY, rs, ink);
+    d.out[start..].iter_mut().for_each(|q| q.alpha = 100.0);
+}
+
+/// F135b: a free seat's role on touch (the menus worked by taps alone), in place of "<✕> to join": "Tap to join" where a
+/// tap on the card seats the screen (1P's device, the keyboard, has no seat: `seat_card`'s tap is its ✕ there), else
+/// "Controller joins" (the screen sits already: one screen is one seat). None off touch.
+pub(super) fn touch_join_role(m: &Menu, p: usize) -> Option<&'static str> {
+    if !super::title_bar::taps_only() {
+        return None;
+    }
+    Some(if tap_takes_seat(m, p) { "Tap to join" } else { "Controller joins" })
+}
+
+/// Whether a tap on free seat `p`'s card seats 1P's device: it has no seat (`seat_card`'s tap is its ✕ on the card).
+fn tap_takes_seat(m: &Menu, p: usize) -> bool {
+    !m.held && m.open(p) && m.lead().is_some_and(|l| !m.seats.contains(&Some(l)))
+}
+
+/// Whether a device not seated could take seat `p` with ✕ (it takes the first free one).
+pub(super) fn can_join(m: &Menu, p: usize) -> bool {
+    let n = if m.online() && !m.paused { m.local_max() } else { m.players() };
+    p < n && m.seats[p].is_none() && !m.bots[p]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::play::main_menu::Screen;
+
+    /// B976: Controllers wears the shared top bar (the blue band, the title tab that is Back), its subtitle pill right
+    /// of the tab in the bar's row and the cards under the bar, at any aspect, singles or doubles, paused or not, and
+    /// over an online match (its longer "Only your own controllers can move").
+    #[test]
+    fn controllers_have_the_shared_top_bar() {
+        use super::super::{Anchor, Quad, Tex, title_bar};
+        let t = super::super::pointer::tests::text_with_mods(0);
+        let band = |q: &[Quad]| q.iter().any(|q| q.anchor == Anchor::Span && q.tex == Tex::Solid && q.dst == [0.0, 0.0, 640.0, title_bar::BAND_FILL]);
+        for a in [4.0, 21.0 / 9.0, 16.0 / 9.0, 4.0 / 3.0, 9.0 / 16.0] {
+            for (doubles, paused, online) in [(false, false, false), (true, false, false), (true, true, false), (true, true, true)] {
+                let net_pause = online.then_some([true, false, true, false]);
+                let mut m = Menu { screen: Screen::Assign, doubles, paused, net_pause, seats: [Some(Dev::Keys), None, None, None], grid: super::super::Grid::fit(a), ..Default::default() };
+                m.bots[1] = true;
+                let d = super::super::drawn(&m, &t, &super::super::controls::Bindings::default(), &[], 0, 0.0);
+                assert!(band(&d.out), "{a} {doubles}: no band");
+                assert!(super::super::slide::tab_of(&d.out).is_some(), "{a} {doubles}: no title tab");
+                let mut probe = super::super::drawn(&m, &t, &super::super::controls::Bindings::default(), &[], 0, 0.0);
+                let (tab_end, pill) = header(&mut probe, &m);
+                let [_, top, r, _] = m.grid.view;
+                if let Some([x, y, w, h]) = pill {
+                    assert!(x >= tab_end && x + w <= r, "{a} {doubles}: pill {x}..{} vs tab to {tab_end}, view to {r}", x + w);
+                    assert!(y == look::bar_y(top) && y + h <= top + look::TOP_BAR * PY, "{a}: pill {y}+{h} out of the bar");
+                } else {
+                    assert!(a < 1.0, "{a} {doubles}: subtitle left out on a wide view");
+                }
+                for c in cards(m.grid.view, if doubles { 4 } else { 2 }) {
+                    assert!(c[1] >= top + look::TOP_BAR * PY - 0.01, "{a}: card {c:?} under the bar's row");
+                }
+            }
+        }
+    }
+
+    /// The pause overlay draws on a smaller quad pool than the menu: four full cards fit it on every aspect, all four
+    /// flashing (B564).
+    #[test]
+    fn four_cards_fit_the_pause_pool() {
+        let t = super::super::pointer::tests::text_with_mods(0);
+        let mut m = Menu { screen: Screen::Assign, doubles: true, paused: true, seats: [Some(Dev::Keys), None, None, None], bots: [false, true, true, false], flash: [1.0; 4], ..Default::default() };
+        for p in &mut m.players {
+            p.ready = true;
+        }
+        for a in [4.0, 16.0 / 9.0, 1.6, 4.0 / 3.0, 9.0 / 16.0, 0.4] {
+            m.grid = super::super::Grid::fit(a);
+            let q = super::super::drawn(&m, &t, &super::super::controls::Bindings::default(), &[], 0, 0.0).out.len();
+            assert!(q < super::super::pause::POOL_HERE, "{a}: {q} quads");
+        }
+    }
+
+    /// One row of cards on a wide view, two rows of two for four seats on a tall one; every card inside the view and
+    /// over the description bar, none overlapping.
+    #[test]
+    fn cards_fit_any_aspect() {
+        for (view, n, rows) in [([0.0, 0.0, 640.0, 432.0], 4, 1), ([-200.0, 0.0, 840.0, 432.0], 2, 1), ([0.0, -300.0, 640.0, 732.0], 4, 2), ([0.0, -300.0, 640.0, 732.0], 2, 1)] {
+            let c = cards(view, n);
+            assert_eq!(c.len(), n);
+            let tops: std::collections::BTreeSet<i32> = c.iter().map(|r| r[1] as i32).collect();
+            assert_eq!(tops.len(), rows, "{view:?} {n}");
+            for (i, a) in c.iter().enumerate() {
+                assert!(a[0] >= view[0] && a[0] + a[2] <= view[2] && a[1] >= view[1] && a[1] + a[3] <= view[3] - OVER_BAR + 0.01, "{a:?}");
+                for b in &c[i + 1..] {
+                    let apart = a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1];
+                    assert!(apart, "{a:?} {b:?}");
+                }
+            }
+        }
+    }
+
+    /// The kinds: a device, a free seat, the computer's, another machine's player online.
+    #[test]
+    fn kinds() {
+        let mut m = Menu { screen: Screen::Assign, doubles: true, seats: [Some(Dev::Keys), None, None, None], ..default() };
+        m.bots[2] = true;
+        assert_eq!([0, 1, 2].map(|p| m.assign_kind(p)), [Kind::Device(Dev::Keys), Kind::Free, Kind::Com]);
+        m.paused = true;
+        m.bots = [false, true, true, false];
+        m.net_pause = Some([false, true, false, false]);
+        assert_eq!([0, 1, 2, 3].map(|p| m.assign_kind(p)), [Kind::Device(Dev::Keys), Kind::Online, Kind::Com, Kind::Free]);
+    }
+
+    /// B564: the foot's badge: a pad's number in the app's controller order over its outline, KB, COM, - when free.
+    #[test]
+    fn badges() {
+        let mut w = World::new();
+        let pads: Vec<Entity> = (0..3).map(|_| w.spawn_empty().id()).collect();
+        assert_eq!(badge(Kind::Device(Dev::Pad(pads[1])), &pads), ("2".to_string(), true));
+        assert_eq!(badge(Kind::Device(Dev::Keys), &pads), ("KB".to_string(), false));
+        assert_eq!(badge(Kind::Com, &pads).0, "COM");
+        assert_eq!(badge(Kind::Free, &pads).0, "-");
+    }
+}

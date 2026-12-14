@@ -1,0 +1,142 @@
+/*
+ * port/platform/gl_switch_rule.c
+ *
+ * The renderer switch's rules for OpenGL ES (gl_switch_rule.h).  Pure C.
+ */
+#include "gl_switch_rule.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static int isGl(const char *name)
+{
+    return name != NULL && (strcmp(name, "opengl") == 0 || strcmp(name, "opengles") == 0);
+}
+
+static int isEs(const char *name)
+{
+    return name != NULL && strcmp(name, "opengles") == 0;
+}
+
+const char *ico_gl_switch_refusal(const char *want, const char *running, uint32_t leftInDriver)
+{
+    if (leftInDriver == 0 || !isGl(want) || !isGl(running) || strcmp(want, running) == 0) {
+        return NULL;
+    }
+    return isEs(want) ? "an OpenGL compile the driver never finished still holds the desktop "
+                        "OpenGL library; OpenGL ES needs it unloaded (restart the game first)"
+                      : "an OpenGL ES compile the driver never finished still holds the OpenGL "
+                        "ES library; OpenGL needs it unloaded (restart the game first)";
+}
+
+double ico_gl_wait_limit_s(const char *name, double hangLimitS)
+{
+    if (!isEs(name) || hangLimitS <= 0.0) {
+        return hangLimitS;
+    }
+    return hangLimitS > ICO_GLES_COMPILE_WALL_S ? hangLimitS : ICO_GLES_COMPILE_WALL_S;
+}
+
+unsigned ico_switch_watch_s(const char *name, double hangLimitS)
+{
+    if (!isEs(name)) {
+        return ICO_SWITCH_WATCH_S;
+    }
+    const double limit =
+        hangLimitS > 0.0 ? ico_gl_wait_limit_s(name, hangLimitS) : ICO_GLES_COMPILE_WALL_S;
+    const unsigned watch = (unsigned)(limit + 0.999) + ICO_SWITCH_WATCH_MARGIN_S;
+    return watch > ICO_SWITCH_WATCH_S ? watch : ICO_SWITCH_WATCH_S;
+}
+
+const char *ico_gles_start_fallback(const char *backend, int vulkanLinked, int chosen)
+{
+    return isEs(backend) && vulkanLinked && chosen ? "vulkan" : NULL;
+}
+
+const char *ico_auto_last_resort(int linuxDesktop, int chosen, int glesLinked, int glesTried,
+                                 const char *failed)
+{
+    return linuxDesktop && !chosen && glesLinked && !glesTried && failed != NULL && !isEs(failed)
+               ? "opengles"
+               : NULL;
+}
+
+int ico_gles_row_names(const char *const *all, int n, int verdict, const char *running,
+                       const char **out)
+{
+    int k = 0;
+
+    for (int i = 0; all != NULL && i < n; i++) {
+        if (all[i] == NULL) {
+            continue;
+        }
+        if (isEs(all[i]) && verdict != ICO_GLES_PROBE_CAN && !isEs(running)) {
+            continue;
+        }
+        out[k++] = all[i];
+    }
+    return k;
+}
+
+/* the window kind a renderer needs: 1 an OpenGL one (SDL_WINDOW_OPENGL),
+   0 another (Vulkan's SDL_WINDOW_VULKAN) */
+static int glWindow(const char *name)
+{
+    return isGl(name);
+}
+
+int ico_window_reuse(int android, const char *running, const char *want)
+{
+    if (!android) {
+        return ICO_WINDOW_NEW;
+    }
+    return glWindow(running) == glWindow(want) ? ICO_WINDOW_KEEP : ICO_WINDOW_RESTART;
+}
+
+#define MARK_PROBING "probing "
+#define MARK_UNANSWERED "unanswered "
+
+/* text starts with prefix, then version, then ':' (unanswered), '\n' or
+   the end: the same version only, never a longer label it begins */
+static const char *markOf(const char *text, const char *prefix, const char *version)
+{
+    const size_t p = strlen(prefix), v = strlen(version);
+    if (strncmp(text, prefix, p) != 0 || strncmp(text + p, version, v) != 0) {
+        return NULL;
+    }
+    const char *end = text + p + v;
+    return *end == '\0' || *end == '\n' || *end == '\r' || *end == ':' ? end : NULL;
+}
+
+int ico_gles_probe_mark(const char *text, const char *version, char *why, size_t n)
+{
+    if (why != NULL && n > 0) {
+        why[0] = '\0';
+    }
+    if (text == NULL || version == NULL) {
+        return ICO_GLES_MARK_PROBE;
+    }
+    if (markOf(text, MARK_PROBING, version) != NULL) {
+        return ICO_GLES_MARK_ENDED;
+    }
+    if (strncmp(text, MARK_UNANSWERED, sizeof(MARK_UNANSWERED) - 1) == 0) {
+        /* any version's: its run went on, nothing crashed */
+        const char *r = strchr(text, ':');
+        if (why != NULL && n > 0 && r != NULL) {
+            r += r[1] == ' ' ? 2 : 1;
+            snprintf(why, n, "%.*s", (int)strcspn(r, "\r\n"), r);
+        }
+        return ICO_GLES_MARK_RETRY;
+    }
+    return ICO_GLES_MARK_PROBE;
+}
+
+void ico_gles_probe_marker(char *out, size_t n, const char *version)
+{
+    snprintf(out, n, "%s%s\n", MARK_PROBING, version);
+}
+
+void ico_gles_probe_unanswered(char *out, size_t n, const char *version, const char *why)
+{
+    snprintf(out, n, "%s%s: %s\n", MARK_UNANSWERED, version, why);
+}

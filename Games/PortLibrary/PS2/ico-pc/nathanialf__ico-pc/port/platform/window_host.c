@@ -1,0 +1,5801 @@
+/*
+ * port/platform/window_host.c
+ *
+ * The window, the renderer device on it and the real-time pacing
+ * (window_host.h).
+ */
+#include <SDL3/SDL.h>
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include "app_icon.h"
+#include "app_icon_window.h"
+#include "audio_host.h"
+#include "cdvd_host.h"
+#include "config.h"
+#include "diag_host.h"
+#include "diag_libs.h" /* the crash report's library table, after each start */
+#include "display_clock.h"
+#include "dump_zip.h"
+#include "exit_info.h"
+#include "font.h" /* port/ui: ico_window_progress's text and bar */
+#include "host_config.h"
+#include "host_fs.h"
+#include "host_loop.h"
+#include "hotkeys.h"
+#include "ico_credits.h"
+#include "ico_version.h" /* ICO_VERSION_LABEL, generated (CMakeLists.txt; "" in a development build) */
+#include "input.h"
+#include "input_record.h"
+#include "input_sdl.h"
+#include "pad_caps.h" /* ico_pad_caps_join: the summary's controllers */
+#include "mouse_look.h"
+#include "options.h"
+#include "pace_policy.h"
+#include "perf_block.h"
+#include "present_hist.h"
+#include "pic_log_live.h" /* the per-picture table */
+#include "photo_mode.h"
+#include "photo_ui.h"
+#include "pointer.h"
+#include "pump_watch.h"
+#include "rd_ratecard.h" /* rd_rate_card: the device's unit costs at start-up */
+#include "rd.h"
+#include "rd_bisect_plan.h"
+#include "rd_pass_order.h" /* every piece in its order, the 10 s line */
+#include "rd_passring.h"
+#include "rd_tex.h"
+#include "../fmv/rd_video.h"
+#include "rhi.h"
+#include "rhi_start_note.h" /* the failed-start box's reasons */
+#include "sched.h"
+#include "settings.h"
+#include "shortcuts.h"        /* the shortcuts' presses: shortcut_dispatch */
+#include "start_music_host.h" /* the start-up screen's music */
+#include "startup_retry.h"
+#include "texpack.h"
+#include "texpack_export.h"
+#include "../core/region.h" /* the dumps folder's serial */
+#include "touch_ui.h"
+#include "trace_host.h"
+#include "ui_fps.h"
+#include "ui_host.h"
+#include "popup.h" /* ui_popup_set_vsync_hz */
+#include "ui_mouse.h"
+#include "video_options.h"
+#include "video_start.h" /* SDL's video with a second try (issue 244) */
+#include "window_host.h"
+#include "log_cost.h" /* LOG_COST_DRAIN */
+#include "mem_watch.h"
+#include "window_lines.h"
+#include "window_loss.h"
+#include "window_pipeline_skip.h"
+#include "window_bones.h"
+#include "window_robust.h"
+#include "window_display_rate.h"
+#include "window_settle.h"
+#include "window_pipe_finish.h"
+#include "window_present.h"
+#include "slow_judge.h"
+#include "count_since.h" /* the lines' counts across a renderer made again */
+#include "render_thread.h"
+#include "window_present_fallback.h"
+#include "cpu_place.h"
+#include "window_perf_rank.h"
+#include "window_perf_hint.h"
+#include "window_scene.h"
+#include "window_stall.h"
+#include "window_text.h" /* the RetroAchievements page's fields */
+#include "settings_ra.h" /* the RetroAchievements page's host: ra_host.h */
+#include "window_disc.h"
+#include "window_blended.h"
+#include "window_pause.h"
+#include "window_dump_auto.h"
+#include "dump_auto.h"
+#include "slow_arm.h"
+#include "window_keep_block.h"
+#include "window_start.h" /* the start-up screen and the change screen */
+#include "window_sweep.h"
+#include "window_lifecycle.h"
+#include "window_pump_win.h"
+#include "window_pump.h"
+#include "window_pictures.h"
+#include "window_switch.h"
+#include "window_video.h"
+#include "gl_switch_rule.h"     /* OpenGL ES's way back at the start */
+#include "window_gles.h"        /* the OpenGL ES window */
+#include "window_gfx_restart.h" /* Android's switch by a restart, the OpenGL ES probe */
+#include "state.h"              /* save states: the shortcuts and the picture */
+#include "exit_bus.h"           /* the quit's kind; SDL's quit signals watched (Linux) */
+#ifdef __ANDROID__
+#include "bugreport_words.h"
+#include "android/gpu_driver_android.h"
+#include "android/host_android.h"
+#elif !defined(ICO_IOS)
+#include "steam_shortcut.h"
+#if defined(__linux__) && !defined(__ANDROID__)
+#include "desktop_entry.h"
+#endif
+#endif
+#include "upscale_pictures.h"
+#if ICO_RC_TOOLS && defined(__ANDROID__)
+#include "share_report.h" /* an rc build's Share a bug report (settings.h) */
+#include "window_bench.h"
+#include "window_capture.h"
+#include "window_remote.h" /* the remote a host drives the phone through (adb) */
+#include "strings.h"
+#if ICO_DIAG179
+#include "window_diag179.h" /* window_diag179_video */
+#endif
+#endif
+
+/* The window's first client size: 4:3, three times 320 x 240. */
+#define WINDOW_W 960
+#define WINDOW_H 720
+/* Slow-step lines a stats block logs at most (the rest are
+   counted in its first line) */
+#define SLOW_STEP_LINES 5
+/* Slow-replay lines (a replay over a refresh) a stats block logs at most
+   (the rest are counted in its first line) */
+#define SLOW_REPLAY_LINES 5
+
+_Static_assert(SDLK_F11 == ICO_HOTKEY_KEY_F11, "hotkeys.h: SDL3's SDLK_F11");
+
+_Static_assert(SDLK_F12 == ICO_HOTKEY_KEY_F12, "hotkeys.h: SDL3's SDLK_F12");
+
+_Static_assert(SDL_EVENT_TERMINATING == ICO_SDL_EVENT_TERMINATING &&
+                   SDL_EVENT_LOW_MEMORY == ICO_SDL_EVENT_LOW_MEMORY &&
+                   SDL_EVENT_WILL_ENTER_BACKGROUND == ICO_SDL_EVENT_WILL_ENTER_BACKGROUND &&
+                   SDL_EVENT_DID_ENTER_FOREGROUND == ICO_SDL_EVENT_DID_ENTER_FOREGROUND,
+               "window_lifecycle.h: SDL3's lifecycle event types");
+
+/* The game's state the mouse capture follows (mouse_look.h
+   ico_mouse_capture_rule): the boy, the stage (common/include/main.h), the
+   layout in front (layout_texture.c), the pause (systemStatus[5]: the
+   pause menu and the title procs set it; game_pause is not 0 while a
+   stage runs, so it cannot gate play), loading and a movie
+   (StageManager.c). */
+extern void *boyGObj;
+extern int data_loading;
+extern int stage_no;
+extern int current_layout_id;
+extern int systemStatus[12];
+extern int mpegPlay;
+
+static SDL_Window *s_window;
+
+static int s_captured; /* ICO_CAPTURE_* (mouse_look.h) */
+
+static int s_open;
+/* a quit or close request that came in while a start-up screen could not
+   stop (progress_present with allowCancel 0): the next ico_window_pump
+   quits */
+static int s_quitLatched;
+
+/* the display options last applied
+   (port/game/video_options.h) */
+static unsigned s_videoSerial;
+
+/* the window's real fullscreen state (SDL_WINDOW_FULLSCREEN as last read),
+   not the option: the window manager can refuse a request or change it on
+   its own */
+static int s_fullscreen;
+
+#if !defined(__ANDROID__) && !defined(ICO_IOS)
+/* the mode Alt+Enter goes back to from Windowed (the last
+   non-windowed one the options or the window had; Fullscreen to begin with);
+   the phone builds are always the whole screen */
+static int s_lastFullMode = ICO_WINDOW_FULLSCREEN;
+#define WINDOW_LAST_FULL(m) (s_lastFullMode = (m))
+#else
+#define WINDOW_LAST_FULL(m) ((void)(m))
+#endif
+
+/* the options the last "display changed" line compared against (seeded
+   after the startup line) */
+static IcoVideoOptions s_videoLast;
+
+/* the presentation loop's state, window_present.c's (window_present.h) */
+#define s_pres g_windowPres
+#define s_deadline g_windowDeadline
+
+/* The timer path's present allowance starts again, unbound until a drop (a
+   frame rate change, off the lock, the pace reset), its counts for the 10 s
+   line with it */
+void window_timer_budget_reset(void)
+{
+    pace_budget_reset_paced(&s_pres.budget, PACE_ALLOW_MAX);
+    if (s_pres.budgetAtOf == &s_pres.budget) {
+        s_pres.budgetRefusedAt = s_pres.budgetDropsAt = s_pres.budgetClimbsAt = 0;
+        s_pres.budgetClimbRefusalsAt = 0;
+    }
+}
+
+/* resolution "auto" (video_options.h ICO_RES_AUTO): the
+   replays' costs (perf_drain) against the frame budget, a step down when
+   they are too slow (pace_policy.h pace_auto_resolution_step, auto_res_update) */
+static struct {
+    int active;        /* resolution "auto" in force, the CRT filter off */
+    float windowScale; /* the presentation box's height over the game's 448 lines */
+    int tickBudget;    /* frame rate Original: one present a game tick, so the budget is
+                          the tick (two fields at the pace's hz, set by ico_window_pace) */
+    PaceSamples samples;
+} s_autoRes;
+
+/* the command lists a perf record times (RdPerfRecord.gpuListMs) */
+#define GPU_LISTS                                                                                  \
+    ((int)(sizeof(((const RdPerfRecord *)0)->gpuListMs) /                                          \
+           sizeof(((const RdPerfRecord *)0)->gpuListMs[0])))
+
+/* The renderer's per-replay records (rd.h RdPerfRecord): summed over
+   the 10 s block for the window's second line, and with [dev] perf_log =
+   true written one line each into logs/ico-pc-perf.csv; the timed replays'
+   pieces (rd_perf_passes_of) summed for the block's top passes, and with
+   [dev] perf_passes = true written one line each into
+   logs/ico-pc-passes.csv */
+static struct {
+    int csvTried;
+    FILE *csv;
+    int passCsvTried;
+    FILE *passCsv;
+    RdPerfPassAgg passAgg; /* the timed replays' pieces (rd.h rd_perf_pass_agg_*) */
+    RdPassOrder passOrder; /* the same in the picture's order (rd_pass_order.h) */
+    /* the pieces begun by kind and the render passes by effect, the walk's
+       CPU time by list, and of the bytes uploaded the textures, the uniform
+       blocks, the interpolated meshes and the VU streams (rd.h
+       RdPerfRecord.passKinds, passEffects, walkListMs, upload*Bytes) */
+    double passKinds[RD_PERF_PASS_KIND_COUNT], passEffects[RD_PERF_POST_COUNT];
+    double walkList[RD_LIST_COUNT];
+    double texBytes, uniformBytes, interpBytes, streamBytes;
+    unsigned gpuN;
+    PerfBlock ph;        /* the CPU phases (perf_block.h) */
+    unsigned slowLogged; /* slow-replay lines logged in the block */
+    /* the block's longest replay over a refresh, the vsync it was drained
+       at, and whether its line was written (slow_replay_longest) */
+    RdPerfRecord longest;
+    unsigned longestVsync;
+    int longestShown;
+    double gpu, maxGpu, gpuList[GPU_LISTS], gpuUpload, gpuPresent, gpuPrepass;
+    double gpuDisplayWait;              /* rd.h RdPerfRecord.gpuDisplayWaitMs */
+    double gpuPost[RD_PERF_POST_COUNT]; /* per picture effect (rd.h RD_PERF_POST_*) */
+    unsigned gpuPostPartial;            /* replays whose effects were not all timed apart */
+    uint64_t draws, passes, pipeBinds, groupBinds, groups, barriers, copies, bytes, meshBytes;
+    uint64_t submits;                           /* the queue submits (rd.h RdPerfRecord.submits) */
+    uint64_t pipeSkips, groupSkips, stateSkips; /* the bind cache's (RhiStats *Skipped) */
+    uint64_t texUploads, meshUploads, dateSnaps, exact, pipeCreates;
+    /* the exact blend's draws and passes, the glow's passes, the target
+       snapshots copied and swapped (rd.h RdPerfRecord, issue 103) */
+    uint64_t dstDraws, storagePasses, dstSwitches, glowPasses, snapshots, snapSwaps;
+    /* the draws through the above-1x kernels (rd.h RdPerfRecord.a1xDraws) */
+    uint64_t a1xDraws;
+    uint64_t msaaResolves;
+    /* the VU vertex pre-pass's vertices, draws and the mesh and grid draws
+       drawn the old way (rd.h RdPerfRecord.vuPre*) */
+    uint64_t vuPreVerts, vuPreDraws, vuPreFallbacks;
+    uint64_t vuDraws, vuTris, vuLeftOut; /* the VU draws, their triangles, left out (rd.h) */
+    uint64_t twinDraws, twinInv;         /* the skin check's twins' draws and invocations */
+    /* the timed replays' (vertex invocations, GPU work ms) for the VU line's
+       least-squares line (window_scene.h SceneVuFit, issue 179): vertex
+       invocations against the GPU's work */
+    SceneVuFit vuFit;
+    /* the pixel diet's draws: the alpha/blend planner's one-pass and
+       opaque draws, the frame-size plan's constant, additive and local-read
+       sprites, the VU passes without the planes (rd.h RdPerfRecord) */
+    uint64_t alphaOnePass, alphaOpaque, fxConstant, fxAdditive, fxLocal, vuNoPlanes;
+    uint64_t fxLocalDate; /* those of fxLocal under DATE */
+    /* the sprites drawn in a cleared source's colour and the target reads
+       kept (rd.h RdPerfRecord.constReads, constKept) */
+    uint64_t constReads, constKept, fadesFolded;
+    /* the glow's mask folded into its reduction: the replays that folded it
+       (of them those reading WORK2 as the sun's fans left it) and the glow
+       replays that drew it into WORK2, by reason (rd.h
+       RdPerfRecord.glowFolded, glowFoldRead, glowKept, glowWhy;
+       rd_glow_fold.c) */
+    uint64_t glowFolded, glowFoldRead, glowKept;
+    uint64_t glowWhyN[RD_GLOW_FOLD_WHY_COUNT];
+    /* the passes with a render area, their tiles, their targets' tiles and
+       those ended early (rd.h RdPerfRecord.passAreas ..., rd_pass_area.c) */
+    uint64_t passAreas, passAreaTiles, passAreaTargetTiles, passAreaEnds;
+    uint64_t passAreaWhy[RD_AREA_WHY_COUNT]; /* the passes kept whole, by why */
+    /* draws that read a water block at a scale other than the scene's
+       (rd.h RdPerfRecord.blockOtherScaleReads, issue 106) */
+    uint64_t blockOtherScale;
+    uint32_t msaaSamples; /* the block's largest count (0: no MSAA) */
+    uint32_t msaaCloseAt; /* the block's last epoch close (rd.h RdPerfRecord.msaaCloseAt) */
+    uint64_t bufCreated, bufDestroyed, texCreated, texDestroyed, allocs, fenceWaits, waitIdles,
+        readbacks;
+    /* present calls over 50 ms and the longest (present_blocked) */
+    unsigned presentBlocked;
+    double presentBlockedMaxMs;
+    PresentHist presentHist; /* every presented replay's present call (present_hist.h) */
+    PaceGpuGap gpuGap;       /* the GPU's time between replays (rd.h RdPerfRecord.gpuGapNs) */
+    bool prevKeep;           /* the last timed replay was a keep frame's (pace_gpu_gap_keep) */
+} s_perf;
+
+/* The display under the vsync lock, for the 10 s display line
+   (diagnostics only: nothing paces on these).  The display clock
+   (display_clock.h: Windows, a DXGI output's vblanks) runs while the lock
+   holds; its vblanks and the lock's present returns go into intervals
+   against the reported refresh (pace_intervals_add), the presents that
+   took a quarter of a refresh or more are counted (they waited for the
+   display: FIFO's queue was full), and with D3D12 the swapchain's own
+   count of the pictures it showed gives the repeats (pace_shown_add). */
+static struct {
+    int clock;        /* 1 running, 0 not (none, not locked), -1 it stopped itself */
+    unsigned vblanks; /* vblanks taken in the block */
+    PaceIntervals vb, ret;
+    unsigned waited;
+    Uint64 waitedMaxNs;
+    PaceShown shown;
+    int statsSeen; /* the swapchain's counts were read in the block */
+} s_disp;
+
+static void disp_clock_start(void);
+
+/* The renderer's settings from the display options and the window's pixel
+   size. */
+SDL_Window *window_sdl(void)
+{
+    return s_window;
+}
+
+/* The display's refresh period in ns (0 unknown); fallback is returned when
+   the display reports none */
+Uint64 window_refresh_ns(Uint64 fallback)
+{
+    const SDL_DisplayMode *dm =
+        s_window != NULL ? SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(s_window)) : NULL;
+    /* Android: the activity's report when SDL's mode is older (window_display_rate.h) */
+    const double hz = s_window != NULL
+                          ? window_display_refresh_hz(dm != NULL ? (double)dm->refresh_rate : 0.0)
+                          : 0.0;
+
+    return hz > 1.0 ? (Uint64)(1e9 / hz) : fallback;
+}
+
+static void video_settings(RdSettings *rs, int w, int h)
+{
+    IcoVideoOptions o;
+
+    ico_video_get(&o);
+    ico_video_set_window(w, h);
+    memset(rs, 0, sizeof(*rs));
+    /* the renderer's flag: Original only when the four rows are the PS2's */
+    rs->preset =
+        ico_video_preset_rows(&o) == ICO_VIDEO_ORIGINAL ? RD_PRESET_ORIGINAL : RD_PRESET_ENHANCED;
+    rs->outputWidth = (uint32_t)(w > 0 ? w : WINDOW_W);
+    rs->outputHeight = (uint32_t)(h > 0 ? h : WINDOW_H);
+    rs->aspect = ico_video_aspect();
+    rs->vsync = (uint8_t)(o.vsync != 0);
+    rs->filterUpgrade = (uint8_t)o.filter;
+    rs->fullHeightScene = (uint8_t)(o.fullHeight != 0);
+    rs->fullPixel = (uint8_t)(o.fullPixel != 0);
+    /* off: the same picture, the game's border masked over it */
+    rs->borderMask = (uint8_t)(o.fullPixel == 0);
+    /* Motion blur: Smooth, in either preset; Off and Original are the
+       game's (staticBlur.c reads the switch) */
+    rs->motionBlurSmooth = (uint8_t)(o.effectMotionBlur != 0 && o.effectMotionBlurSmooth != 0);
+    rs->motionBlurStrength = (uint8_t)o.effectMotionBlurStrength; /* 10..100, both ways */
+    /* Glow between frames: Smooth, in either preset; Original and Off hold
+       the tick's first present's glow (rd_glow_hold.c) */
+    rs->glowSmooth = (uint8_t)(o.effectGlow != 0 && o.effectGlowSmooth != 0);
+    /* off under the Original preset (ico_video_anti_alias); the renderer
+       draws an MSAA count the device lacks as off (rd_aa_supported_mask) */
+    rs->antiAlias = (uint8_t)ico_video_anti_alias();
+    rs->downsample = (uint8_t)(o.downsample == ICO_DOWNSAMPLE_BOX); /* PC port: issue 149 */
+    /* Upscaling: FSR 1.0 / FSR 3.1, their Sharpness and FSR 3.1's quality (PC port: issue 99) */
+    rs->upscale = (uint8_t)(o.upscale == ICO_UPSCALE_FSR1   ? RD_UPSCALE_FSR1
+                            : o.upscale == ICO_UPSCALE_FSR3 ? RD_UPSCALE_FSR3
+                                                            : RD_UPSCALE_OFF);
+    rs->upscaleSharpness = (uint8_t)o.upscaleSharpness;
+    rs->upscaleQuality = (uint8_t)o.upscaleQuality; /* FSR 3.1's ratio: RdUpscaleQuality's order */
+    rs->sceneWidth = (uint32_t)o.resW;
+    rs->sceneHeight = (uint32_t)o.resH;
+    rs->sceneScale = (float)o.resScale;
+    /* resolution "auto": the window's size (scale 0) until
+       auto_res_update lowers it; the budget is the frame rate cap's period,
+       the game tick at Original (one present a tick), else 1/60 s */
+    s_autoRes.active = o.resScale == ICO_RES_AUTO && !(o.crt && o.crtStrength > 0.0f);
+    if (o.resScale == ICO_RES_AUTO) {
+        const float boxH = (float)rs->outputWidth / (rs->aspect > 1.0f ? rs->aspect : 4.0f / 3.0f);
+
+        rs->sceneScale = (float)ico_video_auto_scale();
+        s_autoRes.windowScale =
+            (boxH < (float)rs->outputHeight ? boxH : (float)rs->outputHeight) / 448.0f;
+        /* a temporal upscaler (port/render/rd_upscale.h): the display stays
+           the window's, and Auto's steps cap the scene's scale below it
+           instead, from the window's over the upscaler's ratio (FSR 3.1's
+           for these settings, rd_upscale_ratio_of: the renderer has not
+           seen them yet) */
+        const float upRatio =
+            rd_upscale_ratio_of(rs, o.crt && o.crtStrength > 0.0f, s_autoRes.windowScale);
+        if (upRatio > 0.0f) {
+            rs->upscaleRenderCap = rs->sceneScale;
+            rs->sceneScale = 0.0f;
+            s_autoRes.windowScale = pace_auto_window_scale(s_autoRes.windowScale, upRatio);
+        }
+        s_autoRes.tickBudget = o.framerate == ICO_FRAMERATE_ORIGINAL;
+        s_autoRes.samples.budgetNs = o.framerate > 0        ? 1000000000ull / (Uint64)o.framerate
+                                     : s_autoRes.tickBudget ? 40000000ull /* PAL until paced */
+                                                            : 1000000000ull / 60u;
+    }
+    /* the CRT filter in either preset (rd_crt.c) */
+    rd_crt_settings(rs, o.crt ? (RdCrtMode)(o.crtMode + 1) : RD_CRT_OFF, o.crtStrength);
+    rs->crtScanlines = o.crtScanlines;
+    rs->crtMask = o.crtMask;
+    rs->crtHalation = o.crtHalation;
+    rs->crtBloom = o.crtBloom;
+    rs->crtCurvature = o.crtCurvature;
+    /* the colour adjustment in either preset, with or without the CRT filter */
+    rs->toneGamma = (uint8_t)o.toneGamma;
+    rs->toneBrightness = (uint8_t)o.toneBrightness;
+    rs->toneContrast = (uint8_t)o.toneContrast;
+    rs->toneSaturation = (uint8_t)o.toneSaturation;
+    /* texture packs and the dump, in either preset */
+    rs->texturePack = (uint8_t)(o.texturePack != 0);
+    /* the dump is a Developer mode row: never in force without it (a
+       config.toml saved with it on and Developer mode turned off by hand) */
+    rs->dumpTextures = (uint8_t)(o.dumpTextures != 0 && ico_opt_developer_mode());
+    /* the depth for an effects program (ReShade) */
+    rs->effectsDepth = (uint8_t)(o.effectsDepth != 0);
+    rs->modelPack = (uint8_t)(o.modelPack != 0);
+    rs->dumpModels = (uint8_t)(o.dumpModels != 0 && ico_opt_developer_mode());
+    /* rd presents between ticks, in both presets; ICO_RD_S2_LEGACY=1 takes
+       the present's alpha from the raw measured time instead of the present
+       clock (rd.h RdPresentClock) */
+    {
+        const char *e = getenv("ICO_RD_S2_LEGACY");
+
+        s_pres.legacyAlpha = e != NULL && e[0] != '\0' && e[0] != '0';
+    }
+    s_pres.capAboveLogged = s_pres.mailboxOffLogged =
+        0; /* the clamp's line again after a settings change */
+    if (s_pres.framerate != ico_video_framerate()) {
+        /* a new limit starts a new grid and a new present allowance */
+        s_pres.nextPresent = 0;
+        window_timer_budget_reset();
+    }
+    s_pres.framerate = ico_video_framerate();
+    window_frame_rate_pin(s_window, s_pres.framerate); /* Android: the cap as a fixed rate */
+    rs->interpolate = (uint8_t)(s_pres.framerate != ICO_FRAMERATE_ORIGINAL);
+    /* presenting between ticks with vsync on, the swapchain prefers the
+       mailbox mode: no tearing, and a present never waits for the display,
+       so it cannot hold the simulation back */
+    s_pres.vsync = rs->vsync && rs->interpolate;
+    /* A cap equal to the display's rate (60 on 59.94 or 60.00 Hz, 120 on
+       119.88 or 120.00) that is a whole multiple of the game's rate takes
+       the vsync lock (pace_policy.h; docs/port/DISPLAY.md, "The vsync
+       lock"): the game steps on a grid of
+       the display's refresh, n presents a step.  Mailbox when the display's
+       timing of presents is in use (rhi_present_timing; the lock keeps the
+       presents off the refreshes), else FIFO, which shows the presents in
+       order whatever their phase.  A cap equal to the refresh with no
+       whole multiple (144 on 59.94) takes FIFO and the game's own timer.
+       D3D12 has no mailbox mode: its presents with vsync are always FIFO
+       (d3d12_device.c rhi_prefer_mailbox). */
+    {
+        const Uint64 refresh = window_refresh_ns(0);
+        const Uint64 simPeriod = s_pres.paceHz == 50 ? 20000000ull : 16683333ull;
+        const int capEq = s_pres.vsync && pace_cap_equals_refresh(s_pres.framerate, refresh);
+        const unsigned n = capEq ? pace_lock_presents(s_pres.framerate, simPeriod) : 0;
+        const int grid = n > 0 && pace_grid_period_ok(n, refresh, simPeriod);
+        const int gridMailbox = grid && rhi_present_timing() && !s_pres.clockGone;
+        const int fifo = capEq && !gridMailbox;
+
+        if (grid != s_pres.gridLock || fifo != s_pres.fifoLock) {
+            if (grid) {
+                fprintf(stderr,
+                        "window: the cap equals the refresh: the game steps every %.4f ms (%u "
+                        "refresh%s), present mode %s\n",
+                        (double)(n * refresh) / 1e6, n, n == 1 ? "" : "es",
+                        gridMailbox ? "mailbox (the display's timing in use)" : "fifo");
+            } else {
+                fprintf(stderr, "window: the cap %s the refresh: present mode %s\n",
+                        capEq ? "equals" : "no longer equals",
+                        capEq ? "fifo" : "as the options say");
+            }
+        }
+        s_pres.gridLock = grid;
+        s_pres.fifoLock = fifo && !grid; /* the timer path's FIFO (no lock) */
+        s_pres.mailbox = (s_pres.vsync && !fifo) || (rs->vsync && !rs->interpolate);
+    }
+    rhi_prefer_mailbox(s_pres.mailbox != 0);
+    window_fifo_set();
+}
+
+/* The window is fullscreen now (SDL's flag, which follows the window
+   manager's answer) */
+static int window_fullscreen(void)
+{
+    return s_window != NULL && (SDL_GetWindowFlags(s_window) & SDL_WINDOW_FULLSCREEN) != 0;
+}
+
+/* Extras > Add to Steam: Windows and Linux. Not on macOS: steam_shortcut.c
+   finds its own path through /proc and tells that Steam runs from Linux's
+   pid files or Windows' registry and process list, none of which a Mac has,
+   so the row is not shown there. */
+#if !defined(__ANDROID__) && !defined(__APPLE__)
+/* steam_shortcut.c's answers are the menu's */
+_Static_assert(ICO_STEAM_ADDED == UI_STEAM_ADDED && ICO_STEAM_EXISTS == UI_STEAM_EXISTS &&
+                   ICO_STEAM_RUNNING == UI_STEAM_RUNNING &&
+                   ICO_STEAM_NOT_FOUND == UI_STEAM_NOT_FOUND &&
+                   ICO_STEAM_NO_USER == UI_STEAM_NO_USER && ICO_STEAM_FAILED == UI_STEAM_FAILED,
+               "the Steam answers match the menu's");
+
+static int steam_add_handler(void)
+{
+    return ico_steam_add_this_game();
+}
+#endif
+
+/* Extras > Add to the applications menu: Linux only (a desktop entry for the
+   freedesktop menus; port/platform/desktop_entry.h). The program is the one
+   Add to Steam starts: the AppImage file when run from one. The picture is
+   the icon the title screen's capture made; before it exists the entry is
+   written without one (the menu then shows its generic icon) and the log
+   says so. */
+#if defined(__linux__) && !defined(__ANDROID__)
+static int desktop_add_handler(void)
+{
+    char exe[1024], home[1024], png[1024];
+    const char *picture = NULL;
+    int r;
+
+    if (ico_steam_self_exe(exe, sizeof(exe)) != 0 ||
+        ico_desktop_entry_data_home(home, sizeof(home)) != 0) {
+        fprintf(stderr, "ico_pc: applications menu: no program path or data folder\n");
+        return UI_DESKTOP_FAILED;
+    }
+    if (ico_app_icon_current_path(png, sizeof(png), 0) == 0 && png[0] != '\0') {
+        picture = png;
+    }
+    r = ico_desktop_entry_install(home, exe, picture);
+    fprintf(stderr, "ico_pc: applications menu: %s in %s (%s): %s\n", exe, home,
+            picture != NULL ? "with the icon" : "no icon made yet", r == 0 ? "written" : "failed");
+    return r == 0 ? UI_DESKTOP_DONE : UI_DESKTOP_FAILED;
+}
+#endif
+
+/* Extras > Export textures: the job (texpack_export.h) as the menu's */
+_Static_assert(TEXPACK_EXPORT_RUNNING == UI_TEXEXPORT_RUNNING &&
+                   TEXPACK_EXPORT_DONE == UI_TEXEXPORT_DONE &&
+                   TEXPACK_EXPORT_STOPPED == UI_TEXEXPORT_STOPPED &&
+                   TEXPACK_EXPORT_FAILED == UI_TEXEXPORT_FAILED,
+               "the export's states are the menu's");
+
+static int tex_export_poll(UiTextureExportStatus *out)
+{
+    TexpackExportStatus s;
+    out->state = texpack_export_poll(&s);
+    out->done = s.done;
+    out->total = s.total;
+    out->written = s.written;
+    snprintf(out->dir, sizeof(out->dir), "textures/%s/dumps", ico_region_cur()->pack_serial);
+    return out->state;
+}
+
+static const UiTextureExportHost s_texExportHost = {texpack_export_begin, tex_export_poll,
+                                                    texpack_export_cancel};
+
+/* The window's mode now, from SDL's flags: fullscreen, a
+   frameless window, or windowed.  Android's window is fullscreen. */
+static int window_mode_now(void)
+{
+    if (s_window == NULL) {
+        return ICO_WINDOW_WINDOWED;
+    }
+    const SDL_WindowFlags f = SDL_GetWindowFlags(s_window);
+
+    if (f & SDL_WINDOW_FULLSCREEN) {
+        return ICO_WINDOW_FULLSCREEN;
+    }
+    return (f & SDL_WINDOW_BORDERLESS) ? ICO_WINDOW_BORDERLESS : ICO_WINDOW_WINDOWED;
+}
+
+/* The swapchain's full-screen-exclusive request follows the window mode
+   (rhi.h rhi_set_exclusive_fullscreen): Fullscreen lets the driver take
+   exclusive presentation, Windowed and Borderless keep a composed window
+   other programs can draw over or scale (Lossless Scaling, overlays).  Set
+   before each mode request and at creation; the swapchain made next reads
+   it.  1 when the flag changed. */
+static int s_exclusiveSet = -1; /* the flag last given; -1 before the first */
+
+static int exclusive_follow(int mode)
+{
+    const int allowed = mode == ICO_WINDOW_FULLSCREEN;
+
+    if (allowed == s_exclusiveSet) {
+        return 0;
+    }
+    s_exclusiveSet = allowed;
+    rhi_set_exclusive_fullscreen(allowed != 0);
+    return 1;
+}
+
+static const char *video_preset_label(const IcoVideoOptions *o)
+{
+    const int p = ico_video_preset(o);
+
+    return p == ICO_VIDEO_ORIGINAL ? "Original" : (p == ICO_VIDEO_ENHANCED ? "Enhanced" : "Custom");
+}
+
+/* One line per change of the display options after startup, the fields
+   that differ (video_options.h ico_video_changes_text); nothing when none
+   did (a resize's forced apply).  A change starts the present allowance and
+   the GPU times again: they were the old state's (a PowerVR phone: held at 0 a step
+   from 2x, kept after the switch to Original, the climb judged on the
+   held state's GPU time; a fresh start at Original was not held) */
+static void video_log_changes(const IcoVideoOptions *o)
+{
+    const PaceBudget *b = s_pres.lockN ? &s_pres.lock.budget : &s_pres.budget;
+    char line[512], held[48] = "not held";
+
+    if (ico_video_changes_text(&s_videoLast, o, line, sizeof(line)) > 0) {
+        if (s_pres.lockN ? b->allow < b->max : b->allow != PACE_ALLOW_NONE) {
+            snprintf(held, sizeof(held), "held to %u a step", b->allow);
+        }
+        fprintf(stderr,
+                "window: display changed: %s; the present allowance (%s) and GPU times "
+                "start again\n",
+                line, held);
+        window_timer_budget_reset();
+        s_pres.lockN = 0;
+        s_pres.gpuNs = 0;
+        memset(&s_pres.gpuHist, 0, sizeof(s_pres.gpuHist));
+    }
+    s_videoLast = *o;
+}
+
+/* Applies the options changed since the last call (the Settings menu's
+   ico_video_set, Alt+Enter; force: a resize, for aspect "auto" and
+   resolution "window"): the window mode through SDL, the rest through
+   rd_set_settings at the next frame (rd recreates the targets and the
+   swapchain as needed). */
+static void video_apply(int force)
+{
+    IcoVideoOptions o;
+    RdSettings rs;
+    int w = 0, h = 0;
+
+    if (!force && ico_video_serial() == s_videoSerial) {
+        return;
+    }
+    s_videoSerial = ico_video_serial();
+    if (!force) {
+        /* a settings change tries the display's timing again (the lock
+           leaves it when it stops or is not believed) */
+        s_pres.clockGone = 0;
+        s_pres.vblankGone = 0;
+    }
+    ico_video_get(&o);
+    /* on a change of the options only (never a resize's forced call: a
+       refused request would be made again at every size event), and
+       compared against the window, not the last request: an option that
+       already matches what the window is asks for nothing */
+    int request = !force && o.windowMode != window_mode_now();
+    if (o.windowMode != ICO_WINDOW_WINDOWED) {
+        WINDOW_LAST_FULL(o.windowMode);
+    }
+#if defined(__ANDROID__) || defined(ICO_IOS)
+    /* Android: always fullscreen (immersive, the window's creation
+       flag); the option follows the window (window_fullscreen_event) */
+    request = 0;
+#endif
+    int exclusiveChanged = 0;
+    if (request) {
+        /* the swapchain's exclusive request first: the resize event that
+           follows rebuilds it */
+        exclusiveChanged = exclusive_follow(o.windowMode);
+        /* exclusive fullscreen at the desktop's own mode, a frameless
+           window over the display, or the framed window; the resize event
+           follows */
+        s_fullscreen =
+            ico_window_video_mode(s_window, o.windowMode, NULL, NULL) == ICO_WINDOW_FULLSCREEN;
+        /* refused, or not granted yet: the option stays what was asked (it
+           is what the file keeps); the ENTER/LEAVE events set it to what
+           the window becomes (ico_window_pump), and the Window mode row
+           shows the window's state meanwhile */
+    }
+    video_log_changes(&o);
+    SDL_GetWindowSizeInPixels(s_window, &w, &h);
+    {
+        /* the output is the swapchain's image, which the
+           backend makes at the surface's size; where that differs from the
+           window's pixel size (Android, a resize not reported yet) the
+           swapchain's size wins, so this call never takes back what the
+           renderer followed (rd_output_followed) */
+        uint32_t sw = 0, sh = 0;
+        if (rhi_swapchain_size(&sw, &sh)) {
+            w = (int)sw;
+            h = (int)sh;
+        }
+    }
+    if (exclusiveChanged && w > 0 && h > 0) {
+        /* Borderless and Fullscreen at the same pixels: no size event
+           follows, so the swapchain is made again here for the new
+           exclusive request (a size event that does come makes it once
+           more, at its size) */
+        int pw = 0, ph = 0;
+
+        SDL_GetWindowSizeInPixels(s_window, &pw, &ph);
+        if (pw == w && ph == h) {
+            const Uint64 t0 = SDL_GetTicksNS();
+
+            fprintf(stderr, "window: the swapchain made again for the %s mode at %dx%d\n",
+                    ico_video_window_mode_name(o.windowMode), w, h);
+            rd_resize_output((uint32_t)w, (uint32_t)h);
+            s_pres.pausePendingNs += SDL_GetTicksNS() - t0;
+        }
+    }
+    const int mailbox = s_pres.mailbox;
+    video_settings(&rs, w, h);
+    rd_set_settings(&rs);
+    if (mailbox != s_pres.mailbox && w > 0 && h > 0) {
+        /* the present mode follows the frame rate option (the swapchain
+           is recreated); the time that takes (the device idle, the new
+           chain: ~100 ms on some drivers) is a pause of the host, not lag
+           of the game */
+        const Uint64 t0 = SDL_GetTicksNS();
+
+        rd_resize_output((uint32_t)w, (uint32_t)h);
+        s_pres.pausePendingNs += SDL_GetTicksNS() - t0;
+    }
+}
+
+/* A pause of the host (a swapchain rebuild): the deadline, the frame's
+   times and the present grid move by it, so the simulation neither drops
+   that time (a resync: a jump) nor runs it off in a burst of steps */
+void window_pace_paused(Uint64 ns)
+{
+    if (ns == 0 || s_deadline == 0) {
+        return; /* nothing, or the pacer not started (a size event at open) */
+    }
+    ui_fps_gap(); /* no presents in it */
+    s_deadline += ns;
+    if (s_pres.tickAt != 0) {
+        s_pres.tickAt += ns;
+    }
+    if (s_pres.tickPrev != 0) {
+        s_pres.tickPrev += ns;
+    }
+    if (s_pres.nextPresent != 0) {
+        s_pres.nextPresent += ns;
+    }
+    if (s_pres.lastPresent != 0) {
+        s_pres.lastPresent += ns;
+    }
+    if (s_pres.lastReturn != 0) {
+        s_pres.lastReturn += ns;
+    }
+    if (s_pres.lockN != 0) {
+        pace_lock_pause(&s_pres.lock, ns);
+    }
+}
+
+/* What the touch layout knows of the screen besides its pixels (touch.h
+   IcoTouchEnv): its density, so the controls keep a size in millimetres,
+   and on Android a foldable's fold, so nothing sits on it.  Android: the
+   activity's own report (ico_android_screen), whose fold bounds are in the
+   window's pixels as Java sees them, scaled here to SDL's pixel size pw x
+   ph (the same numbers when the surface fills the window).  Elsewhere, or
+   before the first report: the display scale SDL gives, as dots per inch
+   over a base of 96 (160 on Android, its density for scale 1). */
+static void touch_env_build(IcoTouchEnv *env, int pw, int ph)
+{
+    float scale;
+#ifdef __ANDROID__
+    IcoAndroidScreen a;
+
+    if (ico_android_screen(&a) > 0 && a.densityDpi > 0) {
+        const float kx = a.winW > 0 ? (float)pw / (float)a.winW : 1.0f;
+        const float ky = a.winH > 0 ? (float)ph / (float)a.winH : 1.0f;
+
+        SDL_zerop(env);
+        env->pxPerMm = ico_touch_px_per_mm((float)a.densityDpi) * kx;
+        if ((a.fold == ICO_TOUCH_FOLD_VERTICAL || a.fold == ICO_TOUCH_FOLD_HORIZONTAL) &&
+            a.winW > 0 && a.winH > 0 && a.r >= a.l && a.b >= a.t) {
+            env->fold.orientation = a.fold;
+            env->fold.halfOpened = a.halfOpened;
+            env->fold.separating = a.separating;
+            env->fold.bounds.x = (float)a.l * kx;
+            env->fold.bounds.y = (float)a.t * ky;
+            env->fold.bounds.w = (float)(a.r - a.l) * kx;
+            env->fold.bounds.h = (float)(a.b - a.t) * ky;
+        }
+        return;
+    }
+#endif
+    SDL_zerop(env);
+    scale = SDL_GetWindowDisplayScale(s_window);
+#ifdef __ANDROID__
+    env->pxPerMm = ico_touch_px_per_mm(scale * 160.0f);
+#else
+    env->pxPerMm = ico_touch_px_per_mm(scale * 96.0f);
+#endif
+}
+
+/* The touch overlay's zones from the window's pixel size, its safe area (a
+   notch or camera hole, the system bars and gesture strips; not the
+   rounded corners, which SDL does not report), which SDL gives in points:
+   scaled to pixels, and the screen's density and fold (touch_env_build).
+   On open, when the size, the safe area or the display scale changes, and
+   on Android when the activity reports a new density or fold
+   (ico_window_pump); the Touch size row is followed by input_sdl.c.  The
+   screen goes first: each call lays the zones out again, and the second
+   one has everything. */
+static void touch_layout_update(void)
+{
+    int pw = 0, ph = 0, ww = 0, wh = 0;
+    SDL_Rect r;
+    IcoTouchEnv env;
+    static int s_note[7]; /* the last window and safe area seen (pw, ph, x, y, w, h; 1 once) */
+    static int s_insets[5] = {-1, -1, -1, -1, -1}; /* the last insets logged (reported; l t r b) */
+    static unsigned s_sizeOnly;                    /* changes of the size alone */
+    int note[7] = {0, 0, 0, 0, 0, 0, 1};
+
+    if (s_window == NULL || !SDL_GetWindowSizeInPixels(s_window, &pw, &ph) || pw <= 0 || ph <= 0) {
+        return;
+    }
+    touch_env_build(&env, pw, ph);
+    ico_input_sdl_set_touch_env(&env);
+    if (SDL_GetWindowSize(s_window, &ww, &wh) && ww > 0 && wh > 0 &&
+        SDL_GetWindowSafeArea(s_window, &r) && r.w > 0 && r.h > 0) {
+        const double kx = (double)pw / ww, ky = (double)ph / wh;
+
+        note[2] = (int)(r.x * kx + 0.5);
+        note[3] = (int)(r.y * ky + 0.5);
+        note[4] = (int)(r.w * kx + 0.5);
+        note[5] = (int)(r.h * ky + 0.5);
+        ico_input_sdl_set_touch_layout(pw, ph, note[2], note[3], note[4], note[5]);
+    } else {
+        note[6] = 0;
+        ico_input_sdl_set_touch_layout(pw, ph, 0, 0, 0, 0);
+    }
+    note[0] = pw;
+    note[1] = ph;
+    /* once per change of the insets (a rotation, a fold, the bars): what the
+       OS gave, since a camera hole's inset cannot be told from the bars' and
+       the default layout keeps clear of all of it while Edit layout reaches
+       the edges; a change of the size alone (a desktop drag-resize) the
+       first 3 times, then every 100th */
+    if (memcmp(note, s_note, sizeof(note)) != 0) {
+        const int insets[5] = {note[6], note[6] ? note[2] : 0, note[6] ? note[3] : 0,
+                               note[6] ? pw - note[2] - note[4] : 0,
+                               note[6] ? ph - note[3] - note[5] : 0};
+        char more[96] = "";
+
+        memcpy(s_note, note, sizeof(note));
+        if (memcmp(insets, s_insets, sizeof(insets)) != 0) {
+            memcpy(s_insets, insets, sizeof(insets));
+        } else if (++s_sizeOnly <= 3u || s_sizeOnly % 100u == 0u) {
+            snprintf(more, sizeof(more),
+                     " (the size alone changed, %u times: the first 3 and every 100th logged)",
+                     s_sizeOnly);
+        } else {
+            return;
+        }
+        if (note[6]) {
+            fprintf(stderr,
+                    "touch: window %dx%d px, safe area %d,%d %dx%d (insets l %d t %d r %d b "
+                    "%d)%s\n",
+                    pw, ph, note[2], note[3], note[4], note[5], note[2], note[3],
+                    pw - note[2] - note[4], ph - note[3] - note[5], more);
+        } else {
+            fprintf(stderr, "touch: window %dx%d px, no safe area reported%s\n", pw, ph, more);
+        }
+    }
+}
+
+/* The window's pixel size the renderer was opened at or last
+   given (the size event's path, window_pixel_size); read by
+   window_size_recheck, which only Android needs */
+#if defined(__ANDROID__) || defined(ICO_IOS)
+static int s_pixW, s_pixH;
+#define WINDOW_PIX_NOTE(w, h) (s_pixW = (w), s_pixH = (h))
+#else
+#define WINDOW_PIX_NOTE(w, h) ((void)(w), (void)(h))
+#endif
+
+/* The size event's path: the renderer's output and swapchain, aspect
+   "auto" and resolution "window", the touch zones */
+static void window_pixel_size(int w, int h)
+{
+    WINDOW_PIX_NOTE(w, h);
+    {
+        /* the swapchain at the new size: a pause of the host (video_apply) */
+        const Uint64 t0 = SDL_GetTicksNS();
+
+        rd_resize_output((uint32_t)w, (uint32_t)h);
+        s_pres.pausePendingNs += SDL_GetTicksNS() - t0;
+    }
+    ico_video_set_window(w, h);
+    video_apply(1);
+    touch_layout_update();
+}
+
+static unsigned int window_start_frame(unsigned int gsH, int w, int h, const char *when);
+
+/* Android: the window's pixel size read again after the
+   renderer opened and at the first pump.  The window is made before the
+   system bars are hidden and the turn to landscape is done, and SDL's size
+   event can come late or never: a size other than the renderer's goes
+   through the size event's path, with a line */
+static int window_size_recheck(const char *when)
+{
+#if defined(__ANDROID__) || defined(ICO_IOS)
+    int w = 0, h = 0;
+
+    SDL_GetWindowSizeInPixels(s_window, &w, &h);
+    if (w <= 0 || h <= 0 || (w == s_pixW && h == s_pixH)) {
+        return 0;
+    }
+    fprintf(stderr, "window: %dx%d pixels %s (the renderer had %dx%d)\n", w, h, when, s_pixW,
+            s_pixH);
+    window_pixel_size(w, h);
+    return 1;
+#else
+    (void)when;
+    return 0;
+#endif
+}
+
+/* the first pump of either kind (ico_window_progress runs while the disc
+   is mounted, before the game's), after its events were handled */
+static void first_pump_recheck(void)
+{
+    static int s_done;
+
+    if (!s_done) {
+        s_done = 1;
+        window_size_recheck("at the first pump");
+    }
+}
+
+/* The app came back to the foreground (lifecycle_watch sets it, on
+   whichever thread SDL calls the watch from); the next pump of either kind
+   reads the window's size again (Android: a size event can be missed while
+   the app is away, and a size a few pixels off the frame's exact width
+   crops the frame's border columns, issue 129), logs the window and its
+   safe area as they are now, and the renderer's frame state */
+static SDL_AtomicInt s_resumed;
+
+static void resume_recheck(void)
+{
+    int pw = 0, ph = 0, ww = 0, wh = 0;
+    SDL_Rect r;
+
+    if (SDL_GetAtomicInt(&s_resumed) == 0 || s_window == NULL) {
+        return;
+    }
+    SDL_SetAtomicInt(&s_resumed, 0);
+    window_size_recheck("after the app came back");
+    if (!SDL_GetWindowSizeInPixels(s_window, &pw, &ph)) {
+        pw = ph = 0;
+    }
+    if (pw > 0 && ph > 0 && SDL_GetWindowSize(s_window, &ww, &wh) && ww > 0 && wh > 0 &&
+        SDL_GetWindowSafeArea(s_window, &r) && r.w > 0 && r.h > 0) {
+        const double kx = (double)pw / ww, ky = (double)ph / wh;
+
+        fprintf(stderr, "window: after the app came back: window %dx%d px, safe area %d,%d %dx%d\n",
+                pw, ph, (int)(r.x * kx + 0.5), (int)(r.y * ky + 0.5), (int)(r.w * kx + 0.5),
+                (int)(r.h * ky + 0.5));
+    } else {
+        fprintf(stderr, "window: after the app came back: window %dx%d px, no safe area reported\n",
+                pw, ph);
+    }
+    rd_log_frame_state("after resume");
+    /* Android: the surface came back without the frame rate vote */
+    window_frame_rate_pin_resumed(s_window, s_pres.framerate);
+}
+
+#if defined(__ANDROID__) || defined(ICO_IOS)
+/* settings.h ui_settings_set_quit_is_game: Android's Quit ends the game */
+static int quit_is_game(void)
+{
+    return 1;
+}
+#endif
+
+/* The window's flags. Android: fullscreen always, which is immersive there
+   (no status or navigation bar), and not resizable; the system decides the
+   size. */
+static SDL_WindowFlags window_flags(int mode)
+{
+    /* the graphics API the backend draws through: a Vulkan surface or an
+       OpenGL context (gl_device.c refuses a window made without
+       SDL_WINDOW_OPENGL); Direct3D takes the window's HWND as it is */
+    const RhiBackendKind kind = rhi_backend();
+    const SDL_WindowFlags vk = kind == RHI_BACKEND_VULKAN ? SDL_WINDOW_VULKAN
+                               : rhi_backend_is_gl(kind)  ? SDL_WINDOW_OPENGL
+                                                          : 0;
+
+#if defined(__ANDROID__) || defined(ICO_IOS)
+    (void)mode;
+    SDL_WindowFlags flags = vk | SDL_WINDOW_FULLSCREEN;
+#ifdef ICO_IOS
+    flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
+#endif
+    return flags;
+#else
+    return vk | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
+           (mode == ICO_WINDOW_FULLSCREEN ? SDL_WINDOW_FULLSCREEN : 0) |
+           (mode == ICO_WINDOW_BORDERLESS ? SDL_WINDOW_BORDERLESS : 0);
+#endif
+}
+
+/* The OpenGL backend's window: the pixel format SDL picks at
+   SDL_CreateWindow (WGL and GLX choose it with the window) without depth,
+   stencil or sRGB (the renderer draws into its own textures and blits one
+   to the window, gl_swapchain.c), double-buffered, and the 4.3 core
+   context gl_device.c asks for first (it sets the context's attributes
+   again, with its debug flag, and asks for 4.2 core when 4.3 is refused) */
+static void window_gl_attributes(void)
+{
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 0);
+    SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 0);
+}
+
+/* --- Android: the app's lifecycle (window_lifecycle.h) --------------------
+   The operations the tables run; each is called on the thread pumping the
+   events, between two frames. */
+static void lc_gpu_wait_idle(void *u)
+{
+    (void)u;
+    rhi_wait_idle();
+    if (rhi_device_lost()) { /* issue 179: counted now, the system may end the app there */
+        ico_diag_note_device_loss_at_wait("the GPU wait as the app went to the background");
+    }
+}
+
+static void lc_surface_release(void *u)
+{
+    (void)u;
+    rhi_release_surface();
+}
+
+static int lc_surface_recreate(void *u)
+{
+    (void)u;
+    return rhi_recreate_surface(s_window) ? 0 : -1;
+}
+
+static void lc_watchdog_pause(void *u, int paused)
+{
+    (void)u;
+    ico_diag_watchdog_pause(paused);
+}
+
+static void lc_audio_pause(void *u, int paused)
+{
+    (void)u;
+    ico_audio_sdl_pause(paused);
+}
+
+/* the time away is not caught up: the pacer starts from now, the step
+   that spans it is not timed as a slow step, and the presents' history
+   starts afresh (a present that spanned the time away is not slow) */
+static void lc_pace_reset(void *u)
+{
+    (void)u;
+    s_deadline = SDL_GetTicksNS();
+    s_pres.paceEnd = 0;
+    s_pres.paceEndCpuNs = 0;
+    memset(&s_pres.paceHist, 0, sizeof(s_pres.paceHist));
+    s_pres.paceSlow = false;
+    s_pres.skipOpen = false;
+    s_pres.cost = 0;
+    s_pres.lockN = 0; /* the lock starts again from now */
+    s_pres.lastReturn = 0;
+    window_timer_budget_reset();
+    ui_fps_gap(); /* the counter's second too */
+}
+
+static int lc_config_dirty(void *u)
+{
+    (void)u;
+    return ico_config_dirty();
+}
+
+static int lc_config_save(void *u)
+{
+    (void)u;
+    return ico_config_save();
+}
+
+static void lc_record_close(void *u)
+{
+    (void)u;
+    ico_input_record_close();
+}
+
+void ico_state_anchor_low_memory(void); /* port/game/capsule.h */
+
+static void lc_texture_low_memory(void *u)
+{
+    (void)u;
+    texpack_low_memory();
+    ico_state_anchor_low_memory(); /* the replay capsule's anchor, at the next poll */
+}
+
+static void lc_log(void *u, const char *line)
+{
+    (void)u;
+    fprintf(stderr, "window: %s\n", line);
+}
+
+static void lc_log_flush(void *u)
+{
+    (void)u;
+    ico_host_log_flush_all();
+}
+
+/* the render thread held while the surface goes and comes back
+   (render_thread.h) */
+static void lc_render_park(void *u, int parked)
+{
+    (void)u;
+    window_perf_hint_active(!parked); /* the hint session closed in the background */
+    if (parked) {
+        ico_render_thread_park();
+    } else {
+        ico_render_thread_unpark();
+    }
+}
+
+static const IcoLifecycleOps k_lifecycle_ops = {
+    NULL,
+    lc_gpu_wait_idle,
+    lc_surface_release,
+    lc_surface_recreate,
+    lc_watchdog_pause,
+    lc_audio_pause,
+    lc_pace_reset,
+    lc_config_dirty,
+    lc_config_save,
+    lc_record_close,
+    lc_texture_low_memory,
+    lc_log,
+    lc_log_flush,
+    lc_render_park,
+    window_perf_rank_lifecycle,
+};
+
+/* SDL's event watch: the four lifecycle events as they arrive (the queue
+   would see them after SDL blocked the pump in the background) */
+#ifdef ICO_IOS
+static int s_background;
+
+static void wait_foreground(void)
+{
+    /* Keep UIKit responsive while simulation and Metal work are paused. */
+    while (s_background && !s_quitLatched) {
+        SDL_PumpEvents();
+        SDL_Delay(20);
+    }
+}
+#endif
+
+static bool SDLCALL lifecycle_watch(void *userdata, SDL_Event *event)
+{
+    const IcoLifecycleEvent e = ico_lifecycle_from_sdl(event->type);
+
+    (void)userdata;
+#ifdef ICO_IOS
+    const int ready = s_window != NULL;
+#else
+    const int ready = s_open;
+#endif
+    /* the background mark of the start-up activity file (diag_host.h
+       ico_diag_startup_activity_background): an end there is the
+       system's or the user's, not one while preparing the graphics */
+    if (e == ICO_LIFECYCLE_WILL_ENTER_BACKGROUND) {
+        ico_diag_startup_activity_background(1);
+    } else if (e == ICO_LIFECYCLE_DID_ENTER_FOREGROUND) {
+        ico_diag_startup_activity_background(0);
+        SDL_SetAtomicInt(&s_resumed, 1); /* the pump's resume_recheck */
+    }
+    if (e != ICO_LIFECYCLE_NONE && ready) {
+#ifdef ICO_IOS
+        if (e == ICO_LIFECYCLE_WILL_ENTER_BACKGROUND) {
+            s_background = 1;
+            if (ico_config_dirty()) {
+                ico_config_save();
+            }
+        } else if (e == ICO_LIFECYCLE_DID_ENTER_FOREGROUND) {
+            s_background = 0;
+        } else if (e == ICO_LIFECYCLE_TERMINATING) {
+            s_quitLatched = 1;
+        }
+#endif
+        ico_lifecycle_on(e, &k_lifecycle_ops);
+    } else if (e == ICO_LIFECYCLE_WILL_ENTER_BACKGROUND) {
+        /* before the window loop is open (Android: the start-up set's
+           progress screen, the loss bisect): the time in the background
+           is not the game's, so the watchdog does not count it */
+        ico_diag_watchdog_pause(1);
+    } else if (e == ICO_LIFECYCLE_DID_ENTER_FOREGROUND) {
+        ico_diag_watchdog_pause(0);
+    }
+    return true;
+}
+
+/* the start-up screen's state and callback (the callback is below, with the
+   progress view) */
+typedef struct PipeScreen {
+    uint64_t startNs, lastNs;
+    int drawn;
+} PipeScreen;
+
+/* the screen's title: the start's, or Apply's switch (ico_window_reopen) */
+static const char *s_pipeTitle = "Starting ICO";
+
+static int pipeline_progress(void *ctx, uint32_t done, uint32_t total);
+static int display_progress(void *ctx, uint32_t done, uint32_t total);
+static int progress_present_notes(const char *title, const char *phase, int pct, int allowCancel,
+                                  const char *note0, const char *note1);
+static void start_pulse(const char *next);
+
+/* Issue 188: the start-up screen around the blend and VU pre-pass
+   self-tests, in every branch (the set, the lazy start, Apply's switch):
+   their pipelines are compiled on this thread before the set, and on a
+   PowerVR B-Series phone the first did not return for 10 s with nothing on
+   the screen.  At a start the set's rule holds: nothing is drawn when they
+   are quick (every desktop start, a warm phone start), and the screen is
+   drawn between two steps once a draw is due (window_start_due)
+   (this thread is inside the driver while one compiles, so it cannot draw
+   sooner; never inside a self-test, whose frames hold the renderer's state
+   under test).  Apply's switch (drawNow) draws it at once: the old picture
+   is gone there.  They are the start-up screen's self-test segment (two
+   steps, window_start.h); the screen shows the letters or "ICO" and the
+   bar alone (no title, no note).  Inside the VU pre-pass self-test and the
+   fog's run of the start's checks the renderer calls start_pulse between
+   two of its steps (rd.h rd_set_start_pulse_fn), so the screen keeps its
+   pace there too (window_start_due).  The watchdog is told the self-tests run (diag_host.h ico_diag_set_selftest)
+   until selftests_done, whose line says how long they took and whether
+   the screen was drawn */
+static struct {
+    uint64_t startNs;
+    int pending, drawn, once;
+} s_selftests;
+
+static void selftests_draw(void)
+{
+    (void)progress_present_notes(s_pipeTitle, NULL, -1, 0, NULL, NULL);
+    s_selftests.pending = 0;
+    s_selftests.drawn = 1;
+}
+
+/* The start-up screen kept live while the start works (docs/port/PLATFORM.md,
+   "The start-up screen"): wherever the main thread is between two steps
+   (the renderer's self-tests, rd.h rd_set_start_pulse_fn; the start's own
+   steps below) it draws when a draw is due (window_start_due: the first
+   after START_DRAW_AFTER_MS, then every START_DRAW_EVERY_MS, at once on a
+   redraw asked by the music's toggle) and takes the window's events with
+   it.  next names the step about to run (the start's line names the one
+   the longest wait fell in).  Only while a start or change screen is open;
+   never re-entered (a draw's own present runs no self-test) */
+static void checks_count(void); /* at the end */
+static void checks_begin(void);
+static void checks_end(void);
+
+static void start_pulse(const char *next)
+{
+    static int inside;
+
+    checks_count(); /* the checks segment's count, while it runs */
+    /* the draw first, then the next step's name: a gap ending here is
+       named after the step that ran in it, not the one about to run */
+    if (!inside && window_start_shown_screen() && window_start_due()) {
+        inside = 1;
+        (void)progress_present_notes(s_pipeTitle, NULL, -1, 0, NULL, NULL);
+        if (s_selftests.pending) {
+            s_selftests.pending = 0;
+            s_selftests.drawn = 1;
+        }
+        inside = 0;
+    }
+    if (next != NULL) {
+        window_start_step(next);
+    }
+}
+
+static void selftests_screen(int drawNow, int setWillRun)
+{
+    s_selftests.startNs = SDL_GetTicksNS();
+    s_selftests.pending = 1;
+    s_selftests.drawn = 0;
+    s_selftests.once = setWillRun;
+    window_start_segment(START_SEG_SELFTESTS, 0, 2);
+    window_start_step("the blend self-test");
+    rd_set_start_pulse_fn(start_pulse); /* to the start's end (or the switch's) */
+    if (drawNow) {
+        selftests_draw();
+    }
+    ico_diag_set_selftest(1);
+}
+
+/* between the blend and the VU pre-pass self-tests: the screen when a draw
+   is due */
+static void selftests_between(void)
+{
+    window_start_segment(START_SEG_SELFTESTS, 1, 2);
+    start_pulse("the VU pre-pass self-test");
+}
+
+static void selftests_done(void)
+{
+    ico_diag_set_selftest(0);
+    window_start_segment(START_SEG_SELFTESTS, 2, 2);
+    window_start_end_segment(START_SEG_SELFTESTS);
+    fprintf(stderr,
+            "window: start: the blend and VU pre-pass self-tests took %.0f ms; the start-up "
+            "screen %s\n",
+            (double)(SDL_GetTicksNS() - s_selftests.startNs) / 1e6,
+            s_selftests.drawn ? "drawn" : "not drawn (no draw due in them)");
+    s_selftests.pending = 0;
+}
+
+#ifdef __ANDROID__
+static const char k_driver_next_start[] =
+    "The game will use the driver package at the next start. Please close and open ICO again.";
+
+/* No driver started and there is no device, so Options > Graphics driver
+   cannot be reached: a box offers a driver package (the system's file
+   picker; the package is installed, chosen and saved, and the game asks to
+   be started again) or Quit.  The phone's own driver is not offered: it
+   has just failed in this run.  The package is not started in this
+   process: the phone's driver is already loaded here (the failed rd_init),
+   and libadrenotools does not support loading a package after it (the
+   package's namespace shares the libraries already loaded), so the next
+   start loads the package first, on trial as at any start.  A file that
+   is not added brings the box back.  Returns when the game should quit
+   (Quit, or a package chosen for the next start). */
+static void choose_driver(void)
+{
+    static const char *const labels[2] = {"Choose a driver file", "Quit"};
+    char folder[160], why[512];
+
+    /* Enter chooses a file, Escape quits */
+    while (ico_android_message_box_buttons(s_window, ico_gpu_driver_android_box_text(), labels, 2,
+                                           0, 1) == 0) {
+        if (!ico_gpu_driver_android_choose(folder, sizeof(folder), why, sizeof(why))) {
+            fprintf(stderr, "window: no graphics driver package was added: %s\n", why);
+            ico_android_message_box(why, 1);
+            continue;
+        }
+        fprintf(stderr,
+                "window: the graphics driver %s is used from the next start; the player was "
+                "asked to start the game again\n",
+                folder);
+        ico_android_message_box(k_driver_next_start, 0);
+        return;
+    }
+    fprintf(stderr, "window: the player quit at the graphics driver choice\n");
+}
+#endif
+
+/* rd's note of the pipeline it asks the driver for, into the crash
+   report's activity note (diag_host.h) */
+static void window_activity(const char *note)
+{
+    if (note != NULL) {
+        ico_diag_set_activity("%s", note);
+    } else {
+        ico_diag_clear_activity();
+    }
+}
+
+/* The loss bisect (docs/port/RENDER.md, "The loss bisect";
+   diag_host.h ico_diag_loss_bisect): the lost frame of the previous run's
+   loss dump (the zip's first .rddump, taken out to a file beside it)
+   replayed by a renderer of its own on this window, one pass longer each
+   time with a wait for the GPU after each (rd.h rd_loss_bisect); that
+   renderer is shut down after, the device lost or not, and the game's
+   own starts as at any start. Diagnostics only: whatever happens, the
+   game starts. user: the game's RdSettings. */
+/* the start-up screen's progress function while the bisect creates the
+   lost frame's pipelines (rd.h rd_loss_bisect): the same screen and event
+   pump as the start-up set's, but never a present on a lost device (the
+   bisect reports a loss itself; device_lost_quit's box and dump are the
+   game's) */
+static int bisect_progress(void *ctx, uint32_t done, uint32_t total)
+{
+    if (rhi_device_lost()) {
+        return 1;
+    }
+    return pipeline_progress(ctx, done, total);
+}
+
+static bool bisect_dump_file(const char *zip, char *dump, size_t dumpSize, uint32_t *gw,
+                             uint32_t *gh, float *aspect, char *line, size_t size)
+{
+    return window_bisect_dump_nth(zip, 0, ".rddump", dump, dumpSize, gw, gh, aspect, line, size);
+}
+
+/* what the first level found, for the second (window_bisect_step) */
+static struct {
+    uint32_t pass, draws, passes;
+} s_bisect1;
+
+static int window_loss_bisect(const char *zip, char *line, size_t size, void *user)
+{
+    const RdSettings *game = (const RdSettings *)user;
+    char dump[ICO_PATH_MAX + 32];
+    uint32_t gw = 0, gh = 0;
+    float aspect = 0.0f;
+    RdLossBisect b;
+
+    memset(&s_bisect1, 0, sizeof(s_bisect1));
+    if (!bisect_dump_file(zip, dump, sizeof(dump), &gw, &gh, &aspect, line, size)) {
+        return ICO_DIAG_BISECT_NOT_RUN;
+    }
+    /* the frame's own size and aspect, the game's other settings */
+    RdSettings rs = *game;
+    rs.aspect = aspect;
+    rd_set_activity_fn(window_activity);
+    if (!rd_init(gw, gh, &rs, s_window)) {
+        snprintf(line, size, "the renderer did not start (the lines above say why)");
+        ico_remove(dump);
+        return ICO_DIAG_BISECT_NOT_RUN;
+    }
+    /* the frame's pipelines compile on worker threads behind the
+       start-up screen, which takes the window's events */
+    static PipeScreen screen;
+    rd_set_pipeline_progress(bisect_progress, &screen);
+    rd_loss_bisect(dump, &b);
+    /* the last step, with the renderer still up: the two frames of the zip
+       back to back with no wait between them, as the game's pictures
+       overlap (the passes above each wait for the GPU, so they never do) */
+    RdLossOverlap ov;
+    const bool overlapRan = window_bisect_overlap(zip, dump, &b, gw, gh, &ov);
+
+    rd_set_pipeline_progress(NULL, NULL);
+    ico_diag_set_pipelines(0, 0, 0);
+    rd_shutdown();
+    ico_remove(dump);
+    fprintf(stderr,
+            "window: loss bisect: frame %u, %u passes, %u replays in %.1f s; the bisect's "
+            "renderer is shut down\n",
+            (unsigned)b.frame, (unsigned)b.passes, (unsigned)b.replays, b.ms / 1000.0);
+    if (overlapRan && ov.result == RD_BISECT_LOST) {
+        /* no pass to narrow (the second level has nothing to replay draw by
+           draw: s_bisect1 stays empty) */
+        snprintf(line, size,
+                 "pass by pass with a wait after each, the whole frame (%u passes) did not lose "
+                 "the device, but frames %u%s%u replayed back to back %u times with no wait "
+                 "between them lost it%s (the game's pictures overlap like that)",
+                 (unsigned)b.passes, (unsigned)ov.beforeFrame,
+                 ov.beforeFrame ? " and " : " (alone) ", (unsigned)ov.lostFrame,
+                 (unsigned)ov.rounds, ov.lostAt ? "" : ", at the wait after the last");
+        return ICO_DIAG_BISECT_LOST;
+    }
+    switch (b.result) {
+    case RD_BISECT_LOST:
+        s_bisect1.pass = b.pass;
+        s_bisect1.draws = b.draws;
+        s_bisect1.passes = b.passes;
+        if (b.next[0] != '\0') {
+            fprintf(stderr,
+                    "window: loss bisect: the replay stopped as %s began (drawing nothing "
+                    "in it)\n",
+                    b.next);
+        }
+        snprintf(line, size, "%s", b.line);
+        return ICO_DIAG_BISECT_LOST;
+    case RD_BISECT_CLEAN:
+        snprintf(line, size,
+                 "the whole frame (%u passes) ran one more pass at a time without losing the "
+                 "device%s",
+                 (unsigned)b.passes,
+                 overlapRan ? "; then the frames back to back with no wait between them "
+                              "(overlapping like the game's pictures) did not lose it either"
+                            : "; the overlap step did not run (the lines above say why)");
+        return ICO_DIAG_BISECT_CLEAN;
+    default:
+        snprintf(line, size, "%s", b.line);
+        return ICO_DIAG_BISECT_NOT_RUN;
+    }
+}
+
+/* One step of the loss bisect's second level (diag_host.h
+   IcoBisect2StepFn): the lost frame taken out of the zip again, a renderer
+   of its own (rd_init; NOINIT when it does not start: the step runs again
+   at the next start), the progress screen on it before the replay (never
+   on a lost device), the replay with the step's draw window
+   (rd_loss_bisect_step), then that renderer shut down, the device lost or
+   not. */
+static int window_bisect_step(const char *zip, uint32_t pass, uint32_t number,
+                              const RdBisectStep *step, RdBisectKey *key, char *note,
+                              size_t noteSize, double *ms, void *user)
+{
+    const RdSettings *game = (const RdSettings *)user;
+    const Uint64 t0 = SDL_GetTicksNS();
+    char dump[ICO_PATH_MAX + 32], phase[64];
+    uint32_t gw = 0, gh = 0;
+    float aspect = 0.0f;
+    RdLossStep o;
+
+    if (!bisect_dump_file(zip, dump, sizeof(dump), &gw, &gh, &aspect, note, noteSize)) {
+        return ICO_DIAG_BISECT2_NOT_RUN;
+    }
+    RdSettings rs = *game;
+    rs.aspect = aspect;
+    rd_set_activity_fn(window_activity);
+    if (!rd_init(gw, gh, &rs, s_window)) {
+        ico_remove(dump);
+        *ms = (double)(SDL_GetTicksNS() - t0) / 1e6;
+        return ICO_DIAG_BISECT2_NOINIT;
+    }
+    snprintf(phase, sizeof(phase), "Checking the graphics problem (step %u of %u)",
+             (unsigned)number, (unsigned)RD_BISECT_PLAN_STEPS);
+    if (!rhi_device_lost()) {
+        progress_present_notes("Starting ICO", phase, (int)(number * 100u / RD_BISECT_PLAN_STEPS),
+                               0, NULL, NULL);
+    }
+    static PipeScreen screen;
+    rd_set_pipeline_progress(bisect_progress, &screen);
+    rd_loss_bisect_step(dump, pass, step->drawFirst, step->drawLast, step->filter, step->arg, &o);
+    rd_set_pipeline_progress(NULL, NULL);
+    ico_diag_set_pipelines(0, 0, 0);
+    rd_shutdown();
+    ico_remove(dump);
+    *ms = (double)(SDL_GetTicksNS() - t0) / 1e6;
+    if (o.result == RD_BISECT_NOT_RUN) {
+        snprintf(note, noteSize, "%s", o.line);
+        return ICO_DIAG_BISECT2_NOT_RUN;
+    }
+    memset(key, 0, sizeof(*key));
+    key->valid = o.note.valid;
+    key->vu = o.note.vu;
+    key->skinned = o.note.skinned;
+    key->vs = o.note.vs;
+    key->clip = o.note.clip;
+    key->tex = o.note.tex;
+    rd_draw_note_text(&o.note, note, noteSize);
+    return o.result == RD_BISECT_LOST ? ICO_DIAG_BISECT2_LOST : ICO_DIAG_BISECT2_CLEAN;
+}
+
+/* the second level's wall bound a start (diag_host.h ico_diag_loss_bisect2) */
+#define WINDOW_BISECT2_BUDGET_MS 90000.0
+
+/* the restart step this run is at (startup_retry.h; ico_window_open):
+   device_lost_quit's box says when a loss step's run lost the card too */
+static StartupRetry s_retry = STARTUP_RETRY_NONE;
+static bool s_blendExplicit; /* the player chose the blending (ico_window_open) */
+
+/* the build links the backend of that rhi_backend_name */
+static bool window_have_backend(const char *want)
+{
+    const char *name;
+    for (uint32_t i = 0; (name = rhi_backend_name(i)) != NULL; i++) {
+        if (strcmp(name, want) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool window_have_d3d12(void)
+{
+    return window_have_backend("d3d12");
+}
+
+/* Automatic's fallback: the backend did not start (its window, or rd_init:
+   the lines before say which), so the start goes on with the next one the
+   build links, once each: after Vulkan, Direct3D 12 (Windows: the tested
+   one), then OpenGL, then on a Linux desktop OpenGL ES (s_autoGlesTried) (the caller makes a new window: OpenGL needs one made
+   with SDL_WINDOW_OPENGL, window_flags). False, nothing changed, when the
+   player chose the backend or nothing is left to try. A crash or loss on
+   the fallback takes the start-up retry's orders with its name as the
+   backend (startup_retry.c, unchanged) */
+static const char *const s_fallbackOrder[] = {"d3d12", "opengl"};
+static unsigned s_fallbackTried; /* bit i: s_fallbackOrder[i] already tried this start */
+/* Linux: OpenGL ES, Automatic's last resort there, already tried this start
+   (gl_switch_rule.h ico_auto_last_resort; not in s_fallbackOrder, which
+   every platform walks: tools/check_gl_kind.py) */
+static bool s_autoGlesTried;
+
+/* A backend this start has tried outside the fallback (the restart's
+   Direct3D 12, before it goes on with Vulkan): the fallback skips it, so a
+   Vulkan that then fails goes on to OpenGL without starting Direct3D 12
+   again */
+static void window_fallback_tried(const char *name)
+{
+    for (unsigned i = 0; i < sizeof s_fallbackOrder / sizeof s_fallbackOrder[0]; i++) {
+        if (strcmp(s_fallbackOrder[i], name) == 0) {
+            s_fallbackTried |= 1u << i;
+        }
+    }
+}
+
+/* One line a step: the renderer that did not start, why (its note for the
+   failed-start box, rhi_start_note.h) and the one tried next */
+static void window_fallback_said(const char *failedName, const char *failed, const char *next)
+{
+    const char *why = rhi_start_note_reason(failedName);
+
+    fprintf(stderr, "window: Automatic: %s did not start (%s); trying %s next\n", failed,
+            why != NULL ? why : "the lines above say why", next);
+}
+
+static bool window_fallback_take(const char *cand, const char *failedName, const char *failed,
+                                 bool backendExplicit, StartupRetry retry, bool blendExplicit,
+                                 const char **backend)
+{
+    if (!window_have_backend(cand) || !rhi_create_backend(cand)) {
+        return false;
+    }
+    window_fallback_said(failedName, failed, rhi_backend_kind_name(rhi_backend()));
+    fprintf(stderr, "ico_pc: no %s device; using %s\n", failed,
+            rhi_backend_kind_name(rhi_backend()));
+    *backend = cand;
+    ico_diag_set_startup_retry((int)retry, window_have_d3d12(), backendExplicit, blendExplicit,
+                               *backend);
+    fprintf(stderr, "window: Graphics API %s (automatic, after %s)\n", *backend, failed);
+    return true;
+}
+
+static bool window_fallback_backend(bool backendExplicit, StartupRetry retry, bool blendExplicit,
+                                    const char **backend)
+{
+    const char *failed = rhi_backend_kind_name(rhi_backend());
+    const char *failedName = *backend;
+
+    if (backendExplicit) {
+        return false;
+    }
+    window_fallback_tried(*backend);
+    if (strcmp(*backend, "opengles") == 0) {
+        s_autoGlesTried = true; /* a restart's start on it (startup_retry.h) */
+    }
+    for (unsigned i = 0; i < sizeof s_fallbackOrder / sizeof s_fallbackOrder[0]; i++) {
+        const char *cand = s_fallbackOrder[i];
+
+        if (s_fallbackTried & (1u << i)) {
+            continue;
+        }
+        s_fallbackTried |= 1u << i;
+        if (window_fallback_take(cand, failedName, failed, backendExplicit, retry, blendExplicit,
+                                 backend)) {
+            return true;
+        }
+    }
+    /* Linux: OpenGL ES last, once (a driver that offers it alone: a virtual
+       machine's, a small board's); its own start judges the driver
+       (gl_es_needs.h) and notes why it refuses */
+    const char *last =
+        ico_auto_last_resort(ICO_LINUX_DESKTOP_BUILD, backendExplicit,
+                             window_have_backend("opengles"), s_autoGlesTried, failedName);
+    /* a compile thread the OpenGL start left inside the driver holds the
+       desktop library, and SDL would give OpenGL ES that library's context
+       (gl_switch_rule.h, the Apply switch's refusal): not tried then */
+    const char *held = last != NULL
+                           ? ico_gl_switch_refusal(last, failedName, rhi_left_in_driver(NULL, NULL))
+                           : NULL;
+    if (held != NULL) {
+        fprintf(stderr, "window: Automatic: OpenGL ES is not tried after %s: %s\n", failed, held);
+        s_autoGlesTried = true;
+        last = NULL;
+    }
+    if (last != NULL) {
+        s_autoGlesTried = true;
+        if (window_fallback_take(last, failedName, failed, backendExplicit, retry, blendExplicit,
+                                 backend)) {
+            return true;
+        }
+    }
+    /* nothing left: the start ends with the box, which lists each
+       renderer's reason in the order tried */
+    fprintf(stderr,
+            "window: Automatic: %s did not start (%s); nothing is left to try on this system\n",
+            failed,
+            rhi_start_note_reason(failedName) != NULL ? rhi_start_note_reason(failedName)
+                                                      : "the lines above say why");
+    return false;
+}
+
+/* The platform the build is for, for the summary line */
+static const char *summary_platform(void)
+{
+#if defined(__ANDROID__)
+    return "Android arm64";
+#elif defined(ICO_IOS)
+    return "iOS arm64";
+#elif defined(__APPLE__)
+    return "macOS arm64";
+#elif defined(_WIN32) && (defined(__aarch64__) || defined(_M_ARM64))
+    return "Windows arm64";
+#elif defined(_WIN32)
+    return "Windows x64";
+#elif defined(__aarch64__)
+    return "Linux arm64";
+#else
+    return "Linux x64";
+#endif
+}
+
+/* The first screenful's one line of what a report needs (diag_host.h
+   ico_diag_set_summary), after the device line, the self-tests and the
+   window line: once a start (the report file's report.txt keeps it). */
+/* [dev] joystick_directinput (ICO_JOYSTICK_DIRECTINPUT, host_config.c):
+   0 when the config turned SDL's DirectInput controller scan off (issue
+   105); read once before SDL_Init (ico_window_open) */
+static int s_joyDirectInput = 1;
+#ifdef _WIN32
+/* window_pump.c's controllers' scan line names it (window_pump.h) */
+int window_joy_directinput(void)
+{
+    return s_joyDirectInput;
+}
+#endif
+
+/* the summary's controller-scan part (Windows only: the scan is
+   DirectInput's) */
+static const char *summary_joystick_scan(void)
+{
+#ifdef _WIN32
+    return s_joyDirectInput ? " (DirectInput scan on)"
+                            : " (DirectInput scan off: [dev] joystick_directinput = false)";
+#else
+    return "";
+#endif
+}
+
+/* The start's summary text with pads as the controller field: the length
+   snprintf gives (n 0: measured only) */
+static int summary_format(char *out, size_t n, const IcoVideoOptions *o, const char *res,
+                          const char *fr, const char *rd, const char *disc, const char *drives,
+                          const char *pads)
+{
+    const RhiLimits *l = rhi_limits();
+
+    return snprintf(
+        out, n,
+        "version %s; %s; GPU %s (%s); %s; %s preset, resolution %s, aspect %s, framerate %s%s; "
+        "window mode %s; %s; index values up to %u; robust access %s; controller %s%s; disc %s; %s; "
+        "%s; %s",
+        ico_diag_version(), summary_platform(), rhi_adapter_name(),
+        l->driverText != NULL ? l->driverText : "driver unknown",
+        rhi_backend_kind_name(rhi_backend()), video_preset_label(o), res,
+        ico_video_aspect_name(o->aspect), fr, window_fifo_words(),
+        ico_video_window_mode_name(o->windowMode), rd, (unsigned)l->maxDrawIndexedIndexValue,
+        l->robustText != NULL                ? l->robustText
+        : rhi_backend() == RHI_BACKEND_D3D12 ? "D3D12's own"
+        : rhi_backend() == RHI_BACKEND_D3D11 ? "D3D11's own"
+                                             : "off",
+        pads, summary_joystick_scan(), disc != NULL ? disc : ICO_DIAG_DISC_UNKNOWN,
+        ico_host_pref_is_portable() ? "portable" : "user profile", ico_audio_mode_text(), drives);
+}
+
+/* at most this many controllers are named in the summary (more are
+   counted with the ones that do not fit) */
+#define SUMMARY_PADS 16
+
+static void log_summary(const IcoVideoOptions *o, const char *res, const char *fr)
+{
+    char drives[64];
+    /* rd: the blend, then the device profile's words, ...; pads: each
+       controller's name and capabilities (about 100 bytes a pad), at most
+       448 bytes, whole records only (pad_caps.h ico_pad_caps_join) and no
+       more than the summary's room after every other field */
+    char rd[2048], pads[448];
+    static char rec[SUMMARY_PADS][320], text[ICO_DIAG_SUMMARY_MAX_BYTES];
+    const char *recs[SUMMARY_PADS];
+    int n = 0, count = 0;
+    SDL_JoystickID *ids = SDL_GetGamepads(&n);
+    /* the disc main_host.c identified (select_disc), else Android's
+       window before the disc: ico_diag_set_disc logs the line again, with
+       the disc's name (up to ICO_DIAG_DISC_MAX_BYTES - 1) in place of
+       ICO_DIAG_DISC_UNKNOWN */
+    const char *disc = ico_diag_disc()[0] != '\0' ? ico_diag_disc() : NULL;
+    const size_t grow =
+        disc != NULL ? 0 : ICO_DIAG_DISC_MAX_BYTES - 1 - (sizeof(ICO_DIAG_DISC_UNKNOWN) - 1);
+
+    for (int i = 0; ids != NULL && i < n && i < SUMMARY_PADS; i++) {
+        const char *name = SDL_GetGamepadNameForID(ids[i]);
+        char caps[128]; /* input_sdl.h ico_input_sdl_pad_caps_text: "" without a slot */
+        const int known = ico_input_sdl_pad_caps_text(ids[i], caps, sizeof caps);
+
+        snprintf(rec[count], sizeof rec[count], "%s%s%s%s", name != NULL ? name : "(unnamed)",
+                 known ? " (" : "", caps, known ? ")" : "");
+        recs[count] = rec[count];
+        count++;
+    }
+    SDL_free(ids);
+    rd_summary_text(rd, sizeof(rd));
+    /* the audio's clock (audio_host.h ico_audio_mode_text): this runs
+       before the audio starts, so the one the configuration asks for */
+    ico_host_drive_summary(drives, sizeof drives); /* issue 126: where the data and saves sit */
+    {
+        /* the controllers in the room the other fields leave: the fields
+           after them (disc, portable, audio, drives) are never cut for them */
+        const int rest = summary_format(NULL, 0, o, res, fr, rd, disc, drives, "");
+        const size_t room = ico_pad_caps_summary_room(
+            ICO_DIAG_SUMMARY_MAX_BYTES, rest > 0 ? (size_t)rest : 0, grow, sizeof pads);
+
+        (void)ico_pad_caps_join(pads, room, recs, count);
+    }
+    summary_format(text, sizeof text, o, res, fr, rd, disc, drives,
+                   pads[0] != '\0' ? pads : "none yet");
+    ico_diag_set_summary("%s", text);
+}
+
+/* SDL's log output (SDL_SetLogOutputFunction, any thread): every line
+   into the pump's ring (printed with a slow pump's line and in the report
+   file); info and above, which SDL's own output wrote to this log
+   before, also here: info and warning lines each through the rate limiter
+   under a key of their own (a flood of one priority cannot silence the
+   other), error lines through one of their own with a high ceiling (the
+   first 64, then every 1000th: a flood cannot fill the disc, and the log's
+   end summary counts them), critical lines never limited */
+static void SDLCALL sdl_log_output(void *user, int category, SDL_LogPriority priority,
+                                   const char *message)
+{
+    (void)user;
+    pump_watch_sdl_log(category, (int)priority, message, SDL_GetTicksNS());
+    if (priority >= SDL_LOG_PRIORITY_CRITICAL) {
+        ico_diag_log("window: SDL %s %s: %s", pump_watch_sdl_category(category),
+                     pump_watch_sdl_priority((int)priority), message != NULL ? message : "");
+    } else if (priority == SDL_LOG_PRIORITY_ERROR) {
+        ico_log_limited_n("window: SDL's log, errors", 64u, 1000u, "window: SDL %s %s: %s",
+                          pump_watch_sdl_category(category), pump_watch_sdl_priority((int)priority),
+                          message != NULL ? message : "");
+    } else if (priority == SDL_LOG_PRIORITY_WARN) {
+        ico_log_limited("window: SDL's log, warnings", "window: SDL %s %s: %s",
+                        pump_watch_sdl_category(category), pump_watch_sdl_priority((int)priority),
+                        message != NULL ? message : "");
+    } else if (priority >= SDL_LOG_PRIORITY_INFO) {
+        ico_log_limited("window: SDL's log, info", "window: SDL %s %s: %s",
+                        pump_watch_sdl_category(category), pump_watch_sdl_priority((int)priority),
+                        message != NULL ? message : "");
+    }
+}
+
+/* The report file's SDL part (diag_host.h ico_diag_set_report_extra):
+   the ring as it is, oldest first. Any thread, a crash handler's too:
+   no allocation. */
+static void sdl_log_report(char *out, size_t size)
+{
+    const uint32_t n = pump_watch_sdl_count();
+    int k = snprintf(out, size, "SDL's own log, the last %u of %u lines (oldest first):\n",
+                     n < PUMP_WATCH_SDL_LINES ? n : PUMP_WATCH_SDL_LINES, n);
+
+    if (k > 0 && (size_t)k < size) {
+        pump_watch_sdl_text(out + k, size - (size_t)k, "  ", 0, SDL_GetTicksNS());
+    }
+}
+
+/* [dev] joystick_directinput = false (ICO_JOYSTICK_DIRECTINPUT=0): SDL's
+   DirectInput controller scan off (SDL_HINT_JOYSTICK_DIRECTINPUT, read by
+   SDL_Init). SDL 3.4 runs that scan on this thread inside
+   SDL_UpdateJoysticks after every HID arrival or removal and on the two
+   timers after it (SDL_windowsjoystick.c), and its own comment says the
+   enumeration "can take a minute even with no controllers" (issue 105).
+   Off, XInput, HIDAPI and Raw Input still find the usual pads; a device
+   only DirectInput knows (older wheels, flight sticks, some generic
+   pads) is not found. SDL_HINT_JOYSTICK_THREAD (on by default) is not an
+   alternative: its thread only waits for the device notifications, the
+   scan itself stays in SDL_UpdateJoysticks. */
+static void joystick_scan_hints(void)
+{
+    const char *v = getenv("ICO_JOYSTICK_DIRECTINPUT");
+
+    s_joyDirectInput = !(v != NULL && v[0] == '0');
+    if (s_joyDirectInput) {
+        return;
+    }
+#ifdef _WIN32
+    SDL_SetHint(SDL_HINT_JOYSTICK_DIRECTINPUT, "0");
+    fprintf(stderr, "window: controllers: the DirectInput scan is off ([dev] joystick_directinput "
+                    "= false): XInput, HIDAPI and Raw Input controllers are found as usual, a "
+                    "device only DirectInput knows is not\n");
+#else
+    fprintf(stderr, "window: controllers: [dev] joystick_directinput = false has no effect "
+                    "outside Windows\n");
+#endif
+}
+
+/* [dev] pipeline_set = "lazy" in config.toml, for good (issues 93 and
+   107: the second start in a row that ended while preparing the
+   pipelines; diag_host.h ico_diag_startup_end_persist): 0 when written */
+static int pipeline_set_persist_lazy(void)
+{
+    return ico_config_set_string("dev.pipeline_set", "lazy") == 0 && ico_config_save() == 0 ? 0
+                                                                                            : -1;
+}
+
+#ifdef __ANDROID__
+/* [dev] gpu_robust = true in config.toml, for good (Android: the second
+   start in a row with robust access off that lost the graphics device;
+   diag_host.h ICO_DIAG_END_LOSS): 0 when written */
+static int gpu_robust_persist(void)
+{
+    return window_robust_persist();
+}
+#endif
+
+/* a variable for this process, read by the renderer's backend when the
+   device is made (port/rhi/vk/vk_device.c) */
+static void window_setenv(const char *name, const char *value)
+{
+#ifdef _WIN32
+    _putenv_s(name, value);
+#else
+    setenv(name, value, 1);
+#endif
+}
+
+/* [dev] vu_prepass = false (the second start in a row that ended inside the
+   VU vertex pre-pass's compile; diag_host.h ico_diag_startup_vu_prepass) */
+static int vu_prepass_persist(void)
+{
+    return ico_config_set_bool("dev.vu_prepass", 0) == 0 && ico_config_save() == 0 ? 0 : -1;
+}
+
+/* [dev] vu_record = "targets" (the same inside a record store build) */
+static int vu_record_persist(void)
+{
+    return ico_config_set_string("dev.vu_record", "targets") == 0 && ico_config_save() == 0 ? 0
+                                                                                            : -1;
+}
+
+/* [dev] vu_skin_check = false in config.toml, for good (issue 163's skin
+   check: its start-up probe crashed, froze or lost the device; the setting
+   is a diagnostic's, the picture is the same without it): said in one line
+   with why, 0 when written */
+static int skin_check_persist_off(const char *why)
+{
+    const char *cfgName = ico_config_toml_path() ? ico_config_toml_path() : "config.toml";
+    const int ok = ico_config_set_bool("dev.vu_skin_check", 0) == 0 && ico_config_save() == 0;
+
+    fprintf(stderr,
+            "window: VU skin check: %s; [dev] vu_skin_check = false %s %s, so %s without the "
+            "check%s\n",
+            why, ok ? "is written to" : "could not be written to", cfgName,
+            ok ? "this start and every start after it run" : "this start only runs",
+            ok ? " (delete that line to try it again)" : "");
+    return ok ? 0 : -1;
+}
+
+/* after rd_vuprepass_selftest, before anything that may restart the game
+   or show the loss box: the probe's device failure written for good
+   (rd.h rd_vu_skin_probe_failed) */
+static void skin_probe_after(void)
+{
+    char why[96];
+    char line[160];
+
+    if (rd_vu_skin_probe_failed(why, sizeof why)) {
+        snprintf(line, sizeof line, "the start-up probe failed on this device (%s)", why);
+        (void)skin_check_persist_off(line);
+    }
+}
+
+/* the watchdog's GPU hang (below, beside device_lost_quit) */
+static int window_gpu_progress(IcoDiagGpu *out);
+static void window_gpu_hang(void);
+
+/* The window with the backend's flags in mode at w x h and x, y (OpenGL:
+   its pixel format first), at the start (x, y undefined: SDL_CreateWindow's
+   own properties) and when the renderer is switched (ico_window_reopen);
+   NULL with SDL's error */
+static SDL_Window *window_create(int mode, int w, int h, int x, int y)
+{
+    const RhiBackendKind kind = rhi_backend();
+
+    if (kind == RHI_BACKEND_OPENGL_ES) {
+        window_gles_attributes(); /* the ES profile, EGL on Linux (window_gles.h) */
+    } else if (rhi_backend_is_gl(kind)) {
+        window_gles_desktop();
+        window_gl_attributes();
+    }
+    SDL_PropertiesID p = SDL_CreateProperties();
+    SDL_SetStringProperty(p, SDL_PROP_WINDOW_CREATE_TITLE_STRING, "ICO");
+    SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, w);
+    SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, h);
+    SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_X_NUMBER, x);
+    SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_Y_NUMBER, y);
+    SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, (Sint64)window_flags(mode));
+    SDL_Window *win = SDL_CreateWindowWithProperties(p);
+    SDL_DestroyProperties(p);
+    return win;
+}
+
+/* Original's replay gate (window_lines.h), on the game thread at the
+   frame's close */
+static int orig_gate(int keep, bool busy)
+{
+    return window_orig_gate(keep, busy, SDL_GetTicksNS(), s_deadline, s_pres.paceHz);
+}
+
+/* What hangs on a new window in mode, at the start and when the renderer
+   is switched: the exclusive request, the screensaver, the message hook,
+   the host call, the pipeline cache's file (the backend's own), the mode */
+static void window_attach(int mode)
+{
+#if !defined(__ANDROID__) && !defined(ICO_IOS)
+    /* the first swapchain's exclusive request (rd_init makes it), and
+       Fullscreen at the desktop's own mode: the flag at creation made SDL's
+       desktop fullscreen, the mode makes it exclusive (no change of
+       resolution or refresh rate) */
+    s_exclusiveSet = -1;
+    exclusive_follow(mode);
+    if (mode == ICO_WINDOW_FULLSCREEN) {
+        ico_window_video_desktop_mode(s_window);
+    }
+#endif
+    /* No screensaver, screen lock or idle sleep while the game runs: a
+       controller is not a desktop input device, so nothing else resets the
+       desktop's idle timer (issue 86). SDL_Init already asked
+       (SDL_HINT_VIDEO_ALLOW_SCREENSAVER is unset); asking again is
+       harmless. On Linux SDL asks through D-Bus (org.freedesktop.ScreenSaver
+       or the portal), the Wayland idle-inhibit protocol or the X11
+       screensaver extension. SDL_ScreenSaverEnabled reports SDL's own state,
+       not whether the desktop accepted the request: the video driver in the
+       line tells which way was taken. */
+    SDL_DisableScreenSaver();
+    /* Windows: the window's messages for the slow-pump lines, and the
+       watchdog's description of a pump the system holds (issue 105) */
+    ico_pump_win_install(SDL_GetPointerProperty(SDL_GetWindowProperties(s_window),
+                                                SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL));
+    ico_diag_set_os_wait_describe(pump_describe);
+    ico_diag_set_report_extra(sdl_log_report);
+    fprintf(stderr, "window: video driver %s; screensaver and idle sleep %s\n",
+            SDL_GetCurrentVideoDriver() != NULL ? SDL_GetCurrentVideoDriver() : "(none)",
+            SDL_ScreenSaverEnabled() ? "allowed (not inhibited)" : "inhibited");
+    /* the replay, the present and the FMV picture run on the host stack in
+       the host FP mode, not on the game's 256 KB fiber stacks */
+    rd_set_host_call(ico_sched_call_on_host);
+    window_pause_hook();                 /* the paused scene's hold (rd_hold.c) */
+    rd_set_probe_fn(ico_diag_set_probe); /* a probe's loss counts on no loss step */
+    rd_set_replay_gate(orig_gate);
+    /* the Vulkan pipeline cache in the per-user folder: a later start of a
+       build with the same shaders creates the renderer's pipelines from it
+       (rhi_set_pipeline_cache_path; D3D12 ignores it). Android: the app's
+       cache folder, which the system may empty when space runs low
+       (android_paths.h) */
+    {
+        char pref[ICO_PATH_MAX], cache[ICO_PATH_MAX + 96], name[40];
+
+#ifdef __ANDROID__
+        if (ico_android_cache_dir(pref, sizeof(pref)) != 0) {
+            ico_host_pref_dir(pref, sizeof(pref));
+        }
+#else
+        ico_host_pref_dir(pref, sizeof(pref));
+#endif
+        /* the name is the shader set's and the pipeline format's, not the
+           build's (rd_cache_name.h): another set's file is dropped
+           (vk_pipeline.c vkr_cache_drop_others), the header's device and
+           driver are checked (vkr_cache_load) */
+        (void)rd_pipeline_cache_file(name, sizeof(name));
+        snprintf(cache, sizeof(cache), "%s/%s", pref, name);
+        rhi_set_pipeline_cache_path(cache);
+        ico_diag_set_pipeline_cache(0, cache);
+    }
+    /* the window system's answer before the size is read */
+    SDL_SyncWindow(s_window);
+    window_display_rate_start(s_window); /* the refresh rate in the log (issue 123) */
+    window_stall_gpu_open();             /* Android: the kernel GPU driver's nodes (issue 123) */
+    s_fullscreen = window_fullscreen();
+#if !defined(__ANDROID__) && !defined(ICO_IOS)
+    if (mode == ICO_WINDOW_BORDERLESS) {
+        /* the frameless window over its display (Wayland: maximised) */
+        ico_window_video_mode(s_window, ICO_WINDOW_BORDERLESS, NULL, NULL);
+    }
+#endif
+    if (mode == ICO_WINDOW_FULLSCREEN && !s_fullscreen) {
+        /* not granted (yet): the option is left as the file says, so a
+           slow window manager never turns the setting off; an
+           ENTER_FULLSCREEN event later sets the window's state
+           (ico_window_pump) */
+        fprintf(stderr, "window: fullscreen was asked for at creation; the window is windowed\n");
+    }
+    /* the application icon (issue 166): the file the title screen's capture
+       made on an earlier run or this one; none yet leaves SDL's default */
+    (void)ico_app_icon_apply(s_window);
+}
+
+#if defined(__linux__) && !defined(__ANDROID__)
+/* ui_host.c's quit handler (it posts SDL's quit event) behind menu_quit */
+static void (*s_menuQuit)(void);
+
+/* the title's Quit to desktop: noted for the exit's line, then posted */
+static void menu_quit(void)
+{
+    ico_exit_quit_note_menu();
+    if (s_menuQuit != NULL) {
+        s_menuQuit();
+    }
+}
+#endif
+
+/* SDL ended (the window's close, a failed open).  A thread left inside
+   the OpenGL driver (rhi.h rhi_left_in_driver: a compile given up on that
+   never returned) keeps SDL's video to the process's end: SDL_Quit would
+   destroy its hidden window, unload the OpenGL library whatever its load
+   count and close the display connection its context uses, under a driver
+   call that may still return (issue 233's crash at close was inside a
+   driver).  audioLeft: SDL's audio stays too (audio_host.h). */
+static void window_sdl_end(int audioLeft)
+{
+    const uint32_t left = rhi_left_in_driver(NULL, NULL);
+    SDL_InitFlags keep = 0;
+    if (left > 0) {
+        keep |= SDL_INIT_VIDEO;
+        fprintf(stderr,
+                "window: %u OpenGL compile thread%s still inside the graphics driver (given up "
+                "on): SDL's video left to the process's end (its windows, the OpenGL library and "
+                "the display connection kept)\n",
+                left, left == 1 ? "" : "s");
+    }
+    if (audioLeft) {
+        keep |= SDL_INIT_AUDIO;
+        fprintf(stderr, "window: SDL's audio left to the process's end\n");
+    }
+    if (keep != 0) {
+        SDL_QuitSubSystem(SDL_WasInit(0) & ~keep);
+    } else {
+        SDL_Quit();
+    }
+}
+
+int ico_window_open(unsigned int gsH)
+{
+    RdSettings rs;
+    int w = 0, h = 0;
+    unsigned int gsW = ICO_FRAME_BASE_W; /* window_start_frame's, once the window's size is known */
+    const uint64_t openNs = SDL_GetTicksNS(); /* the last start-up step's time */
+
+    ico_cdvd_host_set_windowed(1);
+#if ICO_RC_TOOLS && defined(__ANDROID__)
+    window_remote_env_early(); /* the phone tool's switches for this start */
+#endif
+
+    /* [video] backend (config.toml) or backend= (ico-pc.ini), also the
+       Options > Graphics > Graphics API row: "", the default, is Vulkan first,
+       OpenGL when Vulkan does not start (below, after rd_init) and Direct3D
+       12 on a restart after a crash or loss (startup_retry.h); "vulkan",
+       "opengl", "d3d12", "d3d11" or "opengles" where the build has it
+       (rhi_create_backend also takes "vk", "gl" and "gles"; OpenGL ES by
+       this choice, or on a Linux desktop as Automatic's last try after
+       Vulkan and OpenGL: window_fallback_backend) */
+    const char *chosen = ico_config_get_string("video.backend", NULL);
+    int pickExplicit = chosen != NULL && chosen[0] != '\0';
+    /* Android's switch by a restart (window_gfx_restart.h): its marker
+       chooses this start's renderer; and OpenGL ES set on a driver the
+       probe found not to run it starts the automatic one */
+    const char *picked = window_gfx_trial_start(pickExplicit ? chosen : "vulkan", &pickExplicit);
+    const bool backendExplicit = pickExplicit != 0;
+    const char *backend = picked;
+    rhi_set_adapter_wanted(ico_config_get_string("video.adapter", "")); /* [video] adapter */
+    /* the blending the player chose: [dev] blend / blend=, or ICO_RD_BLEND
+       from the environment the game was started with (a loss step's or
+       the fixedblend step's run has its own ICO_RD_BLEND=fixed,
+       host_config.c ico_ini_export, which is not the player's).  The
+       fixed-function blend is the default, so this is a player who opted
+       into an exact mode (attachment, storage, exact) or pinned fixed; the
+       restart steps' fixed blend (startup_retry.h) never overrides it */
+    const char *blendKey = ico_config_get_string("dev.blend", NULL);
+    const char *blendEnv = getenv("ICO_RD_BLEND");
+    const bool retryFixed = startup_retry_value_draws_fixed(getenv(STARTUP_RETRY_ENV));
+    const bool blendExplicit = (blendKey != NULL && blendKey[0] != '\0') ||
+                               (!retryFixed && blendEnv != NULL && blendEnv[0] != '\0');
+    /* this run was started again after a graphics driver crash while
+       preparing the shaders or after the graphics card stopped responding
+       (startup_retry.h): its step, and its backend unless the player chose
+       one; the fixed-function blend of a loss step or fixedblend is set
+       by ico_ini_export */
+    static char retryBackend[16];
+    StartupRetry retry = STARTUP_RETRY_NONE;
+    if (startup_retry_parse(getenv(STARTUP_RETRY_ENV), &retry, retryBackend,
+                            sizeof(retryBackend)) == 0) {
+        if (!backendExplicit) {
+            backend = retryBackend;
+        }
+        fprintf(stderr, "ico_pc: restarted after %s: %s\n",
+                startup_retry_is_loss(retry)
+                    ? "the graphics card stopped responding"
+                    : "a graphics driver crash while preparing the shaders",
+                startup_retry_what(retry));
+    }
+    s_retry = retry;
+    s_blendExplicit = blendExplicit;
+    /* read (main_host.c read it before, for the log): nothing started
+       from here inherits it */
+    ico_diag_forget_startup_retry_env();
+    /* the start-up activity file (diag_host.h, issue 93): a previous start
+       that ended while preparing the pipelines (a crash with no report, the
+       system ending the app) is named, and this run creates them as the
+       frames need them. A restart after a driver crash (retry above) takes
+       its own step: the file is only logged and deleted. */
+    bool lazyStart = false;
+    {
+        char logs[ICO_PATH_MAX], act[ICO_PATH_MAX + 32];
+
+        if (ico_host_logs_dir(logs, sizeof(logs)) == 0 &&
+            ico_path_join(act, sizeof(act), logs, "startup-activity.txt") == 0) {
+            exit_info_begin(logs, act); /* "the previous run ended: ..." (issue 215) */
+            lazyStart = ico_diag_startup_activity_begin(act, retry != STARTUP_RETRY_NONE) != 0;
+        }
+    }
+    const char *cfgName = ico_config_toml_path() ? ico_config_toml_path() : "config.toml";
+    /* [dev] gpu_robust the game wrote turns itself off after clean starts
+       (robust_persist.h); before the device reads ICO_GPU_ROBUST */
+    window_robust_start(cfgName);
+    /* a start that ended without a word inside a batch or pipeline of the
+       VU vertex pre-pass or of the record path that draws from it
+       (startup_retry.h startup_retry_note_has_vu_pre; the largest VU
+       modules, vu_main_vs among them, are made only with the pre-pass):
+       this start draws without it (rd_set_vu_prepass_off), the first such
+       end for this start only, the second also every start after it ([dev]
+       vu_prepass = false, written after rd_init); an end in the background
+       is not counted (diag_host.h ico_diag_startup_activity_background).
+       The cause is then out of the set, so this start builds the set as
+       usual (not lazily). A restart after a crash report takes its own
+       step instead (its count is 0); and a restart whose step draws without it
+       (startup_retry_draws_no_prepass: the crash order's noprepass and the
+       steps after it, every loss step) */
+    const int preEnds = retry == STARTUP_RETRY_NONE ? ico_diag_startup_vu_prepass() : 0;
+    if (preEnds > 0 && ico_diag_startup_vu_store()) {
+        /* inside a record store build: the targets' record, pre-pass kept */
+        window_setenv("ICO_RD_VU_RECORD", "targets");
+        lazyStart = false;
+    } else if (preEnds > 0) {
+        rd_set_vu_prepass_off(preEnds == 1 ? "for this start: the last start ended while the "
+                                             "graphics driver compiled its pipelines"
+                                           : "[dev] vu_prepass = false: the last two starts "
+                                             "ended while the graphics driver compiled its "
+                                             "pipelines");
+        lazyStart = false;
+    } else if (startup_retry_draws_no_prepass(retry)) {
+        char why[128];
+
+        snprintf(why, sizeof(why), "for this restart (the %s step after %s)",
+                 startup_retry_name(retry),
+                 startup_retry_is_loss(retry) ? "the graphics card stopped responding"
+                                              : "a graphics driver crash");
+        rd_set_vu_prepass_off(why);
+    }
+    /* issue 163's skin check: a previous run that ended inside its
+       start-up probe (startup_retry.h startup_retry_note_has_skin_probe: a
+       crash there, a restart after it, a freeze or the system's end, a
+       device loss) makes this start and every start after it run without
+       the check ([dev] vu_skin_check = false; ICO_RD_VU_SKIN_CHECK=0 before
+       the device is made, vk_device.c reads it); the end is not counted as
+       one while making the pipelines (diag_host.c) */
+    {
+        const char *prevNote = ico_diag_startup_activity_prev();
+
+        if (startup_retry_note_has_skin_probe(prevNote)) {
+            char line[200];
+
+            window_setenv("ICO_RD_VU_SKIN_CHECK", "0");
+            snprintf(line, sizeof line, "the previous run ended inside its start-up probe (%.120s)",
+                     prevNote);
+            (void)skin_check_persist_off(line);
+        }
+    }
+    /* issues 93 and 107: the start-up set, the careful one or none. [dev]
+       pipeline_set = "lazy" or "careful" (ICO_PIPELINE_SET); a previous
+       start of any version that ended in the foreground without a word
+       while a pipeline was being made (not one of the pre-pass's, above):
+       the first such end in a row makes this start only careful when the
+       ended start made the full set, lazy when it made the careful one
+       (its activity file's "set: careful"), the second also every start
+       after it lazy ([dev] pipeline_set = "lazy"; the lines and the
+       setting after rd_init). A previous start of this version whose set
+       stopped at the system's low-memory signal (issue 128) makes this
+       start lazy (ICO_DIAG_PIPESET_LAZY_LOW_MEMORY). The device table's careful rule
+       (RhiLimits.carefulPipelines) is read after rd_init. */
+    const char *pipeSetting = getenv("ICO_PIPELINE_SET");
+    int pipePolicy =
+        ico_diag_startup_pipeline_set(retry != STARTUP_RETRY_NONE, lazyStart, pipeSetting, cfgName);
+#ifdef __ANDROID__
+    /* issue 158: below Android 9 there is no driver package to fall back
+       to after a start that ended while the phone's driver compiled the
+       pipelines (either count above): this start also takes the VU
+       programs' plain entries, the smaller vertex shaders (rd.h
+       rd_set_vu_plain_only; the "VU shaders:" line names the reason). On
+       any Android a run of this version ended by the creation limit
+       (diag_host.h ico_diag_startup_stall_end) takes them every start */
+    if (ico_diag_startup_stall_end()) {
+        rd_set_vu_plain_only("for this version: a run ended when the driver did not return from "
+                             "creating a pipeline (the creation limit)");
+        fprintf(stderr, "window: a run of this version ended when the graphics driver did not "
+                        "return from creating a pipeline: this start draws with the plain 3D "
+                        "vertex shaders\n");
+    } else if (!ico_gpu_driver_android_supported() &&
+               (ico_diag_startup_end_count(ICO_DIAG_END_PIPELINES) > 0 ||
+                ico_diag_startup_end_count(ICO_DIAG_END_VU_PRE) > 0)) {
+        rd_set_vu_plain_only("for this start: the last start ended while the driver compiled the "
+                             "pipelines, and Android 8 has no driver packages");
+        fprintf(stderr, "window: the last start ended while the graphics driver compiled the "
+                        "pipelines and driver packages need Android 9: this start draws with "
+                        "the plain 3D vertex shaders\n");
+    }
+#endif
+    if (!rhi_create_backend(backend)) {
+        fprintf(stderr, "window: renderer backend \"%s\" is not in this build; using vulkan\n",
+                backend);
+        backend = "vulkan";
+        rhi_create_backend(backend);
+    }
+    ico_diag_set_startup_retry((int)retry, window_have_d3d12(), backendExplicit, blendExplicit,
+                               backend);
+    fprintf(stderr, "window: Graphics API %s (%s)\n", backend,
+            backendExplicit ? "chosen in the settings or the config file" : "automatic");
+    /* the name the desktop shows for the game, e.g. in KDE's list of what
+       keeps the computer awake (SDL's D-Bus inhibit sends it); Android and
+       iOS set SDL_HINT_APP_NAME, which SDL prefers */
+    SDL_SetAppMetadata("ICO PC", ICO_VERSION_LABEL[0] != '\0' ? ICO_VERSION_LABEL : NULL,
+                       "com.defnf.icopc");
+    /* SDL's own log into the pump's ring (pump_watch.h), the controllers'
+       and the system's lines down to VERBOSE (issue 105: a stall after a
+       controller change is shown beside the joystick drivers' own steps);
+       its warnings and errors also into this log (sdl_log_output) */
+    SDL_SetLogOutputFunction(sdl_log_output, NULL);
+    SDL_SetLogPriority(SDL_LOG_CATEGORY_INPUT, SDL_LOG_PRIORITY_VERBOSE);
+    SDL_SetLogPriority(SDL_LOG_CATEGORY_SYSTEM, SDL_LOG_PRIORITY_VERBOSE);
+    joystick_scan_hints();
+#ifdef _WIN32
+    /* The controllers' scan out of SDL_PollEvent: ico_window_pump calls
+       SDL_UpdateJoysticks itself, timed apart from the system's messages
+       (issue 105: the pump was held for 50 s right after a controller went
+       away; SDL's Windows joystick code enumerates DirectInput devices on
+       this thread after a device change). The same work at the same
+       point of the pump, only named in the slow-pump line. */
+    SDL_SetHint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, "0");
+#endif
+    /* the video system first, with its second try when a video driver asked
+       for by name does not start (issue 244: video_start.h), then the
+       controllers, in the order one SDL_Init of both takes them */
+    if (!ico_video_start("window")) {
+        fprintf(stderr, "window: SDL_Init: %s\n", SDL_GetError());
+        return -1;
+    }
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+        fprintf(stderr, "window: SDL_Init (controllers): %s\n", SDL_GetError());
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        return -1;
+    }
+    IcoVideoOptions start;
+
+    ico_video_get(&start);
+    s_videoSerial = ico_video_serial();
+    /* Fullscreen is an exclusive mode at the desktop's own mode
+       (window_video.c ico_window_video_desktop_mode), so there is no video
+       mode to restore when the window loses focus: it stays up behind the
+       program that took the focus, as a borderless window does, instead of
+       SDL's "auto" minimizing it (Windows, X11) */
+    SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0");
+open_window:
+    /* fullscreen from the config is asked for at creation, not
+       after: SDL's X11 backend then writes _NET_WM_STATE before the window
+       is mapped, which KWin and gamescope honour (borderless at the desktop
+       resolution; no exclusive mode) */
+    ico_diag_step("window: start: creating the %s window", backend);
+    s_window = window_create(start.windowMode, WINDOW_W, WINDOW_H, SDL_WINDOWPOS_UNDEFINED,
+                             SDL_WINDOWPOS_UNDEFINED);
+    if (start.windowMode != ICO_WINDOW_WINDOWED) {
+        WINDOW_LAST_FULL(start.windowMode);
+    }
+    if (s_window == NULL) {
+        fprintf(stderr, "window: SDL_CreateWindow: %s\n", SDL_GetError());
+        /* no Vulkan loader: SDL refuses an SDL_WINDOW_VULKAN window */
+        rhi_start_note_no_window(backend); /* the failed-start box's line */
+        if (window_gfx_start_result(0, backend)) {
+            window_sdl_end(0); /* the app starts again (window_gfx_restart.h) */
+            return -1;
+        }
+        if (window_fallback_backend(backendExplicit, retry, blendExplicit, &backend)) {
+            goto open_window;
+        }
+        if (!ICO_ANDROID_BUILD && ico_gles_start_fallback(backend, window_have_backend("vulkan"),
+                                                          backendExplicit) != NULL) {
+            window_gles_start_back(&backend); /* no OpenGL ES window: Vulkan */
+            goto open_window;
+        }
+        window_stall_gpu_close(); /* a sampler a failed open started */
+        window_sdl_end(0);
+        return -1;
+    }
+    window_attach(start.windowMode);
+    window_settle(s_window, &w, &h); /* Android: its size once settled (window_settle.h) */
+    WINDOW_PIX_NOTE(w, h);           /* window_size_recheck compares against it */
+#if ICO_DIAG179
+    window_diag179_video(w, h); /* the test build's settings for its answers, in memory */
+#endif
+    video_settings(&rs, w, h);
+    /* the renderer at the game's first frame, so its start-up checks are
+       play's (window_start_frame) */
+    gsW = window_start_frame(gsH, w, h, "at the window's size");
+#ifdef __ANDROID__
+    /* the player's graphics driver (Options > Graphics
+       driver), or the phone's own; one that does not start falls back to
+       the phone's with a message */
+    const int customDriver =
+        rhi_backend() == RHI_BACKEND_VULKAN ? ico_gpu_driver_android_start() : 0; /* Vulkan's */
+#endif
+    /* the previous run lost the device and left its loss dump: the pass
+       that loses it, found before the game starts (once). Only on a start
+       with the player's own blending and backend: a restart step's run
+       (the fixed-function blend, or Direct3D 12 after Vulkan) would replay
+       the frame on another path than the one that lost it, and a loss it
+       reproduced would add a GPU reset to the restart chain */
+    bool bisectLost = false;
+    {
+        char logs[ICO_PATH_MAX], st[ICO_PATH_MAX + 32];
+
+        if (ico_host_logs_dir(logs, sizeof(logs)) == 0 &&
+            ico_path_join(st, sizeof(st), logs, "loss-bisect.txt") == 0) {
+            ico_diag_loss_bisect2_path(st);
+        }
+    }
+    /* the bisect's renderers replay under what the lost start ran (the
+       loss ladder's row one less than this start's: rhi_tile_rule.h), this
+       start's row back after them (diag_host.c loss_ladder_export) */
+    const unsigned lossRow = ico_diag_startup_loss_row();
+    char lossRowText[16];
+    snprintf(lossRowText, sizeof(lossRowText), "%u", lossRow > 1u ? lossRow - 1u : 0u);
+    window_setenv("ICO_LOSS_ROW", lossRow > 1u ? lossRowText : "");
+    if (retry == STARTUP_RETRY_NONE && ico_diag_loss_bisect2_pending()) {
+        /* the second level a start before left unfinished goes first; a
+           newer loss dump stays in logs */
+        if (ico_diag_loss_dump() != NULL) {
+            ico_diag_log("ico_pc: loss bisect: the unfinished one goes first; the loss dump %s "
+                         "stays in logs",
+                         ico_diag_loss_dump());
+        }
+        const int r2 =
+            ico_diag_loss_bisect2(NULL, 0, 0, 0, window_bisect_step, &rs, WINDOW_BISECT2_BUDGET_MS);
+        bisectLost = r2 == ICO_DIAG_BISECT2_LOST || r2 == ICO_DIAG_BISECT2_NOINIT;
+    } else if (ico_diag_loss_dump() != NULL) {
+        if (retry == STARTUP_RETRY_NONE) {
+            char zip[ICO_PATH_MAX + 32];
+
+            snprintf(zip, sizeof(zip), "%s", ico_diag_loss_dump());
+            bisectLost = ico_diag_loss_bisect(window_loss_bisect, &rs) == ICO_DIAG_BISECT_LOST;
+            if (bisectLost && s_bisect1.pass > 0 && s_bisect1.draws > 0) {
+                /* the pass drew: the second level narrows it to the draw,
+                   in this start (a renderer of its own a step) */
+                (void)ico_diag_loss_bisect2(zip, s_bisect1.pass, s_bisect1.draws, s_bisect1.passes,
+                                            window_bisect_step, &rs, WINDOW_BISECT2_BUDGET_MS);
+            }
+        } else {
+            ico_diag_log("ico_pc: loss bisect: not run (this start changed the blending or "
+                         "backend after the loss); the loss dump stays in logs: %s",
+                         ico_diag_loss_dump());
+        }
+    }
+    snprintf(lossRowText, sizeof(lossRowText), "%u", lossRow);
+    window_setenv("ICO_LOSS_ROW", lossRow ? lossRowText : "");
+    /* the loss order's robust step: the device line says why robust
+       access is on (ICO_GPU_ROBUST=1 came from ico_ini_export; the step's
+       variable is forgotten above) */
+    if (retry == STARTUP_RETRY_LOSS_ROBUST) {
+        window_setenv("ICO_GPU_ROBUST_AFTER_LOSS", "1");
+    }
+#ifdef __ANDROID__
+    /* Android cannot start the game again after a device loss (no loss
+       step, startup_retry.h): the next start takes the robust step's
+       measure instead, after the loss bisect (which replays the lost frame
+       as it was drawn). The previous start lost the device (the activity
+       file's loss line, diag_host.h ICO_DIAG_END_LOSS): this start draws
+       with robust access on (ICO_GPU_ROBUST=1, the device line "on, ...
+       (the restart after the graphics card stopped responding)"), the
+       first loss in a row for this start only, the second (a start with it
+       off losing it again) also every start after it ([dev] gpu_robust =
+       true written). Nothing when the player set gpu_robust (or
+       ICO_GPU_ROBUST): the setting rules, and the row is cleared. */
+    static bool s_lossRobustDone;
+    if (!s_lossRobustDone && retry == STARTUP_RETRY_NONE &&
+        ico_diag_startup_end_count(ICO_DIAG_END_LOSS) > 0) {
+        const char *said = getenv("ICO_GPU_ROBUST");
+
+        s_lossRobustDone = true;
+        if (said != NULL && said[0] != '\0') {
+            (void)ico_diag_startup_end_persist(ICO_DIAG_END_LOSS, "[dev] gpu_robust", NULL,
+                                               cfgName);
+        } else {
+            const int saved =
+                ico_diag_startup_end_persist(ICO_DIAG_END_LOSS, NULL, gpu_robust_persist, cfgName);
+
+            window_setenv("ICO_GPU_ROBUST", "1");
+            if (!saved) {
+                window_setenv("ICO_GPU_ROBUST_AFTER_LOSS", "1");
+            }
+        }
+    }
+#endif
+    rd_set_activity_fn(window_activity);
+    rd_set_batch_fn(ico_diag_startup_activity_batch);
+    /* before the set: the careful policy's budget reads the process's
+       memory around each batch (rd_pipeline.c createKeys) */
+    rd_set_memory_fn(ico_diag_process_memory);
+    rd_set_memory_clause_fn(mem_watch_batch_clause); /* issue 215 */
+#ifdef __ANDROID__
+    /* issue 128: the system's low-memory signal (IcoActivity's
+       onTrimMemory, diag_host.c ico_diag_note_low_memory) stops the
+       start-up set between two batches; desktops never send it */
+    rd_set_low_memory_fn(ico_diag_low_memory_stop);
+#endif
+    ico_diag_step("window: start: starting the renderer on %s (the device and its shaders)",
+                  backend);
+    /* a long driver call takes the window's events and is held to the GPU
+       hang limit (window_switch.h ico_window_switch_wait_hooks) */
+    ico_window_switch_wait_hooks();
+    /* the start-up screen from here (OpenGL's shaders are its first part) */
+    window_start_begin(backend);
+    start_music_wire_install(s_window); /* its music and symbol (once) */
+    bool up = rd_init(gsW, gsH, &rs, s_window);
+#ifdef __ANDROID__
+    /* not after a bisect that lost the device: the player's driver did not
+       fail, it cannot make a second device in the process that lost one
+       (the -3 path below; the next start loads it again) */
+    if (!up && customDriver && !bisectLost) {
+        ico_gpu_driver_android_init_failed();
+        up = rd_init(gsW, gsH, &rs, s_window);
+    }
+#endif
+    ico_diag_libs_refresh(); /* the graphics driver's libraries now loaded */
+    if (!up && bisectLost) {
+        /* a driver that cannot make a device again in the process that lost
+           one: the bisect is done (its file deleted), so the next start is
+           a normal one; this one ends with a word, not the driver box */
+        fprintf(stderr, "window: the renderer did not start again after the loss bisect lost the "
+                        "device; the next start runs normally\n");
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "ICO PC",
+                                 "The game checked why the graphics stopped last time, and the "
+                                 "graphics driver needs a fresh start now.\n\nPlease start the "
+                                 "game again.",
+                                 s_window);
+        SDL_DestroyWindow(s_window);
+        s_window = NULL;
+        window_stall_gpu_close(); /* a sampler a failed open started */
+        window_sdl_end(0);
+        return -3;
+    }
+    if (window_gfx_start_result(up, backend)) {
+        /* Android: the trial's renderer, or OpenGL ES, did not start: the
+           app starts again on the renderer before (SDL's one window is not
+           made again in the process) */
+        SDL_DestroyWindow(s_window);
+        s_window = NULL;
+        window_stall_gpu_close();
+        window_sdl_end(0);
+        return -1;
+    }
+    if (!up && !ICO_ANDROID_BUILD &&
+        ico_gles_start_fallback(backend, window_have_backend("vulkan"), backendExplicit) != NULL) {
+        SDL_DestroyWindow(s_window); /* OpenGL ES's way back (gl_switch_rule.h) */
+        s_window = NULL;
+        window_gles_start_back(&backend);
+        goto open_window;
+    }
+    if (!up) {
+        fprintf(stderr,
+                "window: no usable %s device (rd_init failed; the rhi lines above say "
+                "why)\n",
+                backend);
+#ifdef __ANDROID__
+        ico_gpu_driver_android_no_device_note();
+        if (ico_gpu_driver_android_supported()) {
+            choose_driver();
+        } else {
+            /* Android 8 (issue 158): no package to choose, the box says so */
+            ico_android_message_box(ico_gpu_driver_android_box_text(), 1);
+        }
+#endif
+    }
+    if (!up && (retry == STARTUP_RETRY_D3D12 || retry == STARTUP_RETRY_LOSS_BACKEND) &&
+        !backendExplicit && rhi_backend() == RHI_BACKEND_D3D12) {
+        /* the restart after a Vulkan driver crash or device loss found no
+           Direct3D 12 (d3d12.dll missing, no device): nothing crashed, so
+           this process goes on itself on Vulkan, after a crash with the
+           pipelines built as the frames need them (the lazy step), after a
+           loss with the fixed-function blend the loss step already set
+           (its step kept, so a further loss ends with the box). A new
+           window: Vulkan needs one made with SDL_WINDOW_VULKAN
+           (window_flags) */
+        fprintf(stderr, "ico_pc: Direct3D 12 could not start after the restart; using Vulkan%s\n",
+                retry == STARTUP_RETRY_D3D12 ? " and building the shaders as the game needs them"
+                                             : " with the simpler blending");
+        SDL_DestroyWindow(s_window);
+        s_window = NULL;
+        window_fallback_tried(backend); /* a Vulkan that fails next goes on to OpenGL */
+        backend = "vulkan";
+        rhi_create_backend(backend);
+        if (retry == STARTUP_RETRY_D3D12) {
+            retry = STARTUP_RETRY_LAZY;
+        }
+        s_retry = retry;
+        ico_diag_set_startup_retry((int)retry, window_have_d3d12(), backendExplicit, blendExplicit,
+                                   backend);
+        goto open_window;
+    }
+    if (!up) {
+        SDL_DestroyWindow(s_window);
+        s_window = NULL;
+        /* Automatic: no Vulkan device, or one the renderer cannot use */
+        if (window_fallback_backend(backendExplicit, retry, blendExplicit, &backend)) {
+            goto open_window;
+        }
+        window_stall_gpu_close(); /* a sampler a failed open started */
+        window_sdl_end(0);
+#ifdef __ANDROID__
+        return -2; /* the player chose Quit, or a driver package for the next
+                      start; the box said why */
+#else
+        return -1;
+#endif
+    }
+#ifdef __ANDROID__
+    ico_gpu_driver_android_device_up(customDriver); /* issue 123 */
+#endif
+    /* Apply's switch back to the start's choice (window_switch.c) */
+    ico_window_switch_started(backendExplicit, backend);
+    if (rhi_backend() == RHI_BACKEND_OPENGL_ES) {
+        window_gles_up(s_window); /* its context's and pacing's lines */
+    }
+    /* whether the crash handler's first step would be to delete the file */
+    ico_diag_set_pipeline_cache(rhi_pipeline_cache_loaded(), NULL);
+    /* a device loss takes the loss order's robust step when robust access
+       is off by the device's default, not by gpu_robust (startup_retry.h
+       StartupRetryRun.robustOffDefault; Direct3D 12: NULL, its own rules) */
+    ico_diag_set_robust_off_default(rhi_limits() != NULL && rhi_limits()->robustDefaultOff);
+    window_pipe_floor_driver(); /* the free-memory floor's rule (memory_floor.h) */
+    window_keep_block_start();  /* the loss keep's blocks from the dump worker */
+    /* issue 123: after a stop for memory, the set resumed where it stopped
+       (window_pipe_finish.h) */
+    pipePolicy = window_pipe_floor_retry(pipePolicy);
+    {
+        /* the watchdog's GPU hang counts as a device loss where the
+           backend tracks its submissions (rhi_gpu_progress), said once */
+        static int s_hangSaid;
+        RhiGpuProgress gp;
+        const int tracked = rhi_gpu_progress(&gp);
+
+        ico_diag_set_gpu_hang(window_gpu_progress, window_gpu_hang);
+        if (!s_hangSaid) {
+            s_hangSaid = 1;
+            fprintf(stderr, "%s",
+                    tracked ? "window: GPU hang: the watchdog's end while the game waits for the "
+                              "GPU and the work has not finished counts as a device loss (the "
+                              "loss dump, the next start's loss steps)\n"
+                            : "window: GPU hang: not told from a freeze on this graphics backend "
+                              "(it does not track its submissions); its driver reports a hung "
+                              "device as a loss\n");
+        }
+    }
+#ifdef ICO_IOS
+    s_background = 0;
+#endif
+#if defined(ICO_IOS) || defined(__ANDROID__)
+    /* SDL delivers the app's lifecycle only to a watch, as it happens (SDL
+       sends these on mobile systems only); from here, so the start-up
+       set's time in the background pauses the watchdog (Android: before
+       the window loop is open, lifecycle_watch) */
+    if (!SDL_AddEventWatch(lifecycle_watch, NULL)) {
+        fprintf(stderr, "window: SDL_AddEventWatch: %s\n", SDL_GetError());
+    }
+#else
+    (void)lifecycle_watch;
+#endif
+    /* the whole reachable pipeline set before the first frame and after
+       rd_init (which makes the device), so the game never waits on a
+       pipeline compile (tens of ms each on a GPU driver); the time is
+       logged. On a device of the table (RhiLimits.carefulPipelines: the
+       Adreno 740 died inside the blind set, issues 93 and 107), by the
+       settings or after a full set's end (pipePolicy) the set is made under
+       the careful policy (rd_pipeline_policy_careful: small batches on one
+       thread, the cache written after each, stopped at its memory budget,
+       the rest then made on first use). Else (a driver crash in it, the
+       settings, a careful set's end, a second end: pipePolicy) each is
+       built when a frame first needs it, the cache written after each
+       batch (rd_pipelines_lazy) */
+    /* a size the window reached while the renderer opened: its targets made
+       at it before the start-up checks (rd_begin_frame applies it) */
+    if (window_size_recheck("before the start-up checks")) {
+        int nw = 0, nh = 0;
+
+        rd_begin_frame();
+        rd_discard_frame();
+        /* aspect "auto" follows the window: the frame the game will make
+           at this size, before any check has run */
+        SDL_GetWindowSizeInPixels(s_window, &nw, &nh);
+        const unsigned int fw = window_start_frame(gsH, nw, nh, "at the window's new size");
+        if (fw != gsW) {
+            gsW = fw;
+            rd_reset_scene(gsW, gsH);
+        }
+    }
+    const char *devCareful = rhi_limits() != NULL ? rhi_limits()->carefulPipelines : NULL;
+    window_pipeline_skip(s_window, cfgName);
+    /* an end while preparing the graphics, by kind: the first's line, the
+       second's setting for good (diag_host.h ico_diag_startup_end_persist;
+       no table rule holds for either kind: the device table's careful set
+       is not the lazy one the setting writes) */
+    int pipeSaved = 0;
+    if (pipePolicy == ICO_DIAG_PIPESET_LAZY_ONCE || pipePolicy == ICO_DIAG_PIPESET_LAZY_NOW ||
+        pipePolicy == ICO_DIAG_PIPESET_CAREFUL_ONCE) {
+        pipeSaved = ico_diag_startup_end_persist(ICO_DIAG_END_PIPELINES, NULL,
+                                                 pipeline_set_persist_lazy, cfgName);
+    }
+    if (preEnds >= 1) {
+        (void)ico_diag_startup_end_persist(
+            ICO_DIAG_END_VU_PRE, NULL,
+            ico_diag_startup_vu_store() ? vu_record_persist : vu_prepass_persist, cfgName);
+    }
+    const bool carefulPolicy = pipePolicy == ICO_DIAG_PIPESET_FULL ||
+                               pipePolicy == ICO_DIAG_PIPESET_CAREFUL_ONCE ||
+                               pipePolicy == ICO_DIAG_PIPESET_CAREFUL_SETTING;
+    if (retry == STARTUP_RETRY_LAZY || !carefulPolicy) {
+        char why[160];
+
+        window_pipe_lazy_why(why, sizeof(why), pipePolicy, retry == STARTUP_RETRY_LAZY, pipeSaved);
+        /* each first-use pipeline's note in the file, for the whole run, so
+           a further end names the pipeline; no further step follows */
+        ico_diag_startup_activity_record(ICO_DIAG_ACTIVITY_LAZY);
+        rd_pipelines_lazy(why);
+        window_start_skip(START_SEG_PIPELINES); /* no set: no counted screen */
+        /* the blend checked on this GPU (rd.h rd_blend_selftest), then the
+           VU vertex pre-pass (rd_vuprepass_selftest) */
+        ico_diag_step("window: start: the blend and VU pre-pass self-tests");
+        selftests_screen(0, 0); /* no set follows: no "once after an update" */
+        rd_blend_selftest();
+        selftests_between();
+        rd_vuprepass_selftest();
+        skin_probe_after();
+        selftests_done();
+    } else {
+        /* the careful policy: on a device of the table, by the settings, or
+           after the full set's end (for this start only) */
+        char why[160] = "";
+        const RdPipelineSetPolicy *careful = rd_pipeline_policy_careful();
+
+        if (devCareful != NULL) {
+            snprintf(why, sizeof(why), "on this device (%s)", devCareful);
+            if (pipeSetting != NULL && strcmp(pipeSetting, "full") == 0) {
+                fprintf(stderr,
+                        "window: [dev] pipeline_set = \"full\" does not override the "
+                        "device table (%s): the careful set\n",
+                        devCareful);
+            }
+        } else if (pipePolicy == ICO_DIAG_PIPESET_CAREFUL_SETTING) {
+            snprintf(why, sizeof(why), "by the settings ([dev] pipeline_set = \"careful\")");
+        } else if (pipePolicy == ICO_DIAG_PIPESET_CAREFUL_ONCE) {
+            snprintf(why, sizeof(why),
+                     "(the previous start ended while preparing them; for this start only)");
+        }
+        if (why[0] != '\0') {
+            rd_set_pipeline_policy(careful);
+            fprintf(stderr,
+                    "window: pipelines: careful start-up set %s: batches of %u on %u thread%s%s, "
+                    "stopped past %u MB of growth\n",
+                    why, careful->batch, careful->maxThreads, careful->maxThreads == 1 ? "" : "s",
+                    careful->cacheEachBatch ? ", the cache written after each" : "",
+                    careful->memoryBudgetMB);
+            /* the file says so: an end inside it makes the next start
+               lazy, not careful again */
+            ico_diag_startup_activity_careful(1);
+        }
+        /* the note of each pipeline in the file while the set is created,
+           the file deleted when it is done */
+        ico_diag_startup_activity_record(ICO_DIAG_ACTIVITY_STARTUP);
+        /* which way of blending draws right on this GPU, tried before the
+           set is made so the set is the chosen way's; logged ("blend: ...
+           (self-test: ...)"). A crash in it is noted as the set's would be */
+        ico_diag_step("window: start: the blend and VU pre-pass self-tests");
+        selftests_screen(0, 1);
+        rd_blend_selftest();
+        selftests_between();
+        /* whether the VU vertex pre-pass draws right on this GPU, tried
+           before the set so the set holds the pre-pass's keys or the
+           programs' ("VU pre-pass: on|off (self-test: ...)"); a crash in
+           it is noted as the set's would be (its pipeline's " pre" or
+           vu_tri note: startup_retry.h's noprepass step) */
+        rd_vuprepass_selftest();
+        skin_probe_after();
+        selftests_done();
+        static PipeScreen screen;
+
+        /* a start with a cold driver cache can take many seconds (a phone,
+           or a PC after a version that changed the shaders): the driver
+           compiles on worker threads (rhi_create_pipelines) while this
+           thread says what is going on (nothing is drawn when it is
+           quick), with the count and an estimate, and takes the window's
+           events about every 100 ms, so the system does not call the
+           window "Not Responding" (Windows does after 5 s, Android asks
+           whether to close the app) and a close asked meanwhile stops the
+           set after the batch in flight and ends the run */
+        ico_diag_step("window: start: the pipeline set");
+        /* the set's weight on the screen: a cold driver cache's own time */
+        window_start_set_cold(START_SEG_PIPELINES, !rhi_pipeline_cache_loaded());
+        start_pulse("the pipeline set");
+        rd_set_pipeline_progress(pipeline_progress, &screen);
+        ico_render_thread_pipeline_set(true); /* its workers' cores (render_thread.h) */
+        const uint32_t setMade = rd_precreate_pipelines();
+        ico_render_thread_pipeline_set(false);
+        rd_set_pipeline_progress(NULL, NULL);
+        rd_set_display_progress(display_progress, &screen);
+        ico_diag_set_pipelines_over(setMade);
+        if (rd_pipelines_lazy_on()) {
+            /* the careful policy's budget stopped the set: the rest of the
+               run is recorded as a lazy run's, for this start only; or the
+               system's low-memory signal did (issue 128): then not for this
+               start only, and the next start makes no set */
+            ico_diag_startup_activity_budget_stop();
+        } else {
+            ico_diag_startup_activity_record(0);
+        }
+        /* a stop at the free-memory floor: the rest in the background */
+        window_pipe_finish_start();
+        /* the set in the pipeline cache file now, not only at a clean exit:
+           a phone's system ends the app without one, and a lost device
+           skips it, so the next start would compile the set cold again;
+           one read of the cache's data and one file write,
+           its size and time logged, nothing when the file already holds
+           it. Not when the set was stopped */
+        if (!s_quitLatched && !rhi_device_lost()) {
+            (void)rhi_pipeline_cache_save();
+        }
+    }
+    /* this start reached the game, whichever way it prepares the
+       pipelines: after the set (full or careful) or after the self-tests
+       of a run that makes them on first use (lazy: by the settings, after
+       an end while preparing them, after a low-memory stop, a restart);
+       the next start counts it as a clean start when it ended without a
+       loss (window_robust.h, robust_persist.h) */
+    window_robust_reached();
+    /* the skin check's own background compiles under issue 161's rule */
+    window_pipe_skin_check(pipePolicy);
+    /* a device loss from here takes the loss order's lossnoprepass step
+       first when the run draws with the VU vertex pre-pass (its self-test
+       above may have turned it off); losstargets before it under the
+       record stores */
+    ico_diag_set_vu_prepass(rd_vu_prepass_on());
+    ico_diag_set_vu_record_stores(rd_vu_prepass_on() && rd_vu_record_buffered());
+    /* which way of reading the depth gives the fog its distances on this
+       GPU, tried on the real scene size; logged ("fog: depth path") */
+    ico_diag_step("window: start: the fog self-test");
+    checks_begin(); /* the screen's checks segment: the pipeline set's over */
+    start_pulse("the fog self-test");
+    rd_fog_selftest();
+    /* the device's unit costs, once per device, driver, size and version
+       (rd_ratecard.h: a diagnostic, nothing in play reads it; its timed
+       frames are not broken by draws: up to its budget, RD_RATECARD's) */
+    ico_diag_step("window: start: the rate card");
+    start_pulse("the rate card");
+    rd_rate_card();
+    start_pulse("the start after the rate card");
+    checks_end();
+    {
+        IcoVideoOptions o;
+        char res[32], fr[16];
+
+        ico_video_get(&o);
+        fprintf(stderr,
+                "window: %dx%d pixels%s, %s on %s, %s preset (resolution %s, aspect %s, "
+                "texture filter %s, %s height, framerate %s), window mode %s, vsync %s, "
+                "texture pack %s, "
+                "dump textures %s, model pack %s, dump models %s, depth %s, motion blur %s\n",
+                w, h, s_fullscreen ? " fullscreen" : "", rhi_backend_kind_name(rhi_backend()),
+                rhi_adapter_name(), video_preset_label(&o),
+                ico_video_resolution_name(&o, res, sizeof(res)), ico_video_aspect_name(o.aspect),
+                ico_video_filter_name(o.filter), o.fullHeight ? "full" : "half",
+                ico_video_framerate_name(ico_video_framerate(), fr, sizeof(fr)),
+                ico_video_window_mode_name(o.windowMode), o.vsync ? "on" : "off",
+                o.texturePack ? "on" : "off",
+                o.dumpTextures && ico_opt_developer_mode() ? "on" : "off",
+                o.modelPack ? "on" : "off", o.dumpModels && ico_opt_developer_mode() ? "on" : "off",
+                rhi_limits()->depthStencilFormatName, ico_video_motion_blur_name(&o));
+        fprintf(stderr, "window: present mode %s%s%s\n", rhi_present_mode_name(),
+                s_pres.gridLock         ? " (the cap equals the refresh: the vsync lock)"
+                : s_pres.fifoLock       ? " (the cap equals the refresh)"
+                : rhi_present_mailbox() ? " (vsync without waiting on the display)"
+                                        : "",
+                window_fifo_words());
+        /* everything a report needs on the first screenful, once; the
+           controllers opened first, so it names what each can do */
+        start_music_host_pads_to_game(); /* the start-up music's pads closed first */
+        ico_input_sdl_open_pads();
+        log_summary(&o, res, fr);
+        /* a program hooking the graphics API, once */
+        ico_diag_set_effects_program(rhi_injector_name() != NULL);
+        if (rhi_injector_name() != NULL) {
+            fprintf(stderr, "window: an effects program is loaded (%s); see docs/RESHADE.md\n",
+                    rhi_injector_name());
+        }
+        if (rhi_overlay_name() != NULL) {
+            fprintf(stderr, "window: an overlay is loaded (%s)\n", rhi_overlay_name());
+        }
+        /* later changes are logged against this */
+        s_videoLast = o;
+    }
+    /* the size may have changed while the renderer opened */
+    window_size_recheck("after the renderer opened");
+    s_pres.cutSerial = ico_video_cut_serial();
+    /* [dev] slow_step_ms (default 8; 0 off) */
+    s_pres.slowMs = ico_config_get_float("dev.slow_step_ms", 8.0);
+    /* the submits and presents on the render thread from here
+       (render_thread.h): the start-up set and its screens ran on this one */
+    (void)ico_render_thread_start();
+    window_perf_hint_open(); /* Android's performance hints (window_perf_hint.h) */
+    s_deadline = SDL_GetTicksNS();
+    s_open = 1;
+    /* the port's runtime text and popups (port/ui) */
+    ui_host_init();
+#if defined(__linux__) && !defined(__ANDROID__)
+    /* the title's Quit to desktop noted for the exit's line (exit_bus.h),
+       then ui_host.c's handler as before */
+    if (ui_settings_quit_handler() != menu_quit) {
+        s_menuQuit = ui_settings_quit_handler();
+        if (s_menuQuit != NULL) {
+            ui_settings_set_quit_handler(menu_quit);
+        }
+    }
+#endif
+    /* the Window mode row shows what the window is, not the
+       option (the window manager can refuse or change it) */
+    ui_settings_set_window_mode_query(window_mode_now);
+    /* Display > Texture pack says "None installed" without one */
+    ui_settings_set_texture_pack_count(texpack_count);
+#if !defined(__ANDROID__) && !defined(__APPLE__)
+    /* Extras > Add to Steam (Windows and Linux; see steam_add_handler) */
+    ui_settings_set_steam_handler(steam_add_handler);
+#endif
+#if defined(__linux__) && !defined(__ANDROID__)
+    /* Extras > Add to the applications menu (Linux only; desktop_add_handler) */
+    ui_settings_set_desktop_handler(desktop_add_handler);
+#endif
+    ui_settings_set_texture_export_host(&s_texExportHost);
+    /* Graphics > Graphics API lists the renderers this build links (the page
+       shows with two or more) */
+    {
+        window_gles_probe_start();   /* whether OpenGL ES runs here (a thread of its own) */
+        ico_window_switch_names();   /* OpenGL ES once the probe found it runs */
+        ico_window_switch_install(); /* its Apply row */
+    }
+    /* Main > Disc, shown with two or more discs' game data */
+    ui_settings_set_disc_handler(ico_host_disc_archive_present);
+    /* Main > Save a picture for a bug report (above Developer mode, always shown) */
+    ui_settings_set_frame_dump_handler(report_picture_arm);
+#if ICO_RC_TOOLS && defined(__ANDROID__)
+    /* Main > Share a bug report, below it: an rc build on a phone alone */
+    ui_settings_set_share_report_handler(share_report_arm);
+    window_capture_start(); /* and the opening's frames saved by themselves */
+    window_bench_start();   /* and measured (window_bench.h) */
+    window_remote_start();  /* and driven over adb (window_remote.h) */
+#endif
+#ifdef __ANDROID__
+    /* the Graphics driver page, and "Quit game" for the
+       title's Quit row (a phone has no desktop to quit to); both before the
+       game's first frame builds the menus */
+    ui_settings_set_gpu_driver_host(ico_gpu_driver_android_host());
+#endif
+#if defined(__ANDROID__) || defined(ICO_IOS)
+    ui_settings_set_quit_is_game(quit_is_game);
+#endif
+    {
+        char dir[ICO_PATH_MAX], path[ICO_PATH_MAX];
+
+        ico_host_pref_dir(dir, sizeof(dir));
+        ico_path_join(path, sizeof(path), dir, "config.toml");
+        ico_input_sdl_init(path);
+    }
+    /* the touch overlay's zones, its Settings rows (with a
+       touch screen) and the copy its drawing reads (port/ui/touch_ui.h) */
+    touch_layout_update();
+    ui_settings_set_touch_query(ico_input_sdl_touch_present);
+    /* Controls > Light bar: while a pad with an RGB light is connected */
+    ui_settings_set_light_query(ico_input_sdl_light_present);
+    /* Controls > Trigger stages: with a pad whose trigger is analog */
+    ui_settings_set_trigger_stages_query(ico_input_sdl_axis_trigger_present);
+    {
+        /* Options > Achievements: the account row, the one list's two marks
+           and the sign-in page over port/ra/ra_host.h */
+        static const UiRaHost kRaHost = {ico_ra_host_status, ico_ra_host_sign_in,
+                                         ico_ra_host_sign_out, ico_ra_host_row_count,
+                                         ico_ra_host_row};
+
+        ui_settings_set_ra_host(&kRaHost);
+        /* its fields typed with the platform's keyboard (window_text.c) */
+        ui_settings_set_ra_text_query(window_text_query);
+    }
+    {
+        UiTouchEditHost host;
+
+        host.editor = ico_input_sdl_touch_editor;
+        host.begin = ico_input_sdl_touch_edit_begin;
+        host.end = ico_input_sdl_touch_edit_end;
+        host.rule = ico_input_sdl_touch_rule;
+        host.layout = ico_input_sdl_touch_layout;
+        ui_settings_set_touch_edit_host(&host);
+    }
+    ui_touch_set_source(ico_input_sdl_touch_overlay);
+    ui_touch_set_layout_source(ico_input_sdl_touch_safe_layout);
+#if defined(__ANDROID__) || defined(ICO_IOS)
+    {
+        /* the touch buttons' copy of the disc's pictures kept between
+           starts (touch_ui.h), where there are touch controls: read at the
+           overlay's first draw, so the buttons have them before the game
+           first loads its button sheet */
+        char dir[ICO_PATH_MAX];
+
+        ui_touch_set_disc_cache_dir(ico_host_pref_dir(dir, sizeof(dir)) == 0 ? dir : NULL);
+    }
+#endif
+    /* the start's last step: a crash or hang report after it repeats this
+       line, not the fog self-test's (issue 123's v0.11.0 hang, 25 s into
+       the game, said "the last step: window: start: the fog self-test") */
+    ico_diag_step("window: start: up in %.1f s; the game runs",
+                  (double)(SDL_GetTicksNS() - openNs) / 1e9);
+    /* the window loop draws from here: no more pulses from the renderer */
+    rd_set_start_pulse_fn(NULL);
+    window_start_step("the game's first frame");
+    /* which quit ends the run: a SIGINT or SIGTERM SDL turns into its quit
+       event is noted in front of SDL's handler from here to
+       ico_window_close (exit_bus.h; Linux) */
+    ico_exit_quit_watch_signals();
+    /* the AppImage's program files read in on a helper thread, now that
+       the start's own reads are done (exit_bus.h; nothing waits for it) */
+    ico_exit_bus_populate_begin();
+    return 0;
+}
+
+/* an OpenGL device lost inside its start in the switch (a fence past the
+   GPU hang limit: port/rhi/gl/gl_device.c gl_wait_sync): the renderer is
+   taken down again and the switch fails as a device that did not start
+   (it goes back); 1 when that happened. The other backends' losses keep
+   their path (the pump's loss box) */
+static int reopen_lost(const char *backend)
+{
+    if (!rhi_backend_is_gl(rhi_backend()) || !rhi_device_lost()) {
+        return 0;
+    }
+    fprintf(stderr,
+            "window: the %s device stopped while it started (the lines above say why); the "
+            "switch goes back\n",
+            backend);
+    rd_suspend();
+    SDL_DestroyWindow(s_window);
+    s_window = NULL;
+    return 1;
+}
+
+/* Options > Graphics > Apply (window_switch.h): the renderer made again on
+   backend in the process, the game's state kept (rd_suspend, rd_resume).
+   The window is made again (Vulkan, OpenGL and Direct3D windows differ,
+   window_flags) in the same mode, size and place, then what the start does
+   after rd_init (the self-tests; the pipeline set behind "Preparing
+   graphics" unless this run makes them as the frames need them) and the
+   presenter's state (the display clock, the pointer's capture, the touch
+   zones, video_apply); the time is a pause of the host.  The new window is
+   on the old one's display.  1 up; 0 not (the lines above say why; no
+   window then, the next call makes one) */
+int ico_window_reopen(const char *backend, bool backendExplicit)
+{
+    static struct {
+        int mode, w, h, x, y, place, clock;
+        SDL_DisplayID disp;
+    } s_re;
+
+    const Uint64 t0 = SDL_GetTicksNS();
+    int w = 0, h = 0, keep = ICO_WINDOW_NEW;
+    RdSettings rs;
+
+    if (s_window != NULL) {
+        s_re.mode = window_mode_now();
+        s_re.w = WINDOW_W;
+        s_re.h = WINDOW_H;
+        if (s_re.mode == ICO_WINDOW_WINDOWED) {
+            SDL_GetWindowSize(s_window, &s_re.w, &s_re.h);
+        }
+        s_re.place =
+            s_re.mode == ICO_WINDOW_WINDOWED && SDL_GetWindowPosition(s_window, &s_re.x, &s_re.y);
+        s_re.clock = s_disp.clock == 1;
+        s_re.disp = SDL_GetDisplayForWindow(s_window);
+        /* each step's line is written at once (diag_host.h ico_diag_step):
+           a hang in one leaves its name as the log's last line */
+        ico_diag_step("window: switch to %s: stopping the render thread", backend);
+        ico_render_thread_stop(); /* the renderer on this thread alone (render_thread.h) */
+        ico_diag_step("window: switch to %s: suspending the renderer (the old device's end)",
+                      backend);
+        rd_suspend();
+        if (s_disp.clock != 0) {
+            window_disp_clock_stop();
+        }
+        keep = ico_window_reuse(ICO_ANDROID_BUILD, ico_window_switch_running(), backend);
+        if (keep == ICO_WINDOW_KEEP) {
+            /* Android: SDL's one window stays (it is never made again in the
+               process); the renderer is made again on it */
+            ico_diag_step("window: switch to %s: the window kept (Android: the renderer made "
+                          "again on SDL's one window)",
+                          backend);
+        } else if (keep == ICO_WINDOW_RESTART) {
+            /* never reached: the page's host restarts the app for this
+               (window_gfx_restart.h); refused, the renderer resumed */
+            fprintf(stderr,
+                    "window: switch to %s: refused: on Android this needs a restart of "
+                    "the app\n",
+                    backend);
+            return 0;
+        } else {
+            ico_diag_step("window: switch to %s: destroying the old window", backend);
+            (void)window_gles_android_step(backend, "the old window's surface back to SDL",
+                                           s_window);
+            SDL_DestroyWindow(s_window);
+            s_window = NULL;
+        }
+        /* the old backend's driver libraries, unloaded with its last
+           window, out of the crash report's table (diag_libs.h) */
+        ico_diag_libs_refresh();
+    }
+    if (!rhi_create_backend(backend)) {
+        return 0; /* rhi said why */
+    }
+    const int at = (int)SDL_WINDOWPOS_CENTERED_DISPLAY(s_re.disp);
+    if (keep != ICO_WINDOW_KEEP || s_window == NULL) {
+        ico_diag_step("window: switch to %s: creating the window (%s)", backend,
+                      s_re.mode == ICO_WINDOW_WINDOWED ? "windowed" : "full screen");
+        s_window = window_create(s_re.mode, s_re.w, s_re.h, s_re.place ? s_re.x : at,
+                                 s_re.place ? s_re.y : at);
+    }
+    if (s_window == NULL || !window_gles_android_step(backend, "the new window made", s_window)) {
+        fprintf(stderr, "window: SDL_CreateWindow: %s\n",
+                s_window == NULL ? SDL_GetError() : "no surface");
+        if (s_window != NULL && keep != ICO_WINDOW_KEEP) {
+            SDL_DestroyWindow(s_window);
+            s_window = NULL;
+        }
+        return 0;
+    }
+    ico_diag_step("window: switch to %s: attaching the window (its mode and display)", backend);
+    window_attach(s_re.mode);
+    SDL_GetWindowSizeInPixels(s_window, &w, &h);
+    WINDOW_PIX_NOTE(w, h);
+    video_settings(&rs, w, h);
+    rd_set_activity_fn(window_activity);
+    ico_diag_step("window: switch to %s: starting the renderer (the device and its shaders)",
+                  backend);
+    window_start_change_open("Changing the graphics", (1u << START_SEG_SELFTESTS) |
+                                                          (1u << START_SEG_PIPELINES) |
+                                                          (1u << START_SEG_CHECKS));
+    const bool resumed = rd_resume(&rs, s_window);
+    ico_diag_libs_refresh(); /* the new backend's driver libraries (diag_libs.h) */
+    if (!resumed) {
+        fprintf(stderr,
+                "window: no usable %s device (rd_init failed; the rhi lines above say why)\n",
+                backend);
+        if (keep != ICO_WINDOW_KEEP) {
+            SDL_DestroyWindow(s_window);
+            s_window = NULL;
+        }
+        return 0;
+    }
+    ico_diag_set_pipeline_cache(rhi_pipeline_cache_loaded(), NULL);
+    ico_diag_set_robust_off_default(rhi_limits() != NULL && rhi_limits()->robustDefaultOff);
+    window_pipe_floor_driver(); /* the free-memory floor's rule (memory_floor.h) */
+    if (rhi_backend() == RHI_BACKEND_OPENGL_ES) {
+        window_gles_up(s_window);
+    }
+    ico_diag_set_startup_retry((int)s_retry, window_have_d3d12(), backendExplicit, s_blendExplicit,
+                               backend);
+    ico_diag_step("window: switch to %s: the blend self-test", backend);
+    selftests_screen(1, 0);
+    rd_blend_selftest();
+    ico_diag_step("window: switch to %s: the VU pre-pass self-test", backend);
+    rd_vuprepass_selftest();
+    skin_probe_after();
+    selftests_done();
+    if (reopen_lost(backend)) {
+        rd_set_start_pulse_fn(NULL);
+        return 0;
+    }
+    if (!rd_pipelines_lazy_on()) {
+        static PipeScreen screen;
+
+        ico_diag_step("window: switch to %s: the pipeline set", backend);
+        rd_set_pipeline_progress(pipeline_progress, &screen);
+        ico_render_thread_pipeline_set(true); /* its workers' cores (render_thread.h) */
+        const uint32_t setMade = rd_precreate_pipelines();
+        ico_render_thread_pipeline_set(false);
+        rd_set_pipeline_progress(NULL, NULL);
+        rd_set_display_progress(display_progress, &screen);
+        ico_diag_set_pipelines_over(setMade);
+        if (!s_quitLatched && !rhi_device_lost()) {
+            (void)rhi_pipeline_cache_save();
+        }
+    }
+    ico_diag_set_vu_prepass(rd_vu_prepass_on());
+    ico_diag_set_vu_record_stores(rd_vu_prepass_on() && rd_vu_record_buffered());
+    window_pipe_skin_check(-1);
+    ico_diag_step("window: switch to %s: the fog self-test", backend);
+    checks_begin();
+    start_pulse("the fog self-test");
+    rd_fog_selftest();
+    ico_diag_step("window: switch to %s: the rate card", backend);
+    start_pulse("the rate card");
+    rd_rate_card(); /* its key holds the backend: a new one is measured */
+    checks_end();
+    /* the change's screen to here: the fog's checks drew under it */
+    rd_set_start_pulse_fn(NULL);
+    window_start_change_close();
+    if (reopen_lost(backend)) {
+        return 0;
+    }
+    if (s_captured != ICO_CAPTURE_OFF) {
+        SDL_SetWindowRelativeMouseMode(s_window, true);
+    }
+    touch_layout_update();
+    if (s_re.clock) {
+        disp_clock_start();
+        s_pres.lockN = 0;
+    }
+    s_pres.vblankGone = 0;
+    video_apply(1);
+    window_size_recheck("after the renderer was switched");
+    fprintf(stderr, "window: %dx%d pixels, %s on %s, present mode %s\n", w, h,
+            rhi_backend_kind_name(rhi_backend()), rhi_adapter_name(), rhi_present_mode_name());
+    ico_diag_step("window: switch to %s: starting the render thread", backend);
+    (void)ico_render_thread_start(); /* the new backend's (render_thread.h) */
+    s_pres.pausePendingNs += SDL_GetTicksNS() - t0;
+    ico_diag_step("window: switch to %s: up in %.1f s", backend,
+                  (double)(SDL_GetTicksNS() - t0) / 1e9);
+    return 1;
+}
+
+/* mode is ICO_CAPTURE_* (mouse_look.h): STICK and DELTA hide and
+   hold the pointer (relative mode), OFF frees it; the device layer routes
+   the motion by mode */
+static void set_capture(int mode)
+{
+#if defined(__ANDROID__) || defined(ICO_IOS)
+    /* Android: no mouse to capture; touches and pads drive the camera */
+    mode = ICO_CAPTURE_OFF;
+#endif
+    if (mode == s_captured) {
+        return;
+    }
+    if ((mode != ICO_CAPTURE_OFF) != (s_captured != ICO_CAPTURE_OFF)) {
+        SDL_SetWindowRelativeMouseMode(s_window, mode != ICO_CAPTURE_OFF);
+    }
+    s_captured = mode;
+    ico_input_sdl_set_capture(mode);
+}
+
+/* The system pointer over the window: shown while it is free over a
+   menu it works in (port/ui/ui_mouse.h) and no movie plays, hidden
+   otherwise (play with the mouse camera off, a movie, a key or pad press in
+   a menu); changed only when that changes.  With [input] mouse = false the
+   pointer is left as the system has it.  Nothing is drawn: it is the
+   system's own pointer. */
+static void pointer_visibility(void)
+{
+    /* a movie stops the game's Main loop (and the pointer's tick) before
+       the menus: the left button keeps its binding (Cross) and Cross does
+       nothing in a movie; only Start skips one, on every input (a gamepad,
+       a key bound to Start, touch START; main.c movie_abort_check) */
+    if (mpegPlay != 0) {
+        ico_pointer_set_menu(0);
+    }
+#if !defined(__ANDROID__) && !defined(ICO_IOS)
+    static int s_shown = -1; /* -1: not managed (at the start, mouse off) */
+    int want;
+
+    if (!ico_input_live_bindings()->mouse_on) {
+        if (s_shown == 0) {
+            SDL_ShowCursor(); /* give it back as it was */
+        }
+        s_shown = -1;
+        return;
+    }
+    want = s_captured == ICO_CAPTURE_OFF && ui_mouse_menu_active() && mpegPlay == 0;
+    if (want == s_shown) {
+        return;
+    }
+    if (want) {
+        SDL_ShowCursor();
+    } else {
+        SDL_HideCursor();
+    }
+    s_shown = want;
+#endif
+}
+
+/* The game's state now, for the capture rule (once a pump) and Escape's
+   button (at its press) */
+static void capture_state(IcoCaptureState *c)
+{
+    const IcoBindings *b = ico_input_live_bindings();
+
+    memset(c, 0, sizeof(*c));
+    c->focus = (SDL_GetWindowFlags(s_window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    c->look = b->mouse_on && b->mouse_camera;
+    c->photo = ico_photo_active();
+    c->boy = boyGObj != NULL;
+    c->stage = stage_no;
+    c->layout = current_layout_id;
+    c->paused = systemStatus[5] != 0;
+    c->loading = data_loading != 0;
+    c->movie = mpegPlay != 0;
+    c->viewer = ico_mv_active != 0;
+    c->credits = ico_credits_active();
+}
+
+static int capture_mode(void)
+{
+    IcoCaptureState c;
+
+    capture_state(&c);
+    return ico_mouse_capture_rule(&c);
+}
+
+/* Escape, and Android's Back (SDL_HINT_ANDROID_TRAP_BACK_BUTTON): never a
+   quit; Start in play (the pause menu opens), nothing on the game's
+   Button configuration screen, Triangle anywhere else
+   (ico_escape_target). Neither reaches the bindings. */
+static int escape_key(SDL_Keycode key)
+{
+    return key == SDLK_ESCAPE || key == SDLK_AC_BACK;
+}
+
+static void escape_event(const SDL_Event *e)
+{
+    IcoCaptureState c;
+
+    if (e->type == SDL_EVENT_KEY_UP) {
+        ico_input_escape(0, NULL);
+    } else if (!e->key.repeat) {
+        capture_state(&c);
+        ico_input_escape(1, &c);
+    }
+}
+
+static void toggle_fullscreen(void)
+{
+    /* the window mode option flips between Windowed and the last other mode
+       (in memory, not saved; the Settings menu sees it): video_apply asks
+       SDL and the presenter boxes the picture (rd_resize_output follows) */
+#if defined(__ANDROID__) || defined(ICO_IOS)
+    /* the window is always the whole screen there and the Window mode row
+       is not applied: Alt+Enter from a keyboard does nothing */
+#else
+    IcoVideoOptions o;
+    const int now = window_mode_now();
+
+    ico_video_get(&o);
+    /* from what the window is, so a refused or WM-made change never needs
+       two presses */
+    if (now != ICO_WINDOW_WINDOWED) {
+        s_lastFullMode = now;
+    }
+    o.windowMode = now == ICO_WINDOW_WINDOWED ? s_lastFullMode : ICO_WINDOW_WINDOWED;
+    ico_video_set(&o);
+    video_apply(0);
+#endif
+}
+
+/* The watchdog's GPU hang (diag_host.h ico_diag_set_gpu_hang): the
+   backend's submissions as the main thread last saw them (rhi.h
+   rhi_gpu_progress: no call into the driver), 0 when it does not track
+   them (Direct3D 12) */
+static int window_gpu_progress(IcoDiagGpu *out)
+{
+    RhiGpuProgress p;
+
+    if (!rhi_gpu_progress(&p)) {
+        return 0;
+    }
+    out->submitted = p.submitted;
+    out->finished = p.finished;
+    out->waiting_for = p.waitingFor;
+    out->waiting_s = (double)p.waitingNs / 1e9;
+    out->submitted_ago_s = (double)p.submittedAgoNs / 1e9;
+    out->replay = p.replay;
+    out->frame = p.frame;
+    out->bg_pipes_done = p.bgPipesDone;
+    out->bg_pipes_left = p.bgPipesLeft;
+    return 1;
+}
+
+/* The GPU hang's part of device_lost_quit, on the watchdog thread while
+   the main thread is blocked in the driver waiting for the GPU: the index
+   span, the pass ring and the loss dump (window_loss_dump, which notes the loss
+   for the next start). CPU data only, no call into the device (it is
+   hung). Nothing else writes what these read: the renderer's frames, its
+   texture and mesh records and the pass ring are written by the main
+   thread only (the texture pack's loader thread fills its own queue under
+   its lock, texpack.c; the pipeline compiler threads run only inside a
+   batch the main thread waits for, rhi_create_pipelines; the audio thread
+   touches none of the renderer). The box and the report are the
+   watchdog's (diag_host.c watchdog_fire). */
+static void window_gpu_hang(void)
+{
+    char span[256];
+    char dumpName[64];
+
+    fprintf(stderr, "window: the graphics driver stopped responding (a GPU hang); what was being "
+                    "drawn follows, as for a device loss\n");
+#ifdef __ANDROID__
+    /* within 30 s of the first present under a driver package: counted
+       against the package like a crash in it (a file write, no device call) */
+    ico_gpu_driver_android_device_lost();
+#endif
+    rd_index_span_text(span, sizeof(span));
+    fprintf(stderr, "window: at the hang: %s\n", span);
+    rd_passring_print(stderr, rd_perf_post_name);
+    ico_host_log_flush();
+    window_loss_dump(dumpName, sizeof(dumpName));
+    ico_host_log_flush();
+}
+
+/* The renderer's device was removed, reset or hung (the driver
+   crashed or was updated, the GPU was unplugged, an overclocked card
+   stopped): nothing more can be drawn. The backend logged the reason and
+   its loss report (docs/port/RHI.md, "Device loss"); the renderer's pass
+   ring follows it here, so the log names what was being drawn
+   (port/render/rd_passring.h). The loss dump follows (window_loss_dump: the
+   frames as a zip in the logs folder, noted in the activity file for the
+   next start's loss bisect). Then, when startup_retry.h has a loss step
+   left (diag_host.c ico_diag_device_lost_restart), the session ends
+   through the normal quit path without a box and the program starts again
+   at exit with that step; otherwise the player gets one message and the
+   session ends through the normal quit path (atexit closes the window). */
+static int device_lost_quit(void)
+{
+    static int s_shown;
+
+    if (!rhi_device_lost()) {
+        return 0;
+    }
+    /* the render thread's picture in hand finishes first: the pass ring and
+       the frames below are read with nothing else running */
+    (void)ico_render_thread_drain();
+    /* the start-up screens and the pump all ask: one line and one box */
+    if (!s_shown) {
+        s_shown = 1;
+        fprintf(stderr, "window: the graphics device was lost; quitting\n");
+#ifdef __ANDROID__
+        ico_gpu_driver_android_device_lost(); /* a package's first 30 s count as a crash in it */
+#endif
+        {
+            /* issue 95: Mali's loss came from index spans past 2^24 - 1 */
+            char span[256];
+
+            rd_index_span_text(span, sizeof(span));
+            fprintf(stderr, "window: at the loss: %s\n", span);
+        }
+        rd_passring_print(stderr, rd_perf_post_name);
+        ico_host_log_flush();
+        char dumpName[64];
+        window_loss_dump(dumpName, sizeof(dumpName));
+        ico_host_log_flush();
+        /* the report file (diag_host.h): the log, the loss dump and the
+           settings in one zip, the one file a report needs */
+        const char *report = ico_diag_write_report("the graphics device was lost");
+        if (ico_diag_device_lost_restart(rd_blend_exact() == RD_BLEND_EXACT_OFF)) {
+            return 1;
+        }
+        /* the box is modal and the run ends when the player closes it: the
+           time it stays open is not a hang (the watchdog's later limit
+           would report one, the game standing since the loss), and the
+           log says how long it was open; the watchdog runs again once it
+           is closed, so a hang in the shutdown that follows is reported */
+        ico_diag_watchdog_pause(1);
+        const Uint64 t0 = SDL_GetTicksNS();
+
+#if defined(__ANDROID__) || defined(ICO_IOS)
+        /* a phone: no card, no overclock, no restart step; the player's
+           next move is to start again and, if it repeats, send the log,
+           which names what was being drawn (the pass ring above) */
+        char text[2048];
+        char logs[ICO_PATH_MAX];
+        char also[160];
+        if (ico_host_logs_dir(logs, sizeof(logs)) != 0) {
+            logs[0] = '\0';
+        }
+        if (report != NULL) {
+            snprintf(text, sizeof(text),
+                     "The graphics driver stopped responding while the game was drawing, so the "
+                     "game has to close. Your last save is kept.\n\nStart the game again. If "
+                     "this happens every time at the same place, please report it at "
+                     "github.com/nathanialf/ico-pc/issues and attach the newest file in logs "
+                     "that starts with report- (this time: %s): it shows what was being drawn.",
+                     report);
+        } else if (dumpName[0] != '\0') {
+            snprintf(also, sizeof(also), " and the file %s beside it", dumpName);
+        } else {
+            also[0] = '\0';
+        }
+        if (report == NULL) {
+            snprintf(text, sizeof(text),
+                     "The graphics driver stopped responding while the game was drawing, so the "
+                     "game has to close. Your last save is kept.\n\nStart the game again. If "
+                     "this happens every time at the same place, please send the log file%s%s%s%s "
+                     "with a report at github.com/nathanialf/ico-pc/issues: %s what was being "
+                     "drawn.",
+                     logs[0] != '\0' ? " (" : "", logs, logs[0] != '\0' ? "/ico-pc.log)" : "", also,
+                     dumpName[0] != '\0' ? "together they show" : "it says");
+        }
+#ifdef __ANDROID__
+        const char *note = ico_gpu_driver_android_hang_note(); /* issue 123 */
+        if (note != NULL) {
+            snprintf(text + strlen(text), sizeof(text) - strlen(text), "\n\n%s", note);
+        }
+        ico_bugreport_words_append(text, sizeof(text)); /* bugreport_words.h */
+#endif
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ICO PC", text, s_window);
+#else
+        char text[1024];
+        char also[256];
+        if (report != NULL) {
+            snprintf(also, sizeof(also),
+                     "\n\nIf you report this at github.com/nathanialf/ico-pc/issues, please "
+                     "attach the newest file in logs that starts with report- (this time: %s).",
+                     report);
+        } else if (dumpName[0] != '\0') {
+            snprintf(also, sizeof(also),
+                     "\n\nThe game saved what it was drawing as %s in the logs folder, next to "
+                     "the log. If you report this, please attach both files.",
+                     dumpName);
+        } else {
+            also[0] = '\0';
+        }
+        snprintf(text, sizeof(text), "%s%s",
+                 startup_retry_is_loss(s_retry)
+                     ? "The graphics card stopped responding (its driver was reset or updated, or "
+                       "the card was removed).\n\nThe game restarted itself with safer "
+                       "graphics settings and the card still stopped responding.\n\nThe game "
+                       "has to "
+                       "close. Your last save is kept; the log says why.\n\nIf the graphics "
+                       "card is overclocked, try its stock clocks first."
+                     : "The graphics card stopped responding (its driver was reset or updated, or "
+                       "the card was removed).\n\nThe game has to close. Your last save is "
+                       "kept; the log says why.\n\nIf the graphics card is overclocked, try its "
+                       "stock clocks first.",
+                 also);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ICO PC", text, s_window);
+#endif
+        fprintf(stderr, "window: the message was closed after %.1f s\n",
+                (double)(SDL_GetTicksNS() - t0) / 1e9);
+        ico_diag_watchdog_pause(0);
+    }
+    return 1;
+}
+
+/* F11, the stats lines every second for 30 s */
+static void stats_fast_toggle(void)
+{
+    s_pres.fastUntil = ico_stats_fast_toggle(SDL_GetTicksNS(), s_pres.fastUntil);
+    fprintf(stderr, "window: F11: the stats lines every %s\n",
+            s_pres.fastUntil ? "second for 30 s" : "10 s again");
+}
+
+/* The window entered or left fullscreen, at our request, at
+   the window manager's (its own shortcut), or a request was refused.  The
+   state is read from the window, not the event (one queued before a later
+   request is stale); when the option disagrees it follows the window, so
+   the menu and Alt+Enter start from the truth.  video_apply then finds the
+   option matching the window and requests nothing. */
+static void window_fullscreen_event(int entered)
+{
+    IcoVideoOptions o;
+
+    {
+        /* the surface made again on the window (rhi_recreate_surface, the
+           swapchain with it): a pause of the host (video_apply) */
+        const Uint64 t0 = SDL_GetTicksNS();
+
+        s_fullscreen = window_fullscreen();
+        s_pres.pausePendingNs += SDL_GetTicksNS() - t0;
+    }
+    ico_video_get(&o);
+    fprintf(stderr, "window: %s fullscreen; the window is %s, the option says %s\n",
+            entered ? "entered" : "left", s_fullscreen ? "fullscreen" : "windowed",
+            ico_video_window_mode_name(o.windowMode));
+    /* fullscreen entered makes the option Fullscreen; left
+       turns Fullscreen into Windowed.  A requested Borderless is left alone:
+       it is what a fullscreen window becomes when asked to be borderless. */
+    if (s_fullscreen && o.windowMode != ICO_WINDOW_FULLSCREEN) {
+        o.windowMode = ICO_WINDOW_FULLSCREEN;
+        ico_video_set(&o);
+    } else if (!s_fullscreen && o.windowMode == ICO_WINDOW_FULLSCREEN) {
+        o.windowMode = ICO_WINDOW_WINDOWED;
+        ico_video_set(&o);
+    }
+#if !defined(__ANDROID__) && !defined(ICO_IOS)
+    /* the window manager's own change: the next swapchain (its size event)
+       asks for what the window now is */
+    exclusive_follow(o.windowMode);
+#endif
+}
+
+static void shortcut_dispatch(void);
+
+int ico_window_pump(void)
+{
+    SDL_Event e;
+    IcoHotkey hotkey;
+    int quit = 0;
+    int quitEvent = ICO_EXIT_QUIT_NONE; /* the first that asked (exit_bus.h) */
+    unsigned events = 0;
+    const Uint64 t0 = SDL_GetTicksNS();
+
+    if (device_lost_quit()) {
+        ico_exit_quit_latch(ICO_EXIT_QUIT_DEVICE_LOST);
+        return 0;
+    }
+    if (s_quitLatched) {
+        s_quitLatched = 0;
+        quit = 1;
+        quitEvent = ICO_EXIT_QUIT_PROGRESS;
+    }
+    /* a run without the start-up set (issues 93 and 107): the pipelines
+       the last frames made closed as a batch once they pause (the pipeline
+       cache written, the batch's line logged), the count for the
+       low-memory line, and such a line waiting for the activity file */
+    /* the icon the title's capture just wrote is set in this run
+       (SDL_SetWindowIcon: the main thread, this one) */
+    if (ico_app_icon_changed_take()) {
+        (void)ico_app_icon_apply(s_window);
+    }
+    rd_pipelines_lazy_tick();
+    ico_diag_set_pipelines_made(rd_pipeline_count());
+    ico_diag_startup_activity_poll();
+
+#ifdef _WIN32
+    /* the display and the computer kept awake while the window is focused and
+       not minimized (window_pump_win.h), and the
+       controllers' scan SDL_PollEvent no longer runs (pump_joysticks) */
+    ico_pump_win_keep_awake(
+        t0, s_window != NULL &&
+                (SDL_GetWindowFlags(s_window) & (SDL_WINDOW_INPUT_FOCUS | SDL_WINDOW_MINIMIZED)) ==
+                    SDL_WINDOW_INPUT_FOCUS);
+    pump_joysticks();
+#endif
+    /* the RetroAchievements page's field typed into: the text input on, its
+       keys the field's (window_text.h) */
+    window_text_sync(s_window);
+    while (pump_poll(&e)) {
+        const Uint64 h0 = SDL_GetTicksNS();
+        const char *name = pump_event_name(e.type);
+
+        events++;
+        if (name != NULL) {
+            pump_watch_event(name, h0);
+            pump_event_line(&e, name);
+        }
+        if (window_text_event(s_window, &e)) {
+            continue;
+        }
+        switch (e.type) {
+        case SDL_EVENT_QUIT:
+        case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+            quit = 1;
+            if (quitEvent == ICO_EXIT_QUIT_NONE) {
+                quitEvent = e.type == SDL_EVENT_QUIT ? ICO_EXIT_QUIT_EVENT : ICO_EXIT_QUIT_CLOSE;
+            }
+            break;
+        case SDL_EVENT_KEY_DOWN:
+            hotkey = ico_hotkey_for_mod(e.key.key, e.key.repeat, (e.key.mod & SDL_KMOD_SHIFT) != 0);
+            if (hotkey == ICO_HOTKEY_FRAME_DUMP) {
+                frame_dump(0);
+            } else if (hotkey == ICO_HOTKEY_ASPECT_SWEEP) {
+                window_sweep_start();
+            } else if (hotkey == ICO_HOTKEY_STATS_FAST) {
+                stats_fast_toggle();
+            } else if (e.key.key == SDLK_F11 || e.key.key == SDLK_F12) {
+                /* a held key's repeats: nothing */
+            } else if (escape_key(e.key.key)) {
+                escape_event(&e);
+            } else if ((e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER) &&
+                       (e.key.mod & SDL_KMOD_ALT) != 0) {
+                if (!e.key.repeat) {
+                    toggle_fullscreen();
+                }
+            } else {
+                ico_input_sdl_event(&e);
+            }
+            break;
+        case SDL_EVENT_KEY_UP:
+            if (escape_key(e.key.key)) {
+                escape_event(&e);
+            } else {
+                ico_input_sdl_event(&e);
+            }
+            break;
+        case SDL_EVENT_AUDIO_DEVICE_REMOVED:
+            /* [audio] device: the chosen device unplugged (out_sdl.c) */
+            if (!e.adevice.recording) {
+                ico_audio_sdl_device_removed(e.adevice.which);
+            }
+            break;
+        case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
+        case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+            window_fullscreen_event(e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN);
+            break;
+        case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+            /* a frameless window follows its display */
+            if (window_mode_now() == ICO_WINDOW_BORDERLESS) {
+                ico_window_video_refit(s_window);
+            }
+            /* the refresh may differ: whether the cap equals it, and with
+               it the present mode, is decided again */
+            video_apply(1);
+            if (s_disp.clock != 0) {
+                /* the display clock on the new display's output, and the
+                   lock started again on it (pace_locked) */
+                window_disp_clock_stop();
+                disp_clock_start();
+                s_pres.lockN = 0;
+            }
+            s_pres.vblankGone = 0;
+            break;
+        case SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED:
+            video_apply(1);
+            break;
+        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: {
+            /* a drag sends one per size: print when the fullscreen
+                   flag changed or a second has passed since the last line */
+            static int s_sizeFs = -1;
+            static Uint64 s_sizeAt;
+            int fs = window_fullscreen() ? 1 : 0;
+            Uint64 now = SDL_GetTicksNS();
+            int print = fs != s_sizeFs || now - s_sizeAt >= 1000000000ull;
+#if defined(__ANDROID__) || defined(ICO_IOS)
+            print = 1; /* every change (no drags there) */
+#endif
+            if (print) {
+                s_sizeFs = fs;
+                s_sizeAt = now;
+                fprintf(stderr, "window: %dx%d pixels, flags 0x%llx (fullscreen %s)\n",
+                        e.window.data1, e.window.data2,
+                        (unsigned long long)SDL_GetWindowFlags(s_window), fs ? "on" : "off");
+            }
+        }
+            if (e.window.data1 > 0 && e.window.data2 > 0) {
+                /* aspect "auto" and resolution "window" follow the
+                   size, and the touch zones */
+                window_pixel_size(e.window.data1, e.window.data2);
+            } else {
+                touch_layout_update(); /* the size and the safe area */
+            }
+            break;
+        case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
+            touch_layout_update(); /* a notch or the system bars moved */
+            break;
+        case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+            touch_layout_update(); /* another density: the controls' size */
+            break;
+        default:
+            ico_input_sdl_event(&e);
+            break;
+        }
+        /* the port's own handling of it (a size change remakes the
+           swapchain, a key may write a dump) */
+        if (SDL_GetTicksNS() - h0 > PUMP_WATCH_SLOW_NS) {
+            char what[96];
+
+            snprintf(what, sizeof(what), "handling of the event %s",
+                     name != NULL ? name : "(another kind)");
+            pump_slow(what, h0);
+        }
+    }
+    /* the pump's parts, for the slow-step line: which part of a long pump
+       took the time */
+    s_pres.pumpEventsMs = (double)(SDL_GetTicksNS() - t0) / 1e6;
+    s_pres.pumpEvents = events;
+#ifdef ICO_IOS
+    if (!quit) {
+        wait_foreground();
+    }
+    if (s_quitLatched) {
+        return 1;
+    }
+#endif
+#ifdef __ANDROID__
+    {
+        /* the activity's density and fold reports (IcoActivity): folding,
+           unfolding or bending the screen does not always resize the
+           window, so a new report lays the touch controls out again */
+        static int s_screenGen;
+        const int gen = ico_android_screen(NULL);
+
+        window_display_rate_pump(s_window); /* Uncapped: the pin after a display report */
+        if (gen != s_screenGen) {
+            s_screenGen = gen;
+            touch_layout_update();
+        }
+    }
+#endif
+    first_pump_recheck();
+    resume_recheck();
+    report_picture_pump();
+    window_dump_auto_skin_pump();
+    window_bones_pump(); /* issue 123's ladder (window_bones.c) */
+#if ICO_RC_TOOLS && defined(__ANDROID__)
+    window_bench_pump(); /* the bench holds the pump while it runs */
+    window_remote_pump();
+    share_report_pump();
+#endif
+    /* the Settings menu's changes; forced when the
+       renderer's output followed a swapchain rebuilt at another size, so
+       aspect "auto" and resolution "window" follow it as on a resize */
+    {
+        const Uint64 t1 = SDL_GetTicksNS();
+
+        video_apply(rd_output_followed(NULL, NULL) ? 1 : 0);
+        s_pres.pumpSettingsMs = (double)(SDL_GetTicksNS() - t1) / 1e6;
+        pump_slow("settings (video_apply)", t1);
+    }
+    if (ico_window_switch_pump() < 0) {
+        return 0; /* Apply's switch left no renderer */
+    }
+    /* a hard camera cut or stage change the game signalled during the
+       step that just ran: the frame it recorded is not blended from the
+       one before (the step closes the previous frame before the game's
+       threads run, so the open frame is the one the cut belongs to) */
+    if (ico_video_cut_serial() != s_pres.cutSerial) {
+        s_pres.cutSerial = ico_video_cut_serial();
+        rd_camera_cut();
+    }
+    {
+        const Uint64 t1 = SDL_GetTicksNS();
+
+        photo_pump();                /* photo mode's captures */
+        state_thumb_pump();          /* a save state's picture */
+        window_sweep_pump();         /* Shift+F12's aspect sweep */
+        set_capture(capture_mode()); /* play and photo mode */
+        {
+            /* Touch controls "Always, Start only in scenes": a scene's empty
+               layout or a movie, the signal the letterbox keys on too */
+            IcoCaptureState cs;
+
+            capture_state(&cs);
+            ico_input_sdl_set_touch_scene(cs.layout == ICO_CAPTURE_LAYOUT_SCENE || cs.movie);
+        }
+        pointer_visibility(); /* the pointer in the menus */
+        pump_slow("captures and the pointer", t1);
+    }
+    {
+        const Uint64 t1 = SDL_GetTicksNS();
+
+        ico_input_sdl_update(); /* the pads sampled, the rumble sent */
+        shortcut_dispatch();    /* the shortcuts pressed in it (shortcuts.h) */
+        s_pres.pumpInputMs = (double)(SDL_GetTicksNS() - t1) / 1e6;
+        pump_slow("pads' reading and rumble (ico_input_sdl_update)", t1);
+    }
+    /* the popups' clock, at the video mode's rate (it follows a change of
+       the mode); the presenter draws them on its overlay at each present
+       (port/ui/ui_host.c) */
+    ui_popup_set_vsync_hz(ico_host_vsync_hz());
+    ui_host_vsync(ico_host_main_ticks());
+    s_pres.pumpMs = (double)(SDL_GetTicksNS() - t0) / 1e6;
+    s_pres.pumpSumMs += s_pres.pumpMs;
+    s_pres.pumpCount++;
+    if (s_pres.pumpMs > s_pres.pumpMaxMs) {
+        s_pres.pumpMaxMs = s_pres.pumpMs;
+    }
+    if (quit) {
+        /* the exit begins (main returns, the end-of-run steps run): which
+           quit it was, once (exit_bus.h; Linux) */
+        ico_exit_quit_latch(quitEvent);
+    }
+    return !quit;
+}
+
+/* --- the start-up screens, in the game's window ------------------------- */
+
+/* the start-up screen and the change screen are window_start.h's: the
+   layout and the bar of start_screen.h, drawn by start_screen_draw.h */
+
+/* One event for a progress screen: a quit or close request sets *closing
+   and *cancel, Back or Escape sets *cancel; the rest is handled as the
+   game's pump would once the window loop is open (s_open). */
+static void progress_event(const SDL_Event *e, int *cancel, int *closing)
+{
+    switch (e->type) {
+    case SDL_EVENT_QUIT:
+    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+        *cancel = 1;
+        *closing = 1;
+        break;
+    case SDL_EVENT_KEY_DOWN:
+        /* Android's Back (SDL_HINT_ANDROID_TRAP_BACK_BUTTON), Escape */
+        if ((e->key.key == SDLK_AC_BACK || e->key.key == SDLK_ESCAPE) && !e->key.repeat) {
+            *cancel = 1;
+        }
+        break;
+    case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+        if (s_open && e->window.data1 > 0 && e->window.data2 > 0) {
+            fprintf(stderr, "window: %dx%d pixels\n", e->window.data1, e->window.data2);
+            window_pixel_size(e->window.data1, e->window.data2);
+        }
+        break;
+    default:
+        /* the pads plugged in at the start, and the rest: as the game's
+           pump would pass them on */
+        if (s_open) {
+            ico_input_sdl_event(e);
+        }
+        break;
+    }
+}
+
+/* Draws one progress screen and handles the events that came in.  Works
+   before the game's window loop is open (s_open), as long as the renderer
+   is up: the start-up screen is drawn while the graphics are prepared.
+   Before that point only the quit and close requests and the key presses
+   are taken from SDL's queue (SDL_PeepEvents by type); everything else,
+   the window's size and fullscreen changes among it, stays queued for the
+   window loop's first ico_window_pump, which handles it as usual.  Returns
+   1 when the player asked to stop and allowCancel is set (or the device was
+   lost).  A quit or close request is also kept (s_quitLatched) whatever
+   allowCancel is, so a screen whose caller carries on still ends the run at
+   the next ico_window_pump.  note0 and note1: lines under the bar (NULL:
+   none).  The look is window_start.h's: in the start, the letters or
+   "ICO", the bar, and the phase and notes as lines under the centre (no
+   title); a change's title, bar and lines otherwise. */
+static int progress_present_notes(const char *title, const char *phase, int pct, int allowCancel,
+                                  const char *note0, const char *note1)
+{
+    static int s_cancelLogged;
+    SDL_Event e;
+    int cancel = 0, closing = 0;
+    void *prevUser = NULL, *prevTopUser = NULL;
+    RdOverlayFn prev, prevTop;
+    StartView v;
+
+#ifdef _WIN32
+    pump_joysticks(); /* SDL_PollEvent no longer does it (ico_window_open) */
+#endif
+    if (s_open) {
+        while (pump_poll(&e)) {
+            progress_event(&e, &cancel, &closing);
+        }
+    } else {
+        static const Uint32 k_taken[] = {SDL_EVENT_QUIT, SDL_EVENT_WINDOW_CLOSE_REQUESTED,
+                                         SDL_EVENT_KEY_DOWN};
+        size_t i;
+
+        {
+            const Uint64 t0 = SDL_GetTicksNS();
+
+            pump_watch_part(PART_POLL);
+            ico_diag_os_wait_enter("the window's event pump");
+            SDL_PumpEvents();
+            ico_diag_os_wait_leave();
+            pump_watch_part(NULL);
+            pump_slow(PART_POLL, t0);
+        }
+        for (i = 0; i < sizeof(k_taken) / sizeof(k_taken[0]); i++) {
+            while (SDL_PeepEvents(&e, 1, SDL_GETEVENT, k_taken[i], k_taken[i]) == 1) {
+                progress_event(&e, &cancel, &closing);
+            }
+        }
+    }
+#ifdef ICO_IOS
+    wait_foreground();
+    if (s_quitLatched) {
+        return 1;
+    }
+#endif
+    if (s_open) {
+        first_pump_recheck();
+        resume_recheck();
+    }
+    if (device_lost_quit()) {
+        return 1;
+    }
+    if (closing && !s_quitLatched) {
+        s_quitLatched = 1;
+        if (!allowCancel) {
+            /* this screen cannot stop: the pump quits after it */
+            fprintf(stderr, "window: close asked during \"%s\"; quitting after it\n",
+                    phase != NULL ? phase : "");
+        }
+    }
+    if (!allowCancel) {
+        cancel = 0;
+    }
+    if (cancel && !s_cancelLogged) {
+        s_cancelLogged = 1;
+        fprintf(stderr, "window: stop asked during \"%s\"\n", phase != NULL ? phase : "");
+    }
+    window_start_view(&v, s_window, title, phase, pct, allowCancel, note0, note1);
+    start_screen_draw_prepare(); /* the letters' picture, when new */
+    prev = rd_get_present_overlay(&prevUser);
+    /* the touch controls' layer off too */
+    prevTop = rd_get_present_overlay_top(&prevTopUser);
+    rd_set_present_overlay(start_screen_overlay, &v);
+    rd_set_present_overlay_top(NULL, NULL);
+    rd_present_blank();
+    rd_set_present_overlay(prev, prevUser);
+    rd_set_present_overlay_top(prevTop, prevTopUser);
+    window_start_drawn();
+    return cancel;
+}
+
+int ico_window_progress(const char *title, const char *phase, int pct)
+{
+    return ico_window_progress_notes(title, phase, pct, NULL, NULL);
+}
+
+int ico_window_progress_notes(const char *title, const char *phase, int pct, const char *note0,
+                              const char *note1)
+{
+    int stop;
+
+    if (!s_open) {
+        return 0;
+    }
+    stop = progress_present_notes(title, phase, pct, 1, note0, note1);
+    /* a quit or close from an earlier screen that could not stop (the
+       start-up graphics screen) stops this one too */
+    return stop || s_quitLatched;
+}
+
+/* The start-up screen while the graphics are prepared (rd_set_pipeline_progress).
+   With the graphics already prepared (the driver's saved cache, a start that
+   follows another) this takes a few tens of milliseconds and nothing is
+   drawn: the screen appears only when the wait is already noticeable, and
+   then at the screen's pace (window_start_due: every START_DRAW_EVERY_MS,
+   at once on a redraw asked).  The count moves while a batch compiles
+   (the renderer calls this about every 50 ms from inside it), so the
+   window's events are taken meanwhile; the count is the pipeline segment's
+   (window_start.h), the bar the start's (or a change's) whole fraction, no
+   count or time in words.  Returns 1 when the game is closing (a quit or
+   close request came in): the renderer stops the set after the batch in
+   flight. */
+static int pipeline_progress(void *ctx, uint32_t done, uint32_t total)
+{
+    PipeScreen *p = ctx;
+    const uint64_t now = SDL_GetTicksNS();
+    const double elapsedMs = (double)(now - p->startNs) / 1e6;
+    int stop;
+
+    /* the heartbeat line says how far the set is (diag_host.h) */
+    ico_diag_set_pipelines(done, done < total ? total : 0,
+                           (unsigned)(rd_precreate_longest_ms() + 0.5f));
+    /* a low-memory signal meanwhile into the activity file (issue 93) */
+    ico_diag_startup_activity_poll();
+    window_start_segment(START_SEG_PIPELINES, done, total);
+    if (done == 0) {
+        p->startNs = now;
+        p->drawn = 0;
+        return s_quitLatched;
+    }
+    (void)elapsedMs;
+    if (!window_start_due()) {
+        return s_quitLatched;
+    }
+    p->drawn = 1;
+    /* 1 from a screen that cannot stop: the device was lost */
+    stop = progress_present_notes(
+        s_pipeTitle, NULL, total > 0 ? (int)((uint64_t)done * 100u / total) : -1, 0, NULL, NULL);
+    /* the present itself took time: the next draw is measured from its end */
+    p->lastNs = SDL_GetTicksNS();
+    return stop || s_quitLatched;
+}
+
+/* a display change's pipelines (rd_set_display_progress), from the game's
+   step: the same screen under its own title; each pipeline finished is
+   progress for the watchdog (no Main tick meanwhile), a compile that never
+   ends is not */
+static int display_progress(void *ctx, uint32_t done, uint32_t total)
+{
+    static uint32_t last;
+    const char *was = s_pipeTitle;
+    int stop;
+
+    if (done == 0 || done > last) {
+        ico_diag_note_progress();
+    }
+    last = done;
+    if (done == 0) {
+        window_start_change_open("Changing the display", 1u << START_SEG_PIPELINES);
+    }
+    s_pipeTitle = "Changing the display";
+    stop = pipeline_progress(ctx, done, total);
+    s_pipeTitle = was;
+    if (total > 0 && done >= total) {
+        window_start_change_close();
+    }
+    return stop;
+}
+
+/* ico-pc-perf.csv in the logs folder, beside ico-pc.log
+   (ico_host_logs_dir), opened on the first record when [dev] perf_log is
+   true */
+static void perf_csv_open(void)
+{
+    char logs[ICO_PATH_MAX], path[ICO_PATH_MAX];
+
+    s_perf.csvTried = 1;
+#ifdef ICO_IOS
+    return;
+#endif
+    if (!ico_config_get_bool("dev.perf_log", 0)) {
+        return;
+    }
+    if (ico_host_logs_dir(logs, sizeof(logs)) != 0 ||
+        ico_path_join(path, sizeof(path), logs, "ico-pc-perf.csv") != 0) {
+        fprintf(stderr, "window: perf_log: the path is too long\n");
+        return;
+    }
+    s_perf.csv = ico_fopen(path, "w"); /* a UTF-8 path (host_fs.h) */
+    if (s_perf.csv == NULL) {
+        fprintf(stderr, "window: perf_log: cannot write %s\n", path);
+        return;
+    }
+    fprintf(stderr, "window: perf_log: one line per replay in %s\n", path);
+    fprintf(s_perf.csv,
+            "replay,frame,interpolated,keep,presented,total_ms,interp_ms,wait_ms,acquire_ms,"
+            "upload_ms,walk_ms,bind_ms,submit_ms,present_ms,readback_ms,fence_wait_ms,"
+            "buffers_created,buffers_destroyed,textures_created,textures_destroyed,mem_allocs,"
+            "mem_frees,bind_groups,pipeline_binds,bind_group_binds,draws,render_passes,barriers,"
+            "copies,fence_waits,wait_idles,readbacks,texture_uploads,mesh_uploads,temp_clears,"
+            "date_snapshots,exact_blends,pipeline_creates,upload_bytes,mesh_upload_bytes,gpu_valid,"
+            "gpu_ms,"
+            "gpu_upload_ms");
+    for (int l = 0; l < GPU_LISTS; l++) {
+        fprintf(s_perf.csv, ",gpu_list%d_ms", l);
+    }
+    fprintf(s_perf.csv, ",gpu_present_ms,start_ms,alpha,first_of_tick");
+    for (int p = 0; p < RD_PERF_POST_COUNT; p++) {
+        /* the effect's name with '_' for ' ' */
+        char name[32];
+        snprintf(name, sizeof(name), "%s", rd_perf_post_name(p));
+        for (char *c = name; *c; c++) {
+            *c = *c == ' ' ? '_' : *c;
+        }
+        fprintf(s_perf.csv, ",gpu_%s_ms", name);
+    }
+    fprintf(s_perf.csv,
+            ",gpu_effects_partial,gpu_prepass_ms,vu_pre_vertices,vu_pre_draws,vu_pre_fallbacks");
+    for (int l = 0; l < RD_LIST_COUNT; l++) {
+        fprintf(s_perf.csv, ",walk_list%d_ms", l);
+    }
+    fprintf(s_perf.csv, ",upload_texture_bytes,upload_uniform_bytes,upload_interp_bytes,"
+                        "upload_stream_bytes,passes,pass_timed,pass_count,gpu_display_wait_ms,"
+                        "submits\n");
+}
+
+static void perf_csv_line(const RdPerfRecord *r)
+{
+    FILE *f = s_perf.csv;
+
+    fprintf(f,
+            "%u,%u,%u,%u,%u,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%u,%u,%u,%u,%u,"
+            "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%llu,%llu,%u,%.3f,%.3f",
+            r->replay, r->frame, r->interpolated, r->keep, r->presented, r->totalMs, r->interpMs,
+            r->waitMs, r->acquireMs, r->uploadMs, r->walkMs, r->bindMs, r->submitMs, r->presentMs,
+            r->readbackMs, r->fenceWaitMs, r->buffersCreated, r->buffersDestroyed,
+            r->texturesCreated, r->texturesDestroyed, r->memoryAllocs, r->memoryFrees,
+            r->bindGroups, r->pipelineBinds, r->bindGroupBinds, r->draws, r->renderPasses,
+            r->barriers, r->copies, r->fenceWaits, r->waitIdles, r->readbacks, r->textureUploads,
+            r->meshUploads, r->tempClears, r->dateSnapshots, r->exactBlends, r->pipelineCreates,
+            (unsigned long long)r->uploadBytes, (unsigned long long)r->meshUploadBytes, r->gpuValid,
+            r->gpuMs, r->gpuUploadMs);
+    for (int l = 0; l < GPU_LISTS; l++) {
+        fprintf(f, ",%.3f", r->gpuListMs[l]);
+    }
+    fprintf(f, ",%.3f,%.3f,%.4f,%u", r->gpuPresentMs, r->startMs, (double)r->alpha, r->firstOfTick);
+    for (int p = 0; p < RD_PERF_POST_COUNT; p++) {
+        fprintf(f, ",%.3f", r->gpuPostMs[p]);
+    }
+    fprintf(f, ",%u,%.3f,%u,%u,%u", r->gpuPostPartial, r->gpuPrepassMs, r->vuPreVertices,
+            r->vuPreDraws, r->vuPreFallbacks);
+    unsigned passes = 0;
+    for (int k = 0; k < RD_PERF_PASS_KIND_COUNT; k++) {
+        passes += k != RD_PERF_PASS_WAIT ? r->passKinds[k] : 0u; /* the display wait is no pass */
+    }
+    for (int l = 0; l < RD_LIST_COUNT; l++) {
+        fprintf(f, ",%.3f", r->walkListMs[l]);
+    }
+    fprintf(f, ",%llu,%llu,%llu,%llu,%u,%u,%u,%.3f,%u\n", (unsigned long long)r->uploadTextureBytes,
+            (unsigned long long)r->uploadUniformBytes, (unsigned long long)r->uploadInterpBytes,
+            (unsigned long long)r->uploadStreamBytes, passes, r->passTimed, r->passCount,
+            r->gpuDisplayWaitMs, r->submits);
+}
+
+/* ico-pc-passes.csv beside ico-pc-perf.csv, opened on the first timed
+   replay when [dev] perf_passes is true (rd_perf_passes_mode): one line per
+   piece of every replay's GPU work (rd.h RdPerfPass) */
+static void perf_pass_csv_open(void)
+{
+    char logs[ICO_PATH_MAX], path[ICO_PATH_MAX], head[160];
+
+    s_perf.passCsvTried = 1;
+    if (!rd_perf_passes_mode()) {
+        return;
+    }
+    if (ico_host_logs_dir(logs, sizeof(logs)) != 0 ||
+        ico_path_join(path, sizeof(path), logs, "ico-pc-passes.csv") != 0) {
+        fprintf(stderr, "window: perf_passes: the path is too long\n");
+        return;
+    }
+    s_perf.passCsv = ico_fopen(path, "w"); /* a UTF-8 path (host_fs.h) */
+    if (s_perf.passCsv == NULL) {
+        fprintf(stderr, "window: perf_passes: cannot write %s\n", path);
+        return;
+    }
+    fprintf(stderr, "window: perf_passes: one line per pass of every replay in %s\n", path);
+    rd_perf_pass_csv_header(head, sizeof(head));
+    fputs(head, s_perf.passCsv);
+}
+
+/* A timed replay's pieces into the block's top passes and the CSV */
+static void perf_passes_add(const RdPerfRecord *r)
+{
+    const RdPerfPass *p;
+    const uint32_t n = rd_perf_passes_of(r->replay, &p);
+
+    if (n == 0) {
+        return;
+    }
+    /* a stalled replay against the block's before it joins (window_stall.c) */
+    window_stall_passes(r, &s_perf.passAgg, p, n, s_perf.gpuN,
+                        s_perf.gpuN ? s_perf.gpu / s_perf.gpuN : 0.0);
+    rd_perf_pass_agg_add(&s_perf.passAgg, p, n);
+    rd_pass_order_add(&s_perf.passOrder, p, n, r->gpuValid ? r->gpuMs : -1.0);
+    window_perf_rank_pieces(r, p, n); /* the performance lines by scene */
+    if (!s_perf.passCsvTried) {
+        perf_pass_csv_open();
+    }
+    if (s_perf.passCsv != NULL) {
+        char line[192];
+
+        for (uint32_t i = 0; i < n; i++) {
+            rd_perf_pass_csv_line(r->replay, r->frame, i, &p[i], line, sizeof(line));
+            fputs(line, s_perf.passCsv);
+        }
+    }
+}
+
+/* A presented replay's cost for resolution "auto": its GPU
+   time without the uploads (the part the scene's size changes) when the
+   backend has timestamps, else in mailbox mode its CPU time without the
+   acquire and the present (which wait for the display); under FIFO without
+   timestamps the CPU time is the display's pace, not the scene's: no
+   sample.  A gap of half a second (a movie, a pause) starts a new window. */
+static void auto_res_sample(const RdPerfRecord *r)
+{
+    const Uint64 now = SDL_GetTicksNS();
+    double ms;
+
+    if (!s_autoRes.active || !r->presented) {
+        return;
+    }
+    if (r->gpuValid) {
+        /* the GPU's own work: the span less the uploads and the display
+           wait (rd.h rd_perf_pace_gpu_ms) */
+        ms = rd_perf_pace_gpu_ms(r) - r->gpuUploadMs;
+    } else if (rhi_present_mailbox()) {
+        ms = r->totalMs - r->acquireMs - r->presentMs;
+    } else {
+        return;
+    }
+    if (s_autoRes.samples.count && now - s_autoRes.samples.lastNs > 500000000ull) {
+        pace_samples_reset(&s_autoRes.samples, now);
+    }
+    pace_samples_add(&s_autoRes.samples, now, ms > 0.0 ? (Uint64)(ms * 1e6) : 0);
+}
+
+/* A replay over a refresh (it cannot fit a slot): where its time went,
+   with its own counters; at most SLOW_REPLAY_LINES a block (the block's
+   first line counts them all), and the block's longest at its end when the
+   cap kept it out (slow_replay_longest).  The records arrive two replays
+   late (rd_perf.c), so the vsync is the one the record was drained at. */
+static void slow_replay(const RdPerfRecord *r)
+{
+    const int longest = r->totalMs > s_perf.longest.totalMs;
+
+    if (longest) {
+        s_perf.longest = *r;
+        s_perf.longestVsync = ico_host_vsync_count();
+        s_perf.longestShown = 0;
+    }
+    if (s_perf.slowLogged >= SLOW_REPLAY_LINES) {
+        return;
+    }
+    s_perf.slowLogged++;
+    if (longest) {
+        s_perf.longestShown = 1;
+    }
+    window_slow_replay_line(r, ico_host_vsync_count(), "");
+}
+
+/* At the block's end: its longest replay over a refresh, when the cap of
+   SLOW_REPLAY_LINES kept its line out */
+static void slow_replay_longest(void)
+{
+    if (s_perf.longest.totalMs > 0.0 && !s_perf.longestShown) {
+        char note[64];
+
+        snprintf(note, sizeof(note), "; the block's longest, past its %d lines", SLOW_REPLAY_LINES);
+        window_slow_replay_line(&s_perf.longest, s_perf.longestVsync, note);
+        s_perf.longestShown = 1;
+    }
+}
+
+/* A present over 50 ms in the driver's present call (RdPerfRecord.presentMs):
+   the 10 s count; the line and the FIFO fallback's count in
+   window_present_fallback.c, the lines around it in window_stall.c (the
+   block's GPU spans so far: this record's not yet added) */
+static void present_blocked(const RdPerfRecord *r)
+{
+    char fr[16];
+
+    s_perf.presentBlocked++;
+    s_perf.presentBlockedMaxMs =
+        r->presentMs > s_perf.presentBlockedMaxMs ? r->presentMs : s_perf.presentBlockedMaxMs;
+    window_fifo_note(
+        r->presentMs, r->replay, ico_video_framerate_name(s_pres.framerate, fr, sizeof(fr)),
+        r->presentThread == RD_PRESENT_ON_SUBMIT ? "; on the submit thread"
+        : r->presentThread == RD_PRESENT_IN_STEP ? "; inside the game step"
+                                                 : "",
+        window_stall_split(r, s_perf.gpuN, s_perf.gpuN ? s_perf.gpu / s_perf.gpuN : 0.0));
+    window_stall_blocked(r);
+}
+
+/* The slow-scene dump (docs/port/ANDROID_DIAGNOSTICS.md, issue 179): up to
+   three times a run (releases too), a frame the renderer holds and the
+   log, as logs/slow-<date>-<time>.zip. The rule (window_slow_scene_due:
+   a slow scene or play block, a later dump 1.5 times the work of the one
+   before or the first slow block of another stage) runs at the end of a
+   10 s block and ARMS the dump with the block's mean CPU-side vertex work
+   a replay (window_scene_vu_invocations); the first replay after it at or
+   above that mean whose frame is still held (rd_perf_last_replay_work,
+   polled every vsync) is the frame; an arm still on at the next block's
+   end takes its stand-in or is dropped there with a line (slow_arm.h). The
+   block's dominant kind is s_blockKind, taken where the layout share is
+   written; a crash or hang report carries the zip
+   (ico_diag_note_slow_scene). */
+static SceneKind s_blockKind = SCENE_OTHER;
+
+static struct {
+    int armed;
+    SlowSceneBlock b; /* the due block's figures (count is the dumps before it) */
+    double meanWork;  /* the block's vertex work a replay, in invocations */
+    uint32_t seen;    /* the replay last looked at (the pick takes a later one) */
+    SlowArmPick pick; /* the arm's stand-in and its end (slow_arm.h) */
+} s_slowArm;
+
+static int s_slowCount;         /* the dumps this run has been made (written or not) */
+static double s_slowLastWorkMs; /* the work of the block of the last */
+static int s_slowLastStage;     /* the stage of the block of the last */
+static int s_slowPlayDone;      /* a play block's made (the dump kept for play) */
+
+/* A replay's vertex work, as the VU line counts it */
+static double slow_scene_vertex_work(uint64_t tris, uint64_t preVertices)
+{
+    return (double)window_scene_vu_invocations(tris, preVertices, rd_vu_prepass_on());
+}
+
+static void slow_scene_write(uint32_t frame, double work);
+
+static void slow_scene_check(void)
+{
+    SlowSceneBlock b;
+    RdReplayWork w;
+    double endWork;
+
+    memset(&b, 0, sizeof(b));
+    if (window_dump_auto_slow_lost(&b)) { /* a two-step dump given up: not made */
+        s_slowCount = b.count;
+        s_slowLastWorkMs = b.lastWorkMs;
+        s_slowLastStage = b.lastStage;
+        s_slowPlayDone = b.playDone;
+        memset(&b, 0, sizeof(b));
+    }
+    if (s_slowArm.armed) { /* its end: the stand-in taken, or a line */
+        const uint32_t sf = s_slowArm.pick.bestFrame;
+        const uint32_t ef = slow_arm_end(&s_slowArm.pick, sf && rd_frame_retained(sf),
+                                         s_slowArm.meanWork, &endWork);
+        if (ef) {
+            slow_scene_write(ef, endWork);
+        }
+    }
+    b.dominant = s_blockKind;
+    b.window = s_window != NULL;
+    b.movie = mpegPlay != 0;
+    b.count = s_slowCount;
+    b.lastWorkMs = s_slowLastWorkMs;
+    b.uptimeS = ico_diag_uptime();
+    b.gpuN = s_perf.gpuN;
+    b.spanSumMs = s_perf.gpu;
+    b.waitSumMs = s_perf.gpuDisplayWait;
+    b.presentSumMs = s_perf.gpuPresent;
+    b.boundMs = ico_config_get_float("dev.slow_scene_dump_ms", 40.0);
+    b.stage = stage_no;
+    b.lastStage = s_slowLastStage;
+    b.playDone = s_slowPlayDone;
+    s_slowArm.armed = 0; /* an arm lives to the next block's end */
+    if (!window_slow_scene_due(&b)) {
+        return;
+    }
+    s_slowArm.b = b;
+    s_slowArm.meanWork =
+        s_perf.ph.n ? slow_scene_vertex_work(s_perf.vuTris, s_perf.vuPreVerts) / s_perf.ph.n : 0.0;
+    s_slowArm.seen = rd_perf_last_replay_work(&w) ? w.replay : 0u;
+    slow_arm_begin(&s_slowArm.pick);
+    s_slowArm.armed = 1;
+}
+
+/* The armed dump's frame has come: a replay whose vertex work passed
+   window_slow_scene_pick, or the stand-in at the block's end */
+static void slow_scene_write(uint32_t frame, double work)
+{
+    const SlowSceneBlock b = s_slowArm.b;
+    const double mean = s_slowArm.meanWork;
+
+    s_slowArm.armed = 0;
+    s_slowCount++; /* counted whether or not the file is written */
+    s_slowLastWorkMs = window_slow_scene_work_ms(&b);
+    s_slowLastStage = b.stage;
+    s_slowPlayDone |= b.dominant == SCENE_PLAY;
+
+    /* the frame is copied here and written by the dump worker
+       (window_dump_auto.c): the old synchronous write and zip were a
+       0.8-1.5 s hitch on the phone */
+    (void)window_dump_auto_slow(frame, &b, work, mean);
+}
+
+/* Every vsync while armed: the replay the renderer finished last, when it
+   is a new one, its frame still held and its vertex work at or above the
+   block's mean */
+static void slow_scene_poll(void)
+{
+    RdReplayWork w;
+
+    if (!s_slowArm.armed || !rd_perf_last_replay_work(&w) || w.replay == s_slowArm.seen) {
+        return;
+    }
+    s_slowArm.seen = w.replay;
+    const double work = slow_scene_vertex_work(w.vuTris, w.vuPreVertices);
+    const uint32_t sf = s_slowArm.pick.bestFrame;
+
+    /* (a pick whose frame had left the ring: slow_arm.c's line) */
+    if (slow_arm_see(&s_slowArm.pick, w.frame, work,
+                     window_slow_scene_pick(work, s_slowArm.meanWork), rd_frame_retained(w.frame),
+                     sf && rd_frame_retained(sf)) == SLOW_ARM_TAKE) {
+        slow_scene_write(w.frame, work);
+    }
+}
+
+/* The finished records into the block's sums and the CSV */
+static void perf_drain(void)
+{
+    RdPerfRecord r;
+    double refreshMs = -1.0; /* the slow-replay threshold (slow_judge.h), at the first record */
+
+    window_video_memory_watch();
+    window_stall_poll();       /* the kernel GPU driver around the presents that blocked */
+    window_dump_auto_report(); /* the dump worker's finished zips */
+    slow_scene_poll();
+    window_perf_hint_tick(); /* the hints' target and threads */
+    while (rd_perf_pop(&r)) {
+#if ICO_RC_TOOLS && defined(__ANDROID__)
+        window_capture_picture(&r);
+        window_bench_picture(&r);
+        window_remote_picture(&r);
+#endif
+        window_perf_hint_picture(&r);
+        auto_res_sample(&r);
+        if (r.presented && r.gpuValid) {
+            /* the present allowance's GPU gate and budget: a timed
+               replay's GPU span less its display wait (two replays late;
+               gpuIsSpan true; rd.h rd_perf_pace_gpu_ms: the present's own
+               list waits for the window's image inside the span), the
+               median of the last 8 (not the replays line's block mean); the step
+               rule's judging of its misses (pace_policy.h pace_step_est_gpu) */
+            s_pres.gpuNs = pace_step_est_gpu(&s_pres.stepEst, &s_pres.gpuHist,
+                                             (Uint64)(rd_perf_pace_gpu_ms(&r) * 1e6));
+        }
+        if (r.presented && s_pres.lockN == 0) {
+            /* the timer path's allowance: the picture's own GPU time against
+               what its step was charged (pace_policy.h pace_budget_settle) */
+            pace_budget_settle(&s_pres.budget, r.gpuValid,
+                               r.gpuValid ? (Uint64)(rd_perf_pace_gpu_ms(&r) * 1e6) : 0u);
+        }
+        if (r.presented && r.gpuValid && r.keep) {
+            /* a keep frame's own GPU time: the step rule plans the next keep
+               frame's picture by it (pace_policy.h pace_rt_post_gpu_ns) */
+            pace_rt_typ_note(&s_pres.keepTyp, (Uint64)(rd_perf_pace_gpu_ms(&r) * 1e6));
+        }
+        if (r.presented) {
+            present_hist_add(&s_perf.presentHist, r.presentMs);
+        }
+        window_stall_after(&r, &s_perf.gpuGap); /* the record after a present that blocked */
+        pic_log_window_record(&r);              /* its row in the per-picture table (pic_log.h) */
+        if (r.presented && r.presentMs > WINDOW_STALL_MS) {
+            present_blocked(&r);
+        }
+#ifdef ICO_IOS
+        continue; /* Keep automatic resolution's samples without benchmark output. */
+#endif
+        if (!s_perf.csvTried) {
+            perf_csv_open();
+        }
+        if (s_perf.csv != NULL) {
+            perf_csv_line(&r);
+        }
+        if (r.passTimed) {
+            perf_passes_add(&r);
+        }
+        for (int k = 0; k < RD_PERF_PASS_KIND_COUNT; k++) {
+            s_perf.passKinds[k] += r.passKinds[k];
+        }
+        for (int p = 0; p < RD_PERF_POST_COUNT; p++) {
+            s_perf.passEffects[p] += r.passEffects[p];
+        }
+        for (int l = 0; l < RD_LIST_COUNT; l++) {
+            s_perf.walkList[l] += r.walkListMs[l];
+        }
+        s_perf.texBytes += (double)r.uploadTextureBytes;
+        s_perf.uniformBytes += (double)r.uploadUniformBytes;
+        s_perf.interpBytes += (double)r.uploadInterpBytes;
+        s_perf.streamBytes += (double)r.uploadStreamBytes;
+        {
+            const double ph[PERF_PH_COUNT] = {
+                [PERF_PH_INTERP] = r.interpMs,     [PERF_PH_WAIT] = r.waitMs,
+                [PERF_PH_ACQUIRE] = r.acquireMs,   [PERF_PH_UPLOAD] = r.uploadMs,
+                [PERF_PH_WALK] = r.walkMs,         [PERF_PH_BIND] = r.bindMs,
+                [PERF_PH_SUBMIT] = r.submitMs,     [PERF_PH_PRESENT] = r.presentMs,
+                [PERF_PH_READBACK] = r.readbackMs, [PERF_PH_FENCE] = r.fenceWaitMs};
+
+            if (refreshMs < 0.0) {
+                refreshMs = window_slow_replay_ms(); /* 0: none, never over */
+            }
+            if (perf_block_add(&s_perf.ph, ph, r.totalMs, refreshMs)) {
+                slow_replay(&r);
+            }
+        }
+        if (r.gpuValid) {
+            s_perf.gpuN++;
+            s_perf.gpu += r.gpuMs;
+            s_perf.maxGpu = r.gpuMs > s_perf.maxGpu ? r.gpuMs : s_perf.maxGpu;
+            s_perf.gpuUpload += r.gpuUploadMs;
+            s_perf.gpuPresent += r.gpuPresentMs;
+            s_perf.gpuDisplayWait += r.gpuDisplayWaitMs;
+            s_perf.gpuPrepass += r.gpuPrepassMs;
+            for (int l = 0; l < GPU_LISTS; l++) {
+                s_perf.gpuList[l] += r.gpuListMs[l];
+            }
+            window_scene_vu_fit_add(
+                &s_perf.vuFit,
+                window_scene_vu_invocations(r.vuTris, r.vuPreVertices, rd_vu_prepass_on()),
+                window_scene_gpu_work_ms(r.gpuMs, r.gpuDisplayWaitMs, r.gpuPresentMs));
+            for (int p = 0; p < RD_PERF_POST_COUNT; p++) {
+                s_perf.gpuPost[p] += r.gpuPostMs[p];
+            }
+            s_perf.gpuPostPartial += r.gpuPostPartial;
+            if (r.gpuGapValid) {
+                pace_gpu_gap_add(&s_perf.gpuGap, (uint64_t)(r.gpuMs * 1e6), r.gpuGapNs,
+                                 r.gpuGapSkipped);
+                if (s_perf.prevKeep) {
+                    /* the idle after a keep frame, apart before another */
+                    pace_gpu_gap_keep(&s_perf.gpuGap, r.gpuGapNs, r.keep != 0);
+                }
+            }
+            s_perf.prevKeep = r.keep != 0; /* the timed replay before the next one */
+        }
+        s_perf.draws += r.draws;
+        s_perf.passes += r.renderPasses;
+        s_perf.pipeBinds += r.pipelineBinds;
+        s_perf.groupBinds += r.bindGroupBinds;
+        s_perf.pipeSkips += r.pipelineBindsSkipped;
+        s_perf.groupSkips += r.bindGroupBindsSkipped;
+        s_perf.stateSkips += r.stateSetsSkipped;
+        s_perf.groups += r.bindGroups;
+        s_perf.barriers += r.barriers;
+        s_perf.copies += r.copies;
+        s_perf.submits += r.submits;
+        s_perf.bytes += r.uploadBytes;
+        s_perf.meshBytes += r.meshUploadBytes;
+        s_perf.texUploads += r.textureUploads;
+        s_perf.meshUploads += r.meshUploads;
+        s_perf.dateSnaps += r.dateSnapshots;
+        s_perf.blockOtherScale += r.blockOtherScaleReads;
+        s_perf.exact += r.exactBlends;
+        s_perf.dstDraws += r.dstDraws;
+        s_perf.storagePasses += r.storagePasses;
+        s_perf.dstSwitches += r.dstSwitches;
+        s_perf.glowPasses += r.glowPasses;
+        s_perf.snapshots += r.snapshots;
+        s_perf.snapSwaps += r.snapSwaps;
+        s_perf.a1xDraws += r.a1xDraws;
+        s_perf.vuPreVerts += r.vuPreVertices;
+        s_perf.vuDraws += r.vuDraws;
+        s_perf.vuTris += r.vuTris;
+        s_perf.vuLeftOut += r.vuTrisLeftOut;
+        s_perf.twinDraws += r.skinTwinDraws;
+        s_perf.twinInv += r.skinTwinInvocations;
+        s_perf.vuPreDraws += r.vuPreDraws;
+        s_perf.vuPreFallbacks += r.vuPreFallbacks;
+        s_perf.alphaOnePass += r.alphaOnePass;
+        s_perf.alphaOpaque += r.alphaOpaque;
+        s_perf.fxConstant += r.fxConstant;
+        s_perf.fxAdditive += r.fxAdditive;
+        s_perf.fxLocal += r.fxLocal;
+        s_perf.fxLocalDate += r.fxLocalDate;
+        s_perf.vuNoPlanes += r.vuNoPlanes;
+        window_pipeline_skip_count(r.spriteNoPlanes);
+        s_perf.constReads += r.constReads;
+        s_perf.constKept += r.constKept;
+        s_perf.fadesFolded += r.fadesFolded;
+        s_perf.glowFolded += r.glowFolded;
+        s_perf.glowKept += r.glowKept;
+        s_perf.glowFoldRead += r.glowFoldRead;
+        if (r.glowKept && r.glowWhy < RD_GLOW_FOLD_WHY_COUNT) {
+            s_perf.glowWhyN[r.glowWhy]++;
+        }
+        s_perf.passAreas += r.passAreas;
+        s_perf.passAreaTiles += r.passAreaTiles;
+        s_perf.passAreaTargetTiles += r.passAreaTargetTiles;
+        s_perf.passAreaEnds += r.passAreaEnds;
+        for (int k = 0; k < RD_AREA_WHY_COUNT; k++) {
+            s_perf.passAreaWhy[k] += r.passAreaWhy[k];
+        }
+        s_perf.pipeCreates += r.pipelineCreates;
+        s_perf.msaaResolves += r.msaaResolves;
+        if (r.msaaSamples > s_perf.msaaSamples) {
+            s_perf.msaaSamples = r.msaaSamples;
+        }
+        if (r.msaaCloseAt) {
+            s_perf.msaaCloseAt = r.msaaCloseAt;
+        }
+        s_perf.bufCreated += r.buffersCreated;
+        s_perf.bufDestroyed += r.buffersDestroyed;
+        s_perf.texCreated += r.texturesCreated;
+        s_perf.texDestroyed += r.texturesDestroyed;
+        s_perf.allocs += r.memoryAllocs;
+        s_perf.fenceWaits += r.fenceWaits;
+        s_perf.waitIdles += r.waitIdles;
+        s_perf.readbacks += r.readbacks;
+        window_perf_rank_record(
+            &r, (double)window_scene_vu_invocations(r.vuTris, r.vuPreVertices, rd_vu_prepass_on()));
+    }
+    if (s_perf.csv != NULL) {
+        fflush(s_perf.csv);
+    }
+    if (s_perf.passCsv != NULL) {
+        fflush(s_perf.passCsv);
+    }
+}
+
+/* A new block's sums (the CSVs stay open) */
+/* The block's steps' time by the game's layout (window_scene.h) */
+static SceneShare s_sceneShare;
+
+static void perf_reset(void)
+{
+    FILE *csv = s_perf.csv, *passCsv = s_perf.passCsv;
+    const int tried = s_perf.csvTried, passTried = s_perf.passCsvTried;
+
+    memset(&s_perf, 0, sizeof(s_perf));
+    s_perf.csv = csv;
+    s_perf.csvTried = tried;
+    s_perf.passCsv = passCsv;
+    s_perf.passCsvTried = passTried;
+    s_pres.stepSumMs = s_pres.stepMaxMs = 0.0;
+    s_pres.stepCount = 0;
+    s_pres.stepCpuSumMs = 0.0;
+    s_pres.stepCpuCount = 0;
+    /* the layout shares start with the block's steps (stepSumMs), not at
+       the last layout line (review 2 N6) */
+    window_scene_reset(&s_sceneShare);
+    rd_vu_card_counts(&s_pres.cardStrips, &s_pres.cardTris, &s_pres.cardMs);
+}
+
+/* The block's second line: where a replay's time went, on average */
+static void perf_log(void)
+{
+#ifdef ICO_IOS
+    perf_reset();
+    return;
+#endif
+    const PerfBlock *b = &s_perf.ph;
+    const double n = b->n ? (double)b->n : 1.0;
+    const double g = s_perf.gpuN ? (double)s_perf.gpuN : 1.0;
+    char gpu[192] = "no GPU timestamps";
+    char longest[160];
+
+    perf_block_max_text(b, longest, sizeof(longest));
+
+    if (s_perf.gpuN) {
+        double scene = 0.0;
+
+        for (int l = 0; l < 11; l++) {
+            scene += s_perf.gpuList[l];
+        }
+        /* the display wait: the scene list's end to the present's own
+           list's start (rd_submit.c), where a GPU that waits whole batches
+           for the window's image waits */
+        snprintf(gpu, sizeof(gpu),
+                 "GPU %.2f ms (max %.2f): %s %.2f, lists 0-10 %.2f, 11-12 %.2f, display wait "
+                 "%.2f, present %.2f",
+                 s_perf.gpu / g, s_perf.maxGpu,
+                 rd_perf_pass_kind_display(RD_PERF_PASS_UPLOAD, rhi_limits()->tiler),
+                 s_perf.gpuUpload / g, scene / g, (s_perf.gpuList[11] + s_perf.gpuList[12]) / g,
+                 s_perf.gpuDisplayWait / g, s_perf.gpuPresent / g);
+    }
+    /* the region rule's card verdicts the steps decided on the CPU
+       (rd_mesh.c), a step's average */
+    uint64_t cardStrips, cardTris;
+    double cardMs;
+    rd_vu_card_counts(&cardStrips, &cardTris, &cardMs);
+    const double steps = s_pres.stepCount ? (double)s_pres.stepCount : 1.0;
+    char sub[96]; /* the CPU's sum takes the submit thread's submit and present */
+    (void)window_perf_rank_cpu_note(sub, sizeof(sub));
+    fprintf(stderr,
+            "window: %u replays: CPU %.2f ms (max %.2f): interp %.2f, wait %.2f, acquire %.2f, "
+            "upload %.2f, walk %.2f, bind %.2f, submit %.2f, present %.2f, readback %.2f "
+            "(fence waits %.2f%s); longest: %s; %s; simulation step %.2f ms (max %.2f); strip "
+            "verdicts %.1f strips, %.1f triangles, %.3f ms a step\n",
+            b->n, b->total / n, b->totalMax, b->sum[PERF_PH_INTERP] / n, b->sum[PERF_PH_WAIT] / n,
+            b->sum[PERF_PH_ACQUIRE] / n, b->sum[PERF_PH_UPLOAD] / n, b->sum[PERF_PH_WALK] / n,
+            b->sum[PERF_PH_BIND] / n, b->sum[PERF_PH_SUBMIT] / n, b->sum[PERF_PH_PRESENT] / n,
+            b->sum[PERF_PH_READBACK] / n, b->sum[PERF_PH_FENCE] / n, sub, longest, gpu,
+            s_pres.stepCount ? s_pres.stepSumMs / s_pres.stepCount : 0.0, s_pres.stepMaxMs,
+            (double)(cardStrips - s_pres.cardStrips) / steps,
+            (double)(cardTris - s_pres.cardTris) / steps, (cardMs - s_pres.cardMs) / steps);
+    {
+        /* the VU work of a replay: where the vertex shader's time goes */
+        char vu[256], fit[192], twins[96], sh[256], zc[RD_VU_ZERO_TEXT_MAX + 1280];
+
+        (void)window_scene_vu_text(vu, sizeof(vu), s_perf.vuDraws, s_perf.vuTris, s_perf.vuPreVerts,
+                                   b->n, rd_vu_prepass_on(), s_perf.vuLeftOut);
+        /* the skin check's own share (issue 123): its twins' draws */
+        (void)window_scene_twins_text(twins, sizeof(twins), s_perf.twinDraws, s_perf.twinInv, b->n);
+        (void)rd_vu_share_text(sh, sizeof(sh), b->n); /* the shared vertices (issue 179) */
+        (void)rd_vu_zero_text(zc, sizeof(zc), b->n);  /* the zero-area cull (rd.h) */
+        (void)rd_nd_text(zc + strlen(zc), sizeof(zc) - strlen(zc), b->n); /* the twins' */
+        (void)rd_fps_text(zc + strlen(zc), sizeof(zc) - strlen(zc), b->n);
+        (void)rd_op_text(zc + strlen(zc), sizeof(zc) - strlen(zc), b->n); /* the one-pass blend */
+        /* and the GPU's work against the vertex invocations: what the vertex
+           work costs this GPU (the VU pre-pass question, docs/port/
+           ANDROID_DIAGNOSTICS.md) */
+        (void)window_scene_vu_fit_text(fit, sizeof(fit), &s_perf.vuFit);
+        /* how the record was written, the frames [dev] vu_prepass_min skipped */
+        char rec[112];
+        uint32_t minS = 0, maxS = 0;
+        const uint32_t skip = rd_vu_prepass_skips(&minS, &maxS);
+        int at = snprintf(rec, sizeof(rec), "; record %s", rd_vu_record_mode());
+        if (skip && at > 0 && (size_t)at < sizeof(rec)) {
+            snprintf(rec + at, sizeof(rec) - (size_t)at,
+                     "; pre-pass skipped %u frames under %u slots", (unsigned)skip, (unsigned)minS);
+        }
+        fprintf(stderr, "window: %s%s%s%s%s%s\n", vu, sh, zc, twins, fit, rec);
+        window_vu_compact_line(); /* the index compaction's block (window_lines.h) */
+        window_log_cost_mark("the replays and VU lines");
+    }
+    {
+        /* Vulkan: whether the display's image was already free when the
+           present's list was submitted (the acquire's fence, vk_cmd.c): the
+           block's pictures, from the counters' difference */
+        static uint64_t s_acqReadyAt, s_acqNotReadyAt;
+        char acq[160];
+        RhiStats st;
+
+        rhi_get_stats(&st);
+        /* the counters start again from 0 when the backend is made again
+           (rhi_init and rhi_shutdown clear g_vkr: Apply, the ladder's
+           restart, a loss rebuild, a switch to another backend) */
+        if (window_scene_acquire_text(
+                acq, sizeof(acq), window_scene_counter_delta(st.acquireReadyAtSubmit, s_acqReadyAt),
+                window_scene_counter_delta(st.acquireNotReady, s_acqNotReadyAt)) > 0) {
+            fprintf(stderr, "window: %s\n", acq);
+        }
+        s_acqReadyAt = st.acquireReadyAtSubmit;
+        s_acqNotReadyAt = st.acquireNotReady;
+    }
+    if (s_perf.presentBlocked != 0) {
+        char fr[16];
+
+        fprintf(stderr,
+                "window: present blocked %u times over 50 ms, longest %.0f ms (mode %s, "
+                "framerate %s)%s\n",
+                s_perf.presentBlocked, s_perf.presentBlockedMaxMs, rhi_present_mode_name(),
+                ico_video_framerate_name(s_pres.framerate, fr, sizeof(fr)), window_fifo_block());
+    }
+    {
+        /* issue 123: the present call's sizes, and the screen's refresh rate */
+        char hist[200];
+
+        if (present_hist_text(&s_perf.presentHist, hist, sizeof(hist)) > 0) {
+            fprintf(stderr, "window: %s\n", hist);
+        }
+        window_stall_gpu_block(); /* Android: the kernel GPU driver's block */
+        window_perf_hint_block();
+        window_display_rate_line(s_window);
+        window_log_cost_mark("the hints and display rate lines");
+    }
+    if (s_perf.gpuN) {
+        /* the GPU time per replay by list and by picture effect (each
+           effect's time is inside its list's, the CRT filter's inside the
+           present's) */
+        char lists[160], posts[256], partial[64] = "";
+        int at = 0;
+
+        for (int l = 0; l < GPU_LISTS && at < (int)sizeof(lists); l++) {
+            at += snprintf(lists + at, sizeof(lists) - (size_t)at, "%s%.2f", l ? " " : "",
+                           s_perf.gpuList[l] / g);
+        }
+        at = 0;
+        for (int p = 0; p < RD_PERF_POST_COUNT && at < (int)sizeof(posts); p++) {
+            at += snprintf(posts + at, sizeof(posts) - (size_t)at, "%s%s %.2f", p ? ", " : "",
+                           rd_perf_post_name(p), s_perf.gpuPost[p] / g);
+        }
+        if (s_perf.gpuPostPartial) {
+            snprintf(partial, sizeof(partial), " (not all timed apart in %u replays)",
+                     s_perf.gpuPostPartial);
+        }
+        char pre[24]; /* an off pre-pass has no cost to print: "0.00" reads as one */
+
+        (void)window_scene_prepass_gpu_text(pre, sizeof(pre), rd_vu_prepass_on(),
+                                            s_perf.gpuPrepass / g);
+        fprintf(stderr,
+                "window: GPU ms per replay: lists 0-12 %s; effects: %s%s; present %.2f; VU "
+                "pre-pass %s%s\n",
+                lists, posts, partial, s_perf.gpuPresent / g, pre, window_tiler_words());
+    }
+    if (s_perf.gpuGap.n) {
+        /* whether the spans overlap (the step rule's GPU time a picture
+           over the GPU's own) or the GPU waited between replays */
+        char gap[PACE_GPU_GAP_TEXT_MAX];
+
+        pace_gpu_gap_text(&s_perf.gpuGap, gap, sizeof(gap));
+        fprintf(stderr, "window: GPU between replays: %s\n", gap);
+    }
+    if (s_perf.passAgg.replays) {
+        /* the timed replays' most expensive passes, each timed between
+           stamps outside the render passes (rd_perf.c) */
+        char top[1536];
+
+        rd_perf_pass_agg_text_ex(&s_perf.passAgg, 5, rhi_limits()->tiler, true, top, sizeof(top));
+        fprintf(stderr, "window: GPU top passes: %s%s\n", top, window_tiler_words());
+        /* every piece in the picture's order with its median (rd_pass_order.h) */
+        static char order[6144];
+        rd_pass_order_text(&s_perf.passOrder, order, sizeof(order));
+        fprintf(stderr, "window: GPU passes in order: %s\n", order);
+        window_log_cost_mark("the GPU lines");
+    }
+    {
+        /* what a replay begins (the passes' count, for the tilers' fixed
+           cost of a pass), the walk's CPU time by list and what the
+           uploads carry */
+        char kinds[512], walk[192];
+        int at = 0;
+
+        rd_perf_pass_kinds_text(s_perf.passKinds, s_perf.passEffects, n, kinds, sizeof(kinds));
+        for (int l = 0; l < RD_LIST_COUNT && at < (int)sizeof(walk); l++) {
+            at += snprintf(walk + at, sizeof(walk) - (size_t)at, "%s%.2f", l ? " " : "",
+                           s_perf.walkList[l] / n);
+        }
+        const double other = s_perf.bytes - s_perf.texBytes - s_perf.meshBytes -
+                             s_perf.uniformBytes - s_perf.streamBytes;
+        fprintf(stderr, "window: passes per replay %s\n", kinds);
+        fprintf(stderr,
+                "window: CPU walk ms per replay by list 0-12: %s; uploaded KB per replay: "
+                "textures %.0f, meshes %.0f (interpolated %.0f), uniform blocks %.0f, VU streams "
+                "%.0f, other %.0f%s\n",
+                walk, s_perf.texBytes / n / 1024.0, s_perf.meshBytes / n / 1024.0,
+                s_perf.interpBytes / n / 1024.0, s_perf.uniformBytes / n / 1024.0,
+                s_perf.streamBytes / n / 1024.0, (other > 0.0 ? other : 0.0) / n / 1024.0,
+                rd_perf_backend_text());
+    }
+    char areaWhy[512]; /* "; 2.0 passes kept whole a replay (...)" (rd_perf_why_text) */
+    rd_perf_why_text(areaWhy + 2, sizeof(areaWhy) - 2, 0, s_perf.passAreaWhy, n);
+    areaWhy[0] = areaWhy[2] ? ';' : '\0';
+    areaWhy[1] = ' ';
+    fprintf(
+        stderr,
+        "window: per replay %.0f draws, %.0f passes, %.0f pipeline and %.0f bind group binds "
+        "(repeats skipped: %.0f pipeline, %.0f bind group, %.0f state), %.0f bind groups, %.0f barriers, %.0f copies, submits %.1f, %.0f KB uploaded (%.0f KB meshes), "
+        "%.1f textures and %.1f meshes uploaded, %.1f DATE snapshots, %.1f exact blends, "
+        "%.0f destination-read draws, %.0f storage passes, %.0f pass switches for the exact "
+        "blend, glow %.0f passes, %.1f snapshots copied and %.1f swapped, %.1f draws "
+        "resampled above 1x, VU pre-pass %.0f vertices in %.0f draws (%.1f draws the old "
+        "way); in the block %llu buffers and %llu textures created, %llu and %llu "
+        "destroyed, %llu memory allocations, %llu pipelines created, %llu fence waits, "
+        "%llu wait-idles, %llu readbacks; %.1f passes with an area (%.0f %% of the picture's "
+        "tiles loaded, %.1f ended early)%s\n",
+        s_perf.draws / n, s_perf.passes / n, s_perf.pipeBinds / n, s_perf.groupBinds / n,
+        s_perf.pipeSkips / n, s_perf.groupSkips / n, s_perf.stateSkips / n, s_perf.groups / n,
+        s_perf.barriers / n, s_perf.copies / n, (double)s_perf.submits / n,
+        s_perf.bytes / n / 1024.0, s_perf.meshBytes / n / 1024.0, s_perf.texUploads / n,
+        s_perf.meshUploads / n, s_perf.dateSnaps / n, s_perf.exact / n, s_perf.dstDraws / n,
+        s_perf.storagePasses / n, s_perf.dstSwitches / n, s_perf.glowPasses / n,
+        s_perf.snapshots / n, s_perf.snapSwaps / n, s_perf.a1xDraws / n, s_perf.vuPreVerts / n,
+        s_perf.vuPreDraws / n, s_perf.vuPreFallbacks / n, (unsigned long long)s_perf.bufCreated,
+        (unsigned long long)s_perf.texCreated, (unsigned long long)s_perf.bufDestroyed,
+        (unsigned long long)s_perf.texDestroyed, (unsigned long long)s_perf.allocs,
+        (unsigned long long)s_perf.pipeCreates, (unsigned long long)s_perf.fenceWaits,
+        (unsigned long long)s_perf.waitIdles, (unsigned long long)s_perf.readbacks,
+        s_perf.passAreas / n,
+        s_perf.passAreaTargetTiles
+            ? 100.0 * (double)s_perf.passAreaTiles / (double)s_perf.passAreaTargetTiles
+            : 100.0,
+        s_perf.passAreaEnds / n, areaWhy);
+    /* the pixel diet (rd_alpha_plan.c, rd_fx_plan.c, rd_pixel_plan.c; the
+       flags are the rd: profile line's) */
+    fprintf(stderr,
+            "window: pixel diet per replay: alpha plan %.1f one-pass, %.1f opaque; fx plan %.1f "
+            "constant, %.1f additive, %.1f local (%.1f post sprites' DATE by local read); vu "
+            "no-planes %.1f; constant reads %.1f (%.1f target reads kept); fades fold %.1f\n",
+            s_perf.alphaOnePass / n, s_perf.alphaOpaque / n, s_perf.fxConstant / n,
+            s_perf.fxAdditive / n, s_perf.fxLocal / n, s_perf.fxLocalDate / n,
+            s_perf.vuNoPlanes / n, s_perf.constReads / n, s_perf.constKept / n,
+            s_perf.fadesFolded / n);
+    if (s_perf.glowFolded || s_perf.glowKept) {
+        /* the glow's mask computed in its reduction (one full-frame pass
+           fewer each; of them those that read WORK2 as the sun's fans left
+           it) or drawn into WORK2, the kept ones counted by reason
+           (rd_glow_fold.c: the lamps into WORK2, ...) */
+        char why[512] = "";
+        size_t at = 0;
+        for (int k = 0; k < RD_GLOW_FOLD_WHY_COUNT; k++) {
+            if (!s_perf.glowWhyN[k]) {
+                continue;
+            }
+            const int m = snprintf(why + at, sizeof(why) - at, "%s%llu %s", at ? ", " : " (",
+                                   (unsigned long long)s_perf.glowWhyN[k],
+                                   rd_glow_fold_why_text((uint32_t)k));
+            if (m < 0 || (size_t)m >= sizeof(why) - at) {
+                break;
+            }
+            at += (size_t)m;
+        }
+        fprintf(stderr,
+                "window: glow: WORK2 fold: %llu folded (%llu reading the sun's fans' WORK2), %llu "
+                "kept%s%s\n",
+                (unsigned long long)s_perf.glowFolded, (unsigned long long)s_perf.glowFoldRead,
+                (unsigned long long)s_perf.glowKept, why, at ? ")" : "");
+    }
+    rd_glow_light_line(); /* the glow drawn where it adds light (rd_glow_light.c) */
+    rd_late_pass_line();  /* the crack fill held into the aura's pass (rd_late_pass.c) */
+    rd_hold_line();       /* the paused scene held under the menu (rd_hold.c) */
+    rd_lamps_line();      /* the lamps' pass area (rd_lamps.c) */
+    rd_aura_paste_line(); /* the aura's paste as the alpha alone (rd_aura_paste.c) */
+    rd_cpu_phase_line();  /* the CPU phases a picture (rd_cpu_phase.c) */
+    rd_even_line((double)window_refresh_ns(0) / 1e6); /* the evenness (rd_even.c) */
+    window_pipeline_skip_line();
+    if (s_perf.msaaSamples) {
+        /* the anti-aliasing's cost: its resolves' GPU time is the effects'
+           "MSAA resolve" above (one a replay at most); where the last
+           replay's epoch closed (what came before it is anti-aliased) */
+        char at[48] = "";
+        if (s_perf.msaaCloseAt > RD_LIST_COUNT) {
+            snprintf(at, sizeof(at), ", the last closed at the replay's end");
+        } else if (s_perf.msaaCloseAt) {
+            snprintf(at, sizeof(at), ", the last closed at list %u", s_perf.msaaCloseAt - 1u);
+        }
+        fprintf(stderr, "window: msaa: %u samples, resolves %.1f per replay%s\n",
+                s_perf.msaaSamples, (double)s_perf.msaaResolves / n, at);
+    }
+    if (s_perf.blockOtherScale) {
+        /* the puddles', the pools' and the queen barrier's render-to-texture
+           blocks read at their own size, not the scene's (Water reflections:
+           Original, the other-size rule; rd_core.c rd__target_scale_of) */
+        fprintf(stderr,
+                "window: water: %.1f draws per replay read a reflection block drawn at a scale "
+                "other than the scene's (%llu in the block)\n",
+                (double)s_perf.blockOtherScale / n, (unsigned long long)s_perf.blockOtherScale);
+    }
+    window_memory_line();
+    perf_reset();
+}
+
+/* The display clock stopped (the lock left, the window closing) */
+void window_disp_clock_stop(void)
+{
+    if (s_disp.clock != 0) {
+        ico_display_clock_stop();
+        s_disp.clock = 0;
+    }
+}
+
+int window_disp_clock(void)
+{
+    return s_disp.clock;
+}
+
+/* The display clock started on the window's output (nothing when it
+   runs); the log names the output the first few times */
+static void disp_clock_start(void)
+{
+    static unsigned s_lines;
+    char name[64];
+
+    if (s_disp.clock == 1) {
+        return;
+    }
+    s_disp.clock = ico_display_clock_start(s_window) ? 1 : 0;
+    memset(&s_disp.vb, 0, sizeof(s_disp.vb));
+    if (s_disp.clock && s_lines++ < 8) {
+        fprintf(stderr, "window: display clock: the vblanks of %s (measured for the log)\n",
+                ico_display_clock_name(name, sizeof(name)));
+    }
+}
+
+/* A new lock: the display's counts start again, the clock started */
+void window_disp_lock_start(void)
+{
+    const int clock = s_disp.clock;
+
+    memset(&s_disp, 0, sizeof(s_disp));
+    s_disp.clock = clock < 0 ? 0 : clock; /* one that stopped itself is tried again */
+    disp_clock_start();
+}
+
+/* The clock's next vblank, counted for the display line: 1 taken (*ns),
+   0 none yet, -1 the clock is not running (it stopped itself: stopped
+   here, logged) */
+int window_disp_take(Uint64 refresh, uint64_t *ns)
+{
+    int r;
+
+    if (s_disp.clock != 1) {
+        return -1;
+    }
+    r = ico_display_clock_next(ns);
+    if (r == 1) {
+        s_disp.vblanks++;
+        pace_intervals_add(&s_disp.vb, *ns, refresh);
+    } else if (r < 0) {
+        static unsigned s_lines;
+
+        ico_display_clock_stop();
+        s_disp.clock = -1;
+        if (s_lines++ < 8) {
+            fprintf(stderr, "window: display clock: stopped (a wait for a vblank failed or "
+                            "returned at once)\n");
+        }
+    }
+    return r;
+}
+
+/* Every locked vsync: the clock's vblanks taken for the display line when
+   the lock does not take them (lock_io_vblank: one taker) */
+void window_disp_vsync(Uint64 refresh)
+{
+    uint64_t ns;
+
+    if (s_pres.lock.clockKind == PACE_CLOCK_KIND_VBLANK && s_pres.lock.clock == PACE_CLOCK_ON) {
+        return;
+    }
+    while (window_disp_take(refresh, &ns) == 1) {}
+}
+
+/* A present the lock made that returned at s_pres.lastReturn and waited
+   s_pres.lockWaitNs (the lock's own rule: a quarter of a refresh) */
+void window_disp_present(Uint64 refresh)
+{
+    uint64_t count, refreshes, syncRefresh, syncNs;
+
+    pace_intervals_add(&s_disp.ret, s_pres.lastReturn, refresh);
+    if (s_pres.lockWaitNs * 4 >= refresh) {
+        s_disp.waited++;
+        if (s_pres.lockWaitNs > s_disp.waitedMaxNs) {
+            s_disp.waitedMaxNs = s_pres.lockWaitNs;
+        }
+    }
+    if (rhi_present_statistics(&count, &refreshes, &syncRefresh, &syncNs)) {
+        pace_shown_add(&s_disp.shown, count, refreshes);
+        s_disp.statsSeen = 1;
+    }
+}
+
+/* The block's display line (under the lock) */
+static void disp_log(double sec, Uint64 reported)
+{
+    const PaceIntervals *v = &s_disp.vb, *p = &s_disp.ret;
+    const double rep = (double)reported;
+    char vb[256], dxgi[96] = "";
+
+    if (s_disp.clock == 1 && v->n > 0) {
+        const double mean = pace_intervals_mean(v);
+
+        snprintf(vb, sizeof(vb),
+                 "vblanks %u in %.1f s, %.4f ms apart (min %.3f, max %.3f: %.3f Hz), reported "
+                 "%.4f ms (%.3f Hz): %+.0f ppm, %u wake-ups missed",
+                 s_disp.vblanks, sec, mean / 1e6, (double)v->min / 1e6, (double)v->max / 1e6,
+                 1e9 / mean, rep / 1e6, rep > 0.0 ? 1e9 / rep : 0.0, pace_ppm(mean, rep),
+                 v->n + 2u * v->missed - v->intervals);
+    } else {
+        snprintf(vb, sizeof(vb), "%s",
+                 s_disp.clock == 1    ? "display clock on, no vblanks yet"
+                 : s_disp.clock == -1 ? "display clock stopped"
+                                      : "no display clock");
+    }
+    if (s_disp.statsSeen) {
+        snprintf(dxgi, sizeof(dxgi), "; DXGI: %u pictures shown over %u refreshes, %u repeated",
+                 s_disp.shown.shown, s_disp.shown.refreshes, s_disp.shown.repeats);
+    }
+    fprintf(stderr,
+            "window: display: %s; presents returned %.3f ms apart (min %.3f, max %.3f), %u a "
+            "refresh late, %u waited for the display (longest %.1f ms)%s\n",
+            vb, pace_intervals_mean(p) / 1e6, (double)p->min / 1e6, (double)p->max / 1e6, p->late,
+            s_disp.waited, (double)s_disp.waitedMaxNs / 1e6, dxgi);
+}
+
+/* A new block of the display's counts (the times last seen kept) */
+static void disp_block_reset(void)
+{
+    pace_intervals_reset(&s_disp.vb);
+    pace_intervals_reset(&s_disp.ret);
+    s_disp.vblanks = s_disp.waited = 0;
+    s_disp.waitedMaxNs = 0;
+    s_disp.shown.shown = s_disp.shown.refreshes = s_disp.shown.repeats = 0;
+    s_disp.statsSeen = 0;
+}
+
+static void scene_note_step(double ms)
+{
+    const IcoRegionInfo *ri = ico_region_cur();
+    const SceneIds ids = {ri->layout_play,       ri->layout_scene, ri->layout_title_continue,
+                          ri->layout_title_new,  ri->layout_pause, ri->layout_options,
+                          ri->layout_key_config, ri->layout_vibe,  ri->layout_mc_files,
+                          ri->layout_load_files, ri->layout_load,  ri->layout_save_complete};
+    const SceneKind k = window_scene_kind(&ids, current_layout_id, mpegPlay != 0);
+
+    window_scene_note(&s_sceneShare, k, (uint64_t)(ms * 1e6));
+    window_perf_rank_step(k, stage_no, (uint64_t)(ms * 1e6));
+    ico_render_thread_place_scene(k == SCENE_PLAY); /* a 3D scene: the cores asked again */
+}
+
+/* Presents and frames per second, every 10 s of real time, in both
+   presentation modes. "game frames" counts the frames shown (closed
+   frames the pace saw); "frame numbers" also counts the ones the game
+   dropped unshown (rd_discard_frame: fbKeep screens, gsb_UpdateGSSystem(1)),
+   so a gap between the two is not a slowdown. The simulation's own rate
+   is the vsyncs against the block's real time, and any lag the pacer had
+   to drop (resyncs) says the step plus the presents took longer than real
+   time; the longest replay names the frame that did. */
+void window_pace_log(Uint64 now)
+{
+    ui_fps_tick(now);
+    if (s_pres.statAt == 0) {
+        uint32_t n;
+
+        s_pres.statAt = now;
+        s_pres.statPresents = s_pres.statFrames = s_pres.statVsyncs = s_pres.statResyncs = 0;
+        s_pres.statDropped = 0;
+        s_pres.statSkipLate = s_pres.statSkipSlow = 0;
+        s_pres.statFrameNo = rd_frame_number();
+        s_pres.statMovie = rd_video_presents(&s_pres.statMovieFail);
+        rd_replay_time_max(1, &n);
+        perf_drain();
+        perf_reset();
+        window_perf_rank_block(NULL); /* the records before the first block dropped */
+        return;
+    }
+    if (now - s_pres.statAt < ico_stats_period_ns(now, s_pres.fastUntil)) {
+        return;
+    }
+    window_log_cost_begin(); /* the block's prints timed (log_cost.h) */
+    perf_drain();            /* the block's last records, for its replays over a refresh */
+    slow_replay_longest();
+    window_log_cost_part(LOG_COST_DRAIN);
+    const double sec = (double)(now - s_pres.statAt) / 1e9;
+    uint32_t replays = 0;
+    const double maxMs = rd_replay_time_max(1, &replays);
+    const uint32_t fn = rd_frame_number();
+    uint32_t movieFail;
+    const uint32_t movie = rd_video_presents(&movieFail);
+    char movieFailed[32] = "";
+
+    if (!rd_interpolation_active()) {
+        s_pres.statPresents = replays; /* one present per replay */
+    }
+    /* what the presents went to: the frame rate option, the
+       swapchain's present mode, the display's refresh and the window as it
+       is (the only record of them a player's log has) */
+    char fr[16];
+    char held[48] = ""; /* the clamp, while it holds */
+    const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(s_window));
+    int pw = 0, ph = 0;
+
+    SDL_GetWindowSizeInPixels(s_window, &pw, &ph);
+    if (movieFail != s_pres.statMovieFail) {
+        snprintf(movieFailed, sizeof(movieFailed), " (%u failed)",
+                 movieFail - s_pres.statMovieFail);
+    }
+    if (s_pres.capAboveNs != 0) {
+        snprintf(held, sizeof(held), " (held to the display's %.2f Hz)",
+                 1e9 / (double)s_pres.capAboveNs);
+    }
+    /* the vsync lock's state, and the audio's rate: under the lock the
+       simulation runs at the display's rate over n (0.1 % fast on a 60.00
+       Hz screen), and the audio plays the samples that much faster, so its
+       queue neither grows nor runs dry; 1 otherwise */
+    char lock[416]; /* timing (160) + the lock line (gcc -O2 counts the worst case) */
+    double ratio = 1.0;
+
+    if (s_pres.lockN > 0) {
+        const PaceLock *L = &s_pres.lock;
+        /* 0: the block is too short to measure (F11's one-second lines):
+           the last ratio stays */
+        const double r = pace_lock_rate_ratio(&s_pres.lock);
+        char timing[160];
+
+        ratio = r > 0.0 ? r : (s_pres.audioRatio > 0.0 ? s_pres.audioRatio : 1.0);
+        char name[64] = "";
+
+        if (L->clockKind == PACE_CLOCK_KIND_VBLANK && L->clock == PACE_CLOCK_ON) {
+            ico_display_clock_name(name, sizeof(name));
+        }
+        pace_lock_timing_text(L, name, s_pres.lockSeenAt, s_pres.lockNudgeAt, s_pres.lockLateAt,
+                              s_pres.lockEarlyAt, timing, sizeof(timing));
+        snprintf(lock, sizeof(lock),
+                 "lock held (grid %.4f ms, %u present%s a step, %s, audio rate x%.4f, %s, %u "
+                 "waited for the display, %u skipped)",
+                 L->slotNs * (double)L->n / 1e6, L->n, L->n == 1 ? "" : "s",
+                 L->mailbox ? "mailbox" : "fifo", ratio, timing, L->waited - s_pres.lockWaitedAt,
+                 L->skipped - s_pres.lockSkippedAt);
+        s_pres.lockNudgeAt = L->nudgeSum;
+        s_pres.lockSeenAt = L->seen;
+        s_pres.lockLateAt = L->late;
+        s_pres.lockEarlyAt = L->early;
+        s_pres.lockWaitedAt = L->waited;
+        s_pres.lockSkippedAt = L->skipped;
+        /* its late skips are the 10 s line's "late" (the timer path's
+           rule, pace_late_skip) */
+        s_pres.statSkipLate += L->skippedLate - s_pres.lockSkippedLateAt;
+        s_pres.lockSkippedLateAt = L->skippedLate;
+    } else if (s_pres.fifoLock) {
+        /* fifo with a cap that is not a whole multiple of the game's rate
+           (144 on 59.94): nothing is locked */
+        snprintf(lock, sizeof(lock), "no lock (fifo, steps on the game's own timer)");
+    } else {
+        snprintf(lock, sizeof(lock), "lock off");
+    }
+    if (ratio != s_pres.audioRatio) {
+        s_pres.audioRatio = ratio;
+        ico_audio_set_rate_ratio(ratio);
+    }
+    /* the present allowance (pace_policy.h PaceBudget) of the path in use:
+       where it holds the in-between presents, its lowest this block, the
+       presents it refused, its drops and climbs, and the GPU time its climb
+       is gated on */
+    char budget[768]; /* 256 cut the paced part short (the GPU figure lost) */
+    {
+        PaceBudget *b = s_pres.lockN > 0 ? &s_pres.lock.budget : &s_pres.budget;
+        if (s_pres.budgetAtOf != b || b->refused < s_pres.budgetRefusedAt ||
+            b->drops < s_pres.budgetDropsAt || b->climbs < s_pres.budgetClimbsAt ||
+            b->climbRefusals < s_pres.budgetClimbRefusalsAt) {
+            s_pres.budgetAtOf = b;
+            s_pres.budgetRefusedAt = s_pres.budgetDropsAt = s_pres.budgetClimbsAt = 0;
+            s_pres.budgetClimbRefusalsAt = 0;
+        }
+        pace_budget_block_text(
+            b, s_pres.budgetRefusedAt, s_pres.budgetDropsAt, s_pres.budgetClimbsAt,
+            s_pres.budgetClimbRefusalsAt, s_pres.gpuNs, true,
+            rhi_timestamps_supported() ? "GPU not timed yet" : "no GPU timestamps", budget,
+            sizeof(budget));
+        s_pres.budgetRefusedAt = b->refused;
+        s_pres.budgetDropsAt = b->drops;
+        s_pres.budgetClimbsAt = b->climbs;
+        s_pres.budgetClimbRefusalsAt = b->climbRefusals;
+        pace_budget_block(b); /* a new block: its lowest from now */
+        window_disc_block(b);
+    }
+    const char *ow = window_orig_words(!rd_interpolation_active());
+    /* the swapchain's images and those the game holds now (acquired, not
+       yet presented; issue 179: whether the images run out) */
+    char images[64];
+    {
+        RhiStats st;
+
+        rhi_get_stats(&st);
+        (void)window_scene_images_text(images, sizeof(images), st.swapImages, st.swapAcquired);
+    }
+    /* issue 123: a GPU-bound block's hint, the scale that would fit */
+    char hint[512];
+    {
+        float sx = 1.0f, sy = 1.0f;
+
+        rd_get_scene_scale(&sx, &sy);
+        (void)window_scene_gpu_hint_text(
+            hint, sizeof(hint), s_pres.statPresents / sec, s_pres.statFrames / sec,
+            window_scene_hint_skips(s_pres.statSkipLate, window_orig_skip_busy()),
+            (double)s_pres.gpuNs / 1e6, sy, &s_perf.vuFit);
+    }
+
+    const double slowStepMsNow = window_slow_step_ms(); /* slow_judge.h */
+
+    fprintf(
+        stderr,
+        "window: %u presents, %u movie presents%s and %u game frames (%u frame numbers) in "
+        "%.1f s: %.1f "
+        "presented fps, %.1f game fps; %u vsyncs (%.1f Hz simulated), %u resyncs dropping "
+        "%.0f ms; skipped %u presents (late %u, slow %u)%s%s; longest replay on the render "
+        "thread alone %.1f ms of %u, %u over their interval; %u steps over %.1f ms; "
+        "framerate %s%s, present "
+        "%s%s, display %.2f Hz (%.3f presents a refresh), window %dx%d%s; step late max %.1f "
+        "ms; pump max %.1f ms; %s%s\n",
+        s_pres.statPresents, movie - s_pres.statMovie, movieFailed, s_pres.statFrames,
+        ico_count_since(fn, s_pres.statFrameNo), sec, s_pres.statPresents / sec,
+        s_pres.statFrames / sec, s_pres.statVsyncs, s_pres.statVsyncs / sec, s_pres.statResyncs,
+        (double)s_pres.statDropped / 1e6, s_pres.statSkipLate + s_pres.statSkipSlow,
+        s_pres.statSkipLate, s_pres.statSkipSlow, ow, budget, maxMs, replays, s_perf.ph.over,
+        s_pres.slowSteps, slowStepMsNow, ico_video_framerate_name(s_pres.framerate, fr, sizeof(fr)),
+        held, rhi_present_mode_name(), images, dm != NULL ? (double)dm->refresh_rate : 0.0,
+        dm != NULL && dm->refresh_rate > 1.0f ? s_pres.statPresents / sec / dm->refresh_rate : 0.0,
+        pw, ph, window_fullscreen() ? " fullscreen" : "", (double)s_pres.lateMaxNs / 1e6,
+        s_pres.pumpMaxMs, lock, hint);
+    {
+        /* which part of the game the block's steps were in */
+        char layouts[160];
+
+        (void)window_scene_text(&s_sceneShare, layouts, sizeof(layouts));
+        fprintf(stderr, "window: %s\n", layouts);
+        window_log_cost_mark("the presents and layout lines");
+        s_blockKind = window_scene_dominant(&s_sceneShare);
+        window_scene_reset(&s_sceneShare);
+    }
+    window_hold_block(s_pres.stepSumMs, s_pres.stepCount, s_pres.stepMaxMs, s_pres.paceHz,
+                      s_perf.ph.total, s_perf.ph.n, !rd_interpolation_active(), fr);
+    window_log_cost_mark("the hold line");
+    /* the game thread's parts and the render thread's (render_thread.h) */
+    ico_render_thread_block_line(s_pres.stepCount ? s_pres.stepSumMs / s_pres.stepCount : 0.0,
+                                 s_pres.stepCpuCount ? s_pres.stepCpuSumMs / s_pres.stepCpuCount
+                                                     : 0.0,
+                                 s_perf.ph.n ? s_perf.ph.total / s_perf.ph.n : 0.0,
+                                 s_pres.pumpCount ? s_pres.pumpSumMs / s_pres.pumpCount : 0.0);
+    /* the audio's 10 s line (out_sdl.c; the pull path's only) */
+    ico_audio_sdl_log_summary();
+    window_log_cost_mark("the audio line");
+    if (s_pres.lockN > 0) {
+        disp_log(sec, s_pres.lock.refreshNs);
+    }
+    disp_block_reset();
+    slow_scene_check();
+    {
+        /* the performance lines by scene (window_perf_rank.h), before
+           perf_log empties the block's step sums */
+        const WindowPerfBlock pb = {sec,
+                                    s_pres.statPresents / sec,
+                                    window_block_game_fps(sec),
+                                    stage_no,
+                                    s_blockKind,
+                                    s_pres.paceHz,
+                                    !rd_interpolation_active(),
+                                    dm != NULL ? (double)dm->refresh_rate : 0.0,
+                                    s_pres.stepCpuCount ? s_pres.stepCpuSumMs / s_pres.stepCpuCount
+                                                        : 0.0};
+        window_perf_rank_block(&pb);
+    }
+    perf_log();
+    s_pres.statAt = now;
+    s_pres.statPresents = s_pres.statFrames = s_pres.statVsyncs = s_pres.statResyncs = 0;
+    s_pres.statDropped = 0;
+    s_pres.statSkipLate = s_pres.statSkipSlow = 0;
+    s_pres.statFrameNo = fn;
+    s_pres.statMovie = movie;
+    s_pres.statMovieFail = movieFail;
+    s_pres.slowSteps = s_pres.slowLogged = 0;
+    s_pres.lateMaxNs = 0;
+    s_pres.pumpMaxMs = s_pres.pumpSumMs = 0.0;
+    s_pres.pumpCount = 0;
+    window_log_cost_end();
+}
+
+/* The start-up's presents, one log line each: the boot shows black (keep
+   frames, then stage 1 under a full fade) until the first sign's backdrop,
+   and this names any present that was not.  For game frames BOOT_LOG_FIRST
+   to BOOT_LOG_LAST, and the first BOOT_LOG_AFTER_FULL after the first frame
+   that is not a keep frame: the frame, its keep flag, the fade it recorded
+   (1 + alpha), its snap, the present's alpha and "first" on a tick's first
+   present.  No pixels: a readback here waited for the GPU on every present
+   of the window (about a frame's GPU time each at high resolutions, the
+   sign's fade-in presented unevenly); rd_boot_present_test probes DISPLAY
+   (rd_display_probe) where the pixels are checked. */
+#define BOOT_LOG_FIRST 100u
+#define BOOT_LOG_LAST 130u
+#define BOOT_LOG_AFTER_FULL 12u
+
+static struct {
+    uint32_t firstFull; /* the first frame that is not a keep frame, 0 before it */
+    int done;
+} s_bootLog;
+
+void window_boot_log(float alpha)
+{
+    RdPresentInfo pi;
+
+    if (s_bootLog.done || !rd_last_present_info(&pi)) {
+        return;
+    }
+    if (!pi.keep && !s_bootLog.firstFull) {
+        s_bootLog.firstFull = pi.frame;
+    }
+    const int inFixed = pi.frame >= BOOT_LOG_FIRST && pi.frame <= BOOT_LOG_LAST;
+    const int inFull = s_bootLog.firstFull && pi.frame <= s_bootLog.firstFull + BOOT_LOG_AFTER_FULL;
+
+    if (!inFixed && !inFull) {
+        if (pi.frame > BOOT_LOG_LAST && s_bootLog.firstFull &&
+            pi.frame > s_bootLog.firstFull + BOOT_LOG_AFTER_FULL) {
+            s_bootLog.done = 1;
+        }
+        return;
+    }
+    fprintf(stderr, "boot: frame %u keep %u fade %u snap %u t %.3f%s\n", pi.frame, pi.keep, pi.fade,
+            pi.snap, (double)alpha, pi.firstOfTick ? " first" : "");
+}
+
+/* A step (ico_host_step to this pace) over [dev] slow_step_ms: what ran
+   in it.  "other" is the host loop's work between the step and the pump:
+   the trace line, the pad recording and the log flush. */
+static void slow_step(double ms, double cpuMs)
+{
+    IcoStepProfile p;
+    const RdTexCacheStats *tc = rdtex_stats();
+    const RdStats *rs = rd_get_stats();
+
+    s_pres.slowSteps++;
+    if (s_pres.slowLogged >= SLOW_STEP_LINES) {
+        return;
+    }
+    s_pres.slowLogged++;
+    ico_host_step_profile(&p);
+    const double other = ms - p.totalMs - s_pres.pumpMs;
+    /* the card verdicts the step decided (rd_mesh.c), inside the game
+       threads' time */
+    uint64_t cardStrips, cardTris;
+    double cardMs;
+    rd_vu_card_counts(&cardStrips, &cardTris, &cardMs);
+    /* the longest fiber switch and the core the game thread ended on, then
+       Frame rate Original's picture of the step (rd.h rd_frame_post_last_text) */
+    char threads[288], tmp[80];
+    const size_t at = window_scene_threads_text(
+        threads, sizeof(threads), p.threadsMs, p.switches, p.longestMs,
+        ico_diag_thread_name(p.longestId, tmp, sizeof(tmp)), cpu_place_now());
+
+    if (s_pres.postHave) {
+        rd_frame_post_last_text(&s_pres.post, threads + at, sizeof(threads) - at);
+    }
+    /* the CPU time of the whole span and the time off the CPU ("" when
+       not known; slow_judge.h) */
+    char cpu[112];
+
+    (void)slow_judge_step_cpu_text(cpu, sizeof(cpu), ms, cpuMs);
+    fprintf(
+        stderr,
+        "window: slow step %.1f ms%s at vsync %u (Main tick %u, stage %d%s): step %.1f "
+        "(vsync callbacks %.1f, audio %.1f, %s, strip verdicts "
+        "%llu strips, %llu triangles, %.2f ms, achievements "
+        "%.1f), pump %.1f (events %.1f in %u, settings %.1f, input %.1f), other %.1f; %u "
+        "disc reads (%u sectors), disc wait %.1f ms, %u texture decodes, %u pipelines created, memory card %s\n",
+        ms, cpu, ico_host_vsync_count(), ico_host_main_ticks(), p.stage,
+        p.loading ? ", loading" : "", p.totalMs, p.hooksMs, p.audioMs, threads,
+        (unsigned long long)(cardStrips - s_pres.stepCardStrips),
+        (unsigned long long)(cardTris - s_pres.stepCardTris), cardMs - s_pres.stepCardMs, p.achMs,
+        s_pres.pumpMs, s_pres.pumpEventsMs, s_pres.pumpEvents, s_pres.pumpSettingsMs,
+        s_pres.pumpInputMs, other > 0.0 ? other : 0.0, p.cdReads, p.cdSectors, p.cdWaitMs,
+        tc != NULL ? ico_count_since(tc->decodes, s_pres.decodes) : 0u,
+        rs != NULL ? ico_count_since(rs->pipelineCreates, s_pres.pipeCreates) : 0u,
+        p.mcPending ? "busy" : "idle");
+}
+
+/* Every 2 s of samples, resolution "auto"'s step (one down at
+   most, never up), applied as an option change would be */
+static void auto_res_update(void)
+{
+    PaceSamples *s = &s_autoRes.samples;
+
+    if (!s_autoRes.active || s->lastNs - s->firstNs < PACE_AUTO_WINDOW_NS) {
+        return;
+    }
+    const int cur = ico_video_auto_scale();
+    const int next = pace_auto_resolution_step(s, cur, s_autoRes.windowScale);
+
+    if (next != cur) {
+        fprintf(stderr, "video: resolution auto -> %dx (presents took %.1f ms)\n", next,
+                (double)pace_samples_median(s) / 1e6);
+        ico_video_set_auto_scale(next);
+        s->lastStepNs = s->lastNs;
+        video_apply(1);
+    }
+    pace_samples_reset(s, s->lastNs);
+}
+
+void ico_window_pace(int hz)
+{
+    /* the simulation step that ran since the last pace (the host loop
+       calls ico_host_step, then this) */
+    const Uint64 now = SDL_GetTicksNS();
+    const uint64_t cpuNow = cpu_place_thread_cpu_ns();
+
+    /* Frame rate Original's picture the step made (handed over, replayed
+       inside it, or left out), for the slow-step line and the pacing */
+    s_pres.postHave = rd_frame_post_last_take(&s_pres.post);
+    if (s_pres.paceEnd != 0 && now > s_pres.paceEnd) {
+        const double ms = (double)(now - s_pres.paceEnd) / 1e6;
+
+        s_pres.stepNs = now - s_pres.paceEnd; /* the present allowance's GPU gate */
+        s_pres.stepSumMs += ms;
+        s_pres.stepMaxMs = ms > s_pres.stepMaxMs ? ms : s_pres.stepMaxMs;
+        s_pres.stepCount++;
+        /* its CPU time: the game thread's own between the two reads; -1
+           where the system has no thread clock (none counted is 0: a
+           long step that waited, slow_judge.h) */
+        const double cpuMs = s_pres.paceEndCpuNs == 0 || cpuNow == 0 ? -1.0
+                             : cpuNow > s_pres.paceEndCpuNs
+                                 ? (double)(cpuNow - s_pres.paceEndCpuNs) / 1e6
+                                 : 0.0;
+        if (cpuMs > 0.0) {
+            s_pres.stepCpuSumMs += cpuMs;
+            s_pres.stepCpuCount++;
+        }
+        scene_note_step(ms);
+        ico_render_thread_note_game_core(); /* the 10 s line's cores */
+        if (s_pres.slowMs > 0.0 && ms > window_slow_step_ms()) {
+            slow_step(ms, cpuMs);
+        }
+        /* a late step the audio held sound back in: what it was doing */
+        window_hold_line(ms - 1000.0 / (hz > 0 ? hz : 60), ico_audio_sdl_held_ms(), s_pres.decodes,
+                         s_pres.pipeCreates);
+    }
+    window_disc_step();
+    rd_vu_card_counts(&s_pres.stepCardStrips, &s_pres.stepCardTris, &s_pres.stepCardMs);
+    if (s_pres.pausePendingNs) {
+        /* a swapchain rebuilt in the pump (video_apply): paused out */
+        window_pace_paused(s_pres.pausePendingNs);
+        s_pres.pausePendingNs = 0;
+    }
+    window_present_pace(hz);
+    if (s_pres.pausePendingNs) {
+        /* the first present after a rebuild (present_once) */
+        window_pace_paused(s_pres.pausePendingNs);
+        s_pres.pausePendingNs = 0;
+    }
+    if (s_pres.presentModeApply) {
+        /* the vsync lock wants another present mode (the display's timing
+           came up with the device, or stopped; the game's rate changed):
+           the swapchain is made again */
+        s_pres.presentModeApply = 0;
+        video_apply(1);
+    }
+    s_pres.pausePendingNs += window_fifo_apply();
+    perf_drain(); /* every vsync, so the record queue never overflows */
+    if (s_autoRes.tickBudget) {
+        /* two fields a tick: 40 ms PAL, 33.4 ms NTSC (pace's periods) */
+        s_autoRes.samples.budgetNs = 2u * (hz == 50 ? 20000000ull : 16683333ull);
+    }
+    auto_res_update();
+    {
+        const RdTexCacheStats *tc = rdtex_stats();
+        const RdStats *rs = rd_get_stats();
+
+        s_pres.decodes = tc != NULL ? tc->decodes : 0;
+        s_pres.pipeCreates = rs != NULL ? rs->pipelineCreates : 0;
+    }
+    s_pres.paceEnd = SDL_GetTicksNS();
+    s_pres.paceEndCpuNs = cpu_place_thread_cpu_ns();
+    /* the step starts now: how late against when it was due (the
+       deadline, or under the vsync lock the vblank it follows) */
+    if (s_pres.paceEnd > s_deadline && s_pres.paceEnd - s_deadline > s_pres.lateMaxNs) {
+        s_pres.lateMaxNs = s_pres.paceEnd - s_deadline;
+    }
+}
+
+void ico_window_close(void)
+{
+    /* the start-up screen's music, when the start stopped before the game's
+       sound: its worker and stream ended before SDL quits below */
+    start_music_host_end();
+    if (!s_open) {
+        return;
+    }
+    s_open = 0;
+    ico_render_thread_stop();   /* every picture handed over finished, the thread ended */
+    window_perf_hint_close();   /* the hint thread joined, its session closed */
+    window_dump_auto_stop();    /* the dump worker joined, its last zip reported */
+    window_stall_run_summary(); /* issue 123: stalls a minute by display rate */
+    window_perf_rank_run_end(); /* the run's performance profile by scene */
+    window_display_rate_stop(s_window);
+    window_stall_gpu_close(); /* Android: the kernel GPU driver's sampler joined */
+    /* a clean exit: a lazy run keeps the start-up activity file, so the
+       next start of this version is lazy too; any other deletes it
+       (diag_host.h) */
+    ico_diag_startup_activity_exit();
+#if defined(__ANDROID__) || defined(ICO_IOS)
+    SDL_RemoveEventWatch(lifecycle_watch, NULL);
+#endif
+#ifdef __ANDROID__
+    /* a normal end: a driver package still on trial did not crash, so the
+       next start does not treat it as failed */
+    ico_gpu_driver_android_end();
+#endif
+    set_capture(ICO_CAPTURE_OFF);
+    ico_input_sdl_shutdown();
+    ui_settings_set_window_mode_query(NULL);
+    ui_settings_set_texture_pack_count(NULL);
+    ui_settings_set_touch_query(NULL);
+    ui_settings_set_light_query(NULL);
+    ui_settings_set_trigger_stages_query(NULL);
+    ui_settings_set_ra_host(NULL);
+    ui_settings_set_ra_text_query(NULL);
+    ui_settings_set_touch_edit_host(NULL);
+#if !defined(__ANDROID__) && !defined(ICO_IOS)
+    ui_settings_set_steam_handler(NULL);
+#endif
+#if defined(__linux__) && !defined(__ANDROID__)
+    ui_settings_set_desktop_handler(NULL);
+#endif
+    ui_settings_set_texture_export_host(NULL);
+    texpack_export_shutdown(); /* joins its worker, before rd_shutdown */
+    ui_settings_set_backend_names(NULL, 0);
+    ui_settings_set_graphics_host(NULL);
+    ui_settings_set_disc_handler(NULL);
+    ui_settings_set_frame_dump_handler(NULL);
+    ui_settings_set_share_report_handler(NULL);
+#ifdef __ANDROID__
+    ui_settings_set_gpu_driver_host(NULL);
+#endif
+#if defined(__ANDROID__) || defined(ICO_IOS)
+    ui_settings_set_quit_is_game(NULL);
+#endif
+    ui_touch_set_source(NULL);
+    ui_touch_set_layout_source(NULL);
+    ui_host_shutdown();
+    window_disp_clock_stop();
+    rd_set_host_call(NULL);
+    rd_set_replay_gate(NULL);
+    rd_shutdown();
+    if (s_window != NULL) {
+        /* a compile thread left inside the OpenGL driver with its context
+           current on the game's window (no hidden window of its own could
+           be made) keeps it: the process's end takes it */
+        bool held = false;
+        (void)rhi_left_in_driver(s_window, &held);
+        if (held) {
+            fprintf(stderr, "window: the game's window left to the process's end (an OpenGL "
+                            "compile thread still inside the driver has its context on it)\n");
+        } else {
+            SDL_DestroyWindow(s_window);
+        }
+        s_window = NULL;
+    }
+    /* SDL's own SIGINT and SIGTERM handlers back in place, so SDL_Quit
+       restores the defaults as it always did (exit_bus.h) */
+    ico_exit_quit_unwatch_signals();
+    /* audio_host.h; start_music_host.h: the music's worker left running */
+    window_sdl_end(ico_audio_sdl_open_left() || start_music_host_left());
+}
+
+/* The shortcuts pressed in this pump's input step (port/input/shortcuts.h;
+   the main pump only): nothing while Remap controls captures, in the touch
+   layout editor or on the game's Button configuration screen
+   (ui_settings_shortcut_blocked); outside play a face button or d-pad
+   source keeps its menu meaning (the menus read those by position), so
+   such a press is dropped there; Save state and Load state ask for slot 1
+   (state.h: the save states' own rules and notices decide), the two pages
+   go through their keys as F6 did (in play the window taps Start, the
+   pause menu opens the page). Each dropped press: `shortcut: <name>
+   ignored: <why>`, the first 8 then every 100th. */
+static void shortcut_dispatch(void)
+{
+    static unsigned long s_ignored;
+    unsigned positional;
+    const unsigned bits = ico_shortcuts_take(&positional);
+    IcoCaptureState c;
+
+    if (bits == 0) {
+        return;
+    }
+    capture_state(&c);
+    const int inPlay = ico_start_opens_pause(&c);
+    const char *blocked = ui_settings_shortcut_blocked();
+    for (int n = 0; n < ICO_T_SHORTCUTS; n++) {
+        const char *why = blocked;
+
+        if (!(bits & (1u << n))) {
+            continue;
+        }
+        if (why == NULL) {
+            why = ico_shortcut_menu_reason(n, inPlay, (positional & (1u << n)) != 0);
+        }
+        if (why != NULL) {
+            if (ico_shortcuts_line_due(++s_ignored)) {
+                fprintf(stderr, "shortcut: %s ignored: %s\n", ico_shortcut_title(n), why);
+            }
+            continue;
+        }
+        switch (ICO_T_SHORTCUT_FIRST + n) {
+        case ICO_T_STATE_SAVE:
+            ico_state_request_save(1);
+            break;
+        case ICO_T_STATE_LOAD:
+            ico_state_request_load(1);
+            break;
+        default:
+            if ((ICO_T_SHORTCUT_FIRST + n == ICO_T_STATES_PAGE
+                     ? ui_settings_states_key
+                     : ui_settings_achievements_key)(inPlay)) {
+                ico_input_escape(1, &c);
+                ico_input_escape(0, NULL);
+            }
+            break;
+        }
+    }
+}
+
+/* The frame the renderer is made at, before its start-up checks: the game's
+   first, as its own latch will make it at the first step (GsBase.c
+   gsbHostFrameLatch through ico_video_frame, the function called here): as
+   wide as the display options ask at the window's settled size (aspect
+   "auto" follows it) and gsH lines high (main_host.c open_window:
+   ico_start_frame_height).  The checks whose verdict holds at one SCENE
+   size alone (rd_fog_path.c kSceneRerun) then run once, at play's size,
+   and the game's first step runs none again; the renderer says which at
+   that step ("rd: start-up checks: SCENE ... none runs again").  A frame
+   the game makes otherwise (a disc named only by its mount with another
+   video mode, a size the window takes later) is a new SCENE size as any
+   other.  The width in GS pixels. */
+static unsigned int window_start_frame(unsigned int gsH, int w, int h, const char *when)
+{
+    IcoFrame f;
+
+    ico_video_frame(&f, (int)gsH);
+    fprintf(stderr,
+            "window: start: the renderer's frame is the game's first, %dx%d GS pixels (aspect "
+            "%.3f, the exact width %.2f, %s %dx%d pixels): the start-up checks run at the size "
+            "play has\n",
+            f.w, f.h, (double)f.aspect, (double)f.wExact, when, w, h);
+    return (unsigned int)f.w;
+}
+
+/* The start-up screen's checks segment (start_screen.h START_SEG_CHECKS):
+   from the fog's self-test to the rate card's end, counted at each pulse
+   as the start-up checks begun of the fixed order's (rd.h
+   rd_start_checks_count; those begun before it, the blend's and the VU
+   checks', taken off both) */
+static struct {
+    int on;
+    uint32_t base, all;
+} s_checks;
+
+static void checks_count(void)
+{
+    uint32_t begun = 0;
+
+    if (!s_checks.on) {
+        return;
+    }
+    rd_start_checks_count(&begun, NULL);
+    window_start_segment(START_SEG_CHECKS, begun > s_checks.base ? begun - s_checks.base : 0u,
+                         s_checks.all);
+}
+
+static void checks_begin(void)
+{
+    uint32_t begun = 0, all = 0;
+
+    rd_start_checks_count(&begun, &all);
+    s_checks.base = begun;
+    s_checks.all = all > begun ? all - begun : 1u;
+    s_checks.on = 1;
+    checks_count();
+}
+
+static void checks_end(void)
+{
+    if (s_checks.on) {
+        checks_count();
+        s_checks.on = 0;
+        window_start_end_segment(START_SEG_CHECKS);
+    }
+}

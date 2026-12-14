@@ -1,0 +1,77 @@
+plugins { id 'com.android.application' }
+
+// e1f7528 (591f372 + shape pre-filter): the freeze-fix tree, not the main worktree
+def repo = new File('C:/recomp/rebloom04-freezefix')
+def sdl = new File('C:/Users/Donte/Documents/Codex/ios-toolchain-references/SDL2')
+def runtimeArm = new File('C:/Users/Donte/AppData/Local/Temp/opencode/android-runtime-arm64')
+def runtimeX64 = new File('C:/Users/Donte/AppData/Local/Temp/opencode/android-runtime-x86_64')
+def wgpuArm = new File(repo, 'third_party/wgpu-native-android-aarch64')
+def wgpuX64 = new File(repo, 'third_party/wgpu-native-android-x86_64')
+// -PrebloomAbi=x86_64 builds the emulator test package; the default is what players get.
+def abiTarget = project.hasProperty('rebloomAbi') ? project.property('rebloomAbi') : 'arm64-v8a'
+def wgpu = (abiTarget == 'x86_64') ? wgpuX64 : wgpuArm
+def runtime = (abiTarget == 'x86_64') ? runtimeX64 : runtimeArm
+def gen = new File(repo, 'generated/sakura5')
+
+// Gradle hands these to CMake as -D defines on the command line; a Windows
+// backslash there is an escape character, so every path goes in with slashes.
+static String slashed(File f) { return f.absolutePath.replace('\\', '/') }
+
+// A release key lives beside this file and is never committed (see .gitignore).
+// It is NOT used by default: 0.1 shipped signed with the debug key, and Android
+// refuses to update an app whose signature changed. Signing 0.2 with a new key
+// would force every existing player to uninstall, which deletes their saves
+// (they live in Android/data/<pkg>/files/data). So the debug key stays the
+// shipping identity for now; the release key is opt-in with -PrebloomReleaseKey
+// for when a version ships with a documented save migration.
+def keyProps = new File(rootDir, 'keystore.properties')
+def useReleaseKey = keyProps.exists() && project.hasProperty('rebloomReleaseKey')
+
+android {
+    namespace 'com.rebloom.sakurawarsv'
+    compileSdk 35
+    ndkVersion '30.0.16248370'
+
+    defaultConfig {
+        applicationId 'com.rebloom.sakurawarsv'
+        minSdk 28
+        targetSdk 35
+        versionCode 4
+        versionName '0.4'
+        ndk { abiFilters abiTarget }
+        externalNativeBuild {
+            cmake {
+                arguments "-DREBLOOM_ROOT=${slashed(repo)}", "-DREBLOOM_GEN=${slashed(gen)}",
+                          "-DREBLOOM_RUNTIME=${slashed(runtime)}", "-DREBLOOM_SDL=${slashed(sdl)}",
+                          "-DREBLOOM_WGPU=${slashed(wgpu)}", '-DANDROID_STL=c++_static'
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake { path 'src/main/jni/CMakeLists.txt' }
+    }
+    sourceSets {
+        main {
+            java.srcDirs += slashed(new File(sdl, 'android-project/app/src/main/java'))
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (useReleaseKey) {
+                def props = new Properties()
+                keyProps.withInputStream { props.load(it) }
+                signingConfig signingConfigs.create('release') {
+                    storeFile new File(rootDir, props['storeFile'])
+                    storePassword props['storePassword']
+                    keyAlias props['keyAlias']
+                    keyPassword props['keyPassword']
+                }
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

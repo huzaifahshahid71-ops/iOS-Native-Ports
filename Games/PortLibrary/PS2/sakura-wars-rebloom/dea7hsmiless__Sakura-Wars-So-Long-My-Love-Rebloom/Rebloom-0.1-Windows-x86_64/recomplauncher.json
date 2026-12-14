@@ -1,0 +1,130 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "dea7hsmiless/Sakura-Wars-So-Long-My-Love-Rebloom",
+  "name": "Sakura Wars: So Long, My Love",
+
+  "inputs": [
+    {
+      "id": "disc1",
+      "label": "Disc 1 of the USA release (English voices), serial SLUS-21927. An .iso, or a .chd.",
+      "role": "disc",
+      "formats": [{ "type": "file", "extensions": ["iso", "chd"] }],
+      "check": { "iso9660": "SLUS_219.27" }
+    },
+    {
+      "id": "disc2",
+      "label": "Disc 2 of the USA release (Japanese voices), serial SLUS-21930. Optional: the game plays on Disc 1 alone.",
+      "role": "disc",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["iso", "chd"] }],
+      "check": { "iso9660": "SLUS_219.30" }
+    }
+  ],
+
+  "start": {
+    "program": ["Rebloom Launcher.exe", "Rebloom Launcher"],
+    "args": ["--direct", "--disc1", "{input:disc1}", "--disc2", "{input:disc2}", "--data", "{data}"]
+  },
+
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/launcher.ini" }]
+    }
+  ],
+
+  "settings": [
+    {
+      "id": "scale",
+      "label": "Internal resolution",
+      "group": "Graphics",
+      "help": "Higher resolutions redraw the 3D art larger. 1x is the console's own size.",
+      "in": "main",
+      "choices": [
+        { "label": "Game's own", "set": { "scale": "" } },
+        { "label": "1x", "set": { "scale": "1" } },
+        { "label": "2x", "set": { "scale": "2" } },
+        { "label": "3x", "set": { "scale": "3" } },
+        { "label": "4x", "set": { "scale": "4" } }
+      ],
+      "defaults": { "scale": "3" }
+    },
+    {
+      "id": "sharp",
+      "label": "Text and menus",
+      "group": "Graphics",
+      "help": "How the game's 2D art is filtered.",
+      "in": "main",
+      "choices": [
+        { "label": "Game's own", "set": { "sharp": "" } },
+        { "label": "Soft", "set": { "sharp": "0" } },
+        { "label": "Sharp", "set": { "sharp": "1" } },
+        { "label": "Sharpest", "set": { "sharp": "2" } }
+      ],
+      "defaults": { "sharp": "1" }
+    },
+    {
+      "id": "look",
+      "label": "Picture look",
+      "group": "Graphics",
+      "help": "A preset for colour and edge smoothing.",
+      "in": "main",
+      "choices": [
+        { "label": "Crisp", "set": { "look": "0" } },
+        { "label": "Crisp + edges", "set": { "look": "1" } },
+        { "label": "Soft", "set": { "look": "2" } },
+        { "label": "Soft + edges", "set": { "look": "3" } },
+        { "label": "Sharp", "set": { "look": "4" } },
+        { "label": "Sharp + edges", "set": { "look": "5" } }
+      ],
+      "defaults": { "look": "1" }
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect",
+      "group": "Graphics",
+      "in": "main",
+      "choices": [
+        { "label": "4:3 (the console's own)", "set": { "aspect": "4:3" } },
+        { "label": "16:9 (stretched)", "set": { "aspect": "16:9" } }
+      ],
+      "defaults": { "aspect": "16:9" }
+    },
+    {
+      "id": "deinterlace",
+      "label": "Deinterlace",
+      "group": "Graphics",
+      "help": "Blend smooths the console's interlaced picture. Off keeps more detail but can shimmer.",
+      "in": "main",
+      "choices": [
+        { "label": "Blend (smooth)", "set": { "deinterlace": "blend" } },
+        { "label": "Off (sharper)", "set": { "deinterlace": "off" } }
+      ],
+      "defaults": { "deinterlace": "off" }
+    }
+  ],
+
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": { "d3d12": "1.0" }
+    },
+    "linux": {
+      "glibc": "2.39",
+      "graphics": { "vulkan": "1.1" }
+    }
+  },
+
+  "saves": ["{data}/game/data/play-english.ps2", "{data}/game/data/play-japanese.ps2", "{data}/game/data/states"],
+  "folders": {
+    "saves": [{ "path": "{data}/game/data" }],
+    "logs": [{ "path": "{data}/game/data/logs" }]
+  },
+
+  "actions": [
+    { "id": "saves", "label": "Saves", "help": "Memory cards and quick saves.", "open": "saves" },
+    { "id": "logs", "label": "Logs", "help": "The last few runs, for a problem report.", "open": "logs" }
+  ]
+}

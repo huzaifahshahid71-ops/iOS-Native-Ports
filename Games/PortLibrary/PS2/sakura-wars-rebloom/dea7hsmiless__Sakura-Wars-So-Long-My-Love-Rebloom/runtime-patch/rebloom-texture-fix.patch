@@ -1,0 +1,3134 @@
+diff --git a/runtime/src/gs/bcdec.h b/runtime/src/gs/bcdec.h
+new file mode 100644
+index 0000000..946f4e9
+--- /dev/null
++++ b/runtime/src/gs/bcdec.h
+@@ -0,0 +1,1512 @@
++/* bcdec.h - v0.985
++   provides functions to decompress blocks of BC compressed images
++   written by Sergii "iOrange" Kudlai in 2022
++
++   This library does not allocate memory and is trying to use as less stack as possible
++
++   This library was never optimized specifically for speed but for the overall size
++   it has zero external dependencies and is not using any runtime functions
++
++   This library was writtem by humans and will never contain any LLM-generated code
++
++   Supported BC formats:
++   BC1 (also known as DXT1) + it's "binary alpha" variant BC1A (DXT1A)
++   BC2 (also known as DXT3)
++   BC3 (also known as DXT5)
++   BC4 (also known as ATI1N)
++   BC5 (also known as ATI2N)
++   BC6H (HDR format)
++   BC7
++
++   BC1/BC2/BC3/BC7 are expected to decompress into 4*4 RGBA blocks 8bit per component (32bit pixel)
++   BC4/BC5 are expected to decompress into 4*4 R/RG blocks 8bit per component (8bit and 16bit pixel)
++   BC6H is expected to decompress into 4*4 RGB blocks of either 32bit float or 16bit "half" per
++   component (96bit or 48bit pixel)
++
++   For more info, issues and suggestions please visit https://github.com/iOrange/bcdec
++
++   Configuration:
++      #define BCDEC_BC4BC5_PRECISE:
++         enables more precise but slower BC4/BC5 decoding + signed/unsigned mode
++
++   CREDITS:
++      Aras Pranckevicius (@aras-p)      - BC1/BC3 decoders optimizations (up to 3x the speed)
++                                        - BC6H/BC7 bits pulling routines optimizations
++                                        - optimized BC6H by moving unquantize out of the loop
++                                        - Split BC6H decompression function into 'half' and
++                                          'float' variants
++
++      Michael Schmidt (@RunDevelopment) - Found better "magic" coefficients for integer interpolation
++                                          of reference colors in BC1 color block, that match with
++                                          the floating point interpolation. This also made it faster
++                                          than integer division by 3!
++
++   bugfixes:
++      @linkmauve
++      @wkjarosz
++
++   LICENSE: See end of file for license information.
++*/
++
++#ifndef BCDEC_HEADER_INCLUDED
++#define BCDEC_HEADER_INCLUDED
++
++#define BCDEC_VERSION_MAJOR 0
++#define BCDEC_VERSION_MINOR 985
++
++/* if BCDEC_STATIC causes problems, try defining BCDECDEF to 'inline' or 'static inline' */
++#ifndef BCDECDEF
++#ifdef BCDEC_STATIC
++#define BCDECDEF    static
++#else
++#ifdef __cplusplus
++#define BCDECDEF    extern "C"
++#else
++#define BCDECDEF    extern
++#endif
++#endif
++#endif
++
++/*  Used information sources:
++    https://docs.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-block-compression
++    https://docs.microsoft.com/en-us/windows/win32/direct3d11/bc6h-format
++    https://docs.microsoft.com/en-us/windows/win32/direct3d11/bc7-format
++    https://docs.microsoft.com/en-us/windows/win32/direct3d11/bc7-format-mode-reference
++
++    ! WARNING ! Khronos's BPTC partitions tables contain mistakes, do not use them!
++    https://www.khronos.org/registry/DataFormat/specs/1.1/dataformat.1.1.html#BPTC
++
++    ! Use tables from here instead !
++    https://www.khronos.org/registry/OpenGL/extensions/ARB/ARB_texture_compression_bptc.txt
++
++    Leaving it here as it's a nice read
++    https://fgiesen.wordpress.com/2021/10/04/gpu-bcn-decoding/
++
++    Fast half to float function from here
++    https://gist.github.com/rygorous/2144712
++*/
++
++#define BCDEC_BC1_BLOCK_SIZE    8
++#define BCDEC_BC2_BLOCK_SIZE    16
++#define BCDEC_BC3_BLOCK_SIZE    16
++#define BCDEC_BC4_BLOCK_SIZE    8
++#define BCDEC_BC5_BLOCK_SIZE    16
++#define BCDEC_BC6H_BLOCK_SIZE   16
++#define BCDEC_BC7_BLOCK_SIZE    16
++
++#define BCDEC_BC1_COMPRESSED_SIZE(w, h)     ((((w)>>2)*((h)>>2))*BCDEC_BC1_BLOCK_SIZE)
++#define BCDEC_BC2_COMPRESSED_SIZE(w, h)     ((((w)>>2)*((h)>>2))*BCDEC_BC2_BLOCK_SIZE)
++#define BCDEC_BC3_COMPRESSED_SIZE(w, h)     ((((w)>>2)*((h)>>2))*BCDEC_BC3_BLOCK_SIZE)
++#define BCDEC_BC4_COMPRESSED_SIZE(w, h)     ((((w)>>2)*((h)>>2))*BCDEC_BC4_BLOCK_SIZE)
++#define BCDEC_BC5_COMPRESSED_SIZE(w, h)     ((((w)>>2)*((h)>>2))*BCDEC_BC5_BLOCK_SIZE)
++#define BCDEC_BC6H_COMPRESSED_SIZE(w, h)    ((((w)>>2)*((h)>>2))*BCDEC_BC6H_BLOCK_SIZE)
++#define BCDEC_BC7_COMPRESSED_SIZE(w, h)     ((((w)>>2)*((h)>>2))*BCDEC_BC7_BLOCK_SIZE)
++
++BCDECDEF void bcdec_bc1(const void* compressedBlock, void* decompressedBlock, int destinationPitch);
++BCDECDEF void bcdec_bc2(const void* compressedBlock, void* decompressedBlock, int destinationPitch);
++BCDECDEF void bcdec_bc3(const void* compressedBlock, void* decompressedBlock, int destinationPitch);
++#ifndef BCDEC_BC4BC5_PRECISE
++BCDECDEF void bcdec_bc4(const void* compressedBlock, void* decompressedBlock, int destinationPitch);
++BCDECDEF void bcdec_bc5(const void* compressedBlock, void* decompressedBlock, int destinationPitch);
++#else
++BCDECDEF void bcdec_bc4(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned);
++BCDECDEF void bcdec_bc5(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned);
++BCDECDEF void bcdec_bc4_float(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned);
++BCDECDEF void bcdec_bc5_float(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned);
++#endif
++BCDECDEF void bcdec_bc6h_float(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned);
++BCDECDEF void bcdec_bc6h_half(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned);
++BCDECDEF void bcdec_bc7(const void* compressedBlock, void* decompressedBlock, int destinationPitch);
++
++#endif /* BCDEC_HEADER_INCLUDED */
++
++#ifdef BCDEC_IMPLEMENTATION
++
++static unsigned short bcdec__getu16le(const void* s) {
++    unsigned short l = (unsigned short)((const unsigned char*)s)[0];
++    unsigned short h = (unsigned short)((const unsigned char*)s)[1];
++    return l | (h << 8);
++}
++static unsigned int bcdec__getu32le(const void* s) {
++    unsigned int l = bcdec__getu16le(s);
++    unsigned int h = bcdec__getu16le((const unsigned char*)s + 2);
++    return l | (h << 16);
++}
++static unsigned long long bcdec__getu64le(const void* s) {
++    unsigned long long l = bcdec__getu32le(s);
++    unsigned long long h = bcdec__getu32le((const unsigned char*)s + 4);
++    return l | (h << 32);
++}
++
++static void bcdec__color_block(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int onlyOpaqueMode) {
++    unsigned short c0, c1;
++    unsigned int refColors[4]; /* 0xAABBGGRR */
++    unsigned char* dstColors;
++    unsigned int colorIndices;
++    int i, j, idx;
++    unsigned int r0, g0, b0, r1, g1, b1, r, g, b;
++
++    c0 = bcdec__getu16le(compressedBlock);
++    c1 = bcdec__getu16le((const unsigned char*)compressedBlock + 2);
++
++    /* Unpack 565 ref colors */
++    r0 = (c0 >> 11) & 0x1F;
++    g0 = (c0 >> 5)  & 0x3F;
++    b0 =  c0        & 0x1F;
++
++    r1 = (c1 >> 11) & 0x1F;
++    g1 = (c1 >> 5)  & 0x3F;
++    b1 =  c1        & 0x1F;
++
++    /* Expand 565 ref colors to 888 */
++    r = (r0 * 527 + 23) >> 6;
++    g = (g0 * 259 + 33) >> 6;
++    b = (b0 * 527 + 23) >> 6;
++    refColors[0] = 0xFF000000 | (b << 16) | (g << 8) | r;
++
++    r = (r1 * 527 + 23) >> 6;
++    g = (g1 * 259 + 33) >> 6;
++    b = (b1 * 527 + 23) >> 6;
++    refColors[1] = 0xFF000000 | (b << 16) | (g << 8) | r;
++
++    if (c0 > c1 || onlyOpaqueMode) {    /* Standard BC1 mode (also BC3 color block uses ONLY this mode) */
++        /* color_2 = 2/3*color_0 + 1/3*color_1
++           color_3 = 1/3*color_0 + 2/3*color_1 */
++        r = ((2 * r0 + r1) *  351 +   61) >>  7;
++        g = ((2 * g0 + g1) * 2763 + 1039) >> 11;
++        b = ((2 * b0 + b1) *  351 +   61) >>  7;
++        refColors[2] = 0xFF000000 | (b << 16) | (g << 8) | r;
++
++        r = ((r0 + r1 * 2) *  351 +   61) >>  7;
++        g = ((g0 + g1 * 2) * 2763 + 1039) >> 11;
++        b = ((b0 + b1 * 2) *  351 +   61) >>  7;
++        refColors[3] = 0xFF000000 | (b << 16) | (g << 8) | r;
++    } else {                            /* Quite rare BC1A mode */
++        /* color_2 = 1/2*color_0 + 1/2*color_1;
++           color_3 = 0;                         */
++        r = ((r0 + r1) * 1053 +  125) >>  8;
++        g = ((g0 + g1) * 4145 + 1019) >> 11;
++        b = ((b0 + b1) * 1053 +  125) >>  8;
++        refColors[2] = 0xFF000000 | (b << 16) | (g << 8) | r;
++
++        refColors[3] = 0x00000000;
++    }
++
++    colorIndices = bcdec__getu32le((const unsigned char*)compressedBlock + 4);
++
++    /* Fill out the decompressed color block */
++    dstColors = (unsigned char*)decompressedBlock;
++    for (i = 0; i < 4; ++i) {
++        for (j = 0; j < 4; ++j) {
++            idx = colorIndices & 0x03;
++            ((unsigned int*)dstColors)[j] = refColors[idx];
++            colorIndices >>= 2;
++        }
++
++        dstColors += destinationPitch;
++    }
++}
++
++static void bcdec__sharp_alpha_block(const void* compressedBlock, void* decompressedBlock, int destinationPitch) {
++    unsigned short alpha;
++    const unsigned char* alphaPtr;
++    unsigned char* decompressed;
++    int i, j;
++
++    alphaPtr = (const unsigned char*)compressedBlock;
++    decompressed = (unsigned char*)decompressedBlock;
++
++    for (i = 0; i < 4; ++i) {
++        alpha = bcdec__getu16le(alphaPtr);
++
++        for (j = 0; j < 4; ++j) {
++            decompressed[j * 4] = ((alpha >> (4 * j)) & 0x0F) * 17;
++        }
++
++        alphaPtr += 2;
++        decompressed += destinationPitch;
++    }
++}
++
++static void bcdec__smooth_alpha_block(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int pixelSize) {
++    unsigned char* decompressed;
++    unsigned char alpha[8];
++    int i, j;
++    unsigned long long block, indices;
++
++    block = bcdec__getu64le(compressedBlock);
++    decompressed = (unsigned char*)decompressedBlock;
++
++    alpha[0] = block & 0xFF;
++    alpha[1] = (block >> 8) & 0xFF;
++
++    if (alpha[0] > alpha[1]) {
++        /* 6 interpolated alpha values. */
++        alpha[2] = (6 * alpha[0] +     alpha[1]) / 7;   /* 6/7*alpha_0 + 1/7*alpha_1 */
++        alpha[3] = (5 * alpha[0] + 2 * alpha[1]) / 7;   /* 5/7*alpha_0 + 2/7*alpha_1 */
++        alpha[4] = (4 * alpha[0] + 3 * alpha[1]) / 7;   /* 4/7*alpha_0 + 3/7*alpha_1 */
++        alpha[5] = (3 * alpha[0] + 4 * alpha[1]) / 7;   /* 3/7*alpha_0 + 4/7*alpha_1 */
++        alpha[6] = (2 * alpha[0] + 5 * alpha[1]) / 7;   /* 2/7*alpha_0 + 5/7*alpha_1 */
++        alpha[7] = (    alpha[0] + 6 * alpha[1]) / 7;   /* 1/7*alpha_0 + 6/7*alpha_1 */
++    }
++    else {
++        /* 4 interpolated alpha values. */
++        alpha[2] = (4 * alpha[0] +     alpha[1]) / 5;   /* 4/5*alpha_0 + 1/5*alpha_1 */
++        alpha[3] = (3 * alpha[0] + 2 * alpha[1]) / 5;   /* 3/5*alpha_0 + 2/5*alpha_1 */
++        alpha[4] = (2 * alpha[0] + 3 * alpha[1]) / 5;   /* 2/5*alpha_0 + 3/5*alpha_1 */
++        alpha[5] = (    alpha[0] + 4 * alpha[1]) / 5;   /* 1/5*alpha_0 + 4/5*alpha_1 */
++        alpha[6] = 0x00;
++        alpha[7] = 0xFF;
++    }
++
++    indices = block >> 16;
++    for (i = 0; i < 4; ++i) {
++        for (j = 0; j < 4; ++j) {
++            decompressed[j * pixelSize] = alpha[indices & 0x07];
++            indices >>= 3;
++        }
++
++        decompressed += destinationPitch;
++    }
++}
++
++#ifdef BCDEC_BC4BC5_PRECISE
++static void bcdec__bc4_block(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int pixelSize, int isSigned) {
++    signed char* sblock;
++    unsigned char* ublock;
++    int alpha[8];
++    int i, j;
++    unsigned long long block, indices;
++
++    static int aWeights4[4] = { 13107, 26215, 39321, 52429 };
++    static int aWeights6[6] = { 9363, 18724, 28086, 37450, 46812, 56173 };
++
++    block = bcdec__getu64le(compressedBlock);
++
++    if (isSigned) {
++        alpha[0] = (char)(block & 0xFF);
++        alpha[1] = (char)((block >> 8) & 0xFF);
++        if (alpha[0] < -127) alpha[0] = -127;     /* -128 clamps to -127 */
++        if (alpha[1] < -127) alpha[1] = -127;     /* -128 clamps to -127 */
++    } else {
++        alpha[0] = block & 0xFF;
++        alpha[1] = (block >> 8) & 0xFF;
++    }
++
++    if (alpha[0] > alpha[1]) {
++        /* 6 interpolated alpha values. */
++        alpha[2] = (aWeights6[5] * alpha[0] + aWeights6[0] * alpha[1] + 32768) >> 16;   /* 6/7*alpha_0 + 1/7*alpha_1 */
++        alpha[3] = (aWeights6[4] * alpha[0] + aWeights6[1] * alpha[1] + 32768) >> 16;   /* 5/7*alpha_0 + 2/7*alpha_1 */
++        alpha[4] = (aWeights6[3] * alpha[0] + aWeights6[2] * alpha[1] + 32768) >> 16;   /* 4/7*alpha_0 + 3/7*alpha_1 */
++        alpha[5] = (aWeights6[2] * alpha[0] + aWeights6[3] * alpha[1] + 32768) >> 16;   /* 3/7*alpha_0 + 4/7*alpha_1 */
++        alpha[6] = (aWeights6[1] * alpha[0] + aWeights6[4] * alpha[1] + 32768) >> 16;   /* 2/7*alpha_0 + 5/7*alpha_1 */
++        alpha[7] = (aWeights6[0] * alpha[0] + aWeights6[5] * alpha[1] + 32768) >> 16;   /* 1/7*alpha_0 + 6/7*alpha_1 */
++    } else {
++        /* 4 interpolated alpha values. */
++        alpha[2] = (aWeights4[3] * alpha[0] + aWeights4[0] * alpha[1] + 32768) >> 16;   /* 4/5*alpha_0 + 1/5*alpha_1 */
++        alpha[3] = (aWeights4[2] * alpha[0] + aWeights4[1] * alpha[1] + 32768) >> 16;   /* 3/5*alpha_0 + 2/5*alpha_1 */
++        alpha[4] = (aWeights4[1] * alpha[0] + aWeights4[2] * alpha[1] + 32768) >> 16;   /* 2/5*alpha_0 + 3/5*alpha_1 */
++        alpha[5] = (aWeights4[0] * alpha[0] + aWeights4[3] * alpha[1] + 32768) >> 16;   /* 1/5*alpha_0 + 4/5*alpha_1 */
++        alpha[6] = isSigned ? -127 :   0;
++        alpha[7] = isSigned ?  127 : 255;
++    }
++
++    indices = block >> 16;
++    if (isSigned) {
++        sblock = (signed char*)decompressedBlock;
++        for (i = 0; i < 4; ++i) {
++            for (j = 0; j < 4; ++j) {
++                sblock[j * pixelSize] = (signed char)alpha[indices & 0x07];
++                indices >>= 3;
++            }
++            sblock += destinationPitch;
++        }
++    } else {
++        ublock = (unsigned char*)decompressedBlock;
++        for (i = 0; i < 4; ++i) {
++            for (j = 0; j < 4; ++j) {
++                ublock[j * pixelSize] = (unsigned char)alpha[indices & 0x07];
++                indices >>= 3;
++            }
++            ublock += destinationPitch;
++        }
++    }
++}
++
++static void bcdec__bc4_block_float(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int pixelSize, int isSigned) {
++    float* decompressed;
++    float alpha[8];
++    int i, j;
++    unsigned long long block, indices;
++
++    block = bcdec__getu64le(compressedBlock);
++    decompressed = (float*)decompressedBlock;
++
++    if (isSigned) {
++        alpha[0] = (float)((char)(block & 0xFF)) / 127.0f;
++        alpha[1] = (float)((char)((block >> 8) & 0xFF)) / 127.0f;
++        if (alpha[0] < -1.0f) alpha[0] = -1.0f;     /* -128 clamps to -127 */
++        if (alpha[1] < -1.0f) alpha[1] = -1.0f;     /* -128 clamps to -127 */
++    } else {
++        alpha[0] = (float)(block & 0xFF) / 255.0f;
++        alpha[1] = (float)((block >> 8) & 0xFF) / 255.0f;
++    }
++
++    if (alpha[0] > alpha[1]) {
++        /* 6 interpolated alpha values. */
++        alpha[2] = (6.0f * alpha[0] +        alpha[1]) / 7.0f;   /* 6/7*alpha_0 + 1/7*alpha_1 */
++        alpha[3] = (5.0f * alpha[0] + 2.0f * alpha[1]) / 7.0f;   /* 5/7*alpha_0 + 2/7*alpha_1 */
++        alpha[4] = (4.0f * alpha[0] + 3.0f * alpha[1]) / 7.0f;   /* 4/7*alpha_0 + 3/7*alpha_1 */
++        alpha[5] = (3.0f * alpha[0] + 4.0f * alpha[1]) / 7.0f;   /* 3/7*alpha_0 + 4/7*alpha_1 */
++        alpha[6] = (2.0f * alpha[0] + 5.0f * alpha[1]) / 7.0f;   /* 2/7*alpha_0 + 5/7*alpha_1 */
++        alpha[7] = (       alpha[0] + 6.0f * alpha[1]) / 7.0f;   /* 1/7*alpha_0 + 6/7*alpha_1 */
++    } else {
++        /* 4 interpolated alpha values. */
++        alpha[2] = (4.0f * alpha[0] +        alpha[1]) / 5.0f;   /* 4/5*alpha_0 + 1/5*alpha_1 */
++        alpha[3] = (3.0f * alpha[0] + 2.0f * alpha[1]) / 5.0f;   /* 3/5*alpha_0 + 2/5*alpha_1 */
++        alpha[4] = (2.0f * alpha[0] + 3.0f * alpha[1]) / 5.0f;   /* 2/5*alpha_0 + 3/5*alpha_1 */
++        alpha[5] = (       alpha[0] + 4.0f * alpha[1]) / 5.0f;   /* 1/5*alpha_0 + 4/5*alpha_1 */
++        alpha[6] = isSigned ? -1.0f : 0.0f;
++        alpha[7] = 1.0f;
++    }
++
++    indices = block >> 16;
++    for (i = 0; i < 4; ++i) {
++        for (j = 0; j < 4; ++j) {
++            decompressed[j * pixelSize] = alpha[indices & 0x07];
++            indices >>= 3;
++        }
++        decompressed += destinationPitch;
++    }
++}
++#endif /* BCDEC_BC4BC5_PRECISE */
++
++typedef struct bcdec__bitstream {
++    unsigned long long low;
++    unsigned long long high;
++} bcdec__bitstream_t;
++
++static int bcdec__bitstream_read_bits(bcdec__bitstream_t* bstream, int numBits) {
++    unsigned int mask = (1 << numBits) - 1;
++    /* Read the low N bits */
++    unsigned int bits = (bstream->low & mask);
++
++    bstream->low >>= numBits;
++    /* Put the low N bits of "high" into the high 64-N bits of "low". */
++    bstream->low |= (bstream->high & mask) << (sizeof(bstream->high) * 8 - numBits);
++    bstream->high >>= numBits;
++
++    return bits;
++}
++
++static int bcdec__bitstream_read_bit(bcdec__bitstream_t* bstream) {
++    return bcdec__bitstream_read_bits(bstream, 1);
++}
++
++/*  reversed bits pulling, used in BC6H decoding
++    why ?? just why ??? */
++static int bcdec__bitstream_read_bits_r(bcdec__bitstream_t* bstream, int numBits) {
++    int bits = bcdec__bitstream_read_bits(bstream, numBits);
++    /* Reverse the bits. */
++    int result = 0;
++    while (numBits--) {
++        result <<= 1;
++        result |= (bits & 1);
++        bits >>= 1;
++    }
++    return result;
++}
++
++
++
++BCDECDEF void bcdec_bc1(const void* compressedBlock, void* decompressedBlock, int destinationPitch) {
++    bcdec__color_block(compressedBlock, decompressedBlock, destinationPitch, 0);
++}
++
++BCDECDEF void bcdec_bc2(const void* compressedBlock, void* decompressedBlock, int destinationPitch) {
++    bcdec__color_block(((char*)compressedBlock) + 8, decompressedBlock, destinationPitch, 1);
++    bcdec__sharp_alpha_block(compressedBlock, ((char*)decompressedBlock) + 3, destinationPitch);
++}
++
++BCDECDEF void bcdec_bc3(const void* compressedBlock, void* decompressedBlock, int destinationPitch) {
++    bcdec__color_block(((char*)compressedBlock) + 8, decompressedBlock, destinationPitch, 1);
++    bcdec__smooth_alpha_block(compressedBlock, ((char*)decompressedBlock) + 3, destinationPitch, 4);
++}
++
++#ifndef BCDEC_BC4BC5_PRECISE
++BCDECDEF void bcdec_bc4(const void* compressedBlock, void* decompressedBlock, int destinationPitch) {
++    bcdec__smooth_alpha_block(compressedBlock, decompressedBlock, destinationPitch, 1);
++#else
++BCDECDEF void bcdec_bc4(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned) {
++    bcdec__bc4_block(compressedBlock, decompressedBlock, destinationPitch, 1, isSigned);
++#endif
++}
++
++#ifndef BCDEC_BC4BC5_PRECISE
++BCDECDEF void bcdec_bc5(const void* compressedBlock, void* decompressedBlock, int destinationPitch) {
++    bcdec__smooth_alpha_block(compressedBlock, decompressedBlock, destinationPitch, 2);
++    bcdec__smooth_alpha_block(((char*)compressedBlock) + 8, ((char*)decompressedBlock) + 1, destinationPitch, 2);
++#else
++BCDECDEF void bcdec_bc5(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned) {
++    bcdec__bc4_block(compressedBlock, decompressedBlock, destinationPitch, 2, isSigned);
++    bcdec__bc4_block(((char*)compressedBlock) + 8, ((char*)decompressedBlock) + 1, destinationPitch, 2, isSigned);
++#endif
++}
++
++#ifdef BCDEC_BC4BC5_PRECISE
++BCDECDEF void bcdec_bc4_float(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned) {
++    bcdec__bc4_block_float(compressedBlock, decompressedBlock, destinationPitch, 1, isSigned);
++}
++
++BCDECDEF void bcdec_bc5_float(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned) {
++    bcdec__bc4_block_float(compressedBlock, decompressedBlock, destinationPitch, 2, isSigned);
++    bcdec__bc4_block_float(((char*)compressedBlock) + 8, ((float*)decompressedBlock) + 1, destinationPitch, 2, isSigned);
++}
++#endif /* BCDEC_BC4BC5_PRECISE */
++
++/* http://graphics.stanford.edu/~seander/bithacks.html#VariableSignExtend */
++static int bcdec__extend_sign(int val, int bits) {
++    return (val << (32 - bits)) >> (32 - bits);
++}
++
++static int bcdec__transform_inverse(int val, int a0, int bits, int isSigned) {
++    /* If the precision of A0 is "p" bits, then the transform algorithm is:
++       B0 = (B0 + A0) & ((1 << p) - 1) */
++    val = (val + a0) & ((1 << bits) - 1);
++    if (isSigned) {
++        val = bcdec__extend_sign(val, bits);
++    }
++    return val;
++}
++
++/* pretty much copy-paste from documentation */
++static int bcdec__unquantize(int val, int bits, int isSigned) {
++    int unq, s = 0;
++
++    if (!isSigned) {
++        if (bits >= 15) {
++            unq = val;
++        } else if (!val) {
++            unq = 0;
++        } else if (val == ((1 << bits) - 1)) {
++            unq = 0xFFFF;
++        } else {
++            unq = ((val << 16) + 0x8000) >> bits;
++        }
++    } else {
++        if (bits >= 16) {
++            unq = val;
++        } else {
++            if (val < 0) {
++                s = 1;
++                val = -val;
++            }
++
++            if (val == 0) {
++                unq = 0;
++            } else if (val >= ((1 << (bits - 1)) - 1)) {
++                unq = 0x7FFF;
++            } else {
++                unq = ((val << 15) + 0x4000) >> (bits - 1);
++            }
++
++            if (s) {
++                unq = -unq;
++            }
++        }
++    }
++    return unq;
++}
++
++static int bcdec__interpolate(int a, int b, int* weights, int index) {
++    return (a * (64 - weights[index]) + b * weights[index] + 32) >> 6;
++}
++
++static unsigned short bcdec__finish_unquantize(int val, int isSigned) {
++    int s;
++
++    if (!isSigned) {
++        return (unsigned short)((val * 31) >> 6);                   /* scale the magnitude by 31 / 64 */
++    } else {
++        val = (val < 0) ? -(((-val) * 31) >> 5) : (val * 31) >> 5;  /* scale the magnitude by 31 / 32 */
++        s = 0;
++        if (val < 0) {
++            s = 0x8000;
++            val = -val;
++        }
++        return (unsigned short)(s | val);
++    }
++}
++
++/* modified half_to_float_fast4 from https://gist.github.com/rygorous/2144712 */
++static float bcdec__half_to_float_quick(unsigned short half) {
++    typedef union {
++        unsigned int u;
++        float f;
++    } FP32;
++
++    static const FP32 magic = { 113 << 23 };
++    static const unsigned int shifted_exp = 0x7c00 << 13;   /* exponent mask after shift */
++    FP32 o;
++    unsigned int exp;
++
++    o.u = (half & 0x7fff) << 13;                            /* exponent/mantissa bits */
++    exp = shifted_exp & o.u;                                /* just the exponent */
++    o.u += (127 - 15) << 23;                                /* exponent adjust */
++
++    /* handle exponent special cases */
++    if (exp == shifted_exp) {                               /* Inf/NaN? */
++        o.u += (128 - 16) << 23;                            /* extra exp adjust */
++    } else if (exp == 0) {                                  /* Zero/Denormal? */
++        o.u += 1 << 23;                                     /* extra exp adjust */
++        o.f -= magic.f;                                     /* renormalize */
++    }
++
++    o.u |= (half & 0x8000) << 16;                           /* sign bit */
++    return o.f;
++}
++
++BCDECDEF void bcdec_bc6h_half(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned) {
++    static char actual_bits_count[4][14] = {
++        { 10, 7, 11, 11, 11, 9, 8, 8, 8, 6, 10, 11, 12, 16 },   /*  W */
++        {  5, 6,  5,  4,  4, 5, 6, 5, 5, 6, 10,  9,  8,  4 },   /* dR */
++        {  5, 6,  4,  5,  4, 5, 5, 6, 5, 6, 10,  9,  8,  4 },   /* dG */
++        {  5, 6,  4,  4,  5, 5, 5, 5, 6, 6, 10,  9,  8,  4 }    /* dB */
++    };
++
++    /* There are 32 possible partition sets for a two-region tile.
++       Each 4x4 block represents a single shape.
++       Here also every fix-up index has MSB bit set. */
++    static unsigned char partition_sets[32][4][4] = {
++        { {128, 0,   1, 1}, {0, 0, 1, 1}, {  0, 0, 1, 1}, {0, 0, 1, 129} },   /*  0 */
++        { {128, 0,   0, 1}, {0, 0, 0, 1}, {  0, 0, 0, 1}, {0, 0, 0, 129} },   /*  1 */
++        { {128, 1,   1, 1}, {0, 1, 1, 1}, {  0, 1, 1, 1}, {0, 1, 1, 129} },   /*  2 */
++        { {128, 0,   0, 1}, {0, 0, 1, 1}, {  0, 0, 1, 1}, {0, 1, 1, 129} },   /*  3 */
++        { {128, 0,   0, 0}, {0, 0, 0, 1}, {  0, 0, 0, 1}, {0, 0, 1, 129} },   /*  4 */
++        { {128, 0,   1, 1}, {0, 1, 1, 1}, {  0, 1, 1, 1}, {1, 1, 1, 129} },   /*  5 */
++        { {128, 0,   0, 1}, {0, 0, 1, 1}, {  0, 1, 1, 1}, {1, 1, 1, 129} },   /*  6 */
++        { {128, 0,   0, 0}, {0, 0, 0, 1}, {  0, 0, 1, 1}, {0, 1, 1, 129} },   /*  7 */
++        { {128, 0,   0, 0}, {0, 0, 0, 0}, {  0, 0, 0, 1}, {0, 0, 1, 129} },   /*  8 */
++        { {128, 0,   1, 1}, {0, 1, 1, 1}, {  1, 1, 1, 1}, {1, 1, 1, 129} },   /*  9 */
++        { {128, 0,   0, 0}, {0, 0, 0, 1}, {  0, 1, 1, 1}, {1, 1, 1, 129} },   /* 10 */
++        { {128, 0,   0, 0}, {0, 0, 0, 0}, {  0, 0, 0, 1}, {0, 1, 1, 129} },   /* 11 */
++        { {128, 0,   0, 1}, {0, 1, 1, 1}, {  1, 1, 1, 1}, {1, 1, 1, 129} },   /* 12 */
++        { {128, 0,   0, 0}, {0, 0, 0, 0}, {  1, 1, 1, 1}, {1, 1, 1, 129} },   /* 13 */
++        { {128, 0,   0, 0}, {1, 1, 1, 1}, {  1, 1, 1, 1}, {1, 1, 1, 129} },   /* 14 */
++        { {128, 0,   0, 0}, {0, 0, 0, 0}, {  0, 0, 0, 0}, {1, 1, 1, 129} },   /* 15 */
++        { {128, 0,   0, 0}, {1, 0, 0, 0}, {  1, 1, 1, 0}, {1, 1, 1, 129} },   /* 16 */
++        { {128, 1, 129, 1}, {0, 0, 0, 1}, {  0, 0, 0, 0}, {0, 0, 0,   0} },   /* 17 */
++        { {128, 0,   0, 0}, {0, 0, 0, 0}, {129, 0, 0, 0}, {1, 1, 1,   0} },   /* 18 */
++        { {128, 1, 129, 1}, {0, 0, 1, 1}, {  0, 0, 0, 1}, {0, 0, 0,   0} },   /* 19 */
++        { {128, 0, 129, 1}, {0, 0, 0, 1}, {  0, 0, 0, 0}, {0, 0, 0,   0} },   /* 20 */
++        { {128, 0,   0, 0}, {1, 0, 0, 0}, {129, 1, 0, 0}, {1, 1, 1,   0} },   /* 21 */
++        { {128, 0,   0, 0}, {0, 0, 0, 0}, {129, 0, 0, 0}, {1, 1, 0,   0} },   /* 22 */
++        { {128, 1,   1, 1}, {0, 0, 1, 1}, {  0, 0, 1, 1}, {0, 0, 0, 129} },   /* 23 */
++        { {128, 0, 129, 1}, {0, 0, 0, 1}, {  0, 0, 0, 1}, {0, 0, 0,   0} },   /* 24 */
++        { {128, 0,   0, 0}, {1, 0, 0, 0}, {129, 0, 0, 0}, {1, 1, 0,   0} },   /* 25 */
++        { {128, 1, 129, 0}, {0, 1, 1, 0}, {  0, 1, 1, 0}, {0, 1, 1,   0} },   /* 26 */
++        { {128, 0, 129, 1}, {0, 1, 1, 0}, {  0, 1, 1, 0}, {1, 1, 0,   0} },   /* 27 */
++        { {128, 0,   0, 1}, {0, 1, 1, 1}, {129, 1, 1, 0}, {1, 0, 0,   0} },   /* 28 */
++        { {128, 0,   0, 0}, {1, 1, 1, 1}, {129, 1, 1, 1}, {0, 0, 0,   0} },   /* 29 */
++        { {128, 1, 129, 1}, {0, 0, 0, 1}, {  1, 0, 0, 0}, {1, 1, 1,   0} },   /* 30 */
++        { {128, 0, 129, 1}, {1, 0, 0, 1}, {  1, 0, 0, 1}, {1, 1, 0,   0} }    /* 31 */
++    };
++
++    static int aWeight3[8] = { 0, 9, 18, 27, 37, 46, 55, 64 };
++    static int aWeight4[16] = { 0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64 };
++
++    bcdec__bitstream_t bstream;
++    int mode, partition, numPartitions, i, j, partitionSet, indexBits, index, ep_i, actualBits0Mode;
++    int r[4], g[4], b[4];       /* wxyz */
++    unsigned short* decompressed;
++    int* weights;
++
++    decompressed = (unsigned short*)decompressedBlock;
++
++    bstream.low = bcdec__getu64le(compressedBlock);
++    bstream.high = bcdec__getu64le((const unsigned char*)compressedBlock + 8);
++
++    r[0] = r[1] = r[2] = r[3] = 0;
++    g[0] = g[1] = g[2] = g[3] = 0;
++    b[0] = b[1] = b[2] = b[3] = 0;
++
++    mode = bcdec__bitstream_read_bits(&bstream, 2);
++    if (mode > 1) {
++        mode |= (bcdec__bitstream_read_bits(&bstream, 3) << 2);
++    }
++
++    /* modes >= 11 (10 in my code) are using 0 one, others will read it from the bitstream */
++    partition = 0;
++
++    switch (mode) {
++        /* mode 1 */
++        case 0b00: {
++            /* Partitition indices: 46 bits
++               Partition: 5 bits
++               Color Endpoints: 75 bits (10.555, 10.555, 10.555) */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gy[4]   */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* by[4]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* bz[4]   */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* rw[9:0] */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* gw[9:0] */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* bw[9:0] */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* rx[4:0] */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gz[4]   */
++            g[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gy[3:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* gx[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream);            /* bz[0]   */
++            g[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gz[3:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* bx[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 1;       /* bz[1]   */
++            b[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* by[3:0] */
++            r[2] |= bcdec__bitstream_read_bits(&bstream, 5);        /* ry[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 2;       /* bz[2]   */
++            r[3] |= bcdec__bitstream_read_bits(&bstream, 5);        /* rz[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 3;       /* bz[3]   */
++            partition = bcdec__bitstream_read_bits(&bstream, 5);    /* d[4:0]  */
++            mode = 0;
++        } break;
++
++        /* mode 2 */
++        case 0b01: {
++            /* Partitition indices: 46 bits
++               Partition: 5 bits
++               Color Endpoints: 75 bits (7666, 7666, 7666) */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* gy[5]   */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gz[4]   */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* gz[5]   */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 7);        /* rw[6:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream);            /* bz[0]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 1;       /* bz[1]   */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* by[4]   */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 7);        /* gw[6:0] */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* by[5]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 2;       /* bz[2]   */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gy[4]   */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 7);        /* bw[6:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 3;       /* bz[3]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* bz[5]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* bz[4]   */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 6);        /* rx[5:0] */
++            g[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gy[3:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 6);        /* gx[5:0] */
++            g[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gz[3:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 6);        /* bx[5:0] */
++            b[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* by[3:0] */
++            r[2] |= bcdec__bitstream_read_bits(&bstream, 6);        /* ry[5:0] */
++            r[3] |= bcdec__bitstream_read_bits(&bstream, 6);        /* rz[5:0] */
++            partition = bcdec__bitstream_read_bits(&bstream, 5);    /* d[4:0]  */
++            mode = 1;
++        } break;
++
++        /* mode 3 */
++        case 0b00010: {
++            /* Partitition indices: 46 bits
++               Partition: 5 bits
++               Color Endpoints: 72 bits (11.555, 11.444, 11.444) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* rw[9:0] */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* gw[9:0] */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* bw[9:0] */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* rx[4:0] */
++            r[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* rw[10]  */
++            g[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gy[3:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gx[3:0] */
++            g[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* gw[10]  */
++            b[3] |= bcdec__bitstream_read_bit(&bstream);            /* bz[0]   */
++            g[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gz[3:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 4);        /* bx[3:0] */
++            b[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* bw[10]  */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 1;       /* bz[1]   */
++            b[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* by[3:0] */
++            r[2] |= bcdec__bitstream_read_bits(&bstream, 5);        /* ry[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 2;       /* bz[2]   */
++            r[3] |= bcdec__bitstream_read_bits(&bstream, 5);        /* rz[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 3;       /* bz[3]   */
++            partition = bcdec__bitstream_read_bits(&bstream, 5);    /* d[4:0]  */
++            mode = 2;
++        } break;
++
++        /* mode 4 */
++        case 0b00110: {
++            /* Partitition indices: 46 bits
++               Partition: 5 bits
++               Color Endpoints: 72 bits (11.444, 11.555, 11.444) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* rw[9:0] */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* gw[9:0] */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* bw[9:0] */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 4);        /* rx[3:0] */
++            r[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* rw[10]  */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gz[4]   */
++            g[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gy[3:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* gx[4:0] */
++            g[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* gw[10]  */
++            g[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gz[3:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 4);        /* bx[3:0] */
++            b[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* bw[10]  */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 1;       /* bz[1]   */
++            b[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* by[3:0] */
++            r[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* ry[3:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream);            /* bz[0]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 2;       /* bz[2]   */
++            r[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* rz[3:0] */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gy[4]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 3;       /* bz[3]   */
++            partition = bcdec__bitstream_read_bits(&bstream, 5);    /* d[4:0]  */
++            mode = 3;
++        } break;
++
++        /* mode 5 */
++        case 0b01010: {
++            /* Partitition indices: 46 bits
++               Partition: 5 bits
++               Color Endpoints: 72 bits (11.444, 11.444, 11.555) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* rw[9:0] */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* gw[9:0] */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* bw[9:0] */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 4);        /* rx[3:0] */
++            r[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* rw[10]  */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* by[4]   */
++            g[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gy[3:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gx[3:0] */
++            g[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* gw[10]  */
++            b[3] |= bcdec__bitstream_read_bit(&bstream);            /* bz[0]   */
++            g[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gz[3:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* bx[4:0] */
++            b[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* bw[10]  */
++            b[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* by[3:0] */
++            r[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* ry[3:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 1;       /* bz[1]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 2;       /* bz[2]   */
++            r[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* rz[3:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* bz[4]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 3;       /* bz[3]   */
++            partition = bcdec__bitstream_read_bits(&bstream, 5);    /* d[4:0]  */
++            mode = 4;
++        } break;
++
++        /* mode 6 */
++        case 0b01110: {
++            /* Partitition indices: 46 bits
++               Partition: 5 bits
++               Color Endpoints: 72 bits (9555, 9555, 9555) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 9);        /* rw[8:0] */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* by[4]   */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 9);        /* gw[8:0] */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gy[4]   */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 9);        /* bw[8:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* bz[4]   */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* rx[4:0] */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gz[4]   */
++            g[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gy[3:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* gx[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream);            /* bz[0]   */
++            g[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gx[3:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* bx[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 1;       /* bz[1]   */
++            b[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* by[3:0] */
++            r[2] |= bcdec__bitstream_read_bits(&bstream, 5);        /* ry[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 2;       /* bz[2]   */
++            r[3] |= bcdec__bitstream_read_bits(&bstream, 5);        /* rz[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 3;       /* bz[3]   */
++            partition = bcdec__bitstream_read_bits(&bstream, 5);    /* d[4:0]  */
++            mode = 5;
++        } break;
++
++        /* mode 7 */
++        case 0b10010: {
++            /* Partitition indices: 46 bits
++               Partition: 5 bits
++               Color Endpoints: 72 bits (8666, 8555, 8555) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 8);        /* rw[7:0] */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gz[4]   */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* by[4]   */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 8);        /* gw[7:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 2;       /* bz[2]   */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gy[4]   */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 8);        /* bw[7:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 3;       /* bz[3]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* bz[4]   */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 6);        /* rx[5:0] */
++            g[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gy[3:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* gx[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream);            /* bz[0]   */
++            g[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gz[3:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* bx[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 1;       /* bz[1]   */
++            b[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* by[3:0] */
++            r[2] |= bcdec__bitstream_read_bits(&bstream, 6);        /* ry[5:0] */
++            r[3] |= bcdec__bitstream_read_bits(&bstream, 6);        /* rz[5:0] */
++            partition = bcdec__bitstream_read_bits(&bstream, 5);    /* d[4:0]  */
++            mode = 6;
++        } break;
++
++        /* mode 8 */
++        case 0b10110: {
++            /* Partitition indices: 46 bits
++               Partition: 5 bits
++               Color Endpoints: 72 bits (8555, 8666, 8555) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 8);        /* rw[7:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream);            /* bz[0]   */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* by[4]   */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 8);        /* gw[7:0] */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* gy[5]   */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gy[4]   */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 8);        /* bw[7:0] */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* gz[5]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* bz[4]   */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* rx[4:0] */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gz[4]   */
++            g[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gy[3:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 6);        /* gx[5:0] */
++            g[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* zx[3:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* bx[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 1;       /* bz[1]   */
++            b[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* by[3:0] */
++            r[2] |= bcdec__bitstream_read_bits(&bstream, 5);        /* ry[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 2;       /* bz[2]   */
++            r[3] |= bcdec__bitstream_read_bits(&bstream, 5);        /* rz[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 3;       /* bz[3]   */
++            partition = bcdec__bitstream_read_bits(&bstream, 5);    /* d[4:0]  */
++            mode = 7;
++        } break;
++
++        /* mode 9 */
++        case 0b11010: {
++            /* Partitition indices: 46 bits
++               Partition: 5 bits
++               Color Endpoints: 72 bits (8555, 8555, 8666) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 8);        /* rw[7:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 1;       /* bz[1]   */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* by[4]   */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 8);        /* gw[7:0] */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* by[5]   */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gy[4]   */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 8);        /* bw[7:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* bz[5]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* bz[4]   */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* bw[4:0] */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gz[4]   */
++            g[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gy[3:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 5);        /* gx[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream);            /* bz[0]   */
++            g[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gz[3:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 6);        /* bx[5:0] */
++            b[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* by[3:0] */
++            r[2] |= bcdec__bitstream_read_bits(&bstream, 5);        /* ry[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 2;       /* bz[2]   */
++            r[3] |= bcdec__bitstream_read_bits(&bstream, 5);        /* rz[4:0] */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 3;       /* bz[3]   */
++            partition = bcdec__bitstream_read_bits(&bstream, 5);    /* d[4:0]  */
++            mode = 8;
++        } break;
++
++        /* mode 10 */
++        case 0b11110: {
++            /* Partitition indices: 46 bits
++               Partition: 5 bits
++               Color Endpoints: 72 bits (6666, 6666, 6666) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 6);        /* rw[5:0] */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gz[4]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream);            /* bz[0]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 1;       /* bz[1]   */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* by[4]   */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 6);        /* gw[5:0] */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* gy[5]   */
++            b[2] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* by[5]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 2;       /* bz[2]   */
++            g[2] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* gy[4]   */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 6);        /* bw[5:0] */
++            g[3] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* gz[5]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 3;       /* bz[3]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 5;       /* bz[5]   */
++            b[3] |= bcdec__bitstream_read_bit(&bstream) << 4;       /* bz[4]   */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 6);        /* rx[5:0] */
++            g[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gy[3:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 6);        /* gx[5:0] */
++            g[3] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gz[3:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 6);        /* bx[5:0] */
++            b[2] |= bcdec__bitstream_read_bits(&bstream, 4);        /* by[3:0] */
++            r[2] |= bcdec__bitstream_read_bits(&bstream, 6);        /* ry[5:0] */
++            r[3] |= bcdec__bitstream_read_bits(&bstream, 6);        /* rz[5:0] */
++            partition = bcdec__bitstream_read_bits(&bstream, 5);    /* d[4:0]  */
++            mode = 9;
++        } break;
++
++        /* mode 11 */
++        case 0b00011: {
++            /* Partitition indices: 63 bits
++               Partition: 0 bits
++               Color Endpoints: 60 bits (10.10, 10.10, 10.10) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* rw[9:0] */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* gw[9:0] */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* bw[9:0] */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 10);       /* rx[9:0] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 10);       /* gx[9:0] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 10);       /* bx[9:0] */
++            mode = 10;
++        } break;
++
++        /* mode 12 */
++        case 0b00111: {
++            /* Partitition indices: 63 bits
++               Partition: 0 bits
++               Color Endpoints: 60 bits (11.9, 11.9, 11.9) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* rw[9:0] */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* gw[9:0] */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* bw[9:0] */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 9);        /* rx[8:0] */
++            r[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* rw[10]  */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 9);        /* gx[8:0] */
++            g[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* gw[10]  */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 9);        /* bx[8:0] */
++            b[0] |= bcdec__bitstream_read_bit(&bstream) << 10;      /* bw[10]  */
++            mode = 11;
++        } break;
++
++        /* mode 13 */
++        case 0b01011: {
++            /* Partitition indices: 63 bits
++               Partition: 0 bits
++               Color Endpoints: 60 bits (12.8, 12.8, 12.8) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* rw[9:0] */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* gw[9:0] */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* bw[9:0] */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 8);        /* rx[7:0] */
++            r[0] |= bcdec__bitstream_read_bits_r(&bstream, 2) << 10;/* rx[10:11] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 8);        /* gx[7:0] */
++            g[0] |= bcdec__bitstream_read_bits_r(&bstream, 2) << 10;/* gx[10:11] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 8);        /* bx[7:0] */
++            b[0] |= bcdec__bitstream_read_bits_r(&bstream, 2) << 10;/* bx[10:11] */
++            mode = 12;
++        } break;
++
++        /* mode 14 */
++        case 0b01111: {
++            /* Partitition indices: 63 bits
++               Partition: 0 bits
++               Color Endpoints: 60 bits (16.4, 16.4, 16.4) */
++            r[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* rw[9:0] */
++            g[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* gw[9:0] */
++            b[0] |= bcdec__bitstream_read_bits(&bstream, 10);       /* bw[9:0] */
++            r[1] |= bcdec__bitstream_read_bits(&bstream, 4);        /* rx[3:0] */
++            r[0] |= bcdec__bitstream_read_bits_r(&bstream, 6) << 10;/* rw[10:15] */
++            g[1] |= bcdec__bitstream_read_bits(&bstream, 4);        /* gx[3:0] */
++            g[0] |= bcdec__bitstream_read_bits_r(&bstream, 6) << 10;/* gw[10:15] */
++            b[1] |= bcdec__bitstream_read_bits(&bstream, 4);        /* bx[3:0] */
++            b[0] |= bcdec__bitstream_read_bits_r(&bstream, 6) << 10;/* bw[10:15] */
++            mode = 13;
++        } break;
++
++        default: {
++            /* Modes 10011, 10111, 11011, and 11111 (not shown) are reserved.
++               Do not use these in your encoder. If the hardware is passed blocks
++               with one of these modes specified, the resulting decompressed block
++               must contain all zeroes in all channels except for the alpha channel. */
++            for (i = 0; i < 4; ++i) {
++                for (j = 0; j < 4; ++j) {
++                    decompressed[j * 3 + 0] = 0;
++                    decompressed[j * 3 + 1] = 0;
++                    decompressed[j * 3 + 2] = 0;
++                }
++                decompressed += destinationPitch;
++            }
++
++            return;
++        }
++    }
++
++    numPartitions = (mode >= 10) ? 0 : 1;
++
++    actualBits0Mode = actual_bits_count[0][mode];
++    if (isSigned) {
++        r[0] = bcdec__extend_sign(r[0], actualBits0Mode);
++        g[0] = bcdec__extend_sign(g[0], actualBits0Mode);
++        b[0] = bcdec__extend_sign(b[0], actualBits0Mode);
++    }
++
++    /* Mode 11 (like Mode 10) does not use delta compression,
++       and instead stores both color endpoints explicitly.  */
++    if ((mode != 9 && mode != 10) || isSigned) {
++        for (i = 1; i < (numPartitions + 1) * 2; ++i) {
++            r[i] = bcdec__extend_sign(r[i], actual_bits_count[1][mode]);
++            g[i] = bcdec__extend_sign(g[i], actual_bits_count[2][mode]);
++            b[i] = bcdec__extend_sign(b[i], actual_bits_count[3][mode]);
++        }
++    }
++
++    if (mode != 9 && mode != 10) {
++        for (i = 1; i < (numPartitions + 1) * 2; ++i) {
++            r[i] = bcdec__transform_inverse(r[i], r[0], actualBits0Mode, isSigned);
++            g[i] = bcdec__transform_inverse(g[i], g[0], actualBits0Mode, isSigned);
++            b[i] = bcdec__transform_inverse(b[i], b[0], actualBits0Mode, isSigned);
++        }
++    }
++
++    for (i = 0; i < (numPartitions + 1) * 2; ++i) {
++        r[i] = bcdec__unquantize(r[i], actualBits0Mode, isSigned);
++        g[i] = bcdec__unquantize(g[i], actualBits0Mode, isSigned);
++        b[i] = bcdec__unquantize(b[i], actualBits0Mode, isSigned);
++    }
++
++    weights = (mode >= 10) ? aWeight4 : aWeight3;
++    for (i = 0; i < 4; ++i) {
++        for (j = 0; j < 4; ++j) {
++            partitionSet = (mode >= 10) ? ((i|j) ? 0 : 128) : partition_sets[partition][i][j];
++
++            indexBits = (mode >= 10) ? 4 : 3;
++            /* fix-up index is specified with one less bit */
++            /* The fix-up index for subset 0 is always index 0 */
++            if (partitionSet & 0x80) {
++                indexBits--;
++            }
++            partitionSet &= 0x01;
++
++            index = bcdec__bitstream_read_bits(&bstream, indexBits);
++
++            ep_i = partitionSet * 2;
++            decompressed[j * 3 + 0] = bcdec__finish_unquantize(
++                                            bcdec__interpolate(r[ep_i], r[ep_i+1], weights, index), isSigned);
++            decompressed[j * 3 + 1] = bcdec__finish_unquantize(
++                                            bcdec__interpolate(g[ep_i], g[ep_i+1], weights, index), isSigned);
++            decompressed[j * 3 + 2] = bcdec__finish_unquantize(
++                                            bcdec__interpolate(b[ep_i], b[ep_i+1], weights, index), isSigned);
++        }
++
++        decompressed += destinationPitch;
++    }
++}
++
++BCDECDEF void bcdec_bc6h_float(const void* compressedBlock, void* decompressedBlock, int destinationPitch, int isSigned) {
++    unsigned short block[16*3];
++    float* decompressed;
++    const unsigned short* b;
++    int i, j;
++
++    bcdec_bc6h_half(compressedBlock, block, 4*3, isSigned);
++    b = block;
++    decompressed = (float*)decompressedBlock;
++    for (i = 0; i < 4; ++i) {
++        for (j = 0; j < 4; ++j) {
++            decompressed[j * 3 + 0] = bcdec__half_to_float_quick(*b++);
++            decompressed[j * 3 + 1] = bcdec__half_to_float_quick(*b++);
++            decompressed[j * 3 + 2] = bcdec__half_to_float_quick(*b++);
++        }
++        decompressed += destinationPitch;
++    }
++}
++
++static void bcdec__swap_values(int* a, int* b) {
++    a[0] ^= b[0], b[0] ^= a[0], a[0] ^= b[0];
++}
++
++BCDECDEF void bcdec_bc7(const void* compressedBlock, void* decompressedBlock, int destinationPitch) {
++    static char actual_bits_count[2][8] = {
++        { 4, 6, 5, 7, 5, 7, 7, 5 },     /* RGBA  */
++        { 0, 0, 0, 0, 6, 8, 7, 5 },     /* Alpha */
++    };
++
++    /* There are 64 possible partition sets for a two-region tile.
++       Each 4x4 block represents a single shape.
++       Here also every fix-up index has MSB bit set. */
++    static unsigned char partition_sets[2][64][4][4] = {
++        {   /* Partition table for 2-subset BPTC */
++            { {128, 0,   1, 1}, {0, 0,   1, 1}, {  0, 0, 1, 1}, {0, 0, 1, 129} }, /*  0 */
++            { {128, 0,   0, 1}, {0, 0,   0, 1}, {  0, 0, 0, 1}, {0, 0, 0, 129} }, /*  1 */
++            { {128, 1,   1, 1}, {0, 1,   1, 1}, {  0, 1, 1, 1}, {0, 1, 1, 129} }, /*  2 */
++            { {128, 0,   0, 1}, {0, 0,   1, 1}, {  0, 0, 1, 1}, {0, 1, 1, 129} }, /*  3 */
++            { {128, 0,   0, 0}, {0, 0,   0, 1}, {  0, 0, 0, 1}, {0, 0, 1, 129} }, /*  4 */
++            { {128, 0,   1, 1}, {0, 1,   1, 1}, {  0, 1, 1, 1}, {1, 1, 1, 129} }, /*  5 */
++            { {128, 0,   0, 1}, {0, 0,   1, 1}, {  0, 1, 1, 1}, {1, 1, 1, 129} }, /*  6 */
++            { {128, 0,   0, 0}, {0, 0,   0, 1}, {  0, 0, 1, 1}, {0, 1, 1, 129} }, /*  7 */
++            { {128, 0,   0, 0}, {0, 0,   0, 0}, {  0, 0, 0, 1}, {0, 0, 1, 129} }, /*  8 */
++            { {128, 0,   1, 1}, {0, 1,   1, 1}, {  1, 1, 1, 1}, {1, 1, 1, 129} }, /*  9 */
++            { {128, 0,   0, 0}, {0, 0,   0, 1}, {  0, 1, 1, 1}, {1, 1, 1, 129} }, /* 10 */
++            { {128, 0,   0, 0}, {0, 0,   0, 0}, {  0, 0, 0, 1}, {0, 1, 1, 129} }, /* 11 */
++            { {128, 0,   0, 1}, {0, 1,   1, 1}, {  1, 1, 1, 1}, {1, 1, 1, 129} }, /* 12 */
++            { {128, 0,   0, 0}, {0, 0,   0, 0}, {  1, 1, 1, 1}, {1, 1, 1, 129} }, /* 13 */
++            { {128, 0,   0, 0}, {1, 1,   1, 1}, {  1, 1, 1, 1}, {1, 1, 1, 129} }, /* 14 */
++            { {128, 0,   0, 0}, {0, 0,   0, 0}, {  0, 0, 0, 0}, {1, 1, 1, 129} }, /* 15 */
++            { {128, 0,   0, 0}, {1, 0,   0, 0}, {  1, 1, 1, 0}, {1, 1, 1, 129} }, /* 16 */
++            { {128, 1, 129, 1}, {0, 0,   0, 1}, {  0, 0, 0, 0}, {0, 0, 0,   0} }, /* 17 */
++            { {128, 0,   0, 0}, {0, 0,   0, 0}, {129, 0, 0, 0}, {1, 1, 1,   0} }, /* 18 */
++            { {128, 1, 129, 1}, {0, 0,   1, 1}, {  0, 0, 0, 1}, {0, 0, 0,   0} }, /* 19 */
++            { {128, 0, 129, 1}, {0, 0,   0, 1}, {  0, 0, 0, 0}, {0, 0, 0,   0} }, /* 20 */
++            { {128, 0,   0, 0}, {1, 0,   0, 0}, {129, 1, 0, 0}, {1, 1, 1,   0} }, /* 21 */
++            { {128, 0,   0, 0}, {0, 0,   0, 0}, {129, 0, 0, 0}, {1, 1, 0,   0} }, /* 22 */
++            { {128, 1,   1, 1}, {0, 0,   1, 1}, {  0, 0, 1, 1}, {0, 0, 0, 129} }, /* 23 */
++            { {128, 0, 129, 1}, {0, 0,   0, 1}, {  0, 0, 0, 1}, {0, 0, 0,   0} }, /* 24 */
++            { {128, 0,   0, 0}, {1, 0,   0, 0}, {129, 0, 0, 0}, {1, 1, 0,   0} }, /* 25 */
++            { {128, 1, 129, 0}, {0, 1,   1, 0}, {  0, 1, 1, 0}, {0, 1, 1,   0} }, /* 26 */
++            { {128, 0, 129, 1}, {0, 1,   1, 0}, {  0, 1, 1, 0}, {1, 1, 0,   0} }, /* 27 */
++            { {128, 0,   0, 1}, {0, 1,   1, 1}, {129, 1, 1, 0}, {1, 0, 0,   0} }, /* 28 */
++            { {128, 0,   0, 0}, {1, 1,   1, 1}, {129, 1, 1, 1}, {0, 0, 0,   0} }, /* 29 */
++            { {128, 1, 129, 1}, {0, 0,   0, 1}, {  1, 0, 0, 0}, {1, 1, 1,   0} }, /* 30 */
++            { {128, 0, 129, 1}, {1, 0,   0, 1}, {  1, 0, 0, 1}, {1, 1, 0,   0} }, /* 31 */
++            { {128, 1,   0, 1}, {0, 1,   0, 1}, {  0, 1, 0, 1}, {0, 1, 0, 129} }, /* 32 */
++            { {128, 0,   0, 0}, {1, 1,   1, 1}, {  0, 0, 0, 0}, {1, 1, 1, 129} }, /* 33 */
++            { {128, 1,   0, 1}, {1, 0, 129, 0}, {  0, 1, 0, 1}, {1, 0, 1,   0} }, /* 34 */
++            { {128, 0,   1, 1}, {0, 0,   1, 1}, {129, 1, 0, 0}, {1, 1, 0,   0} }, /* 35 */
++            { {128, 0, 129, 1}, {1, 1,   0, 0}, {  0, 0, 1, 1}, {1, 1, 0,   0} }, /* 36 */
++            { {128, 1,   0, 1}, {0, 1,   0, 1}, {129, 0, 1, 0}, {1, 0, 1,   0} }, /* 37 */
++            { {128, 1,   1, 0}, {1, 0,   0, 1}, {  0, 1, 1, 0}, {1, 0, 0, 129} }, /* 38 */
++            { {128, 1,   0, 1}, {1, 0,   1, 0}, {  1, 0, 1, 0}, {0, 1, 0, 129} }, /* 39 */
++            { {128, 1, 129, 1}, {0, 0,   1, 1}, {  1, 1, 0, 0}, {1, 1, 1,   0} }, /* 40 */
++            { {128, 0,   0, 1}, {0, 0,   1, 1}, {129, 1, 0, 0}, {1, 0, 0,   0} }, /* 41 */
++            { {128, 0, 129, 1}, {0, 0,   1, 0}, {  0, 1, 0, 0}, {1, 1, 0,   0} }, /* 42 */
++            { {128, 0, 129, 1}, {1, 0,   1, 1}, {  1, 1, 0, 1}, {1, 1, 0,   0} }, /* 43 */
++            { {128, 1, 129, 0}, {1, 0,   0, 1}, {  1, 0, 0, 1}, {0, 1, 1,   0} }, /* 44 */
++            { {128, 0,   1, 1}, {1, 1,   0, 0}, {  1, 1, 0, 0}, {0, 0, 1, 129} }, /* 45 */
++            { {128, 1,   1, 0}, {0, 1,   1, 0}, {  1, 0, 0, 1}, {1, 0, 0, 129} }, /* 46 */
++            { {128, 0,   0, 0}, {0, 1, 129, 0}, {  0, 1, 1, 0}, {0, 0, 0,   0} }, /* 47 */
++            { {128, 1,   0, 0}, {1, 1, 129, 0}, {  0, 1, 0, 0}, {0, 0, 0,   0} }, /* 48 */
++            { {128, 0, 129, 0}, {0, 1,   1, 1}, {  0, 0, 1, 0}, {0, 0, 0,   0} }, /* 49 */
++            { {128, 0,   0, 0}, {0, 0, 129, 0}, {  0, 1, 1, 1}, {0, 0, 1,   0} }, /* 50 */
++            { {128, 0,   0, 0}, {0, 1,   0, 0}, {129, 1, 1, 0}, {0, 1, 0,   0} }, /* 51 */
++            { {128, 1,   1, 0}, {1, 1,   0, 0}, {  1, 0, 0, 1}, {0, 0, 1, 129} }, /* 52 */
++            { {128, 0,   1, 1}, {0, 1,   1, 0}, {  1, 1, 0, 0}, {1, 0, 0, 129} }, /* 53 */
++            { {128, 1, 129, 0}, {0, 0,   1, 1}, {  1, 0, 0, 1}, {1, 1, 0,   0} }, /* 54 */
++            { {128, 0, 129, 1}, {1, 0,   0, 1}, {  1, 1, 0, 0}, {0, 1, 1,   0} }, /* 55 */
++            { {128, 1,   1, 0}, {1, 1,   0, 0}, {  1, 1, 0, 0}, {1, 0, 0, 129} }, /* 56 */
++            { {128, 1,   1, 0}, {0, 0,   1, 1}, {  0, 0, 1, 1}, {1, 0, 0, 129} }, /* 57 */
++            { {128, 1,   1, 1}, {1, 1,   1, 0}, {  1, 0, 0, 0}, {0, 0, 0, 129} }, /* 58 */
++            { {128, 0,   0, 1}, {1, 0,   0, 0}, {  1, 1, 1, 0}, {0, 1, 1, 129} }, /* 59 */
++            { {128, 0,   0, 0}, {1, 1,   1, 1}, {  0, 0, 1, 1}, {0, 0, 1, 129} }, /* 60 */
++            { {128, 0, 129, 1}, {0, 0,   1, 1}, {  1, 1, 1, 1}, {0, 0, 0,   0} }, /* 61 */
++            { {128, 0, 129, 0}, {0, 0,   1, 0}, {  1, 1, 1, 0}, {1, 1, 1,   0} }, /* 62 */
++            { {128, 1,   0, 0}, {0, 1,   0, 0}, {  0, 1, 1, 1}, {0, 1, 1, 129} }  /* 63 */
++        },
++        {   /* Partition table for 3-subset BPTC */
++            { {128, 0, 1, 129}, {0,   0,   1, 1}, {  0,   2,   2, 1}, {  2,   2, 2, 130} }, /*  0 */
++            { {128, 0, 0, 129}, {0,   0,   1, 1}, {130,   2,   1, 1}, {  2,   2, 2,   1} }, /*  1 */
++            { {128, 0, 0,   0}, {2,   0,   0, 1}, {130,   2,   1, 1}, {  2,   2, 1, 129} }, /*  2 */
++            { {128, 2, 2, 130}, {0,   0,   2, 2}, {  0,   0,   1, 1}, {  0,   1, 1, 129} }, /*  3 */
++            { {128, 0, 0,   0}, {0,   0,   0, 0}, {129,   1,   2, 2}, {  1,   1, 2, 130} }, /*  4 */
++            { {128, 0, 1, 129}, {0,   0,   1, 1}, {  0,   0,   2, 2}, {  0,   0, 2, 130} }, /*  5 */
++            { {128, 0, 2, 130}, {0,   0,   2, 2}, {  1,   1,   1, 1}, {  1,   1, 1, 129} }, /*  6 */
++            { {128, 0, 1,   1}, {0,   0,   1, 1}, {130,   2,   1, 1}, {  2,   2, 1, 129} }, /*  7 */
++            { {128, 0, 0,   0}, {0,   0,   0, 0}, {129,   1,   1, 1}, {  2,   2, 2, 130} }, /*  8 */
++            { {128, 0, 0,   0}, {1,   1,   1, 1}, {129,   1,   1, 1}, {  2,   2, 2, 130} }, /*  9 */
++            { {128, 0, 0,   0}, {1,   1, 129, 1}, {  2,   2,   2, 2}, {  2,   2, 2, 130} }, /* 10 */
++            { {128, 0, 1,   2}, {0,   0, 129, 2}, {  0,   0,   1, 2}, {  0,   0, 1, 130} }, /* 11 */
++            { {128, 1, 1,   2}, {0,   1, 129, 2}, {  0,   1,   1, 2}, {  0,   1, 1, 130} }, /* 12 */
++            { {128, 1, 2,   2}, {0, 129,   2, 2}, {  0,   1,   2, 2}, {  0,   1, 2, 130} }, /* 13 */
++            { {128, 0, 1, 129}, {0,   1,   1, 2}, {  1,   1,   2, 2}, {  1,   2, 2, 130} }, /* 14 */
++            { {128, 0, 1, 129}, {2,   0,   0, 1}, {130,   2,   0, 0}, {  2,   2, 2,   0} }, /* 15 */
++            { {128, 0, 0, 129}, {0,   0,   1, 1}, {  0,   1,   1, 2}, {  1,   1, 2, 130} }, /* 16 */
++            { {128, 1, 1, 129}, {0,   0,   1, 1}, {130,   0,   0, 1}, {  2,   2, 0,   0} }, /* 17 */
++            { {128, 0, 0,   0}, {1,   1,   2, 2}, {129,   1,   2, 2}, {  1,   1, 2, 130} }, /* 18 */
++            { {128, 0, 2, 130}, {0,   0,   2, 2}, {  0,   0,   2, 2}, {  1,   1, 1, 129} }, /* 19 */
++            { {128, 1, 1, 129}, {0,   1,   1, 1}, {  0,   2,   2, 2}, {  0,   2, 2, 130} }, /* 20 */
++            { {128, 0, 0, 129}, {0,   0,   0, 1}, {130,   2,   2, 1}, {  2,   2, 2,   1} }, /* 21 */
++            { {128, 0, 0,   0}, {0,   0, 129, 1}, {  0,   1,   2, 2}, {  0,   1, 2, 130} }, /* 22 */
++            { {128, 0, 0,   0}, {1,   1,   0, 0}, {130,   2, 129, 0}, {  2,   2, 1,   0} }, /* 23 */
++            { {128, 1, 2, 130}, {0, 129,   2, 2}, {  0,   0,   1, 1}, {  0,   0, 0,   0} }, /* 24 */
++            { {128, 0, 1,   2}, {0,   0,   1, 2}, {129,   1,   2, 2}, {  2,   2, 2, 130} }, /* 25 */
++            { {128, 1, 1,   0}, {1,   2, 130, 1}, {129,   2,   2, 1}, {  0,   1, 1,   0} }, /* 26 */
++            { {128, 0, 0,   0}, {0,   1, 129, 0}, {  1,   2, 130, 1}, {  1,   2, 2,   1} }, /* 27 */
++            { {128, 0, 2,   2}, {1,   1,   0, 2}, {129,   1,   0, 2}, {  0,   0, 2, 130} }, /* 28 */
++            { {128, 1, 1,   0}, {0, 129,   1, 0}, {  2,   0,   0, 2}, {  2,   2, 2, 130} }, /* 29 */
++            { {128, 0, 1,   1}, {0,   1,   2, 2}, {  0,   1, 130, 2}, {  0,   0, 1, 129} }, /* 30 */
++            { {128, 0, 0,   0}, {2,   0,   0, 0}, {130,   2,   1, 1}, {  2,   2, 2, 129} }, /* 31 */
++            { {128, 0, 0,   0}, {0,   0,   0, 2}, {129,   1,   2, 2}, {  1,   2, 2, 130} }, /* 32 */
++            { {128, 2, 2, 130}, {0,   0,   2, 2}, {  0,   0,   1, 2}, {  0,   0, 1, 129} }, /* 33 */
++            { {128, 0, 1, 129}, {0,   0,   1, 2}, {  0,   0,   2, 2}, {  0,   2, 2, 130} }, /* 34 */
++            { {128, 1, 2,   0}, {0, 129,   2, 0}, {  0,   1, 130, 0}, {  0,   1, 2,   0} }, /* 35 */
++            { {128, 0, 0,   0}, {1,   1, 129, 1}, {  2,   2, 130, 2}, {  0,   0, 0,   0} }, /* 36 */
++            { {128, 1, 2,   0}, {1,   2,   0, 1}, {130,   0, 129, 2}, {  0,   1, 2,   0} }, /* 37 */
++            { {128, 1, 2,   0}, {2,   0,   1, 2}, {129, 130,   0, 1}, {  0,   1, 2,   0} }, /* 38 */
++            { {128, 0, 1,   1}, {2,   2,   0, 0}, {  1,   1, 130, 2}, {  0,   0, 1, 129} }, /* 39 */
++            { {128, 0, 1,   1}, {1,   1, 130, 2}, {  2,   2,   0, 0}, {  0,   0, 1, 129} }, /* 40 */
++            { {128, 1, 0, 129}, {0,   1,   0, 1}, {  2,   2,   2, 2}, {  2,   2, 2, 130} }, /* 41 */
++            { {128, 0, 0,   0}, {0,   0,   0, 0}, {130,   1,   2, 1}, {  2,   1, 2, 129} }, /* 42 */
++            { {128, 0, 2,   2}, {1, 129,   2, 2}, {  0,   0,   2, 2}, {  1,   1, 2, 130} }, /* 43 */
++            { {128, 0, 2, 130}, {0,   0,   1, 1}, {  0,   0,   2, 2}, {  0,   0, 1, 129} }, /* 44 */
++            { {128, 2, 2,   0}, {1,   2, 130, 1}, {  0,   2,   2, 0}, {  1,   2, 2, 129} }, /* 45 */
++            { {128, 1, 0,   1}, {2,   2, 130, 2}, {  2,   2,   2, 2}, {  0,   1, 0, 129} }, /* 46 */
++            { {128, 0, 0,   0}, {2,   1,   2, 1}, {130,   1,   2, 1}, {  2,   1, 2, 129} }, /* 47 */
++            { {128, 1, 0, 129}, {0,   1,   0, 1}, {  0,   1,   0, 1}, {  2,   2, 2, 130} }, /* 48 */
++            { {128, 2, 2, 130}, {0,   1,   1, 1}, {  0,   2,   2, 2}, {  0,   1, 1, 129} }, /* 49 */
++            { {128, 0, 0,   2}, {1, 129,   1, 2}, {  0,   0,   0, 2}, {  1,   1, 1, 130} }, /* 50 */
++            { {128, 0, 0,   0}, {2, 129,   1, 2}, {  2,   1,   1, 2}, {  2,   1, 1, 130} }, /* 51 */
++            { {128, 2, 2,   2}, {0, 129,   1, 1}, {  0,   1,   1, 1}, {  0,   2, 2, 130} }, /* 52 */
++            { {128, 0, 0,   2}, {1,   1,   1, 2}, {129,   1,   1, 2}, {  0,   0, 0, 130} }, /* 53 */
++            { {128, 1, 1,   0}, {0, 129,   1, 0}, {  0,   1,   1, 0}, {  2,   2, 2, 130} }, /* 54 */
++            { {128, 0, 0,   0}, {0,   0,   0, 0}, {  2,   1, 129, 2}, {  2,   1, 1, 130} }, /* 55 */
++            { {128, 1, 1,   0}, {0, 129,   1, 0}, {  2,   2,   2, 2}, {  2,   2, 2, 130} }, /* 56 */
++            { {128, 0, 2,   2}, {0,   0,   1, 1}, {  0,   0, 129, 1}, {  0,   0, 2, 130} }, /* 57 */
++            { {128, 0, 2,   2}, {1,   1,   2, 2}, {129,   1,   2, 2}, {  0,   0, 2, 130} }, /* 58 */
++            { {128, 0, 0,   0}, {0,   0,   0, 0}, {  0,   0,   0, 0}, {  2, 129, 1, 130} }, /* 59 */
++            { {128, 0, 0, 130}, {0,   0,   0, 1}, {  0,   0,   0, 2}, {  0,   0, 0, 129} }, /* 60 */
++            { {128, 2, 2,   2}, {1,   2,   2, 2}, {  0,   2,   2, 2}, {129,   2, 2, 130} }, /* 61 */
++            { {128, 1, 0, 129}, {2,   2,   2, 2}, {  2,   2,   2, 2}, {  2,   2, 2, 130} }, /* 62 */
++            { {128, 1, 1, 129}, {2,   0,   1, 1}, {130,   2,   0, 1}, {  2,   2, 2,   0} }  /* 63 */
++        }
++    };
++
++    static int aWeight2[] = { 0, 21, 43, 64 };
++    static int aWeight3[] = { 0, 9, 18, 27, 37, 46, 55, 64 };
++    static int aWeight4[] = { 0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64 };
++
++    static unsigned char sModeHasPBits = 0b11001011;
++
++    bcdec__bitstream_t bstream;
++    int mode, partition, numPartitions, numEndpoints, i, j, k, rotation, partitionSet;
++    int indexSelectionBit, indexBits, indexBits2, index, index2;
++    int endpoints[6][4];
++    char indices[4][4];
++    int r, g, b, a;
++    int* weights, * weights2;
++    unsigned char* decompressed;
++
++    decompressed = (unsigned char*)decompressedBlock;
++
++    bstream.low = bcdec__getu64le(compressedBlock);
++    bstream.high = bcdec__getu64le((const unsigned char*)compressedBlock + 8);
++
++    for (mode = 0; mode < 8 && (0 == bcdec__bitstream_read_bit(&bstream)); ++mode);
++
++    /* unexpected mode, clear the block (transparent black) */
++    if (mode >= 8) {
++        for (i = 0; i < 4; ++i) {
++            for (j = 0; j < 4; ++j) {
++                decompressed[j * 4 + 0] = 0;
++                decompressed[j * 4 + 1] = 0;
++                decompressed[j * 4 + 2] = 0;
++                decompressed[j * 4 + 3] = 0;
++            }
++            decompressed += destinationPitch;
++        }
++
++        return;
++    }
++
++    partition = 0;
++    numPartitions = 1;
++    rotation = 0;
++    indexSelectionBit = 0;
++
++    if (mode == 0 || mode == 1 || mode == 2 || mode == 3 || mode == 7) {
++        numPartitions = (mode == 0 || mode == 2) ? 3 : 2;
++        partition = bcdec__bitstream_read_bits(&bstream, (mode == 0) ? 4 : 6);
++    }
++
++    numEndpoints = numPartitions * 2;
++
++    if (mode == 4 || mode == 5) {
++        rotation = bcdec__bitstream_read_bits(&bstream, 2);
++
++        if (mode == 4) {
++            indexSelectionBit = bcdec__bitstream_read_bit(&bstream);
++        }
++    }
++
++    /* Extract endpoints */
++    /* RGB */
++    for (i = 0; i < 3; ++i) {
++        for (j = 0; j < numEndpoints; ++j) {
++            endpoints[j][i] = bcdec__bitstream_read_bits(&bstream, actual_bits_count[0][mode]);
++        }
++    }
++    /* Alpha (if any) */
++    if (actual_bits_count[1][mode] > 0) {
++        for (j = 0; j < numEndpoints; ++j) {
++            endpoints[j][3] = bcdec__bitstream_read_bits(&bstream, actual_bits_count[1][mode]);
++        }
++    }
++
++    /* Fully decode endpoints */
++    /* First handle modes that have P-bits */
++    if (mode == 0 || mode == 1 || mode == 3 || mode == 6 || mode == 7) {
++        for (i = 0; i < numEndpoints; ++i) {
++            /* component-wise left-shift */
++            for (j = 0; j < 4; ++j) {
++                endpoints[i][j] <<= 1;
++            }
++        }
++
++        /* if P-bit is shared */
++        if (mode == 1) {
++            i = bcdec__bitstream_read_bit(&bstream);
++            j = bcdec__bitstream_read_bit(&bstream);
++
++            /* rgb component-wise insert pbits */
++            for (k = 0; k < 3; ++k) {
++                endpoints[0][k] |= i;
++                endpoints[1][k] |= i;
++                endpoints[2][k] |= j;
++                endpoints[3][k] |= j;
++            }
++        } else if (sModeHasPBits & (1 << mode)) {
++            /* unique P-bit per endpoint */
++            for (i = 0; i < numEndpoints; ++i) {
++                j = bcdec__bitstream_read_bit(&bstream);
++                for (k = 0; k < 4; ++k) {
++                    endpoints[i][k] |= j;
++                }
++            }
++        }
++    }
++
++    for (i = 0; i < numEndpoints; ++i) {
++        /* get color components precision including pbit */
++        j = actual_bits_count[0][mode] + ((sModeHasPBits >> mode) & 1);
++
++        for (k = 0; k < 3; ++k) {
++            /* left shift endpoint components so that their MSB lies in bit 7 */
++            endpoints[i][k] = endpoints[i][k] << (8 - j);
++            /* Replicate each component's MSB into the LSBs revealed by the left-shift operation above */
++            endpoints[i][k] = endpoints[i][k] | (endpoints[i][k] >> j);
++        }
++
++        /* get alpha component precision including pbit */
++        j = actual_bits_count[1][mode] + ((sModeHasPBits >> mode) & 1);
++
++        /* left shift endpoint components so that their MSB lies in bit 7 */
++        endpoints[i][3] = endpoints[i][3] << (8 - j);
++        /* Replicate each component's MSB into the LSBs revealed by the left-shift operation above */
++        endpoints[i][3] = endpoints[i][3] | (endpoints[i][3] >> j);
++    }
++
++    /* If this mode does not explicitly define the alpha component */
++    /* set alpha equal to 1.0 */
++    if (!actual_bits_count[1][mode]) {
++        for (j = 0; j < numEndpoints; ++j) {
++            endpoints[j][3] = 0xFF;
++        }
++    }
++
++    /* Determine weights tables */
++    indexBits = (mode == 0 || mode == 1) ? 3 : ((mode == 6) ? 4 : 2);
++    indexBits2 = (mode == 4) ? 3 : ((mode == 5) ? 2 : 0);
++    weights = (indexBits == 2) ? aWeight2 : ((indexBits == 3) ? aWeight3 : aWeight4);
++    weights2 = (indexBits2 == 2) ? aWeight2 : aWeight3;
++
++    /* Quite inconvenient that indices aren't interleaved so we have to make 2 passes here */
++    /* Pass #1: collecting color indices */
++    for (i = 0; i < 4; ++i) {
++        for (j = 0; j < 4; ++j) {
++            partitionSet = (numPartitions == 1) ? ((i | j) ? 0 : 128) : partition_sets[numPartitions - 2][partition][i][j];
++
++            indexBits = (mode == 0 || mode == 1) ? 3 : ((mode == 6) ? 4 : 2);
++            /* fix-up index is specified with one less bit */
++            /* The fix-up index for subset 0 is always index 0 */
++            if (partitionSet & 0x80) {
++                indexBits--;
++            }
++
++            indices[i][j] = bcdec__bitstream_read_bits(&bstream, indexBits);
++        }
++    }
++
++    /* Pass #2: reading alpha indices (if any) and interpolating & rotating */
++    for (i = 0; i < 4; ++i) {
++        for (j = 0; j < 4; ++j) {
++            partitionSet = (numPartitions == 1) ? ((i|j) ? 0 : 128) : partition_sets[numPartitions - 2][partition][i][j];
++            partitionSet &= 0x03;
++
++            index = indices[i][j];
++
++            if (!indexBits2) {
++                r = bcdec__interpolate(endpoints[partitionSet * 2][0], endpoints[partitionSet * 2 + 1][0], weights, index);
++                g = bcdec__interpolate(endpoints[partitionSet * 2][1], endpoints[partitionSet * 2 + 1][1], weights, index);
++                b = bcdec__interpolate(endpoints[partitionSet * 2][2], endpoints[partitionSet * 2 + 1][2], weights, index);
++                a = bcdec__interpolate(endpoints[partitionSet * 2][3], endpoints[partitionSet * 2 + 1][3], weights, index);
++            } else {
++                index2 = bcdec__bitstream_read_bits(&bstream, (i|j) ? indexBits2 : (indexBits2 - 1));
++                /* The index value for interpolating color comes from the secondary index bits for the texel
++                   if the mode has an index selection bit and its value is one, and from the primary index bits otherwise.
++                   The alpha index comes from the secondary index bits if the block has a secondary index and
++                   the block either doesn’t have an index selection bit or that bit is zero, and from the primary index bits otherwise. */
++                if (!indexSelectionBit) {
++                    r = bcdec__interpolate(endpoints[partitionSet * 2][0], endpoints[partitionSet * 2 + 1][0],  weights,  index);
++                    g = bcdec__interpolate(endpoints[partitionSet * 2][1], endpoints[partitionSet * 2 + 1][1],  weights,  index);
++                    b = bcdec__interpolate(endpoints[partitionSet * 2][2], endpoints[partitionSet * 2 + 1][2],  weights,  index);
++                    a = bcdec__interpolate(endpoints[partitionSet * 2][3], endpoints[partitionSet * 2 + 1][3], weights2, index2);
++                } else {
++                    r = bcdec__interpolate(endpoints[partitionSet * 2][0], endpoints[partitionSet * 2 + 1][0], weights2, index2);
++                    g = bcdec__interpolate(endpoints[partitionSet * 2][1], endpoints[partitionSet * 2 + 1][1], weights2, index2);
++                    b = bcdec__interpolate(endpoints[partitionSet * 2][2], endpoints[partitionSet * 2 + 1][2], weights2, index2);
++                    a = bcdec__interpolate(endpoints[partitionSet * 2][3], endpoints[partitionSet * 2 + 1][3],  weights,  index);
++                }
++            }
++
++            switch (rotation) {
++                case 1: {   /* 01 – Block format is Scalar(R) Vector(AGB) - swap A and R */
++                    bcdec__swap_values(&a, &r);
++                } break;
++                case 2: {   /* 10 – Block format is Scalar(G) Vector(RAB) - swap A and G */
++                    bcdec__swap_values(&a, &g);
++                } break;
++                case 3: {   /* 11 - Block format is Scalar(B) Vector(RGA) - swap A and B */
++                    bcdec__swap_values(&a, &b);
++                } break;
++            }
++
++            decompressed[j * 4 + 0] = r;
++            decompressed[j * 4 + 1] = g;
++            decompressed[j * 4 + 2] = b;
++            decompressed[j * 4 + 3] = a;
++        }
++
++        decompressed += destinationPitch;
++    }
++}
++
++#endif /* BCDEC_IMPLEMENTATION */
++
++/* LICENSE:
++
++This software is available under 2 licenses -- choose whichever you prefer.
++
++------------------------------------------------------------------------------
++ALTERNATIVE A - MIT License
++
++Copyright (c) 2022 Sergii Kudlai
++
++Permission is hereby granted, free of charge, to any person obtaining a copy of
++this software and associated documentation files (the "Software"), to deal in
++the Software without restriction, including without limitation the rights to
++use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
++of the Software, and to permit persons to whom the Software is furnished to do
++so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++
++------------------------------------------------------------------------------
++ALTERNATIVE B - The Unlicense
++
++This is free and unencumbered software released into the public domain.
++
++Anyone is free to copy, modify, publish, use, compile, sell, or
++distribute this software, either in source code form or as a compiled
++binary, for any purpose, commercial or non-commercial, and by any
++means.
++
++In jurisdictions that recognize copyright laws, the author or authors
++of this software dedicate any and all copyright interest in the
++software to the public domain. We make this dedication for the benefit
++of the public at large and to the detriment of our heirs and
++successors. We intend this dedication to be an overt act of
++relinquishment in perpetuity of all present and future rights to this
++software under copyright law.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
++EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
++MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
++IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
++OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
++ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
++OTHER DEALINGS IN THE SOFTWARE.
++
++For more information, please refer to <https://unlicense.org>
++
++*/
+diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
+index 042b095..7f9b290 100644
+--- a/runtime/src/gs/gpu/gpu.cpp
++++ b/runtime/src/gs/gpu/gpu.cpp
+@@ -37,6 +37,7 @@
+ #include <sys/stat.h>
+ #include <thread>
+ #include <unordered_map>
++#include <unordered_set>
+ #ifdef __linux__
+ #include <pthread.h>
+ #endif
+@@ -75,7 +76,12 @@ static_assert(kKindMask == tiles::kKindMask, "the tile lists (tiles.cpp) read th
+ constexpr std::uint32_t kSetupWords = 40;  // 25 fields, then the texture, frame and depth formats as the shader needs them (fmt_words)
+ constexpr std::uint32_t kMipWords = 8;     // the mipmap words of a setup, in a table beside the setups (Batch::mips, make_mip)
+ constexpr std::uint32_t kDecodedWords = 4u << 20;
+-constexpr std::uint32_t kDecodedOverrideWords = 28u << 20;  // allocated in g_decoded only when PS2_TEX_OVERRIDES is enabled
++// The whole decoded buffer is bound as one storage buffer, so every backend must be able to bind it
++// at once. Vulkan's guaranteed floor for maxStorageBufferBindingSize is 128 MiB, and a machine that
++// reports exactly that is common: 32 + 16 + 112 MiB = 160 MiB failed the bind and aborted the
++// program the moment a PCSX2 pack was loaded. Keep the total under the 128 MiB floor with room for
++// the kept textures and this submit's pictures, which leaves 64 MiB for replacements.
++constexpr std::uint32_t kDecodedOverrideWords = 16u << 20;  // allocated in g_decoded only when PS2_TEX_OVERRIDES is enabled
+ constexpr std::uint32_t kDecodePrims = 64;
+ 
+ 
+@@ -1409,35 +1415,40 @@ std::vector<std::uint64_t> g_tracked_tex_keys;
+ 
+ // ---------------------------------------------------------------------------------------------------------------
+ // A PCSX2 replacement pack. Its files are named <TEX0Hash>-<CLUTHash>-r<region>-<bits>.dds, so a
+-// lookup needs the texture's TEX0 hash (computed by pack_tex0_hash) and, for a paletted texture,
+-// its palette hash. Indexing by TEX0 hash alone is enough to find the file: the CLUT hash in the
+-// name is not needed for the match, only the TEX0 hash PCSX2 computed for the texture.
++// lookup first groups files by texture hash, then verifies palette, format, dimensions and region.
++// Different palettes of the same indices must remain separate candidates.
+ struct PackEntry {
+     std::string path;              // the .dds
+     std::uint32_t declared_w = 0, declared_h = 0;   // the console size the name states
+     std::uint32_t psm = 0;
++    ps2::gs::pcsx2pack::Name name;
+ };
+ std::unordered_map<std::uint64_t, std::vector<PackEntry>> g_pack_index;  // TEX0 hash -> files
+ bool g_pack_enabled = false;
+ std::size_t g_pack_files = 0;
+ 
+-// What one uploaded texture needs for a pack lookup, filled at upload and resolved at frame end
+-// (a memory read is needed, which cannot happen mid-batch).
++// Draw state captured for a lookup resolved at frame end. Reading VRAM during
++// batch planning would recurse into the renderer's pending submission.
+ struct PackWant {
+     std::uint64_t key;             // the upload's content key, which the draw path already tracks
+     std::uint32_t psm, dbp, dbw, w, h;
++    std::uint32_t csa = 0;         // where a paletted texture's palette starts (a setup carries it)
++    // A want queued by the draw path instead of by an upload. Its geometry is the declared texture
++    // size a setup draws with, not the clip rect an upload reports, so its answer is filed under the
++    // place a draw looks up rather than under a content key.
++    bool from_draw = false;
++    std::uint64_t place = 0;
++    std::array<std::uint32_t, 40> setup{};
++    std::array<std::uint32_t, kMipWords> mip{};
+ };
+ std::vector<PackWant> g_pack_want;
+ 
+-// tex0 hash from a content key, once its memory has been read.
+-std::unordered_map<std::uint64_t, std::uint64_t> g_pack_hash_of_key;
+-// content key -> the pack file chosen for it (empty when the pack has no texture of that hash).
+-std::unordered_map<std::uint64_t, std::shared_ptr<PackEntry>> g_pack_chosen;
+-// The same choice, keyed by what a draw setup actually carries (dbp, psm, w, h). A base pointer
+-// alone is not a texture's identity: several textures take turns at the same address, so a lookup
+-// by dbp can hand back another texture's file. The geometry the setup draws with does not change
+-// that way.
++// Choices include upload content, sampled region and palette identity; decoded
++// images are shared by replacement file and sampling geometry.
+ std::unordered_map<std::uint64_t, std::shared_ptr<PackEntry>> g_pack_chosen_at;
++std::unordered_map<std::uint64_t, std::uint32_t> g_pack_decoded;
++// Draw-path lookups already queued for this frame.
++std::unordered_set<std::uint64_t> g_pack_pending;
+ std::uint64_t pack_place_key(std::uint32_t dbp, std::uint32_t psm, std::uint32_t w, std::uint32_t h) {
+     return (static_cast<std::uint64_t>(dbp & 0x3FFFu) << 40) |
+            (static_cast<std::uint64_t>(psm & 0xFFu) << 32) |
+@@ -1446,7 +1457,68 @@ std::uint64_t pack_place_key(std::uint32_t dbp, std::uint32_t psm, std::uint32_t
+ 
+ std::uint64_t g_dbp_tex_key[16384] = {};
+ std::vector<std::uint8_t> g_state_vram_1x;
+-std::uint32_t g_override_used = 0;
++// The durable texture map: (base pointer, format) -> the content key of the last upload that filled
++// that memory. A draw happens long after its upload and the per-block key array is cleared by every
++// later upload, so the draw path needs a map that is not wiped. Recorded at upload end, by place.
++std::unordered_map<std::uint32_t, std::uint64_t> g_place_key;
++// The override path needs the same key the dump computes: a content hash over every fragment of an
++// upload. The dump already stitches them (g_tex_dump.partial); this is that accumulation for the
++// live path, which otherwise records a key on fragment one and has it wiped by the range
++// invalidation a few lines later.
++struct TexOverridePartial {
++    std::uint32_t image_id = 0;
++    std::uint32_t psm = 0, dbp = 0, dbw = 0, w = 0, h = 0;
++    std::vector<std::uint8_t> bytes;
++};
++std::unique_ptr<TexOverridePartial> g_override_partial;
++
++ps2::gs::pcsx2pack::ReplacementArena g_override_arena;
++// How many words the decoded-override region really has on this device (the buffer is bound whole, so
++// it can be smaller than the desktop figure on a driver with a low binding limit).
++std::uint32_t g_override_words = 0;
++struct OverrideAllocation {
++    unsigned words;
++    std::uint64_t used, serial;
++};
++std::unordered_map<unsigned, OverrideAllocation> g_override_allocations;
++std::uint64_t g_override_clock = 0;
++
++std::uint32_t touch_override(std::uint32_t descriptor) {
++    if (descriptor == 0xFFFFFFFFu) return descriptor;
++    const auto absolute = descriptor & 0x0fffffffu;
++    if (absolute < kCachedWords + kDecodedWords) return descriptor;
++    const auto relative = absolute - kCachedWords - kDecodedWords;
++    const auto it = g_override_allocations.find(relative);
++    if (it == g_override_allocations.end()) return 0xFFFFFFFFu;
++    it->second.used = ++g_override_clock; it->second.serial = g_serial;
++    return descriptor;
++}
++
++bool allocate_override(unsigned words, unsigned& relative) {
++    if (words > g_override_arena.capacity) return false;
++    while (!g_override_arena.reserve(words, relative)) {
++        auto victim = g_override_allocations.end();
++        for (auto it = g_override_allocations.begin(); it != g_override_allocations.end(); ++it) {
++            if (it->second.serial >= g_serial) continue; // referenced by a queued/current batch
++            if (victim == g_override_allocations.end() || it->second.used < victim->second.used) victim = it;
++        }
++        if (victim == g_override_allocations.end()) return false;
++        post::drain(); // the preceding submit must reach the GPU queue before its storage is reused
++        const auto absolute = kCachedWords + kDecodedWords + victim->first;
++        for (auto it = g_pack_decoded.begin(); it != g_pack_decoded.end();) {
++            if ((it->second & 0x0fffffffu) == absolute) it = g_pack_decoded.erase(it); else ++it;
++        }
++        for (auto& kv : g_tex_index) if ((kv.second.cached_dec & 0x0fffffffu) == absolute)
++            kv.second.cached_dec = 0xFFFFFFFFu;
++        g_override_arena.release(victim->first, victim->second.words);
++        g_override_allocations.erase(victim);
++    }
++    g_override_arena.reset_pending = false;
++    g_override_allocations.emplace(relative, OverrideAllocation{words, ++g_override_clock, g_serial});
++    return true;
++}
++
++std::uint64_t g_max_binding_bytes = 0;
+ bool g_tex_overrides_enabled = false;
+ bool g_tex_override_all = false;
+ bool g_tex_hot_reload = false;
+@@ -1785,17 +1857,24 @@ void load_tex_index_file(const std::filesystem::path &tsv_path) {
+ void init_pack() {
+     g_pack_index.clear();
+     g_pack_want.clear();
+-    g_pack_hash_of_key.clear();
+-    g_pack_chosen.clear();
++    g_pack_chosen_at.clear();
++    g_pack_decoded.clear();
++    g_pack_pending.clear();
+     g_pack_enabled = false;
+     g_pack_files = 0;
+ 
+     std::string dir = os::env("PS2_TEX_PACK");
++    if (dir == "0") {
++        std::fprintf(stderr, "[pack] replacements explicitly disabled\n");
++        return;
++    }
+     std::error_code ec;
+     if (dir.empty() || dir == "0") {
+-        // No folder named: look where a PCSX2 installation would keep them, then beside the game.
++        // No folder named: look where a PCSX2 installation would keep them, then beside the game,
++        // then in the game's own data folder, which is where the launchers install a pack.
+         for (const char *cand : {"textures/replacements", "../textures/replacements",
+-                                 "../../textures/replacements", "mods/textures/replacements"}) {
++                                 "../../textures/replacements", "mods/textures/replacements",
++                                 "data/textures/replacements"}) {
+             if (std::filesystem::is_directory(os::path(cand), ec) && !ec) {
+                 dir = cand;
+                 break;
+@@ -1803,6 +1882,33 @@ void init_pack() {
+             ec.clear();
+         }
+     }
++    if (dir.empty() || dir == "0") {
++        // The launchers install a pack as data/textures/<serial>/replacements or
++        // data/textures/<name>/<serial>/replacements. Take the first folder that holds .dds files,
++        // two levels down at most.
++        const std::filesystem::path root = os::path("data/textures");
++        if (std::filesystem::is_directory(root, ec) && !ec) {
++            for (const auto &a : std::filesystem::directory_iterator(root, ec)) {
++                if (ec) break;
++                if (!a.is_directory(ec) || ec) { ec.clear(); continue; }
++                if (std::filesystem::is_directory(a.path() / "replacements", ec) && !ec) {
++                    dir = a.path().string() + "/replacements";
++                    break;
++                }
++                ec.clear();
++                for (const auto &b : std::filesystem::directory_iterator(a.path(), ec)) {
++                    if (ec) break;
++                    if (!b.is_directory(ec) || ec) { ec.clear(); continue; }
++                    if (std::filesystem::is_directory(b.path() / "replacements", ec) && !ec) {
++                        dir = b.path().string() + "/replacements";
++                        break;
++                    }
++                    ec.clear();
++                }
++                if (!dir.empty() && dir != "0") break;
++            }
++        }
++    }
+     if (dir.empty() || dir == "0") return;
+     if (!std::filesystem::is_directory(os::path(dir), ec)) {
+         std::fprintf(stderr, "[pack] PS2_TEX_PACK is not a folder: %s\n", dir.c_str());
+@@ -1824,6 +1930,7 @@ void init_pack() {
+         e.declared_w = parsed.effective_width();
+         e.declared_h = parsed.effective_height();
+         e.psm = parsed.psm;
++        e.name = parsed;
+         g_pack_index[parsed.tex0_hash].push_back(std::move(e));
+         ++g_pack_files;
+     }
+@@ -1839,7 +1946,8 @@ void init_pack() {
+ void init_tex_overrides() {
+     g_tex_index.clear();
+     g_tracked_tex_keys.clear();
+-    g_override_used = 0;
++    g_override_arena.retired();
++    g_override_allocations.clear();
+     g_tex_overrides_enabled = false;
+     g_tex_override_all = os::env("PS2_TEX_OVERRIDE_ALL") == "1";
+     g_tex_hot_reload = os::env("PS2_TEX_HOT_RELOAD") == "1";
+@@ -1941,8 +2049,7 @@ std::uint64_t recover_state_vram_tex_key(const std::uint32_t *w, std::uint32_t b
+ }
+ 
+ // Decodes a .dds from the pack into the same PS2 word layout the PNG path produces.
+-bool decode_dds_rgba_ps2(const std::string &path, std::uint32_t &w, std::uint32_t &h,
+-                         std::vector<std::uint32_t> &words) {
++bool decode_pack_mips(const std::string &path, std::vector<ps2::gs::pcsx2pack::Image>& levels) {
+     std::FILE *f = os::open(path.c_str(), "rb");
+     if (!f) return false;
+     std::fseek(f, 0, SEEK_END);
+@@ -1957,94 +2064,184 @@ bool decode_dds_rgba_ps2(const std::string &path, std::uint32_t &w, std::uint32_
+     std::fclose(f);
+     if (got != bytes.size()) return false;
+ 
+-    ps2::gs::pcsx2pack::Image img;
+-    if (!ps2::gs::pcsx2pack::decode_dds(bytes.data(), bytes.size(), img)) return false;
+-    w = img.width;
+-    h = img.height;
+-    words.resize(static_cast<std::size_t>(w) * h);
+-    for (std::size_t i = 0; i < words.size(); ++i) {
+-        const std::uint32_t r = img.rgba[i * 4 + 0], g = img.rgba[i * 4 + 1];
+-        const std::uint32_t b = img.rgba[i * 4 + 2], a = img.rgba[i * 4 + 3];
+-        const std::uint32_t ps2_a = (a * 128u + 127u) / 255u;
+-        words[i] = r | (g << 8) | (b << 16) | (ps2_a << 24);
+-    }
+-    return true;
++    return ps2::gs::pcsx2pack::decode_mip_chain(bytes.data(), bytes.size(), levels);
++}
++
++// CPU mip data survives GPU eviction. In particular, an image larger than a
++// constrained GPU cache must not be decoded again for every draw that skips it.
++std::shared_ptr<std::vector<ps2::gs::pcsx2pack::Image>> cached_pack_mips(const std::string& path) {
++    struct Item {
++        std::shared_ptr<std::vector<ps2::gs::pcsx2pack::Image>> levels;
++        std::size_t bytes;
++        std::uint64_t used;
++    };
++    static std::unordered_map<std::string, Item> cache;
++    static std::size_t bytes = 0;
++    static std::uint64_t clock = 0;
++    constexpr std::size_t budget = 128u << 20;
++    if (const auto it = cache.find(path); it != cache.end()) {
++        it->second.used = ++clock; return it->second.levels;
++    }
++    auto levels = std::make_shared<std::vector<ps2::gs::pcsx2pack::Image>>();
++    if (!decode_pack_mips(path, *levels)) return {};
++    std::size_t size = 0;
++    for (const auto& image : *levels) size += image.rgba.size();
++    if (size > budget) return levels;
++    while (bytes + size > budget) {
++        auto victim = cache.end();
++        for (auto it = cache.begin(); it != cache.end(); ++it)
++            if (it->second.levels.use_count() == 1 &&
++                (victim == cache.end() || it->second.used < victim->second.used)) victim = it;
++        if (victim == cache.end()) return levels;
++        bytes -= victim->second.bytes; cache.erase(victim);
++    }
++    cache.emplace(path, Item{levels, size, ++clock}); bytes += size;
++    return levels;
+ }
+ 
+ // A PCSX2 pack replacement for the texture a setup draws, or 0xFFFFFFFF when the pack has none.
+ // Decoded words are kept per texture place, so a texture drawn every frame decodes once.
+-std::uint32_t resolve_pack_override(const std::uint32_t *w, std::uint32_t base_w, std::uint32_t base_h) {
+-    if (!g_pack_enabled) return 0xFFFFFFFFu;
+-    const std::uint32_t dbp = w[12] & 0x3FFFu;
+-    const std::uint32_t psm = w[14];
+-    const std::uint64_t place = pack_place_key(dbp, psm, base_w, base_h);
++// Include the bytes' identity, the palette, and the sampled rectangle. A GS
++// address is reused constantly; caching only by address leaves stale artwork.
++std::uint64_t pack_request_key(const std::uint32_t* w, std::uint32_t width, std::uint32_t height, const std::uint32_t* mip = nullptr) {
++    std::uint64_t id = 0;
++    if (!texture_id(w, id)) return 0; // render targets are not replacement textures
++    // The game re-uploads some identical pictures every frame. Their upload
++    // content key is stable even when the decode cache assigns a new generation.
++    if (const auto it = g_place_key.find(w[12] & 0x3fffu); it != g_place_key.end()) id = it->second;
++    auto key = mix64(pack_place_key(w[12], w[14], width, height), id);
++    for (int k : {7, 13, 16, 17, 18, 19, 20}) key = mix64(key, w[k]);
++    if (mip && mip[0]) {
++        key = mix64(key, mip[0]);
++        const unsigned top = std::min(6u, (mip[0] >> 1) & 7u);
++        for (unsigned n = 1; n <= top; ++n) {
++            std::array<std::uint32_t, kSetupWords> level;
++            std::copy_n(w, kSetupWords, level.begin());
++            level[12] = mip[n] & 0x3fffu; level[13] = (mip[n] >> 14) & 63u;
++            const unsigned tw = w[15] & 255u, th = w[15] >> 8;
++            level[15] = (tw > n ? tw - n : 0) | ((th > n ? th - n : 0) << 8);
++            fmt_words(level[14], level[12], level[13], level.data() + 25);
++            std::uint64_t content = 0;
++            texture_id(level.data(), content);
++            key = mix64(mix64(key, mip[n]), content);
++        }
++    }
++    return mix64(key, palette_id(w)) | 1;
++}
+ 
+-    static std::unordered_map<std::uint64_t, std::uint32_t> decoded;  // place -> offset | shift<<28
+-    if (const auto it = decoded.find(place); it != decoded.end()) return it->second;
++std::FILE* pack_audit_stream() {
++    static std::FILE* stream = []() -> std::FILE* {
++        if (os::env("PS2_PACK_AUDIT").empty()) return nullptr;
++        const auto path = os::env("PS2_PACK_AUDIT_FILE");
++        return path.empty() ? stderr : os::open(path.c_str(), "wb");
++    }();
++    static const auto from = std::strtoull(os::env("PS2_PACK_AUDIT_FROM").c_str(), nullptr, 10);
++    return frame_count() >= from ? stream : nullptr;
++}
+ 
+-    auto cit = g_pack_chosen_at.find(place);
++std::uint32_t resolve_pack_override(const std::uint32_t *w, std::uint32_t base_w, std::uint32_t base_h, const std::uint32_t* mip) {
++    if (!g_pack_enabled) return 0xFFFFFFFFu;
++    const auto place = pack_request_key(w, base_w, base_h, mip);
++    const auto audit = [&](const char* result, const char* path = "") {
++        if (auto* stream = pack_audit_stream())
++            std::fprintf(stream, "[pack-audit] frame=%llu bp=%x size=%ux%u key=%016llx status=%s path=%s\n",
++                static_cast<unsigned long long>(frame_count()), w[12], base_w, base_h,
++                static_cast<unsigned long long>(place), result, path);
++    };
++    if (!place) { audit("rendered"); return 0xFFFFFFFFu; }
++    const auto cit = g_pack_chosen_at.find(place);
+     if (cit == g_pack_chosen_at.end()) {
+-        // Asked before this texture's memory was read: a texture is first drawn in the frame it is
+-        // uploaded, and the read happens at that frame's end. Report a miss, but do not cache it,
+-        // or the texture is poisoned before its lookup has ever run.
+-        return 0xFFFFFFFFu;
+-    }
+-    if (!cit->second) {
+-        decoded.emplace(place, 0xFFFFFFFFu);   // answered: the pack has no replacement
+-        return 0xFFFFFFFFu;
++        if (g_pack_want.size() < 4096 && g_pack_pending.insert(place).second) {
++            PackWant want;
++            want.psm = w[14]; want.dbp = w[12]; want.dbw = w[13];
++            want.w = base_w; want.h = base_h;
++            want.from_draw = true; want.place = place;
++            std::copy_n(w, 40, want.setup.begin());
++            if (mip) std::copy_n(mip, kMipWords, want.mip.begin());
++            g_pack_want.push_back(want);
++        }
++        audit("pending"); return 0xFFFFFFFFu;
+     }
++    if (!cit->second) { audit("unmatched"); return 0xFFFFFFFFu; }
+     const PackEntry &e = *cit->second;
+-
+-    std::uint32_t dw = 0, dh = 0;
+-    std::vector<std::uint32_t> words;
+-    if (!decode_dds_rgba_ps2(e.path, dw, dh, words)) {
+-        decoded.emplace(place, 0xFFFFFFFFu);
+-        return 0xFFFFFFFFu;
+-    }
+-
+-    std::uint32_t hd_shift = 0;
+-    if (dw == base_w * 2 && dh == base_h * 2) hd_shift = 1;
+-    else if (dw == base_w * 4 && dh == base_h * 4) hd_shift = 2;
+-    else if (dw == base_w * 8 && dh == base_h * 8) hd_shift = 3;
+-    else if (dw != base_w || dh != base_h) {
+-        decoded.emplace(place, 0xFFFFFFFFu);
+-        return 0xFFFFFFFFu;
+-    }
+-
+-    const auto word_count = static_cast<std::uint32_t>(words.size());
+-    if (g_override_used + word_count > kDecodedOverrideWords) {
+-        g_override_used = 0;
+-        for (auto &kv : g_tex_index) kv.second.cached_dec = 0xFFFFFFFFu;
+-        decoded.clear();
+-        if (word_count > kDecodedOverrideWords) return 0xFFFFFFFFu;
+-    }
+-    const std::uint32_t dec_offset = kCachedWords + kDecodedWords + g_override_used;
+-    g_override_used += word_count;
+-    wgpuQueueWriteBuffer(g_queue, g_decoded, static_cast<std::uint64_t>(dec_offset) * 4, words.data(),
+-                         static_cast<std::uint64_t>(word_count) * 4);
+-    const std::uint32_t value = dec_offset | (hd_shift << 28);
+-    decoded.emplace(place, value);
+-    std::fprintf(stderr, "[pack] loaded live %ux .dds replacement: %s (%ux%u)\n", 1u << hd_shift,
+-                 e.path.c_str(), dw, dh);
++    const auto r = ps2::gs::pcsx2pack::source_region(base_w, base_h, (w[7] >> 24) & 15u, w[18], w[19]);
++    auto decode_key = mix64(ps2::gs::pcsx2pack::xxh3_64(e.path.data(), e.path.size()),
++                            pack_place_key(0, 0, base_w, base_h));
++    decode_key = mix64(decode_key, (static_cast<std::uint64_t>(r.x) << 32) | r.y);
++    // A non-mipmapped draw needs only the base image. Three 2048-square
++    // title layers fit in 48 MiB, but their unused generated chains alone
++    // exceed the 64 MiB arena before any other title artwork is counted.
++    const bool needs_mips = mip && ((mip[0] >> 1) & 7u) && ((mip[0] >> 5) & 7u) >= 2;
++    decode_key = mix64(decode_key, needs_mips ? 1u : 0u);
++    if (const auto it = g_pack_decoded.find(decode_key); it != g_pack_decoded.end()) { audit("cached", e.path.c_str()); return touch_override(it->second); }
++    const auto owner = cached_pack_mips(e.path);
++    if (!owner) return 0xFFFFFFFFu;
++    const auto& levels = *owner;
++    const auto dw = levels[0].width, dh = levels[0].height;
++    unsigned hd_shift = 0;
++    while (hd_shift < 4 && (dw != (r.width << hd_shift) || dh != (r.height << hd_shift))) ++hd_shift;
++    if (hd_shift == 4) return 0xFFFFFFFFu;
++    const auto level_count = needs_mips ? static_cast<unsigned>(levels.size()) : 1u;
++    const auto header = 1u + level_count * 5u;
++    std::uint64_t total = header;
++    for (unsigned i = 0; i < level_count; ++i) total += static_cast<std::uint64_t>(levels[i].width) * levels[i].height;
++    if (total > g_override_words) { audit("oversized", e.path.c_str()); return 0xFFFFFFFFu; }
++    unsigned relative = 0;
++    if (!allocate_override(static_cast<unsigned>(total), relative)) { audit("no-space", e.path.c_str()); return 0xFFFFFFFFu; }
++    const auto offset = kCachedWords + kDecodedWords + relative;
++    std::vector<std::uint32_t> words(static_cast<std::size_t>(total));
++    words[0] = level_count;
++    unsigned at = header;
++    for (unsigned i = 0; i < level_count; ++i) {
++        const auto& image = levels[i];
++        const unsigned m = 1 + i * 5;
++        words[m] = offset + at;
++        words[m + 1] = (r.x << hd_shift) >> i;
++        words[m + 2] = (r.y << hd_shift) >> i;
++        words[m + 3] = image.width; words[m + 4] = image.height;
++        // DDS alpha already contains GS alpha bytes (128 is neutral).
++        std::memcpy(words.data() + at, image.rgba.data(), image.rgba.size());
++        at += image.width * image.height;
++    }
++    wgpuQueueWriteBuffer(g_queue, g_decoded, static_cast<std::uint64_t>(offset) * 4, words.data(), words.size() * 4);
++    const auto value = offset | (hd_shift << 28) | 0x80000000u;
++    g_pack_decoded.emplace(decode_key, value);
++    audit("loaded", e.path.c_str());
++    std::fprintf(stderr, "[pack] loaded live %ux .dds replacement: %s (%ux%u region %u,%u %ux%u)\n",
++                 1u << hd_shift, e.path.c_str(), dw, dh, r.x, r.y, r.width, r.height);
+     return value;
+ }
+ 
+ // Called during plan_decodes: never calls stat(); reads only in-memory flags updated at upload time and every 120 frames at frame end.
+-std::uint32_t resolve_tex_override(const std::uint32_t *w, std::uint32_t base_w, std::uint32_t base_h) {
+-    if (const std::uint32_t pack = resolve_pack_override(w, base_w, base_h); pack != 0xFFFFFFFFu) return pack;
++std::uint32_t resolve_tex_override(const std::uint32_t *w, std::uint32_t base_w, std::uint32_t base_h, const std::uint32_t* mip = nullptr) {
++    if (const std::uint32_t pack = resolve_pack_override(w, base_w, base_h, mip); pack != 0xFFFFFFFFu) return pack;
+     if (!g_tex_overrides_enabled) return 0xFFFFFFFFu;
+     const std::uint32_t dbp = w[12] & 0x3FFFu;
+     std::uint64_t key = g_dbp_tex_key[dbp];
+-    if (!key && !g_state_vram_1x.empty()) {
+-        key = recover_state_vram_tex_key(w, base_w, base_h);
+-        note_tex_upload_key(dbp, key);
++    // The per-block array only holds a key from the upload that just happened; it says nothing about
++    // memory filled frames ago. The durable map does, so it is preferred whenever it has an entry.
++    if (!g_place_key.empty()) {
++        if (const auto p = g_place_key.find(dbp); p != g_place_key.end()) key = p->second;
++    }
++    // The picture in memory is the authority on what a draw reads. Try it last, but let it stand when
++    // it names a texture the pack knows: an unswizzled reading is exact where the other two are stale.
++    if (!g_state_vram_1x.empty()) {
++        const std::uint64_t recovered = recover_state_vram_tex_key(w, base_w, base_h);
++        if (recovered && recovered != 1ull && g_tex_index.count(recovered)) {
++            key = recovered;
++            note_tex_upload_key(dbp, key);
++        }
+     }
+     if (!key || key == 1ull) return 0xFFFFFFFFu;
+     auto it = g_tex_index.find(key);
+     if (it == g_tex_index.end()) return 0xFFFFFFFFu;
+     TexIndexEntry &e = it->second;
+-    if (!e.modified || base_w != e.orig_w || base_h != e.orig_h) return 0xFFFFFFFFu;
+-    if (!e.dirty && e.cached_dec != 0xFFFFFFFFu) return e.cached_dec;
++    // The dump records the size it saw uploaded; a draw asks for a declared size at or above it.
++    // Accept a draw whose size covers the recorded one and is within the upscale range.
++    const bool size_ok = base_w >= e.orig_w && base_h >= e.orig_h &&
++                         base_w <= e.orig_w * 8u && base_h <= e.orig_h * 8u;
++    if (!e.modified || !size_ok) return 0xFFFFFFFFu;
++    if (!e.dirty && e.cached_dec != 0xFFFFFFFFu) return touch_override(e.cached_dec);
+ 
+     std::uint32_t png_w = 0, png_h = 0;
+     std::vector<std::uint32_t> words;
+@@ -2053,28 +2250,42 @@ std::uint32_t resolve_tex_override(const std::uint32_t *w, std::uint32_t base_w,
+         return 0xFFFFFFFFu;
+     }
+ 
++    // The replacement image may be the upload's clip size scaled up, not the declared size a draw
++    // asks for (a dump can only see the clip rect). Accept any whole multiple and place it at the
++    // top-left of the draw's frame: the rows beyond the image are never sampled.
+     std::uint32_t hd_shift = 0;
+-    if (png_w == base_w * 2 && png_h == base_h * 2) hd_shift = 1;
+-    else if (png_w == base_w * 4 && png_h == base_h * 4) hd_shift = 2;
+-    else if (png_w == base_w * 8 && png_h == base_h * 8) hd_shift = 3;
+-    else if (png_w != base_w || png_h != base_h) {
++    if (png_w == base_w * 2 && png_h <= base_h * 2) hd_shift = 1;
++    else if (png_w == base_w * 4 && png_h <= base_h * 4) hd_shift = 2;
++    else if (png_w == base_w * 8 && png_h <= base_h * 8) hd_shift = 3;
++    else if ((png_w != base_w && png_w != base_w * 2 && png_w != base_w * 4 && png_w != base_w * 8) ||
++             png_h > base_h * 8) {
+         e.dirty = false;
+         return 0xFFFFFFFFu;
++    } else if (png_w == base_w) {
++        hd_shift = 0;   // 1x, but possibly shorter than the declared height
++    }
++    if (png_w > base_w && png_h != (base_h << hd_shift)) {
++        // Pad to the frame the draw expects, keeping the image at the top.
++        const std::uint32_t want_w = base_w << hd_shift, want_h = base_h << hd_shift;
++        std::vector<std::uint32_t> padded(static_cast<std::size_t>(want_w) * want_h, 0u);
++        for (std::uint32_t y = 0; y < png_h && y < want_h; ++y)
++            for (std::uint32_t x = 0; x < png_w && x < want_w; ++x)
++                padded[static_cast<std::size_t>(y) * want_w + x] =
++                    words[static_cast<std::size_t>(y) * png_w + x];
++        words.swap(padded);
++        png_w = want_w;
++        png_h = want_h;
+     }
+ 
+     const auto word_count = static_cast<std::uint32_t>(words.size());
+-    if (g_override_used + word_count > kDecodedOverrideWords) {
+-        g_override_used = 0;
+-        for (auto &kv : g_tex_index) kv.second.cached_dec = 0xFFFFFFFFu;
+-        if (word_count > kDecodedOverrideWords) return 0xFFFFFFFFu;
+-    }
+-    const std::uint32_t dec_offset = kCachedWords + kDecodedWords + g_override_used;
+-    g_override_used += word_count;
++    unsigned relative = 0;
++    if (!allocate_override(word_count, relative)) return 0xFFFFFFFFu;
++    const std::uint32_t dec_offset = kCachedWords + kDecodedWords + relative;
+     wgpuQueueWriteBuffer(g_queue, g_decoded, static_cast<std::uint64_t>(dec_offset) * 4, words.data(), static_cast<std::uint64_t>(word_count) * 4);
+     e.cached_dec = dec_offset | (hd_shift << 28);
+     e.dirty = false;
+     std::fprintf(stderr, "[gpu] loaded live %ux .png texture override: %s (%ux%u)\n", 1u << hd_shift, e.active_path.c_str(), png_w, png_h);
+-    return e.cached_dec;
++    return touch_override(e.cached_dec);
+ }
+ 
+ // ---------------------------------------------------------------------------------------------------------------
+@@ -2149,20 +2360,22 @@ bool pack_format(std::uint32_t psm, PackFmt &out) {
+ // PCSX2's TEX0Hash for a w x h texture at (bp, bw), hashed 256 bytes at a time from `memory`.
+ // Returns 0 when the format is not one this can hash.
+ std::uint64_t pack_tex0_hash(const std::vector<std::uint8_t> &memory, std::uint32_t psm, std::uint32_t bp,
+-                             std::uint32_t bw, std::uint32_t w, std::uint32_t h) {
++                             std::uint32_t bw, std::uint32_t w, std::uint32_t h, XXH3_state_t* append = nullptr) {
+     PackFmt f{};
+     if (!pack_format(psm, f) || !w || !h) return 0;
+     if (memory.size() < kMemorySize) return 0;
+ 
+     const std::uint32_t blocks_page_x = f.wide ? 8u : 4u;
+     const std::uint32_t blocks_page_y = f.wide ? 4u : 8u;
++
+     // PCSX2 stores the buffer width in pages: m_bwPg = tbw >> (pageShiftX - 6). TBW counts
+     // 64-pixel units, so the shift is 1 when a page is 128 pixels wide (PSMT8, PSMT4) and 0
+     // when it is 64 (PSMCT32, PSMCT16).
+     const std::uint32_t bw_pages = std::max(1u, bw >> (f.page_w == 128 ? 1u : 0u));
+ 
+-    XXH3_state_t st;
+-    XXH3_64bits_reset(&st);
++    XXH3_state_t own;
++    auto* st = append ? append : &own;
++    if (!append) XXH3_64bits_reset(st);
+ 
+     const std::uint32_t blocks_x = (w + f.block_w - 1) / f.block_w;
+     const std::uint32_t blocks_y = (h + f.block_h - 1) / f.block_h;
+@@ -2178,10 +2391,10 @@ std::uint64_t pack_tex0_hash(const std::vector<std::uint8_t> &memory, std::uint3
+             const std::uint32_t block = bp + page_y * 32u * bw_pages + page_x * 32u + within;
+             const std::uint64_t address = static_cast<std::uint64_t>(block % 16384u) * 256u;
+             if (address + 256 > memory.size()) return 0;
+-            XXH3_64bits_update(&st, memory.data() + address, 256);
++            XXH3_64bits_update(st, memory.data() + address, 256);
+         }
+     }
+-    return XXH3_64bits_digest(&st);
++    return XXH3_64bits_digest(st);
+ }
+ 
+ // PCSX2's CLUTHash: XXH3-64 over the palette's u32 entries, straight out of memory.
+@@ -2500,45 +2713,197 @@ void dump_texture(std::uint64_t key, std::uint32_t w, std::uint32_t h, std::uint
+     ++g_tex_dump.pngs;
+ }
+ 
+-// Fulfils what the frame asked for. Called at the end of a frame, where a read-back cannot recurse into a submit.
+-// Answers the pack lookups queued during the frame. Reads memory once for all of them, then
+-// hashes and indexes each texture by its content key so the draw path can find it.
+-void resolve_pack_frame() {
+-    if (!g_pack_enabled || g_pack_want.empty()) return;
+-    std::vector<PackWant> wants;
+-    wants.swap(g_pack_want);
++// Read the batch's current VRAM/palette contents before planning its texture decodes.
++// Read the same texel that the GS shader samples (indices stay indices).
++std::uint32_t pack_raw_texel(const std::vector<std::uint8_t>& memory, const std::uint32_t* f,
++                             std::uint32_t x, std::uint32_t y) {
++    const auto pws = f[3] & 15u, phs = (f[3] >> 4) & 15u, nbit = (f[3] >> 10) & 1u;
++    const auto n = g_swizzle[f[2] + ((y & ((1u << phs) - 1)) << pws) + (x & ((1u << pws) - 1))];
++    const auto a = (f[0] + ((x >> pws) + (y >> phs) * f[1]) * 8192u + (n >> nbit)) & 0x3fffffu;
++    std::uint32_t raw;
++    std::memcpy(&raw, memory.data() + (a & ~3u), 4);
++    const auto shift = (((a & ((f[3] >> 8) & 3u)) << 3) + (nbit ? (n & 1u) * 4u : 0u) + (f[3] >> 11));
++    return (raw >> shift) & f[4];
++}
+ 
+-    static std::vector<std::uint8_t> memory;
+-    if (memory.size() != kMemorySize) memory.assign(kMemorySize, 0);
+-    download(memory.data(), 0, static_cast<std::uint32_t>(kMemorySize));
++std::uint32_t pack_expand16(std::uint32_t raw, const std::uint32_t* w) {
++    auto alpha = (raw & 0x8000u) ? (w[20] >> 8) & 255u : w[20] & 255u;
++    if ((w[0] & 32768u) && !raw) alpha = 0;
++    return ((raw & 31u) << 3) | ((raw & 0x3e0u) << 6) | ((raw & 0x7c00u) << 9) | (alpha << 24);
++}
+ 
+-    std::size_t found = 0;
+-    for (const PackWant &w : wants) {
+-        const std::uint64_t tex0 = pack_tex0_hash(memory, w.psm, w.dbp, w.dbw, w.w, w.h);
+-        if (!tex0) {
+-            g_pack_chosen.emplace(w.key, nullptr);
+-            continue;
++// PCSX2 expands regions, small textures and partial-word formats before hashing.
++// Hashing padded 256-byte blocks in these cases includes unrelated VRAM bytes.
++std::uint64_t pack_draw_hash(const std::vector<std::uint8_t>& memory, const PackWant& want,
++                            const ps2::gs::pcsx2pack::Region& r, XXH3_state_t* append = nullptr) {
++    PackFmt f{};
++    if (!pack_format(want.psm, f)) return 0;
++    const bool expanded = r.region_w || r.region_h || r.y || r.width < f.block_w || r.height < f.block_h ||
++                          want.psm == PSMCT16 || want.psm == PSMCT16S || want.psm == PSMCT24;
++    if (!expanded) return pack_tex0_hash(memory, want.psm, want.dbp, want.dbw, r.width, r.height, append);
++    const bool indexed = want.psm == PSMT8 || want.psm == PSMT4;
++    std::vector<std::uint8_t> texels(static_cast<std::size_t>(r.width) * r.height * (indexed ? 1 : 4));
++    const auto* w = want.setup.data();
++    for (unsigned y = 0; y < r.height; ++y) {
++        for (unsigned x = 0; x < r.width; ++x) {
++            auto raw = pack_raw_texel(memory, w + 25, r.x + x, r.y + y);
++            const auto i = static_cast<std::size_t>(y) * r.width + x;
++            if (indexed) texels[i] = static_cast<std::uint8_t>(raw);
++            else {
++                if (want.psm == PSMCT16 || want.psm == PSMCT16S) raw = pack_expand16(raw, w);
++                else if (want.psm == PSMCT24) {
++                    const auto a = ((w[0] & 32768u) && !raw) ? 0u : w[20] & 255u;
++                    raw |= a << 24;
++                }
++                std::memcpy(texels.data() + i * 4, &raw, 4);
++            }
+         }
+-        g_pack_hash_of_key[w.key] = tex0;
++    }
++    if (append) {
++        XXH3_64bits_update(append, texels.data(), texels.size());
++        return XXH3_64bits_digest(append);
++    }
++    return ps2::gs::pcsx2pack::xxh3_64(texels.data(), texels.size());
++}
++
++void submit(WGPUTextureView present_view);
++void emit_pre();
++
++void resolve_pack_requests() {
++    if (!g_pack_enabled || g_pack_want.empty()) return;
++    std::vector<PackWant> wants;
++    wants.swap(g_pack_want);
++    static std::vector<std::uint8_t> memory(kMemorySize);
++    if (g_scale != 1) dispatch_linear(kResolve, kMemorySize / 4, push_params({0}));
++    submit(nullptr);
++    read_back(g_scale == 1 ? g_vram : g_scratch, kMemorySize, memory.data(), 0);
++    std::unordered_map<unsigned, std::array<std::uint32_t, kClutEntries>> palettes;
++    std::size_t found = 0, asked = 0;
++    for (const auto& want : wants) {
++        if (!want.from_draw) continue; // only draw state supplies region and palette identity
++        g_pack_pending.erase(want.place);
++        ++asked;
++        const auto* w = want.setup.data();
++        const auto r = ps2::gs::pcsx2pack::source_region(want.w, want.h, (w[7] >> 24) & 15u, w[18], w[19]);
++        auto tex0 = pack_draw_hash(memory, want, r);
++        std::shared_ptr<PackEntry> chosen;
+         auto it = g_pack_index.find(tex0);
+-        if (it == g_pack_index.end()) {
+-            g_pack_chosen.emplace(w.key, nullptr);
+-            continue;
++        if (want.mip[0] && ((want.mip[0] >> 5) & 7u) >= 2) {
++            XXH3_state_t chain; XXH3_64bits_reset(&chain);
++            pack_draw_hash(memory, want, r, &chain);
++            for (unsigned n = 1; n <= std::min(6u, (want.mip[0] >> 1) & 7u); ++n) {
++                PackWant level = want;
++                level.w = std::max(1u, want.w >> n); level.h = std::max(1u, want.h >> n);
++                level.dbp = want.mip[n] & 0x3fffu; level.dbw = (want.mip[n] >> 14) & 63u;
++                fmt_words(level.psm, level.dbp, level.dbw, level.setup.data() + 25);
++                auto lr = r;
++                lr.x >>= n; lr.y >>= n;
++                lr.width = std::max(1u, r.width >> n); lr.height = std::max(1u, r.height >> n);
++                lr.region_w = r.region_w ? lr.width : 0; lr.region_h = r.region_h ? lr.height : 0;
++                const auto combined = pack_draw_hash(memory, level, lr, &chain);
++                const auto candidate = g_pack_index.find(combined);
++                if (candidate != g_pack_index.end()) { tex0 = combined; it = candidate; }
++            }
+         }
+-        // Prefer a file whose stated console size matches the texture actually drawn.
+-        std::shared_ptr<PackEntry> chosen;
+-        for (const PackEntry &e : it->second) {
+-            if (e.declared_w == w.w && e.declared_h == w.h) {
++        if (it != g_pack_index.end()) {
++            std::uint64_t palette_hash = 0;
++            if (want.psm == PSMT8 || want.psm == PSMT4) {
++                const auto slot = w[22] % kClutSlots;
++                auto [pit, added] = palettes.try_emplace(slot);
++                if (added) read_back(g_clut, kClutEntries * 4, pit->second.data(), static_cast<std::uint64_t>(slot) * kClutEntries * 4);
++                const auto start = want.psm == PSMT4 ? (w[17] & 15u) * 16u : 0u;
++                const auto count = want.psm == PSMT4 ? 16u : 256u;
++                std::array<std::uint32_t, 256> colors{};
++                for (unsigned i = 0; i < count; ++i) {
++                    const auto raw = pit->second[start + i];
++                    colors[i] = (w[16] == PSMCT16 || w[16] == PSMCT16S) ? pack_expand16(raw, w) : raw;
++                }
++                palette_hash = pack_clut_hash(colors.data(), count);
++            }
++            if (!os::env("PS2_PACK_TRACE").empty()) {
++                static unsigned traced = 0;
++                if (traced++ < 100) {
++                    std::fprintf(stderr, "[pack-trace] hash=%016llx palette=%016llx psm=%u size=%ux%u region=%u,%u %ux%u variants=%zu\n",
++                                 static_cast<unsigned long long>(tex0), static_cast<unsigned long long>(palette_hash),
++                                 want.psm, want.w, want.h, r.x, r.y, r.region_w, r.region_h, it->second.size());
++                    for (const auto& e : it->second) std::fprintf(stderr, "[pack-trace] candidate %s\n", e.path.c_str());
++                }
++            }
++            for (const auto& e : it->second) {
++                if (!ps2::gs::pcsx2pack::matches(e.name, want.psm, want.w, want.h, r, palette_hash,
++                                                w[20] & 255u, (w[0] >> 15) & 1u, (w[20] >> 8) & 255u)) continue;
+                 chosen = std::make_shared<PackEntry>(e);
+                 break;
+             }
+         }
+-        if (!chosen) chosen = std::make_shared<PackEntry>(it->second.front());
+-        g_pack_chosen[w.key] = chosen;
+-        g_pack_chosen_at[pack_place_key(w.dbp, w.psm, w.w, w.h)] = chosen;
+-        ++found;
++        g_pack_chosen_at[want.place] = chosen;
++        if (auto* stream = pack_audit_stream()) {
++            std::fprintf(stream, "[pack-lookup] frame=%llu key=%016llx hash=%016llx psm=%u size=%ux%u region=%u,%u,%u,%u candidates=%zu chosen=%s\n",
++                static_cast<unsigned long long>(frame_count()), static_cast<unsigned long long>(want.place),
++                static_cast<unsigned long long>(tex0), want.psm, want.w, want.h, r.x, r.y, r.width, r.height,
++                it == g_pack_index.end() ? 0 : it->second.size(), chosen ? chosen->path.c_str() : "");
++            static std::unordered_set<std::uint64_t> dumped;
++            const auto dir = os::env("PS2_PACK_MISS_DUMP");
++            if (!chosen && !dir.empty() && dumped.size() < 100 && dumped.insert(want.place).second) {
++                char name[96]; std::snprintf(name, sizeof name, "/%016llx-%016llx.pgm",
++                    static_cast<unsigned long long>(tex0), static_cast<unsigned long long>(want.place));
++                if (auto* f = os::open((dir + name).c_str(), "wb")) {
++                    std::fprintf(f, "P5\n%u %u\n255\n", r.width, r.height);
++                    for (unsigned y = 0; y < r.height; ++y) for (unsigned x = 0; x < r.width; ++x) {
++                        const auto raw = pack_raw_texel(memory, w + 25, r.x + x, r.y + y);
++                        const auto pixel = static_cast<unsigned char>(want.psm == PSMT4 ? raw * 17u : raw);
++                        std::fwrite(&pixel, 1, 1, f);
++                    }
++                    std::fclose(f);
++                }
++            }
++        }
++        if (chosen) ++found;
+     }
+-    if (found) std::fprintf(stderr, "[pack] %zu of %zu new textures have a replacement\n", found, wants.size());
++    if (asked) std::fprintf(stderr, "[pack] %zu of %zu draw textures matched by content, palette and region\n", found, asked);
++}
++
++// Submit retirement is the only point at which live override offsets may
++// be recycled. Never wrap the arena while another setup in this batch uses it.
++void retire_override_storage() {
++    if (!g_override_arena.reset_pending) return;
++    submit(nullptr);
++    post::drain();
++    g_override_arena.reset_pending = false;
++    // Individual LRU entries are now eligible for eviction; retain the rest.
++    std::fprintf(stderr, "[pack] replacement storage retired safely\n");
++}
++
++void prepare_pack_batch() {
++    if (!g_pack_enabled) return;
++    emit_pre();
++    if (g_pack_chosen_at.size() > 16384) {
++        std::vector<std::uint64_t> active;
++        for (unsigned i = 0; i < g_batch.setups.size(); i += kSetupWords) {
++            const auto* w = g_batch.setups.data() + i;
++            if (!(w[0] & 2u)) continue;
++            const auto mi = static_cast<std::size_t>(i / kSetupWords) * kMipWords;
++            const auto* mip = g_batch.mips.size() >= mi + kMipWords ? g_batch.mips.data() + mi : nullptr;
++            active.push_back(pack_request_key(w, 1u << (w[15] & 255u), 1u << (w[15] >> 8), mip));
++        }
++        ps2::gs::pcsx2pack::prune_choice_cache(g_pack_chosen_at, active);
++    }
++    for (unsigned i = 0; i < g_batch.setups.size(); i += kSetupWords) {
++        const auto* w = g_batch.setups.data() + i;
++        if (!(w[0] & 2u)) continue;
++        const auto width = 1u << (w[15] & 255u), height = 1u << (w[15] >> 8);
++        const auto mi = static_cast<std::size_t>(i / kSetupWords) * kMipWords;
++        const auto* mip = g_batch.mips.size() >= mi + kMipWords ? g_batch.mips.data() + mi : nullptr;
++        const auto key = pack_request_key(w, width, height, mip);
++        if (!key || g_pack_chosen_at.count(key) || !g_pack_pending.insert(key).second) continue;
++        PackWant want{};
++        want.psm = w[14]; want.dbp = w[12]; want.dbw = w[13];
++        want.w = width; want.h = height; want.from_draw = true; want.place = key;
++        std::copy_n(w, kSetupWords, want.setup.begin());
++        if (mip) std::copy_n(mip, kMipWords, want.mip.begin());
++        g_pack_want.push_back(want);
++    }
++    resolve_pack_requests();
+ }
+ 
+ void dump_frame_textures() {
+@@ -2651,7 +3016,8 @@ void plan_decodes(std::uint32_t prims) {
+             std::uint32_t *w = b.setups.data() + i * kSetupWords;
+             if (!(w[0] & 2u)) continue;
+             const std::uint32_t tw = w[15] & 0xFFu, th = w[15] >> 8;
+-            const std::uint32_t ov = resolve_tex_override(w, 1u << tw, 1u << th);
++            const auto* mip = b.mips.size() >= (static_cast<std::size_t>(i) + 1) * kMipWords ? b.mips.data() + i * kMipWords : nullptr;
++            const std::uint32_t ov = resolve_tex_override(w, 1u << tw, 1u << th, mip);
+             if (ov != 0xFFFFFFFFu) w[24] = ov;
+         }
+     }
+@@ -2960,6 +3326,7 @@ void flush_batch() {
+         b.key = ~0ull;
+         return;
+     }
++    prepare_pack_batch();
+     const std::uint32_t prims = static_cast<std::uint32_t>(b.prims.size() / kPrimWords);
+     if (g_live) {  // the card takes the batch, or the painter does and the card's pictures are told what it reads and writes
+         static_assert(sizeof(Range) == 16, "the card path reads the texture ranges as pairs of 64-bit numbers");
+@@ -3044,6 +3411,7 @@ void flush_batch() {
+         }
+     b.prims.commit();
+     reset_batch();
++    retire_override_storage();
+ }
+ 
+ [[gnu::noinline]] void batch_ranges_now() {
+@@ -3186,12 +3554,19 @@ std::uint64_t queue_upload(const std::uint8_t *bytes, std::size_t size, std::uin
+     if (!pixels) return 0;
+     const std::uint64_t used = lead_bits + static_cast<std::uint64_t>(pixels) * im.bpp;
+     PreOp op;
++    const std::uint32_t first = im.done / im.rrw, last = (im.done + pixels - 1) / im.rrw;
++    op.range = region(im.dbp, im.dbw, im.dpsm, static_cast<int>(im.dsax), static_cast<int>(im.dsay + first), static_cast<int>(im.dsax + im.rrw - 1),
++                      static_cast<int>(im.dsay + last));
++    // Finish readers before acquiring upload storage. Pack resolution in that
++    // flush may submit and reset the per-submit arena, and may also retire
++    // upload-cache entries. An offset obtained before it would then be stale.
++    g_why = kWhyUpload;
++    if (batch_conflict(op.range, false)) emit_all();
++    g_why = kWhyFlush;
+     const auto n = static_cast<std::size_t>((used + 7) / 8);
+     std::uint32_t offset = 0, source = 0;
+-    std::uint64_t upload_key = 0;
+     if (n >= kCacheMinBytes) {
+         const std::uint64_t key = content_key(bytes, n);
+-        upload_key = key;
+         bool cached = cache_find(key, bytes, n, offset);
+         if (!cached && ++g_cache_seen[key] >= 2) {
+             cached = cache_insert(key, bytes, n, offset);
+@@ -3206,15 +3581,10 @@ std::uint64_t queue_upload(const std::uint8_t *bytes, std::size_t size, std::uin
+         }
+         if (cached) source = 0x80000000u;
+         if (g_cache_seen.size() > 65536) g_cache_seen.clear();
+-    } else if ((g_tex_overrides_enabled || g_pack_enabled) && im.done == 0 && n >= 64) {
+-        upload_key = content_key(bytes, n);
+     }
+     if (!source) offset = arena_append(bytes, n);
+     const std::uint32_t rec[11] = {im.dbp, im.dbw, im.dpsm, im.dsax, im.dsay, im.rrw, im.done, pixels, offset, lead_bits, im.bpp | source};
+     std::memcpy(op.rec, rec, sizeof rec);
+-    const std::uint32_t first = im.done / im.rrw, last = (im.done + pixels - 1) / im.rrw;
+-    op.range = region(im.dbp, im.dbw, im.dpsm, static_cast<int>(im.dsax), static_cast<int>(im.dsay + first), static_cast<int>(im.dsax + im.rrw - 1),
+-                      static_cast<int>(im.dsay + last));
+     op.x0 = im.dsax;
+     op.x1 = im.dsax + im.rrw - 1;
+     op.y0 = im.dsay + first;
+@@ -3231,27 +3601,41 @@ std::uint64_t queue_upload(const std::uint8_t *bytes, std::size_t size, std::uin
+         if (op.range.lo < op.range.hi) {
+             const std::uint32_t b0 = static_cast<std::uint32_t>(op.range.lo >> 8) & 0x3FFFu;
+             const std::uint32_t b1 = static_cast<std::uint32_t>((op.range.hi - 1) >> 8) & 0x3FFFu;
+-            for (std::uint32_t b = b0; b <= b1; ++b) g_dbp_tex_key[b] = 1ull;
+-        }
+-        if (im.done == 0 && im.dsax == 0 && im.dsay == 0 && upload_key != 0) {
+-            note_tex_upload_key(im.dbp, upload_key);
+-        } else if (keep != 0 && keep != 1ull) {
+-            g_dbp_tex_key[own] = keep;   // a later fragment of the same texture
++            for (std::uint32_t b = b0; b <= b1; ++b) {
++                g_dbp_tex_key[b] = 1ull;
++                g_place_key.erase(b);
++            }
+         }
++        // A later fragment of the same texture must not lose the key its first fragment set: the
++        // range loop above marked every block it touches invalid.
++        if (keep != 0 && keep != 1ull) g_dbp_tex_key[own] = keep;
+     }
+-    if (g_pack_enabled && im.done == 0 && im.dsax == 0 && im.dsay == 0 && upload_key != 0) {
+-        // A pack lookup needs the texture's memory read, which cannot happen mid-batch, so the
+-        // request is queued here and answered at frame end. One entry per content key.
+-        if (!g_pack_hash_of_key.count(upload_key) && g_pack_chosen.find(upload_key) == g_pack_chosen.end()) {
+-            const std::uint32_t row = std::max(1u, im.rrw);
+-            PackWant want;
+-            want.key = upload_key;
+-            want.psm = im.dpsm;
+-            want.dbp = im.dbp;
+-            want.dbw = im.dbw;
+-            want.w = im.rrw;
+-            want.h = im.total / row;
+-            if (want.w && want.h && g_pack_want.size() < 4096) g_pack_want.push_back(want);
++    // Stitch this upload's fragments and record the whole-upload key the draw path will look up.
++    if (g_tex_overrides_enabled || g_pack_enabled) {
++        const bool first = im.done == 0;
++        const bool last = im.done + pixels >= im.total;
++        if (first) {
++            g_override_partial.reset(new TexOverridePartial);
++            g_override_partial->image_id = im.id;
++            g_override_partial->psm = im.dpsm;
++            g_override_partial->dbp = im.dbp;
++            g_override_partial->dbw = im.dbw;
++            g_override_partial->w = im.rrw;
++            g_override_partial->h = im.total / std::max(1u, im.rrw);
++            g_override_partial->bytes.assign(bytes, bytes + n);
++        } else if (g_override_partial && g_override_partial->image_id == im.id) {
++            g_override_partial->bytes.insert(g_override_partial->bytes.end(), bytes, bytes + n);
++        }
++        if (last && g_override_partial && g_override_partial->image_id == im.id) {
++            const std::uint64_t k = content_key(g_override_partial->bytes.data(),
++                                                g_override_partial->bytes.size());
++            if (k && k != 1ull) {
++                note_tex_upload_key(im.dbp, k);
++                // Durable: the draw that reads this memory later asks by base pointer, and this
++                // entry is not cleared by any later upload elsewhere.
++                g_place_key[im.dbp & 0x3FFFu] = k;
++            }
++            g_override_partial.reset();
+         }
+     }
+     if (g_tex_dump.on && im.dsax == 0 && im.dsay == 0) {
+@@ -3262,7 +3646,7 @@ std::uint64_t queue_upload(const std::uint8_t *bytes, std::size_t size, std::uin
+         note_tex_dump_upload(im.id, first, last, im.dpsm, im.dbp, im.dbw, im.rrw,
+                              im.total / std::max(1u, im.rrw), bytes, n);
+     }
+-    if (g_dec_on) id_upload(op.rec, source ? mix64(g_cache_uid, 0xCAC4Eull) : n < kCacheMinBytes ? bytes_id(bytes, n) : fresh_id());  // after queue_pre, as hwcache below
++    if (g_dec_on || g_pack_enabled) id_upload(op.rec, g_pack_enabled ? (XXH3_64bits(bytes, n) | 1ull) : source ? mix64(g_cache_uid, 0xCAC4Eull) : n < kCacheMinBytes ? bytes_id(bytes, n) : fresh_id());  // stable palette identity while a pack is active
+     if (g_live) hw::pal_upload(im.dbp, im.dbw, im.dpsm, im.dsax, im.dsay, im.rrw, im.done, pixels, static_cast<std::uint32_t>(lead_bits), im.bpp, bytes, size, pal_range_of_upload.lo, pal_range_of_upload.hi);
+     if (hwcache::g_on)  // after queue_pre: a batch that reads this memory was flushed by it and saw the old numbers
+         hwcache::write_upload(im.dbp, im.dbw, im.dpsm, static_cast<int>(im.dsax), static_cast<int>(im.dsay + first), static_cast<int>(im.dsax + im.rrw - 1), static_cast<int>(im.dsay + last),
+@@ -4860,6 +5244,7 @@ static bool open_backend([[maybe_unused]] std::uint32_t backends, const char *na
+     WGPULimits limits = WGPU_LIMITS_INIT;
+     limits.maxStorageBufferBindingSize = supported.maxStorageBufferBindingSize;
+     limits.maxBufferSize = supported.maxBufferSize;
++    g_max_binding_bytes = supported.maxStorageBufferBindingSize;
+ #if defined(__APPLE__) || defined(__ANDROID__)
+     // wgpu keeps Metal and Vulkan-on-Android on the downlevel storage-buffer default (4),
+     // but the GS compute pass binds seven. Ask for the eight the other backends use, up to
+@@ -5042,7 +5427,29 @@ bool init(Mode m) {
+     init_pack();
+     init_tex_dump();
+     const bool any_override = g_tex_overrides_enabled || g_pack_enabled;
+-    const std::uint64_t decoded_words = static_cast<std::uint64_t>(kCachedWords) + kDecodedWords + (any_override ? kDecodedOverrideWords : 0);
++    // A replacement region cannot be larger than a single binding may be, and the whole buffer is
++    // bound at once. Trim the region to whatever this device really allows rather than assuming the
++    // desktop figure, so a driver at the 128 MiB floor does not fail to bind.
++    std::uint64_t override_words = any_override ? kDecodedOverrideWords : 0;
++    if (any_override) {
++        const std::uint64_t fixed = static_cast<std::uint64_t>(kCachedWords) + kDecodedWords;
++        const std::uint64_t budget = g_max_binding_bytes / 4;
++        if (budget > fixed) {
++            override_words = std::min<std::uint64_t>(override_words, budget - fixed);
++        } else {
++            override_words = 0;   // no room beside the kept textures; packs stay off
++            std::fprintf(stderr, "[gpu] this driver can bind only %llu bytes; texture packs need %llu\n",
++                         static_cast<unsigned long long>(g_max_binding_bytes),
++                         static_cast<unsigned long long>((fixed + kDecodedOverrideWords) * 4));
++        }
++    }
++    const std::uint64_t decoded_words = static_cast<std::uint64_t>(kCachedWords) + kDecodedWords + override_words;
++    g_override_words = static_cast<std::uint32_t>(std::min<std::uint64_t>(override_words, 0xFFFFFFFFull));
++    if (const auto mb = os::env("PS2_TEX_CACHE_MB"); !mb.empty()) {
++        const auto limit = std::strtoul(mb.c_str(), nullptr, 10);
++        if (limit) g_override_words = std::min(g_override_words, static_cast<unsigned>(std::min(limit, 64ul) * 262144ul));
++    }
++    g_override_arena.capacity = g_override_words;
+     const WGPUBufferUsage decoded_usage = WGPUBufferUsage_Storage | (any_override ? WGPUBufferUsage_CopyDst : 0);
+     g_decoded = make_buffer(decoded_words * 4, decoded_usage);  // the kept textures, then this submit's pictures (plus override space only when PS2_TEX_OVERRIDES is on)
+     if (const char *decode = std::getenv("PS2_DECODE")) g_decode = std::atoi(decode) != 0;
+@@ -5233,6 +5640,58 @@ static bool compile_pipelines() {
+         if (!g_pipelines[i]) return false;
+     }
+     if (strips && !(g_raster_strips = make_pipeline(kRaster, false, true))) return false;
++    if (!os::env("PS2_PACK_SELFTEST").empty()) {
++        ensure_capacity();
++        std::vector<std::uint8_t> hash_memory(kMemorySize);
++        for (unsigned i = 0; i < 512; ++i) hash_memory[i] = static_cast<std::uint8_t>(i * 37 + 11);
++        XXH3_state_t hash_chain; XXH3_64bits_reset(&hash_chain);
++        pack_tex0_hash(hash_memory, PSMCT32, 0, 1, 8, 8, &hash_chain);
++        pack_tex0_hash(hash_memory, PSMCT32, 1, 1, 8, 8, &hash_chain);
++        if (XXH3_64bits_digest(&hash_chain) != XXH3_64bits(hash_memory.data(), 512)) {
++            std::fprintf(stderr, "[pack-test] FAILED native mip-chain hashing\n"); return false;
++        }
++        std::fprintf(stderr, "[pack-test] PASS native mip-chain hash accumulation\n");
++        std::array<std::uint32_t, 64> fixture{};
++        fixture[0] = 2;
++        fixture[1] = 16; fixture[4] = 4; fixture[5] = 4;
++        fixture[6] = 32; fixture[9] = 2; fixture[10] = 2;
++        std::fill(fixture.begin() + 16, fixture.begin() + 32, 0x80604020u);
++        std::fill(fixture.begin() + 32, fixture.begin() + 36, 0x80112233u);
++        fixture[40] = 1; fixture[41] = 46; fixture[44] = 4; fixture[45] = 4;
++        for (unsigned i = 0; i < 16; ++i) fixture[46 + i] = 0x80000000u | i;
++        std::array<std::uint32_t, 8> zeros{};
++        wgpuQueueWriteBuffer(g_queue, g_data, 0, zeros.data(), sizeof zeros);
++        wgpuQueueWriteBuffer(g_queue, g_decoded, 0, fixture.data(), sizeof fixture);
++        WGPUComputePipelineDescriptor probe = WGPU_COMPUTE_PIPELINE_DESCRIPTOR_INIT;
++        probe.layout = g_pipeline_layout; probe.compute.module = module;
++        probe.compute.entryPoint = view("pack_sampling_test");
++        WGPUConstantEntry mip_constant = WGPU_CONSTANT_ENTRY_INIT;
++        mip_constant.key = view("HAS_MIP"); mip_constant.value = 1;
++        probe.compute.constants = &mip_constant; probe.compute.constantCount = 1;
++        auto pipeline = wgpuDeviceCreateComputePipeline(g_device, &probe);
++        auto encoder = wgpuDeviceCreateCommandEncoder(g_device, nullptr);
++        auto pass = wgpuCommandEncoderBeginComputePass(encoder, nullptr);
++        wgpuComputePassEncoderSetPipeline(pass, pipeline);
++        const unsigned dynamic_offset = 0;
++        wgpuComputePassEncoderSetBindGroup(pass, 0, g_group, 1, &dynamic_offset);
++        wgpuComputePassEncoderDispatchWorkgroups(pass, 1, 1, 1);
++        wgpuComputePassEncoderEnd(pass); wgpuComputePassEncoderRelease(pass);
++        auto command = wgpuCommandEncoderFinish(encoder, nullptr);
++        wgpuQueueSubmit(g_queue, 1, &command);
++        wgpuCommandBufferRelease(command); wgpuCommandEncoderRelease(encoder);
++        wgpuComputePipelineRelease(pipeline);
++        std::array<std::uint32_t, 18> got{};
++        read_back(g_scratch, sizeof got, got.data());
++        const std::array<std::uint32_t, 18> expected{768,769,770,771,1023,256,0x80604020u,0x80112233u,
++            0,500,0x8039312au,1,0x80000000u,0x80000001u,0x80000002u,0x80000003u,0x80000001u,0x80000001u};
++        if (got != expected) {
++            std::fprintf(stderr, "[pack-test] FAILED shader region/mipmap probe\n");
++            for (unsigned i = 0; i < got.size(); ++i)
++                std::fprintf(stderr, "[pack-test] %u got %08x expected %08x\n", i, got[i], expected[i]);
++            return false;
++        }
++        std::fprintf(stderr, "[pack-test] PASS GPU repeat, clamp, base and replacement mip sampling\n");
++    }
+     std::fprintf(stderr, "[gpu] %d shaders compiled in %.0f ms\n", kPipelines, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - compile_start).count());
+     release_module();
+     return true;
+@@ -5605,7 +6064,7 @@ void load_clut(std::uint64_t tex0, std::uint64_t texclut) {
+     op.range = csm ? region(cbp, cbw, cpsm, static_cast<int>(cou * 16), static_cast<int>(cov), static_cast<int>(cou * 16 + 255), static_cast<int>(cov))
+                    : region(cbp, 1, cpsm, 0, 0, 15, 15);
+     queue_pre(op);
+-    if (g_dec_on) id_clut(op.rec);
++    if (g_dec_on || g_pack_enabled) id_clut(op.rec);
+     if (g_live) hw::pal_clut(g_clut_slot, next, cbp, cpsm, csm, static_cast<std::uint32_t>(tex0 >> 56) & 0x1Fu, psm == PSMT8 || psm == PSMT8H);  // after queue_pre (a pending batch that overwrites the palette was flushed by it)
+     if (hwcache::g_on) hwcache::clut_load(g_clut_slot, next, cbp, cpsm, csm, static_cast<std::uint32_t>(tex0 >> 56) & 0x1Fu, (psm == PSMT8 || psm == PSMT8H) ? 1u : 0u, cbw, cou, cov);
+     g_clut_slot = next;
+@@ -5622,7 +6081,21 @@ void flush() {
+     if (stat::g_on) stat::frame_end();
+     dec_stat_frame();
+     poll_tex_overrides_frame();
+-    resolve_pack_frame();
++    // The override lookup needs a current 1x picture of memory to recognise textures that were
++    // uploaded long before they are drawn. write_state() only fills it on a state load, which a
++    // normal session never does, so most draws had no key at all and nothing was replaced.
++    if (g_tex_overrides_enabled) {
++        static std::uint32_t since = 0;
++        if (++since >= 30) {
++            since = 0;
++            static std::vector<std::uint8_t> snapshot;
++            if (snapshot.size() != kMemorySize) snapshot.assign(kMemorySize, 0);
++            download(snapshot.data(), 0, static_cast<std::uint32_t>(kMemorySize));
++            g_state_vram_1x.assign(snapshot.begin(), snapshot.end());
++            // The picture is new, so a place the pack had nothing for may hold a different texture
++            // now: let those places be asked again.
++                }
++    }
+     dump_frame_textures();
+     if (hwcache::g_on && hwcache::counting()) {
+         if (hwcache::verify_on()) {
+@@ -5830,6 +6303,7 @@ void write_state(const std::vector<std::uint32_t> &vram, std::uint32_t scale, co
+     const std::uint32_t from = scale * scale, to = g_scale * g_scale;
+     if (g_tex_overrides_enabled && from > 0 && vram.size() >= words * from) {
+         std::memset(g_dbp_tex_key, 0, sizeof g_dbp_tex_key);
++        g_place_key.clear();   // memory is new: no upload here describes it any more
+         g_state_vram_1x.resize(kMemorySize);
+         for (std::size_t w = 0; w < words; ++w) {
+             const std::uint32_t word = vram[w * from];
+diff --git a/runtime/src/gs/gpu/gs.wgsl b/runtime/src/gs/gpu/gs.wgsl
+index f7b014f..303a7c3 100644
+--- a/runtime/src/gs/gpu/gs.wgsl
++++ b/runtime/src/gs/gpu/gs.wgsl
+@@ -606,6 +606,7 @@ struct Setup {
+     clut: u32,
+     zmax: u32,
+     dec: u32,
++    pack_level: u32,
+     tf: Fmt,
+     ff: Fmt,
+     zf: Fmt,
+@@ -665,6 +666,7 @@ fn load_setup(at: u32) -> Setup {
+     s.clut = data[at + 22u];
+     s.zmax = data[at + 23u];
+     s.dec = data[at + 24u];
++    s.pack_level = 0u;
+     s.tf = fmt_at(at + 25u);
+     s.ff = fmt_at(at + 30u);
+     s.zf = fmt_at(at + 35u);
+@@ -810,12 +812,19 @@ fn sample_scaled(s: Setup, uin: f32, vin: f32) -> u32 {
+     return o.x | (o.y << 8u) | (o.z << 16u) | (o.w << 24u);
+ }
+ 
++fn wrap_hd(v: i32, size: i32, m: u32, mn: u32, mx: u32, shift: u32) -> u32 {
++    if (m == 3u) {
++        return u32(wrap_coord(v, size << shift, m, (mn << shift) | ((1u << shift) - 1u), mx << shift));
++    }
++    return u32(wrap_coord(v, size << shift, m, mn << shift, ((mx + 1u) << shift) - 1u));
++}
++
+ fn texel_x_hd(s: Setup, xi: i32, hd_shift: u32) -> u32 {
+-    return u32(wrap_coord(xi, 1 << (s.tw + hd_shift), mode(s, 24u, 2u), s.minu << hd_shift, ((s.maxu + 1u) << hd_shift) - 1u));
++    return wrap_hd(xi, 1 << s.tw, mode(s, 24u, 2u), s.minu, s.maxu, hd_shift);
+ }
+ 
+ fn texel_y_hd(s: Setup, yi: i32, hd_shift: u32) -> u32 {
+-    return u32(wrap_coord(yi, 1 << (s.th + hd_shift), mode(s, 26u, 2u), s.minv << hd_shift, ((s.maxv + 1u) << hd_shift) - 1u));
++    return wrap_hd(yi, 1 << s.th, mode(s, 26u, 2u), s.minv, s.maxv, hd_shift);
+ }
+ 
+ fn fetch(s: Setup, xi: i32, yi: i32, k: u32) -> u32 {
+@@ -828,6 +837,19 @@ fn fetch_at(s: Setup, x: u32, y: u32, k: u32) -> u32 {
+         // texture; the bound keeps the index inside the buffer in any case (in place of wgpu's run-time check, PS2_GPU_TRUSTED)
+         let hd_shift = (s.dec >> 28u) & 7u;
+         let dec_base = s.dec & 0x0FFFFFFFu;
++        if ((s.dec & 0x80000000u) != 0u) {
++            // [count, {pixels, origin x/y, width/height} ...], then mip pixels.
++            let level = min(s.pack_level, decoded[dec_base] - 1u);
++            let mip_record = dec_base + 1u + level * 5u;
++            let pixels = decoded[mip_record];
++            let ox = decoded[mip_record + 1u];
++            let oy = decoded[mip_record + 2u];
++            let pitch = decoded[mip_record + 3u];
++            let height = decoded[mip_record + 4u];
++            let rx = clamp(x, ox, ox + pitch - 1u) - ox;
++            let ry = clamp(y, oy, oy + height - 1u) - oy;
++            return decoded[min(pixels + ry * pitch + rx, arrayLength(&decoded) - 1u)];
++        }
+         return decoded[min(dec_base + (y << (s.tw + hd_shift)) + x, arrayLength(&decoded) - 1u)];
+     }
+     return convert(s, load_texel(addr(s.tf, x, y), k));
+@@ -995,10 +1017,51 @@ fn level_setup(s: Setup, n: u32) -> Setup {
+     l.maxu = s.maxu >> n;
+     l.minv = s.minv >> n;
+     l.maxv = s.maxv >> n;
+-    l.dec = 0xFFFFFFFFu;
++    if (s.dec != 0xFFFFFFFFu && (s.dec & 0x80000000u) != 0u) {
++        l.pack_level = n;
++    } else {
++        l.dec = 0xFFFFFFFFu;
++    }
+     return l;
+ }
+ 
++// Opt-in renderer regression probe. It exercises the actual sampling helpers,
++// including replacement level selection, rather than a duplicate CPU formula.
++@compute @workgroup_size(1)
++fn pack_sampling_test() {
++    for (var i = 0u; i < 4u; i = i + 1u) {
++        scratch[i] = wrap_hd(i32(768u + i), 256, 3u, 63u, 192u, 2u);
++    }
++    scratch[4] = wrap_hd(-1, 256, 3u, 63u, 192u, 2u);
++    scratch[5] = wrap_hd(-1, 256, 2u, 64u, 127u, 2u);
++    var s: Setup;
++    s.tw = 2u; s.th = 2u;
++    s.dec = 0x80000000u;
++    s.pack_level = 0u;
++    s.mip_at = 0u;
++    scratch[6] = fetch_at(s, 0u, 0u, 0u);
++    scratch[7] = fetch_at(level_setup(s, 1u), 0u, 0u, 0u);
++    s.flags = F_TME | F_BILINEAR;
++    s.mip = 1u | (1u << 1u) | (5u << 5u) | (8u << 16u);
++    let pick = mip_pick(s, 1.0);
++    scratch[8] = pick.level;
++    scratch[9] = u32(pick.frac * 1000.0);
++    scratch[10] = blend_levels(sample(s, 0.5, 0.5, 0u),
++                                sample(level_setup(s, 1u), 0.5, 0.5, 0u), pick.frac);
++    scratch[11] = select(0u, 1u, mip_levels(s));
++    s.tw = 0u; s.th = 0u;
++    s.dec = 0xA0000028u;
++    s.pack_level = 0u;
++    s.modes = (3u << 24u) | (3u << 26u);
++    s.flags = F_TME;
++    for (var i = 0u; i < 4u; i = i + 1u) {
++        scratch[12u + i] = sample(s, (f32(i) + 0.5) / 4.0, 0.125, 0u);
++    }
++    s.flags = s.flags | F_BILINEAR;
++    scratch[16] = sample(s, 0.25, 0.125, 0u);
++    scratch[17] = sample(s, 0.25001, 0.125, 0u);
++}
++
+ fn blend_levels(a: u32, b: u32, f: f32) -> u32 {
+     let x = vec4<f32>(vec4<u32>(a & 0xFFu, (a >> 8u) & 0xFFu, (a >> 16u) & 0xFFu, a >> 24u));
+     let y = vec4<f32>(vec4<u32>(b & 0xFFu, (b >> 8u) & 0xFFu, (b >> 16u) & 0xFFu, b >> 24u));
+diff --git a/runtime/src/gs/pcsx2_pack.cpp b/runtime/src/gs/pcsx2_pack.cpp
+index 0a45dc3..c1bd539 100644
+--- a/runtime/src/gs/pcsx2_pack.cpp
++++ b/runtime/src/gs/pcsx2_pack.cpp
+@@ -6,6 +6,9 @@
+ #define XXH_INLINE_ALL
+ #include "xxhash.h"
+ 
++#define BCDEC_IMPLEMENTATION
++#include "bcdec.h"
++
+ namespace ps2::gs::pcsx2pack {
+ 
+ namespace {
+@@ -133,7 +136,8 @@ bool decode_blocks(const std::uint8_t *src, std::size_t src_size, std::uint32_t
+                 decode_bc_colour(block, true, colour);
+             } else if (kind == 2) {
+                 decode_bc_colour(block + 8, false, colour);
+-                for (int i = 0; i < 16; ++i) alpha[i] = block[i / 4 + (i % 4) * 4];
++                for (int i = 0; i < 16; ++i)
++                    alpha[i] = static_cast<std::uint8_t>(((block[i / 2] >> ((i & 1) * 4)) & 15u) * 17u);
+             } else {
+                 decode_bc_colour(block + 8, false, colour);
+                 decode_bc3_alpha(block, alpha);
+@@ -224,7 +228,25 @@ Name parse_name(const std::string &full) {
+     // A remaining field starting with 'r' is the packed region; any other is the palette hash.
+     for (const std::string &field : fields) {
+         if (!field.empty() && (field[0] == 'r' || field[0] == 'R')) {
++            const auto x = field.find('x', 1);
++            if (x != std::string::npos) {
++                const auto decimal = [](const std::string& s, std::uint32_t& out) {
++                    if (s.empty() || s.size() > 4) return false;
++                    out = 0;
++                    for (char c : s) {
++                        if (c < '0' || c > '9') return false;
++                        out = out * 10 + static_cast<unsigned>(c - '0');
++                    }
++                    return out <= 4096;
++                };
++                if (name.has_region || !decimal(field.substr(1, x - 1), name.region_w) ||
++                    !decimal(field.substr(x + 1), name.region_h) ||
++                    (!name.region_w && !name.region_h)) return name;
++                name.has_region = name.sized_region = true;
++                continue;
++            }
+             std::uint64_t region = 0;
++            if (name.has_region) return name;
+             if (take_hex(field, 1, region, 16) != field.size() - 1) return name;
+             name.region = region;
+             name.has_region = true;
+@@ -242,6 +264,7 @@ Name parse_name(const std::string &full) {
+ 
+ std::uint32_t Name::region_width() const {
+     if (!has_region) return 0;
++    if (sized_region) return region_w;
+     const auto lo = static_cast<std::int16_t>(region & 0xFFFFu);
+     const auto hi = static_cast<std::int16_t>((region >> 16) & 0xFFFFu);
+     const std::int32_t span = static_cast<std::int32_t>(hi) - static_cast<std::int32_t>(lo);
+@@ -250,6 +273,7 @@ std::uint32_t Name::region_width() const {
+ 
+ std::uint32_t Name::region_height() const {
+     if (!has_region) return 0;
++    if (sized_region) return region_h;
+     const auto lo = static_cast<std::int16_t>((region >> 32) & 0xFFFFu);
+     const auto hi = static_cast<std::int16_t>((region >> 48) & 0xFFFFu);
+     const std::int32_t span = static_cast<std::int32_t>(hi) - static_cast<std::int32_t>(lo);
+@@ -266,6 +290,38 @@ std::uint32_t Name::effective_height() const {
+     return r ? r : height();
+ }
+ 
++Region source_region(std::uint32_t width, std::uint32_t height, std::uint32_t modes,
++                     std::uint32_t clamp_u, std::uint32_t clamp_v) {
++    Region r{0, 0, width, height, 0, 0};
++    const auto axis = [](std::uint32_t size, std::uint32_t mode, std::uint32_t clamp,
++                         std::uint32_t& start, std::uint32_t& span, std::uint32_t& region_span) {
++        const auto lo = clamp & 1023u, hi = (clamp >> 16) & 1023u;
++        if (mode == 2 && hi >= lo && (hi - lo + 1 < size || hi >= size)) {
++            start = lo;
++            span = region_span = hi - lo + 1;
++        } else if (mode == 3 && lo) {
++            const auto n = ((lo | hi) - hi) + 1;
++            if (n < size || (hi && n <= size)) {
++                start = hi;
++                span = region_span = n;
++            }
++        }
++    };
++    axis(width, modes & 3u, clamp_u, r.x, r.width, r.region_w);
++    axis(height, (modes >> 2) & 3u, clamp_v, r.y, r.height, r.region_h);
++    return r;
++}
++
++bool matches(const Name& n, std::uint32_t psm, std::uint32_t width, std::uint32_t height,
++             const Region& r, std::uint64_t palette_hash, std::uint32_t ta0,
++             std::uint32_t aem, std::uint32_t ta1) {
++    if (!n.valid || n.psm != psm || n.width() != width || n.height() != height ||
++        n.region_width() != r.region_w || n.region_height() != r.region_h) return false;
++    if (n.has_clut && n.clut_hash != palette_hash) return false;
++    const bool direct_alpha = psm == 1 || psm == 2 || psm == 0x0a;
++    return !direct_alpha || (n.ta0 == ta0 && n.aem == aem && n.ta1 == ta1);
++}
++
+ DdsInfo read_dds_info(const std::uint8_t *data, std::size_t size) {
+     DdsInfo info;
+     if (!data || size < 128) return info;
+@@ -295,7 +351,11 @@ DdsInfo read_dds_info(const std::uint8_t *data, std::size_t size) {
+             info.format = "BC3";
+             info.block_compressed = true;
+         } else if (pf_fourcc == cc('D', 'X', '1', '0')) {   // DX10 header: BC7 and friends
+-            info.format = "DX10";
++            if (size < 148 || le32(data + 132) != 3 || le32(data + 140) != 1 ||
++                (le32(data + 136) & 4u)) return info; // one 2D texture, not an array/cube
++            const auto dxgi = le32(data + 128);
++            if (dxgi != 98 && dxgi != 99) return info;
++            info.format = "BC7";
+             info.block_compressed = true;
+             info.data_offset = 148;
+         } else {
+@@ -338,7 +398,21 @@ bool decode_dds(const std::uint8_t *data, std::size_t size, Image &out, std::uin
+         if (std::strcmp(info.format, "BC1") == 0) return decode_blocks(data + offset, size - offset, w, h, 8, 1, out);
+         if (std::strcmp(info.format, "BC2") == 0) return decode_blocks(data + offset, size - offset, w, h, 16, 2, out);
+         if (std::strcmp(info.format, "BC3") == 0) return decode_blocks(data + offset, size - offset, w, h, 16, 3, out);
+-        return false;   // DX10 (BC7) is not needed by PCSX2 packs and is not decoded
++        if (std::strcmp(info.format, "BC7") == 0) {
++            const auto bx = (w + 3) / 4, by = (h + 3) / 4;
++            if (static_cast<std::uint64_t>(bx) * by * 16 > size - offset) return false;
++            out.width = w; out.height = h; out.rgba.resize(static_cast<std::size_t>(w) * h * 4);
++            for (unsigned y = 0; y < by; ++y) for (unsigned x = 0; x < bx; ++x) {
++                alignas(8) std::uint8_t block[64];
++                bcdec_bc7(data + offset + (static_cast<std::size_t>(y) * bx + x) * 16, block, 16);
++                for (unsigned j = 0; j < 4 && y * 4 + j < h; ++j)
++                    for (unsigned i = 0; i < 4 && x * 4 + i < w; ++i)
++                        std::memcpy(out.rgba.data() + (static_cast<std::size_t>(y * 4 + j) * w + x * 4 + i) * 4,
++                                    block + (j * 4 + i) * 4, 4);
++            }
++            return true;
++        }
++        return false;
+     }
+ 
+     const std::size_t need = static_cast<std::size_t>(w) * h * 4;
+@@ -364,6 +438,38 @@ bool decode_dds(const std::uint8_t *data, std::size_t size, Image &out, std::uin
+     return true;
+ }
+ 
++bool decode_mip_chain(const std::uint8_t* data, std::size_t size, std::vector<Image>& levels) {
++    levels.clear();
++    Image base;
++    if (!decode_dds(data, size, base)) return false;
++    const auto info = read_dds_info(data, size);
++    levels.push_back(std::move(base));
++    while (levels.back().width > 1 || levels.back().height > 1) {
++        Image next;
++        if (levels.size() < info.mips) {
++            if (!decode_dds(data, size, next, static_cast<std::uint32_t>(levels.size()))) return false;
++        } else {
++            const auto& prev = levels.back();
++            next.width = std::max(1u, prev.width / 2); next.height = std::max(1u, prev.height / 2);
++            next.rgba.resize(static_cast<std::size_t>(next.width) * next.height * 4);
++            for (unsigned y = 0; y < next.height; ++y) for (unsigned x = 0; x < next.width; ++x) {
++                const auto x0 = x * prev.width / next.width, x1 = (x + 1) * prev.width / next.width;
++                const auto y0 = y * prev.height / next.height, y1 = (y + 1) * prev.height / next.height;
++                const auto count = (x1 - x0) * (y1 - y0);
++                for (unsigned c = 0; c < 4; ++c) {
++                    unsigned sum = 0;
++                    for (unsigned py = y0; py < y1; ++py) for (unsigned px = x0; px < x1; ++px)
++                        sum += prev.rgba[(static_cast<std::size_t>(py) * prev.width + px) * 4 + c];
++                    next.rgba[(static_cast<std::size_t>(y) * next.width + x) * 4 + c] =
++                        static_cast<std::uint8_t>((sum + count / 2) / count);
++                }
++            }
++        }
++        levels.push_back(std::move(next));
++    }
++    return true;
++}
++
+ std::uint64_t xxh3_64(const void *data, std::size_t size) {
+     return XXH3_64bits(data, size);
+ }
+diff --git a/runtime/src/gs/pcsx2_pack.hpp b/runtime/src/gs/pcsx2_pack.hpp
+index c2eb234..d1fee8c 100644
+--- a/runtime/src/gs/pcsx2_pack.hpp
++++ b/runtime/src/gs/pcsx2_pack.hpp
+@@ -12,15 +12,29 @@
+ // This file owns the two pieces that need no graphics device: the filename grammar and the image
+ // decoder. The hashing lives in pcsx2_hash.hpp, because it needs the block layout.
+ //
+-// The .dds files are BC1/BC3 (DXT1/DXT5) or uncompressed. Decoding them here keeps the whole
++// The .dds files are BC1/BC2/BC3/BC7 or supported uncompressed RGBA layouts. Decoding them here keeps the whole
+ // format inside this project instead of pulling in an image library.
+ 
+ #include <cstdint>
++#include <algorithm>
+ #include <string>
+ #include <vector>
++#include <unordered_set>
+ 
+ namespace ps2::gs::pcsx2pack {
+ 
++// Trim lookup history before gathering misses, retaining answers for every
++// draw in the current batch. Clearing it during resolution loses known hits
++// that were not queued as misses and makes those draws fall back for a frame.
++template <typename Map>
++void prune_choice_cache(Map& choices, const std::vector<std::uint64_t>& active, std::size_t limit = 16384) {
++    if (choices.size() <= limit) return;
++    const std::unordered_set<std::uint64_t> keep(active.begin(), active.end());
++    for (auto it = choices.begin(); it != choices.end();) {
++        if (!keep.count(it->first)) it = choices.erase(it); else ++it;
++    }
++}
++
+ // One parsed filename. `valid` is false when the name is not a replacement at all.
+ struct Name {
+     bool valid = false;
+@@ -29,6 +43,8 @@ struct Name {
+     bool has_clut = false;
+     std::uint64_t region = 0;         // 0 when the name has no region field
+     bool has_region = false;
++    bool sized_region = false;       // current PCSX2 r<width>x<height> spelling
++    std::uint32_t region_w = 0, region_h = 0;
+ 
+     // <bits>, unpacked.
+     std::uint32_t psm = 0;
+@@ -52,6 +68,18 @@ struct Name {
+     std::uint32_t palette_entries() const { return psm == 0x14 ? 16u : (psm == 0x13 ? 256u : 0u); }
+ };
+ 
++// The rectangle selected by GS region clamp/repeat, in console texels. Zero in
++// region_w/region_h means that axis uses the full TEX0 size, as in PCSX2.
++struct Region {
++    std::uint32_t x = 0, y = 0, width = 0, height = 0;
++    std::uint32_t region_w = 0, region_h = 0;
++};
++Region source_region(std::uint32_t width, std::uint32_t height, std::uint32_t modes,
++                     std::uint32_t clamp_u, std::uint32_t clamp_v);
++bool matches(const Name& name, std::uint32_t psm, std::uint32_t width, std::uint32_t height,
++             const Region& region, std::uint64_t palette_hash, std::uint32_t ta0,
++             std::uint32_t aem, std::uint32_t ta1);
++
+ // Parses a file name (with or without a directory, any case of .dds).
+ Name parse_name(const std::string &file_name);
+ 
+@@ -65,8 +93,40 @@ struct Image {
+ };
+ 
+ // Decodes a .dds file held in memory. Supports DXT1 (BC1), DXT2/3 (BC2), DXT4/5 (BC3) and the
+-// uncompressed ARGB/XRGB layouts. `mip` > 0 decodes that mip level when the file has it.
++// BC7 DX10 and supported uncompressed RGBA layouts. `mip` > 0 decodes that level when present.
+ bool decode_dds(const std::uint8_t *data, std::size_t size, Image &out, std::uint32_t mip = 0);
++// Preserve supplied DDS levels, then generate any missing levels through 1x1.
++bool decode_mip_chain(const std::uint8_t* data, std::size_t size, std::vector<Image>& levels);
++
++// Never wrap live replacement storage. The renderer may reset it only after
++// submitting the batches that reference it.
++struct ReplacementArena {
++    std::uint32_t capacity = 0, used = 0;
++    bool reset_pending = false;
++    bool initialized = false;
++    std::vector<std::pair<std::uint32_t, std::uint32_t>> free;
++    bool reserve(std::uint32_t words, std::uint32_t& offset) {
++        if (words > capacity) return false;
++        if (!initialized) { free = {{0, capacity}}; initialized = true; }
++        for (auto it = free.begin(); it != free.end(); ++it) {
++            if (it->second < words) continue;
++            offset = it->first; it->first += words; it->second -= words;
++            if (!it->second) free.erase(it);
++            used += words; return true;
++        }
++        reset_pending = true; return false;
++    }
++    void release(std::uint32_t offset, std::uint32_t words) {
++        free.emplace_back(offset, words); used -= words;
++        std::sort(free.begin(), free.end());
++        for (unsigned i = 1; i < free.size();) {
++            if (free[i-1].first + free[i-1].second == free[i].first) {
++                free[i-1].second += free[i].second; free.erase(free.begin() + i);
++            } else ++i;
++        }
++    }
++    void retired() { used = 0; reset_pending = false; initialized = false; free.clear(); }
++};
+ 
+ // XXH3-64, the hash PCSX2 names its replacements with. Exposed here so the hashing rule can be
+ // tried against a real pack without a second copy of the algorithm.
+diff --git a/tests/pcsx2_pack_identity.cpp b/tests/pcsx2_pack_identity.cpp
+new file mode 100644
+index 0000000..689f67b
+--- /dev/null
++++ b/tests/pcsx2_pack_identity.cpp
+@@ -0,0 +1,30 @@
++#include "pcsx2_pack.hpp"
++#include <cstdio>
++#include <cstdlib>
++
++using namespace ps2::gs::pcsx2pack;
++static void require(bool value, const char* message) {
++    if (!value) { std::fprintf(stderr, "FAIL: %s\n", message); std::exit(1); }
++}
++int main() {
++    const auto old = parse_name("100050ae854cef6d-cd4328a311862c8e-r400000010000c0-00006213.dds");
++    require(old.valid && old.region_width() == 64 && old.region_height() == 64, "existing packed region");
++    const auto current = parse_name("100050ae854cef6d-cd4328a311862c8e-r64x64-00006213.dds");
++    require(current.valid && current.effective_width() == old.effective_width() &&
++            current.effective_height() == old.effective_height(), "current and old region names agree");
++    require(!parse_name("100050ae854cef6d-r64x-00006213.dds").valid, "reject incomplete dimensions");
++    require(!parse_name("100050ae854cef6d-r0x0-00006213.dds").valid, "reject empty region");
++    require(!parse_name("100050ae854cef6d-r64x64-r64x64-00006213.dds").valid, "reject duplicate region");
++    const auto r = source_region(256, 256, 2 | (2 << 2), 192 | (255 << 16), 64 | (127 << 16));
++    require(r.x == 192 && r.y == 64 && r.width == 64 && r.height == 64, "offset region clamp");
++    require(matches(old, 0x13, 256, 256, r, 0xcd4328a311862c8eULL, 0, 0, 0), "correct palette matches");
++    require(!matches(old, 0x13, 256, 256, r, 0x1234, 0, 0, 0), "different palette must not match");
++    require(!matches(old, 0x13, 256, 256, source_region(256, 256, 0, 0, 0),
++                     0xcd4328a311862c8eULL, 0, 0, 0), "region cannot replace a full texture");
++    const auto repeat = source_region(256, 256, 3, 63 | (192 << 16), 0);
++    require(repeat.x == 192 && repeat.width == 64 && repeat.region_h == 0, "offset region repeat");
++    const auto vertical = parse_name("246c521d6e9641e0-r0x448-00002580.dds");
++    require(vertical.valid && vertical.region_width() == 0 && vertical.region_height() == 448,
++            "one-axis region from actual English-disc dump");
++    std::puts("PASS: PCSX2 region grammar, clamp/repeat and palette identity");
++}
+diff --git a/tests/pcsx2_pack_sampling.cpp b/tests/pcsx2_pack_sampling.cpp
+new file mode 100644
+index 0000000..4f96853
+--- /dev/null
++++ b/tests/pcsx2_pack_sampling.cpp
+@@ -0,0 +1,88 @@
++#include "pcsx2_pack.hpp"
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <unordered_map>
++using namespace ps2::gs::pcsx2pack;
++static void check(bool ok, const char* what) {
++    if (!ok) { std::fprintf(stderr, "FAIL %s\n", what); std::exit(1); }
++}
++static void put(std::vector<unsigned char>& b, unsigned at, unsigned value) {
++    std::memcpy(b.data() + at, &value, 4);
++}
++static std::vector<unsigned char> rgba_dds(unsigned size, unsigned mips) {
++    std::vector<unsigned char> b(128 + size * size * 4 + (mips > 1 ? 16 : 0), 0);
++    put(b,0,0x20534444); put(b,4,124); put(b,12,size); put(b,16,size);
++    put(b,28,mips); put(b,76,32); put(b,80,0x40); put(b,88,32);
++    put(b,92,0xff); put(b,96,0xff00); put(b,100,0xff0000); put(b,104,0xff000000);
++    for (unsigned i = 0; i < size * size; ++i) {
++        b[128 + i * 4] = static_cast<unsigned char>(i);
++        b[128 + i * 4 + 3] = 128;
++    }
++    if (mips > 1) for (unsigned i = 0; i < 4; ++i) {
++        b[128 + size * size * 4 + i * 4] = 42;
++        b[128 + size * size * 4 + i * 4 + 3] = 128;
++    }
++    return b;
++}
++int main() {
++    std::unordered_map<std::uint64_t, int> choices{{1,11},{2,22},{3,33},{4,44}};
++    prune_choice_cache(choices, std::vector<std::uint64_t>{2,4,5}, 3);
++    check(choices.size()==2 && choices.at(2)==22 && choices.at(4)==44 && !choices.count(5),
++          "cache rollover retains current batch hits and leaves new requests unresolved");
++    choices.emplace(5,55);
++    check(choices.at(2)==22 && choices.at(5)==55,"resolving new miss cannot discard existing batch hit");
++    auto dds = rgba_dds(4,1);
++    std::vector<Image> levels;
++    check(decode_mip_chain(dds.data(),dds.size(),levels),"generate mip chain");
++    check(levels.size()==3 && levels[1].width==2 && levels[2].width==1,"complete mip dimensions");
++    check(levels[1].rgba[0]==3 && levels[2].rgba[0]==8,"generated mip pixels");
++    for (const auto& im:levels) for (unsigned i=3;i<im.rgba.size();i+=4)
++        check(im.rgba[i]==128,"GS alpha preserved through mip generation");
++    dds=rgba_dds(4,2);
++    check(decode_mip_chain(dds.data(),dds.size(),levels) && levels[1].rgba[0]==42 &&
++          levels[2].rgba[0]==42,"authored mips retained before generating tail");
++    dds=rgba_dds(3,1);
++    check(decode_mip_chain(dds.data(),dds.size(),levels) && levels[1].rgba[0]==4,
++          "odd-size reduction includes last row/column");
++    dds.resize(130);
++    check(!decode_mip_chain(dds.data(),dds.size(),levels),"truncated DDS rejected");
++    // BC2 stores sixteen four-bit alpha samples in the first eight bytes,
++    // not a byte per pixel and never in the colour endpoint/index bytes.
++    dds.assign(144,0);
++    put(dds,0,0x20534444);put(dds,4,124);put(dds,12,4);put(dds,16,4);
++    put(dds,76,32);put(dds,80,4);put(dds,84,0x33545844);
++    for(unsigned i=0;i<8;++i) dds[128+i]=static_cast<unsigned char>((2*i)|((2*i+1)<<4));
++    dds[136]=dds[138]=0;dds[137]=dds[139]=0xf8;
++    check(decode_mip_chain(dds.data(),dds.size(),levels),"BC2 alpha ramp decode");
++    for(unsigned i=0;i<16;++i)
++        check(levels[0].rgba[i*4]==255 && levels[0].rgba[i*4+1]==0 &&
++              levels[0].rgba[i*4+2]==0 && levels[0].rgba[i*4+3]==i*17,"BC2 alpha nibble order and expansion");
++    // A constant mode-6 BC7 block: RGBA=(254,0,0,128).
++    dds.assign(164,0);
++    put(dds,0,0x20534444);put(dds,4,124);put(dds,12,4);put(dds,16,4);
++    put(dds,76,32);put(dds,80,4);put(dds,84,0x30315844);
++    put(dds,128,98);put(dds,132,3);put(dds,140,1);
++    unsigned bit=0;
++    const auto bits=[&](unsigned value,unsigned count) {
++        for(unsigned i=0;i<count;++i,++bit) if(value&(1u<<i)) dds[148+bit/8]|=1u<<(bit%8);
++    };
++    bits(64,7);
++    for(unsigned v:{127u,127u,0u,0u,0u,0u,64u,64u}) bits(v,7);
++    bits(0,2);bits(0,3);for(unsigned i=1;i<16;++i) bits(0,4);
++    check(decode_mip_chain(dds.data(),dds.size(),levels),"BC7 DX10 decode");
++    for(unsigned i=0;i<levels[0].rgba.size();i+=4)
++        check(levels[0].rgba[i]==254 && levels[0].rgba[i+1]==0 &&
++              levels[0].rgba[i+2]==0 && levels[0].rgba[i+3]==128,"BC7 known block pixels");
++    ReplacementArena arena{16};unsigned a=0,b=0;
++    check(arena.reserve(12,a)&&a==0,"first allocation");
++    check(!arena.reserve(8,b)&&arena.used==12&&arena.reset_pending,"cannot overwrite live allocation");
++    check(arena.reserve(4,b)&&b==12,"remaining space stays usable without overlap");
++    arena.release(0,12);
++    check(arena.reserve(8,a)&&a==0&&b==12,"released range reused without disturbing live range");
++    arena.release(a,8);arena.release(b,4);
++    check(arena.reserve(16,a)&&a==0,"adjacent free ranges coalesce");
++    arena.retired();check(arena.reserve(8,b)&&b==0,"storage reused only after retirement");
++    check(!arena.reserve(17,b)&&arena.used==8,"oversized texture cannot corrupt allocation");
++    std::puts("PASS: cache rollover, authored/generated mips, GS alpha, BC2 alpha ramp, BC7 fixture and cache retirement");
++}

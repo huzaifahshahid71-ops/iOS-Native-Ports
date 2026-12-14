@@ -1,0 +1,673 @@
+// Mod events (formats/db/mod_events.h, menu/mod_event_lists.cpp): a file in GT3 Revisited's format read into this game's
+// RACE rows, halls and records.
+
+#include "menu_run_flow.h"
+
+#include "base/file.h"
+#include "formats/png_reader.h"
+#include "formats/png_writer.h"
+#include "game/data/mod_events.h"
+#include "gt4r/formats/db/mod_events.h"
+#include "vfs/mod_archive.h"
+#include "gt4r/formats/db/race_events.h"
+#include "gt4r/menu/game_internal.h"
+#include "gt4r/menu/game_progress.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+
+using script::Value;
+
+namespace {
+
+// A Flow whose mods list names one event file with `text`.
+struct ModEventFlow {
+    std::filesystem::path dir;
+    std::unique_ptr<Flow> f;
+    bool keep = false; // the folder left for the next flow
+    // `extra`: more lines of the mods' list (another mod's files).
+    ModEventFlow(Disc& disc, const std::string& name, const std::string& text, bool fresh = true, const std::string& extra = {}) {
+        dir = std::filesystem::temp_directory_path() / ("gt4r_test_mod_event_" + name);
+        if (fresh) std::filesystem::remove_all(dir);
+        std::filesystem::create_directories(dir / "m" / "events");
+        const std::filesystem::path ini = dir / "m" / "events" / (name + ".ini");
+        std::ofstream(ini) << text;
+        const std::string list = extra + "m\t" + ini.string() + "\n";
+        Disc* d = &disc;
+        f = std::make_unique<Flow>(disc, "US", (dir / "data").string(), true, std::string(), std::string(),
+                                   [d, list](const std::string& path) -> std::optional<Bytes> {
+                                       if (path == "mods/.cars") return Bytes(list.begin(), list.end());
+                                       const gt3r::Volume::Entry* e = d->volume().find(path);
+                                       return e ? std::optional<Bytes>(d->volume().read(*e)) : std::nullopt;
+                                   });
+    }
+    ~ModEventFlow() {
+        f.reset();
+        std::error_code ec;
+        if (!keep) std::filesystem::remove_all(dir, ec);
+    }
+    ByteSpan row(const std::string& label) {
+        const std::shared_ptr<menu::GameNatives> n = menu::natives_of(*f->rt);
+        return n ? n->db().row("RACE", label) : ByteSpan();
+    }
+    bool won(const std::string& code) {
+        script::Vm& vm = f->rt->vm();
+        const Value a[1] = {Value::string(code)};
+        return vm.call(vm.lookup("GTmodeProject::wonRace"), a).truthy();
+    }
+};
+
+menu::RaceResult first_place(const std::string& race, menu::RaceResult::Kind kind) {
+    menu::RaceResult r;
+    r.kind = kind, r.race = race, r.finished = true, r.place = 0, r.time_ms = 60'000, r.distance_m = 2'000, r.score = 20;
+    for (int i = 0; i < 6; ++i) {
+        menu::RaceResult::Finisher c;
+        c.entry = i, c.car = "civic_sir2_92", c.time_ms = 60'000 + u32(i) * 1'000, c.finished = true;
+        r.order.push_back(c);
+    }
+    return r;
+}
+
+} // namespace
+
+// The league a GT3 Revisited file names, as this game's halls.
+TEST(mod_event_halls) {
+    CHECK(db::mod_event_hall("r/beginner/beginner") == db::ModEventHall::Beginner);
+    CHECK(db::mod_event_hall("r/amateur/amateur") == db::ModEventHall::Beginner);
+    CHECK(db::mod_event_hall("") == db::ModEventHall::Beginner);
+    CHECK(db::mod_event_hall("r/pro/pro") == db::ModEventHall::Professional);
+    CHECK(db::mod_event_hall("professional") == db::ModEventHall::Professional);
+    CHECK(db::mod_event_hall("Extreme") == db::ModEventHall::Extreme);
+}
+
+TEST(disc_mod_event_destinations) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("set GT4R_DISC to a Gran Turismo 4 disc");
+    struct Destination { std::string league, list, prefix; };
+    const std::vector<Destination> destinations{
+             {"japanese", "JapaneseRaceEvents", "jp"}, {"american", "AmericanRaceEvents", "us"},
+             {"european", "EuropeanRaceEvents", "eu"}, {"endurance", "EnduranceEvents", "en"},
+             {"rally", "RallyEvents", "rh"}, {"dealer:nissan", "nissanEvents", "jp"}, {"dealer:ford", "fordEvents", "jp"}};
+    auto enter = [&](const Destination& dest, bool championship) {
+        ModEventFlow m(*disc, "cup", "[event]\ntitle = Cup\nleague = " + dest.league +
+                       "\nchampionship = " + (championship ? "yes" : "no") + "\n[field]\nopponents = civic_sir2_92\n"
+                       "[race1]\ncourse = tsukuba\nlaps = 1\n[race2]\ncourse = mini\nlaps = 1\n");
+        CHECK(m.f->gt_mode_with_a_car());
+        auto& vm = m.f->rt->vm();
+        const std::string stem = dest.prefix + "_x_m_cup";
+        const std::string base = stem + (championship ? "_02" : "_00");
+        const Value code[] = {Value::string(base + "00")};
+        const Value title[] = {Value::string(dest.list)};
+        const Value page = vm.lookup("GTmodeProject::EventData::" + dest.list);
+        const Value all = vm.lookup("GTmodeProject::EventData::AllEvents");
+        CHECK(page.items() && page.items()->size() >= 2 && all.items());
+        if (!page.items() || page.items()->size() < 2 || !all.items()) return;
+        const auto key = vm.call(vm.lookup("GTmodeProject::getEventTitle"), title).to_string();
+        CHECK(key == page.items()->front().to_string());
+        CHECK(vm.attribute(page.items()->back(), "race_code").to_string() == code[0].to_string());
+        size_t copies = 0;
+        for (const Value& list : *all.items())
+            if (list.items())
+                for (size_t j = 1; j < list.items()->size(); ++j)
+                    if (vm.attribute((*list.items())[j], "race_code").to_string() == code[0].to_string()) ++copies;
+        CHECK(copies == 1);
+        CHECK(vm.call(vm.lookup("GTmodeProject::isChampionship"), code).truthy() == championship);
+        CHECK(!m.row(base + "01").empty() && !m.row(base + "02").empty());
+        const auto& events = menu::natives_of(*m.f->rt)->db().db->mod_events();
+        const auto flyer = events.picture("piece/event_flyer/ts_" + stem + ".img");
+        CHECK(flyer && disc->volume().find(flyer->disc));
+        // The stand-in flyer is the base race's own (the Sunday Cup's for the halls that copy it), never another series'.
+        CHECK(flyer && flyer->disc != "piece/event_flyer/ts_jp_nissan_gtr.img");
+        if (flyer) std::printf("    stand-in flyer %s\n", flyer->disc.c_str());
+        Flow& f = *m.f;
+        if (dest.league == "endurance" || dest.league == "rally") {
+            // Its base is the disc's first race of the hall run by laps (no time limit): its drivers' pace, no time limit.
+            const std::string prefix = dest.prefix + "_";
+            db::SpecDb& sdb = *menu::natives_of(*m.f->rt)->db().db;
+            const db::Labels* labels = sdb.labels("RACE");
+            const db::Table* table = sdb.table("RACE");
+            std::optional<u32> first;
+            for (const auto& [label, id] : labels->entries) {
+                const ByteSpan r = table->row(id);
+                if (label.rfind(prefix, 0) == 0 && r.size() > 0x63 && (r[0x18] | r[0x19] << 8) == 0 && r[0x43] > 0 && (!first || id < *first))
+                    first = id;
+            }
+            const ByteSpan made = m.row(base + "01");
+            CHECK(first && made.size() > 0x63 && (made[0x18] | made[0x19] << 8) == 0);
+            if (first && made.size() > 0x63) {
+                const ByteSpan from = table->row(*first);
+                CHECK(std::equal(from.begin() + 0x57, from.begin() + 0x63, made.begin() + 0x57));
+                const std::string* name = labels->label(*first);
+                std::printf("    %s base %s\n", dest.league.c_str(), name ? name->c_str() : "?");
+                // Its flyer: the base race's series' (rh_assisi_e_0001: ts_rh_assisi_e.img).
+                CHECK(name && flyer && flyer->disc == "piece/event_flyer/ts_" + name->substr(0, name->rfind('_')) + ".img");
+            }
+            if (dest.league == "endurance") {
+                f.rt->game().race_units.fill(2); // first place in the disc events: unlock Endurance
+                CHECK(menu::completion_permille(*f.rt) >= 250);
+            }
+        }
+        if (dest.league.starts_with("dealer:")) {
+            f.map_focus(dest.league == "dealer:ford" ? "DealerUSA" : "DealerJapan");
+            f.press({menu::Key::Accept});
+            CHECK(f.focus_on(dest.league.substr(7)));
+            f.press({menu::Key::Accept});
+            CHECK(f.page() == "DealerRoot" && f.focus_on("Event"));
+        } else {
+            f.map_focus(key == "EnduranceHall" ? "Endurance" : key == "RallyHall" ? "Rally" : key);
+        }
+        f.press({menu::Key::Accept});
+        CHECK(f.page() == "EventHallRoot");
+        if (f.page() == "EventHallRoot") {
+            for (size_t j = 2; j < page.items()->size(); ++j) f.press({menu::Key::Down});
+            f.press({menu::Key::Accept});
+            CHECK(f.page() == "EventInfoDialog" && f.text_of("label") == "Cup");
+        }
+        std::printf("  %s -> %s (%s): %s, AllEvents x%zu, %s [%s]\n", dest.league.c_str(), dest.list.c_str(), key.c_str(),
+                    stem.c_str(), copies, f.page().c_str(), f.text_of("label").c_str());
+        for (int i = 0; i < 6 && !f.rt->race_request(); ++i) f.press({menu::Key::Accept});
+        const auto request = f.rt->race_request();
+        std::printf("    %s: %s\n", request ? request->sequence.c_str() : f.page().c_str(),
+                    request ? request->race.c_str() : f.text_of("message").c_str());
+        CHECK(request && request->sequence == (championship ? "championship" : "solo_event") &&
+              request->race == base + (championship ? "00" : "01"));
+        CHECK(f.clean());
+    };
+    for (const Destination& dest : destinations) {
+        enter(dest, true);
+        enter(dest, false);
+    }
+}
+
+// The tire rule's three states this game reads apart (the format's keys are GT3 Revisited's, tested there): no key, the
+// course's (-1); `any` (0); a rule. Each is written back as it was read, a limit cleared in the creator stays cleared, and a
+// value the reader does not take is warned about once.
+TEST(mod_event_limits_keys) {
+    std::string error;
+    const std::optional<gt3r::data::ModEventDef> none = gt3r::data::parse_mod_event("[event]\ntitle = T\n[race1]\ncourse = tsukuba\n", "t", &error);
+    const std::optional<gt3r::data::ModEventDef> any = gt3r::data::parse_mod_event("[event]\ntitle = T\n[entry]\ntires = any\n[race1]\ncourse = tsukuba\n", "t", &error);
+    const std::optional<gt3r::data::ModEventDef> snow = gt3r::data::parse_mod_event("[event]\ntitle = T\n[entry]\ntires = snow\n[race1]\ncourse = tsukuba\n", "t", &error);
+    CHECK(none && none->limits.tires == -1 && any && any->limits.tires == 0 && snow && snow->limits.tires == 4);
+    for (const auto* d : {&none, &any, &snow})
+        if (*d) {
+            const std::optional<gt3r::data::ModEventDef> back = gt3r::data::parse_mod_event(gt3r::data::format_mod_event(**d), "t", &error);
+            CHECK(back && back->limits.tires == (*d)->limits.tires);
+        }
+    // Cleared (the creator's "Any car"): no limit comes back on save.
+    if (snow) {
+        gt3r::data::ModEventDef d = *snow;
+        d.limits.min_power = 300, d.limits.time_limits = {60};
+        const std::optional<gt3r::data::ModEventDef> set = gt3r::data::parse_mod_event(gt3r::data::format_mod_event(d), "t", &error);
+        CHECK(set && set->limits.min_power == 300 && set->limits.time_limit(0) == 60);
+        if (set) {
+            d = *set;
+            const std::vector<int> times = d.limits.time_limits;
+            d.limits = {}, d.limits.time_limits = times;
+            const std::string text = gt3r::data::format_mod_event(d);
+            const std::optional<gt3r::data::ModEventDef> cleared = gt3r::data::parse_mod_event(text, "t", &error);
+            CHECK(text.find("tires") == std::string::npos && text.find("min_power") == std::string::npos);
+            CHECK(cleared && cleared->limits.tires == -1 && !cleared->limits.any_entry() && cleared->limits.time_limit(0) == 60);
+        }
+    }
+    // A tire rule it does not take: the course's, with one warning.
+    std::vector<std::string> warnings;
+    const std::optional<gt3r::data::ModEventDef> bad =
+        gt3r::data::parse_mod_event("[event]\ntitle = T\n[entry]\ntires = racing\n[race1]\ncourse = tsukuba\n", "t", &error, &warnings);
+    CHECK(bad && bad->limits.tires == -1 && warnings.size() == 1);
+}
+
+// The entry limits and the time limit in the race's row, as the disc's own rows hold them; the event page refuses a car outside
+// a limit (the game's own check, `getViolatedRegulatoin`) and takes one inside them all.
+TEST(disc_mod_event_entry_limits_and_time_limit) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("set GT4R_DISC to a Gran Turismo 4 disc");
+    const std::string races = "[field]\nopponents = civic_sir2_92\n[race1]\ncourse = tsukuba\nlaps = 2\n";
+    {
+        ModEventFlow m(*disc, "lim", "[event]\ntitle = Lim\n[entry]\ntires = snow\nyears = 1970-1979\nmin_power = 500\nmax_weight = 1000\n"
+                                     "max_length = 3400\ncountry = uk\n" + races + "[race2]\ncourse = mini\ntime_limit = 240\n");
+        CHECK(m.f->gt_mode_with_a_car());
+        const ByteSpan r1 = m.row("am_x_m_lim_0001"), r2 = m.row("am_x_m_lim_0002");
+        CHECK(r1.size() > 0x96 && r2.size() > 0x96);
+        if (r1.size() > 0x96 && r2.size() > 0x96) {
+            CHECK(r1[0x4A] == 4 && (r1[0x38] | r1[0x39] << 8) == 1970 && (r1[0x3A] | r1[0x3B] << 8) == 1979);
+            CHECK(r1[0x92] == 50 && r1[0x94] == 100 && r1[0x95] == 34 && r1[0x96] == 3);
+            CHECK(r1[0x43] == 2 && (r1[0x18] | r1[0x19] << 8) == 0);
+            CHECK(r2[0x43] == 0 && (r2[0x18] | r2[0x19] << 8) == 240); // (as en_nur4h_0001: 240 minutes, no laps)
+        }
+    }
+    // Without a tires key each race asks for its course's tires, as the disc's rally races do: dirt tires on a dirt course
+    // (COURSE +0x10 2), snow tires on snow (3), none on tarmac; `tires = any` none anywhere.
+    for (const char* tires : {"", "tires = any\n"}) {
+        ModEventFlow m(*disc, "surf", std::string("[event]\ntitle = Surf\n[entry]\n") + tires + "[field]\nopponents = civic_sir2_92\n"
+                                      "[race1]\ncourse = grandcanyon\n[race2]\ncourse = icerace\n[race3]\ncourse = tsukuba\n");
+        CHECK(m.f->gt_mode_with_a_car());
+        const ByteSpan a = m.row("am_x_m_surf_0001"), b = m.row("am_x_m_surf_0002"), c = m.row("am_x_m_surf_0003");
+        CHECK(a.size() > 0x4A && b.size() > 0x4A && c.size() > 0x4A);
+        if (a.size() > 0x4A && b.size() > 0x4A && c.size() > 0x4A) {
+            std::printf("  %s: dirt %d, snow %d, tarmac %d\n", *tires ? "tires = any" : "no tires key", a[0x4A], b[0x4A], c[0x4A]);
+            CHECK(*tires ? a[0x4A] == 0 && b[0x4A] == 0 : a[0x4A] == 3 && b[0x4A] == 4);
+            CHECK(c[0x4A] == 0);
+        }
+    }
+    // The car of gt_mode_with_a_car (an Alfa Romeo as sold: Italian, on its standard tires) at a Beginner Hall event with one limit.
+    auto enters = [&](const std::string& name, const std::string& entry) {
+        ModEventFlow m(*disc, name, "[event]\ntitle = Lim\n[entry]\n" + entry + "\n" + races);
+        if (!m.f->gt_mode_with_a_car()) return std::string("no car");
+        Flow& f = *m.f;
+        f.map_focus("BeginnerHall");
+        f.press({menu::Key::Accept});
+        const Value page = f.rt->vm().lookup("GTmodeProject::EventData::BeginnerHallEvents");
+        if (f.page() != "EventHallRoot" || !page.items()) return "hall: " + f.page();
+        for (size_t j = 2; j < page.items()->size(); ++j) f.press({menu::Key::Down});
+        f.press({menu::Key::Accept});
+        if (f.page() != "EventInfoDialog") return "event: " + f.page();
+        for (int i = 0; i < 6 && !f.rt->race_request(); ++i) f.press({menu::Key::Accept});
+        const auto request = f.rt->race_request();
+        const std::string out = request ? std::string("entered") : "refused (" + f.page() + ")";
+        std::string shown = entry;
+        for (size_t at; (at = shown.find('\n')) != std::string::npos;) shown.replace(at, 1, ", ");
+        std::printf("  %s: %s\n", shown.c_str(), out.c_str());
+        return out;
+    };
+    CHECK(enters("lim_ok", "tires = sports\nyears = 1950-2010\nmin_power = 50\nmax_weight = 2500\nmax_length = 6000\ncountry = italy") == "entered");
+    for (const char* entry : {"tires = snow", "tires = dirt", "years = -1950", "min_power = 1000", "max_weight = 500", "max_length = 3000", "country = japan"})
+        CHECK(enters("lim_no", entry).rfind("refused", 0) == 0);
+}
+
+// The entry rules in this game's numbering (getNeedDrivetrain 1 FR, 2 FF; no R license), the league's hall, and a single
+// race's win kept (wonRace), as a championship's are.
+TEST(disc_mod_event_rules_and_single_race_record) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("set GT4R_DISC to a Gran Turismo 4 disc");
+    ModEventFlow m(*disc, "ff_cup",
+                   "[event]\ntitle = FF Cup\nleague = r/pro/pro\nprizes = 1000, 500\n"
+                   "[entry]\nlicense = r\ndrivetrain = ff\naspiration = turbo\n"
+                   "[field]\nopponents = civic_sir2_92\n"
+                   "[race1]\ncourse = tsukuba\nlaps = 1\n[race2]\ncourse = mini\nlaps = 1\n");
+    CHECK(m.f->gt_mode_with_a_car());
+    const std::string race1 = "pr_x_m_ff_cup_0001";
+    const ByteSpan r = m.row(race1);
+    CHECK(r.size() > 0x49);
+    if (r.size() > 0x49) {
+        std::printf("  %s: license %d drivetrain %d aspiration %d\n", race1.c_str(), r[0x45], r[0x46], r[0x48]);
+        CHECK(r[0x45] == 5 && r[0x46] == 2 && r[0x48] == 2);
+    }
+    // Listed in the Professional Hall.
+    script::Vm& vm = m.f->rt->vm();
+    bool listed = false;
+    if (const std::vector<Value>* items = vm.lookup("GTmodeProject::EventData::ProfessionalHallEvents").items())
+        for (size_t i = 1; i < items->size(); ++i)
+            listed = listed || vm.attribute((*items)[i], "race_code").to_string() == "pr_x_m_ff_cup_0000";
+    CHECK(listed);
+    // Each race won: its record (the script's race_record unit) says first place; both won, the event is won (wonRace).
+    menu::GameState& g = m.f->rt->game();
+    const Value record = vm.attribute(vm.lookup("game"), "race_record");
+    auto result = [&](const std::string& code) {
+        const Value a[1] = {Value::string(code)};
+        const Value unit = vm.call(vm.attribute(record, "getUnit"), a);
+        return unit.is_nil() ? std::string("nil") : vm.attribute(unit, "result").to_string();
+    };
+    CHECK(result(race1) == "NONE" && !m.won("pr_x_m_ff_cup_0000"));
+    for (const char* race : {"pr_x_m_ff_cup_0001", "pr_x_m_ff_cup_0002"}) {
+        g.race_session = {}, g.race_session.sequence = "solo_event", g.race_session.best_place = 99;
+        m.f->rt->race_finished(first_place(race, menu::RaceResult::Kind::Event));
+        std::printf("  %s: result %s\n", race, result(race).c_str());
+        CHECK(result(race) == "1");
+    }
+    CHECK(m.won("pr_x_m_ff_cup_0000"));
+    CHECK(m.f->clean());
+}
+
+// A mod event counts for nothing of the game's progress: a game played forward has the same completion with one in the
+// Beginner Hall, won or not, and the Gran Turismo World Championship stays open without it won.
+TEST(disc_mod_event_outside_completion) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("set GT4R_DISC to a Gran Turismo 4 disc");
+    int plain = -1;
+    {
+        ModEventFlow m(*disc, "none", "");
+        menu::play_progress(*m.f->rt, menu::default_progress_plan(*m.f->rt));
+        plain = menu::completion_permille(*m.f->rt);
+    }
+    ModEventFlow m(*disc, "cup",
+                   "[event]\ntitle = Cup\nleague = r/beginner/beginner\nprizes = 1000\n[field]\nopponents = civic_sir2_92\n"
+                   "[race1]\ncourse = tsukuba\nlaps = 1\n[race2]\ncourse = mini\nlaps = 1\n");
+    const menu::ProgressReport r = menu::play_progress(*m.f->rt, menu::default_progress_plan(*m.f->rt));
+    CHECK(r.ok);
+    script::Vm& vm = m.f->rt->vm();
+    auto can = [&vm](const char* fn) { return vm.call(vm.lookup(std::string("GTmodeProject::") + fn), {}).truthy(); };
+    const int won = menu::completion_permille(*m.f->rt);
+    m.f->rt->game().mod_race_units.clear(); // (its records gone)
+    const int not_won = menu::completion_permille(*m.f->rt);
+    std::printf("  completion %d per mille without the event, %d with it won, %d with it not\n", plain, won, not_won);
+    CHECK(plain >= 250 && won == plain && not_won == plain);
+    CHECK(can("canEntryEndurance") && can("canEntryGTWorldChamp") && !can("canEntryExtreme"));
+    // The lists have the event again after the script's judging.
+    bool listed = false;
+    if (const std::vector<Value>* items = vm.lookup("GTmodeProject::EventData::BeginnerHallEvents").items())
+        for (size_t i = 1; i < items->size(); ++i) listed = listed || vm.attribute((*items)[i], "race_code").to_string() == "am_x_m_cup_0000";
+    CHECK(listed && m.f->clean());
+}
+
+// A mod event's results are kept with the saved game: a game played forward (its events won, the mod's among them) and saved
+// has them again when the next start loads it, in the file beside the save.
+TEST(disc_mod_event_records_saved) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("set GT4R_DISC to a Gran Turismo 4 disc");
+    const std::string text = "[event]\ntitle = Cup\nleague = r/beginner/beginner\nchampionship = yes\nprizes = 1000\nbonus = 5000\n"
+                             "[field]\nopponents = civic_sir2_92\n[race1]\ncourse = tsukuba\nlaps = 1\n[race2]\ncourse = mini\nlaps = 1\n";
+    std::map<std::string, u32> played;
+    {
+        ModEventFlow m(*disc, "saved", text);
+        m.keep = true;
+        const menu::ProgressReport r = menu::play_progress(*m.f->rt, menu::default_progress_plan(*m.f->rt));
+        CHECK(r.ok && m.won("am_x_m_saved_0200"));
+        played = m.f->rt->game().mod_race_units;
+    }
+    ModEventFlow m(*disc, "saved", text, false);
+    m.f->rt->boot();
+    m.f->rt->start_project(m.f->rt->first_project());
+    m.f->rt->settle();
+    for (int i = 0; i < 6 && !m.f->rt->finished(); ++i) m.f->press({m.f->page() == "MovieRoot" ? menu::Key::Start : menu::Key::Accept});
+    const menu::GameState& g = m.f->rt->game();
+    std::printf("  %zu records played, %zu loaded\n", played.size(), g.mod_race_units.size());
+    CHECK(m.f->rt->finished() && !played.empty() && g.mod_race_units == played);
+    script::Vm& vm = m.f->rt->vm();
+    const Value a[1] = {Value::string("am_x_m_saved_0200")};
+    const Value unit = vm.call(vm.attribute(vm.attribute(vm.lookup("game"), "race_record"), "getUnit"), a);
+    CHECK(!unit.is_nil() && vm.attribute(unit, "result").to_string() == "1");
+    std::filesystem::path file;
+    for (const auto& e : std::filesystem::recursive_directory_iterator(m.dir / "data"))
+        if (e.path().extension() == ".modevents") file = e.path();
+    CHECK(!file.empty());
+    if (!file.empty()) {
+        std::ifstream in(file);
+        const std::string all((std::istreambuf_iterator<char>(in)), {});
+        CHECK(all.find("am_x_m_saved_0200") != std::string::npos);
+    }
+    CHECK(m.f->clean());
+}
+
+// The opponents: a car label the car as sold (its own parts set, no settings), an ENEMY_CARS label that opponent of the disc,
+// `tune:` the car with the tune's parts; a single race's own lineup its own pool. The drivers' pace from the Arcade race of the
+// skill, tire wear and catch-up off, the start and grid asked, and the hall's first race the base of a file that names none.
+TEST(disc_mod_event_opponents_and_race_rules) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("set GT4R_DISC to a Gran Turismo 4 disc");
+    ModEventFlow m(*disc, "opp",
+                   "[event]\ntitle = Opponents\nleague = professional\nprizes = 1000\n"
+                   "[field]\nopponents = civic_sir2_92:2, gt4sample_megane_20_ide_00, tune:hot:1, no_such_car\n"
+                   "[tune:hot]\ncar = lancer_ex_1800gsr_ic_turbo_83\nparts = sus_semi_racing, tbk_2, tir_r3, ayc_on\n"
+                   "[race1]\ncourse = tsukuba\nlaps = 1\nskill = hard\nstart = rolling\ntire_wear = off\ncatch_up = off\ngrid = listed\nplace = 1\n"
+                   "[race2]\ncourse = tsukuba\nlaps = 1\nskill = easy\nopponents = civic_sir2_92\n"
+                   "[race3]\ncourse = tsukuba\nlaps = 1\n");
+    CHECK(m.f->gt_mode_with_a_car());
+    const std::shared_ptr<menu::GameNatives> n = menu::natives_of(*m.f->rt);
+    db::SpecDb& sdb = *n->db().db;
+    const db::RaceEvents events(sdb, [](const std::string&) { return std::optional<Bytes>(); });
+    auto pool = [&](const std::string& code) {
+        const std::optional<db::RaceEvent> e = events.event(code);
+        return e ? events.pool(*e) : std::vector<db::Opponent>();
+    };
+    const std::vector<db::Opponent> field = pool("pr_x_m_opp_0001");
+    for (const db::Opponent& o : field) std::printf("  field: %s %s parts %s settings %08X paint %d\n", o.enemy.c_str(), o.car.c_str(), o.parts.c_str(), o.param_id, o.paint);
+    CHECK(field.size() == 3);
+    if (field.size() == 3) {
+        const db::Table* cars = sdb.table("GENERIC_CAR");
+        const ByteSpan civic = cars->row(*sdb.labels("GENERIC_CAR")->id("civic_sir2_92"));
+        CHECK(field[0].car == "civic_sir2_92" && field[0].parts_id == u32(civic[0] | civic[1] << 8 | civic[2] << 16 | u32(civic[3]) << 24) &&
+              field[0].param_id == 0xFFFFFFFFu && field[0].paint == 2);
+        CHECK(field[1].enemy == "gt4sample_megane_20_ide_00");
+        CHECK(field[2].car == "lancer_ex_1800gsr_ic_turbo_83" && field[2].paint == 1);
+        // The tune's set: the car's own but its suspension, turbine kit and tires.
+        const ByteSpan lancer = cars->row(*sdb.labels("GENERIC_CAR")->id("lancer_ex_1800gsr_ic_turbo_83"));
+        const ByteSpan own = sdb.table("DEFAULT_PARTS")->row(u32(lancer[0] | lancer[1] << 8 | lancer[2] << 16 | u32(lancer[3]) << 24));
+        const ByteSpan tuned = sdb.table("DEFAULT_PARTS")->row(field[2].parts_id);
+        std::vector<int> changed;
+        for (size_t t = 1; t <= 26 && own.size() >= 208 && tuned.size() >= 208; ++t)
+            if (!std::equal(own.begin() + 8 * (t - 1), own.begin() + 8 * t, tuned.begin() + 8 * (t - 1))) changed.push_back(int(t));
+        std::printf("  tune: types changed");
+        for (int t : changed) std::printf(" %d", t);
+        std::printf("\n");
+        CHECK((changed == std::vector<int>{3, 14, 25, 26}));
+    }
+    const std::vector<db::Opponent> own = pool("pr_x_m_opp_0002");
+    CHECK(own.size() == 1 && own[0].car == "civic_sir2_92");
+    const db::ModEventStatus* st = nullptr;
+    for (const db::ModEventStatus& s : sdb.mod_events().statuses()) st = &s;
+    CHECK(st && st->loaded());
+    if (st) {
+        for (const std::string& w : st->warnings) std::printf("  warning: %s\n", w.c_str());
+        auto warned = [&](const char* about) {
+            return std::any_of(st->warnings.begin(), st->warnings.end(), [about](const std::string& w) { return w.find(about) != std::string::npos; });
+        };
+        CHECK(warned("ayc_on") && warned("no_such_car"));
+    }
+    // The pace: Arcade's Hard (and Easy) race's percents; race 3 the base's, the Clubman Cup's first.
+    const ByteSpan r1 = m.row("pr_x_m_opp_0001"), r2 = m.row("pr_x_m_opp_0002"), r3 = m.row("pr_x_m_opp_0003");
+    const ByteSpan hard = m.row("formula_h"), easy = m.row("formula"), clubman = m.row("pr_clubman_0001");
+    auto pace = [](ByteSpan a, ByteSpan b) { return a.size() > 0x6A && b.size() > 0x6A && std::equal(a.begin() + 0x57, a.begin() + 0x63, b.begin() + 0x57); };
+    CHECK(pace(r1, hard) && pace(r2, easy) && pace(r3, clubman) && !pace(r3, m.row("am_sunday_0001")));
+    CHECK(r1.size() > 0x6A && r1[0x4F] == 0 && std::all_of(r1.begin() + 0x65, r1.begin() + 0x6B, [](u8 b) { return b == 0; }));
+    const db::ModRaceRules* rules = sdb.mod_events().rules("pr_x_m_opp_0001");
+    CHECK(rules && rules->start == 1 && rules->grid == 1 && rules->place == 1);
+    const db::ModRaceRules* plain = sdb.mod_events().rules("pr_x_m_opp_0003");
+    CHECK(plain && plain->start == -1 && plain->grid == 0 && plain->place == 0);
+    CHECK(m.f->clean());
+}
+
+// A championship's own points, and its prize car: on PresentData's lists as the disc's events' cars, given by the map's present
+// page once the championship is won, its mark kept with the event's records.
+TEST(disc_mod_event_points_and_prize_car) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("set GT4R_DISC to a Gran Turismo 4 disc");
+    ModEventFlow m(*disc, "prize",
+                   "[event]\ntitle = Prize\nleague = r/beginner/beginner\nchampionship = yes\nprizes = 1000\nbonus = 5000\n"
+                   "prize_cars = lancer_ex_1800gsr_ic_turbo_83:0, civic_sir2_92\npoints = 25, 18, 15\n"
+                   "[field]\nopponents = civic_sir2_92\n[race1]\ncourse = tsukuba\nlaps = 1\n[race2]\ncourse = mini\nlaps = 1\n");
+    const menu::ProgressReport r = menu::play_progress(*m.f->rt, menu::default_progress_plan(*m.f->rt));
+    if (!r.ok) std::printf("  error: %s\n", r.error.c_str());
+    const std::shared_ptr<menu::GameNatives> n = menu::natives_of(*m.f->rt);
+    CHECK(menu::championship_points(n->db(), 0, "am_x_m_prize_0201") == 25 && menu::championship_points(n->db(), 2, "am_x_m_prize_0200") == 15 &&
+          menu::championship_points(n->db(), 3, "am_x_m_prize_0201") == 0 && menu::championship_points(n->db(), 0, "am_sunday_0501") == 10);
+    script::Vm& vm = m.f->rt->vm();
+    const std::vector<Value>* detail = vm.lookup("GTmodeProject::PresentData::detail_carlist").items();
+    const std::vector<Value>* content = vm.lookup("GTmodeProject::PresentData::content_carlist").items();
+    CHECK(detail && content && !detail->empty() && detail->back().to_string() == "am_x_m_prize_0200" && content->back().to_string() == "lancer_ex_1800gsr_ic_turbo_83");
+    CHECK(n->mod_presents.size() == 1 && detail && n->disc_presents + 1 == detail->size());
+    const menu::GameState& g = m.f->rt->game();
+    bool got = false;
+    for (const menu::GarageEntry& e : g.garage) got = got || (e.used && e.car == "lancer_ex_1800gsr_ic_turbo_83");
+    std::printf("  won %d, prize car got %d, mark %d\n", int(m.won("am_x_m_prize_0200")), int(got), int(g.mod_race_units.count("present:am_x_m_prize_0200")));
+    CHECK(r.ok && m.won("am_x_m_prize_0200") && got && g.mod_race_units.count("present:am_x_m_prize_0200"));
+    CHECK(m.f->clean());
+}
+
+// A car pack and an event pack: a mod car at no dealer (`for_sale = no`) in one mod, the prize car of an event in another;
+// winning the event gives it.
+TEST(disc_mod_event_prize_car_of_another_mod) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("set GT4R_DISC to a Gran Turismo 4 disc");
+    const std::filesystem::path cars = std::filesystem::temp_directory_path() / "gt4r_test_mod_event_carpack" / "cars";
+    std::filesystem::create_directories(cars);
+    const std::string car = "[car]\nlabel = gt4r_test_prize_26\nname = Prize Test `26\nmaker = Alfa Romeo\nprice = 23456\n"
+                            "donor = _147_20_twinspark_02\n[dealer]\nfor_sale = no\n";
+    std::ofstream(cars / "gt4r_test_prize_26.ini") << car;
+    ModEventFlow m(*disc, "prize2",
+                   "[event]\ntitle = Prize\nleague = r/beginner/beginner\nchampionship = yes\nprizes = 1000\n"
+                   "prize_cars = gt4r_test_prize_26\n[field]\nopponents = civic_sir2_92\n[race1]\ncourse = tsukuba\nlaps = 1\n",
+                   true, "carpack\t" + (cars / "gt4r_test_prize_26.ini").string() + "\n");
+    const menu::ProgressReport r = menu::play_progress(*m.f->rt, menu::default_progress_plan(*m.f->rt));
+    if (!r.ok) std::printf("  error: %s\n", r.error.c_str());
+    script::Vm& vm = m.f->rt->vm();
+    bool at_dealer = false;
+    if (const std::vector<Value>* list = vm.lookup("GTmodeProject::NewCarData::alfaromeo_carlist").items())
+        for (const Value& v : *list) at_dealer = at_dealer || v.to_string() == "gt4r_test_prize_26";
+    const menu::GameState& g = m.f->rt->game();
+    bool got = false;
+    for (const menu::GarageEntry& e : g.garage) got = got || (e.used && e.car == "gt4r_test_prize_26");
+    std::printf("  at a dealer %d, won %d, prize car got %d\n", int(at_dealer), int(m.won("am_x_m_prize2_0100")), int(got));
+    CHECK(r.ok && !at_dealer && m.won("am_x_m_prize2_0100") && got && m.f->clean());
+    std::error_code ec;
+    std::filesystem::remove_all(cars.parent_path(), ec);
+}
+
+// The Event creator's files (formats/db/mod_events.h): a file name from a title, a picture fitted to the banner, and an event
+// exported as a .zip that the Mods page's installer takes, read back as it was.
+TEST(mod_event_creator_files) {
+    CHECK(db::mod_event_id("Sunday Morning Cup!") == "sunday_morning_cup");
+    CHECK(db::mod_event_id("  ") == "event" && db::mod_event_id("Caf\xC3\xA9 Race") == "caf_race");
+    CHECK(db::mod_event_id(std::string(40, 'a')).size() == 32);
+    CHECK(std::string(db::mod_event_league(db::ModEventHall::Extreme)) == "extreme");
+    for (db::ModEventHall h : {db::ModEventHall::Beginner, db::ModEventHall::Professional, db::ModEventHall::Extreme})
+        CHECK(db::mod_event_hall(db::mod_event_league(h)) == h);
+
+    // A tall picture covers the banner: cropped to its shape, centered.
+    std::vector<u32> px(100 * 300, 0xFF0000FFu);
+    for (size_t y = 140; y < 160; ++y)
+        for (size_t x = 0; x < 100; ++x) px[y * 100 + x] = 0xFF00FF00u;
+    const std::optional<Bytes> banner = db::mod_event_picture(gt3r::encode_png(100, 300, px), db::kModEventPictureW, db::kModEventPictureH);
+    CHECK(banner.has_value());
+    if (banner) {
+        const gt3r::PngImage img = gt3r::decode_png(*banner);
+        CHECK(img.width == 640 && img.height == 285);
+        CHECK(img.rgba[size_t(142) * 640 + 320] == 0xFF00FF00u && img.rgba[320] == 0xFF0000FFu);
+    }
+    std::string why;
+    CHECK(!db::mod_event_picture(Bytes{1, 2, 3}, 10, 10, &why) && !why.empty());
+
+    gt3r::data::ModEventDef d;
+    d.title = "Export Cup", d.description = "Two races", d.league = "professional", d.championship = true;
+    d.prizes = {9000, 5000, 3000, 2000, 1000, 500}, d.bonus = 20000, d.points = {12, 9, 7, 5, 3, 1};
+    d.prize_cars = {{"civic_sir2_92", 1}};
+    d.field = {{"civic_sir2_92", 2}, {"tune:hot", 0xFFFFFFFFu}};
+    d.tunes = {{"hot", "lancer_ex_1800gsr_ic_turbo_83", {"nat_1", "tir_r3"}}};
+    gt3r::data::ModEventRace r;
+    r.course = "tsukuba", r.laps = 4, r.skill = 1, r.start = 1, r.grid = 1, r.place = 1;
+    d.races = {r, r};
+    d.limits.tires = 3, d.limits.year_from = 1970, d.limits.year_to = 1979, d.limits.min_power = 200, d.limits.max_weight = 1200;
+    d.limits.max_length = 4200, d.limits.country = 7, d.limits.time_limits = {0, 90};
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "gt4r_test_event_creator_zip";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir / "mods");
+    const Bytes zip = db::mod_event_zip(d, "export_cup", banner, std::nullopt);
+    CHECK(gt3r::write_host_file((dir / "export_cup.zip").string(), zip));
+    std::string err;
+    const std::unique_ptr<gt3r::ZipArchive> z = gt3r::ZipArchive::open((dir / "export_cup.zip").string(), &err);
+    CHECK(z != nullptr);
+    if (z) {
+        const std::optional<gt3r::ModArchivePlan> plan = gt3r::plan_mod_install(*z, "export_cup.zip", (dir / "mods").string(), &err);
+        CHECK(plan && plan->mods.size() == 1 && plan->mods[0].id == "export_cup" && plan->mods[0].name == "Export Cup");
+        if (plan) CHECK(gt3r::install_mod_archive(*z, *plan, (dir / "mods").string(), (dir / "staging").string(), nullptr, &err));
+    }
+    std::vector<std::string> failed;
+    const std::vector<gt3r::data::ModEventDef> back = db::read_mod_event_folder((dir / "mods" / "export_cup").string(), &failed);
+    CHECK(failed.empty() && back.size() == 1);
+    if (back.size() == 1) {
+        const gt3r::data::ModEventDef& b = back[0];
+        CHECK(b.id == "export_cup" && b.title == d.title && b.description == d.description && b.league == d.league && b.championship);
+        CHECK(b.prizes == d.prizes && b.bonus == d.bonus && b.points == d.points && b.prize_cars.size() == 1 && b.prize_cars[0].paint == 1);
+        CHECK(b.field.size() == 2 && b.field[0].color == 2 && b.field[1].label == "tune:hot" && b.tunes.size() == 1 && b.tunes[0].parts == d.tunes[0].parts);
+        CHECK(b.races.size() == 2 && b.races[1].laps == 4 && b.races[1].skill == 1 && b.races[1].start == 1 && b.races[1].grid == 1 && b.races[1].place == 1);
+        CHECK(b.picture == "pictures/export_cup.png" && b.icon.empty());
+        const gt3r::data::ModEventLimits& l = back[0].limits;
+        CHECK(l.tires == 3 && l.year_from == 1970 && l.year_to == 1979 && l.min_power == 200 && l.max_weight == 1200 && l.max_length == 4200 &&
+              l.country == 7 && l.time_limit(0) == 0 && l.time_limit(1) == 90);
+        CHECK(std::filesystem::exists(dir / "mods" / "export_cup" / "pictures" / "export_cup.png"));
+    }
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+}
+
+// What the Event creator offers on the disc: a part of every category the shops have for a car, each that fits it, and an event
+// made of them (as the creator writes it) loaded with no warning.
+TEST(disc_mod_event_creator_choices) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("set GT4R_DISC to a Gran Turismo 4 disc");
+    const std::string car = "lancer_ex_1800gsr_ic_turbo_83";
+    std::vector<std::string> parts;
+    {
+        ModEventFlow m(*disc, "none", "");
+        CHECK(m.f->gt_mode_with_a_car());
+        const std::shared_ptr<menu::GameNatives> n = menu::natives_of(*m.f->rt);
+        db::SpecDb& sdb = *n->db().db;
+        size_t offered = 0;
+        for (const db::ModTuneCategory& c : db::mod_tune_categories()) {
+            CHECK(!c.items.empty());
+            for (const auto& [item, stage] : c.items) {
+                CHECK(!stage.empty());
+                if (db::mod_tune_item_fits(sdb, car, item)) {
+                    if (offered++ == 0 || parts.empty() || parts.back().substr(0, 3) != item.substr(0, 3)) parts.push_back(item);
+                }
+            }
+        }
+        std::printf("  %zu parts fit %s; one each:", offered, car.c_str());
+        for (const std::string& p : parts) std::printf(" %s", p.c_str());
+        std::printf("\n");
+        CHECK(parts.size() >= 10);
+        CHECK(!db::mod_tune_item_fits(sdb, car, "ayc_on") && !db::mod_tune_item_fits(sdb, "no_such_car", "nat_1"));
+    }
+    gt3r::data::ModEventDef d;
+    d.id = "made", d.title = "Made", d.league = db::mod_event_league(db::ModEventHall::Beginner);
+    d.prizes = {5000, 3000, 2000, 1000, 500, 250};
+    d.field = {{"gt4sample_megane_20_ide_00", 0xFFFFFFFFu}, {"tune:" + car + "_1", 0}, {"civic_sir2_92", 1}};
+    d.tunes = {{car + "_1", car, parts}};
+    gt3r::data::ModEventRace r;
+    r.course = "tsukuba", r.laps = 2, r.cars = 3;
+    d.races = {r};
+    ModEventFlow m(*disc, "made", gt3r::data::format_mod_event(d));
+    CHECK(m.f->gt_mode_with_a_car());
+    const std::shared_ptr<menu::GameNatives> n = menu::natives_of(*m.f->rt);
+    const db::ModEventStatus* st = nullptr;
+    for (const db::ModEventStatus& s : n->db().db->mod_events().statuses()) st = &s;
+    CHECK(st && st->loaded() && st->warnings.empty());
+    if (st)
+        for (const std::string& w : st->warnings) std::printf("  warning: %s\n", w.c_str());
+    const ByteSpan row = m.row("am_x_m_made_0001");
+    CHECK(row.size() > 0x43 && row[0x3E] == 4 && row[0x43] == 2);
+    CHECK(m.f->clean());
+}
+
+// A championship of a lap race and a timed race: each race's row keeps its own length (race 1 its laps, race 2 its minutes
+// with no laps).
+TEST(mod_event_championship_time_limit_disc) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("no GT4 disc");
+    gt3r::data::ModEventDef d;
+    d.id = "timedchamp", d.title = "Timed Champ", d.league = db::mod_event_league(db::ModEventHall::Beginner);
+    d.championship = true;
+    d.prizes = {5000, 3000, 2000, 1000, 500, 250};
+    gt3r::data::ModEventRace r1, r2;
+    r1.course = "tsukuba", r1.laps = 3, r1.cars = 5;
+    r2.course = "tsukuba", r2.laps = 2, r2.cars = 5;
+    d.races = {r1, r2};
+    d.limits.time_limits = {0, 30};
+    ModEventFlow m(*disc, "timedchamp", gt3r::data::format_mod_event(d));
+    CHECK(m.f->gt_mode_with_a_car());
+    const ByteSpan one = m.row("am_x_m_timedchamp_0201"), two = m.row("am_x_m_timedchamp_0202");
+    CHECK(one.size() > 0x43 && (one[0x18] | one[0x19] << 8) == 0 && one[0x43] == 3);
+    CHECK(two.size() > 0x43 && (two[0x18] | two[0x19] << 8) == 30 && two[0x43] == 0);
+    CHECK(m.f->clean());
+}
+
+// A one-make event of a maker no car has: no dealer page lists it, and its status says so; a maker with cars has no such warning.
+TEST(mod_event_dealer_without_cars_disc) {
+    Disc* disc = gt4_disc();
+    if (!disc) SKIP("no GT4 disc");
+    for (const char* key : {"ford", "nosuchmaker"}) {
+        const std::string text = std::string("[event]\ntitle = One\nleague = dealer:") + key +
+                                 "\n[field]\nopponents = civic_sir2_92\n[race1]\ncourse = tsukuba\nlaps = 2\n";
+        ModEventFlow m(*disc, std::string("dealer_") + key, text);
+        CHECK(m.f->gt_mode_with_a_car());
+        const std::shared_ptr<menu::GameNatives> n = menu::natives_of(*m.f->rt);
+        const db::ModEventStatus* st = nullptr;
+        for (const db::ModEventStatus& s : n->db().db->mod_events().statuses()) st = &s;
+        CHECK(st && st->loaded());
+        const bool warned = st && std::any_of(st->warnings.begin(), st->warnings.end(),
+                                              [](const std::string& w) { return w.find("no dealer lists the event") != std::string::npos; });
+        CHECK(warned == (std::string(key) == "nosuchmaker"));
+        CHECK(m.f->clean());
+    }
+}

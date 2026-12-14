@@ -1,0 +1,216 @@
+/*
+ * port/platform/start_music_host.h
+ *
+ * The start-up screen's music, the program's side (port/audio/start_music.h
+ * for the track, the decoder and the state; docs/port/AUDIO.md, "Music
+ * while the game prepares").
+ *
+ * The window installs it before its start-up screen can show
+ * (start_music_wire_install).  From the screen's first draw in the start's
+ * mode (start_screen.h START_EVENT_SHOWN; never a change's screen) with a
+ * disc known (port/data/early_disc.h) and sound possible:
+ *
+ *  - a worker thread at low priority opens the track (the disc's
+ *    adpcmFile record of the region's save music row and the file in
+ *    DATA.DF, through the one mount the start-up screen's readers share,
+ *    early_disc.h: the game's own when it is of the same disc, else the
+ *    early mount the title letters share; taken on the main thread before
+ *    the first worker and given back at the release),
+ *    then decodes one sector at a time
+ *    into a stream of its own on the audio device (SDL_OpenAudioDeviceStream
+ *    at the track's rate, on [audio] device's device or the default),
+ *    START_MUSIC_QUEUE_MS ahead, the gain applied as it is queued; the
+ *    stream opens only when the state's fade in starts and closes after
+ *    its fade out has played;
+ *  - the symbol (start_screen.h start_screen_set_symbol_source) shows the
+ *    setting; a tap or click inside its hit rectangle, any gamepad button
+ *    or the M key toggles it, the choice written to config.toml at once;
+ *  - SDL's audio subsystem is up from the first open to the release.
+ *
+ * The events: an SDL event filter (SDL_SetEventFilter) from the shown
+ * event to the release takes, while the symbol shows, exactly these and
+ * nothing else: a mouse button press inside the hit rectangle (not one SDL
+ * made from a touch) and its release; a finger's touch inside it (not one
+ * SDL made from the mouse), that finger's moves and its lift; any gamepad
+ * button press and its release; the M key's press (no modifier, not a
+ * repeat) and its release.  Everything else stays in SDL's queue in its
+ * order for whoever reads it (the start-up screens take only quit, close
+ * and key presses before the window loop opens; the game's first pump
+ * gets the rest).  Gamepads: before the port's own pad layer opens them
+ * (window_host.c, after the pipeline set) this opens each connected one
+ * with SDL_OpenGamepad, for the button presses alone, and drops every
+ * other event of those pads (their axes, sensors, touchpads, button
+ * releases), which SDL makes only because of this open; at the pad
+ * layer's open (start_music_host_pads_to_game) they are closed and their
+ * events left alone from then on.
+ *
+ * The end in two steps (start_music.h).  The screen's
+ * START_EVENT_GAME_NEXT: the state fades out (START_MUSIC_FADE_OUT_MS),
+ * the symbol goes, the worker closes its stream once the fade has played
+ * and ends.  The release (start_music_release_for_game, host_loop.c right
+ * before the game's ico_audio_host_init) waits for nothing: a stream still
+ * sounding is cut by its worker (its queue dropped, START_MUSIC_CUT_MS of
+ * the same frames put back ramped to silence, then closed: SDL3 opens each
+ * stream as a logical device of its own, so the game's open does not clash
+ * with it); the filter removed, the setting written; an ended worker
+ * joined there or at the screen's hidden event (the game's first frame),
+ * neither waiting; one still running joined at the window's close
+ * (start_music_host_end, at most START_MUSIC_CLOSE_WAIT_MS, then left
+ * running: start_music_host_left), and SDL's audio quit only after a join.
+ * The time it took logged.  Nothing that can wait (SDL's audio start, the
+ * device's open, a disc read) runs under a lock a draw or the filter takes;
+ * a draw reads atomics only.
+ *
+ * The toggle does not wait for the main thread: the filter flips an atomic
+ * setting and wakes the worker (which stays for the whole screen, silent
+ * while off), the config is written on the main thread at its next call.
+ */
+#ifndef PORT_PLATFORM_START_MUSIC_HOST_H
+#define PORT_PLATFORM_START_MUSIC_HOST_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "start_music.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+struct SDL_Window;
+struct SDL_Condition;
+struct SDL_Mutex;
+
+/* how far ahead the worker queues, and the frames it decodes at a time */
+#define START_MUSIC_QUEUE_MS 60
+#define START_MUSIC_CHUNK_FRAMES 512
+/* the frames put last kept for a cut's ramp: more than the queue holds at
+   96 kHz (START_MUSIC_QUEUE_MS plus a chunk) */
+#define START_MUSIC_RING_FRAMES 8192
+/* after the last sound is put (a fade's end, a cut's ramp): the stream is
+   closed once its queue is empty or this long after the queue's length has
+   played, whichever comes first */
+#define START_MUSIC_DRAIN_SLACK_MS 30.0
+/* the window's close waits this long at most for the worker (its device's
+   open, a disc read); past it the worker is left running with SDL's audio
+   up under it, as out_sdl.c's OPEN_CLOSE_WAIT_MS for the game's own open
+   (a test may set it shorter) */
+#ifndef START_MUSIC_CLOSE_WAIT_MS
+#define START_MUSIC_CLOSE_WAIT_MS 2000
+#endif
+/* the most gamepads opened for the toggle, and touches tracked */
+#define START_MUSIC_PADS_MAX 8
+#define START_MUSIC_FINGERS_MAX 8
+
+/* The audio output (SDL's by default; a test's fake). */
+typedef struct StartMusicOutput {
+    int (*up)(void);    /* the audio subsystem up: 0, or -1 */
+    void (*down)(void); /* and down again */
+    /* a stream of stereo S16 at rate, playing, on the named device or the
+       default ("" or NULL); NULL when none opens */
+    void *(*open)(int rate, const char *device);
+    int (*queued)(void *s); /* frames queued, not yet played */
+    int (*put)(void *s, const int16_t *frames, int n);
+    void (*close)(void *s);
+    /* what is queued dropped (a cut, START_MUSIC_CUT_MS; NULL: the queue
+       plays out instead) */
+    void (*clear)(void *s);
+    /* what is queued made playable to its end (SDL_FlushAudioStream: a
+       stream resampling to the device's rate holds its last few frames back
+       until more come or it is flushed, so its queue never reaches 0 on its
+       own; NULL: nothing to do) */
+    void (*flush)(void *s);
+} StartMusicOutput;
+
+/* Where the track comes from (the disc by default; a test's own). */
+typedef struct StartMusicSource {
+    /* on the main thread before the first worker starts, once a start
+       (NULL: none): what the workers read from (the disc's mount: vfs.h,
+       mounting is not thread-safe); unmount on the main thread at the
+       release, after the last worker has ended (never under a worker left
+       behind) */
+    void *(*mount)(void);
+    void (*unmount)(void *mounted);
+    /* the track and its reader ready (on the worker) from mounted: 0, or -1
+       with the reason in why; *what names the disc for the log */
+    int (*open)(void *mounted, StartMusicTrack *t, StartMusicReadFn *read, void **user,
+                const char **what, char *why, size_t whysize);
+    void (*close)(void *user); /* the reader's own state (on the worker) */
+} StartMusicSource;
+
+/* What the program wires in. */
+typedef struct StartMusicWiring {
+    const StartMusicOutput *output; /* NULL: SDL's */
+    const StartMusicSource *source;
+    int (*disc_known)(void);     /* a disc named (early_disc.h) */
+    int (*setting)(void);        /* [audio] start_music */
+    void (*set_setting)(int on); /* written at once */
+    int possible;                /* sound can play at all */
+    double master, music;        /* [audio] volume, music (0..1) */
+    const char *device;          /* [audio] device ("" the default) */
+    /* A test's clock and wait (NULL: SDL's, the program's).  ticks_ns: the
+       time in ns, as SDL_GetTicksNS, for every time the music reads (the
+       state's and the queue's, the toggle's, the close's deadline; not the
+       release's own length for the log, which is the machine's).  wait:
+       in place of SDL_WaitConditionTimeout(cv, m, ms), on the worker
+       between two looks and on the main thread waiting for the worker's
+       end: called with m held, back with it held, at a signal on cv or once
+       ms have passed by the test's clock. */
+    uint64_t (*ticks_ns)(void);
+    void (*wait)(struct SDL_Condition *cv, struct SDL_Mutex *m, int ms);
+} StartMusicWiring;
+
+/* Installs the music on window w (its pixel scale for taps and clicks;
+   NULL: 1:1): the start-up screen's listener and symbol source, the
+   release hook.  Main thread, once. */
+void start_music_host_install(struct SDL_Window *w, const StartMusicWiring *wiring);
+/* The program's wiring (start_music_wire.c): the disc, the config, the
+   environment's volumes and device, then start_music_host_install. */
+void start_music_wire_install(struct SDL_Window *w);
+
+/* Right before the port's pad layer opens the gamepads (window_host.c):
+   the ones opened for the toggle closed, their events left alone. */
+void start_music_host_pads_to_game(void);
+
+/* Tests: what happened.  The stream's state and the counts. */
+typedef struct StartMusicHostStats {
+    int installed, released, workerRunning, streamOpen, filterOn, padsOpen;
+    int toggles;         /* toggles applied */
+    int setting;         /* the setting now */
+    double playedS;      /* seconds of music queued in all */
+    char lastStop[96];   /* the last stop line's reason */
+    char lastStart[256]; /* the last start line */
+    int stopLines;       /* stop lines written (a session's, a failure's, no disc) */
+    int sourceOpens;     /* the source's open called (one a worker) */
+    double releaseMs;    /* how long start_music_release_for_game took */
+    int cutFrames;       /* frames of the cut's ramp put (0: no cut) */
+    int ending;          /* START_EVENT_GAME_NEXT seen */
+    int saves;           /* the setting written (main thread, deferred from the toggles) */
+    int joinedLater;     /* the release left the worker to end and joined it later */
+    int on;              /* the setting as the symbol shows it (the filter's) */
+    int workerDone;      /* the worker has ended on its own (joined at a later call) */
+} StartMusicHostStats;
+
+void start_music_host_stats(StartMusicHostStats *out);
+/* Tests: back to before the install (the filter removed, the worker
+   ended). */
+void start_music_host_reset(void);
+
+/* The window closing (window_host.c ico_window_close, before SDL quits):
+   when the start ended before the game's sound (a stop or a close during
+   the start-up screen), the music released as for the game (silent, the
+   worker joined, its stream closed, SDL's audio down, the filter off, the
+   mount given back), with the stop line "the start was stopped"; nothing
+   after a release.  Main thread. */
+void start_music_host_end(void);
+/* 1 when start_music_host_end left the worker running (its device's open
+   or a read had not returned): the window's exit then quits every SDL
+   subsystem but the audio and leaves that to the process's end, as for
+   ico_audio_sdl_open_left (window_host.c ico_window_close). */
+int start_music_host_left(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* PORT_PLATFORM_START_MUSIC_HOST_H */

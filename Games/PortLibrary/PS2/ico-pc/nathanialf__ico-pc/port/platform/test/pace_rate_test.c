@@ -1,0 +1,2195 @@
+/*
+ * port/platform/test/pace_rate_test.c
+ *
+ * The pacing's rates per picture time (issues 179 and 230): a rate table
+ * over the GPU's time a picture G (9 to 90 ms) and the render thread's
+ * CPU time a picture C (5, 12, 17 ms), each cell asserting the presented
+ * rate (at least 0.9 of the most the stages allow), the longest present
+ * interval, the game's own rate and the steps' lateness.  The pacing's
+ * decisions are pace_policy.c's own (the step rule, the late skip, the
+ * present allowance, the step estimates, Frame rate Original's gate); the
+ * threads around them are models of window_present.c's timer path,
+ * render_thread.c, rd_thread.c's slot ahead, rd_submit_thread.c and a GPU
+ * that takes one picture at a time.
+ *
+ * The 2x case (testInBetween): NTSC, the game's 30 frames over 59.94
+ * steps a second, Frame rate 60 on a 60 Hz mailbox (the present allowance
+ * paced by the GPU, a present every 16.7 ms at most) and vsync off
+ * uncapped (pictures as made).  The pace loop's decisions are the window's
+ * own: pace_policy.c pace_timer_next, which window_present.c calls a turn
+ * of its loop (the late skip, the FIFO hold, the idle ask, the guard, the
+ * step rule, the allowance, the gap, a new frame's wait up to the
+ * deadline), here on the simulated clock with the model's render thread
+ * (its plan with the real pending state: a picture posted is pending until
+ * the render thread takes it, pace_rt_plan_since).  A picture's reads hold
+ * the renderer's state and the step that closes the next frame waits for
+ * them, so the game's step and the pictures' reads run one after another:
+ * the most the stages allow is min(60, 1000 / G, two pictures a frame
+ * while S + 2C fits the frame's two periods, else (2P - S) / C a frame).
+ * The window meets it in every cell; the window before PERF (planned step
+ * by step, the plan blind to a picture for the moment after its post) is
+ * held under it where the Steam Deck's log fell (the reads of 17-20 ms
+ * against a 5 ms closing step: 60 to 30 a second), and this test asserts
+ * that too.  Every cell asserts the game's own rate (within 0.5 %, no lag
+ * dropped, 90 ms included) and, on a GPU taking pictures as they come, at
+ * most one picture waiting behind the one on the GPU.  The cells marked
+ * one at a time (Arm's GPUs on Android) model the submit thread's hand-over
+ * after the picture before's GPU end for their rate only: that order and
+ * its count are asserted on the submit thread's own code in
+ * port/render/test/rd_submit_order_test.c, not here, where they would be
+ * true by construction.
+ *
+ * Frame rate Original (testOriginal): PAL (T = 40 ms) and NTSC (T = 33.4
+ * ms), one picture a game frame, skipped while the render thread is busy
+ * (its walk, or its slot ahead's wait for the picture two before's job),
+ * on the Mali-G52's order (each picture's GPU work waited for before its
+ * present, the next submitted ahead) and with a present that returns at
+ * once: min(T's rate, 1000 / max(G, C)) within 0.9 in every cell (one at
+ * a time: its rate only, as above).  The
+ * Mali-G52's boat (issue 179) shows 10.8 a second at a median GPU span of
+ * 54-66 ms; this model gives 18.4 at a steady 54 ms and 1 / G for the
+ * log's own spread of spans (testOriginalSpread): the fall is in the GPU's
+ * time a picture, not in the pacing.
+ *
+ * The phone (testPhone): the owner's Pixel 4 XL's timer path, each sleep
+ * waking past its time and that wake passed to the present allowance as
+ * the step's lateness, as window_present.c passes it; 60 and 90 Hz, Frame
+ * rate 60 and Uncapped with vsync on, NTSC and PAL, G 18 to 30 ms, C 12
+ * and 17 ms; the pictures shown on the display's refresh grid at least 0.9
+ * x min(asked, 1000 / G).  Before the wake counted as on time, NTSC showed
+ * 30.0 to 30.4 a second from G 21 ms up and PAL 25.0 from 26 ms up: the
+ * game's own rates.  The wake allowance is measured as the window measures
+ * it (pace_wake_note on the steps whose pace ended asleep), and the cells
+ * run for wakes of 0 to 0.05, 0.5, 1 and 1.5 ms; a fixed 0.5 ms allowance
+ * under the 1.5 ms wake must fall short (the sabotage).
+ *
+ * The phone as it runs (testPhoneSlots): the submit thread with the frame
+ * slots one at a time (the slot ahead off: a picture's reads wait for the
+ * submit thread and the slot fence), a present that returns at the picture
+ * before's GPU end, and the idle ask's wait, not idle, returning past the
+ * deadline by up to 1 ms; read as lateness, that wait's end halved the
+ * allowance's balance and showed 0.87 to 0.91 x 1000 / G (the phone's 0.86
+ * to 0.91); read as a sleep's (pace_idle_wait_slept), 0.94 to 0.99.
+ *
+ * The phone's scenes with keep frames (testPhoneKeep): a keep frame's
+ * picture planned by the keep frames' own GPU time (pace_rt_post_gpu_ns),
+ * 0.95 of 1000 / the pictures' mean GPU time; the plan before printed.
+ * The phone's cutscenes (testPhoneCutscene): pictures whose own reads run
+ * far over their typical make outlier misses (pace_step_est_reads), not
+ * back-offs; 0.9 of it; the rule before printed.
+ * The phone's fades (testPhoneFade): the GPU's idle after a keep frame as
+ * the phone shows it (at least 8 ms a keep frame), the slot order designed
+ * against it printed beside it.
+ * The phone's back-off (testPhoneBackoff): render-thread-bound cutscene
+ * pictures whose closing steps keep missing by the frame's own picture
+ * must not hold the further presents at the whole period: 0.9 of the
+ * lower of the rate asked, 1000 / G and (2P - S) / C a frame.
+ */
+#include <math.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "pace_policy.h"
+
+static int fails;
+
+#define CHECK(cond)                                                                                \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                                 \
+            fails++;                                                                               \
+        }                                                                                          \
+    } while (0)
+
+#define MS 1000000ull
+#define NTSC 16683333ull
+#define PAL 20000000ull
+#define NPIC 4096u
+#define NIVL 8192u
+/* a picture posted is taken by the render thread this long after (its
+   wake-up): pending for the plan meanwhile (render_thread.c picPending) */
+#define TAKE_NS 50000ull
+
+static uint32_t s_rng;
+
+static double urand(void)
+{
+    s_rng ^= s_rng << 13;
+    s_rng ^= s_rng >> 17;
+    s_rng ^= s_rng << 5;
+    return (double)(s_rng & 0xffffffu) / (double)0x1000000u;
+}
+
+/* ms with a uniform spread of +-j (a share of it), in ns */
+static uint64_t spread(double ms, double j)
+{
+    return (uint64_t)(ms * (1.0 + j * (2.0 * urand() - 1.0)) * 1e6);
+}
+
+typedef struct Pic {
+    uint64_t post, readsEnd, subStart, subEnd, gpuStart, gpuEnd, gpuNs, free, shown;
+    uint64_t cpu, interp; /* its reads of its own (their waits left out), its interpolation */
+    bool keep;            /* a keep frame's (Load.keepShare) */
+} Pic;
+
+static Pic s_pic[NPIC];
+static uint64_t s_ivl[NIVL];
+
+typedef struct Run {
+    double fps, gameFps, longestMs, lateMaxMs, latMs;
+    double shownFps; /* the pictures the display showed a second (Load.grid; else fps) */
+    unsigned presents, misses, resyncs, steps, frames;
+    unsigned shown;                 /* of the presents, shown (Load.grid: one a refresh at most) */
+    unsigned refusedAllow, notIdle; /* steps a further present was refused by the allowance;
+                                       idle asks not idle by the deadline */
+    unsigned onGpuMax; /* the earlier pictures still on the GPU as one is handed to it, at most */
+    unsigned halved;   /* steps that halved the allowance's balance (PaceBudget.halved) */
+    double gpuMeanMs;  /* the presented pictures' mean GPU time (the report's 1000 / G) */
+    double gpuIdleMs, keepIdleMs; /* the GPU idle before a picture, in all and after a keep
+                                     frame (Load.keepShare), ms a second */
+    unsigned backoffSteps;        /* steps planned at the whole period (PaceStepEst.backoff) */
+    unsigned picMisses;           /* steps that missed by the pictures (pace_step_by_pictures) */
+    double keepIdleEachMs;        /* the GPU idle before the picture after a keep frame, ms a keep
+                              frame */
+    double keepLateMs;            /* Load.keepOrder: a keep frame's present made this much after its
+                              submit, ms on average */
+    unsigned keepRefusedDry;      /* further presents the allowance refused after a keep frame while
+                                the GPU would run dry before their reads could end */
+    unsigned runFrames,
+        runPresents; /* Load.keepCycle: the frames of the loads and their presents */
+    /* the display (Load.grid): the shown pictures' times on screen in
+       refreshes (1, 2, 3, 4 or more), and the content's speed on the glass,
+       its step (the present's moment, where the present clock samples the
+       alpha) over the time between the two refreshes that showed it and
+       the picture before (1.00 real time): mean and deviation */
+    unsigned onScreen[4];
+    double speedMean, speedDev;
+    /* the pipe's GPU ends (PaceRtPipe.gpuDoneNs) after every idle ask and
+       every post, mixed into one sum (two runs alike pace alike), and the
+       idle asks whose newer end fell below main's (testOtherBackends) */
+    uint64_t pipeSum;
+    unsigned pulled;
+} Run;
+
+/* a cell's check, named: "FAIL <what>: <cell>" */
+static void cell(bool ok, const char *what, const char *name)
+{
+    if (!ok) {
+        printf("FAIL %s: %s\n", what, name);
+        fails++;
+    }
+}
+
+/* the earlier pictures of s_pic[0..n) still on the GPU at time at */
+static unsigned on_gpu(unsigned n, uint64_t at)
+{
+    unsigned on = 0;
+    for (unsigned m = n > 4 ? n - 4 : 0; m < n; m++) {
+        on += s_pic[m % NPIC].gpuEnd > at ? 1u : 0u;
+    }
+    return on;
+}
+
+static int cmp_u64(const void *a, const void *b)
+{
+    const uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
+    return x < y ? -1 : x > y;
+}
+
+static void finish(Run *r, unsigned nivl, uint64_t latSum)
+{
+    if (nivl != 0) {
+        qsort(s_ivl, nivl, sizeof s_ivl[0], cmp_u64);
+        r->longestMs = (double)s_ivl[nivl - 1] / 1e6;
+    }
+    r->latMs = r->presents != 0 ? (double)latSum / r->presents / 1e6 : 0.0;
+}
+
+/* --------------------------------------------- the 2x case: the timer path */
+
+typedef struct Load {
+    double closeMs, closeJ; /* the step that closes a frame, its spread */
+    double readsMs, readsJ; /* C: a picture's reads (its own CPU), its spread */
+    double gpuMs;           /* G */
+    bool asMade;            /* vsync off, uncapped: no gap, no allowance */
+    bool before;            /* the window before: planned step by step, the plan blind to a
+                               picture just posted, the slot ahead not read */
+    double seconds;
+    uint64_t period; /* the step's period (0: NTSC's) */
+    bool tile;       /* one picture on the GPU at a time (Arm's GPUs on Android) */
+    double hitchMs;  /* every hitchEvery-th closing step this long instead (0: none) */
+    unsigned hitchEvery;
+    /* the phone (testPhone; 0 or false: the cells above as they were) */
+    uint64_t refresh;   /* the display's refresh (0: 60 Hz) */
+    double wakeMs;      /* each sleep's wake past its time, drawn 0 to wakeMs (0: exact) */
+    bool uncappedVsync; /* Uncapped with vsync on a mailbox: one present a refresh */
+    bool grid;          /* shown: one picture a refresh at most, the latest done by it */
+    bool wakeFixed;     /* the wake allowance not measured: PACE_WAKE_START_NS (the
+                           sabotage: the rule before the measure) */
+    /* The Pixel 4 XL's render thread (testPhoneSlots): the submit thread on
+       with the frame slots one at a time (no timeline semaphore: the slot
+       ahead off, rd_thread_slot_ahead_on), so a picture's reads wait, after
+       its interpolation, for the submit thread's job on the picture before
+       and for the slot fence (the picture two before's GPU end); and the
+       present returns no sooner than the picture before's GPU end (the
+       Adreno's present, issue 179) */
+    bool slotsOne;
+    double idleWakeMs; /* the idle ask's wait, not idle: its return past the deadline, drawn
+                          0 to this (0: wakeMs, as a sleep's) */
+    /* keep frames (testPhoneKeep): this share of the pictures, drawn at
+       random, a picture made again from the frame before, keepMs of GPU
+       time (the phone's keep frames and re-presents: about 1 ms) */
+    double keepShare, keepMs;
+    bool keepBlind; /* the window before: a keep frame's picture planned at the scene's GPU
+                       time (no PaceRtAsk.postGpuNs) */
+    /* the Pixel 4 XL's cutscenes (testPhoneCutscene): the GPU's spread
+       (0: 0.1), the interpolation's share of a picture's reads (0: 0.3 with
+       slotsOne), spikeShare of the pictures with spikeMs more reads of
+       their own (a texture or mesh upload, a long interpolation at a cut),
+       and readsBlind: the rule before (a picture's reads not judged,
+       pace_step_est_reads not called) */
+    double gpuJ, interpShare, spikeShare, spikeMs;
+    bool readsBlind;
+    /* the keep frames' order as designed, not built (testPhoneFade): three
+       frame slots (the fence the picture three before's) and a keep frame's
+       job ending at its submit, its present made at the start of the next
+       job, so the picture after it waits neither for the keep frame's
+       present (the Adreno's: the picture before's GPU end) nor for that
+       picture's slot */
+    bool keepOrder;
+    /* the phone's fades as the game makes them (testPhoneFade): a stage
+       load holds the picture (StageManager.c fbKeep from the switch
+       request to the load's end), so every present of keepRun frames in
+       every keepCycle is a keep frame's (0: keepShare's random pictures) */
+    unsigned keepRun, keepCycle;
+    /* OpenGL ES on the Pixel 4 XL (testPhoneGl): no submit thread (the
+       render thread makes the present, the blit and the swap, itself:
+       PaceRtAsk.submitOn false), the slot ahead on (rd_thread_slot_ahead_on:
+       the job ends waiting for the GPU's end of the picture before), the
+       present's wait read from the swap's own time (window_present.c);
+       glSwap: 0 the swap returns at once (the phone's play blocks: 0.6 ms a
+       swap at interval 0 and 0.7 at interval 1), 1 it returns no sooner
+       than the picture before's GPU end (a driver that keeps one picture
+       queued: the assumption the cells are asserted under too) */
+    bool gl;
+    unsigned glSwap;
+    /* the pipe's GPU ends carried in from the scenes before, this far ahead
+       of the clock at the cell's start (the phone's ES logs: 40 to 55 s by
+       the step rule's "held by the GPU's ends" mean; 0: none) */
+    double pipeAheadMs;
+    bool glBehind; /* the rule before: the swap's wait read as the presents behind
+                      (PaceRtAsk.presentGpu false), printed beside */
+    /* testOtherBackends: gl's shape (no submit thread, the present inside
+       the render thread's job, the slot ahead on) on a backend not OpenGL
+       ES (desktop OpenGL; Direct3D 11, whose immediate context runs
+       single-threaded; Vulkan with the submit thread off):
+       PaceRtAsk.backendGles and presentGpu false, as window_present.c's
+       rt_ask sets them there */
+    bool otherBackend;
+    /* the idle ask's pace_rt_pipe_idle: 0 the ask as made; 1 main's, the
+       cap's own guard off (the ask passed with submitOn true, which main's
+       pace_rt_pipe_idle never read); 2 the sabotage, backendGles forced on */
+    unsigned idleArm;
+} Load;
+
+/* the wake overshoot's own generator (the cells' spreads keep theirs) */
+static uint32_t s_wake;
+
+/* a sleep's wake past its time: 0 to ms, deterministic (SDL_DelayPrecise
+   on the phone; window_present.c passes it on as the step's lateness) */
+static uint64_t wake_ns(double ms)
+{
+    if (ms <= 0.0) {
+        return 0;
+    }
+    s_wake ^= s_wake << 13;
+    s_wake ^= s_wake >> 17;
+    s_wake ^= s_wake << 5;
+    return (uint64_t)(ms * 1e6 * (double)(s_wake & 0xffffu) / 65535.0);
+}
+
+/* pace_timer_next's reads on the model (window_present.c's timer_plan,
+   timer_further, timer_allows): the render thread's plan, the step rule
+   asked as rt_further_hold asks it, the present allowance */
+typedef struct TimerModel {
+    const Load *L;
+    uint64_t since;
+    bool havePlan;
+    const Pic *last;
+    PaceStepEst *se;
+    PaceRtPipe *pipe;
+    PaceHist *gpuHist;
+    PaceRtTyp *tReads, *tWhole, *tCpu, *tInterp, *tSub;
+    PaceBudget *bud;
+    const PaceRtTyp *tKeep; /* the keep frames' GPU times (pace_rt_post_gpu_ns) */
+    bool keepNext;          /* the picture a further present hands over is a keep frame's */
+    uint64_t deadline, P, refresh, presentEst, gpuNsMed;
+    unsigned sinceClose, frameSteps;
+    bool betweenWaited;
+    Run *r; /* the run's pipe sum and pull-backs (Run.pipeSum, pulled) */
+} TimerModel;
+
+/* the pipe's ends mixed into the run's sum (Run.pipeSum) */
+static void pipe_mix(Run *r, const PaceRtPipe *p)
+{
+    for (unsigned i = 0; i < 2; i++) {
+        r->pipeSum = (r->pipeSum ^ p->gpuDoneNs[i]) * 1099511628211ull;
+    }
+    r->pipeSum = (r->pipeSum ^ p->submitFreeNs) * 1099511628211ull;
+}
+
+static bool model_plan(void *u, uint64_t *sinceNs)
+{
+    const TimerModel *m = u;
+
+    *sinceNs = m->since;
+    return m->havePlan;
+}
+
+static PaceRtHold model_further(void *u, uint64_t nowNs)
+{
+    TimerModel *m = u;
+    PaceRtAsk q;
+    PaceRtTrace tr;
+    PaceRtHold why;
+
+    if (!m->havePlan) {
+        return PACE_RT_GO; /* no plan: rt_further_hold hands it over */
+    }
+    const bool nx = pace_step_closes(m->sinceClose, 1, m->frameSteps);
+    const bool af = pace_step_closes(m->sinceClose, 2, m->frameSteps);
+
+    memset(&q, 0, sizeof q);
+    q.nowNs = nowNs;
+    q.dueNs = m->deadline;
+    q.periodNs = m->P;
+    q.stepNs = pace_step_plan_ns(m->se, nx, m->P);
+    q.afterNs = pace_step_plan_ns(m->se, af, m->P);
+    q.nextBetween = !nx;
+    q.afterBetween =
+        !m->L->before && pace_step_frame_planned(m->sinceClose, m->frameSteps, m->betweenWaited);
+    q.sinceNs = m->since;
+    q.readsNs = pace_rt_typ_ns(m->tReads);
+    q.pictureNs = pace_rt_typ_ns(m->tWhole);
+    q.presentNs = m->presentEst;
+    q.refreshNs = m->refresh;
+    q.cpuNs = pace_rt_typ_ns(m->tCpu);
+    q.interpNs = pace_rt_typ_ns(m->tInterp);
+    /* Vulkan: the submit thread (the frame slots apart unless slotsOne);
+       OpenGL: none (Load.gl) */
+    q.submitOn = !m->L->gl;
+    q.submitNs = m->L->slotsOne ? pace_rt_typ_ns(m->tSub) : 0;
+    q.presentGpu = m->L->gl && !m->L->glBehind && !m->L->otherBackend;
+    q.backendGles = m->L->gl && !m->L->otherBackend;
+    q.gpuNs = m->gpuHist->count != 0 ? pace_rt_fill_gpu_ns(m->gpuHist) : m->gpuNsMed;
+    q.postGpuNs = m->L->keepBlind ? 0 : pace_rt_post_gpu_ns(m->keepNext, m->tKeep, q.gpuNs);
+    q.paced = true;
+    q.asMade = m->L->asMade;
+    q.slotAhead = !m->L->before && !m->L->slotsOne;
+    if (q.slotAhead) {
+        q.gpuTypNs = pace_rt_typ_ns(&m->se->gpuTyp);
+        q.gpuLongNs = m->se->gpuLongNs;
+    }
+    if (m->since == 0 && m->last != NULL) {
+        /* byFence: the slot ahead's wait blocked (render_thread.c
+           ICO_RT_FENCE_WAIT_NS), after the reads, or after the present
+           where the render thread makes it (Load.gl) */
+        const uint64_t before = m->L->gl ? m->last->subEnd : m->last->readsEnd;
+
+        const bool byFence = m->last->free > before + 200000ull;
+        PaceRtAsk qi = q;
+        PaceRtPipe mainPipe = *m->pipe;
+        PaceRtAsk qm = q;
+
+        /* main's idle beside it, for the pull-backs' count */
+        qm.submitOn = true;
+        (void)pace_rt_pipe_idle(&mainPipe, &qm, m->last->free, byFence);
+        if (m->L->idleArm == 1u) {
+            qi = qm;
+        } else if (m->L->idleArm == 2u) {
+            qi.backendGles = true;
+        }
+        (void)pace_rt_pipe_idle(m->pipe, &qi, m->last->free, byFence);
+        m->r->pulled += m->pipe->gpuDoneNs[1] < mainPipe.gpuDoneNs[1] ? 1u : 0u;
+        pipe_mix(m->r, m->pipe);
+    }
+    why = pace_rt_further_trace(&q, m->pipe, &tr);
+    if (m->se->backoff != 0 && m->se->judgedFrame == 0) {
+        pace_step_est_judge(m->se, pace_step_normal_fits(m->se, &q, m->pipe, nx, af));
+    }
+    return why;
+}
+
+static bool model_allows(void *u)
+{
+    const TimerModel *m = u;
+    return pace_budget_allows_paced(m->bud, false, m->gpuNsMed, m->P);
+}
+
+/* window_present.c's timer path with the render thread on, one step at a
+   time: the step (the closing one waits for the picture's reads), step_note,
+   then the pace until the deadline (the late skip, the idle ask, the step
+   rule, the allowance, the gap, the present) */
+static Run run_timer(const Load *L)
+{
+    const uint64_t P = L->period != 0 ? L->period : NTSC;
+    const uint64_t refresh = L->refresh != 0 ? L->refresh : 16666667ull;
+    const uint64_t gap = L->asMade          ? 0
+                         : L->uncappedVsync ? pace_present_gap(0, true, true, refresh)
+                                            : pace_present_gap(60, false, true, refresh);
+    const unsigned steps = (unsigned)(L->seconds * 1e9 / (double)P);
+    const unsigned warm = (unsigned)(10e9 / (double)P);
+    const uint64_t hand = 200000ull, sub = 700000ull;
+    PaceStepEst se;
+    PaceHist gpuHist, presHist;
+    PaceRtPipe pipe;
+    PaceBudget bud;
+    PaceWake wk; /* the pacer's wake, measured as window_present.c measures it */
+    PaceRtTyp tReads, tWhole, tCpu, tInterp, tSub, tKeep;
+    Run r;
+    /* the display's pairs (Load.grid): the picture last done by its refresh
+       (its refresh and moment), the last shown one's, the speeds' sums */
+    uint64_t candVb = 0, candPost = 0, shownVb = 0, shownPost = 0;
+    double spSum = 0.0, spSum2 = 0.0;
+    unsigned spN = 0;
+    uint64_t presentEst = 0, t = 0, paceEnd = 0, prevEnd = 0, nextPresent = 0, gpuFree = 0;
+    uint64_t subFree = 0, gpuNsMed = 0, handCost = 0, shift = 0, tWarm = 0, lastShown = 0;
+    uint64_t latSum = 0, lastVblank = 0, gpuSum = 0, idleSum = 0, keepIdle = 0, keepLate = 0;
+    unsigned keepLateN = 0, keeps = 0;
+    unsigned made = 0, folded = 0, recs = 0, frame = 0, presented = 0, skipFrame = 0;
+    unsigned sinceClose = 0, frameSteps = 0, frameAtWarm = 0, nivl = 0, lastClose = 0;
+    bool skipOpen = false, slow = false, betweenWaited = false;
+
+    memset(&r, 0, sizeof r);
+    memset(s_pic, 0, sizeof s_pic);
+    memset(&se, 0, sizeof se);
+    memset(&gpuHist, 0, sizeof gpuHist);
+    memset(&presHist, 0, sizeof presHist);
+    memset(&pipe, 0, sizeof pipe);
+    /* the pipe as the scenes before left it (Load.pipeAheadMs) */
+    pipe.gpuDoneNs[0] = pipe.gpuDoneNs[1] = (uint64_t)(L->pipeAheadMs * 1e6);
+    memset(&tReads, 0, sizeof tReads);
+    memset(&tWhole, 0, sizeof tWhole);
+    memset(&tCpu, 0, sizeof tCpu);
+    memset(&tInterp, 0, sizeof tInterp);
+    memset(&tSub, 0, sizeof tSub);
+    memset(&tKeep, 0, sizeof tKeep);
+    /* the next picture a keep frame's: drawn ahead, as the window knows the
+       frame it presents (rd_last_frame_keep) */
+    bool keepNext = L->keepShare > 0.0 && urand() < L->keepShare;
+    pace_budget_reset_paced(&bud, PACE_ALLOW_MAX);
+    pace_wake_reset(&wk);
+    const PaceWake *wake = L->wakeFixed ? NULL : &wk;
+    for (unsigned k = 0; k < steps; k++) {
+        const uint64_t D = (uint64_t)k * P + shift;
+        const bool closes = k % 2 == 0;
+        const bool counting = k >= warm;
+        uint64_t waited = 0;
+
+        if (k == warm) {
+            tWarm = t > D ? t : D;
+            frameAtWarm = frame;
+        }
+        t = t < D ? D : t;
+        const uint64_t start = t;
+        /* the closing step's first renderer call waits for a picture's reads;
+           the step between frames makes none */
+        if (closes && made > 0 && s_pic[(made - 1) % NPIC].readsEnd > t) {
+            waited = s_pic[(made - 1) % NPIC].readsEnd - t;
+            t += waited;
+        }
+        const uint64_t own =
+            !closes ? 200000ull
+            : L->hitchMs > 0.0 && L->hitchEvery != 0u && (frame + 1u) % L->hitchEvery == 0u
+                ? (uint64_t)(L->hitchMs * 1e6)
+                : spread(L->closeMs, L->closeJ);
+        t += own;
+        if (closes) {
+            frame++;
+            frameSteps = frame > 1 ? k - lastClose : 0;
+            lastClose = k;
+            r.runFrames += counting && L->keepCycle != 0 && frame % L->keepCycle < L->keepRun;
+        }
+        const uint64_t deadline = D + P;
+        {
+            /* step_note: when the step had to end (the frame planned whole:
+               pace_step_end_by_ns), a miss, the estimates */
+            const uint64_t endBy = pace_step_end_by_ns(
+                deadline, P, !L->before && closes && frameSteps >= 2u && !betweenWaited,
+                pace_step_plan_ns(&se, false, P));
+            const bool missed = t > endBy;
+            const uint64_t late = missed ? t - endBy : 0;
+            const uint64_t pl =
+                pace_step_start_late(paceEnd ? start : 0, D, prevEnd, pace_wake_ns(wake));
+
+            if (!closes) {
+                betweenWaited = waited >= pace_wake_ns(wake);
+            }
+            pace_step_typ_note(&se.typ[closes ? 1 : 0], own, P, false);
+            (void)pace_step_est_note(&se, own, missed, late,
+                                     pace_step_by_pictures(missed, late, pl, waited));
+            if (closes) {
+                (void)pace_step_est_frame(&se, 2 * P);
+            }
+            if (counting) {
+                r.steps++;
+                r.misses += missed ? 1u : 0u;
+                r.backoffSteps += se.backoff != 0 ? 1u : 0u;
+                r.picMisses += missed && pace_step_by_pictures(missed, late, pl, waited) ? 1u : 0u;
+                const double lm = start > D ? (double)(start - D) / 1e6 : 0.0;
+                r.lateMaxMs = lm > r.lateMaxMs ? lm : r.lateMaxMs;
+            }
+        }
+        prevEnd = t;
+        sinceClose = closes ? 0u : sinceClose + 1u;
+        /* perf_drain: the GPU's records, two pictures late */
+        while (recs + 2 <= made && s_pic[recs % NPIC].gpuEnd <= t) {
+            gpuNsMed = pace_step_est_gpu(&se, &gpuHist, s_pic[recs % NPIC].gpuNs);
+            pace_budget_settle(&bud, true, s_pic[recs % NPIC].gpuNs);
+            if (s_pic[recs % NPIC].keep) {
+                pace_rt_typ_note(&tKeep, s_pic[recs % NPIC].gpuNs);
+            }
+            recs++;
+        }
+        bud.paced = pace_budget_paced_mode(false, true);
+        bud.wake = wake;
+        bud.presents = 0;
+        bool slept = false; /* the pace ended asleep to the deadline */
+        bud.optional = 0;
+        for (;;) {
+            /* render_thread.c: the estimates folded as each job ends */
+            while (folded < made && s_pic[folded % NPIC].free <= t) {
+                const Pic *p = &s_pic[folded % NPIC];
+                if (!L->readsBlind) {
+                    /* its own reads against their typical before it */
+                    pace_step_est_reads(&se, p->cpu, pace_rt_typ_ns(&tCpu));
+                }
+                pace_rt_typ_note(&tReads, p->readsEnd - p->post);
+                pace_rt_typ_note(&tWhole, p->free - p->post);
+                pace_rt_typ_note(&tCpu, p->cpu);
+                pace_rt_typ_note(&tInterp, p->interp);
+                pace_rt_typ_note(&tSub, p->subEnd - p->subStart);
+                /* the present's wait: the submit thread's job less its submit */
+                presentEst =
+                    pace_rt_estimate(presentEst, L->slotsOne ? p->subEnd - p->subStart - sub / 3
+                                                 : L->gl     ? p->subEnd - p->subStart
+                                                             : 500000ull);
+                folded++;
+            }
+            const bool newFrame = presented != frame;
+            const Pic *real = made ? &s_pic[(made - 1) % NPIC] : NULL;
+            const uint64_t rFree = real ? real->free : 0;
+            /* the plan's view (render_thread.c ico_render_thread_plan, the
+               real pending state): a picture posted and not yet taken by the
+               render thread is pending from its post, one taken runs from
+               its take; before, the plan had no pending mark and read a
+               picture posted this moment as none until it was taken */
+            const bool pending = real != NULL && t < real->post + TAKE_NS;
+            const bool running = real != NULL && !pending && rFree > t;
+            const uint64_t since = pace_rt_plan_since(running ? real->post + TAKE_NS : 0,
+                                                      !L->before && pending, real ? real->post : 0);
+            const Pic *last = pending ? (made >= 2 ? &s_pic[(made - 2) % NPIC] : NULL) : real;
+            /* the window's decision order itself (pace_policy.h
+               pace_timer_next, window_present.c's call), on this clock */
+            TimerModel tm;
+            memset(&tm, 0, sizeof tm);
+            tm.L = L;
+            tm.since = since;
+            tm.havePlan = tWhole.n != 0;
+            tm.last = last;
+            tm.se = &se;
+            tm.pipe = &pipe;
+            tm.gpuHist = &gpuHist;
+            tm.tReads = &tReads;
+            tm.tWhole = &tWhole;
+            tm.tCpu = &tCpu;
+            tm.tInterp = &tInterp;
+            tm.tSub = &tSub;
+            tm.bud = &bud;
+            tm.tKeep = &tKeep;
+            if (L->keepCycle != 0) {
+                /* the frame a present shows is the load's (rd_last_frame_keep) */
+                keepNext = frame % L->keepCycle < L->keepRun;
+            }
+            tm.keepNext = keepNext;
+            tm.deadline = deadline;
+            tm.P = P;
+            tm.refresh = refresh;
+            tm.presentEst = presentEst;
+            tm.gpuNsMed = gpuNsMed;
+            tm.sinceClose = sinceClose;
+            tm.frameSteps = frameSteps;
+            tm.betweenWaited = betweenWaited;
+            tm.r = &r;
+            const PaceTimerIo io = {&tm, model_plan, model_further, model_allows, NULL};
+            const PaceTimerIn in = {
+                .nowNs = t,
+                .deadlineNs = deadline,
+                .periodNs = P,
+                .refreshNs = refresh,
+                .newFrame = newFrame,
+                .skippedLast = pace_skipped_last(skipOpen, skipFrame, frame),
+                .slow = slow,
+                .fill = true,
+                .asMade = L->asMade,
+                .costNs = handCost,
+                .gapNs = gap,
+                .nextPresentNs = nextPresent,
+            };
+            const PaceTimerStep st = pace_timer_next(&in, &io);
+
+            if (st.what == PACE_TIMER_END) {
+                if (st.why == PACE_TIMER_LATE_SKIP || st.why == PACE_TIMER_SLOW_SKIP) {
+                    skipOpen = true;
+                    skipFrame = frame;
+                }
+                if (counting && st.why == PACE_TIMER_FURTHER && st.refused) {
+                    r.refusedAllow++;
+                    /* after a keep frame, the GPU's work ending before the
+                       refused picture's reads could */
+                    r.keepRefusedDry +=
+                        real != NULL && real->keep && gpuFree < t + pace_rt_typ_ns(&tReads) ? 1u
+                                                                                            : 0u;
+                }
+                /* a sleep wakes past its time (Load.wakeMs) */
+                slept = st.sleep && t < deadline;
+                t = slept ? deadline + wake_ns(L->wakeMs) : t;
+                break;
+            }
+            if (st.what == PACE_TIMER_SLEEP_UNTIL) {
+                t = st.untilNs + wake_ns(L->wakeMs);
+                continue;
+            }
+            if (st.what == PACE_TIMER_WAIT_IDLE) {
+                /* ico_render_thread_wait_idle(deadline): the job's end */
+                if (rFree >= deadline) {
+                    /* not idle by the deadline: the wait itself sleeps to the
+                       deadline (its last part SDL_DelayPrecise) and returns
+                       past it by the wake; window_present.c reads that end
+                       as a sleep's when the wait began before the deadline
+                       (pace_idle_wait_slept) */
+                    const uint64_t began = t;
+                    t = began < deadline
+                            ? deadline + wake_ns(L->idleWakeMs > 0.0 ? L->idleWakeMs : L->wakeMs)
+                            : t;
+                    slept = pace_idle_wait_slept(began, deadline);
+                    r.notIdle += counting ? 1u : 0u;
+                    break;
+                }
+                t = rFree > t ? rFree : t;
+                continue;
+            }
+            /* present_once: the drain (the job before, its slot ahead
+               included), the hand-over; the render thread's job, the submit
+               thread's, the GPU's */
+            const uint64_t at = t;
+            uint64_t drained = 0;
+            if (rFree > t) {
+                drained = rFree - t;
+                t = rFree;
+            }
+            t += hand;
+            Pic *p = &s_pic[made % NPIC];
+            memset(p, 0, sizeof *p);
+            p->post = t;
+            p->cpu = spread(L->readsMs, L->readsJ);
+            if (L->spikeShare > 0.0 && urand() < L->spikeShare) {
+                p->cpu += (uint64_t)(L->spikeMs * 1e6);
+            }
+            if (L->slotsOne) {
+                /* the interpolation, then the first graphics call: the submit
+                   thread free of the picture before, the slot fence (the
+                   picture two before's GPU end); then its own reads */
+                uint64_t at;
+
+                p->interp =
+                    (uint64_t)((L->interpShare > 0.0 ? L->interpShare : 0.3) * (double)p->cpu);
+                at = t + p->interp;
+                if (made >= 1) {
+                    const Pic *b = &s_pic[(made - 1) % NPIC];
+                    /* the designed order: a keep frame's job ends at its
+                       submit (its present deferred to this picture's job) */
+                    const uint64_t jobEnd = L->keepOrder && b->keep ? b->subStart + sub : b->subEnd;
+
+                    at = jobEnd > at ? jobEnd : at;
+                }
+                {
+                    const unsigned slots = L->keepOrder ? 3u : 2u;
+
+                    if (made >= slots && s_pic[(made - slots) % NPIC].gpuEnd > at) {
+                        at = s_pic[(made - slots) % NPIC].gpuEnd;
+                    }
+                }
+                p->readsEnd = at + (p->cpu - p->interp);
+            } else {
+                p->interp = (uint64_t)(0.43 * (double)p->cpu);
+                p->readsEnd = t + p->cpu;
+            }
+            p->subStart = p->readsEnd > subFree ? p->readsEnd : subFree;
+            if (L->tile && gpuFree + 200000ull > p->subStart) {
+                /* one at a time: the hand-over waits for the picture before's
+                   GPU end, woken by it */
+                p->subStart = gpuFree + 200000ull;
+            }
+            p->subEnd = p->subStart + sub;
+            if ((L->slotsOne || (L->gl && L->glSwap == 1u)) && gpuFree > p->subEnd) {
+                /* the present returns at the picture before's GPU end */
+                p->subEnd = gpuFree;
+            }
+            if (L->keepOrder && made >= 1 && s_pic[(made - 1) % NPIC].keep) {
+                /* the keep frame's deferred present, made as this job
+                   begins: shown no sooner */
+                Pic *b = &s_pic[(made - 1) % NPIC];
+
+                b->shown = b->shown > p->subStart ? b->shown : p->subStart;
+                keepLate += counting ? p->subStart - (b->subStart + sub) : 0u;
+                keepLateN += counting ? 1u : 0u;
+            }
+            subFree = p->subEnd;
+            p->keep = keepNext;
+            r.runPresents += counting && L->keepCycle != 0 && p->keep;
+            p->gpuNs =
+                p->keep ? spread(L->keepMs, 0.1) : spread(L->gpuMs, L->gpuJ > 0.0 ? L->gpuJ : 0.1);
+            keepNext = L->keepShare > 0.0 && urand() < L->keepShare;
+            p->gpuStart = p->subStart + sub / 3 > gpuFree ? p->subStart + sub / 3 : gpuFree;
+            {
+                const unsigned on = on_gpu(made, p->subStart + sub / 3);
+                r.onGpuMax = counting && on > r.onGpuMax ? on : r.onGpuMax;
+            }
+            p->gpuEnd = p->gpuStart + p->gpuNs;
+            keeps += counting && made > 0 && s_pic[(made - 1) % NPIC].keep ? 1u : 0u;
+            if (counting && made > 0 && p->gpuStart > gpuFree) {
+                const bool afterKeep = s_pic[(made - 1) % NPIC].keep;
+
+                idleSum += p->gpuStart - gpuFree;
+                keepIdle += afterKeep ? p->gpuStart - gpuFree : 0u;
+            }
+            gpuFree = p->gpuEnd;
+            /* the slot ahead: the next picture's slot, the picture before's job
+               and GPU end */
+            /* OpenGL: the render thread's job makes the present itself */
+            p->free = L->gl ? p->subEnd : p->readsEnd;
+            if (made >= 1 && !L->slotsOne) {
+                const Pic *b = &s_pic[(made - 1) % NPIC];
+                p->free = b->subEnd > p->free ? b->subEnd : p->free;
+                p->free = b->gpuEnd > p->free ? b->gpuEnd : p->free;
+            }
+            p->shown = p->gpuEnd > p->subEnd ? p->gpuEnd : p->subEnd;
+            if (counting) {
+                /* the display: a picture is shown at the first refresh after
+                   its GPU end; under a mailbox two done by the same refresh
+                   show the later only (Load.grid) */
+                const uint64_t vb = p->shown / refresh + 1u;
+
+                r.shown += !L->grid || vb != lastVblank ? 1u : 0u;
+                lastVblank = vb;
+                if (vb != candVb) {
+                    /* the picture before was the last done by its refresh:
+                       shown there, paired with the shown one before it */
+                    if (candVb != 0 && shownVb != 0) {
+                        const uint64_t n = candVb - shownVb;
+                        const double sp =
+                            (double)(candPost - shownPost) / ((double)n * (double)refresh);
+
+                        r.onScreen[n >= 4u ? 3u : n - 1u]++;
+                        spSum += sp;
+                        spSum2 += sp * sp;
+                        spN++;
+                    }
+                    if (candVb != 0) {
+                        shownVb = candVb;
+                        shownPost = candPost;
+                    }
+                    candVb = vb;
+                }
+                candPost = p->post; /* a later one done by the same refresh replaces it */
+                r.presents++;
+                gpuSum += p->gpuNs;
+                if (lastShown != 0 && nivl < NIVL) {
+                    s_ivl[nivl++] = p->shown > lastShown ? p->shown - lastShown : 0;
+                }
+                latSum += p->shown - p->post;
+            }
+            lastShown = p->shown;
+            made++;
+            handCost = (t - at) - drained;
+            slow = pace_slow_present(&presHist, t - at, refresh, P, false);
+            pace_budget_present(&bud, newFrame);
+            presented = frame;
+            skipOpen = false;
+            {
+                /* rt_pipe_posted */
+                PaceRtAsk q;
+                memset(&q, 0, sizeof q);
+                q.nowNs = t;
+                q.readsNs = pace_rt_typ_ns(&tReads);
+                q.cpuNs = pace_rt_typ_ns(&tCpu);
+                q.interpNs = pace_rt_typ_ns(&tInterp);
+                q.presentNs = presentEst;
+                q.refreshNs = refresh;
+                q.submitOn = !L->gl;
+                q.submitNs = L->slotsOne ? pace_rt_typ_ns(&tSub) : 0;
+                q.presentGpu = L->gl && !L->glBehind && !L->otherBackend;
+                q.backendGles = L->gl && !L->otherBackend;
+                /* rt_ask: the idle ask's slot ahead (window_present.c k_fill) */
+                q.slotAhead = !L->before && !L->slotsOne;
+                q.gpuNs = gpuHist.count != 0 ? pace_rt_fill_gpu_ns(&gpuHist) : gpuNsMed;
+                q.postGpuNs = L->keepBlind ? 0 : pace_rt_post_gpu_ns(p->keep, &tKeep, q.gpuNs);
+                pace_rt_pipe_post(
+                    &pipe, pace_rt_pipe_reads_end(&pipe, t, &q, pace_rt_pipe_behind(&q)), &q);
+                pipe_mix(&r, &pipe);
+            }
+            nextPresent = gap ? pace_next_present(nextPresent, at, gap) : 0;
+        }
+        if (slept) {
+            pace_wake_note(&wk, t > deadline ? t - deadline : 0);
+        }
+        {
+            const unsigned h0 = bud.halved;
+            (void)pace_budget_step(&bud, t > deadline ? t - deadline : 0, P, refresh, 0, gpuNsMed,
+                                   own, 0);
+            r.halved += counting && bud.halved > h0 ? 1u : 0u;
+        }
+        paceEnd = t;
+        if (t > deadline && t - deadline > 100 * MS) {
+            r.resyncs++;
+            shift += t - deadline;
+        }
+    }
+    const double secs = (double)(t - tWarm) / 1e9;
+    r.fps = r.presents / secs;
+    r.shownFps = r.shown / secs;
+    r.frames = frame - frameAtWarm;
+    r.gameFps = r.frames / secs;
+    r.gpuMeanMs = r.presents != 0 ? (double)gpuSum / r.presents / 1e6 : 0.0;
+    r.gpuIdleMs = (double)idleSum / 1e6 / secs;
+    r.keepIdleMs = (double)keepIdle / 1e6 / secs;
+    r.keepIdleEachMs = keeps != 0 ? (double)keepIdle / 1e6 / keeps : 0.0;
+    r.keepLateMs = keepLateN != 0 ? (double)keepLate / 1e6 / keepLateN : 0.0;
+    if (spN != 0) {
+        r.speedMean = spSum / spN;
+        r.speedDev = sqrt(fmax(0.0, spSum2 / spN - r.speedMean * r.speedMean));
+    }
+    finish(&r, nivl, latSum);
+    return r;
+}
+
+/* the most the stages allow, the in-between case (frames of two steps of
+   period P, the closing step S): the display's cap (target; 0 none: as
+   made), the GPU's 1000 / (G + gap), and the game step and the reads one
+   after another, (2P - S) / C pictures a frame (under a cap at most the
+   cap's share of a frame: 2 on NTSC's 30 frames, 2.4 on PAL's 25) */
+static double most_frames(double target, double g, double gap, double c, double s, uint64_t P)
+{
+    const double frame = 2.0 * (double)P / 1e6, fps = 1e9 / (2.0 * (double)P);
+    double perFrame = (frame - s) / c;
+    double m = 1000.0 / (g + gap);
+
+    if (target > 0.0) {
+        perFrame = perFrame > target / fps ? target / fps : perFrame;
+        m = m < target ? m : target;
+    }
+    return m < fps * perFrame ? m : fps * perFrame;
+}
+
+static const double k_g[] = {9, 12, 17, 20, 25, 30, 36, 38, 41, 45, 54, 65, 90};
+static const double k_c[] = {5, 12, 17};
+
+/* the 2x case and PAL's in-between case, tile-based and not: Frame rate 60
+   on a 60 Hz mailbox and vsync off uncapped */
+static void testInBetween(void)
+{
+    static const uint64_t periods[] = {NTSC, PAL};
+
+    for (int v = 0; v < 2; v++) {
+        const uint64_t P = periods[v];
+        const double gameFps = 1e9 / (2.0 * (double)P);
+
+        for (int tile = 0; tile < 2; tile++) {
+            for (int mode = 0; mode < 2; mode++) {
+                for (unsigned i = 0; i < sizeof k_g / sizeof k_g[0]; i++) {
+                    for (unsigned j = 0; j < sizeof k_c / sizeof k_c[0]; j++) {
+                        Load L = {4.0,   0.3,       k_c[j], 0.1,   k_g[i], mode == 1, false, 70.0,
+                                  P,     tile == 1, 0.0,    0u,    0,      0.0,       false, false,
+                                  false, false,     0.0,    0.0,   0.0,    false,     0.0,   0.0,
+                                  0.0,   0.0,       false,  false, 0u,     0u,        false, 0u,
+                                  0.0,   false,     false,  0u};
+                        const double target = mode == 1 ? 0.0 : 60.0; /* Frame rate 60 */
+                        const double gap = tile ? 0.43 : 0.0;
+                        const double most = most_frames(target, k_g[i], gap, k_c[j], 4.0, P);
+                        char name[160];
+                        Run r;
+
+                        s_rng = 4242u;
+                        r = run_timer(&L);
+                        snprintf(name, sizeof name, "%s %s %s G %.0f C %.0f",
+                                 P == NTSC ? "NTSC" : "PAL", tile ? "one at a time" : "queued",
+                                 mode ? "uncapped" : "Frame rate 60", k_g[i], k_c[j]);
+                        printf("in-between, %s: %5.1f a second (the most %5.1f), the longest "
+                               "interval %5.1f ms, the game %5.2f, %u steps late of %u (the latest "
+                               "started %.1f ms late), latency %.1f ms, on the GPU %u\n",
+                               name, r.fps, most, r.longestMs, r.gameFps, r.misses, r.steps,
+                               r.lateMaxMs, r.latMs, r.onGpuMax);
+                        /* the game's own rate, every cell: pictures are dropped, never
+                           the game's ticks */
+                        cell(r.gameFps > gameFps * 0.995 && r.gameFps < gameFps * 1.005,
+                             "the game's rate", name);
+                        cell(r.resyncs == 0, "no lag dropped", name);
+                        cell(r.fps >= 0.9 * most, "the rate", name);
+                        cell(r.longestMs <= 2.0 * 1000.0 / (0.9 * most), "the longest interval",
+                             name);
+                        cell(r.latMs <= 2.0 * (k_g[i] + gap > k_c[j] ? k_g[i] + gap : k_c[j]) +
+                                            2.0 * (double)P / 1e6 + 5.0,
+                             "the latency", name);
+                        /* at most one picture waiting behind the one on the GPU (the
+                           queue the slot ahead allows); one at a time is the model's own
+                           hand-over here, so it is not asserted: rd_submit_order_test
+                           asserts it on the submit thread's own code */
+                        if (!tile) {
+                            cell(r.onGpuMax <= 1u, "the pictures on the GPU", name);
+                        }
+                        if (k_g[i] < 2.0 * (double)P / 1e6) {
+                            cell(r.misses * 100u <= r.steps && r.lateMaxMs < (double)P / 1e6,
+                                 "the steps on time", name);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* The Steam Deck's waterfall (issue 230's log: a 5 ms closing step, reads
+   of 17-20 ms in its slow seconds, a 14.7 ms GPU, Frame rate 60): the
+   window before falls to the game's 30 a second where one picture more
+   every other frame keeps every step inside the frame; the window as it is
+   gives 0.9 of the most the stages allow */
+static void testDeckWaterfall(void)
+{
+    static const double reads[] = {17.0, 18.0, 19.0, 20.0};
+
+    for (unsigned i = 0; i < sizeof reads / sizeof reads[0]; i++) {
+        const double most = most_frames(60.0, 14.7, 0.0, reads[i], 5.0, NTSC);
+        Load L = {5.0, 0.59, reads[i], 0.09,  14.7,  false, true,  70.0, NTSC, false, 0.0,   0u,
+                  0,   0.0,  false,    false, false, false, 0.0,   0.0,  0.0,  false, 0.0,   0.0,
+                  0.0, 0.0,  false,    false, 0u,    0u,    false, 0u,   0.0,  false, false, 0u};
+        Run before, now;
+
+        s_rng = 777u;
+        before = run_timer(&L);
+        L.before = false;
+        s_rng = 777u;
+        now = run_timer(&L);
+        printf("the Deck's waterfall at reads of %.0f ms: before %.1f a second, now %.1f (the most "
+               "%.1f); steps late now %u of %u, the latest started %.1f ms late\n",
+               reads[i], before.fps, now.fps, most, now.misses, now.steps, now.lateMaxMs);
+        CHECK(before.fps < 0.9 * most); /* the model reproduces the fall */
+        CHECK(now.fps >= 0.9 * most);
+        CHECK(now.gameFps > 29.97 * 0.995);
+        CHECK(now.misses * 100u <= now.steps);
+    }
+    {
+        /* reads of 25 ms, the closing step 5 ms: a picture more every eighth
+           frame or so, (2P - S) / C a frame, where step by step it was the
+           game's 30; the game's own rate kept */
+        Load L = {5.0, 0.59, 25.0,  0.09,  14.7,  false, true,  70.0, NTSC, false, 0.0,   0u,
+                  0,   0.0,  false, false, false, false, 0.0,   0.0,  0.0,  false, 0.0,   0.0,
+                  0.0, 0.0,  false, false, 0u,    0u,    false, 0u,   0.0,  false, false, 0u};
+        const double most = most_frames(60.0, 14.7, 0.0, 25.0, 5.0, NTSC);
+        Run before, now;
+
+        s_rng = 777u;
+        before = run_timer(&L);
+        L.before = false;
+        s_rng = 777u;
+        now = run_timer(&L);
+        printf("the Deck's waterfall at reads of 25 ms: before %.1f a second, now %.1f (the most "
+               "%.1f), the game %.2f\n",
+               before.fps, now.fps, most, now.gameFps);
+        CHECK(before.fps < 30.5);
+        CHECK(now.fps >= 0.9 * most && now.fps <= most + 0.5);
+        CHECK(now.gameFps > 29.97 * 0.995);
+    }
+}
+
+/* the step rule's pieces as the window calls them */
+static void testFramePlan(void)
+{
+    /* frames of two steps: planned whole only asked before a closing step
+       whose step after is between frames, and only while that step waited
+       for no picture */
+    CHECK(pace_step_frame_planned(1, 2, false));
+    CHECK(!pace_step_frame_planned(0, 2, false)); /* the next step is between frames */
+    CHECK(!pace_step_frame_planned(1, 2, true));  /* the step between waited */
+    CHECK(!pace_step_frame_planned(0, 0, false)); /* the frame's length not known */
+    CHECK(!pace_step_frame_planned(0, 1, false)); /* a frame every step */
+    CHECK(pace_step_frame_planned(2, 3, false));  /* frames of three steps */
+    CHECK(!pace_step_frame_planned(1, 3, false));
+    /* the end a closing step is judged by */
+    CHECK(pace_step_end_by_ns(100 * MS, NTSC, false, MS) == 100 * MS);
+    CHECK(pace_step_end_by_ns(100 * MS, NTSC, true, MS) == 100 * MS + NTSC - MS);
+    CHECK(pace_step_end_by_ns(100 * MS, NTSC, true, NTSC) == 100 * MS);
+    /* the plan's picture in progress */
+    CHECK(pace_rt_plan_since(5 * MS, true, 7 * MS) == 5 * MS);
+    CHECK(pace_rt_plan_since(0, true, 7 * MS) == 7 * MS);
+    CHECK(pace_rt_plan_since(0, false, 7 * MS) == 0);
+    {
+        /* the Deck's slow second: asked when the render thread went idle
+           9.4 ms before the closing step's due time (a 5 ms closing step, 19
+           ms reads); step by step its reads end past the closing step's
+           slack, the frame whole they end inside the frame's */
+        PaceRtAsk q;
+        PaceRtPipe p;
+        PaceRtTrace t;
+
+        memset(&q, 0, sizeof q);
+        memset(&p, 0, sizeof p);
+        q.nowNs = 200 * MS;
+        q.dueNs = q.nowNs + 9400000ull;
+        q.periodNs = NTSC;
+        q.stepNs = 5800000ull;
+        q.afterNs = 200000ull;
+        q.readsNs = q.cpuNs = 19500000ull;
+        q.interpNs = 8400000ull;
+        q.pictureNs = 19500000ull;
+        q.submitOn = true;
+        q.paced = true;
+        CHECK(pace_rt_further_trace(&q, &p, &t) == PACE_RT_MISS && t.test == PACE_RT_TEST_NEXT &&
+              !t.frame);
+        q.afterBetween = true;
+        CHECK(pace_rt_further_trace(&q, &p, &t) == PACE_RT_GO && t.frame);
+        CHECK(t.slackNs == 2 * NTSC - (5800000ull + 200000ull + PACE_RT_STEP_MARGIN_NS));
+        /* past the frame's slack, held there too */
+        q.readsNs = q.cpuNs = q.pictureNs = 40 * MS;
+        CHECK(pace_rt_further_trace(&q, &p, &t) == PACE_RT_MISS && t.test == PACE_RT_TEST_NEXT &&
+              t.frame);
+        {
+            char text[1200];
+            PaceRtTraceSum s;
+
+            (void)pace_rt_trace_text(&q, &t, 1, text, sizeof text);
+            CHECK(strstr(text, "the frame planned whole: it may start") != NULL);
+            memset(&s, 0, sizeof s);
+            pace_rt_trace_sum_add(&s, &q, &t, PACE_RT_MISS);
+            (void)pace_rt_trace_sum_text(&s, 10.0, text, sizeof text);
+            CHECK(strstr(text, "; 1 asked with the frame planned whole") != NULL &&
+                  strstr(text, "1 of them held") != NULL);
+            printf("%s\n", text);
+        }
+    }
+}
+
+/* ------------------------------------------- Frame rate Original's gate */
+
+typedef struct OLoad {
+    uint64_t vsync; /* PAL 20 ms, NTSC 16.683 ms: a game frame every two */
+    double walkMs;  /* C */
+    double gpuMs;   /* G (0: from spans) */
+    const double *spans;
+    unsigned nspans;
+    bool ahead; /* the GPU's end first and the next submitted ahead (the Mali-G52 before);
+                         false: a present that returns at once, the slots' two in flight */
+    bool tile;  /* one picture on the GPU at a time with the GPU's end first (Arm's GPUs on
+                   Android, the Mali-G52 now), the gate not skipping for a present call */
+} OLoad;
+
+static Run run_original(const OLoad *L)
+{
+    const uint64_t T = 2 * L->vsync;
+    const unsigned frames = (unsigned)(120e9 / (double)T), warm = (unsigned)(10e9 / (double)T);
+    const bool tile = L->tile, ahead = L->ahead;
+    const uint64_t call = ahead || tile ? 1800000ull : 500000ull;
+    uint64_t gpuFree = 0, subFree = 0, lastShown = 0, latSum = 0;
+    unsigned made = 0, nivl = 0;
+    Run r;
+
+    memset(&r, 0, sizeof r);
+    memset(s_pic, 0, sizeof s_pic);
+    for (unsigned f = 0; f < frames; f++) {
+        const uint64_t due = (uint64_t)f * T;
+        uint64_t g = due + 100000ull;
+        const bool counting = f >= warm;
+        /* rd__thread_picture_busy: the render thread's job (its walk and its
+           slot ahead) not ended; with the ahead order the submit thread's
+           job is not counted */
+        const bool busy = made > 0 && s_pic[(made - 1) % NPIC].free > g;
+        uint64_t post = g;
+
+        if (pace_original_gate(false, busy, g, due, T) != PACE_ORIG_PRESENT) {
+            continue;
+        }
+        if (tile && made > 0) {
+            /* one at a time: a job alone in its present call (after its GPU
+               end) is not busy; the hand-over waits for that call */
+            const Pic *b = &s_pic[(made - 1) % NPIC];
+            if (g >= b->gpuEnd && g < b->subEnd) {
+                post = b->subEnd;
+            }
+        }
+        Pic *p = &s_pic[made % NPIC];
+        memset(p, 0, sizeof *p);
+        p->post = post;
+        g = post;
+        p->readsEnd = g + spread(L->walkMs, 0.05);
+        p->gpuNs = L->nspans != 0
+                       ? (uint64_t)(L->spans[(unsigned)(urand() * L->nspans) % L->nspans] * 1e6)
+                       : spread(L->gpuMs, 0.05);
+        p->subStart = ahead ? p->readsEnd : (p->readsEnd > subFree ? p->readsEnd : subFree);
+        p->gpuStart = p->subStart > gpuFree ? p->subStart : gpuFree;
+        p->gpuEnd = p->gpuStart + p->gpuNs;
+        {
+            const unsigned on = on_gpu(made, p->subStart);
+            r.onGpuMax = counting && on > r.onGpuMax ? on : r.onGpuMax;
+        }
+        if (tile) {
+            /* its GPU work waited for, then its present */
+            p->subEnd = p->gpuEnd + call;
+        } else if (ahead) {
+            /* presented once its work ended and the job before finished */
+            p->subEnd = (p->gpuEnd > subFree ? p->gpuEnd : subFree) + call;
+        } else {
+            p->subEnd = p->subStart + call;
+        }
+        subFree = p->subEnd;
+        gpuFree = p->gpuEnd;
+        p->free = p->readsEnd;
+        if (made >= 1) {
+            const Pic *b = &s_pic[(made - 1) % NPIC];
+            p->free = b->subEnd > p->free ? b->subEnd : p->free;
+            p->free = b->gpuEnd > p->free ? b->gpuEnd : p->free;
+        }
+        p->shown = p->gpuEnd > p->subEnd ? p->gpuEnd : p->subEnd;
+        if (counting) {
+            r.presents++;
+            if (lastShown != 0 && nivl < NIVL) {
+                s_ivl[nivl++] = p->shown > lastShown ? p->shown - lastShown : 0;
+            }
+            latSum += p->shown - p->post;
+        }
+        lastShown = p->shown;
+        made++;
+    }
+    r.fps = r.presents / ((double)(frames - warm) * (double)T / 1e9);
+    finish(&r, nivl, latSum);
+    return r;
+}
+
+/* Frame rate Original at PAL and NTSC: a present that returns at once, and
+   one picture on the GPU at a time with the GPU's end first (Arm's GPUs on
+   Android; the gap: the present call after its GPU end, 1.8 ms) */
+static void testOriginal(void)
+{
+    const uint64_t vs[] = {PAL, NTSC};
+
+    for (int v = 0; v < 2; v++) {
+        const double tick = 1e9 / (2.0 * (double)vs[v]);
+
+        for (int a = 0; a < 2; a++) {
+            for (unsigned i = 0; i < sizeof k_g / sizeof k_g[0]; i++) {
+                for (unsigned j = 0; j < sizeof k_c / sizeof k_c[0]; j++) {
+                    const OLoad L = {vs[v], k_c[j], k_g[i], NULL, 0, false, a == 1};
+                    const double gap = a == 1 ? 1.8 : 0.0;
+                    const double m = k_g[i] + gap > k_c[j] ? k_g[i] + gap : k_c[j];
+                    const double most = 1000.0 / m < tick ? 1000.0 / m : tick;
+                    char name[128];
+                    Run r;
+
+                    s_rng = 99u;
+                    r = run_original(&L);
+                    snprintf(name, sizeof name, "Original %s %s G %.0f C %.0f", v ? "NTSC" : "PAL",
+                             a ? "one at a time" : "queued", k_g[i], k_c[j]);
+                    printf("%s: %5.1f a second (the most %5.1f), the longest interval %5.1f ms, "
+                           "on the GPU %u\n",
+                           name, r.fps, most, r.longestMs, r.onGpuMax);
+                    cell(r.fps >= 0.9 * most, "the rate", name);
+                    cell(r.longestMs <= 2.0 * 1000.0 / (0.9 * most), "the longest interval", name);
+                    if (a == 0) {
+                        cell(r.onGpuMax <= 1u, "the pictures on the GPU", name);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* The Mali-G52's boat (v0.11.15's log, the block at :1382): 108 present
+   calls, 23 under 50 ms, 45 of 50-100, 40 over 100 (the longest 240), the
+   GPU 98 % of the time busy, 10.8 a second.  With those spans the model's
+   rate is the GPU's 1 / its mean span; with a steady 54 ms, 18.4 a second */
+static void testOriginalSpread(void)
+{
+    static double spans[108];
+    double sum = 0.0;
+    Run r;
+
+    for (unsigned i = 0; i < 108; i++) {
+        spans[i] = i < 23   ? 35.0 + 14.0 * i / 22.0
+                   : i < 68 ? 50.0 + 50.0 * (i - 23) / 44.0
+                            : 100.0 + 140.0 * (i - 68) / 39.0;
+        sum += spans[i];
+    }
+    {
+        const OLoad L = {PAL, 17.0, 0.0, spans, 108, true, false};
+        s_rng = 99u;
+        r = run_original(&L);
+    }
+    printf("the boat's spread of spans (mean %.1f ms): %.1f a second, 1000 / mean %.1f\n",
+           sum / 108, r.fps, 1000.0 * 108 / sum);
+    CHECK(r.fps >= 0.95 * 1000.0 * 108 / sum && r.fps <= 1.02 * 1000.0 * 108 / sum);
+    {
+        const OLoad L = {PAL, 17.0, 54.0, NULL, 0, true, false};
+        s_rng = 99u;
+        r = run_original(&L);
+    }
+    CHECK(r.fps >= 0.95 * 1000.0 / 54.0);
+}
+
+/* The two decisions of pace_timer_next the cells above never reach, each in
+   a cell where the rate falls without it (REVIEW-fixpass L3).  NTSC, reads
+   of 12 ms, a closing step of 4 ms but every other frame's closing step
+   long (a game hitch):
+   - the late skip: a 50 ms closing step every other frame, so the frame
+     after it starts a whole period late: its new frame left unpresented,
+     the game keeps its 29.97 frames a second with no lag dropped (without
+     the skip, presenting that frame starts its reads, the next closing step
+     waits for them, and the game falls behind: 24.5-27.2 a second, 40-85
+     resyncs in 40 s); Frame rate 60 and uncapped, a GPU of 9 and 20 ms;
+   - the present allowance: a 25 ms closing step every other frame at Frame
+     rate 60 with a 30 ms GPU: after the late step the in-betweens are held
+     below what it made, so the steps keep their periods (at most 1 % late,
+     none a period late; without it 60 of 1798 late, the latest 21 ms) */
+static void testHitch(void)
+{
+    static const double gs[] = {9.0, 20.0};
+
+    for (int mode = 0; mode < 2; mode++) {
+        for (unsigned i = 0; i < 2; i++) {
+            Load L = {4.0,   0.3,  12.0, 0.1,   gs[i], mode == 1, false, 40.0,  NTSC,
+                      false, 50.0, 2u,   0,     0.0,   false,     false, false, false,
+                      0.0,   0.0,  0.0,  false, 0.0,   0.0,       0.0,   0.0,   false,
+                      false, 0u,   0u,   false, 0u,    0.0,       false, false, 0u};
+            char name[96];
+            Run r;
+
+            s_rng = 4242u;
+            r = run_timer(&L);
+            snprintf(name, sizeof name, "a 50 ms hitch every other frame, %s G %.0f",
+                     mode ? "uncapped" : "Frame rate 60", gs[i]);
+            printf("%s: %.1f a second, the game %.2f, %u resyncs\n", name, r.fps, r.gameFps,
+                   r.resyncs);
+            cell(r.gameFps > 29.97 * 0.995, "the game's rate (the late skip)", name);
+            cell(r.resyncs == 0, "no lag dropped (the late skip)", name);
+            /* every other new frame shown at least: 15 a second */
+            cell(r.fps >= 0.9 * 15.0, "the rate", name);
+        }
+    }
+    {
+        Load L = {4.0, 0.3, 12.0,  0.1,   30.0,  false, false, 40.0, NTSC, false, 25.0,  2u,
+                  0,   0.0, false, false, false, false, 0.0,   0.0,  0.0,  false, 0.0,   0.0,
+                  0.0, 0.0, false, false, 0u,    0u,    false, 0u,   0.0,  false, false, 0u};
+        const char *name = "a 25 ms hitch every other frame, Frame rate 60 G 30";
+        Run r;
+
+        s_rng = 4242u;
+        r = run_timer(&L);
+        printf("%s: %.1f a second, the game %.2f, %u of %u steps late, the latest %.1f ms\n", name,
+               r.fps, r.gameFps, r.misses, r.steps, r.lateMaxMs);
+        cell(r.misses * 100u <= r.steps && r.lateMaxMs < (double)NTSC / 1e6,
+             "the steps on time (the present allowance)", name);
+        cell(r.gameFps > 29.97 * 0.995, "the game's rate", name);
+        cell(r.fps >= 0.9 * 1000.0 / 33.4, "the rate", name);
+    }
+}
+
+/* The owner's Pixel 4 XL (a 90 Hz panel, a mailbox, vsync on, the timer
+   path, a 3 ms game step) and devices whose wake differs: each sleep wakes
+   past its time and window_present.c passes that as the step's lateness
+   (its pace_budget_step reads the clock after SDL_DelayPrecise), and
+   measures it on the steps whose pace ended asleep (pace_wake_note: the
+   allowance a step may end past its due time and count as on time, the
+   second latest of the last 64).  The phone's own wake: its 10 s blocks'
+   latest step less the 10 s lines written in the step before, 0.03 to 0.25
+   ms (69 blocks); drawn here 0 to 0.5 ms, and for the other devices 0 to
+   0.05 ms (a desktop's precise timer: the allowance at its floor), 0 to 1 ms
+   and 0 to 1.5 ms (little cores, a thermal state, a coarse timer).  The
+   cells, for each wake: a picture's GPU time G of 18, 21, 22.2, 24, 26 and
+   30 ms, the render thread's reads C of 12 and 17 ms, 60 and 90 Hz, Frame
+   rate 60 and Uncapped (vsync on: one present a refresh), the game's 30
+   (NTSC) and 25 (PAL) frames a second.  Shown: the pictures the display
+   showed (one a refresh at most, the latest done by it), at least 0.9 x
+   min(asked, 1000 / G) a second (asked: 60 at Frame rate 60, the refresh's
+   rate Uncapped), the game's rate within 0.5 %, no lag dropped.  With every
+   wake halving the balance in hand, the steady balance is (3P - 2G) / 3 at
+   most and an in-between needs G - P: none from G = 6P / 5 (20 ms) on, the
+   game's 30 a second at NTSC 26 ms where the phone's log said its times
+   allowed 37.8 at 26.4 ms, and the game's 25 at PAL 26 ms.
+   The sabotage: the 1.5 ms device with the allowance not measured (the
+   rule's fixed 0.5 ms before the measure) shows under 0.9 x min(asked,
+   1000 / G) in some cell (the steps past 0.5 ms halve the balance: a
+   slope), so the cells see the measure.
+   At 40 ms a picture (no in-between fits: the new frames at the GPU's 25 a
+   second), with a game hitch of 25 ms every other and every fourth frame:
+   the game's rate kept, no lag dropped; the pictures the GPU's own rate
+   less the hitches' (0.9 x 25 a second with no hitch, the shown the new
+   frames the late skip leaves).  The steps the hitches make late still
+   zero the balance (a step half a period late) or halve it. */
+static Run phone_run_as(uint64_t P, uint64_t refresh, bool uncapped, double g, double c,
+                        double wakeMs, double hitchMs, unsigned hitchEvery, bool wakeFixed)
+{
+    Load L = {3.0,   0.3,     c,          0.1,     g,      false,    false, 40.0,      P,
+              false, hitchMs, hitchEvery, refresh, wakeMs, uncapped, true,  wakeFixed, false,
+              0.0,   0.0,     0.0,        false,   0.0,    0.0,      0.0,   0.0,       false,
+              false, 0u,      0u,         false,   0u,     0.0,      false, false,     0u};
+
+    s_rng = 4242u;
+    s_wake = 2025u;
+    return run_timer(&L);
+}
+
+static Run phone_run(uint64_t P, uint64_t refresh, bool uncapped, double g, double c, double wakeMs,
+                     double hitchMs, unsigned hitchEvery)
+{
+    return phone_run_as(P, refresh, uncapped, g, c, wakeMs, hitchMs, hitchEvery, false);
+}
+
+static void phone_line(const char *name, const Run *r, double most, double floor)
+{
+    printf("%s: shown %5.1f a second (presented %5.1f; %.1f x %5.1f = %5.1f), the game %5.2f, %u "
+           "steps late of %u, %u refused by the allowance, %u not idle by the deadline, %u "
+           "halvings\n",
+           name, r->shownFps, r->fps, floor, most, floor * most, r->gameFps, r->misses, r->steps,
+           r->refusedAllow, r->notIdle, r->halved);
+}
+
+static void testPhone(void)
+{
+    static const double gs[] = {18.0, 21.0, 22.2, 24.0, 26.0, 30.0};
+    static const double cs[] = {12.0, 17.0};
+    static const uint64_t refreshes[] = {16666667ull, 11111111ull};
+    static const uint64_t periods[] = {NTSC, PAL};
+    /* the wakes: the phone's, a precise timer's, two slow devices' */
+    static const double wakes[] = {0.5, 0.05, 1.0, 1.5};
+
+    for (unsigned w = 0; w < sizeof wakes / sizeof wakes[0]; w++) {
+        for (unsigned v = 0; v < 2; v++) {
+            const uint64_t P = periods[v];
+            const double gameFps = 1e9 / (2.0 * (double)P);
+
+            for (unsigned h = 0; h < 2; h++) {
+                for (int mode = 0; mode < 2; mode++) {
+                    for (unsigned i = 0; i < sizeof gs / sizeof gs[0]; i++) {
+                        for (unsigned j = 0; j < sizeof cs / sizeof cs[0]; j++) {
+                            const double asked = mode == 1 ? 1e9 / (double)refreshes[h] : 60.0;
+                            const double most = asked < 1000.0 / gs[i] ? asked : 1000.0 / gs[i];
+                            const Run r = phone_run(P, refreshes[h], mode == 1, gs[i], cs[j],
+                                                    wakes[w], 0.0, 0u);
+                            char name[192];
+
+                            snprintf(
+                                name, sizeof name,
+                                "the phone, a wake of 0 to %.2f ms, %s %.0f Hz %s G %.1f C %.0f",
+                                wakes[w], P == NTSC ? "NTSC" : "PAL", 1e9 / (double)refreshes[h],
+                                mode ? "Uncapped" : "Frame rate 60", gs[i], cs[j]);
+                            phone_line(name, &r, most, 0.9);
+                            cell(r.shownFps >= 0.9 * most, "the rate shown", name);
+                            cell(r.gameFps > gameFps * 0.995 && r.gameFps < gameFps * 1.005,
+                                 "the game's rate", name);
+                            cell(r.resyncs == 0, "no lag dropped", name);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    {
+        /* the sabotage: the 1.5 ms device under the fixed 0.5 ms allowance */
+        unsigned under = 0;
+
+        for (unsigned i = 0; i < sizeof gs / sizeof gs[0]; i++) {
+            const double most = 1000.0 / gs[i] < 60.0 ? 1000.0 / gs[i] : 60.0;
+            const Run r = phone_run_as(NTSC, 11111111ull, false, gs[i], 12.0, 1.5, 0.0, 0u, true);
+            char name[160];
+
+            snprintf(name, sizeof name,
+                     "the sabotage, a wake of 0 to 1.50 ms under a fixed 0.50 ms allowance, NTSC "
+                     "90 Hz Frame rate 60 G %.1f C 12",
+                     gs[i]);
+            phone_line(name, &r, most, 0.9);
+            under += r.shownFps < 0.9 * most ? 1u : 0u;
+        }
+        printf("the sabotage: %u of %u cells under 0.9 x the most\n", under,
+               (unsigned)(sizeof gs / sizeof gs[0]));
+        cell(under > 0, "the cells see the measured wake (the sabotage caught)",
+             "a fixed 0.50 ms allowance");
+    }
+    for (unsigned k = 0; k < 3; k++) {
+        static const unsigned every[] = {0u, 2u, 4u};
+        const Run r =
+            phone_run(NTSC, 11111111ull, false, 40.0, 12.0, 0.5, k ? 25.0 : 0.0, every[k]);
+        char name[160];
+
+        snprintf(name, sizeof name,
+                 "the phone, NTSC 90 Hz Frame rate 60 G 40 C 12, a 25 ms hitch every %u frames "
+                 "(0: none)",
+                 every[k]);
+        phone_line(name, &r, 25.0, 0.9);
+        cell(r.gameFps > 29.97 * 0.995 && r.gameFps < 29.97 * 1.005, "the game's rate", name);
+        cell(r.resyncs == 0, "no lag dropped", name);
+        cell(r.shownFps >= 0.9 * 25.0, "the rate shown", name);
+    }
+}
+
+/* The Pixel 4 XL as it runs (rc26's log, Frame rate 60, Enhanced; docs/
+   port/evidence/pacing/pace7/rc26_finding.txt): the submit thread with the
+   frame slots one at a time and the present returning at the picture
+   before's GPU end (Load.slotsOne), 90 Hz, NTSC, the game's closing step
+   8.1 ms +-30 % (the log's "its mean 8.1 ms"), the render thread's own reads
+   11 and 13.4 ms, the GPU 20.7 / 22.1 / 22.8 / 23.4 ms a picture (+-10 %),
+   a sleep's wake of 0 to 0.25 ms and the idle ask's wait, not idle,
+   returning 0 to 1 ms past the deadline (its condition wait and mutex on
+   top of the sleep's wake); with no hitch, a 14 ms closing step every third
+   frame and an 18 ms one every fourth; Frame rate 60 and Uncapped.  On a 90
+   Hz mailbox a picture longer than a refresh always has a refresh of its
+   own, so the most the display shows is the GPU's 1000 / G: shown at least
+   0.9 x min(asked, 1000 / G), the game's rate within 0.5 %, no lag dropped.
+   With the not-idle wait's end read as lateness (the allowance's balance
+   halved past the measured wake), 0.87 to 0.91 x 1000 / G: the phone's
+   0.86 to 0.91. */
+static void testPhoneSlots(void)
+{
+    static const double gs[] = {20.7, 22.1, 22.8, 23.4};
+    static const double cs[] = {11.0, 13.4};
+    static const double hitchMs[] = {0.0, 14.0, 18.0};
+    static const unsigned hitchEvery[] = {0u, 3u, 4u};
+
+    for (unsigned h = 0; h < 3; h++) {
+        for (int mode = 0; mode < 2; mode++) {
+            for (unsigned i = 0; i < sizeof gs / sizeof gs[0]; i++) {
+                for (unsigned j = 0; j < sizeof cs / sizeof cs[0]; j++) {
+                    Load L = {8.1,         0.3,  cs[j],     0.1,   gs[i],      false,
+                              false,       40.0, NTSC,      false, hitchMs[h], hitchEvery[h],
+                              11111111ull, 0.25, mode == 1, true,  false,      true,
+                              1.0,         0.0,  0.0,       false, 0.0,        0.0,
+                              0.0,         0.0,  false,     false, 0u,         0u,
+                              false,       0u,   0.0,       false, false,      0u};
+                    const double asked = mode == 1 ? 90.0 : 60.0;
+                    const double most = asked < 1000.0 / gs[i] ? asked : 1000.0 / gs[i];
+                    char name[192];
+                    Run r;
+
+                    s_rng = 4242u;
+                    s_wake = 2025u;
+                    r = run_timer(&L);
+                    snprintf(name, sizeof name,
+                             "the phone's slots, NTSC 90 Hz %s G %.1f C %.1f, a %.0f ms closing "
+                             "step every %u frames (0: none)",
+                             mode ? "Uncapped" : "Frame rate 60", gs[i], cs[j], hitchMs[h],
+                             hitchEvery[h]);
+                    phone_line(name, &r, most, 0.9);
+                    cell(r.shownFps >= 0.9 * most, "the rate shown", name);
+                    cell(r.gameFps > 29.97 * 0.995 && r.gameFps < 29.97 * 1.005, "the game's rate",
+                         name);
+                    cell(r.resyncs == 0, "no lag dropped", name);
+                }
+            }
+        }
+    }
+}
+
+/* The Pixel 4 XL's scenes whose pictures are not all alike (rc27's log,
+   docs/port/evidence/pacing/pace8/rc27_finding.txt): keep frames and
+   re-presents cost the GPU less than the median picture the present
+   allowance charges each present.  The phone's slots as testPhoneSlots
+   runs them, 90 Hz, NTSC, a sleep's wake of 0 to 0.25 ms and the not-idle
+   wait's of 0 to 1 ms, Frame rate 60 and Uncapped, three shapes:
+     the pause menu (9399: "404 pictures (31 keep frames)", the GPU's span
+     22.71 ms on average and 24.7 ms its per-second medians, the render
+     thread's own CPU 10.4 ms, the closing step 4.7 ms): G 24.4 ms, 7.7 %
+     keep frames of 1.2 ms;
+     the first room letterboxed (8237: 155 keep frames of 410, 20.03 ms on
+     average against medians of 23.1, CPU 8.0 ms, closing 4.6 ms): G 23.1,
+     38 % keep frames of 15 ms (the mean's);
+     the hall of the second cutscene (5737: 45 of 393, 21.34 against
+     21.9, CPU 13.0 ms, closing 6.9 ms): G 21.9, 11.5 % of 17.3 ms.
+   Allowed: 1000 / the presented pictures' mean GPU time (the report's
+   figure), or the cap; the rate asserted is the presented one, the
+   report's "shown" (its perf scene line counts presents): a keep frame
+   ending a millisecond after the picture before shares its refresh, which
+   the grid count leaves out (printed beside it).  At least 0.9 of it, the
+   game's rate within 0.5 %, no lag dropped.
+   Charged the median, the allowance alone allows 600 x period / 24.7 in
+   600 steps, 405 (the phone's block presented 404 with 190 refused);
+   settled by the pictures' own times (pace_budget_settle), 433 of the 437
+   their mean allows (pace_policy_test testBudgetSettle).  The next limit
+   was the step rule's plan of a keep frame.  The frame slots one at a
+   time: the picture after a keep frame begins its reads when the picture
+   before the keep frame ends on the GPU (its slot fence, and the keep
+   frame's present on the submit thread, which returns there), so the GPU,
+   done with the keep frame in about a millisecond, waits for those reads
+   whatever the pacing does (about C less the keep frame's time).  But the
+   pipe gave the keep frame the scene's 24.4 ms (PaceRtAsk.gpuNs), so it
+   saw the next picture's slot two pictures later than it came and held
+   the further presents planned behind it: the GPU idled 60 ms a second,
+   40 of it after a keep frame, 0.94 of the allowed presented.  Planned by
+   the keep frames' own typical (PaceRtAsk.postGpuNs, pace_rt_post_gpu_ns;
+   the window knows the frame it presents is a keep frame,
+   rd_last_frame_keep): the idle after a keep frame 30 ms a second, 0.97
+   presented (asserted: 0.95 of the allowed in every cell; the keep frames
+   planned at the median, Load.keepBlind, printed beside it). */
+static void testPhoneKeep(void)
+{
+    static const struct {
+        const char *name;
+        double closeMs, readsMs, gpuMs, share, keepMs;
+    } k[] = {
+        {"the pause menu", 4.7, 10.4, 24.4, 0.077, 1.2},
+        {"the first room letterboxed", 4.6, 8.0, 23.1, 0.38, 15.0},
+        {"the second cutscene's hall", 6.9, 13.0, 21.9, 0.115, 17.3},
+    };
+
+    for (unsigned i = 0; i < sizeof k / sizeof k[0]; i++) {
+        for (int mode = 0; mode < 2; mode++) {
+            Load L = {k[i].closeMs, 0.3,        k[i].readsMs, 0.1,   k[i].gpuMs, false,
+                      false,        40.0,       NTSC,         false, 0.0,        0u,
+                      11111111ull,  0.25,       mode == 1,    true,  false,      true,
+                      1.0,          k[i].share, k[i].keepMs,  false, 0.0,        0.0,
+                      0.0,          0.0,        false,        false, 0u,         0u,
+                      false,        0u,         0.0,          false, false,      0u};
+            const double asked = mode == 1 ? 90.0 : 60.0;
+            char name[192];
+            Run r;
+
+            Run r0;
+
+            L.keepBlind = true; /* the window before: the keep frame planned at the median */
+            s_rng = 4242u;
+            s_wake = 2025u;
+            r0 = run_timer(&L);
+            L.keepBlind = false;
+            s_rng = 4242u;
+            s_wake = 2025u;
+            r = run_timer(&L);
+            const double most = asked < 1000.0 / r.gpuMeanMs ? asked : 1000.0 / r.gpuMeanMs;
+            const double most0 = asked < 1000.0 / r0.gpuMeanMs ? asked : 1000.0 / r0.gpuMeanMs;
+
+            snprintf(name, sizeof name,
+                     "the phone's keep frames, %s, NTSC 90 Hz %s G %.1f (%.0f %% at %.1f ms, the "
+                     "mean %.2f) C %.1f",
+                     k[i].name, mode ? "Uncapped" : "Frame rate 60", k[i].gpuMs, k[i].share * 100.0,
+                     k[i].keepMs, r.gpuMeanMs, k[i].readsMs);
+            phone_line(name, &r, most, 0.9);
+            printf("  presented %.2f of the allowed (on the refresh grid %.2f); the GPU idle %.0f "
+                   "ms a second, %.0f of it after a keep frame; the keep frames planned at the "
+                   "median: %.2f (%.2f), idle %.0f, %.0f after a keep frame\n",
+                   r.fps / most, r.shownFps / most, r.gpuIdleMs, r.keepIdleMs, r0.fps / most0,
+                   r0.shownFps / most0, r0.gpuIdleMs, r0.keepIdleMs);
+            cell(r.fps >= 0.95 * most, "the rate presented", name);
+            cell(r.gameFps > 29.97 * 0.995 && r.gameFps < 29.97 * 1.005, "the game's rate", name);
+            cell(r.resyncs == 0, "no lag dropped", name);
+        }
+    }
+}
+
+/* The Pixel 4 XL's cutscenes (rc27's hall and stage 40 blocks): the
+   closing steps waited for a picture still in its interpolation 35 to 119
+   times a block (15 ms on average), and nearly every step that missed by
+   the pictures counted toward the back-off (5733: 16 widened the margin,
+   14 counted; 4360: 121 and 115), so 44 to 541 steps a block were planned
+   at the whole period and 6 to 76 pictures a block lost.  The cutscene
+   against play: a closing step of 7 ms that varies (a deviation of 2.7 to
+   3.4 ms), the render thread's own reads 14 ms with the interpolation a
+   third of them (4.2 to 5.4 ms against play's 2.2 to 2.8), their deviation
+   4.5 ms, the longest replay on the render thread 41.6 ms (415 of 458
+   over their interval), the GPU's pictures 21.9 ms varying with the
+   camera's cuts.  The cell: the phone's slots, 90 Hz, NTSC, a closing step
+   of 7 ms +-40 %, reads of 14 ms +-30 % (a third the interpolation), 5 % of
+   the pictures 20 ms more (a texture or mesh upload, a long interpolation
+   at a cut), the GPU 21.9 ms +-30 %, Frame rate 60 and Uncapped.  The rule
+   before (Load.readsBlind) counted those pictures' misses toward the
+   back-off; a miss whose picture's own reads ran over 7/4 of their typical
+   is an outlier (pace_step_est_reads), as a GPU picture far over its
+   median was.  Asserted: presented at least 0.9 of min(asked, 1000 / the
+   pictures' mean GPU time), the game's rate within 0.5 %, no lag dropped;
+   printed beside it the rule before's rate, its back-off steps and misses */
+static void testPhoneCutscene(void)
+{
+    static const struct {
+        double share, spikeMs;
+    } k[] = {{0.05, 20.0}, {0.10, 20.0}};
+
+    for (unsigned i = 0; i < sizeof k / sizeof k[0]; i++) {
+        for (int mode = 0; mode < 2; mode++) {
+            Load L = {7.0,        0.4,          14.0,  0.3,   21.9,        false, false,     40.0,
+                      NTSC,       false,        0.0,   0u,    11111111ull, 0.25,  mode == 1, true,
+                      false,      true,         1.0,   0.0,   0.0,         false, 0.3,       0.35,
+                      k[i].share, k[i].spikeMs, false, false, 0u,          0u,    false,     0u,
+                      0.0,        false,        false, 0u};
+            const double asked = mode == 1 ? 90.0 : 60.0;
+            char name[192];
+            Run r, r0;
+
+            L.readsBlind = true;
+            s_rng = 4242u;
+            s_wake = 2025u;
+            r0 = run_timer(&L);
+            L.readsBlind = false;
+            s_rng = 4242u;
+            s_wake = 2025u;
+            r = run_timer(&L);
+            const double most = asked < 1000.0 / r.gpuMeanMs ? asked : 1000.0 / r.gpuMeanMs;
+            const double most0 = asked < 1000.0 / r0.gpuMeanMs ? asked : 1000.0 / r0.gpuMeanMs;
+
+            snprintf(name, sizeof name,
+                     "the phone's cutscene, NTSC 90 Hz %s G 21.9 C 14.0, %.0f %% of the pictures "
+                     "%.0f ms more reads",
+                     mode ? "Uncapped" : "Frame rate 60", k[i].share * 100.0, k[i].spikeMs);
+            phone_line(name, &r, most, 0.9);
+            printf("  presented %.2f of the allowed, %u steps backed off of %u, %u missed by the "
+                   "pictures; the rule before: %.2f, %u backed off, %u missed by the pictures\n",
+                   r.fps / most, r.backoffSteps, r.steps, r.picMisses, r0.fps / most0,
+                   r0.backoffSteps, r0.picMisses);
+            cell(r.fps >= 0.9 * most, "the rate presented", name);
+            cell(r.gameFps > 29.97 * 0.995 && r.gameFps < 29.97 * 1.005, "the game's rate", name);
+            cell(r.resyncs == 0, "no lag dropped", name);
+        }
+    }
+}
+
+/* The Pixel 4 XL's back-off held where it does not help (rc31, Enhanced,
+   Frame rate 60, the second cutscene's hall: the blocks at the log's lines
+   6406 and 7097, its 10 s lines).  There the render thread's reads run 20
+   to 28 ms a picture (6406's held asks: "reads 20.9 ms (20.0 its own, 7.9
+   the interpolation)", half their deviation 2.6 ms; 7097's own CPU 28.0
+   ms), the GPU 25.1 to 27.1 ms (median 26.5, worst 30), the closing step
+   5.7 ms (its deviation 0.5 ms), the wake 0.09 ms; the closing steps wait
+   for the frame's own picture, a picture the back-off never holds, so its
+   steps go on missing: 6406 372 of its 600 steps at the whole period with
+   65 misses of the pictures', stage 40's 8037 538 with 337 missed steps,
+   the back-off begun again by its own misses, each time for 120 steps.
+   The cell: the phone's slots, 90 Hz, NTSC, reads 24 ms +-50 % (a third
+   and more the interpolation), the GPU 27.1 ms +-15 % and +-30 %, the
+   closing step 5.7 ms +-15 %, the wake 0.09 ms, Frame rate 60 and
+   Uncapped.  The rule before held 1159 to 1629 of the 1798 steps at the
+   whole period with 99 to 118 misses of the pictures' among the steps,
+   0.875 to 0.893 of what the stages allow.  Asserted: presented at least
+   0.9 of the lower of the rate asked, 1000 / the pictures' mean GPU time
+   and the closing step and the reads one after another ((2P - S) / C a
+   frame: the phone's report's "allowed"), the game's rate within 0.5 %,
+   no lag dropped */
+static void testPhoneBackoff(void)
+{
+    static const double gj[] = {0.15, 0.3};
+
+    for (unsigned i = 0; i < sizeof gj / sizeof gj[0]; i++) {
+        for (int mode = 0; mode < 2; mode++) {
+            Load L;
+            char name[192];
+            Run r;
+
+            memset(&L, 0, sizeof L);
+            L.closeMs = 5.7;
+            L.closeJ = 0.15;
+            L.readsMs = 24.0;
+            L.readsJ = 0.5;
+            L.gpuMs = 27.1;
+            L.gpuJ = gj[i];
+            L.seconds = 40.0;
+            L.period = NTSC;
+            L.refresh = 11111111ull;
+            L.wakeMs = 0.09;
+            L.idleWakeMs = 1.0;
+            L.uncappedVsync = mode == 1;
+            L.grid = true;
+            L.slotsOne = true;
+            L.interpShare = 0.38;
+            s_rng = 4242u;
+            s_wake = 2025u;
+            r = run_timer(&L);
+            const double asked = mode == 1 ? 90.0 : 60.0;
+            const double most = most_frames(asked, r.gpuMeanMs, 0.0, L.readsMs, L.closeMs, NTSC);
+
+            snprintf(name, sizeof name,
+                     "the phone's back-off, NTSC 90 Hz %s G 27.1 +-%.0f %% (the mean %.2f) C 24.0 "
+                     "+-50 %% S 5.7",
+                     mode ? "Uncapped" : "Frame rate 60", gj[i] * 100.0, r.gpuMeanMs);
+            phone_line(name, &r, most, 0.9);
+            printf("  presented %.3f of the allowed, %u steps backed off of %u, %u missed by the "
+                   "pictures\n",
+                   r.fps / most, r.backoffSteps, r.steps, r.picMisses);
+            cell(r.fps >= 0.9 * most, "the rate presented", name);
+            cell(r.gameFps > 29.97 * 0.995 && r.gameFps < 29.97 * 1.005, "the game's rate", name);
+            cell(r.resyncs == 0, "no lag dropped", name);
+        }
+    }
+}
+
+/* The Pixel 4 XL's fades (rc31's keep-frame blocks: hall 43 at the log's
+   line 5061, 99 keep frames of 397 pictures, 1.95 s of GPU idle; hall 45
+   at 5688, 55, 2.30 s; stage 40 at 7294, 38, 1.41 s; the letterboxed room
+   at 8206, 163, 1.87 s: about 10 to 15 ms of idle a keep frame).  Each of
+   those blocks holds a stage switch ("stage switch request" at the lines
+   4972, 5595, 7223 and 8172), and the game keeps the picture from the
+   request to the load's end (ico2/common/src/StageManager.c: fbKeep 1 at
+   the request, 0 once the stage is loaded): 54, 32, 28 and 81 ticks, 1.8,
+   1.7, 1.4 and 2.0 keep frames a tick.  So a fade's keep frames come in
+   one run, every present of those frames a keep frame's of about a
+   millisecond of GPU, two a frame at Frame rate 60: the GPU has nothing
+   else to draw and idles the rest of each 16.7 ms.  The cell (A): the
+   phone's slots, 90 Hz, NTSC, Frame rate 60, 54 of every 300 frames a
+   load's (keep frames of 1.2 ms), the other pictures 23.5 ms +-15 %, reads
+   11.3 ms (a third the interpolation), the closing step 7.1 ms.  Asserted:
+   the loads' frames presented at 0.9 of the rate asked or more, the rest at
+   0.9 of what their pictures allow (most_frames), the whole at 0.9 of the
+   two weighted by their time, and the idle after a keep frame at least
+   8 ms (what the rate asked leaves: the phone's cost is no hold).  Printed:
+   the ratio against 1000 / the pictures' mean GPU time, the phone report's
+   yardstick, which a block with a load fails whatever the pacing does.
+   (B) Keep frames among full pictures at random (a quarter, the pause
+   menu's form): a keep frame's present charged the scene's figure held
+   the further presents after it behind a backlog the GPU did not have,
+   refused while the GPU ran dry (35 in the cell, 11.7 ms of idle after a
+   keep frame; printed).  Charging the keep frames' own time instead was
+   built and taken out again: in the model the refusals fell to 11, on the
+   Pixel 4 XL the pictures then overlapped on the GPU (the letterboxed
+   room's GPU time 30.4 ms with it, 21.6 ms without), so the scene's
+   figure stays and nothing is asserted of the refusals; asserted: the
+   game's rate.
+   The keep frames' order designed against the slots (Load.keepOrder:
+   three frame slots and the keep frame's present made at the start of the
+   next picture's job; not built, docs/port/DISPLAY.md) is printed beside
+   it with what it costs: the keep frame shown later by the time from its
+   submit to that job */
+static void testPhoneFade(void)
+{
+    {
+        Load L;
+        Run r;
+
+        memset(&L, 0, sizeof L);
+        L.closeMs = 7.1;
+        L.closeJ = 0.3;
+        L.readsMs = 11.3;
+        L.readsJ = 0.2;
+        L.gpuMs = 23.5;
+        L.gpuJ = 0.15;
+        L.seconds = 40.0;
+        L.period = NTSC;
+        L.refresh = 11111111ull;
+        L.wakeMs = 0.09;
+        L.idleWakeMs = 1.0;
+        L.grid = true;
+        L.slotsOne = true;
+        L.interpShare = 0.34;
+        L.keepMs = 1.2;
+        L.keepRun = 54;
+        L.keepCycle = 300;
+        s_rng = 4242u;
+        s_wake = 2025u;
+        r = run_timer(&L);
+        const double secs = r.presents / r.fps, frameS = 2.0 * (double)NTSC / 1e9;
+        const double runS = r.runFrames * frameS, restS = secs - runS;
+        const unsigned rest = r.presents - r.runPresents;
+        const double restG = (r.gpuMeanMs * r.presents - L.keepMs * r.runPresents) / rest;
+        const double asked = 1.0 / (double)NTSC * 1e9; /* two presents a frame: 59.94 */
+        const double restMost = most_frames(60.0, restG, 0.0, L.readsMs, L.closeMs, NTSC);
+        const double most = (asked * runS + restMost * restS) / secs;
+        const double report = 60.0 < 1000.0 / r.gpuMeanMs ? 60.0 : 1000.0 / r.gpuMeanMs;
+
+        printf("the phone's fade (a load's keep frames, 54 of 300 frames), NTSC 90 Hz Frame rate "
+               "60: presented %.1f a second, %.2f of %.1f (the loads %.1f a second of %.1f, the "
+               "rest %.1f of %.1f at G %.1f); the GPU idle %.0f ms a second, %.1f ms after a "
+               "keep frame; against 1000 / the mean G %.2f: %.2f\n",
+               r.fps, r.fps / most, most, r.runPresents / runS, asked, rest / restS, restMost,
+               restG, r.gpuIdleMs, r.keepIdleEachMs, r.gpuMeanMs, r.fps / report);
+        cell(r.runPresents / runS >= 0.9 * asked, "the loads' rate", "the phone's fade, a load");
+        cell(rest / restS >= 0.9 * restMost, "the rest's rate", "the phone's fade, a load");
+        cell(r.fps >= 0.9 * most, "the rate presented", "the phone's fade, a load");
+        cell(r.keepIdleEachMs >= 8.0, "the phone's idle after a keep frame shown",
+             "the phone's fade, a load");
+        cell(r.gameFps > 29.97 * 0.995 && r.gameFps < 29.97 * 1.005, "the game's rate",
+             "the phone's fade, a load");
+        cell(r.resyncs == 0, "no lag dropped", "the phone's fade, a load");
+    }
+    for (int order = 0; order < 2; order++) {
+        Load L;
+        Run r;
+
+        memset(&L, 0, sizeof L);
+        L.closeMs = 7.1;
+        L.closeJ = 0.3;
+        L.readsMs = 11.3;
+        L.readsJ = 0.2;
+        L.gpuMs = 23.5;
+        L.gpuJ = 0.15;
+        L.seconds = 40.0;
+        L.period = NTSC;
+        L.refresh = 11111111ull;
+        L.wakeMs = 0.09;
+        L.idleWakeMs = 1.0;
+        L.grid = true;
+        L.slotsOne = true;
+        L.interpShare = 0.34;
+        L.keepShare = 0.25;
+        L.keepMs = 1.2;
+        L.keepOrder = order == 1;
+        s_rng = 4242u;
+        s_wake = 2025u;
+        r = run_timer(&L);
+        const double most = most_frames(60.0, r.gpuMeanMs, 0.0, L.readsMs, L.closeMs, NTSC);
+
+        printf("the phone's keep frames at random (25 %%), NTSC 90 Hz Frame rate 60, %s: "
+               "presented %.1f a second (%.2f of %.1f), the GPU idle %.0f ms a second, %.1f ms "
+               "after a keep frame, %u presents refused after a keep frame with the GPU running "
+               "dry%s",
+               order ? "the keep frames' order as designed (not built)" : "today's order", r.fps,
+               r.fps / most, most, r.gpuIdleMs, r.keepIdleEachMs, r.keepRefusedDry,
+               order ? "" : "\n");
+        if (order) {
+            printf("; the keep frame shown %.1f ms later than its submit on average\n",
+                   r.keepLateMs);
+        }
+        cell(r.gameFps > 29.97 * 0.995 && r.gameFps < 29.97 * 1.005, "the game's rate",
+             "the phone's keep frames at random");
+    }
+}
+
+/* OpenGL ES on the Pixel 4 XL (its first room in play and paused, Frame
+   rate 60 on the 90 Hz display, the game's 60 Hz steps: the GPU 24.8 to
+   25.7 ms a picture, the render thread's own CPU 16.0 to 16.8 ms, the next
+   step planned at 6.5 ms): shown 30.0 a second, one picture a game frame,
+   under swap interval 1 and interval 0 alike.  The step rule held every
+   further present (in a 10 s block 295 asked, 295 held), all but a few by
+   the idle ask's GPU test ("held by the GPU's ends behind the next new
+   frames' pictures") by 40 to 55 s on average: the pipe's newer GPU end
+   (PaceRtPipe.gpuDoneNs[1]) ran that far ahead of the clock.  OpenGL has
+   no submit thread, so its jobs end with the slot ahead's wait (the GPU
+   test runs), that wait never blocked in play, and the idle ask's
+   correction (pace_rt_pipe_idle, not byFence) moved the older end alone;
+   each post started the next picture at the newer end, so the lead fell by
+   the clock less the GPU's time of the pictures posted: 2.5 s a 10 s block
+   in play, as the logs fell.  The rule now pulls the newer end back to the
+   job's end and the GPU's longest picture lately.  The pipe is carried in
+   50 s ahead here (Load.pipeAheadMs: how it grew in the scenes before is
+   not modelled) and not.
+   The swap: returning at once (the phone's play: 0.6 to 0.7 ms a swap at
+   either interval) and returning at the picture before's GPU end
+   (Load.glSwap 1: the assumption for a full GPU, where the phone's swaps
+   took 10 to 70 ms of 37 to 103 ms pictures); there the swap's wait is the
+   one the slot ahead plans (PaceRtAsk.presentGpu), not the presents behind
+   (the rule before, Load.glBehind, printed beside: it must fall under in
+   some cell).  Cells: G 20, 22.2, 25 and 30 ms (+-10 %), C 12 and 17 ms
+   (+-10 %), the closing step 6.5 ms +-30 %, a sleep's wake of 0 to 0.25
+   ms.  The most: the lower of the 60 asked, the GPU's 1000 / G and the
+   game step and the reads one after another, (2P - S) / C a frame;
+   asserted: shown at least 0.95 of it (38 a second at G 25), the game's
+   rate within 0.5 %, no lag dropped. */
+static Run gl_run_close(double g, double c, double close, unsigned swap, double aheadMs,
+                        bool behind)
+{
+    Load L;
+
+    memset(&L, 0, sizeof L);
+    L.closeMs = close;
+    L.closeJ = 0.3;
+    L.readsMs = c;
+    L.readsJ = 0.1;
+    L.gpuMs = g;
+    L.seconds = 40.0;
+    L.period = NTSC;
+    L.refresh = 11111111ull;
+    L.wakeMs = 0.25;
+    L.grid = true;
+    L.gl = true;
+    L.glSwap = swap;
+    L.glBehind = behind;
+    L.pipeAheadMs = aheadMs;
+    s_rng = 4242u;
+    s_wake = 2025u;
+    return run_timer(&L);
+}
+
+static Run gl_run(double g, double c, unsigned swap, double aheadMs, bool behind)
+{
+    return gl_run_close(g, c, 6.5, swap, aheadMs, behind);
+}
+
+static void gl_line(const char *name, const Run *r, double most)
+{
+    printf("%s: shown %5.1f a second (presented %5.1f; 0.95 x %5.1f = %5.1f), the game %5.2f, %u "
+           "steps late of %u, %u refused by the allowance, %u not idle by the deadline\n",
+           name, r->shownFps, r->fps, most, 0.95 * most, r->gameFps, r->misses, r->steps,
+           r->refusedAllow, r->notIdle);
+}
+
+static void testPhoneGl(void)
+{
+    static const double gs[] = {20.0, 22.2, 25.0, 30.0};
+    static const double cs[] = {12.0, 17.0};
+    static const double ahead[] = {0.0, 50000.0};
+    unsigned under = 0;
+
+    for (unsigned a = 0; a < 2; a++) {
+        for (unsigned w = 0; w < 2; w++) {
+            for (unsigned i = 0; i < sizeof gs / sizeof gs[0]; i++) {
+                for (unsigned j = 0; j < sizeof cs / sizeof cs[0]; j++) {
+                    const double most = most_frames(60.0, gs[i], 0.0, cs[j], 6.5, NTSC);
+                    const Run r = gl_run(gs[i], cs[j], w, ahead[a], false);
+                    char name[192];
+
+                    snprintf(name, sizeof name,
+                             "OpenGL ES, NTSC 90 Hz Frame rate 60 G %.1f C %.0f, the swap %s, the "
+                             "pipe carried %.0f s ahead",
+                             gs[i], cs[j],
+                             w ? "returning at the picture before's GPU end" : "returning at once",
+                             ahead[a] / 1000.0);
+                    gl_line(name, &r, most);
+                    cell(r.shownFps >= 0.95 * most, "the rate shown", name);
+                    cell(r.gameFps > 29.97 * 0.995 && r.gameFps < 29.97 * 1.005, "the game's rate",
+                         name);
+                    cell(r.resyncs == 0, "no lag dropped", name);
+                    if (w == 1u && a == 0u) {
+                        const Run b = gl_run(gs[i], cs[j], w, ahead[a], true);
+
+                        snprintf(name, sizeof name,
+                                 "OpenGL ES, the rule before (the swap's wait read as the presents "
+                                 "behind), G %.1f C %.0f, the swap returning at the picture "
+                                 "before's GPU end",
+                                 gs[i], cs[j]);
+                        gl_line(name, &b, most);
+                        under += b.shownFps < 0.95 * most ? 1u : 0u;
+                    }
+                }
+            }
+        }
+    }
+    printf("OpenGL ES, the rule before: %u of %u cells under 0.95 x the most\n", under,
+           (unsigned)(sizeof gs / sizeof gs[0] * sizeof cs / sizeof cs[0]));
+    cell(under > 0, "the swap's wait read as the GPU's (the rule before caught)", "OpenGL ES");
+}
+
+/* No submit thread on a backend not OpenGL ES (testOtherBackends): desktop
+   OpenGL (no submit thread), Direct3D 11 (its immediate context
+   single-threaded, RhiLimits.singleThreadCommands) and Vulkan with the
+   submit thread off (ICO_RD_SUBMIT_THREAD=0, or its start failed) make the
+   present inside the render thread's job with the slot ahead on,
+   testPhoneGl's shape; they pace exactly as main paced them: the pipe's
+   newer GPU end is pulled back on OpenGL ES alone (PaceRtAsk.backendGles,
+   pace_rt_pipe_cap_ns: the backend it was proven on, the Pixel 4 XL) and
+   the present's wait is read as the presents behind (presentGpu false).  testPhoneGl's cells
+   (G 20, 22.2, 25 and 30 ms, C 12 and 17 ms, the swap returning at once
+   and at the picture before's GPU end, the pipe carried 50 s ahead and
+   not), each run twice: as the ask is made there, and with main's
+   pace_rt_pipe_idle (Load.idleArm 1).  Asserted: the pipe's GPU ends
+   after every idle ask and post (Run.pipeSum), the presents, the shown
+   and the game's rates exactly alike, and no newer end below main's.  The
+   sabotage, the cap applied there (idleArm 2), must pull ends back and
+   differ from main in every cell. */
+static Run other_run(double g, double c, unsigned swap, double aheadMs, unsigned arm)
+{
+    Load L;
+
+    memset(&L, 0, sizeof L);
+    L.closeMs = 6.5;
+    L.closeJ = 0.3;
+    L.readsMs = c;
+    L.readsJ = 0.1;
+    L.gpuMs = g;
+    L.seconds = 40.0;
+    L.period = NTSC;
+    L.refresh = 11111111ull;
+    L.wakeMs = 0.25;
+    L.grid = true;
+    L.gl = true;
+    L.otherBackend = true;
+    L.glSwap = swap;
+    L.pipeAheadMs = aheadMs;
+    L.idleArm = arm;
+    s_rng = 4242u;
+    s_wake = 2025u;
+    return run_timer(&L);
+}
+
+static void testOtherBackends(void)
+{
+    static const double gs[] = {20.0, 22.2, 25.0, 30.0};
+    static const double cs[] = {12.0, 17.0};
+    static const double ahead[] = {0.0, 50000.0};
+    unsigned caught = 0, cells = 0;
+
+    for (unsigned a = 0; a < 2; a++) {
+        for (unsigned w = 0; w < 2; w++) {
+            for (unsigned i = 0; i < sizeof gs / sizeof gs[0]; i++) {
+                for (unsigned j = 0; j < sizeof cs / sizeof cs[0]; j++) {
+                    const Run r = other_run(gs[i], cs[j], w, ahead[a], 0u);
+                    const Run m = other_run(gs[i], cs[j], w, ahead[a], 1u);
+                    const Run b = other_run(gs[i], cs[j], w, ahead[a], 2u);
+                    const bool sabotaged = b.pipeSum != m.pipeSum || b.shownFps != m.shownFps;
+                    char name[288];
+
+                    snprintf(name, sizeof name,
+                             "no submit thread, not OpenGL ES (desktop OpenGL; Direct3D 11; "
+                             "Vulkan with the submit thread off), NTSC 90 Hz Frame rate 60 G "
+                             "%.1f C %.0f, the present "
+                             "%s, the pipe carried %.0f s ahead",
+                             gs[i], cs[j],
+                             w ? "returning at the picture before's GPU end" : "returning at once",
+                             ahead[a] / 1000.0);
+                    printf("%s: shown %5.1f a second (main %5.1f; the cap applied %5.1f), "
+                           "presented %u (main %u), the pipe's ends %s main's, %u newer ends "
+                           "below main's (the cap applied: %u)\n",
+                           name, r.shownFps, m.shownFps, b.shownFps, r.presents, m.presents,
+                           r.pipeSum == m.pipeSum ? "the same as" : "NOT the same as", r.pulled,
+                           b.pulled);
+                    cell(r.pipeSum == m.pipeSum && r.pulled == 0u, "the pipe's GPU ends as main's",
+                         name);
+                    cell(r.presents == m.presents && r.shown == m.shown &&
+                             r.shownFps == m.shownFps && r.gameFps == m.gameFps &&
+                             r.misses == m.misses && r.resyncs == m.resyncs,
+                         "the presents and the rates as main's", name);
+                    cells++;
+                    caught += sabotaged && b.pulled != 0u ? 1u : 0u;
+                }
+            }
+        }
+    }
+    printf("no submit thread, not OpenGL ES: the cap applied there differs from main in %u of "
+           "%u cells\n",
+           caught, cells);
+    cell(caught == cells, "the cap applied off OpenGL ES caught (the sabotage)",
+         "no submit thread, not OpenGL ES");
+}
+
+/* OpenGL ES on the phone's own play times (testPhoneEsPlay): the Pixel 4 XL
+   under OpenGL ES in the first room in play with the lean entries on, its 10 s
+   blocks' means: G 21.9 ms, the render thread's reads 15.6 ms of their own,
+   the closing step 6.6 ms; the swap returning at the picture before's GPU end
+   (its 3.6 ms a picture there).  The swap's wait read as the GPU's
+   (PaceRtAsk.presentGpu) shows at least 0.95 of min(60, 1000 / G,
+   (2P - S) / C a frame), 45.7 a second; the phone ran the rule before on
+   OpenGL ES, the presentGpu reading taken on desktop OpenGL alone
+   (window_present.c rt_present_gpu tested RHI_BACKEND_OPENGL, not
+   rhi_backend_is_gl), and showed 37.2, 36.6 and 39.4 a second: that rule
+   here must fall under 0.95 of it (the sabotage) */
+static void testPhoneEsPlay(void)
+{
+    static const double c[] = {14.6, 15.6};
+    unsigned under = 0;
+
+    for (unsigned j = 0; j < sizeof c / sizeof c[0]; j++) {
+        const double most = most_frames(60.0, 21.9, 0.0, c[j], 6.6, NTSC);
+        const Run r = gl_run_close(21.9, c[j], 6.6, 1u, 0.0, false);
+        const Run b = gl_run_close(21.9, c[j], 6.6, 1u, 0.0, true);
+        char name[160];
+
+        snprintf(name, sizeof name,
+                 "OpenGL ES, the phone's first room in play, G 21.9 C %.1f S 6.6, the swap "
+                 "returning at the picture before's GPU end",
+                 c[j]);
+        gl_line(name, &r, most);
+        cell(r.shownFps >= 0.95 * most, "the rate shown", name);
+        cell(r.gameFps > 29.97 * 0.995 && r.gameFps < 29.97 * 1.005, "the game's rate", name);
+        cell(r.resyncs == 0, "no lag dropped", name);
+        snprintf(name, sizeof name,
+                 "OpenGL ES, the rule the phone ran (the swap's wait read as the presents behind), "
+                 "G 21.9 C %.1f S 6.6",
+                 c[j]);
+        gl_line(name, &b, most);
+        under += b.shownFps < 0.95 * most ? 1u : 0u;
+    }
+    cell(under == sizeof c / sizeof c[0], "the rule the phone ran caught under",
+         "OpenGL ES, the phone's play");
+}
+
+/* The Pixel 4 XL in play at Frame rate 60 (the owner's report of a slight
+   judder while steering the camera; rc11's first room in play: 53.5
+   pictures a second, the CPU's present returns 18.6 to 18.9 ms apart, the
+   GPU's work 18.4 ms a picture, a 90 Hz panel).  The phone's slots as
+   testPhoneSlots runs them, NTSC, a mailbox display showing each picture
+   at the first refresh after its GPU end.  The pictures are paced on the
+   CPU's clock and their content is the present clock's moment (the
+   alpha's sample), not the refresh that shows them: where the gap (16.7
+   ms, or the GPU's slower time) is no whole number of refreshes, the
+   pictures stay on screen one and two refreshes in a mix while their
+   content steps evenly, so the content's speed on the glass (its step over
+   the time on screen) swings picture to picture.  Asserted where the
+   phone ran (90 Hz, G 18.4 and 19 ms): both one and two refreshes are
+   common and the speed's deviation is over JUDDER_DEV_SEEN, what the
+   on-glass line (ICO_RD_GLASS_PACED=1 on a release candidate) is to
+   measure on the phone; the 60 Hz panel (the frame rate pin's ask, which
+   the phone's system did not take) and G 20.5 and 22.4 ms printed beside.
+   No design is asserted: the model with every picture held to two
+   refreshes on the display's own grid still swung the speed (0.16 at G
+   18.4) while the content was the present's moment, so an even cadence
+   needs the content drawn for the refresh that shows it as well
+   (port/render/rd_pace_even.h, rd_pace_screen.h: pictures as made only). */
+#define JUDDER_DEV_SEEN 0.3
+
+static void testPhoneJudder(void)
+{
+    /* rc11's 18.4 and 19.0, the 20.5 and 22.4 beside; rc12's scenes (the
+       first room 18.8, the cutscenes 21.5 and 24, the heaviest 27.9)
+       printed for the even cadence's model beside them
+       (port/render/test/rd_pace_even_rate_test.c) */
+    static const double gs[] = {18.4, 18.8, 19.0, 20.5, 21.5, 22.4, 24.0, 27.9};
+    static const uint64_t refreshes[] = {11111111ull, 16666667ull};
+
+    for (unsigned f = 0; f < 2; f++) {
+        for (unsigned i = 0; i < sizeof gs / sizeof gs[0]; i++) {
+            Load L = {8.1,   0.3, 11.0, 0.1,          gs[i], false, false, 40.0,  NTSC,
+                      false, 0.0, 0u,   refreshes[f], 0.25,  false, true,  false, true,
+                      1.0,   0.0, 0.0,  false,        0.0,   0.0,   0.0,   0.0,   false,
+                      false, 0u,  0u,   false,        0u,    0.0,   false, false, 0u};
+            char name[160];
+            Run r;
+            unsigned all;
+
+            s_rng = 4242u;
+            s_wake = 2025u;
+            r = run_timer(&L);
+            all = r.onScreen[0] + r.onScreen[1] + r.onScreen[2] + r.onScreen[3];
+            snprintf(name, sizeof name, "the phone in play, NTSC %.0f Hz Frame rate 60 G %.1f",
+                     1e9 / (double)refreshes[f], gs[i]);
+            printf("%s: shown %5.1f a second; on screen 1 refresh %u, 2 %u, 3 %u, 4 or more %u; "
+                   "the content's speed on the glass %.3f (deviation %.3f); the game %5.2f\n",
+                   name, r.shownFps, r.onScreen[0], r.onScreen[1], r.onScreen[2], r.onScreen[3],
+                   r.speedMean, r.speedDev, r.gameFps);
+            cell(r.gameFps > 29.97 * 0.995 && r.gameFps < 29.97 * 1.005, "the game's rate", name);
+            cell(r.resyncs == 0, "no lag dropped", name);
+            cell(all > 0, "pictures shown and paired", name);
+            if (f == 0 && gs[i] < 20.0) {
+                cell(r.onScreen[0] > all / 5u && r.onScreen[1] > all / 5u &&
+                         r.speedDev > JUDDER_DEV_SEEN,
+                     "one and two refreshes in a mix, the speed uneven", name);
+            }
+        }
+    }
+}
+
+int main(void)
+{
+    testPhoneJudder();
+    testPhoneGl();
+    testOtherBackends();
+    testPhoneEsPlay();
+    testPhoneFade();
+    testPhoneBackoff();
+    testPhoneKeep();
+    testPhoneCutscene();
+    testPhoneSlots();
+    testPhone();
+    testFramePlan();
+    testDeckWaterfall();
+    testInBetween();
+    testOriginal();
+    testOriginalSpread();
+    testHitch();
+    if (fails) {
+        printf("pace_rate_test: %d failures\n", fails);
+        return 1;
+    }
+    printf("pace_rate_test: ok\n");
+    return 0;
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "dea7hsmiless/Sakura-Wars-So-Long-My-Love-Rebloom",
+  "name": "Sakura Wars: So Long, My Love",
+
+  "inputs": [
+    {
+      "id": "disc1",
+      "label": "Disc 1 of the USA release (English voices), serial SLUS-21927. An .iso, or a .chd the launcher converts.",
+      "role": "disc",
+      "formats": [{ "type": "file", "extensions": ["iso", "chd"] }],
+      "check": { "iso9660": "SLUS_219.27" }
+    },
+    {
+      "id": "disc2",
+      "label": "Disc 2 of the USA release (Japanese voices), serial SLUS-21930. Optional: the game plays on Disc 1 alone.",
+      "role": "disc",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["iso", "chd"] }],
+      "check": { "iso9660": "SLUS_219.30" }
+    }
+  ],
+
+  "start": {
+    "program": ["Rebloom Launcher.exe"],
+    "args": ["--direct", "--disc1", "{input:disc1}", "--disc2", "{input:disc2}", "--data", "{data}"]
+  },
+
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": { "vulkan": "1.1" }
+    }
+  },
+
+  "saves": ["{data}/saves"],
+  "folders": {
+    "saves": [{ "path": "{data}/saves" }],
+    "logs": [{ "path": "{data}/logs" }]
+  },
+
+  "actions": [
+    { "id": "saves", "label": "Saves", "help": "Memory cards and save states.", "open": "saves" },
+    { "id": "logs", "label": "Logs", "help": "The last few runs, for a problem report.", "open": "logs" }
+  ]
+}

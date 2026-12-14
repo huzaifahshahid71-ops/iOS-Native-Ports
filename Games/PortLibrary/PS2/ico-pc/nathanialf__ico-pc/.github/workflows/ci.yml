@@ -1,0 +1,1119 @@
+# CI for the PC port. ROM-free by construction: no secrets, no disc image, no
+# baserom/. Tests that need the user's disc exit 77 and ctest reports them as
+# skipped (SKIP_RETURN_CODE in the CMakeLists), which is not a failure.
+# docs/BUILDING.md ("Continuous integration") describes the jobs: `linux`
+# (the hygiene checks and the win-x64 cross build), `tests`, a matrix of the
+# Linux ctest suites (linux-x64 headless and window, linux-x64-clang, asan,
+# fptrap) each split into shards by measured cost, `windows`, the renderer's
+# tests from the `linux` job's win-x64 build run on Direct3D 11 through WARP
+# on a Windows runner (after `linux`), `extra`, the Windows clang build,
+# `linux-arm64`, the arm64 Linux build and tests on an arm64 runner (and,
+# dispatched for a release, the arm64 package) with `linux-arm64-filtered`, the tests it
+# leaves out in two shards, `android`, the APK build and
+# its structural checks, and `apple`, the macOS app and the iPhone IPA built
+# and packaged on macos-15 (.github/workflows/apple-build.yml, the steps the
+# Apple packages workflow publishes with); all but `windows` run side by side.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # A release's Linux arm64 package: only the linux-arm64 job runs (main's
+  # run on the same commit is the gate), labelled with `tag`, and attaches
+  # the six files to the release while it is still a DRAFT. The release
+  # script dispatches it on the tag itself (tools/release_assets.py build:
+  # `--ref <tag>`), watches the run and publishes only once the draft holds
+  # all sixteen files (docs/BUILDING.md, "Packages"). A pushed tag starts
+  # nothing: the release is no longer published first and filled after.
+  # Dispatched on a branch instead, the branch must differ from the tag only
+  # under tests, docs and .github (the game's sources are the tag's); with
+  # rehearse, the branch is built as it is, labelled with a throwaway
+  # draft's tag, and attached to that draft only
+  # (tools/release_assets.py rehearse).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag whose linux-arm64 package to build and attach (vX.Y.Z; a draft, or a published release lacking files)"
+        required: true
+        type: string
+      rehearse:
+        description: "tag is a throwaway draft: build the dispatched branch as it is, attach to that draft only"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  # a dispatched run (the arm64 package) never cancels main's push run
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CMAKE: ${{ github.workspace }}/tools/toolchain/cmake/bin
+  # the developer compiler (Debian's gcc 14); the runner's default gcc is 13
+  # (cmake/IcoFlags.cmake drops the flags a compiler does not know anyway)
+  ICO_CC: gcc-14
+  # the ccache caches are saved per commit: keep each one to this size
+  CCACHE_MAXSIZE: 5G
+  # The tests left out of CI in every suite (tools/ci_shard.py split
+  # --exclude in the `tests` shards and the three linux-arm64 jobs); they stay
+  # registered and run locally. Empty when none is left out. Today:
+  # rd_lamps_lowres_ab, two of whose rules are stale against the game's own
+  # frames (they fail with the code before the fixtures too) and which is the
+  # longest test (about 34 minutes in linux-x64, 56 under asan, estimated);
+  # the package that repairs those rules (STALERULES) removes it from here
+  # (docs/port/TESTING.md, "The CI shards").
+  ICO_CI_EXCLUDE: '^rd_lamps_lowres_ab$'
+  # lavapipe on arm64 misses these tests' filtered-pixel comparisons by an
+  # LSB or two (docs/BUILDING.md): linux-arm64 and linux-arm64-fixtures leave
+  # them out, linux-arm64-filtered runs them without gating
+  ICO_ARM64_FILTERED: '^(rd_(pixel|gsbase|present|crt)(_[a-z0-9_]+)?|rd_replay_tool(_list)?)$'
+
+jobs:
+  # The hygiene checks and the win-x64 cross build (for the `windows` job);
+  # the Linux test suites are the `tests` jobs below.
+  linux:
+    # not for a dispatched release package either: main's run on the same
+    # commit is the gate (the release is cut only after it is green)
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host packages
+        # cached package files and three bounded tries, the later ones on
+        # other mirrors (tools/ci_host_packages.sh says why)
+        timeout-minutes: 12
+        uses: ./.github/actions/host-packages
+        with:
+          set: x64
+
+      - name: Python tools (venv)
+        timeout-minutes: 10
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r tools/requirements.txt
+
+      # restore and save separately: actions/cache saves only when the whole
+      # job succeeds, so a failing build would leave every run cold
+      - name: Toolchain and dependency cache (restore)
+        id: toolchain-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      - name: Fetch toolchain and dependencies
+        timeout-minutes: 45
+        run: tools/fetch_toolchain.sh
+
+      - name: Toolchain and dependency cache (save)
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      # ccache (the presets' compiler launcher, tools/toolchain/ccache): the
+      # cache is keyed by this job and the toolchain files that pin the compiler
+      # and the ccache version, and saved even when a later step fails
+      - name: ccache (restore)
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-linux-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-linux-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-
+
+      # ---- hygiene: fast, so they fail first ----
+      - name: No disc data in the tree
+        run: tools/check_no_rom.sh
+
+      - name: Format
+        run: tools/format.sh --check
+
+      - name: No ICO_HOST conditional in the game sources
+        run: python3 tools/strip_host_gates.py --check
+
+      - name: No compile-time region block in the game sources
+        run: |
+          python3 tools/region_blocks.py --selftest
+          python3 tools/region_blocks.py check
+
+      - name: No stack-layout reliance in the game sources
+        run: |
+          python3 tools/stack_overread_audit.py --selftest
+          python3 tools/stack_overread_audit.py
+
+      # a fixed buffer cast to a struct that is wider on the host
+      - name: No buffer cast to a wider struct in the game sources
+        run: |
+          python3 tools/struct_cast_audit.py --selftest
+          python3 tools/struct_cast_audit.py
+
+      # a call that passes fewer arguments than its target reads, an extern
+      # that disagrees with its definition
+      - name: Calls and declarations agree with the definitions
+        run: python3 tools/check_call_types.py
+
+      # the CI shard split (tools/ci_shard.py) keeps every test once; the
+      # cost tables' filler (tools/ci_costs_update.py) estimates as documented
+      - name: The test shard split
+        run: |
+          python3 -I tools/ci_shard.py --selftest
+          python3 -I tools/ci_costs_update.py --selftest
+
+      # no test reads from outside the repository (docs/port/TESTING_FIXTURES.md)
+      - name: No test names a path outside the repository
+        run: |
+          python3 -I tools/check_test_paths.py --selftest
+          python3 -I tools/check_test_paths.py
+
+      - name: Generated files are fresh
+        run: |
+          .venv/bin/python tools/gen_data_desc.py --check
+          .venv/bin/python tools/gen_layout_asserts.py --check
+          .venv/bin/python tools/gen_sources.py --check
+
+      # ---- the win-x64 cross build (the tests run in the `tests` jobs) ----
+      - name: win-x64 (cross-compiled; the tests are built, the `windows` job runs some)
+        run: |
+          $CMAKE/cmake --preset win-x64 -DICO_LINK_EXE=ON
+          $CMAKE/cmake --build build-host/win-x64 --parallel --target all tests
+          test -f build-host/win-x64/ico_pc.exe
+          test -f build-host/win-x64/SDL3.dll
+          # the renderer's tests the `windows` job runs on Direct3D 11
+          # through WARP, with SDL3.dll (their only non-system import)
+          tools/ci_d3d11_warp.sh stage build-host/win-x64 build-host/win-x64-warp
+
+      # save states carry over (issue 217): the guard judges the program the
+      # Windows package ships, with its link map, by the tree's own save code
+      # (tools/state_carry_check.py builds port/platform/state_carry_probe.c
+      # with the host gcc; docs/port/PLATFORM.md "The carry-over guard")
+      - name: Save states of the win-x64 program carry over
+        run: |
+          mkdir -p build-host/state-carry-win
+          python3 -I tools/state_carry_check.py check --binary build-host/win-x64/ico_pc.exe \
+            --syms build-host/win-x64/ico_pc.map --workdir build-host/state-carry-win --cc gcc \
+            --report build-host/state-carry-win/carry.txt
+          # v0.11.8's Windows states resume exactly only under its game data
+          # layout hash (port/state_legacy/layout.txt), as tools/package_win.sh checks
+          python3 -I tools/android_syms_lines.py layout build-host/state-carry-win/carry.txt . windows-x64 \
+            build-host/win-x64/ico_pc.map
+          python3 -I tools/android_syms_lines.py gamesec build-host/win-x64/ico_pc.map .
+
+      - name: Upload the win-x64 test programs (for the `windows` job)
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-x64-warp-tests
+          path: build-host/win-x64-warp/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: ccache (save)
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-linux-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+
+  # The ctest suites, each split into shards that run on runners of their
+  # own: the build is made on every shard (from the suite's ccache), then
+  # tools/ci_shard.py checks that the suite's table tools/ci_costs/<suite>.txt
+  # has a line for every test (`check`), splits the build's own test list by
+  # those seconds (a fixture's tests kept together, a shard estimated as
+  # max(its seconds / 4, its longest test) at --parallel 4) and writes the
+  # shard's CTestCostData.txt so ctest starts the costliest tests first; the
+  # shard runs its part with ctest --tests-from-file. The shards of a suite
+  # together run every test once (docs/port/TESTING.md, "CI"). Each suite has
+  # its own table: the same test costs more under asan than in a plain build.
+  # `fixture_tests` (run or skip, one field a matrix line) is whether the
+  # suite runs the tests that replay the committed fixtures
+  # (docs/port/TESTING_FIXTURES.md): linux-x64 and asan run them (and the
+  # linux-arm64-fixtures job), linux-x64-window, linux-x64-clang and fptrap
+  # skip them. A fixture test compares two render paths on lavapipe, which
+  # gives the same answer under gcc, clang and the window build; asan finds a
+  # different class of defect (memory errors on those paths), so it runs them
+  # too (docs/port/TESTING.md, "The CI shards"). Every suite leaves out
+  # ICO_CI_EXCLUDE's tests. The shard counts (tools/ci_costs_update.py plan
+  # over the tables CI run 46977865974 measured, 2026-12-02) are linux-x64 6
+  # (about 138 minutes of tests a shard), linux-x64-window 2 (53),
+  # linux-x64-clang 2 (42), asan 8 (133), fptrap 2 (45): every rd_replay_tool
+  # process now runs the start-up checks of its renderer (two contexts with
+  # --present), which made the fixture tests two to four times as long as at
+  # v0.11.16 (docs/port/TESTING.md, "The CI shards"). Shard 1 of each suite
+  # saves its ccache.
+  tests:
+    if: github.event_name != 'workflow_dispatch'
+    name: ${{ matrix.suite }} ${{ matrix.shard }}/${{ matrix.shards }}
+    runs-on: ubuntu-24.04
+    # a shard is estimated at up to about 140 minutes of tests
+    # (tools/ci_costs_update.py plan) and most of its tests' times are
+    # estimates scaled from a cut run: six hours, GitHub's limit for a hosted
+    # job, is about 2.4 times the estimate with the build (main's CI is green
+    # before a tag: a certain run over a short one)
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # headless with the exe linked
+          - {suite: linux-x64, preset: linux-x64, dir: build-host/linux-x64, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 6, shard: 1}
+          - {suite: linux-x64, preset: linux-x64, dir: build-host/linux-x64, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 6, shard: 2}
+          - {suite: linux-x64, preset: linux-x64, dir: build-host/linux-x64, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 6, shard: 3}
+          - {suite: linux-x64, preset: linux-x64, dir: build-host/linux-x64, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 6, shard: 4}
+          - {suite: linux-x64, preset: linux-x64, dir: build-host/linux-x64, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 6, shard: 5}
+          - {suite: linux-x64, preset: linux-x64, dir: build-host/linux-x64, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 6, shard: 6}
+          # the window build
+          - {suite: linux-x64-window, preset: linux-x64, dir: build-host/linux-x64-window, args: '-DICO_HEADLESS=OFF -DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: skip, shards: 2, shard: 1}
+          - {suite: linux-x64-window, preset: linux-x64, dir: build-host/linux-x64-window, args: '-DICO_HEADLESS=OFF -DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: skip, shards: 2, shard: 2}
+          # the clang build
+          - {suite: linux-x64-clang, preset: linux-x64-clang, dir: build-host/linux-x64-clang, args: '-DICO_LINK_EXE=ON', fixture_tests: skip, shards: 2, shard: 1}
+          - {suite: linux-x64-clang, preset: linux-x64-clang, dir: build-host/linux-x64-clang, args: '-DICO_LINK_EXE=ON', fixture_tests: skip, shards: 2, shard: 2}
+          # AddressSanitizer + UBSan (Debug, -O1), headless with the exe linked
+          - {suite: asan, preset: asan, dir: build-host/asan, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 8, shard: 1}
+          - {suite: asan, preset: asan, dir: build-host/asan, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 8, shard: 2}
+          - {suite: asan, preset: asan, dir: build-host/asan, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 8, shard: 3}
+          - {suite: asan, preset: asan, dir: build-host/asan, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 8, shard: 4}
+          - {suite: asan, preset: asan, dir: build-host/asan, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 8, shard: 5}
+          - {suite: asan, preset: asan, dir: build-host/asan, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 8, shard: 6}
+          - {suite: asan, preset: asan, dir: build-host/asan, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 8, shard: 7}
+          - {suite: asan, preset: asan, dir: build-host/asan, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: run, shards: 8, shard: 8}
+          # float divide-by-zero and invalid trap, headless with the exe linked
+          - {suite: fptrap, preset: fptrap, dir: build-host/fptrap, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: skip, shards: 2, shard: 1}
+          - {suite: fptrap, preset: fptrap, dir: build-host/fptrap, args: '-DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC', fixture_tests: skip, shards: 2, shard: 2}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host packages
+        # cached package files and three bounded tries, the later ones on
+        # other mirrors (tools/ci_host_packages.sh says why)
+        timeout-minutes: 12
+        uses: ./.github/actions/host-packages
+        with:
+          set: x64
+
+      - name: Python tools (venv)
+        timeout-minutes: 10
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r tools/requirements.txt
+
+      - name: Toolchain and dependency cache (restore)
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      - name: Fetch toolchain and dependencies
+        timeout-minutes: 45
+        run: tools/fetch_toolchain.sh
+
+      # ccache (the presets' compiler launcher): one cache a suite, keyed as
+      # in `linux`; the first run of a suite without its own entry starts from
+      # the combined cache the `linux` job kept before the split
+      - name: ccache (restore)
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ matrix.suite }}-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ matrix.suite }}-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-
+            ccache-linux-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-
+
+      - name: ${{ matrix.suite }}, build
+        run: |
+          $CMAKE/cmake --preset ${{ matrix.preset }} -B ${{ matrix.dir }} ${{ matrix.args }}
+          $CMAKE/cmake --build ${{ matrix.dir }} --parallel --target all tests
+
+      - name: ccache (save)
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ matrix.suite }}-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+
+      - name: ${{ matrix.suite }}, tests shard ${{ matrix.shard }} of ${{ matrix.shards }}
+        run: |
+          $CMAKE/ctest --test-dir ${{ matrix.dir }} --show-only=json-v1 > "$RUNNER_TEMP/tests.json"
+          # the guard: every test has a line in the suite's table, a fixture
+          # test more than 0 s (tools/ci_costs_update.py adds the lines)
+          python3 -I tools/ci_shard.py check --tests "$RUNNER_TEMP/tests.json" \
+            --costs tools/ci_costs/${{ matrix.suite }}.txt
+          # --cost-data: ctest --parallel starts the shard's costliest tests first
+          python3 -I tools/ci_shard.py split --tests "$RUNNER_TEMP/tests.json" \
+            --costs tools/ci_costs/${{ matrix.suite }}.txt --shards ${{ matrix.shards }} \
+            --index ${{ matrix.shard }} --parallel 4 --fixture-tests ${{ matrix.fixture_tests }} \
+            --exclude "$ICO_CI_EXCLUDE" --exclude-label bench \
+            --cost-data ${{ matrix.dir }}/Testing/Temporary/CTestCostData.txt \
+            --out "$RUNNER_TEMP/shard.txt"
+          # the sanitizer suite's load: Mesa's software renderers start a worker
+          # thread per core in every test, so four tests at once on the runner's
+          # four cores ran sixteen under AddressSanitizer; the runner of asan 5/6
+          # (three OpenGL tests of about 16 minutes and rd_lamps_ab started
+          # together) was lost three times in a row (run 44181572046: "lost
+          # communication with the server" twice, "received a shutdown signal"
+          # once). One worker thread a test there; the pictures do not depend on it.
+          if [ "${{ matrix.suite }}" = asan ]; then export LP_NUM_THREADS=1; fi
+          # the runner's load and free memory once a minute, in the log: what a
+          # lost runner's last minutes looked like
+          ( while sleep 60; do
+              echo "runner: load $(cut -d' ' -f1-3 /proc/loadavg), available $(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo) MB, $(date -u +%H:%M:%S)"
+            done ) &
+          watch=$!
+          rc=0
+          $CMAKE/ctest --test-dir ${{ matrix.dir }} --output-on-failure --parallel 4 \
+            --no-tests=error --tests-from-file "$RUNNER_TEMP/shard.txt" || rc=$?
+          kill $watch 2>/dev/null || true
+          exit $rc
+
+      # every shader entry with the Direct3D 11 macro (ICO_D3D11=1): the
+      # flat-register preprocessing compiles (FXC itself runs on Windows only)
+      - name: Direct3D 11 shader preprocessing
+        if: matrix.suite == 'linux-x64' && matrix.shard == 1
+        run: $CMAKE/cmake --build ${{ matrix.dir }} --parallel --target shaders_d3d11_check
+
+  # The rc bench's own tests (the ctest label "bench": its rows, variants,
+  # cost splits, the live check's held bytes, the flicker and cut watches;
+  # port/render/rd_bench.cmake and docs/port/TESTING.md "The bench's tests"
+  # list them and why each holds no release path), which every gating shard
+  # leaves out (--exclude-label bench; the owner, 2026-12-03: the bench is not
+  # part of a release). Run here on the linux-x64 build for the report: the
+  # test step continues on error, so a failure shows in the step and its log
+  # but leaves the job and the run green (tools/ci_watch.sh and the release's
+  # "main's CI green" read the run's conclusion). About 28 minutes of tests
+  # at --parallel 4 (tools/ci_costs/linux-x64.txt), the longest
+  # rd_post_cost_ab, about 39. Never run for a dispatched package.
+  bench:
+    if: github.event_name != 'workflow_dispatch'
+    name: bench (not gating)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host packages
+        timeout-minutes: 12
+        uses: ./.github/actions/host-packages
+        with:
+          set: x64
+
+      - name: Python tools (venv)
+        timeout-minutes: 10
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r tools/requirements.txt
+
+      - name: Toolchain and dependency cache (restore)
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      - name: Fetch toolchain and dependencies
+        timeout-minutes: 45
+        run: tools/fetch_toolchain.sh
+
+      # restored only: the linux-x64 suite's shard 1 saves this key
+      - name: ccache (restore)
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-linux-x64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-linux-x64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-
+            ccache-linux-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-
+
+      - name: linux-x64, build
+        run: |
+          $CMAKE/cmake --preset linux-x64 -B build-host/linux-x64 -DICO_LINK_EXE=ON -DCMAKE_C_COMPILER=$ICO_CC
+          $CMAKE/cmake --build build-host/linux-x64 --parallel --target all tests
+
+      - name: The bench's tests (not gating)
+        continue-on-error: true
+        run: |
+          # ICO_CI_EXCLUDE's tests left out here too (an empty one would exclude all)
+          ex=()
+          if [ -n "$ICO_CI_EXCLUDE" ]; then ex=(--exclude-regex "$ICO_CI_EXCLUDE"); fi
+          $CMAKE/ctest --test-dir build-host/linux-x64 --output-on-failure --parallel 4 \
+            --no-tests=error -L bench "${ex[@]}"
+
+  # The renderer's tests on Direct3D 11 through WARP, Microsoft's software
+  # adapter, on GitHub's Windows runner (issue 126: the Direct3D 11 backend
+  # is exercised on no other CI device). The programs are the
+  # `linux` job's win-x64 cross build (its artifact win-x64-warp-tests);
+  # tools/ci_d3d11_warp.sh runs each with ICO_RHI_BACKEND=d3d11 and
+  # ICO_D3D11_ADAPTER=warp and its own expectations, prints a failed test's
+  # device line, debug-layer lines and log end, and the logs are kept as an
+  # artifact. ICO_D3D11_DEBUG=1 asks for the debug layer: the step before
+  # tries to add it (Windows' optional feature "Graphics Tools") and the
+  # device line in each log says whether it was there; its absence fails
+  # nothing. docs/port/TESTING.md ("The render suite on Direct3D 11 (WARP)")
+  # lists what runs.
+  windows:
+    if: github.event_name != 'workflow_dispatch'
+    needs: linux
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The win-x64 test programs
+        uses: actions/download-artifact@v4
+        with:
+          name: win-x64-warp-tests
+          path: warp
+
+      - name: Direct3D 11 debug layer (Graphics Tools; not gating)
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $cap = Get-WindowsCapability -Online -Name 'Tools.Graphics.DirectX*'
+          $cap | Format-Table -AutoSize Name, State
+          if ($cap -and $cap.State -ne 'Installed') { $cap | Add-WindowsCapability -Online | Out-Null }
+          Get-WindowsCapability -Online -Name 'Tools.Graphics.DirectX*' | Format-Table -AutoSize Name, State
+          if (Test-Path "$env:WINDIR\System32\d3d11_3SDKLayers.dll") { 'd3d11_3SDKLayers.dll: present' } else { 'd3d11_3SDKLayers.dll: absent' }
+
+      - name: Renderer tests on Direct3D 11 (WARP)
+        shell: bash
+        env:
+          ICO_RHI_BACKEND: d3d11
+          ICO_D3D11_ADAPTER: warp
+          ICO_D3D11_DEBUG: '1'
+        run: tools/ci_d3d11_warp.sh run warp warp-logs
+
+      - name: Upload the logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d3d11-warp-logs
+          path: |
+            warp-logs/
+            warp/work/*.png
+          retention-days: 14
+          if-no-files-found: warn
+
+  # The win-x64-clang cross build (asan and fptrap are `tests` suites). It
+  # restores the toolchain the `linux` job caches (and fetches it on a
+  # miss); only `linux` saves it.
+  extra:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [win-x64-clang]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host packages
+        # cached package files and three bounded tries, the later ones on
+        # other mirrors (tools/ci_host_packages.sh says why)
+        timeout-minutes: 12
+        uses: ./.github/actions/host-packages
+        with:
+          set: x64
+
+      - name: Python tools (venv)
+        timeout-minutes: 10
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r tools/requirements.txt
+
+      - name: Toolchain and dependency cache (restore)
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      - name: Fetch toolchain and dependencies
+        timeout-minutes: 45
+        run: tools/fetch_toolchain.sh
+
+      # ccache (the presets' compiler launcher, tools/toolchain/ccache): the
+      # cache is keyed by the preset and the toolchain files that pin the compiler
+      # and the ccache version, and saved even when a later step fails
+      - name: ccache (restore)
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ matrix.preset }}-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ matrix.preset }}-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-
+
+      - name: win-x64-clang (cross-compiled; the tests are built, not run)
+        run: |
+          # the window build, as win-x64 (the preset itself is headless)
+          $CMAKE/cmake --preset win-x64-clang -DICO_HEADLESS=OFF -DICO_LINK_EXE=ON
+          $CMAKE/cmake --build build-host/win-x64-clang --parallel --target all tests
+          test -f build-host/win-x64-clang/ico_pc.exe
+          test -f build-host/win-x64-clang/SDL3.dll
+
+      - name: ccache (save)
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ matrix.preset }}-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+
+  # The linux-arm64 preset on GitHub's arm64 runner, built and tested. Its
+  # toolchain cache has its own key (an arm64 host fetches aarch64 tools and
+  # builds DXC from source) and is saved by this job. docs/BUILDING.md
+  # ("Continuous integration") says why some render tests are left out; they
+  # run in the job below, in shards, so this job (the gating tests and the
+  # release package) is about 18 minutes plus the packaging.
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    # contents: write for this job alone: a dispatched run attaches the
+    # arm64 packages to the release's draft (the step "Attach the
+    # linux-arm64 package to the release"; GitHub lists a draft only to a
+    # token with push access); the workflow's own permissions stay read
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host packages
+        # cached package files and three bounded tries, the later ones on
+        # other mirrors (tools/ci_host_packages.sh says why)
+        timeout-minutes: 12
+        uses: ./.github/actions/host-packages
+        with:
+          set: arm64
+
+      - name: Python tools (venv)
+        timeout-minutes: 10
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r tools/requirements.txt
+
+      - name: Toolchain and dependency cache (restore)
+        id: toolchain-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      - name: Fetch toolchain and dependencies
+        timeout-minutes: 45
+        run: tools/fetch_toolchain.sh
+
+      - name: Toolchain and dependency cache (save)
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      # ccache publishes no Linux arm64 build (tools/fetch_toolchain.sh): the
+      # runner's own, from the host packages, linked where the presets look
+      # for the launcher. After the toolchain cache's save: the link is the
+      # runner's, not the cache's.
+      - name: ccache (the runner's own; restore)
+        run: |
+          mkdir -p tools/toolchain/ccache/bin
+          ln -sf "$(command -v ccache)" tools/toolchain/ccache/bin/ccache
+          tools/toolchain/ccache/bin/ccache --set-config "max_size=$CCACHE_MAXSIZE"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-linux-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-linux-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-
+
+      - name: No disc data in the tree
+        run: tools/check_no_rom.sh
+
+      # lavapipe on arm64 misses the filtered-pixel comparisons by an LSB or
+      # two (docs/BUILDING.md): those programs and every variant of them
+      # (rd_present_depth_copy, the _nodual, _minlimits and _mali runs) are
+      # left out here, and rd_replay_tool with them because it needs
+      # rd_pixel's dump
+      - name: linux-arm64
+        run: |
+          $CMAKE/cmake --preset linux-arm64 -DCMAKE_C_COMPILER=$ICO_CC
+          $CMAKE/cmake --build build-host/linux-arm64 --parallel --target all tests
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "a release's package: main's run on this commit ran the tests; the package steps follow"
+            exit 0
+          fi
+          # the tests that replay the committed fixtures run in the
+          # linux-arm64-fixtures job's shards (about 577 minutes of
+          # --parallel 4 time would put this job past its timeout)
+          $CMAKE/ctest --test-dir build-host/linux-arm64 --show-only=json-v1 > "$RUNNER_TEMP/tests.json"
+          python3 -I tools/ci_shard.py check --tests "$RUNNER_TEMP/tests.json" \
+            --costs tools/ci_costs/linux-arm64.txt
+          python3 -I tools/ci_shard.py split --tests "$RUNNER_TEMP/tests.json" \
+            --costs tools/ci_costs/linux-arm64.txt --shards 1 --index 1 --parallel 4 \
+            --exclude "$ICO_ARM64_FILTERED" --exclude "$ICO_CI_EXCLUDE" --exclude-label bench \
+            --fixture-tests skip --cost-data build-host/linux-arm64/Testing/Temporary/CTestCostData.txt \
+            --out "$RUNNER_TEMP/gating.txt"
+          # --exclude-regex: ctest adds a listed test's fixture set-up
+          # (rd_pixel, set-up of rd_dump) to the run unless a regex excludes
+          # it; the filtered-pixel names stay out of this gating job (CI run
+          # 43805687280 ran rd_pixel here through 25 tests' FIXTURES_REQUIRED)
+          $CMAKE/ctest --test-dir build-host/linux-arm64 --output-on-failure --parallel 4 \
+            --no-tests=error --tests-from-file "$RUNNER_TEMP/gating.txt" \
+            --exclude-regex "$ICO_ARM64_FILTERED"
+
+      # saved by this job alone (the filtered and fixtures jobs restore it:
+      # several jobs saving one key would race), also when a test failed
+      - name: ccache (save)
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-linux-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+
+      # A dispatched run (never a push or pull request): the Linux arm64
+      # package (normal and portable archives, and the aarch64 AppImage),
+      # which the maintainer's x86-64 machine cannot build, kept as an
+      # artifact named after the tag with their SHA-256s and the packaging
+      # log (docs/BUILDING.md, "Packages"). package_linux.sh writes the
+      # AppImage's .sha256 itself; the AppImage tools come with the toolchain
+      # fetch above (tools/fetch_deps.sh), so apt needs nothing more. The
+      # preset names plain gcc; a gcc directory first on PATH makes that the
+      # gcc 14 the tests were built with.
+      # Dispatched on the tag (the release script) the tag is what is built;
+      # dispatched on a branch, the branch must match the tag's commit
+      # everywhere but the tests, the docs and the workflows; a rehearsal
+      # builds its branch as it is.
+      - name: The dispatched ref is the tag, or matches it outside tests, docs and workflows
+        if: github.event_name == 'workflow_dispatch' && !inputs.rehearse
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "$TAG" ] || { echo "dispatched on the tag $GITHUB_REF_NAME, not $TAG"; exit 1; }
+            exit 0
+          fi
+          git fetch --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          changed=$(git diff --name-only "$TAG" HEAD -- . ':!*/test/*' ':!docs/*' ':!.github/*')
+          [ -z "$changed" ] || { echo "differs from $TAG:"; echo "$changed"; exit 1; }
+
+      - name: Package linux-arm64 (dispatched runs only)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          LABEL: ${{ inputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/gcc14"
+          ln -sf "$(command -v "$ICO_CC")" "$RUNNER_TEMP/gcc14/gcc"
+          PATH="$RUNNER_TEMP/gcc14:$PATH" tools/package_linux.sh "$LABEL"
+          cd dist
+          for n in "ico-pc-$LABEL-linux-arm64.tar.gz" \
+              "ico-pc-$LABEL-linux-arm64-portable.tar.gz"; do
+            sha256sum "$n" > "$n.sha256"
+          done
+
+      - name: Upload the linux-arm64 package (dispatched runs only)
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ico-pc-${{ inputs.tag }}-linux-arm64
+          path: |
+            dist/ico-pc-${{ inputs.tag }}-linux-arm64.tar.gz
+            dist/ico-pc-${{ inputs.tag }}-linux-arm64.tar.gz.sha256
+            dist/ico-pc-${{ inputs.tag }}-linux-arm64-portable.tar.gz
+            dist/ico-pc-${{ inputs.tag }}-linux-arm64-portable.tar.gz.sha256
+            dist/ico-pc-${{ inputs.tag }}-linux-aarch64.AppImage
+            dist/ico-pc-${{ inputs.tag }}-linux-aarch64.AppImage.sha256
+            build-host/pkg-linux-arm64-${{ inputs.tag }}.log
+          retention-days: 30
+          if-no-files-found: error
+
+      # The six files onto the release (README.md lists them for every
+      # release) through tools/release_assets.py attach: the release waited
+      # for up to 20 minutes; on its draft each file uploaded with --clobber
+      # (a second run replaces them; nobody sees a draft); on a release
+      # already published only the files absent or broken there (a good
+      # file is never replaced); a rehearsal attaches to a draft only;
+      # three tries, then each file's size on the release checked. The
+      # release script reads the draft, not this job's colour.
+      - name: Attach the linux-arm64 package to the release (dispatched runs only)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 -I tools/release_assets.py attach "$TAG" \
+            dist/ico-pc-$TAG-linux-arm64.tar.gz dist/ico-pc-$TAG-linux-arm64.tar.gz.sha256 \
+            dist/ico-pc-$TAG-linux-arm64-portable.tar.gz dist/ico-pc-$TAG-linux-arm64-portable.tar.gz.sha256 \
+            dist/ico-pc-$TAG-linux-aarch64.AppImage dist/ico-pc-$TAG-linux-aarch64.AppImage.sha256 \
+            ${{ inputs.rehearse && '--draft-only' || '' }}
+
+  # The tests the linux-arm64 job leaves out (lavapipe on arm64 misses their
+  # pixel comparisons by an LSB or two), run for the log only: a failure here
+  # does not fail the job, but their output shows what an arm64 change did.
+  # They are 59 tests of about 9400 s together (39 minutes under ctest
+  # --parallel 4; tools/ci_costs/linux-arm64.txt), so they
+  # run in 2 shards by the cost table tools/ci_costs/linux-arm64.txt, as the
+  # `tests` shards do; a fixture's tests (rd_pixel and the rd_replay_tool runs
+  # on its dump) stay in one shard. Never run for a dispatched package.
+  linux-arm64-filtered:
+    if: github.event_name != 'workflow_dispatch'
+    name: linux-arm64 filtered ${{ matrix.shard }}/2
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host packages
+        # cached package files and three bounded tries, the later ones on
+        # other mirrors (tools/ci_host_packages.sh says why)
+        timeout-minutes: 12
+        uses: ./.github/actions/host-packages
+        with:
+          set: arm64
+
+      - name: Python tools (venv)
+        timeout-minutes: 10
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r tools/requirements.txt
+
+      # restored only: the linux-arm64 job saves this cache (two jobs saving
+      # one key would race), so the first run after a toolchain change builds
+      # DXC here too
+      - name: Toolchain and dependency cache (restore)
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      - name: Fetch toolchain and dependencies
+        timeout-minutes: 45
+        run: tools/fetch_toolchain.sh
+
+      # ccache publishes no Linux arm64 build (tools/fetch_toolchain.sh): the
+      # runner's own, from the host packages, linked where the presets look
+      # for the launcher. After the toolchain cache's save: the link is the
+      # runner's, not the cache's.
+      - name: ccache (the runner's own; restore)
+        run: |
+          mkdir -p tools/toolchain/ccache/bin
+          ln -sf "$(command -v ccache)" tools/toolchain/ccache/bin/ccache
+          tools/toolchain/ccache/bin/ccache --set-config "max_size=$CCACHE_MAXSIZE"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-linux-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-linux-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-
+
+      - name: linux-arm64, build
+        run: |
+          $CMAKE/cmake --preset linux-arm64 -DCMAKE_C_COMPILER=$ICO_CC
+          $CMAKE/cmake --build build-host/linux-arm64 --parallel --target all tests
+
+      - name: linux-arm64, filtered-pixel render tests, shard ${{ matrix.shard }} of 2 (not gating)
+        continue-on-error: true
+        run: |
+          $CMAKE/ctest --test-dir build-host/linux-arm64 --show-only=json-v1 > "$RUNNER_TEMP/tests.json"
+          python3 -I tools/ci_shard.py split --tests "$RUNNER_TEMP/tests.json" \
+            --costs tools/ci_costs/linux-arm64.txt --shards 2 --index ${{ matrix.shard }} \
+            --include "$ICO_ARM64_FILTERED" --exclude "$ICO_CI_EXCLUDE" --parallel 4 \
+            --cost-data build-host/linux-arm64/Testing/Temporary/CTestCostData.txt \
+            --out "$RUNNER_TEMP/shard.txt"
+          $CMAKE/ctest --test-dir build-host/linux-arm64 --output-on-failure --parallel 4 \
+            --no-tests=error --tests-from-file "$RUNNER_TEMP/shard.txt"
+
+  # The tests that replay the committed fixtures (docs/port/TESTING_FIXTURES.md)
+  # on arm64, gating, in shards by tools/ci_costs/linux-arm64.txt
+  # (ci_shard.py split --fixture-tests only): the linux-arm64 job leaves them
+  # out so that it (the gating tests and a release's package) stays about 25
+  # minutes. A fixture test the filtered-pixel names match
+  # (rd_present_scene_ab) runs in linux-arm64-filtered instead, as every test
+  # of those names does. Never run for a dispatched package.
+  linux-arm64-fixtures:
+    if: github.event_name != 'workflow_dispatch'
+    name: linux-arm64 fixtures ${{ matrix.shard }}/${{ matrix.shards }}
+    runs-on: ubuntu-24.04-arm
+    # a shard is estimated at about 144 minutes (tools/ci_costs_update.py plan;
+    # the tests job says why six hours)
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shards: [4]
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host packages
+        # cached package files and three bounded tries, the later ones on
+        # other mirrors (tools/ci_host_packages.sh says why)
+        timeout-minutes: 12
+        uses: ./.github/actions/host-packages
+        with:
+          set: arm64
+
+      - name: Python tools (venv)
+        timeout-minutes: 10
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r tools/requirements.txt
+
+      # restored only: the linux-arm64 job saves this cache (two jobs saving
+      # one key would race), so the first run after a toolchain change builds
+      # DXC here too
+      - name: Toolchain and dependency cache (restore)
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      - name: Fetch toolchain and dependencies
+        timeout-minutes: 45
+        run: tools/fetch_toolchain.sh
+
+      # ccache publishes no Linux arm64 build (tools/fetch_toolchain.sh): the
+      # runner's own, from the host packages, linked where the presets look
+      # for the launcher. After the toolchain cache's save: the link is the
+      # runner's, not the cache's.
+      - name: ccache (the runner's own; restore)
+        run: |
+          mkdir -p tools/toolchain/ccache/bin
+          ln -sf "$(command -v ccache)" tools/toolchain/ccache/bin/ccache
+          tools/toolchain/ccache/bin/ccache --set-config "max_size=$CCACHE_MAXSIZE"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-linux-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-linux-arm64-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}-
+
+      - name: linux-arm64, build
+        run: |
+          $CMAKE/cmake --preset linux-arm64 -DCMAKE_C_COMPILER=$ICO_CC
+          $CMAKE/cmake --build build-host/linux-arm64 --parallel --target all tests
+
+      - name: linux-arm64, fixture tests, shard ${{ matrix.shard }} of ${{ matrix.shards }}
+        run: |
+          $CMAKE/ctest --test-dir build-host/linux-arm64 --show-only=json-v1 > "$RUNNER_TEMP/tests.json"
+          python3 -I tools/ci_shard.py split --tests "$RUNNER_TEMP/tests.json" \
+            --costs tools/ci_costs/linux-arm64.txt --shards ${{ matrix.shards }} --index ${{ matrix.shard }} \
+            --exclude "$ICO_ARM64_FILTERED" --exclude "$ICO_CI_EXCLUDE" --exclude-label bench \
+            --parallel 4 --fixture-tests only \
+            --cost-data build-host/linux-arm64/Testing/Temporary/CTestCostData.txt \
+            --out "$RUNNER_TEMP/shard.txt"
+          # the filtered-pixel names out of the fixture set-ups ctest adds
+          # (rd_pixel for rd_dump), as in the linux-arm64 job
+          $CMAKE/ctest --test-dir build-host/linux-arm64 --output-on-failure --parallel 4 \
+            --no-tests=error --tests-from-file "$RUNNER_TEMP/shard.txt" \
+            --exclude-regex "$ICO_ARM64_FILTERED"
+
+  # The Android APK (arm64-v8a), debug-signed, built with the Gradle project in
+  # android/ and checked structurally; the game is not run. The toolchain
+  # cache has its own key (it also holds the Android SDL3 build) and is saved by
+  # this job.
+  android:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - name: Host packages
+        # cached package files and three bounded tries, the later ones on
+        # other mirrors (tools/ci_host_packages.sh says why)
+        timeout-minutes: 12
+        uses: ./.github/actions/host-packages
+        with:
+          set: android
+
+      - name: Python tools (venv)
+        timeout-minutes: 10
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r tools/requirements.txt
+
+      - name: Toolchain and dependency cache (restore)
+        id: toolchain-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-android-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      - name: Fetch toolchain and dependencies (no SDL3 for the host)
+        env:
+          SKIP_SDL3_LINUX: '1'
+          SKIP_SDL3_MINGW: '1'
+          SKIP_VALIDATION_LAYER: '1'
+        timeout-minutes: 45
+        run: tools/fetch_toolchain.sh
+
+      # the runner has the Android SDK (ANDROID_SDK_ROOT); the script adds the
+      # NDK, platform and build-tools it pins, builds SDL3 for arm64 and
+      # writes android/local.properties
+      - name: Fetch the Android build tools
+        timeout-minutes: 30
+        run: tools/fetch_android.sh
+
+      - name: Toolchain and dependency cache (save)
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: tools/toolchain
+          key: toolchain-android-${{ runner.os }}-${{ hashFiles('tools/fetch_toolchain.sh', 'tools/fetch_deps.sh', 'tools/fetch_common.sh', 'tools/fetch_android.sh') }}
+
+      - name: No disc data in the tree
+        run: tools/check_no_rom.sh
+
+      - name: Build the debug APK
+        run: cd android && ./gradlew --no-daemon assembleDebug -PicoLabel=ci
+
+      # save states carry over (issue 217): the unstripped libmain.so with the
+      # symbol table tools/package_android.sh would ship for it (the tool's
+      # write-syms writes the same lines; checked byte for byte against
+      # v0.11.8-rc4's libmain.syms), judged by the tree's own save code built
+      # with the host gcc (docs/port/PLATFORM.md "The carry-over guard");
+      # every Android state from v0.10.0 to v0.11.8 was pinned
+      - name: Save states of the Android library carry over
+        run: |
+          so=$(ls android/app/build/intermediates/cxx/*/*/obj/arm64-v8a/libmain.so | head -n 1)
+          mkdir -p build-host/state-carry-android
+          python3 -I tools/state_carry_check.py write-syms --binary "$so" \
+            --out build-host/state-carry-android/libmain.syms
+          python3 -I tools/state_carry_check.py check --binary "$so" \
+            --syms build-host/state-carry-android/libmain.syms \
+            --workdir build-host/state-carry-android --cc gcc
+
+      # the game's semantics options (cmake/IcoFlags.cmake) reach the NDK
+      # clang, no game object holds a fused multiply-add (arm64 has them),
+      # and no object stores onto its stack protector's guard (only this
+      # build has -fstack-protector-strong)
+      - name: Game compile options in the Android build
+        run: tools/check_android_flags.sh
+
+      - name: APK structure
+        run: |
+          set -euxo pipefail
+          . tools/toolchain/android.env
+          apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -n 1)
+          bt="$ICO_ANDROID_BUILD_TOOLS"
+          llvm="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          so=$(ls android/app/build/intermediates/cxx/*/*/obj/arm64-v8a/libmain.so | head -n 1)
+          echo "apk: $apk"
+          echo "unstripped: $so"
+
+          # the files the app needs
+          unzip -l "$apk" > apk.lst
+          for f in lib/arm64-v8a/libmain.so lib/arm64-v8a/libSDL3.so \
+                   lib/arm64-v8a/libmain_hook.so lib/arm64-v8a/libhook_impl.so \
+                   lib/arm64-v8a/libfile_redirect_hook.so assets/VERSION.txt assets/NOTICES.txt; do
+            grep -q " $f\$" apk.lst || { echo "APK lacks $f"; exit 1; }
+          done
+          # libadrenotools' three hook libraries (the graphics driver loader),
+          # no more
+          hooks=$(grep -c ' lib/arm64-v8a/lib[^/]*hook[^/]*\.so$' apk.lst || true)
+          [ "$hooks" -eq 3 ] || { echo "APK holds $hooks hook libraries, expected 3"; exit 1; }
+          # the legacy tables (port/state_legacy): every file the game asks for
+          # under that exact name and with the repository's bytes, every release
+          # table, no release candidate's (this APK's label is not -rcN)
+          python3 -I tools/state_legacy_table.py apkcheck "$apk"
+
+          # 16 KB pages: every LOAD segment of every library (libmain, SDL3 and
+          # the three hook libraries) aligned to 0x4000
+          mkdir -p apk-libs
+          unzip -o -q "$apk" 'lib/arm64-v8a/*.so' -d apk-libs
+          for lib in apk-libs/lib/arm64-v8a/*.so; do
+            "$llvm/llvm-readelf" -lW "$lib" | awk -v lib="$lib" '
+              $1 == "LOAD" { n++; if ($NF != "0x4000") { print lib ": LOAD align " $NF; bad = 1 } }
+              END { if (n == 0) { print lib ": no LOAD segment"; bad = 1 } exit bad }'
+          done
+
+          # the APK is zip-aligned for 16 KB pages
+          "$bt/zipalign" -c -P 16 -v 4 "$apk" | tail -n 20
+
+          # manifest levels
+          "$bt/aapt2" dump badging "$apk" > badging.txt
+          grep -q "minSdkVersion:'26'" badging.txt
+          grep -q "targetSdkVersion:'35'" badging.txt
+
+          # full screen: resizable for folding phones, the cutout theme, and a
+          # configChanges list that keeps a density change from recreating
+          # the activity (SDL quits the game on recreation)
+          "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
+          grep -q 'resizeableActivity.*true' manifest.txt
+          if grep -q 'resizeableActivity.*false' manifest.txt; then echo "resizeableActivity is false"; exit 1; fi
+          grep -q 'android:theme' manifest.txt
+          # the libraries are unpacked at install
+          # (useLegacyPackaging), where libadrenotools loads its hooks from
+          grep -q 'extractNativeLibs.*true' manifest.txt
+          if grep -q 'extractNativeLibs.*false' manifest.txt; then echo "extractNativeLibs is false"; exit 1; fi
+          grep -q 'density' android/app/src/main/AndroidManifest.xml
+          # the APK's own: configChanges is there, and when aapt2 prints it as
+          # a mask, the density bit (0x1000) is set
+          grep -q 'configChanges' manifest.txt
+          cc=$(grep -o 'configChanges(.*' manifest.txt | head -n1 | tr -d '\r')
+          hex=$(echo "$cc" | grep -o '0x[0-9a-fA-F]*$' || true)
+          if [ -n "$hex" ]; then
+            if [ $(( hex & 0x1000 )) -eq 0 ]; then echo "configChanges $hex lacks density"; exit 1; fi
+          else
+            echo "$cc" | grep -q 'density'
+          fi
+
+          # SDL_main is exported (SDL's Java glue calls it)
+          # (nm's output goes to a file first: grep -q closing the pipe makes nm exit 74 where SIGPIPE is ignored)
+          "$llvm/llvm-nm" -D "$so" > nm.txt
+          grep -q ' T SDL_main' nm.txt
+
+          # CI's APK is no release candidate's: no rc row (ICO_RC_TOOLS,
+          # docs/BUILDING.md "Release candidate tools") in any entry
+          python3 -I tools/check_rc_text.py --label ci "$apk"
+
+          # no compiled shaders from the DXC step in the program
+          n=$(strings "$so" | grep -c DXBC || true)
+          [ "$n" -eq 0 ] || { echo "DXBC found in libmain.so ($n lines)"; exit 1; }
+
+          # keep the unstripped library and the link map for the artifact
+          mkdir -p android-symbols
+          cp "$so" android-symbols/libmain.so
+          # the map is beside libmain.so (or under .cxx), as tools/package_android.sh finds it
+          map=$(ls android/app/build/intermediates/cxx/*/*/obj/arm64-v8a/ico_pc.map \
+                android/app/.cxx/*/*/arm64-v8a/ico_pc.map 2>/dev/null | head -n 1 || true)
+          [ -n "$map" ] || { echo "no ico_pc.map beside libmain.so or under android/app/.cxx"; exit 1; }
+          cp "$map" android-symbols/ico_pc.map
+          cp "$apk" android-symbols/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ico-pc-android-debug
+          path: android-symbols/
+          retention-days: 14
+          if-no-files-found: error
+
+  # The macOS app and the unsigned iPhone IPA, built and packaged on macos-15
+  # with the steps the Apple packages workflow (ios.yml) publishes a release
+  # with (.github/workflows/apple-build.yml), so an Apple compile or
+  # packaging error stops main's run before a release; nothing is kept or
+  # attached. Each platform is its own job; the caches they save on main are
+  # the ones a release's run restores.
+  apple:
+    if: github.event_name != 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [macos, ios]
+    uses: ./.github/workflows/apple-build.yml
+    with:
+      platform: ${{ matrix.platform }}
