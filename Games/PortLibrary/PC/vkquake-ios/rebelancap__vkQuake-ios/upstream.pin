@@ -1,0 +1,14 @@
+# vkQuake upstream pin — the tracked source of truth for vendor/vkQuake.
+# To bump: update `commit` below, re-clone/checkout vendor/ at it, re-apply the
+# patch overlay, rebuild oracle + device (one-command drill, Phase 1).
+
+repo=https://github.com/Novum/vkQuake
+branch=master
+commit=749b4fd43fe8b8554b34163dc9469c4a08a4def1
+date=2026-10-03
+note=Release tag 1.37.0 ("Free cached sky textures before model cleanup"). No git submodules.
+#      Meson build system. 1.37.0 moved frame recording into r_passes.c (unified render
+#      passes), so the visionOS stereo/VR overlay (0010/0018) now routes its offscreen
+#      present image through R_RecordFrame (end_rendering_parms_t.ui_framebuffer_override).
+#      Upstream f8cef54b (quicksave row in the Load menu) superseded the Load-menu half of
+#      0013; only the iOS quick save/load chrome commands survive. See DECISIONS.md "upstream 1.37.0 pin bump".

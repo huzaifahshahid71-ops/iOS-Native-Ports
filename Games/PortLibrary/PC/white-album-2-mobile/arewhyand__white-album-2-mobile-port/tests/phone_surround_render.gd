@@ -1,0 +1,140 @@
+# SPDX-License-Identifier: Apache-2.0
+# GPU checks with synthetic colors only; safe for hosted builds.
+extends SceneTree
+var checks = {}
+func require(value, label): checks[label] = bool(value)
+func texture(size, color):
+    var image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+    image.fill(color)
+    return ImageTexture.create_from_image(image)
+func frame():
+    for n in range(3): await process_frame
+    RenderingServer.force_draw(false)
+    return root.get_texture().get_image()
+func _initialize(): run.call_deferred()
+func run():
+    root.size = Vector2i(440, 700)
+    root.content_scale_size = Vector2i(440, 700)
+    root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+    RenderingServer.global_shader_parameter_set("fb", Vector3(0.5, 0.5, 0.5))
+    var ambient = ColorRect.new()
+    ambient.size = Vector2(440, 700)
+    var colors = ShaderMaterial.new()
+    colors.shader = load("res://shader/mask.gdshader")
+    colors.set_shader_parameter("cur_texture", texture(Vector2i(4, 4), Color(0.2, 0.6, 0.3)))
+    colors.set_shader_parameter("next_texture", texture(Vector2i(4, 4), Color.BLACK))
+    colors.set_shader_parameter("cur_color_texture", texture(Vector2i(4, 4), Color(0.2, 0.6, 0.3)))
+    colors.set_shader_parameter("next_color_texture", texture(Vector2i(4, 4), Color.BLACK))
+    colors.set_shader_parameter("cur_color_field", true)
+    colors.set_shader_parameter("next_color_field", true)
+    colors.set_shader_parameter("cur_valid", true)
+    colors.set_shader_parameter("next_valid", true)
+    colors.set_shader_parameter("fead_weight", 0.5)
+    ambient.material = colors; root.add_child(ambient)
+    var scene = ColorRect.new(); scene.size = ambient.size
+    var art = ShaderMaterial.new(); art.shader = load("res://shader/phone_scene.gdshader")
+    art.set_shader_parameter("cur_texture", texture(Vector2i(1280, 720), Color(0.8, 0.2, 0.1)))
+    art.set_shader_parameter("next_texture", texture(Vector2i(1280, 720), Color.BLACK))
+    art.set_shader_parameter("cur_valid", true); art.set_shader_parameter("next_valid", true)
+    art.set_shader_parameter("screen_size", scene.size)
+    art.set_shader_parameter("cur_rect", Vector4(0, 160, 440, 247.5))
+    art.set_shader_parameter("next_rect", Vector4(0, 160, 440, 247.5))
+    art.set_shader_parameter("fead_weight", 0.5)
+    scene.material = art; root.add_child(scene)
+    var plain = await frame()
+    require(plain.get_pixel(220, 50).g < 0.02, "plain CG letterbox remains black")
+    art.set_shader_parameter("soft_surround", true)
+    var start = await frame()
+    require(start.get_pixel(220, 50).g > 0.4, "CG color field continues in portrait letterbox")
+    require(start.get_pixel(220, 260).r > 0.7, "original CG pixels stay sharp and unchanged")
+    for amount in [0.5, 1.0]:
+        colors.set_shader_parameter("blend", amount); art.set_shader_parameter("blend", amount)
+        var faded = await frame()
+        var expected = start.get_pixel(220, 50).g * (1.0 - amount)
+        require(abs(faded.get_pixel(220, 50).g - expected) < 0.04, "surround follows CG fade " + str(amount))
+        require(abs(faded.get_pixel(220, 260).r - start.get_pixel(220, 260).r * (1.0 - amount)) < 0.04, "CG fades without reframing " + str(amount))
+    # With a wipe halfway through its clock, a black mask still holds the
+    # outgoing color. The CG margin must obey that same mask as its center.
+    colors.set_shader_parameter("blend",0.0)
+    art.set_shader_parameter("cur_rect",Vector4(0,0,440,700))
+    art.set_shader_parameter("blend",0.5)
+    art.set_shader_parameter("mask_valid",true)
+    art.set_shader_parameter("fead_weight",1.0)
+    art.set_shader_parameter("mask_texture",texture(Vector2i(4,4),Color.BLACK))
+    var holding = await frame()
+    require(holding.get_pixel(220,50).r>0.75 && holding.get_pixel(220,260).r>0.75,
+        "masked CG transition holds the outgoing colors in the margin and center")
+    art.set_shader_parameter("mask_texture",texture(Vector2i(4,4),Color.WHITE))
+    var revealed = await frame()
+    require(revealed.get_pixel(220,50).g>0.55 && revealed.get_pixel(220,260).r<0.02,
+        "masked CG transition reveals the surround with the incoming frame")
+    art.set_shader_parameter("mask_valid",false)
+    art.set_shader_parameter("fead_weight",0.5)
+    art.set_shader_parameter("cur_rect",Vector4(0,160,440,247.5))
+    ambient.queue_free()
+    var surround = TextureRect.new(); surround.size = Vector2(440,700)
+    surround.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    surround.texture = texture(Vector2i(4,4),Color(0.2,0.6,0.3))
+    var winter = ShaderMaterial.new(); winter.shader = load("res://shader/phone_ambient.gdshader")
+    winter.set_shader_parameter("display_size",surround.size)
+    winter.set_shader_parameter("art_rect",Vector4(0,160,440,247.5))
+    winter.set_shader_parameter("winter_texture",texture(Vector2i(1248,208),Color.WHITE))
+    surround.material = winter; root.add_child(surround); root.move_child(surround,0)
+    art.set_shader_parameter("blend",0.0)
+    var field = Image.create(256,144,false,Image.FORMAT_RGBA8)
+    field.fill(Color(0.5,0.5,0.5))
+    field.fill_rect(Rect2i(0,0,70,144),Color(0.8,0.2,0.1))
+    field.fill_rect(Rect2i(186,0,70,144),Color(0.1,0.2,0.8))
+    surround.texture = ImageTexture.create_from_image(field)
+    winter.set_shader_parameter("display_aspect",440.0/700.0)
+    var varied = await frame()
+    var left_color=varied.get_pixel(50,80); var right_color=varied.get_pixel(390,80)
+    require(left_color.r>left_color.b+0.2 && right_color.b>right_color.r+0.2,"tall surround retains background color variation instead of a narrow flat crop")
+    surround.texture = texture(Vector2i(4,4),Color(0.2,0.6,0.3))
+    var soft = await frame()
+    winter.set_shader_parameter("winter",true)
+    var decorated = await frame()
+    require(abs(decorated.get_pixel(53,80).g-soft.get_pixel(53,80).g) > 0.05,"winter ornament appears in portrait surround")
+    require(abs(decorated.get_pixel(220,260).r-start.get_pixel(220,260).r) < 0.02,"decorative surround leaves original CG untouched")
+    decorated.save_png("res://build/winter-portrait-render.png")
+    root.size = Vector2i(900,400); root.content_scale_size = root.size
+    surround.size = Vector2(900,400); scene.size = surround.size
+    winter.set_shader_parameter("display_size",surround.size); winter.set_shader_parameter("display_aspect",2.25)
+    winter.set_shader_parameter("art_rect",Vector4(94.44,0,711.11,400))
+    art.set_shader_parameter("screen_size",scene.size)
+    art.set_shader_parameter("cur_rect",Vector4(94.44,0,711.11,400)); art.set_shader_parameter("next_rect",Vector4(94.44,0,711.11,400))
+    var landscape = await frame()
+    require(landscape.get_pixel(36,88).r > 0.08 && landscape.get_pixel(450,200).r > 0.7,"winter layout supports landscape sidebars without covering artwork")
+    landscape.save_png("res://build/winter-landscape-render.png")
+    surround.texture = texture(Vector2i(4,4),Color.BLACK); art.set_shader_parameter("blend",1.0)
+    var black = await frame()
+    require(black.get_pixel(36,88).r < 0.01 && black.get_pixel(450,200).r < 0.01,"decorative art also fades to true black")
+
+    # A viewer fades the entire optional surround over its gallery via the
+    # canvas item's inherited opacity, independent of the story's blend clock.
+    var gallery = ColorRect.new()
+    gallery.size = surround.size; gallery.color = Color(0.66, 0.24, 0.47)
+    root.add_child(gallery); root.move_child(gallery, 0)
+    var viewer = Control.new()
+    root.add_child(viewer); root.move_child(viewer, 1)
+    surround.reparent(viewer, false)
+    surround.texture = texture(Vector2i(4,4),Color(0.2,0.6,0.3))
+    var probe = Vector2i(36,88)
+    for mode in ["soft", "winter"]:
+        winter.set_shader_parameter("winter", mode == "winter")
+        viewer.modulate.a = 1.0
+        var opaque = await frame()
+        viewer.modulate.a = 0.25
+        var fading = await frame()
+        var expected = gallery.color.lerp(opaque.get_pixelv(probe), 0.25)
+        var color = fading.get_pixelv(probe)
+        require(abs(color.r - expected.r) < 0.025 && abs(color.g - expected.g) < 0.025 &&
+            abs(color.b - expected.b) < 0.025, mode + " surround blends into the gallery during the artwork fade")
+        viewer.modulate.a = 0.0
+        var gone = await frame()
+        require(abs(gone.get_pixelv(probe).r - gallery.color.r) < 0.015,
+            mode + " surround reveals the gallery before the viewer is hidden")
+    var output = FileAccess.open("res://build/surround-render.json", FileAccess.WRITE)
+    output.store_string(JSON.stringify(checks, "  ")); output.close()
+    for label in checks: print("SURROUND ", label, "=", checks[label])
+    quit(0 if checks.values().all(func(value): return value) else 1)
