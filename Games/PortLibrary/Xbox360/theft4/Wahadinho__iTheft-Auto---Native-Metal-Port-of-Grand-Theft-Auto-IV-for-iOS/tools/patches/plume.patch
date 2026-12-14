@@ -1,0 +1,372 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2443de3..283852c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -15,6 +15,7 @@ cmake_dependent_option(SDL_VULKAN_ENABLED "Enable SDL Vulkan integration" OFF IS
+ cmake_dependent_option(D3D12_AGILITY_SDK_ENABLED "Enable D3D12 Agility SDK" OFF WIN32 OFF)
+ cmake_dependent_option(APPLE_RETINA_ENABLED "Enable Apple Retina display support" ON APPLE ON)
+ option(PLUME_BUILD_EXAMPLES "Build example applications" OFF)
++option(PLUME_ENABLE_D3D12 "Build the D3D12 backend" ON)
+ 
+ # Windows-specific definitions
+ if(WIN32)
+@@ -23,13 +24,13 @@ endif()
+ 
+ # Enable SDL Vulkan support
+ if(SDL_VULKAN_ENABLED)
+-    if (NOT TARGET SDL2::SDL2)
+-        find_package(SDL2 REQUIRED)
++    if (NOT TARGET SDL3::SDL3)
++        find_package(SDL3 REQUIRED)
+     else()
+-        set(SDL2_INCLUDE_DIRS "$<TARGET_PROPERTY:SDL2::SDL2,INTERFACE_INCLUDE_DIRECTORIES>")
++        set(SDL3_INCLUDE_DIRS "$<TARGET_PROPERTY:SDL3::SDL3,INTERFACE_INCLUDE_DIRECTORIES>")
+     endif()
+ 
+-    message(STATUS "Plume - Building with SDL2_INCLUDE_DIRS: ${SDL2_INCLUDE_DIRS}")
++    message(STATUS "Plume - Building with SDL3_INCLUDE_DIRS: ${SDL3_INCLUDE_DIRS}")
+ endif()
+ 
+ # Enable D3D12 Agility SDK support
+@@ -39,7 +40,7 @@ if(D3D12_AGILITY_SDK_ENABLED)
+ endif()
+ 
+ # Print status messages
+-message(STATUS "Plume - Building with backends: Vulkan=1 Metal=${APPLE} D3D12=${WIN32}")
++message(STATUS "Plume - Building with backends: Vulkan=1 Metal=${APPLE} D3D12=${PLUME_ENABLE_D3D12}")
+ message(STATUS "Plume - SDL Vulkan integration: ${SDL_VULKAN_ENABLED}")
+ message(STATUS "Plume - D3D12 Agility SDK: ${D3D12_AGILITY_SDK_ENABLED}")
+ message(STATUS "Plume - Building examples: ${PLUME_BUILD_EXAMPLES}")
+@@ -58,7 +59,7 @@ if(APPLE)
+         plume_apple.mm
+         plume_apple.h
+     )
+-elseif(WIN32)
++elseif(WIN32 AND PLUME_ENABLE_D3D12)
+     list(APPEND PLUME_SOURCES
+         plume_d3d12.cpp
+         plume_d3d12.h
+@@ -77,7 +78,7 @@ target_include_directories(plume PUBLIC
+     ${CMAKE_CURRENT_SOURCE_DIR}/contrib/VulkanMemoryAllocator/include
+ )
+ 
+-if(WIN32)
++if(WIN32 AND PLUME_ENABLE_D3D12)
+     target_include_directories(plume PUBLIC
+         ${CMAKE_CURRENT_SOURCE_DIR}/contrib/D3D12MemoryAllocator/include
+     )
+@@ -85,7 +86,7 @@ endif()
+ 
+ if(SDL_VULKAN_ENABLED)
+     target_compile_definitions(plume PUBLIC SDL_VULKAN_ENABLED)
+-    target_include_directories(plume PUBLIC ${SDL2_INCLUDE_DIRS})
++    target_include_directories(plume PUBLIC ${SDL3_INCLUDE_DIRS})
+ endif()
+ 
+ if(D3D12_AGILITY_SDK_ENABLED)
+diff --git a/plume_d3d12.cpp b/plume_d3d12.cpp
+index 6e9619d..a5eaeae 100644
+--- a/plume_d3d12.cpp
++++ b/plume_d3d12.cpp
+@@ -118,6 +118,8 @@ namespace plume {
+             return DXGI_FORMAT_R8G8B8A8_UINT;
+         case RenderFormat::R8G8B8A8_SNORM:
+             return DXGI_FORMAT_R8G8B8A8_SNORM;
++        case RenderFormat::R10G10B10A2_SNORM:
++            return DXGI_FORMAT_UNKNOWN; // No DXGI equivalent
+         case RenderFormat::R8G8B8A8_SINT:
+             return DXGI_FORMAT_R8G8B8A8_SINT;
+         case RenderFormat::B8G8R8A8_UNORM:
+diff --git a/plume_render_interface.h b/plume_render_interface.h
+index 1c69c35..541fe1e 100644
+--- a/plume_render_interface.h
++++ b/plume_render_interface.h
+@@ -116,6 +116,11 @@ namespace plume {
+         virtual void begin() = 0;
+         virtual void end() = 0;
+         virtual void barriers(RenderBarrierStages stages, const RenderBufferBarrier *bufferBarriers, uint32_t bufferBarriersCount, const RenderTextureBarrier *textureBarriers, uint32_t textureBarriersCount) = 0;
++        // Makes all earlier host and device writes visible to every later read (Vulkan: a global
++        // VkMemoryBarrier, ALL_COMMANDS + HOST -> ALL_COMMANDS). Backends without the need: no-op.
++        virtual void globalMemoryBarrier() {}
++        // Ends the active render pass (it restarts at the next draw). Backends without: no-op.
++        virtual void splitRenderPass() {}
+         virtual void dispatch(uint32_t threadGroupCountX, uint32_t threadGroupCountY, uint32_t threadGroupCountZ) = 0;
+         virtual void traceRays(uint32_t width, uint32_t height, uint32_t depth, RenderBufferReference shaderBindingTable, const RenderShaderBindingGroupsInfo &shaderBindingGroupsInfo) = 0;
+         virtual void drawInstanced(uint32_t vertexCountPerInstance, uint32_t instanceCount, uint32_t startVertexLocation, uint32_t startInstanceLocation) = 0;
+diff --git a/plume_render_interface_types.h b/plume_render_interface_types.h
+index ec756d3..71f7676 100644
+--- a/plume_render_interface_types.h
++++ b/plume_render_interface_types.h
+@@ -30,7 +30,7 @@
+ #endif
+ 
+ #ifdef SDL_VULKAN_ENABLED
+-#include <SDL_vulkan.h>
++#include <SDL3/SDL_vulkan.h>
+ #endif
+ 
+ namespace plume {
+@@ -160,6 +160,7 @@ namespace plume {
+         BC7_TYPELESS,
+         BC7_UNORM,
+         BC7_UNORM_SRGB,
++        R10G10B10A2_SNORM, // Vertex input only (Vulkan A2B10G10R10_SNORM_PACK32): x in bits 0-9
+         MAX
+     };
+ 
+@@ -538,6 +539,7 @@ namespace plume {
+         case RenderFormat::R8G8B8A8_UNORM:
+         case RenderFormat::R8G8B8A8_UINT:
+         case RenderFormat::R8G8B8A8_SNORM:
++        case RenderFormat::R10G10B10A2_SNORM:
+         case RenderFormat::R8G8B8A8_SINT:
+         case RenderFormat::B8G8R8A8_UNORM:
+         case RenderFormat::R16G16_TYPELESS:
+@@ -621,6 +623,7 @@ namespace plume {
+         case RenderFormat::R8G8B8A8_UNORM:
+         case RenderFormat::R8G8B8A8_UINT:
+         case RenderFormat::R8G8B8A8_SNORM:
++        case RenderFormat::R10G10B10A2_SNORM:
+         case RenderFormat::R8G8B8A8_SINT:
+         case RenderFormat::B8G8R8A8_UNORM:
+         case RenderFormat::R16G16_TYPELESS:
+@@ -1035,6 +1038,7 @@ namespace plume {
+         uint32_t arraySize = UINT32_MAX;
+         uint32_t arrayIndex = 0;
+         RenderComponentMapping componentMapping;
++        bool stencilAspect = false; // view the stencil of a depth-stencil texture (sampled as uint)
+ 
+         RenderTextureViewDesc() = default;
+ 
+@@ -1266,6 +1270,11 @@ namespace plume {
+         uint32_t stencilReadMask = 0xFFFFFFFF;
+         uint32_t stencilWriteMask = 0xFFFFFFFF;
+         uint32_t stencilReference = 0;
++        // Back faces use these instead when set (Vulkan only).
++        bool stencilSeparateBackMasks = false;
++        uint32_t stencilBackReadMask = 0xFFFFFFFF;
++        uint32_t stencilBackWriteMask = 0xFFFFFFFF;
++        uint32_t stencilBackReference = 0;
+         RenderStencilFaceDesc stencilFrontFace;
+         RenderStencilFaceDesc stencilBackFace;
+         RenderMultisampling multisampling;
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index 194ed7f..c165f6c 100644
+--- a/plume_vulkan.cpp
++++ b/plume_vulkan.cpp
+@@ -13,8 +13,20 @@
+ #include <algorithm>
+ #include <cmath>
+ #include <climits>
++#include <mutex>
+ #include <unordered_map>
+ 
++// vkCreate*/vkDestroy*/vkUpdateDescriptorSets require the VkDevice to be externally synchronized.
++// The command processor creates render targets while the render thread destroys the previous
++// resolution's images (a scale change frees them a frame later). Overlapping those calls crashes
++// in vkDestroyImageView (SIGSEGV), including under Steam's fossilize layer. Recursive because a
++// texture constructor calls createImageView.
++static std::recursive_mutex& VulkanDeviceMutex()
++{
++    static std::recursive_mutex mutex;
++    return mutex;
++}
++
+ #if DLSS_ENABLED
+ #   include "render/plume_dlss.h"
+ #endif
+@@ -143,6 +155,8 @@ namespace plume {
+             return VK_FORMAT_R8G8B8A8_UINT;
+         case RenderFormat::R8G8B8A8_SNORM:
+             return VK_FORMAT_R8G8B8A8_SNORM;
++        case RenderFormat::R10G10B10A2_SNORM:
++            return VK_FORMAT_A2B10G10R10_SNORM_PACK32;
+         case RenderFormat::R8G8B8A8_SINT:
+             return VK_FORMAT_R8G8B8A8_SINT;
+         case RenderFormat::B8G8R8A8_UNORM:
+@@ -961,6 +975,7 @@ namespace plume {
+     // VulkanTexture
+ 
+     VulkanTexture::VulkanTexture(VulkanDevice *device, VulkanPool *pool, const RenderTextureDesc &desc) {
++        std::lock_guard lock(VulkanDeviceMutex());
+         assert(device != nullptr);
+ 
+         this->device = device;
+@@ -1023,6 +1038,7 @@ namespace plume {
+     }
+ 
+     VulkanTexture::~VulkanTexture() {
++        std::lock_guard lock(VulkanDeviceMutex());
+         if (imageView != VK_NULL_HANDLE) {
+             vkDestroyImageView(device->vk, imageView, nullptr);
+         }
+@@ -1033,6 +1049,7 @@ namespace plume {
+     }
+     
+     void VulkanTexture::createImageView(VkFormat format) {
++        std::lock_guard lock(VulkanDeviceMutex());
+         VkImageView view = VK_NULL_HANDLE;
+         VkImageViewCreateInfo viewInfo = {};
+         viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+@@ -1071,6 +1088,7 @@ namespace plume {
+     // VulkanTextureView
+ 
+     VulkanTextureView::VulkanTextureView(const VulkanTexture *texture, const RenderTextureViewDesc &desc) {
++        std::lock_guard lock(VulkanDeviceMutex());
+         assert(texture != nullptr);
+         assert(desc.mipSlice < texture->desc.mipLevels);
+         assert(desc.arrayIndex < texture->desc.arraySize);
+@@ -1090,7 +1108,7 @@ namespace plume {
+         viewInfo.components.g = toVk(desc.componentMapping.g);
+         viewInfo.components.b = toVk(desc.componentMapping.b);
+         viewInfo.components.a = toVk(desc.componentMapping.a);
+-        viewInfo.subresourceRange.aspectMask = toViewAspectFlags(texture->desc.flags);
++        viewInfo.subresourceRange.aspectMask = desc.stencilAspect ? VK_IMAGE_ASPECT_STENCIL_BIT : toViewAspectFlags(texture->desc.flags);
+         viewInfo.subresourceRange.baseMipLevel = desc.mipSlice;
+         viewInfo.subresourceRange.levelCount = mipLevels;
+         viewInfo.subresourceRange.baseArrayLayer = desc.arrayIndex;
+@@ -1104,6 +1122,7 @@ namespace plume {
+     }
+ 
+     VulkanTextureView::~VulkanTextureView() {
++        std::lock_guard lock(VulkanDeviceMutex());
+         if (vk != VK_NULL_HANDLE) {
+             vkDestroyImageView(texture->device->vk, vk, nullptr);
+         }
+@@ -1601,9 +1620,9 @@ namespace plume {
+         depthStencil.back.failOp = toVk(desc.stencilBackFace.failOp);
+         depthStencil.back.depthFailOp = toVk(desc.stencilBackFace.depthFailOp);
+         depthStencil.back.compareOp = toVk(desc.stencilBackFace.compareFunction);
+-        depthStencil.back.compareMask = desc.stencilReadMask;
+-        depthStencil.back.writeMask = desc.stencilWriteMask;
+-        depthStencil.back.reference = desc.stencilReference;
++        depthStencil.back.compareMask = desc.stencilSeparateBackMasks ? desc.stencilBackReadMask : desc.stencilReadMask;
++        depthStencil.back.writeMask = desc.stencilSeparateBackMasks ? desc.stencilBackWriteMask : desc.stencilWriteMask;
++        depthStencil.back.reference = desc.stencilSeparateBackMasks ? desc.stencilBackReference : desc.stencilReference;
+ 
+         thread_local std::vector<VkDynamicState> dynamicStates;
+         dynamicStates.clear();
+@@ -2016,6 +2035,7 @@ namespace plume {
+     }
+ 
+     void VulkanDescriptorSet::setDescriptor(uint32_t descriptorIndex, const VkDescriptorBufferInfo *bufferInfo, const VkDescriptorImageInfo *imageInfo, const VkBufferView *texelBufferView, void *pNext) {
++        std::lock_guard lock(VulkanDeviceMutex());
+         assert(descriptorIndex < setLayout->descriptorBindingIndices.size());
+ 
+         const uint32_t indexBase = setLayout->descriptorIndexBases[descriptorIndex];
+@@ -2096,8 +2116,8 @@ namespace plume {
+         }
+ #   elif defined(SDL_VULKAN_ENABLED)
+         VulkanInterface *renderInterface = commandQueue->device->renderInterface;
+-        SDL_bool sdlRes = SDL_Vulkan_CreateSurface(renderWindow, renderInterface->instance, &surface);
+-        if (sdlRes == SDL_FALSE) {
++        bool sdlRes = SDL_Vulkan_CreateSurface(renderWindow, renderInterface->instance, nullptr, &surface);
++        if (!sdlRes) {
+             fprintf(stderr, "SDL_Vulkan_CreateSurface failed with error %s.\n", SDL_GetError());
+             return;
+         }
+@@ -2486,6 +2506,7 @@ namespace plume {
+     }
+ 
+     void VulkanSwapChain::releaseImageViews() {
++        std::lock_guard lock(VulkanDeviceMutex());
+         for (VulkanTexture &texture : textures) {
+             if (texture.imageView != VK_NULL_HANDLE) {
+                 vkDestroyImageView(commandQueue->device->vk, texture.imageView, nullptr);
+@@ -2497,6 +2518,7 @@ namespace plume {
+     // VulkanFramebuffer
+     
+     VulkanFramebuffer::VulkanFramebuffer(VulkanDevice *device, const RenderFramebufferDesc &desc) {
++        std::lock_guard lock(VulkanDeviceMutex());
+         assert(device != nullptr);
+ 
+         this->device = device;
+@@ -2632,6 +2654,7 @@ namespace plume {
+     }
+ 
+     VulkanFramebuffer::~VulkanFramebuffer() {
++        std::lock_guard lock(VulkanDeviceMutex());
+         if (vk != VK_NULL_HANDLE) {
+             vkDestroyFramebuffer(device->vk, vk, nullptr);
+         }
+@@ -2869,6 +2892,17 @@ namespace plume {
+         vkCmdPipelineBarrier(vk, srcStageMask, dstStageMask, 0, 0, nullptr, uint32_t(bufferMemoryBarriers.size()), bufferMemoryBarriers.data(), uint32_t(imageMemoryBarriers.size()), imageMemoryBarriers.data());
+     }
+ 
++    void VulkanCommandList::globalMemoryBarrier() {
++        endActiveRenderPass();
++
++        VkMemoryBarrier memoryBarrier = {};
++        memoryBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
++        memoryBarrier.srcAccessMask = VK_ACCESS_HOST_WRITE_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
++        memoryBarrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT |
++            VK_ACCESS_INDEX_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
++        vkCmdPipelineBarrier(vk, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT | VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &memoryBarrier, 0, nullptr, 0, nullptr);
++    }
++
+     void VulkanCommandList::dispatch(uint32_t threadGroupCountX, uint32_t threadGroupCountY, uint32_t threadGroupCountZ) {
+         assert(activeComputePipelineLayout != nullptr);
+ 
+@@ -3213,6 +3247,25 @@ namespace plume {
+             imageCopy.imageExtent.depth = srcLocation.placedFootprint.depth;
+             vkCmdCopyBufferToImage(vk, srcBuffer->vk, dstTexture->vk, toImageLayout(dstTexture->textureLayout), 1, &imageCopy);
+         }
++        else if ((dstLocation.type == RenderTextureCopyType::PLACED_FOOTPRINT) && (srcLocation.type == RenderTextureCopyType::SUBRESOURCE)) {
++            // Texture to buffer (readback).
++            assert(srcTexture != nullptr);
++            assert(dstBuffer != nullptr);
++
++            const uint32_t blockWidth = RenderFormatBlockWidth(srcTexture->desc.format);
++            VkBufferImageCopy imageCopy = {};
++            imageCopy.bufferOffset = dstLocation.placedFootprint.offset;
++            imageCopy.bufferRowLength = ((dstLocation.placedFootprint.rowWidth + blockWidth - 1) / blockWidth) * blockWidth;
++            imageCopy.bufferImageHeight = ((dstLocation.placedFootprint.height + blockWidth - 1) / blockWidth) * blockWidth;
++            imageCopy.imageSubresource.aspectMask = toAspectFlags(srcTexture->desc.format, srcTexture->desc.flags);
++            imageCopy.imageSubresource.baseArrayLayer = srcLocation.subresource.arrayIndex;
++            imageCopy.imageSubresource.layerCount = 1;
++            imageCopy.imageSubresource.mipLevel = srcLocation.subresource.mipLevel;
++            imageCopy.imageExtent.width = dstLocation.placedFootprint.width;
++            imageCopy.imageExtent.height = dstLocation.placedFootprint.height;
++            imageCopy.imageExtent.depth = dstLocation.placedFootprint.depth;
++            vkCmdCopyImageToBuffer(vk, srcTexture->vk, toImageLayout(srcTexture->textureLayout), dstBuffer->vk, 1, &imageCopy);
++        }
+         else {
+             VkImageCopy imageCopy = {};
+             imageCopy.srcSubresource.aspectMask = toAspectFlags(srcTexture->desc.format, srcTexture->desc.flags);
+@@ -4483,18 +4536,11 @@ namespace plume {
+ 
+ #   if SDL_VULKAN_ENABLED
+         // Push the extensions specified by SDL as required.
+-        // SDL2 has this awkward requirement for the window to pull the extensions from. 
+-        // This can be removed when upgrading to SDL3.
+-        if (sdlWindow != nullptr) {
+-            uint32_t sdlVulkanExtensionCount = 0;
+-            if (SDL_Vulkan_GetInstanceExtensions(sdlWindow, &sdlVulkanExtensionCount, nullptr)) {
+-                std::vector<char *> sdlVulkanExtensions;
+-                sdlVulkanExtensions.resize(sdlVulkanExtensionCount);
+-                if (SDL_Vulkan_GetInstanceExtensions(sdlWindow, &sdlVulkanExtensionCount, (const char **)(sdlVulkanExtensions.data()))) {
+-                    for (char *sdlVulkanExtension : sdlVulkanExtensions) {
+-                        requiredExtensions.insert(sdlVulkanExtension);
+-                    }
+-                }
++        uint32_t sdlVulkanExtensionCount = 0;
++        const char * const *sdlVulkanExtensions = SDL_Vulkan_GetInstanceExtensions(&sdlVulkanExtensionCount);
++        if (sdlVulkanExtensions != nullptr) {
++            for (uint32_t i = 0; i < sdlVulkanExtensionCount; i++) {
++                requiredExtensions.insert(sdlVulkanExtensions[i]);
+             }
+         }
+ #   endif
+diff --git a/plume_vulkan.h b/plume_vulkan.h
+index 73022bb..123fec9 100644
+--- a/plume_vulkan.h
++++ b/plume_vulkan.h
+@@ -310,6 +310,8 @@ namespace plume {
+         void begin() override;
+         void end() override;
+         void barriers(RenderBarrierStages stages, const RenderBufferBarrier *bufferBarriers, uint32_t bufferBarriersCount, const RenderTextureBarrier *textureBarriers, uint32_t textureBarriersCount) override;
++        void globalMemoryBarrier() override;
++        void splitRenderPass() override { endActiveRenderPass(); }
+         void dispatch(uint32_t threadGroupCountX, uint32_t threadGroupCountY, uint32_t threadGroupCountZ) override;
+         void traceRays(uint32_t width, uint32_t height, uint32_t depth, RenderBufferReference shaderBindingTable, const RenderShaderBindingGroupsInfo &shaderBindingGroupsInfo) override;
+         void drawInstanced(uint32_t vertexCountPerInstance, uint32_t instanceCount, uint32_t startVertexLocation, uint32_t startInstanceLocation) override;
