@@ -1,0 +1,102 @@
+name: Updater checks
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/updater-checks.yml'
+      - 'CMakeLists.txt'
+      - 'cmake/UpdateService.cmake'
+      - 'cmake/ReleaseVersion.cmake'
+      - 'src/app/update*'
+      - 'include/starfox/app/update*'
+      - 'tools/package/apply-update*'
+      - 'tools/check_release_version.py'
+      - 'tests/*update*'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  native-updater:
+    name: Native updater (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            generator: Unix Makefiles
+          - os: windows-2022
+            generator: Visual Studio 17 2022
+          - os: macos-15
+            generator: Unix Makefiles
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check public and native release versions
+        run: python tools/check_release_version.py
+      - name: Configure asset-free updater targets
+        run: >-
+          cmake -S tests/updater -B build/update-checks -G "${{ matrix.generator }}" -DCMAKE_BUILD_TYPE=Release
+      - name: Build actual updater service and policy tests
+        run: cmake --build build/update-checks --config Release --parallel 2 --target starfox_update_tests
+      - name: Run native policy and idle-service tests
+        run: ctest --test-dir build/update-checks -C Release --output-on-failure -R '^starfox_update_tests$'
+      - name: Build tiny restart fixture
+        if: runner.os != 'macOS'
+        run: cmake --build build/update-checks --config Release --parallel 2 --target starfox_update_exit_fixture
+      - name: Windows preservation, rejection and restart/rollback sandbox
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          STARFOX_UPDATE_TEST_FIXTURE: build/update-checks/Release/starfox_update_exit_fixture.exe
+        run: |
+          if (!(Test-Path -LiteralPath $env:STARFOX_UPDATE_TEST_FIXTURE)) { throw 'Missing restart fixture' }
+          python tests/test_app_update.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Windows updater sandbox failed' }
+          python tests/test_linux_app_update.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Linux ZIP policy tests failed' }
+      - name: Verify Defender provisioning before release builds
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          STARFOX_UPDATE_TEST_FIXTURE: build/update-checks/Release/starfox_update_exit_fixture.exe
+        run: |
+          # GitHub's disposable Windows image disables Defender by default.
+          # Enable protection here only, never on a developer/player machine.
+          if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+            throw 'Defender provisioning is restricted to GitHub-hosted runners'
+          }
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Advanced Threat Protection'
+          if (Test-Path -LiteralPath $policy) {
+            Set-ItemProperty -LiteralPath $policy -Name ForceDefenderPassiveMode -Value 0 -Type DWord
+          }
+          Start-Service WinDefend
+          Set-MpPreference -DisableRealtimeMonitoring $false -DisableArchiveScanning $false `
+            -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false
+          # Enabling the service can trigger an engine restart. Retry only
+          # signature initialization, never a detection or failed file scan.
+          for ($updateAttempt = 0; $updateAttempt -lt 4; $updateAttempt++) {
+            try { Update-MpSignature -UpdateSource MMPC -ErrorAction Stop; break }
+            catch {
+              if ($updateAttempt -eq 3) { throw }
+              Write-Output 'Waiting for Defender signature service to initialize'
+              Start-Sleep -Seconds 15
+              Start-Service WinDefend
+            }
+          }
+          for ($attempt = 0; $attempt -lt 30; $attempt++) {
+            $health = Get-MpComputerStatus
+            if ($health.AMServiceEnabled -and $health.AntivirusEnabled -and $health.RealTimeProtectionEnabled) { break }
+            Start-Sleep -Seconds 1
+          }
+          $health | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AMRunningMode
+          ./tools/check_windows_defender.ps1 -UpdateSignatures `
+            -Files @($env:STARFOX_UPDATE_TEST_FIXTURE) `
+            -ReportPath build/validation/active/windows-defender-preflight.json
+      - name: Native Linux preservation, permissions and restart/rollback sandbox
+        if: runner.os == 'Linux'
+        env:
+          STARFOX_UPDATE_TEST_FIXTURE: build/update-checks/starfox_update_exit_fixture
+        run: python3 tests/test_linux_app_update.py -v
