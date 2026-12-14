@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/starfox-enhanced/> · Platfor
 
 - Developer: kandowontu2
 - Upstream: [kandowontu2/starfox-enhanced](https://github.com/kandowontu2/starfox-enhanced)
-- Copied source: [`kandowontu2__starfox-enhanced`](kandowontu2__starfox-enhanced/) (2005 files copied, 93 excluded)
+- Copied source: [`kandowontu2__starfox-enhanced`](kandowontu2__starfox-enhanced/) (2002 files copied, 96 excluded)
 - Original upstream (per README): [Sunlitspace542/ultrastarfox](https://github.com/Sunlitspace542/ultrastarfox)
 - Classification: `native-ios-port` (native rebuild (SNES; method per README))
 - Listed version: 0.0.8.8.3

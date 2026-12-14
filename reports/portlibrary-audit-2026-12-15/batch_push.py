@@ -38,7 +38,7 @@ def size(d):
 # 1) metadata commit: everything except the copied source folders
 run(G + ["add", "-A", "--", ".", *[f":(exclude){d}" for d in dests]])
 if subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--quiet"]).returncode:
-    run(G + ["commit", "-q", "-m", "Switch PortLibrary games from submodules to copied source: metadata\n\nRemoves the submodule links; updates game READMEs, port.json records, catalog and vendoring report."])
+    run(G + ["commit", "-q", "-m", "Update PortLibrary game READMEs and vendoring report (Git LFS pointer files excluded)"])
     push()
 
 batch, cur, n = [], 0, 0
@@ -49,6 +49,10 @@ for i, (d, s) in enumerate(items):
     if cur + nxt > LIMIT or i == len(items) - 1:
         n += 1
         run(G + ["add", "-f", "--", *batch])
+        if subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--quiet"]).returncode == 0:
+            print(f"BATCH {n} already committed", flush=True)
+            batch, cur = [], 0
+            continue
         run(G + ["commit", "-q", "-m", f"Copy PortLibrary upstream sources (batch {n}, {len(batch)} repositories, {cur // (1024 * 1024)} MB)\n\n" + "\n".join(batch)])
         push()
         print(f"BATCH {n} DONE {len(batch)} repos {cur // (1024 * 1024)} MB", flush=True)

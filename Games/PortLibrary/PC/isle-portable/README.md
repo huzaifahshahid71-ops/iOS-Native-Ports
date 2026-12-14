@@ -10,7 +10,7 @@ PortLibrary listing: <https://portlibrary.com/port/isle-portable/> · Platform: 
 
 - Developer: isledecomp team
 - Upstream: [isledecomp/isle-portable](https://github.com/isledecomp/isle-portable)
-- Copied source: [`isledecomp__isle-portable`](isledecomp__isle-portable/) (1994 files copied, 4 excluded)
+- Copied source: [`isledecomp__isle-portable`](isledecomp__isle-portable/) (1039 files copied, 959 excluded)
 - Original upstream (per README): [isledecomp/isle](https://github.com/isledecomp/isle)
 - Classification: `decompilation` (decompilation)
 - Listed version: continuous
