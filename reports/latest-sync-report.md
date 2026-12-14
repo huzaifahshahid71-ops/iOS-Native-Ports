@@ -1,6 +1,6 @@
 ## Upstream sync report
 
-**Successful:** 53/54
+**Successful:** 53/53
 
 ### Imported projects
 - `RivalsiOS` — `ibuhs/RivalsiOS` @ `8c25fb33e2b1`
