@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.20)
+project(TTT2IOSCPU LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(TTT2_GENERATED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../local/gen" CACHE PATH "Private generated code")
+set(TTT2_NX_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../upstream-nx" CACHE PATH "TTT2-NX source")
+include("${TTT2_GENERATED_DIR}/sources.cmake")
+add_library(ttt2_cpu STATIC ${CAFE_GENERATED_SOURCES})
+target_include_directories(ttt2_cpu PRIVATE "${TTT2_NX_ROOT}/runtime/include" "${TTT2_GENERATED_DIR}")
+set(TTT2_CPU_OPT "-O1" CACHE STRING "CPU optimization level")
+target_compile_options(ttt2_cpu PRIVATE ${TTT2_CPU_OPT} -ffp-contract=off -Wno-unused-label)
+target_compile_definitions(ttt2_cpu PRIVATE PPC_CHECK_RETURNS=0 CAFE_NO_VOLATILE=1)
+# CPU objects only: do not treat this library as a playable app.

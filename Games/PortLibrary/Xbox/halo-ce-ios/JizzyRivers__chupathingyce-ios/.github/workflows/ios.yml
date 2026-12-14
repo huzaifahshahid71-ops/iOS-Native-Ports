@@ -1,0 +1,167 @@
+# Builds the apps, unsigned, on a macOS runner: ChupathingyCE for iPhone and
+# iPad (and the Vision Pro, which runs it as an iPad app), and for the Apple
+# TV. Each .ipa is the run's artifact, for SideStore, AltStore or Sideloadly
+# to sign with a free Apple ID and install. No Mac or paid account needed.
+#
+# The game is built first for each (.github/actions/engine) and linked into
+# the native app (app/project.yml, which XcodeGen makes the Xcode project of).
+#
+# A pushed tag v<version> (v0.3.0) is a release (release.yml, which runs
+# this, then publishes both .ipa files): the apps take its version.
+name: iOS
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths: ["app/**", "patches/**", "chupathingyce", ".github/actions/engine/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "Release, or Debug (the launcher's Swift unoptimised, for the debugger)"
+        type: choice
+        options: [Release, Debug]
+        default: Release
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ios
+            scheme: ChupathingyCE
+            sdk: iphoneos
+            destination: generic/platform=iOS
+            lib: lib
+          - platform: tvos
+            scheme: ChupathingyCE-tvOS
+            sdk: appletvos
+            destination: generic/platform=tvOS
+            lib: lib-tvos
+    env:
+      CONFIGURATION: ${{ inputs.configuration || 'Release' }}
+      # a release's tag (v0.3.0), else empty
+      VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+      # chupathingyce's pin (tools/android_build.py: SDL_TAG, SDL_COMMIT)
+      SDL_TAG: release-3.4.16
+      SDL_COMMIT: fa2c02bb6e21974a89ea9824bc53c9932abe5f9c
+      IOS_MINIMUM: "16.4"
+      PLATFORM: ${{ matrix.platform }}
+      SCHEME: ${{ matrix.scheme }}
+      SDK: ${{ matrix.sdk }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Use the newest Xcode on the runner
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+          xcrun --sdk "$SDK" --show-sdk-version
+
+      - name: The game
+        uses: ./.github/actions/engine
+        with:
+          platform: ${{ matrix.platform }}
+
+      - name: The game, into the app
+        run: |
+          mkdir -p ${{ matrix.lib }}
+          cp "../chupathingyce/build/$PLATFORM/libhalo.a" "../build/sdl3-$PLATFORM/lib/libSDL3.a" ${{ matrix.lib }}/
+          ls -lh ${{ matrix.lib }}
+
+      # internet play's MQTT brokers, and the certificate authorities HTTPS
+      # is checked against (curl's copy of Mozilla's, checked against the
+      # digest curl publishes beside it): chupathingyce/port/ios/src/ios_main.c
+      - name: Internet play's files, into the bundle
+        run: |
+          cp ../chupathingyce/port/assets/network/brokers.txt Resources/
+          curl -fsSL https://curl.se/ca/cacert.pem -o Resources/cacert.pem
+          curl -fsSL https://curl.se/ca/cacert.pem.sha256 | awk '{ print $1 "  Resources/cacert.pem" }' | shasum -a 256 -c -
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build, unsigned
+        run: |
+          # (the whole log is the artifact below when this fails; here, its errors)
+          set +e
+          xcodebuild \
+            -project ChupathingyCE.xcodeproj -scheme "$SCHEME" \
+            -configuration "$CONFIGURATION" \
+            -sdk "$SDK" -destination '${{ matrix.destination }}' \
+            -derivedDataPath build \
+            ${VERSION:+MARKETING_VERSION=${VERSION#v} CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > xcodebuild.log 2>&1
+          status=$?
+          grep -E 'error:|\*\* BUILD' xcodebuild.log | tail -60
+          grep -E -A30 'Undefined symbols|duplicate symbol' xcodebuild.log | head -120
+          exit $status
+
+      - name: Package the .ipa
+        run: |
+          mkdir -p Payload
+          cp -R "build/Build/Products/$CONFIGURATION-$SDK/ChupathingyCE.app" Payload/
+          zip -qry "ChupathingyCE-$PLATFORM-$CONFIGURATION.ipa" Payload
+          ls -lh "ChupathingyCE-$PLATFORM-$CONFIGURATION.ipa"
+
+      # iPhone Duo's inner display, edge to edge, and its fold and hinge
+      # (chupathingyce/port/ios/src/ios_touch.m) are for apps built with the iOS 27.1 SDK
+      # or newer: iOS reads the SDK from the binary, and letterboxes an
+      # older one. Until the runner's Xcode has 27.1, a second .ipa is the
+      # same app with its binary marked as built with it (vtool), for iPhone
+      # Duo; the first stays as built. With 27.1 on the runner, the one
+      # .ipa is iPhone Duo's too, and this makes none
+      - name: Package the iPhone Duo .ipa
+        if: matrix.platform == 'ios'
+        run: |
+          version=$(xcrun --sdk iphoneos --show-sdk-version)
+          if [ "$(printf '%s\n27.1\n' "$version" | sort -V | head -1)" = "27.1" ]; then
+            echo "iOS $version SDK: the .ipa is iPhone Duo's already"
+            exit 0
+          fi
+          rm -rf Duo && mkdir -p Duo/Payload
+          cp -R "build/Build/Products/$CONFIGURATION-$SDK/ChupathingyCE.app" Duo/Payload/
+          app=Duo/Payload/ChupathingyCE.app
+          minimum=$(plutil -extract MinimumOSVersion raw "$app/Info.plist")
+          xcrun vtool -set-build-version ios "$minimum" 27.1 -replace -output "$app/ChupathingyCE.duo" "$app/ChupathingyCE"
+          mv "$app/ChupathingyCE.duo" "$app/ChupathingyCE"
+          xcrun vtool -show-build "$app/ChupathingyCE"
+          plutil -replace DTPlatformVersion -string 27.1 "$app/Info.plist"
+          plutil -replace DTSDKName -string iphoneos27.1 "$app/Info.plist"
+          (cd Duo && zip -qry "../ChupathingyCE-duo-$CONFIGURATION.ipa" Payload)
+          ls -lh "ChupathingyCE-duo-$CONFIGURATION.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChupathingyCE-${{ matrix.platform }}-${{ env.CONFIGURATION }}-ipa
+          path: app/ChupathingyCE-${{ matrix.platform }}-${{ env.CONFIGURATION }}.ipa
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'ios'
+        with:
+          name: ChupathingyCE-duo-${{ env.CONFIGURATION }}-ipa
+          path: app/ChupathingyCE-duo-${{ env.CONFIGURATION }}.ipa
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-logs-${{ matrix.platform }}
+          path: |
+            app/xcodebuild.log
+            ninja.log
+          if-no-files-found: ignore

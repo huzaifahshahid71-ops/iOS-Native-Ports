@@ -1,0 +1,98 @@
+# The game for iOS or the Apple TV (port/ios/build.py): SDL3 built for the
+# platform, then ninja ios (or tvos), from a checkout with its submodules.
+# The engine workflow runs it on its own; the app's (ios.yml) runs it to
+# link the game into the app. Errors are collected from the whole build
+# (ninja -k 0), with a count of each.
+name: Engine for iOS
+description: Builds SDL3 and the game for iOS (build/ios/libhalo.a) or tvOS (build/tvos/libhalo.a)
+
+inputs:
+  platform:
+    description: ios, or tvos for the Apple TV
+    default: ios
+
+outputs:
+  library:
+    description: the game, a static library
+    value: chupathingyce/build/${{ inputs.platform }}/libhalo.a
+  sdl:
+    description: SDL3 for the platform, installed (include/, lib/libSDL3.a)
+    value: build/sdl3-${{ inputs.platform }}
+
+runs:
+  using: composite
+  steps:
+    # what upstream's iOS port lacks: patches/chupathingyce (CI builds it for nobody else yet)
+    - name: Apply the changes to the game
+      shell: bash
+      run: |
+        for patch in patches/chupathingyce/*.patch; do
+          echo "applying $patch"
+          git -C chupathingyce apply --whitespace=nowarn "../$patch"
+        done
+
+    - name: Tools
+      shell: bash
+      run: brew list ninja > /dev/null 2>&1 || brew install ninja
+
+    - uses: actions/cache@v4
+      id: sdl
+      with:
+        path: build/sdl3-${{ inputs.platform }}
+        key: sdl3-${{ inputs.platform }}-${{ env.SDL_COMMIT }}-${{ env.IOS_MINIMUM }}-2
+
+    # (without SDL's camera: the game has no use for one, and it needs
+    # CoreMedia and a camera usage description)
+    - name: SDL3 for ${{ inputs.platform }}
+      if: steps.sdl.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        case "$PLATFORM" in
+          ios) system=iOS ;;
+          tvos) system=tvOS ;;
+          *) echo "unknown platform $PLATFORM"; exit 1 ;;
+        esac
+        git clone -q --depth 1 --branch "$SDL_TAG" https://github.com/libsdl-org/SDL.git build/SDL3
+        test "$(git -C build/SDL3 rev-parse HEAD)" = "$SDL_COMMIT"
+        cmake -S build/SDL3 -B "build/sdl3-$PLATFORM-build" -G Ninja \
+          -DCMAKE_SYSTEM_NAME="$system" -DCMAKE_OSX_ARCHITECTURES=arm64 \
+          -DCMAKE_OSX_DEPLOYMENT_TARGET="$IOS_MINIMUM" -DCMAKE_BUILD_TYPE=Release \
+          -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
+          -DSDL_CAMERA=OFF \
+          -DCMAKE_INSTALL_PREFIX="$PWD/build/sdl3-$PLATFORM" > build/sdl3-configure.log
+        ninja -C "build/sdl3-$PLATFORM-build" install > build/sdl3-build.log
+        ls -l "build/sdl3-$PLATFORM/lib"
+
+    - name: Configure
+      shell: bash
+      working-directory: chupathingyce
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      # (the runner's Android SDK left out: configure.py would set up the
+      # Android builds too; --release, as the builds players get: the game's
+      # assertions are not checked)
+      run: |
+        env -u ANDROID_HOME -u ANDROID_SDK_ROOT -u ANDROID_NDK_HOME -u ANDROID_NDK_ROOT -u ANDROID_NDK_LATEST_HOME \
+          python3 configure.py --release --console-port port/ios "--$PLATFORM-sdl" "../build/sdl3-$PLATFORM"
+        grep -q "^build $PLATFORM:" build.ninja
+
+    - name: Build
+      shell: bash
+      working-directory: chupathingyce
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        set +e
+        ninja -k 0 "$PLATFORM" > ../ninja.log 2>&1
+        status=$?
+        echo "ninja exit $status"
+        echo "=== errors, by count"
+        grep -E 'error:' ../ninja.log | sed -E 's/^[^ ]*: error: //' | sort | uniq -c | sort -nr | head -80
+        echo "=== first errors in full"
+        grep -E -m 60 -B2 -A3 'error:' ../ninja.log
+        echo "=== undefined symbols"
+        grep -E -A40 'Undefined symbols' ../ninja.log | head -120
+        tail -5 ../ninja.log
+        exit $status

@@ -1,0 +1,405 @@
+diff --git a/ios-app/CMakeLists.txt b/ios-app/CMakeLists.txt
+index 9f0a913..148feaa 100644
+--- a/ios-app/CMakeLists.txt
++++ b/ios-app/CMakeLists.txt
+@@ -40,8 +40,14 @@ if (NOT EXISTS "${REXGLUE_IOS_SOURCE}/thirdparty/sdl3/include/SDL3/SDL_main.h")
+   message(FATAL_ERROR "Set REXGLUE_IOS_SOURCE to the patched ReXGlue checkout with submodules")
+ endif ()
+ 
+-add_executable(fh2 MACOSX_BUNDLE main.mm fh2_touch_controls.mm game_settings.mm guest_hooks.mm
+-               ../game_fixes.cpp)
++option(FH2_EUROPE_EXPERIMENTAL "Europe v0.0.0.6, with unported USA hooks disabled" OFF)
++add_executable(fh2 MACOSX_BUNDLE main.mm fh2_touch_controls.mm game_settings.mm guest_hooks.mm PLDiscImport.mm)
++target_link_libraries(fh2 PRIVATE "-framework UniformTypeIdentifiers")
++if(FH2_EUROPE_EXPERIMENTAL)
++  target_compile_definitions(fh2 PRIVATE FH2_EUROPE_EXPERIMENTAL=1)
++else()
++  target_sources(fh2 PRIVATE ../game_fixes.cpp)
++endif()
+ set_target_properties(fh2 PROPERTIES
+   CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
+   MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in"
+diff --git a/ios-app/main.mm b/ios-app/main.mm
+index 11962f6..a6e0089 100644
+--- a/ios-app/main.mm
++++ b/ios-app/main.mm
+@@ -1,5 +1,6 @@
+ #import "background_shaders.h"
+ #import <Foundation/Foundation.h>
++#import "PLDiscImport.h"
+ 
+ #include <atomic>
+ #include <cstdlib>
+@@ -75,6 +76,11 @@ int main(int argc, char** argv) {
+       settings.emplace_back(argv[i]);
+     }
+     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
++#ifdef FH2_EUROPE_EXPERIMENTAL
++    if (!PLPrepareDisc(documents, true)) return 1;
++#else
++    if (!PLPrepareDisc(documents, false)) return 1;
++#endif
+     HorizonApp game;
+     if (game.Init(rex::CLIArgList::Parse(settings))) {
+       fh2_touch_install();
+diff --git a/metal-driver/build-ios.sh b/metal-driver/build-ios.sh
+index 750eab1..d604a76 100755
+--- a/metal-driver/build-ios.sh
++++ b/metal-driver/build-ios.sh
+@@ -13,7 +13,7 @@ XB=${XENIOS_BUILD:?set XENIOS_BUILD to the XeniOS iOS build tree}
+ SDK=${REXGLUE_SDK:-$L/local/rexglue-sdk}; RS=${REXGLUE_SOURCE:-$L/local/rexglue-source}
+ G=$L/local/xenios-gpu; REX=$RS/out/ios-arm64; OBJ=$G/ios-objs; LIB=$XB/obj/iOS
+ mkdir -p "$OBJ" "$G/ios"
+-python3 $D/recompile.py $XB $D/shim $OBJ | tail -3
++python3 "$D/recompile.py" "$XB" "$D/shim" "$OBJ"
+ FLAGS=$(python3 $D/flags.py $XB xenia-gpu ucode.cc)
+ cd $XB
+ eval /usr/bin/c++ -I$D/shim $FLAGS -c $D/shim/host_shim.cc -o $OBJ/host_shim.o
+diff --git a/metal-driver/recompile.py b/metal-driver/recompile.py
+index 3a086aa..60113f0 100644
+--- a/metal-driver/recompile.py
++++ b/metal-driver/recompile.py
+@@ -34,10 +34,13 @@ def run(job):
+     return source, r.returncode, r.stderr
+ newest_shim = max(os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(shim) for f in fs)
+ failed = 0
+-with ThreadPoolExecutor(12) as pool:
++with ThreadPoolExecutor(max(1, int(os.environ.get("FH2_METAL_JOBS", "4")))) as pool:
+     for source, code, err in pool.map(run, jobs):
+         if code:
+             failed += 1
+             errors = [l for l in err.splitlines() if "error:" in l][:6]
+             print("FAIL", os.path.basename(source)); print("\n".join("   " + e[-230:] for e in errors))
+ print(f"{len(jobs)} sources, {failed} failed")
++
++if failed:
++    sys.exit(1)
+diff --git a/PORTLIBRARY-REGIONS.md b/PORTLIBRARY-REGIONS.md
+new file mode 100644
+index 0000000..ebf947e
+--- /dev/null
++++ b/PORTLIBRARY-REGIONS.md
+@@ -0,0 +1,8 @@
++# Region-aware PortLibrary build
++The launcher recognizes USA 7C7779D1 v0.0.0.12 and Europe 15E4FA3D v0.0.0.6. It verifies all three executable hashes. It rejects a verified disc if the matching compiled engine is absent. Each current build has exactly one linked engine: this is not yet a dual-engine IPA.
++
++For Europe use the local generated/default tree with FH2_EUROPE_EXPERIMENTAL=ON. USA-specific game hooks are excluded. For USA use the upstream stage.py with the original matching USA disc in a separate work directory and FH2_EUROPE_EXPERIMENTAL=OFF, pointing FH2_GENERATED_DIR at that work directory's generated/default. Never combine these input trees.
++
++To produce a true dual-engine IPA, acquire a matching user-owned USA dump, generate and compile both variants, isolate generated registration symbols and DLL names, and select the matching statically signed engine before initializing ReXGlue. Validate both on-device. Do not ship ISO files or claim USA gameplay compatibility from disc detection alone. Generated game code remains private; redistribution needs authorization.
++
++Europe codegen experiment: the original two branch warnings disappeared after expanding function 0x82C5C320 to 0x2A0 bytes. The newly included word at 0x82C5C5BC is zero; codegen now falls through to 0x82C5C5C0. This is not proof of correct runtime behavior and needs investigation if reached. The USA-specific game hooks remain disabled.
+diff --git a/disc-manifest-europe.json b/disc-manifest-europe.json
+new file mode 100644
+index 0000000..9e46e22
+--- /dev/null
++++ b/disc-manifest-europe.json
+@@ -0,0 +1,15 @@
++{
++  "title": "Forza Horizon 2",
++  "title_id": "4D530AA4",
++  "version": "0.0.0.6",
++  "discs": {
++    "1": {
++      "media_id": "15E4FA3D",
++      "executables": {
++        "default.xex": "dbbe28a8023b1a39dd9adbbc3cf38ec0d5dc26d85aeef056a6005ad17bbbd684",
++        "speechfacade_default.xex": "6504b536f8f6008c3cce32ab3634100b8f241209bffccae4afb27048d64b6230",
++        "xmediafacade_default.xex": "423a3ba0eb1ff510cf3c9d2256e8d7947183e55d8bddbc8221f885927fa36d3c"
++      }
++    }
++  }
++}
+diff --git a/ios-app/PLDiscImport.h b/ios-app/PLDiscImport.h
+new file mode 100644
+index 0000000..7c18ec4
+--- /dev/null
++++ b/ios-app/PLDiscImport.h
+@@ -0,0 +1,4 @@
++#pragma once
++#import <Foundation/Foundation.h>
++// Must match the engine actually linked into the app.
++bool PLPrepareDisc(NSURL *documents, bool europeEngine);
+diff --git a/ios-app/PLDiscImport.mm b/ios-app/PLDiscImport.mm
+new file mode 100644
+index 0000000..fab6306
+--- /dev/null
++++ b/ios-app/PLDiscImport.mm
+@@ -0,0 +1,100 @@
++// PortLibrary region-aware ISO picker. The user's original image stays in Documents.
++#import "PLDiscImport.h"
++#import <UIKit/UIKit.h>
++#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
++#include <SDL3/SDL.h>
++#include "PLDiscVerify.hpp"
++#include <cerrno>
++@interface PLImportController : UIViewController <UIDocumentPickerDelegate>
++@property(nonatomic,strong) NSURL *target;
++@property(nonatomic,strong) UILabel *status;
++@property(nonatomic,strong) UIProgressView *progress;
++@property(nonatomic,strong) UIButton *pickButton;
++@property(nonatomic,strong) UIButton *playButton;
++@property(nonatomic) BOOL europeEngine;
++@property(nonatomic) BOOL busy;
++@property(nonatomic) BOOL play;
++@end
++@implementation PLImportController
++- (void)viewDidLoad {
++    [super viewDidLoad];
++    self.view.backgroundColor=[UIColor colorWithRed:.045 green:.065 blue:.09 alpha:1];
++    UILabel *brand=[UILabel new];brand.text=@"PORTLIBRARY / NATIVE iOS";brand.font=[UIFont systemFontOfSize:12 weight:UIFontWeightBold];brand.textColor=[UIColor colorWithRed:.34 green:.76 blue:1 alpha:1];
++    UILabel *title=[UILabel new];title.text=@"Forza Horizon 2";title.font=[UIFont systemFontOfSize:32 weight:UIFontWeightBold];title.textColor=UIColor.whiteColor;
++    UILabel *rev=[UILabel new];rev.text=self.europeEngine?@"EUROPE engine • Xbox 360 • v0.0.0.6":@"USA engine • Xbox 360 • v0.0.0.12";rev.font=[UIFont systemFontOfSize:13 weight:UIFontWeightMedium];rev.textColor=UIColor.lightGrayColor;
++    self.status=[UILabel new];self.status.text=@"Import your matching ISO from Files.";self.status.font=[UIFont systemFontOfSize:15];self.status.textColor=UIColor.lightGrayColor;self.status.numberOfLines=0;
++    self.pickButton=[UIButton buttonWithType:UIButtonTypeSystem];UIButtonConfiguration *pick=[UIButtonConfiguration filledButtonConfiguration];pick.title=@"Import Game ISO";pick.image=[UIImage systemImageNamed:@"folder"];pick.imagePadding=10;self.pickButton.configuration=pick;[self.pickButton addTarget:self action:@selector(pick) forControlEvents:UIControlEventTouchUpInside];
++    self.playButton=[UIButton buttonWithType:UIButtonTypeSystem];UIButtonConfiguration *play=[UIButtonConfiguration borderedButtonConfiguration];play.title=@"Play Game";play.image=[UIImage systemImageNamed:@"play.fill"];play.imagePadding=10;self.playButton.configuration=play;self.playButton.enabled=NO;[self.playButton addTarget:self action:@selector(start) forControlEvents:UIControlEventTouchUpInside];
++    UIStackView *buttons=[[UIStackView alloc]initWithArrangedSubviews:@[self.pickButton,self.playButton]];buttons.axis=UILayoutConstraintAxisHorizontal;buttons.distribution=UIStackViewDistributionFillEqually;buttons.spacing=12;
++    self.progress=[[UIProgressView alloc]initWithProgressViewStyle:UIProgressViewStyleDefault];self.progress.hidden=YES;
++    UIStackView *stack=[[UIStackView alloc]initWithArrangedSubviews:@[brand,title,rev,self.status,buttons,self.progress]];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=12;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:stack];
++    UILayoutGuide *safe=self.view.safeAreaLayoutGuide;NSLayoutConstraint *w=[stack.widthAnchor constraintEqualToConstant:500];w.priority=UILayoutPriorityDefaultHigh;
++    [NSLayoutConstraint activateConstraints:@[w,[stack.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor],[stack.centerYAnchor constraintEqualToAnchor:safe.centerYAnchor],[stack.leadingAnchor constraintGreaterThanOrEqualToAnchor:safe.leadingAnchor constant:24],[stack.trailingAnchor constraintLessThanOrEqualToAnchor:safe.trailingAnchor constant:-24],[stack.topAnchor constraintGreaterThanOrEqualToAnchor:safe.topAnchor constant:8],[stack.bottomAnchor constraintLessThanOrEqualToAnchor:safe.bottomAnchor constant:-8],[buttons.heightAnchor constraintGreaterThanOrEqualToConstant:46]]];
++    if([NSFileManager.defaultManager fileExistsAtPath:self.target.path]) [self checkExisting];
++}
++- (void)checkExisting {
++    self.busy=YES;self.pickButton.enabled=NO;self.status.text=@"Checking installed ISO...";
++    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0), ^{
++        std::string why;BOOL ok=pl::VerifyForEngine(self.target.fileSystemRepresentation,self.europeEngine?pl::Region::Europe:pl::Region::USA,why);
++        NSString *message=ok?@"Game data ready.":([NSString stringWithUTF8String:why.c_str()]?:@"Invalid ISO.");
++        dispatch_async(dispatch_get_main_queue(),^{self.busy=NO;self.pickButton.enabled=YES;self.playButton.enabled=ok;self.status.text=message;});
++    });
++}
++- (void)start {if(!self.busy && self.playButton.enabled) self.play=YES;}
++- (void)pick {if(self.busy)return; UIDocumentPickerViewController *picker=[[UIDocumentPickerViewController alloc]initForOpeningContentTypes:@[UTTypeData] asCopy:NO];picker.delegate=self;picker.allowsMultipleSelection=NO;[self presentViewController:picker animated:YES completion:nil];}
++- (void)documentPicker:(UIDocumentPickerViewController*)picker didPickDocumentsAtURLs:(NSArray<NSURL*>*)urls {
++    NSURL *source=urls.firstObject;if(!source||self.busy)return;
++    if([source.pathExtension caseInsensitiveCompare:@"iso"]!=NSOrderedSame){self.status.text=@"Select an ISO file, not ZIP or another format.";return;}
++    BOOL hadValid=self.playButton.enabled;self.busy=YES;self.pickButton.enabled=NO;self.playButton.enabled=NO;self.status.text=@"Validating disc revision...";self.progress.hidden=NO;self.progress.progress=0;
++    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0), ^{
++        @autoreleasepool {
++            BOOL scoped=[source startAccessingSecurityScopedResource];NSFileManager *fm=[NSFileManager new];NSURL *tmp=[[self.target URLByDeletingLastPathComponent] URLByAppendingPathComponent:[NSString stringWithFormat:@".import-%@.part",NSUUID.UUID.UUIDString]];
++            __block NSString *failure=nil;NSError *coordError=nil;NSFileCoordinator *coord=[[NSFileCoordinator alloc]initWithFilePresenter:nil];
++            [coord coordinateReadingItemAtURL:source options:0 error:&coordError byAccessor:^(NSURL *url){
++                std::string why;if(!pl::VerifyForEngine(url.fileSystemRepresentation,self.europeEngine?pl::Region::Europe:pl::Region::USA,why)){failure=[NSString stringWithUTF8String:why.c_str()]?:@"Invalid ISO.";return;}
++                if([url.path isEqualToString:self.target.path])return;
++                NSError *error=nil;NSDictionary *attr=[fm attributesOfItemAtPath:url.path error:&error];unsigned long long total=[attr[NSFileSize] unsignedLongLongValue];
++                if(!attr||![attr[NSFileType] isEqual:NSFileTypeRegular]||!total){failure=@"Not a regular ISO file.";return;}
++                NSNumber *free=[fm attributesOfFileSystemForPath:self.target.URLByDeletingLastPathComponent.path error:nil][NSFileSystemFreeSize];
++                if(free&&free.unsignedLongLongValue<total+64*1024*1024ULL){failure=@"Not enough free space to import the ISO.";return;}
++                if(![fm createFileAtPath:tmp.path contents:nil attributes:nil]){failure=@"Could not create temporary file.";return;}
++                NSFileHandle *in=[NSFileHandle fileHandleForReadingFromURL:url error:&error],*out=[NSFileHandle fileHandleForWritingToURL:tmp error:&error];
++                if(!in||!out)failure=error.localizedDescription?:@"Could not open file.";
++                unsigned long long copied=0;float last=0;
++                while(!failure&&copied<total){@autoreleasepool{
++                    NSData *data=[in readDataUpToLength:(NSUInteger)MIN(4*1024*1024ULL,total-copied) error:&error];
++                    if(!data.length||![out writeData:data error:&error]){failure=error.localizedDescription?:@"Copy interrupted.";break;}
++                    copied+=data.length;float f=(float)((double)copied/(double)total);
++                    if(f-last>=.01f||copied==total){last=f;dispatch_async(dispatch_get_main_queue(),^{self.progress.progress=f;self.status.text=[NSString stringWithFormat:@"Importing ISO... %.0f%%",f*100];});}
++                }}
++                if(!failure&&![out synchronizeAndReturnError:&error])failure=error.localizedDescription?:@"Write failed.";
++                [in closeAndReturnError:nil];[out closeAndReturnError:nil];
++                if(!failure&&!pl::VerifyForEngine(tmp.fileSystemRepresentation,self.europeEngine?pl::Region::Europe:pl::Region::USA,why))failure=[NSString stringWithUTF8String:why.c_str()]?:@"Copied ISO is invalid.";
++                if(!failure&&rename(tmp.fileSystemRepresentation,self.target.fileSystemRepresentation)!=0)failure=[NSString stringWithFormat:@"Could not install ISO: %s",strerror(errno)];
++            }];
++            if(coordError&&!failure)failure=coordError.localizedDescription;
++            [fm removeItemAtURL:tmp error:nil];if(!failure)[self.target setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];if(scoped)[source stopAccessingSecurityScopedResource];
++            dispatch_async(dispatch_get_main_queue(),^{self.busy=NO;self.pickButton.enabled=YES;self.playButton.enabled=!failure||hadValid;self.progress.progress=failure?0:1;self.status.text=failure?:@"Game data ready. Tap Play Game.";});
++        }
++    });
++}
++@end
++
++bool PLPrepareDisc(NSURL *documents, bool europeEngine) {
++    if(!SDL_InitSubSystem(SDL_INIT_VIDEO)) return false;
++    SDL_Window *window=SDL_CreateWindow("PortLibrary",640,360,SDL_WINDOW_FULLSCREEN);
++    if(!window){SDL_QuitSubSystem(SDL_INIT_VIDEO);return false;}
++    UIWindow *native=(__bridge UIWindow*)SDL_GetPointerProperty(SDL_GetWindowProperties(window),SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER,nullptr);
++    UIViewController *root=native.rootViewController;
++    if(!root){SDL_DestroyWindow(window);SDL_QuitSubSystem(SDL_INIT_VIDEO);return false;}
++    PLImportController *panel=[PLImportController new];panel.europeEngine=europeEngine;panel.target=[documents URLByAppendingPathComponent:@"Forza Horizon 2.iso"];
++    [root addChildViewController:panel];panel.view.frame=root.view.bounds;panel.view.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[root.view addSubview:panel.view];[panel didMoveToParentViewController:root];
++    bool quit=false;
++    while(!panel.play&&!quit) {@autoreleasepool{
++        SDL_Event event;while(SDL_PollEvent(&event))if(event.type==SDL_EVENT_QUIT)quit=true;
++        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.01]];
++    }}
++    [panel willMoveToParentViewController:nil];[panel.view removeFromSuperview];[panel removeFromParentViewController];
++    SDL_DestroyWindow(window);SDL_QuitSubSystem(SDL_INIT_VIDEO);
++    return panel.play&&!quit;
++}
+diff --git a/ios-app/PLDiscVerify.hpp b/ios-app/PLDiscVerify.hpp
+new file mode 100644
+index 0000000..14fd685
+--- /dev/null
++++ b/ios-app/PLDiscVerify.hpp
+@@ -0,0 +1,106 @@
++#pragma once
++#include <CommonCrypto/CommonDigest.h>
++#include <algorithm>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <fstream>
++#include <set>
++#include <string>
++#include <vector>
++namespace pl {
++enum class Region { Unknown, Europe, USA };
++inline const char *RegionName(Region r) {
++    switch(r) {case Region::Europe:return "Europe";case Region::USA:return "USA";default:return "Unknown";}
++}
++struct Entry { uint64_t offset, size; };
++inline uint32_t le32(const uint8_t *p) { return p[0]|uint32_t(p[1])<<8|uint32_t(p[2])<<16|uint32_t(p[3])<<24; }
++inline uint32_t be32(const uint8_t *p) { return p[3]|uint32_t(p[2])<<8|uint32_t(p[1])<<16|uint32_t(p[0])<<24; }
++inline uint16_t le16(const uint8_t *p) { return p[0]|uint16_t(p[1])<<8; }
++class Disc {
++    std::ifstream f;
++public:
++    uint64_t size=0, partition=0;
++    Entry root{};
++    explicit Disc(const char *path): f(path,std::ios::binary) {
++        if(!f) return; f.seekg(0,std::ios::end); auto n=f.tellg(); if(n>0) size=uint64_t(n);
++    }
++    bool read(uint64_t off, void *buf, size_t n) {
++        if(off>size || n>size-off) return false;
++        f.clear(); f.seekg(off); return bool(f.read(static_cast<char*>(buf),n));
++    }
++    bool locate() {
++        for(uint64_t base:{0ULL,0xFB20ULL,0x20600ULL,0x2080000ULL,0xFD90000ULL}) {
++            uint8_t h[28]; if(!read(base+65536,h,sizeof h) || memcmp(h,"MICROSOFT*XBOX*MEDIA",20)) continue;
++            partition=base; root={base+uint64_t(le32(h+20))*2048,le32(h+24)};
++            return root.size>0 && root.size<=32*1024*1024 && root.offset<=size && root.size<=size-root.offset;
++        }
++        return false;
++    }
++    bool find(const std::string& name,Entry &out) {
++        std::vector<uint8_t> dir(root.size); if(!read(root.offset,dir.data(),dir.size())) return false;
++        std::vector<size_t> todo{0}; std::set<size_t> seen;
++        while(!todo.empty()) {
++            size_t o=todo.back(); todo.pop_back();
++            if(o>dir.size() || dir.size()-o<14 || !seen.insert(o).second) continue;
++            auto p=dir.data()+o; auto l=le16(p), r=le16(p+2);
++            if(l==0xffff) {if(o%2048) todo.push_back((o/2048+1)*2048); continue;}
++            size_t len=p[13]; if(!len||len>dir.size()-o-14) return false;
++            std::string s(reinterpret_cast<const char*>(p+14),len);
++            for(char &c:s) if(c>='A'&&c<='Z') c+=32;
++            if(s==name) {out={partition+uint64_t(le32(p+4))*2048,le32(p+8)}; return !(p[12]&16)&&out.offset<=size&&out.size<=size-out.offset;}
++            if(l)todo.push_back(size_t(l)*4); if(r)todo.push_back(size_t(r)*4);
++        }
++        return false;
++    }
++    Region revision(Entry e) {
++        uint8_t h[24]; if(e.size<24||!read(e.offset,h,24)||memcmp(h,"XEX2",4))return Region::Unknown;
++        uint32_t hs=be32(h+8),count=be32(h+20); if(hs>e.size||hs<24||count>(hs-24)/8||count>131072)return Region::Unknown;
++        for(uint32_t i=0;i<count;i++){
++            uint8_t p[8]; if(!read(e.offset+24+uint64_t(i)*8,p,8))return Region::Unknown;
++            if(be32(p)!=0x00040006)continue; uint32_t o=be32(p+4);
++            uint8_t info[24];if(o<24+uint64_t(count)*8||o>hs||hs-o<24||!read(e.offset+o,info,24))return Region::Unknown;
++            if(be32(info+12)!=0x4d530aa4 || info[18]!=1 || info[19]!=1) return Region::Unknown;
++            if(be32(info)==0x15e4fa3d && be32(info+4)==6) return Region::Europe;
++            if(be32(info)==0x7c7779d1 && be32(info+4)==12) return Region::USA;
++            return Region::Unknown;
++        } return Region::Unknown;
++    }
++    std::string sha(Entry e) {
++        CC_SHA256_CTX c; CC_SHA256_Init(&c);
++        std::vector<uint8_t> b(1024*1024);
++        for(uint64_t at=0;at<e.size;){size_t n=std::min<uint64_t>(b.size(),e.size-at);if(!read(e.offset+at,b.data(),n))return {};CC_SHA256_Update(&c,b.data(),CC_LONG(n));at+=n;}
++        uint8_t out[32]; CC_SHA256_Final(out,&c); char hex[65]; for(int i=0;i<32;i++)snprintf(hex+2*i,3,"%02x",out[i]);return std::string(hex,64);
++    }
++};
++// Recognition uses metadata; verified support additionally requires every
++// executable hash and a matching native engine in the current app.
++inline Region Detect(const char *path, std::string &why) {
++    Disc d(path); Entry e;
++    if(!d.locate()||!d.find("default.xex",e)){why="Invalid Xbox 360 ISO.";return Region::Unknown;}
++    Region r=d.revision(e);
++    if(r==Region::Unknown){why="Unsupported Forza Horizon 2 disc revision.";return r;}
++    const struct {const char *name,*eu,*usa;} files[]={
++        {"default.xex", "dbbe28a8023b1a39dd9adbbc3cf38ec0d5dc26d85aeef056a6005ad17bbbd684", "516b04d7c69313cc581062e44030af3636f689e7f09eed1a709e4319f031feb7"},
++        {"speechfacade_default.xex", "6504b536f8f6008c3cce32ab3634100b8f241209bffccae4afb27048d64b6230", "275ed7039b08f3d9bfb0fb690b641dc9d97323e73bcf7a4618c84c0306227878"},
++        {"xmediafacade_default.xex", "423a3ba0eb1ff510cf3c9d2256e8d7947183e55d8bddbc8221f885927fa36d3c", "1b0801641622f04390ece6cdc0e2d1c0af3aee47cad59ec5c4999a3a3ea56490"},
++    };
++    for(auto &item:files) {
++        const char *expected=r==Region::Europe?item.eu:item.usa;
++        if(!d.find(item.name,e)||d.sha(e)!=expected){
++            why=std::string(RegionName(r))+" executable mismatch: "+item.name;
++            return Region::Unknown;
++        }
++    }
++    why.clear(); return r;
++}
++inline bool VerifyForEngine(const char *path, Region engine, std::string &why) {
++    Region disc=Detect(path,why);
++    if(disc==Region::Unknown)return false;
++    if(disc!=engine){
++        why=std::string(RegionName(disc))+" ISO recognized, but its native engine is not included in this build.";
++        return false;
++    }
++    return true;
++}
++}
+diff --git a/overrides-europe.toml b/overrides-europe.toml
+new file mode 100644
+index 0000000..fbf218c
+--- /dev/null
++++ b/overrides-europe.toml
+@@ -0,0 +1,10 @@
++# Experimental Europe v0.0.0.6 configuration.
++[functions]
++"0x82C5C320" = { size = 0x2A0 }
++
++[shim]
++ConvertThreadToFiber = 0x831D5D38
++ConvertFiberToThread = 0x831D5DC8
++CreateFiber = 0x831D5E18
++DeleteFiber = 0x831D5EF8
++SwitchToFiber = 0x831D5F58
+diff --git a/stage_europe.py b/stage_europe.py
+new file mode 100644
+index 0000000..784a0c7
+--- /dev/null
++++ b/stage_europe.py
+@@ -0,0 +1,44 @@
++#!/usr/bin/env python3
++"""Prepare a user-owned Europe ISO for a private local build."""
++import argparse, hashlib, json, sys
++from pathlib import Path
++ROOT = Path(__file__).resolve().parent
++sys.path.insert(0, str(ROOT / "tools"))
++from verify_disc import DiscImage, verify
++from stage import write_if_changed
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("iso", type=Path)
++    parser.add_argument("--work-dir", type=Path, default=ROOT / "local" / "europe")
++    args = parser.parse_args()
++    manifest = json.loads((ROOT / "disc-manifest-europe.json").read_text())
++    verify(args.iso, manifest)
++    work = args.work_dir.resolve()
++    work.mkdir(parents=True, exist_ok=True)
++    marker = work / "portlibrary-region.txt"
++    if marker.exists() and marker.read_text().strip() != "Europe":
++        parser.error("Work directory belongs to a different region")
++    if not marker.exists() and any(work.iterdir()):
++        parser.error("Use an empty work directory for the first Europe stage")
++    marker.write_text("Europe\n")
++    (work / "input").mkdir(exist_ok=True)
++    with args.iso.open("rb") as f:
++        image = DiscImage(f, args.iso.stat().st_size)
++        for name, digest in manifest["discs"]["1"]["executables"].items():
++            entry = image.find_file(name)
++            data = image.read(entry.offset, entry.length)
++            if hashlib.sha256(data).hexdigest() != digest:
++                raise ValueError("Executable mismatch: " + name)
++            write_if_changed(work / "input" / name, data)
++    for name in ("fh2_manifest.toml", "templates/codegen/register_cpp.inja"):
++        dest = work / name
++        dest.parent.mkdir(parents=True, exist_ok=True)
++        write_if_changed(dest, (ROOT / name).read_bytes())
++    for name in ("overrides_xmediafacade.toml", "overrides_speechfacade.toml"):
++        write_if_changed(work / name, b"[functions]\n")
++    write_if_changed(work / "overrides.toml", (ROOT / "overrides-europe.toml").read_bytes())
++    print("Europe staging complete:", work)
++
++if __name__ == "__main__":
++    main()

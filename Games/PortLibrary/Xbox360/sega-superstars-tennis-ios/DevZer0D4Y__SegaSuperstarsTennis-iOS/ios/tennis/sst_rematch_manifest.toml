@@ -1,0 +1,20 @@
+# SEGA Superstars Tennis (Xbox 360) - iOS build of m1ndcrap's
+# Sega-Superstars-Tennis-ReMatch on the iOS port of the ReXGlue SDK.
+
+[project]
+name = "sst_rematch"
+sdk_version = "0.10.0"
+game_root = "../game_xex"
+
+[entrypoint]
+file_path = "../game_xex/default.xex"
+out_directory_path = "generated/default"
+
+# The CRT's setjmp/longjmp, as upstream found them: listing them makes the
+# codegen emit ppc_setjmp/ppc_longjmp instead of plain calls.
+setjmp_address = 0x825A1670
+longjmp_address = 0x825A1220
+
+#   functions.toml  functions the analyzer misses (from upstream's config)
+#   hooks.toml      mid-function hooks (spin waits, src/spin_waits.cpp)
+includes = ["config/functions.toml", "config/hooks.toml"]

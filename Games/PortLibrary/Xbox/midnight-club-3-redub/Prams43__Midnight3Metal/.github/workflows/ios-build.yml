@@ -1,0 +1,209 @@
+name: iOS build (macOS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      xbe_url:
+        description: 'Optional private URL to default.xbe (SHA1 5bca1cf092edaadf876e8f80129900407a4a07b8) to build full recompiled game IPA'
+        required: false
+        default: ''
+  push:
+    branches: [main]
+    paths:
+      - 'config/**'
+      - 'sdk/runtime/**'
+      - 'sdk/cmake/**'
+      - 'ios-app/**'
+      - 'src/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/ios-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ios-app-host:
+    name: Build unsigned iOS app IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Apple build tools & install ccache
+        run: |
+          xcodebuild -version
+          cmake --version
+          xcrun --sdk iphoneos --show-sdk-version
+          if ! command -v ccache >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ccache
+          fi
+          ccache --version
+
+      - name: Cache xbe_recomp host binary
+        id: cache-recomp
+        uses: actions/cache@v4
+        with:
+          path: build-recomp-host/xbe_recomp
+          key: xbe-recomp-${{ runner.os }}-${{ hashFiles('sdk/tools/recomp/**', 'sdk/runtime/xbe/**') }}
+
+      - name: Cache iOS compiler objects (ccache)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ios-ccache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            ios-ccache-${{ runner.os }}-
+
+      - name: Optional recompile from default.xbe
+        env:
+          XBE_URL_INPUT: ${{ github.event.inputs.xbe_url }}
+          XBE_URL_SECRET: ${{ secrets.MC3_XBE_URL }}
+        run: |
+          URL="${XBE_URL_INPUT:-$XBE_URL_SECRET}"
+          if [ -z "$URL" ]; then
+            echo "No XBE URL provided; building stub mode."
+            exit 0
+          fi
+          mkdir -p assets
+          # Support standard Google Drive share URLs automatically
+          if echo "$URL" | grep -qE 'drive\.google\.com/file/d/'; then
+            GDRIVE_ID=$(echo "$URL" | sed -nE 's|.*drive\.google\.com/file/d/([^/?#]+).*|\1|p')
+            URL="https://drive.usercontent.google.com/download?id=${GDRIVE_ID}&export=download&confirm=t"
+          elif echo "$URL" | grep -qE 'drive\.google\.com.*[?&]id='; then
+            GDRIVE_ID=$(echo "$URL" | sed -nE 's|.*[?&]id=([^&]+).*|\1|p')
+            URL="https://drive.usercontent.google.com/download?id=${GDRIVE_ID}&export=download&confirm=t"
+          fi
+          curl -fSL "$URL" -o assets/default.xbe
+          ACTUAL_SHA1=$(shasum -a 1 assets/default.xbe | awk '{print $1}')
+          EXPECTED_SHA1="5bca1cf092edaadf876e8f80129900407a4a07b8"
+          if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
+            echo "SHA1 mismatch: got $ACTUAL_SHA1, expected $EXPECTED_SHA1"
+            exit 1
+          fi
+          if [ -x build-recomp-host/xbe_recomp ]; then
+            echo "Verified default.xbe ($ACTUAL_SHA1). Reusing cached xbe_recomp..."
+          else
+            echo "Verified default.xbe ($ACTUAL_SHA1). Building xbe_recomp on macOS..."
+            mkdir -p build-recomp-src
+            cat > build-recomp-src/CMakeLists.txt << 'EOF'
+          cmake_minimum_required(VERSION 3.25)
+          project(xbe_recomp_host LANGUAGES C CXX)
+          set(CMAKE_CXX_STANDARD 20)
+          include(FetchContent)
+          set(ZYDIS_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+          set(ZYDIS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+          set(ZYDIS_BUILD_DOXYGEN OFF CACHE BOOL "" FORCE)
+          FetchContent_Declare(zydis GIT_REPOSITORY https://github.com/zyantific/zydis.git GIT_TAG v4.1.1 GIT_SHALLOW TRUE)
+          FetchContent_Declare(tomlplusplus GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git GIT_TAG v3.4.0 GIT_SHALLOW TRUE)
+          FetchContent_MakeAvailable(zydis tomlplusplus)
+          file(GLOB RECOMP_SRCS "${CMAKE_CURRENT_LIST_DIR}/../sdk/tools/recomp/*.cpp")
+          add_executable(xbe_recomp ${RECOMP_SRCS})
+          target_include_directories(xbe_recomp PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../sdk/runtime" "${CMAKE_CURRENT_LIST_DIR}/../sdk/tools/recomp")
+          target_link_libraries(xbe_recomp PRIVATE Zydis tomlplusplus::tomlplusplus)
+          EOF
+            cmake -S build-recomp-src -B build-recomp-host -DCMAKE_BUILD_TYPE=Release
+            cmake --build build-recomp-host --target xbe_recomp -j
+          fi
+          ./build-recomp-host/xbe_recomp config/game.toml --xdk sdk/xdk
+          ls -la generated/game/
+
+      - name: Configure iOS app target
+        env:
+          CCACHE_DIR: ${{ runner.temp }}/ccache
+        run: |
+          CCACHE_BIN="$(command -v ccache)"
+          echo "Using ccache at: $CCACHE_BIN"
+          cat > "$RUNNER_TEMP/ccache-cc" << EOF
+          #!/bin/sh
+          export CCACHE_DIR="$RUNNER_TEMP/ccache"
+          export CCACHE_MAXSIZE="4G"
+          export CCACHE_COMPRESS="1"
+          export CCACHE_NOHASHDIR="1"
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          export CCACHE_SLOPPINESS="pch_defines,time_macros,clang_index_store,file_stat_matches,include_file_ctime,include_file_mtime"
+          exec "$CCACHE_BIN" /usr/bin/clang "\$@"
+          EOF
+          cat > "$RUNNER_TEMP/ccache-cxx" << EOF
+          #!/bin/sh
+          export CCACHE_DIR="$RUNNER_TEMP/ccache"
+          export CCACHE_MAXSIZE="4G"
+          export CCACHE_COMPRESS="1"
+          export CCACHE_NOHASHDIR="1"
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          export CCACHE_SLOPPINESS="pch_defines,time_macros,clang_index_store,file_stat_matches,include_file_ctime,include_file_mtime"
+          exec "$CCACHE_BIN" /usr/bin/clang++ "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/ccache-cc" "$RUNNER_TEMP/ccache-cxx"
+
+          cmake -S . -B build-ios-app -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
+            -DCMAKE_XCODE_ATTRIBUTE_COMPILER_INDEX_STORE_ENABLE=NO \
+            -DCMAKE_XCODE_ATTRIBUTE_CC="$RUNNER_TEMP/ccache-cc" \
+            -DCMAKE_XCODE_ATTRIBUTE_CXX="$RUNNER_TEMP/ccache-cxx" \
+            -DCMAKE_XCODE_ATTRIBUTE_LD="/usr/bin/clang" \
+            -DCMAKE_XCODE_ATTRIBUTE_LDPLUSPLUS="/usr/bin/clang++" \
+            -DMC3_IOS_TARGET=ios-app
+
+      - name: Build iOS app executable
+        env:
+          CCACHE_DIR: ${{ runner.temp }}/ccache
+          CCACHE_MAXSIZE: 4G
+          CCACHE_COMPRESS: 1
+          CCACHE_NOHASHDIR: 1
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_SLOPPINESS: pch_defines,time_macros,clang_index_store,file_stat_matches,include_file_ctime,include_file_mtime
+        run: |
+          set -o pipefail
+          ccache --zero-stats
+          if ! cmake --build build-ios-app --target MC3iOSApp --config Release 2>&1 | tee build.log | tail -120; then
+            echo "=== COMPILER ERRORS ==="
+            grep -E "error:|fatal error:" build.log | head -50 || true
+            exit 1
+          fi
+          ccache --show-stats
+
+      - name: Verify built app structure
+        run: |
+          APP_PATH="$(find build-ios-app -type d -name MC3iOSApp.app -print -quit)"
+          test -n "$APP_PATH"
+          test -x "$APP_PATH/MC3iOSApp"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$APP_PATH/Info.plist"
+          file "$APP_PATH/MC3iOSApp"
+          xcrun --sdk iphoneos vtool -show-build "$APP_PATH/MC3iOSApp"
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="$(find build-ios-app -type d -name MC3iOSApp.app -print -quit)"
+          test -n "$APP_PATH"
+
+          IPA_ROOT="$RUNNER_TEMP/ipa-root"
+          mkdir -p "$IPA_ROOT/Payload"
+          ditto "$APP_PATH" "$IPA_ROOT/Payload/MC3iOSApp.app"
+
+          cd "$IPA_ROOT"
+          /usr/bin/zip -qry "$RUNNER_TEMP/MC3iOSApp-unsigned.ipa" Payload
+          /usr/bin/unzip -l "$RUNNER_TEMP/MC3iOSApp-unsigned.ipa" | head -30
+          test -s "$RUNNER_TEMP/MC3iOSApp-unsigned.ipa"
+
+      - name: Upload unsigned iOS app IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MC3iOSApp-unsigned-IPA
+          path: ${{ runner.temp }}/MC3iOSApp-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build summary
+        if: always()
+        run: |
+          echo "## MC3 iOS Build" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/MC3iOSApp-unsigned.ipa" ]; then
+            echo "✅ IPA built successfully" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "❌ Build failed" >> "$GITHUB_STEP_SUMMARY"
+          fi

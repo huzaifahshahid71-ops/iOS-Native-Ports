@@ -1,0 +1,308 @@
+diff --git a/runtime/include/cafe/ppc_ops.h b/runtime/include/cafe/ppc_ops.h
+index fb5a9ab..8adbb7a 100644
+--- a/runtime/include/cafe/ppc_ops.h
++++ b/runtime/include/cafe/ppc_ops.h
+@@ -39,10 +39,20 @@ uint64_t cafe_ppc_timebase(void);
+ // Generated bodies are `name_orig`; `name` is a weak alias of it, and every
+ // call goes through `name`. Define `name` yourself (PPC_FUNC(sub_...) { ... })
+ // to replace a guest function; call `name_orig` to reuse the original.
++#if defined(__APPLE__)
++// Mach-O does not implement ELF function aliases. A replaceable weak
++// tail-call wrapper preserves the runtime's strong hook/original contract.
++#define PPC_WEAK_ALIAS(name) \
++    PPC_FUNC(name##_orig); \
++    extern "C" __attribute__((weak,noinline)) void name(::cafe::PPCContext& __restrict ctx, uint8_t* __restrict base) { \
++        [[clang::musttail]] return name##_orig(ctx, base); \
++    }
++#else
+ #define PPC_WEAK_ALIAS(name)                                                   \
+     extern "C" void name(::cafe::PPCContext& __restrict ctx,                   \
+                          uint8_t* __restrict base)                             \
+         __attribute__((weak, alias(#name "_orig")))
++#endif
+ 
+ #if defined(__clang__)
+ #define PPC_MUSTTAIL [[clang::musttail]]
+diff --git a/runtime/src/diagnostics.cpp b/runtime/src/diagnostics.cpp
+index 07eb8ce..7dfa81f 100644
+--- a/runtime/src/diagnostics.cpp
++++ b/runtime/src/diagnostics.cpp
+@@ -13,8 +13,15 @@
+ #include <dlfcn.h>
+ #include <pthread.h>
+ #include <signal.h>
++#ifdef __APPLE__
++#include <sys/ucontext.h>
++#else
+ #include <ucontext.h>
++#endif
+ #include <unistd.h>
++#ifdef __APPLE__
++#include <mach/mach.h>
++#endif
+ 
+ #endif
+ 
+@@ -88,7 +95,13 @@ void fault_handler(int signal, siginfo_t* info, void* context) {
+     // Where in the recompiled code: `addr2line -f -e <executable> <offset>`
+     // names the guest function (sub_XXXXXXXX).
+     const auto* uc = static_cast<const ucontext_t*>(context);
++#if defined(__APPLE__) && defined(__aarch64__)
++    const auto pc = static_cast<uintptr_t>(__darwin_arm_thread_state64_get_pc(uc->uc_mcontext->__ss));
++#elif defined(__APPLE__) && defined(__x86_64__)
++    const auto pc = static_cast<uintptr_t>(uc->uc_mcontext->__ss.__rip);
++#else
+     const auto pc = static_cast<uintptr_t>(uc->uc_mcontext.gregs[REG_RIP]);
++#endif
+     Dl_info where{};
+     if (dladdr(reinterpret_cast<void*>(pc), &where) && where.dli_fname != nullptr) {
+         std::fprintf(stderr, "host code: %s+0x%llx\n", where.dli_fname,
+@@ -150,6 +163,8 @@ struct TrackedThread {
+     HANDLE handle;
+ #elif defined(__SWITCH__)
+     Handle handle;
++#elif defined(__APPLE__)
++    thread_t handle;
+ #else
+     clockid_t clock;
+ #endif
+@@ -170,6 +185,11 @@ double cpu_seconds(const TrackedThread& t) {
+     u64 ticks = 0; // 19.2 MHz system ticks the thread ran, on every core
+     if (R_FAILED(svcGetInfo(&ticks, InfoType_ThreadTickCount, t.handle, UINT64_MAX))) return -1;
+     return static_cast<double>(ticks) / 19200000.0;
++#elif defined(__APPLE__)
++    thread_basic_info_data_t info{};
++    mach_msg_type_number_t count = THREAD_BASIC_INFO_COUNT;
++    if (thread_info(t.handle, THREAD_BASIC_INFO, reinterpret_cast<thread_info_t>(&info), &count) != KERN_SUCCESS) return -1;
++    return double(info.user_time.seconds + info.system_time.seconds) + double(info.user_time.microseconds + info.system_time.microseconds) * 1e-6;
+ #else
+     timespec ts;
+     if (clock_gettime(t.clock, &ts) != 0) return -1;
+@@ -211,6 +231,8 @@ void track_thread_cpu(const char* name, uint32_t guest_thread) {
+     if (t.handle == nullptr) return;
+ #elif defined(__SWITCH__)
+     t.handle = threadGetCurHandle();
++#elif defined(__APPLE__)
++    t.handle = mach_thread_self();
+ #else
+     if (pthread_getcpuclockid(pthread_self(), &t.clock) != 0) return;
+ #endif
+@@ -226,6 +248,8 @@ void untrack_thread_cpu() {
+     if (it == g_tracked.end()) return;
+ #ifdef _WIN32
+     CloseHandle(it->handle);
++#elif defined(__APPLE__)
++    mach_port_deallocate(mach_task_self(), it->handle);
+ #endif
+     g_tracked.erase(it);
+ }
+diff --git a/runtime/src/gpu/backend.h b/runtime/src/gpu/backend.h
+index b3ece4b..eceed2b 100644
+--- a/runtime/src/gpu/backend.h
++++ b/runtime/src/gpu/backend.h
+@@ -105,6 +105,7 @@ CpuWroteStats take_cpu_wrote_stats();
+ std::unique_ptr<Backend> make_null_backend();
+ // The Vulkan renderer, presenting in the window (host/window.h).
+ std::unique_ptr<Backend> make_vulkan_backend();
++int precompile_shaders();
+ // nx: the deko3d renderer of the Switch build (gpu/deko3d/; TTT2_GPU=deko3d).
+ std::unique_ptr<Backend> make_deko3d_backend();
+ 
+diff --git a/runtime/src/gpu/command_processor.cpp b/runtime/src/gpu/command_processor.cpp
+index 22b6ed9..3f2829e 100644
+--- a/runtime/src/gpu/command_processor.cpp
++++ b/runtime/src/gpu/command_processor.cpp
+@@ -211,7 +211,11 @@ void retire_later(const Retirement& r) {
+ 
+ void retire(uint64_t timestamp);
+ void retirement_main() {
++#ifdef __APPLE__
++    pthread_setname_np("gpu retire");
++#else
+     pthread_setname_np(pthread_self(), "gpu retire");
++#endif
+     track_thread_cpu("gpu retire");
+     NX_FT_NAME("gpu retire");
+     [[maybe_unused]] uint64_t last_done = 0;
+@@ -585,7 +589,11 @@ std::chrono::steady_clock::duration g_wrote_time{};
+ uint64_t g_wrote_ranges = 0, g_wrote_bytes = 0, g_wrote_batches = 0;
+ 
+ void command_processor_main() {
++#ifdef __APPLE__
++    pthread_setname_np("gpu");
++#else
+     pthread_setname_np(pthread_self(), "gpu");
++#endif
+     track_thread_cpu("gpu");
+     NX_FT_NAME("gpu");
+ #ifdef __SWITCH__
+diff --git a/runtime/src/gpu/display.cpp b/runtime/src/gpu/display.cpp
+index 2a72c04..ba92799 100644
+--- a/runtime/src/gpu/display.cpp
++++ b/runtime/src/gpu/display.cpp
+@@ -103,7 +103,11 @@ void vsync_locked() {
+ }
+ 
+ void display_main() {
++#ifdef __APPLE__
++    pthread_setname_np("display");
++#else
+     pthread_setname_np(pthread_self(), "display");
++#endif
+     track_thread_cpu("display");
+     NX_FT_NAME("display");
+     const int64_t period = kRefreshPeriod.count();
+@@ -172,7 +176,11 @@ std::atomic<uint32_t> g_presents{0}; // the renderer's presents (note_present)
+ int g_host_vsync_mode = 1; // 0 off, 1 measure, 2 drive
+ 
+ void host_vsync_main() {
++#ifdef __APPLE__
++    pthread_setname_np("vsync");
++#else
+     pthread_setname_np(pthread_self(), "vsync");
++#endif
+     NX_FT_NAME("vsync");
+     // The default window's display (host/switch/window_switch.cpp): a second open of "Default" fails (0x1272).
+     static ViDisplay own_display;
+diff --git a/runtime/src/host/digest.h b/runtime/src/host/digest.h
+index 4cad84e..3eb1606 100644
+--- a/runtime/src/host/digest.h
++++ b/runtime/src/host/digest.h
+@@ -12,6 +12,8 @@
+ #elif defined(__SWITCH__) // nx: mbedtls from devkitPro's portlibs
+ #include <mbedtls/md5.h>
+ #include <mbedtls/sha256.h>
++#elif defined(__APPLE__)
++#include <CommonCrypto/CommonDigest.h>
+ #else
+ #include <openssl/evp.h>
+ #endif
+@@ -36,6 +38,26 @@ template<size_t N> inline std::array<uint8_t,N> digest(std::span<const uint8_t>
+     const int status = N==16 ? mbedtls_md5_ret(data.data(),data.size(),out.data())
+                              : mbedtls_sha256_ret(data.data(),data.size(),out.data(),0);
+     if(status!=0) throw std::runtime_error("digest failed");
++#elif defined(__APPLE__)
++    if constexpr (N==32) {
++        CC_SHA256_CTX ctx;
++        CC_SHA256_Init(&ctx);
++        while (!data.empty()) {
++            const auto n=std::min<size_t>(data.size(),0xffffffffu);
++            CC_SHA256_Update(&ctx,data.data(),static_cast<CC_LONG>(n));
++            data=data.subspan(n);
++        }
++        CC_SHA256_Final(out.data(),&ctx);
++    } else {
++        CC_MD5_CTX ctx;
++        CC_MD5_Init(&ctx);
++        while (!data.empty()) {
++            const auto n=std::min<size_t>(data.size(),0xffffffffu);
++            CC_MD5_Update(&ctx,data.data(),static_cast<CC_LONG>(n));
++            data=data.subspan(n);
++        }
++        CC_MD5_Final(out.data(),&ctx);
++    }
+ #else
+     unsigned length=0;
+     if(EVP_Digest(data.data(),data.size(),out.data(),&length,N==16?EVP_md5():EVP_sha256(),nullptr)!=1 || length!=N)
+diff --git a/runtime/src/host/display_settings.cpp b/runtime/src/host/display_settings.cpp
+index 06aef51..cd3ebe2 100644
+--- a/runtime/src/host/display_settings.cpp
++++ b/runtime/src/host/display_settings.cpp
+@@ -11,6 +11,10 @@
+ #include <cstring>
+ #include <fstream>
+ #include <iterator>
++#ifdef __APPLE__
++#include <sstream>
++#include <locale>
++#endif
+ 
+ namespace cafe::host::display {
+ namespace {
+@@ -109,8 +113,15 @@ std::optional<Resolution> resolution_named(std::string_view name) {
+ std::optional<Resolution> resolution_of_scale(std::string_view text) {
+     text = trim(text);
+     float value = 0;
++#ifdef __APPLE__
++    if (text.empty() || text.front() == '+') return std::nullopt;
++    std::istringstream stream{std::string(text)};
++    stream.imbue(std::locale::classic());
++    if (!(stream >> std::noskipws >> value) || !stream.eof() || !std::isfinite(value)) return std::nullopt;
++#else
+     const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+     if (text.empty() || error != std::errc{} || end != text.data() + text.size()) return std::nullopt;
++#endif
+     for (const Named& n : kNamed) {
+         if (n.scale > 0 && n.scale == value) return n.resolution;
+     }
+diff --git a/runtime/src/memory.cpp b/runtime/src/memory.cpp
+index b9e8417..af62d57 100644
+--- a/runtime/src/memory.cpp
++++ b/runtime/src/memory.cpp
+@@ -8,6 +8,9 @@
+ #include "host/switch/guest_memory.h" // nx
+ #else
+ #include <sys/mman.h>
++#if defined(__APPLE__)
++#include <unistd.h>
++#endif
+ #endif
+ 
+ #include <bitset>
+@@ -53,6 +56,14 @@ void reserve_guest_memory() {
+     }
+ #elif defined(__SWITCH__)
+     void* p = host::nx::reserve_guest_space(kGuestSpace + kGuard);
++#elif defined(__APPLE__)
++    // Reserve virtual address space without committing 4 GiB of physical RAM.
++    // iOS/Apple Silicon uses host pages larger than Wii U's 4 KiB pages.
++    void* p = mmap(nullptr, kGuestSpace + kGuard, PROT_NONE,
++                   MAP_PRIVATE | MAP_ANON, -1, 0);
++    if (p == MAP_FAILED) {
++        fatal("cannot reserve guest address space: %s", std::strerror(errno));
++    }
+ #else
+     // At a 2 MiB boundary, with transparent huge pages asked for: the
+     // recompiled code reads and writes guest memory all over, and the GPU
+@@ -105,6 +116,15 @@ void commit_guest_memory(uint32_t address, uint32_t size) {
+         host::nx::commit_guest_range(g_base + page, run_end - page);
+         page = run_end;
+     }
++#elif defined(__APPLE__)
++    const long host_page = sysconf(_SC_PAGESIZE);
++    if (host_page <= 0) fatal("cannot determine Apple host page size");
++    const uint64_t alignment = static_cast<uint64_t>(host_page);
++    const uint64_t host_begin = begin / alignment * alignment;
++    const uint64_t host_end = (end + alignment - 1) / alignment * alignment;
++    if (host_end > kGuestSpace || mprotect(g_base + host_begin, host_end - host_begin, PROT_READ | PROT_WRITE) != 0) {
++        fatal("cannot commit Apple guest memory: %s", std::strerror(errno));
++    }
+ #else
+     if (mprotect(g_base + begin, end - begin, PROT_READ | PROT_WRITE) != 0) {
+         fatal("cannot commit guest memory 0x%08X+0x%X: %s", address, size,
+@@ -117,6 +137,9 @@ void commit_guest_memory(uint32_t address, uint32_t size) {
+ }
+ 
+ bool guest_memory_committed(uint32_t address, uint32_t size) {
++#if defined(__APPLE__)
++    std::lock_guard lock(g_commit_mutex);
++#endif
+     const auto [begin, end] = page_span(address, size == 0 ? 1 : size);
+     if (end > kGuestSpace) {
+         return false;
+diff --git a/runtime/src/os/thread.cpp b/runtime/src/os/thread.cpp
+index 6523e2b..65da2d4 100644
+--- a/runtime/src/os/thread.cpp
++++ b/runtime/src/os/thread.cpp
+@@ -192,7 +192,11 @@ void* host_main(void* argument) {
+     // "OSThread address/core", for debuggers and profilers.
+     char name[16];
+     std::snprintf(name, sizeof(name), "%08X/%d", t->guest, t->core);
++#ifdef __APPLE__
++    pthread_setname_np(name);
++#else
+     pthread_setname_np(pthread_self(), name);
++#endif
+     track_thread_cpu(name, t->guest);
+     t_current = t;
+     set_current_context(&t->ctx);

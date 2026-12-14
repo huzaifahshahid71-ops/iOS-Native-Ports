@@ -1,0 +1,11 @@
+# Mid-function hooks. The hook bodies live in src/spin_waits.cpp.
+
+# The audio threads meet at a spin barrier (sub_82518018): each sets its byte
+# in a shared word, then polls the word with db16cyc until every thread has
+# arrived. On the console each had a hardware thread of its own; recompiled,
+# two of them spun at ~80% of a core each during a match, beside the game and
+# GPU threads on the phone's two performance cores. The hook sleeps briefly
+# before each poll ("db16cyc" at 0x825180FC).
+[[midasm_hook]]
+name = "SstBarrierPollHook"
+address = 0x825180FC

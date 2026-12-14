@@ -1,0 +1,138 @@
+[package]
+name = "shin"
+version = "0.8.1"
+edition = "2024"
+description = "A visual novel engine used by some entergram games"
+repository = "https://github.com/vVKamiVv/Open-Catbox-Project"
+license = "MPL-2.0"
+authors = ["DCNick3", "TruEKami"]
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+[dependencies]
+ab_glyph = "0.2.29"
+shin-core = { path = "../shin-core" }
+shin-render = { path = "../shin-render" }
+shin-derive = { path = "../shin-derive" }
+shin-tasks = { path = "../shin-tasks" }
+shin-audio = { path = "../shin-audio" }
+shin-input = { path = "../shin-input" }
+shin-video = { path = "../shin-video" }
+shin-window = { path = "../shin-window" }
+chrono = "0.4.38"
+
+anyhow = { workspace = true }
+futures = "0.3.30"
+
+# various non-allocating/SSO containers
+# TODO: consolidate
+smallvec = { workspace = true }
+heapless = { workspace = true }
+
+indexmap = { workspace = true }
+
+tracing = { workspace = true } # NOTE: enabling `release_max_level_off` increases perf a lot
+
+clap = { version = "4.5.9", features = ["derive"] }
+clap-num = "1.1.1"
+dirs-next = "2.0.0"
+# the port's own settings file
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# serde: the key names of the remappable controls
+winit = { workspace = true, features = ["serde"] }
+wgpu = { workspace = true }
+# PNG output of `--capture-messages`
+image = { workspace = true, features = ["png", "jpeg"] }
+
+glam = { workspace = true, features = [
+    # "scalar-math" disables the 16-byte alignment requirement for some types
+    # this is required for bytemuck to work
+    "bytemuck",
+    # "scalar-math"
+] }
+
+# Theese part of bevy does not depend on ECS or the reflection, so it's not a big problem to use them
+bevy_utils = { workspace = true }
+
+# just one more macro crate and rust will be perfect
+num-derive = "0.4.2"
+num-traits = "0.2.19"
+enum-map = { workspace = true }
+derive_more = { version = "2.0.1", features = ["from"] }
+enum_dispatch = "0.3.13"
+anymap3 = "1.0.1"
+derivative = "2.2.0"
+from_variants = "1.0.2"
+cfg-if = "1.0.0"
+
+itertools = { workspace = true }
+once_cell = "1.19.0"
+
+egui = { workspace = true }
+egui-wgpu = { workspace = true }
+
+# kira for audio output
+kira = { workspace = true }
+bitflags = "2.6.0"
+
+drop_bomb = "0.1.5"
+
+rayon = { workspace = true }
+parking_lot = { workspace = true }
+
+replace_with = { workspace = true }
+
+# on Windows: RecompLauncher's pipe, read without waiting (`achievements.rs`), and its test's pipe server
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Pipes"] }
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO"] }
+
+# on Android: the log file (`android.rs`)
+[target.'cfg(target_os = "android")'.dependencies]
+tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
+# the status bar setting, a call into GameActivity (`android.rs`)
+jni = "0.21"
+
+# on iOS (`ios.rs`): the log file, the audio session, the screen staying on, the setup's message, the document picker
+[target.'cfg(target_os = "ios")'.dependencies]
+tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-ui-kit = { version = "0.3", features = ["objc2-uniform-type-identifiers"] }
+objc2-avf-audio = "0.3"
+# the document picker's file and folder types (`ios/picker.rs`)
+objc2-uniform-type-identifiers = "0.3"
+# the lock screen's player (`ios/now_playing.rs`)
+objc2-media-player = { version = "0.3", default-features = false, features = ["std", "block2", "MPMediaItem", "MPNowPlayingInfoCenter", "MPRemoteCommand", "MPRemoteCommandCenter", "MPRemoteCommandEvent"] }
+block2 = "0.6"
+# the controllers' rumble (`ios/haptics.rs`)
+objc2-game-controller = { version = "0.3", features = ["objc2-core-haptics"] }
+objc2-core-haptics = "0.3"
+# the launcher in the same app: its commands and setup, and its page in a web view
+open-catbox-launcher = { path = "../launcher" }
+wry = { version = "0.57", default-features = false }
+
+# the game is a library (`run`), started by `shin.exe` on PC and by the `shin-android` library on Android
+[lib]
+name = "shin"
+path = "src/lib.rs"
+
+[[bin]]
+name = "shin"
+path = "src/main.rs"
+# the library's documentation is the game's; the same name would clash
+doc = false
+
+[features]
+default = []
+tracy = ["shin-window/tracy"]
+
+[lints]
+workspace = true
+
+[package.metadata.release]
+# this crate is not ready for publishing yet
+# (it has git dependencies)
+publish = false

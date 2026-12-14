@@ -1,0 +1,237 @@
+// Execute the current frontend methods with synthetic scene/window/layer peers.
+// This tests adapter behavior, not UIKit delivery, Metal or game execution.
+#import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
+#import <dispatch/dispatch.h>
+#include <assert.h>
+#include "dm_display_geometry.h"
+#include "dm_split_layout.h"
+#define DM_GAME_DISPLAY_ASPECT (4.0/3.0)
+static int auditLiveDisplay;
+static double auditRequestedAspect;
+static int dm_odyssey_display_geometry(double width,double height,double top,double left,double bottom,double right) {
+    (void)top;(void)left;(void)bottom;(void)right;
+    if (!isfinite(width) || !isfinite(height) || width<=0 || height<=0 || width>16384 || height>16384) return 0;
+    double aspect=width/height;
+    auditRequestedAspect=aspect>=1 && aspect<=16.0/9 ? aspect : 0;
+    return auditRequestedAspect>0;
+}
+static double dm_odyssey_display_scene_aspect(void) {
+    return auditLiveDisplay && auditRequestedAspect>0 ? auditRequestedAspect : DM_GAME_DISPLAY_ASPECT;
+}
+typedef struct { CGFloat top,left,bottom,right; } UIEdgeInsets;
+static UIEdgeInsets UIEdgeInsetsMake(CGFloat top,CGFloat left,CGFloat bottom,CGFloat right) { return (UIEdgeInsets){top,left,bottom,right}; }
+@interface CATransaction : NSObject
++ (void)begin;
++ (void)setDisableActions:(BOOL)disabled;
++ (void)commit;
+@end
+@implementation CATransaction
++ (void)begin {}
++ (void)setDisableActions:(BOOL)disabled { (void)disabled; }
++ (void)commit {}
+@end
+@interface AuditGeometry : NSObject
+@property NSInteger interfaceOrientation;
+@end
+@implementation AuditGeometry
+@end
+@interface AuditScene : NSObject
+@property(strong) AuditGeometry *effectiveGeometry;
+@end
+@implementation AuditScene
+@end
+static void dm_motion_orientation(NSInteger orientation) { (void)orientation; }
+
+
+@interface UIScreen : NSObject
+@property CGFloat nativeScale;
+@property CGFloat scale;
+@end
+@implementation UIScreen
+@end
+@interface UIWindow : NSObject
+@property(strong) UIScreen *screen;
+@property(strong) AuditScene *windowScene;
+@end
+@implementation UIWindow
+@end
+@interface CAMetalLayer : NSObject
+@property(strong) id device;
+@property unsigned pixelFormat;
+@property BOOL framebufferOnly,opaque;
+@property CGFloat contentsScale;
+@property CGSize drawableSize;
+@end
+@implementation CAMetalLayer
+@end
+enum { MTLPixelFormatBGRA8Unorm=80 };
+static id MTLCreateSystemDefaultDevice(void) { return nil; }
+@interface UIColor : NSObject
++ (id)blackColor;
+@end
+@implementation UIColor
++ (id)blackColor { return nil; }
+@end
+@interface UIView : NSObject { CGRect _frame,_bounds; }
+@property(nonatomic) CGRect frame,bounds;
+@property(strong) UIWindow *window;
+@property(strong) CAMetalLayer *layer;
+@property(strong) id backgroundColor;
+@property UIEdgeInsets safeAreaInsets;
+@property unsigned layoutRequests;
++ (Class)layerClass;
+- (instancetype)initWithFrame:(CGRect)frame;
+- (void)layoutSubviews;
+- (void)didMoveToWindow;
+- (void)setNeedsLayout;
+@end
+@implementation UIView
+@synthesize frame=_frame,bounds=_bounds;
++ (Class)layerClass { return CAMetalLayer.class; }
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self=[super init])) { self.layer=[[[self class] layerClass] new]; self.frame=frame; }
+    return self;
+}
+- (void)setFrame:(CGRect)frame { _frame=frame;_bounds=(CGRect){CGPointZero,frame.size}; }
+- (void)layoutSubviews {}
+- (void)didMoveToWindow {}
+- (void)setNeedsLayout { self.layoutRequests++; }
+- (void)updateConstraints {}
+@end
+@interface UIViewController : NSObject
+@property(strong) UIView *view;
+- (void)viewDidLayoutSubviews;
+- (void)viewSafeAreaInsetsDidChange;
+@end
+@implementation UIViewController
+- (void)viewDidLayoutSubviews {}
+- (void)viewSafeAreaInsetsDidChange {}
+@end
+static unsigned touchResets,historyResets,physicalPads=1,feedbackFocus=1;
+@interface Pad : UIView
+- (void)reset;
+- (void)suspendPads;
+@end
+@implementation Pad
+- (void)reset { touchResets++; }
+- (void)suspendPads { physicalPads=0;feedbackFocus=0; }
+@end
+static Pad *g_view;
+static dm_split_layout arranged;static unsigned arrangements,layoutLogs;
+static void dm_gamepad_arrange(UIView *view,dm_split_layout layout) { assert(view==g_view);arranged=layout;arrangements++; }
+static void front_ios_layout_log(dm_split_layout layout,NSInteger hinge,BOOL partiallyOpen,NSString *regions,CGRect game) {
+    (void)layout;(void)hinge;(void)partiallyOpen;(void)regions;(void)game;layoutLogs++;
+}
+static CGRect auditDivision;
+/* TOUCH_GEOMETRY_HOOK */
+void mtl_present_geometry_changed(void) { historyResets++; }
+@interface DmFPSOverlay : NSObject
+@property CGRect placedBounds;
+@property UIEdgeInsets placedInsets;
+@property unsigned placements;
+- (void)placeInBounds:(CGRect)bounds safeArea:(UIEdgeInsets)insets;
+@end
+@implementation DmFPSOverlay
+- (void)placeInBounds:(CGRect)bounds safeArea:(UIEdgeInsets)insets { self.placedBounds=bounds;self.placedInsets=insets;self.placements++; }
+@end
+/* GAME_VIEW */
+/* ROOT_INTERFACE */
+@implementation DmRootVC
+- (CGRect)divisionInBounds:(CGRect)b { (void)b; return auditDivision; }
+/* ROOT_LAYOUT */
+/* ROOT_SAFE_AREA */
+@end
+
+int main(void) { @autoreleasepool {
+    auditDivision=CGRectNull;
+    UIScreen *screen=[UIScreen new]; screen.nativeScale=3;screen.scale=3;
+    UIWindow *window=[UIWindow new];window.screen=screen;
+    DmRootVC *root=[DmRootVC new];root.view=[[UIView alloc] initWithFrame:CGRectMake(0,0,678,466)];root.view.window=window;
+    root.game=[[DmGameView alloc] initWithFrame:root.view.bounds];root.game.window=window;
+    root.pad=[Pad new];g_view=(Pad *)root.pad;root.fps=[DmFPSOverlay new];
+    const CGSize bounds[]={{678,466},{951,669},{466,678},{669,951},{1376,1032},{956,440}};
+    unsigned transitions=0;
+    for (unsigned repeat=0;repeat<12;repeat++) for (unsigned i=0;i<6;i++) {
+        root.view.bounds=CGRectMake(0,0,bounds[i].width,bounds[i].height);
+        root.view.safeAreaInsets=(UIEdgeInsets){9,20,7,22};
+        [root viewDidLayoutSubviews];[root.game layoutSubviews];
+        // Landscape: the overlay over the whole view. Portrait: the picture in the upper safe area, the controls below
+        BOOL portrait=bounds[i].height>bounds[i].width;
+        dm_split_layout expect=dm_split_make(bounds[i].width,bounds[i].height,(dm_split_insets){9,20,7,22},0,0,0,(dm_display_rect){0,0,0,0});
+        expect=dm_split_apply_folded(expect,!expect.separated && dm_split_is_duo_cover_landscape(bounds[i].width,bounds[i].height));
+        assert(expect.separated==portrait && dm_split_equal(arranged,expect));
+        dm_display_rect area=expect.picture;
+        dm_display_geometry fit=dm_display_make(area.width,area.height,3,4.0/3);
+        assert(fabs(root.game.frame.size.width/root.game.frame.size.height-4.0/3)<1e-9);
+        assert(root.game.frame.origin.x==area.x+fit.picture.x && root.game.frame.origin.y==area.y+fit.picture.y);
+        assert(CGSizeEqualToSize(root.game.layer.drawableSize,CGSizeMake(fit.pixel_width,fit.pixel_height)));
+        assert(root.game.layer.contentsScale==3);
+        assert(CGRectEqualToRect(root.pad.frame,root.view.bounds));
+        assert(CGRectEqualToRect(root.fps.placedBounds,CGRectMake(area.x,area.y,area.width,area.height)));
+        if (portrait) assert(root.fps.placedInsets.left==0 && root.fps.placedInsets.top==0 && root.game.frame.origin.y+root.game.frame.size.height<=bounds[i].height/2);
+        else assert(CGRectEqualToRect(root.fps.placedBounds,root.view.bounds) && root.fps.placedInsets.left==20 && root.fps.placedInsets.right==22);
+        assert(touchResets==++transitions && historyResets==transitions);
+        [root viewDidLayoutSubviews];[root.game layoutSubviews];
+        assert(historyResets==transitions && touchResets==transitions);
+    }
+    CGSize prior=root.game.layer.drawableSize;CGRect picture=root.game.frame;
+    const CGSize invalid[]={{0,0},{678,0},{NAN,466},{678,INFINITY},{20000,20000}};
+    for (unsigned i=0;i<5;i++) {
+        root.view.bounds=(CGRect){CGPointZero,invalid[i]};[root viewDidLayoutSubviews];
+        assert(CGRectEqualToRect(root.game.frame,picture));
+        root.game.bounds=(CGRect){CGPointZero,invalid[i]};[root.game layoutSubviews];
+        assert(CGSizeEqualToSize(root.game.layer.drawableSize,prior));
+        assert(historyResets==transitions && touchResets==transitions);
+    }
+    root.view.bounds=CGRectMake(0,0,678,466);[root viewDidLayoutSubviews];[root.game layoutSubviews];transitions++;
+    prior=root.game.layer.drawableSize;
+    screen.nativeScale=2;[root viewDidLayoutSubviews];[root.game layoutSubviews];transitions++;
+    assert(!CGSizeEqualToSize(root.game.layer.drawableSize,prior));
+    assert(root.game.layer.contentsScale==2);
+    assert(historyResets==transitions && touchResets==transitions);
+    prior=root.game.layer.drawableSize;root.game.window=nil;[root.game layoutSubviews];
+    assert(CGSizeEqualToSize(root.game.layer.drawableSize,prior));assert(historyResets==transitions);
+    root.game.window=window;[root.game didMoveToWindow];assert(root.game.layoutRequests>0);
+    unsigned requests=root.pad.layoutRequests;[root viewSafeAreaInsetsDidChange];
+    assert(root.view.layoutRequests>0 && root.pad.layoutRequests==requests+1);
+    assert(physicalPads==1 && feedbackFocus==1);
+    printf("PASS: %u actual frontend adapter geometry transitions, invalid bounds, scale, touch-only reset and safe-area scheduling\n",transitions);
+    auditLiveDisplay=1;
+    for (unsigned i=0;i<40;i++) {
+        CGSize size=i&1 ? (CGSize){678,466} : (CGSize){951,669};
+        root.view.bounds=(CGRect){CGPointZero,size};[root viewDidLayoutSubviews];[root.game layoutSubviews];
+        assert(CGRectEqualToRect(root.game.frame,root.view.bounds));
+        assert(CGSizeEqualToSize(root.game.layer.drawableSize,CGSizeMake(size.width*2,size.height*2)));
+    }
+    assert(physicalPads==1 && feedbackFocus==1);
+    puts("PASS: 40 paired full-screen frontend transitions without margins");
+    // A half-folded iPhone Duo (the division region and hinge status a physical Duo reported) alternating with the
+    // unfolded landscape inner display: the live picture fills the upper area, the controls take the lower one,
+    // and each change releases touches only.
+    root.view.safeAreaInsets=(UIEdgeInsets){0,0,0,0};
+    unsigned before=touchResets,splits=0;
+    for (unsigned i=0;i<20;i++) {
+        BOOL folded=!(i&1);
+        root.hingeStatus=folded ? 3 : 2; root.partiallyOpen=folded;
+        auditDivision=folded ? CGRectMake(0,455.5,669,40) : CGRectMake(455.5,0,40,669);
+        CGSize size=folded ? (CGSize){669,951} : (CGSize){951,669};
+        root.view.bounds=(CGRect){CGPointZero,size};[root viewDidLayoutSubviews];[root.game layoutSubviews];
+        assert(arranged.separated==folded);
+        if (folded) {
+            splits++;
+            assert(CGRectEqualToRect(root.game.frame,CGRectMake(0,0,669,455.5)));
+            assert(CGSizeEqualToSize(root.game.layer.drawableSize,CGSizeMake(669*2,911)));
+            assert(arranged.controls.y==495.5 && arranged.controls.height==455.5 && arranged.controls.width==669);
+            assert(CGRectEqualToRect(root.fps.placedBounds,root.game.frame));
+            assert(fabs(auditRequestedAspect-669/455.5)<1e-12);
+        } else {
+            assert(CGRectEqualToRect(root.game.frame,root.view.bounds));
+            assert(CGRectEqualToRect(root.fps.placedBounds,root.view.bounds));
+        }
+        assert(CGRectEqualToRect(root.pad.frame,root.view.bounds));
+    }
+    assert(touchResets==before+20 && splits==10 && physicalPads==1 && feedbackFocus==1 && layoutLogs>=arrangements);
+    puts("PASS: 20 half-folded Duo split and unfolded overlay frontend transitions");
+    return 0;
+} }
