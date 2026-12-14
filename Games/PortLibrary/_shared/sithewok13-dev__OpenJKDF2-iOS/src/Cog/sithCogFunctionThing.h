@@ -1,0 +1,12 @@
+#ifndef _SITHCOGFUNCTIONTHING_H
+#define _SITHCOGFUNCTIONTHING_H
+
+#include "types.h"
+#include "sithCog.h"
+
+void sithCogFunctionThing_Startup(SithCogSymbolTable* pCog);
+void sithCogFunctionThing_ChangeInventory(sithCog *pCog); // Added: (ChangeInv, known to jkCoopForce)
+
+//MATH_FUNC void sithCogFunctionThing_InterpolatePYR(sithCog *pCog);
+
+#endif // _SITHCOGFUNCTIONTHING_H
