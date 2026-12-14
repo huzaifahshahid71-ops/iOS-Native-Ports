@@ -1,0 +1,54 @@
+{
+ "desc": "Playtest 3 crash (cloudGetBreathPower read from 0x8 in npcCheckBlow, Boggly Woods): Luigi's partners joined and worn, playing as Luigi, Hayzee in Flurrie's place in win_00 with its field foes about. X tapped (his song: Flurrie's entry in use, motion 11, no gust work), then X held (his belt, Flurrie's gust underneath), then tapped again: every foe's blow check runs each frame through all of it; no crash, Luigi in control after",
+ "groups": [
+  "luigi_partners",
+  "gustcrash"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LUIGI_JOINED": 16,
+  "TTYD_LUIGI_WORN": "4",
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "5,1,2,3,4,6,7"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "press x",
+  "wait 240",
+  "press_until_control b 600",
+  "hold right 20",
+  "wait 10",
+  "hold x 200",
+  "wait 150",
+  "press x",
+  "wait 240",
+  "press_until_control b 600",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Hayzee in partner slot 5$",
+  "where: map 'win_00', .*control 1, .*partner 5 "
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\bassert",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 300,
+ "backend": "headless"
+}

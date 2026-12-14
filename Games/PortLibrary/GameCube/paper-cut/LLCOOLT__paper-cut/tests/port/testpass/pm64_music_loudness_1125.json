@@ -1,0 +1,35 @@
+{
+ "desc": "Paper Mario 64's soundtrack, every song the game's tracks map to at an even level (playtest 11-25: Petal Meadows' Pleasant Path too quiet): each rendered through Paper Cut's player for 60 s ($TTYD_PM64_LOUDNESS), its gated RMS logged; no place's or battle's song more than 3 dB from their middle; then Petal Meadows (hei_01) plays Pleasant Path",
+ "groups": [
+  "audio",
+  "pm64",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PM64_LOUDNESS": 60,
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "pm64_music": 1
+ },
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[pm64\\] loudness 0x11 Pleasant Path ",
+  "^\\[pm64\\] loudness 0x00 Toad Town ",
+  "^\\[pm64\\] loudness: the places' and battles' songs' middle -?\\d+\\.\\d dB RMS \\(\\d+ songs\\)",
+  "\\[pm64\\] music: Paper Mario 64: Pleasant Path"
+ ],
+ "log_must_not": [
+  "^\\[pm64\\] loudness outlier: "
+ ],
+ "timeout": 300,
+ "new": true
+}

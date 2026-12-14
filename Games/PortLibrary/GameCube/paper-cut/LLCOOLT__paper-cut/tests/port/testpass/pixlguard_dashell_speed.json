@@ -1,0 +1,59 @@
+{
+ "desc": "Pixl moves on Mario are never guarded (playtest2, vulpixfox: Dashell's Speed Up could be guarded and Superguarded, easy by accident with its A and B command). Dashell's four moves at Ultra rank (tik_01 battle 25), A and B mashed through every one of his commands; Speed Up comes after the foes' guarded attacks, whose guard result the game keeps. It must give Mario Fast with no Guard or Superguard by anyone on Mario's side (SPECIAL_UNGUARDABLE, as the partners' own moves).",
+ "groups": [
+  "pixl_v2",
+  "pixl_guard"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_LABS": "spm_link,spm_pixl_party,pixl_v2",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P1_PRESS": "a+b+mash@acstart+90"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_4": 2
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 4",
+  "wait_seq 4 2500",
+  "wait_battle 7000",
+  "wait_seq 2 3000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ac\\] guard by unit kind \\d+: result [45]",
+  "^\\[pixl\\] Dashell: Speed Up: start",
+  "^\\[pixl\\] Dashell: Speed Up: Mario Fast, [12] turns?",
+  "^\\[pixl\\] Dashell: Speed Up: Mario is Fast now",
+  "^\\[pixl\\] Dashell: Mach Dash: hit"
+ ],
+ "log_must_not": [
+  "^\\[ac\\] hit (Superguarded|Guarded): attacker kind \\d+ \\(alliance 0\\)",
+  "Speed Up: Mario NOT Fast",
+  "\\[story\\] STUCK",
+  "after the move: NOT BACK"
+ ],
+ "timeout": 900
+}

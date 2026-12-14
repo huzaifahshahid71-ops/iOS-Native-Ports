@@ -1,0 +1,94 @@
+{
+ "desc": "Lab title_modes with raid_v2, the raid alone from the title, by the keyboard alone (16:9): the title's Modes button: the hub on Party games > Raid boss (TTYD_PAUSE_ROW); down to its Play here row on the hub, Space: into the hidden hold room, Raid 2.0's Showdown for one player from the hold room; the boss's acts fought (the auto-battler with god mode: the fight, not the part under test) and won; back on the title's Modes list. Nothing saved.",
+ "groups": [
+  "cov_060",
+  "lab_title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_TITLE_MENU": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Modes/Party/Raid boss",
+  "TTYD_MODERUN": "1",
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_LABS": "title_modes,raid_v2",
+  "TTYD_ONLINE_RELAY": " ",
+  "TTYD_ONLINE_SERVICES": " ",
+  "TTYD_SET_lab_hub": "0"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "duo_moves": 0
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "dev wait 420",
+  "shot clip_start",
+  "dev key start 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 20",
+  "shot 00_modes_button",
+  "dev key a 4",
+  "dev wait 150",
+  "shot 01_hub",
+  "dev ifnot row=Play_here then key down 4",
+  "dev wait 10",
+  "dev ifnot row=Play_here then key down 4",
+  "dev wait 10",
+  "dev ifnot row=Play_here then key down 4",
+  "dev wait 10",
+  "dev ifnot row=Play_here then key down 4",
+  "dev wait 10",
+  "dev ifnot row=Play_here then key down 4",
+  "dev wait 10",
+  "dev ifnot row=Play_here then key down 4",
+  "dev wait 10",
+  "dev ifnot row=Play_here then key down 4",
+  "dev wait 10",
+  "dev expect row=Play_here",
+  "shot 03_play_here",
+  "dev key a 4",
+  "wait_seq 2 6000",
+  "dev mash key b nomenu 600",
+  "wait_seq 4 6000",
+  "until battle menu 3600",
+  "wait 20",
+  "shot 04_raid",
+  "wait_seq 1 30000",
+  "dev wait 400",
+  "shot 06_list",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_hub",
+  "03_play_here",
+  "04_raid",
+  "06_list"
+ ],
+ "log_must": [
+  "\\[title\\] Modes: Raid boss on",
+  "\\[raid\\] week \\d+: .*, 1 players, Showdown",
+  "\\[raid\\] won: week \\d+, ",
+  "\\[title\\] Modes: back on the list",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "\\[flows\\] (FAIL|STUCK)",
+  "A raid needs two players"
+ ],
+ "timeout": 900
+}

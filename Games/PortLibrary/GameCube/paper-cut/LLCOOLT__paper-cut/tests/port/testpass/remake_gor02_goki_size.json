@@ -1,0 +1,65 @@
+{
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_STORY": "8",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_MAP": "gor_02,w_bero"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_scenes": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "aspect_ratio": 2,
+  "collectible_tracker": 2
+ },
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "desc": "Remake look, Rogueport East (gor_02) from the west way in: the cockroach S_goki_02 by the pipe's pen (the remake's Mobj_Cockroach drawn on it) at a bug's size, not a giant red cut-out over the fence (Thor playtest 3); the Star Piece tracker top right",
+ "input": [
+  "press_until_control b 1200",
+  "wait 60",
+  "shot spawn",
+  "walk_to -460 150 400",
+  "wait 30",
+  "shot goki2_a",
+  "walk_to -340 150 400",
+  "wait 30",
+  "shot goki2_b",
+  "wait 180",
+  "shot goki2_c",
+  "walk_to -200 150 400",
+  "wait 30",
+  "shot goki2_d",
+  "end"
+ ],
+ "expect_shots": [
+  "spawn",
+  "goki2_a",
+  "goki2_b",
+  "goki2_c",
+  "goki2_d"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ]
+}

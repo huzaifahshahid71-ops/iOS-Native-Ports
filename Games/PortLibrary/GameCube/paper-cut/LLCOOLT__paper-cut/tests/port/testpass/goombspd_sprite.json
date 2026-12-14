@@ -1,0 +1,66 @@
+{
+ "desc": "Goombario's walk and run cadence against his ground speed (sprite look): following Mario at a walk west, then a run east, in gor_01's side view; the follow log's speed and a per-frame clip for foot contact",
+ "groups": [
+  "pfollow",
+  "goombspd"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_PFOLLOW_LOG": 1,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "9,90",
+  "TTYD_WINDOW_SIZE": "1280x720"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 150                     # TTYD_WHEEL_TEST: the pick on the Partner wheel, held 90 frames",
+  "shot clip_start",
+  "wait 30                      # standing",
+  "stick -70 0 200              # a walk west",
+  "wait 40",
+  "hold right 160               # a run east",
+  "wait 40",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "\\[pm64\\] Goombario in 1's place",
+  "^\\[pfollow\\] Goombario in gor_01: "
+ ],
+ "log_must_not": [
+  "^\\[pfollow\\] .* FAIL ",
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "^\\[pm64\\] field facing: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "window": "1280x720",
+  "width": 1280,
+  "feature": "Goombario's walk/run cadence",
+  "shows": "walk then run, sprite look"
+ }
+}

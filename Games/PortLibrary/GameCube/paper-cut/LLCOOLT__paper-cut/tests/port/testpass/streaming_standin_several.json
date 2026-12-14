@@ -1,0 +1,90 @@
+{
+ "desc": "Streaming: Several at once through the real WebSocket code: Twitch, Kick (its chatroom number), Pomf.tv and a Social Stream Ninja session each connected to the stand-in server (tools/port/chat_standin_server.py) at the same time, Rumble (no address) not started; their viewers' commands go into the one audience under one cooldown (a viewer's own wait counted by name across the sites)",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38415",
+    "--seconds",
+    "900",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "2"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 5,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500,
+  "lab_chat_platforms": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38415",
+  "TTYD_CROWD_CHANNEL_TWITCH": "papercuttest",
+  "TTYD_CROWD_CHANNEL_KICK": "2915325",
+  "TTYD_CROWD_CHANNEL_POMF": "PaperCutTest",
+  "TTYD_CROWD_CHANNEL_SSN": "standinSESSION7f3k"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 6 140000",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] status: Reading the chat of #papercuttest\\.$",
+  "^\\[crowd\\] status: Reading the Kick chat of 2915325\\.$",
+  "^\\[crowd\\] status: Reading the Pomf\\.tv chat of PaperCutTest\\.$",
+  "^\\[crowd\\] status: Reading your Social Stream Ninja session's chat\\.$",
+  "^\\[crowd\\] heard .*; [4-9]\\d* taken, [1-9]\\d* held by the cooldown, \\d+ by a viewer's own wait$",
+  "^\\[crowd\\] heard .*, [1-9]\\d* by a viewer's own wait$",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] status: Not connected",
+  "/rumble$",
+  "standinSESSION7f3k",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "\"platform\": \"twitch\", \"conn\": 1, \"event\": \"joined\"",
+   "\"platform\": \"kick\", \"conn\": 1, \"event\": \"joined\"",
+   "\"platform\": \"pomf\", \"conn\": 1, \"event\": \"joined\"",
+   "\"platform\": \"ssn\", \"conn\": 1, \"event\": \"joined\""
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

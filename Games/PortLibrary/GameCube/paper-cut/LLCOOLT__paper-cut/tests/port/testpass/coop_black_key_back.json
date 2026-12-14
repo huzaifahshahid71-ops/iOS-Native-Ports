@@ -1,0 +1,41 @@
+{
+ "desc": "Hooktail Castle's black chest, a file left by the co-op softlock before 0.6.0 (gon_06, story 44, the Black Key's chest opened, the black chest shut, neither the key nor the Paper Curse in the bag): the room gives the Black Key back on entry, and Mario's A at the chest then opens it (the key picked from his items, the Paper Curse given, story 45) (checked to the Paper Curse in the bag and the Black Key spent: the Paper Mage's lesson after it waits on a held R, which headless runs don't play through)",
+ "groups": [
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_06",
+  "TTYD_STORY": "44",
+  "TTYD_GSWF": "1492,1494",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait 60",
+  "where have 0x22",
+  "goto 380 0 45",
+  "hold up 6",
+  "press a",
+  "wait 30",
+  "press_until_control a 4000",
+  "wait 30",
+  "wait 600",
+  "where",
+  "where flag GSWF_GON06_BLACK_CHEST_OPENED",
+  "where have 0x22 0x2",
+  "end"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "\\[coop\\] gon_06: the black chest is shut and the Black Key gone .*: the Black Key back$",
+  "where have 2 = 1",
+  "where have 34 = 0"
+ ],
+ "log_must_not": []
+}

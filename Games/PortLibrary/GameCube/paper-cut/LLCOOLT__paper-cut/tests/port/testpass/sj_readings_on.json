@@ -1,0 +1,51 @@
+{
+ "desc": "Merluvlee's readings on, an open-world file: at her table she offers the shuffled world first; a partner sought, 10 coins, and where it waits (the game's place name). Still: the reading",
+ "groups": [
+  "side_jobs",
+  "sj_readings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_CHOICE": "uranaisi_03:0,pc_mv_offer_sel:0,pc_mv_kinds:0",
+  "TTYD_MAP": "tik_00",
+  "TTYD_STORY": "200",
+  "TTYD_OPEN_SEED": "SIDEJOBS",
+  "TTYD_STORY_KICK": "case:uranai",
+  "TTYD_STORY_KICK_AFTER": "1100"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "coins 100",
+  "wait 500",
+  "shot reading",
+  "wait 600",
+  "press_until_control b 1500",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[merluvlee\\] reading 0: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "reading"
+ ]
+}

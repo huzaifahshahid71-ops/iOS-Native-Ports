@@ -1,0 +1,65 @@
+{
+ "desc": "Luigi's partners join (M3), the setting toggled in one room: story 240 in the plaza (gor_01): Blooey's wait NPC stands; the setting off: he leaves at once (and the game's Torque talks as on the disc again); the room loaded again: nobody; the setting on and the room loaded again: Blooey waits once more. Shots: on, off, back. Needs portLuigiJoinRegister() called from portLuigiPartnerRegister (M1's luigi_partners_pc.c) and the friends' setting headless (M1); if headless can't run the talk yet, the row waits for headless.",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "lpm_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "240",
+  "TTYD_PARTY": "1,2,3,4"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot on",
+  "setting luigi_partners 0",
+  "wait 60",
+  "practice warp gor_01",
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot off",
+  "setting luigi_partners 1",
+  "wait 30",
+  "practice warp gor_01",
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "where npcs",
+  "shot back",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] join: Blooey waits in gor_01 at 420 ",
+  "^\\[luigi\\] join: Blooey leaves gor_01 \\(not wanted here\\)$",
+  "^\\[luigi\\] join: Torque's talk in gor_01 as the game's again$",
+  "^\\[luigi\\] join: in gor_01: Blooey off \\(the setting\\)$",
+  "^\\[luigi\\] join: in gor_01: Blooey waits here$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "no floor at",
+  "\\[luigi\\] Blooey joined"
+ ],
+ "timeout": 360,
+ "backend": "headless"
+}

@@ -1,0 +1,41 @@
+{
+ "desc": "Badge draft's own row on the full Settings page's Adventure > Twists, with Remix off (its Lab off): seen without opening Remix's panel, focused (still twists)",
+ "groups": [
+  "badgedraft"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_SETTINGS_TAB": "Adventure/Twists",
+  "TTYD_SETTINGS_FOCUS": "Badge draft",
+  "TTYD_SETTINGS_TABS_LOG": "1",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 30",
+  "shot twists",
+  "end"
+ ],
+ "expect_shots": [
+  "twists"
+ ],
+ "ui_shots": true,
+ "log_must": [
+  "^\\[settings\\] Adventure rows: .*\\| Mirror mode \\| Badge draft \\| Hardcore \\|",
+  "^\\[settings\\] focus: Badge draft"
+ ],
+ "log_must_not": [
+  "^\\[settings\\] Adventure rows: .*\\| Remix: badge draft \\|"
+ ],
+ "timeout": 120
+}

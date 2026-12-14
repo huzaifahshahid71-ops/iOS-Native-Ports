@@ -1,0 +1,67 @@
+{
+ "desc": "the host's Leave the room with someone to take it: Leave's pick passes the room to the guest ('online handoff 2 leave'), then the old host is gone from it (no goodbye: the room isn't ended for anyone, no 'where now' window) and plays on alone with its own adventure; the guest hosts the room from the host's save, alone in it now, and is never asked where to go",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_SET_lab_handoff": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "coins 150",
+     "wait 1400",
+     "online handoff 2 leave",
+     "wait 2400"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 4000,
+     "TTYD_SET_lab_handoff": "1"
+    },
+    "log_must": [
+     "\\[input\\] online handoff 2 leave: asked",
+     "then this player leaves",
+     "handoff: this game's host place is taken",
+     "handoff: said: You passed the room to Test Guest\\."
+    ],
+    "log_must_not": [
+     "handoff: into player 2's old place",
+     "co-op: the host leaves: the guests told",
+     "\\] f[0-9]+ end: "
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 3900"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 4000,
+     "TTYD_SET_lab_handoff": "1"
+    },
+    "log_must": [
+     "handoff: the room's save loaded and the room hosted with the host's session",
+     "handoff: said: You host the room now\\."
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: "
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 400
+}

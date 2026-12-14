@@ -1,0 +1,57 @@
+{
+ "desc": "Launcher, Mods > Browse (Experimental) with a recorded-shape listing (six made-up mods, generated pictures; $TTYD_MODBROWSE_API, never the network): listed newest update first with picture, author, category, likes, date and region; Get on Shine Sprite Hats (a test click) opens its GameBanana page (offscreen: logged, not shown) and is remembered for the pickup; another game's record and a question left out",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_MODS_VIEW": "browse",
+  "TTYD_MODBROWSE_API": "{out}/user/modbrowse/listing.json",
+  "TTYD_UI_CLICK": "get1000002",
+  "TTYD_LAUNCHER_SHOT": "4:modbrowse_list"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "listing"
+   ],
+   "dest": "modbrowse"
+  }
+ ],
+ "log_must": [
+  "^\\[modbrowse\\] listed 6 mods \\(the test's file\\)$",
+  "^\\[modbrowse\\] showing 6 of 6 \\(search \"\", category \"\", sort Last updated\\): first Crisp Menus HD$",
+  "^\\[ui\\] click get1000002",
+  "^\\[modbrowse\\] get Shine Sprite Hats: https://gamebanana\\.com/mods/1000002$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod"
+ ],
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_list"
+ ],
+ "file_must": {
+  "user/mods_browse_opened.txt": [
+   "^\\d+\\tShine Sprite Hats$"
+  ]
+ }
+}

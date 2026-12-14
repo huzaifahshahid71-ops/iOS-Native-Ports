@@ -1,0 +1,72 @@
+{
+ "desc": "PM64 everything on, couch co-op with 2 players: player 2 walks the partner (Goombario, picked on the wheel), then a battle the computer plays",
+ "groups": [
+  "pm64x"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_WHEEL_TEST": "9,60",
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_P2_PRESS": "right@200+60,left@300+60,up@400+40,down@460+40"
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1,
+  "pm64_field": 0,
+  "pm64_enemies": 1,
+  "pm64_story_enemies": 2,
+  "pm64_bosses": 1,
+  "pm64_boss_music": 1,
+  "pm64_music": 1,
+  "pm64_badges": 1,
+  "pm64_recipes": 1,
+  "pm64_star_spirits": 1,
+  "pm64_sfx": 1,
+  "pm64_sfx_general": 1,
+  "second_player": 1
+ },
+ "input": [
+  "wait 160 # timed: TTYD_P2_PRESS count frames from the script's first step",
+  "shot field",
+  "battle",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle",
+  "wait 500",
+  "shot battle_partner",
+  "wait 900",
+  "shot battle_later",
+  "wait 1400",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle",
+  "battle_partner"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] Goombario in 1's place",
+  "\\[input\\] battle with "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "DRIFT"
+ ],
+ "timeout": 300
+}

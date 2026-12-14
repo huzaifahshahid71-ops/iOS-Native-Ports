@@ -1,0 +1,48 @@
+{
+ "desc": "Luigi's partners joined and worn (TTYD_LUIGI_JOINED/WORN), playing as Luigi: in Rogueport's plaza (gor_01) Screamy is in Vivian's place; X: Luigi sinks into Screamy's shade (Vivian's own hide: what fire bars and sight gates read), a walk hidden, X again and both come out, no Vivian tail drawn; Luigi in control after",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LUIGI_JOINED": 32,
+  "TTYD_LUIGI_WORN": "5"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "press x",
+  "wait 20",
+  "wait 60",
+  "hold left 30",
+  "press x",
+  "wait 90",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Screamy in partner slot 6$",
+  "where: map 'gor_01', .*control 1, .*partner 6 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 300,
+ "start": "gor_01.s405.p6-1-2-3-4-5-7",
+ "backend": "headless"
+}

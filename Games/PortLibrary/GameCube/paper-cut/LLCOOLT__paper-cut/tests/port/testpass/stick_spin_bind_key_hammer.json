@@ -1,0 +1,49 @@
+{
+ "desc": "Stick spin (hold), the binding (GitHub #129): its default key, N, on the keyboard, in Petal Meadows (hei_00) with the Super Hammer: the game's B held on the keyboard (a swing, then the glare), N held, and the stick turns for the player: Mario winds the hammer up (motion 19, B still held); the log says the binding turned it",
+ "groups": [
+  "input",
+  "gh129"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_RUB_LOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "spin_hold": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 900",
+  "give 0x2",
+  "give 0x3",
+  "give 0xA",
+  "goto -100 27 50",
+  "wait 60",
+  "dev wait 30",
+  "dev hold key b 320",
+  "dev wait 45",
+  "dev key kb_n 90",
+  "dev state hammer",
+  "end"
+ ],
+ "log_must": [
+  "^\\[stick spin\\] player 1: turning \\(the binding\\)",
+  "^\\[rub\\] turn 1 \\(button 0x200\\)",
+  "^\\[flows\\] state hammer: .*Mario's motion 19$",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "STUCK",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

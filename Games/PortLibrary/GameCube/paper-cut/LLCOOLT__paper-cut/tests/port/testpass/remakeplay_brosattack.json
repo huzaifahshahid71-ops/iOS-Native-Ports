@@ -1,0 +1,76 @@
+{
+ "desc": "Remake models in Brothers mode with Bros. Attacks (gap 5): Luigi (c_luigi_pc) on his remake model (the retarget: every one of Mario's animations has a clip); through a Bros. Attack Mario keeps the one model he started it with (the rowcover hold line), never flipping mid-attack. Stills of the attack for owner #18",
+ "groups": [
+  "remake_look",
+  "remake_play"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "build": "touch",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_BADGES": "0x118,0x118",
+  "TTYD_AUTO_BROS": "leapfrog",
+  "TTYD_FOE_HP": 20,
+  "TTYD_P1_PRESS": "a@ac,b@ac",
+  "TTYD_PAD_TYPE": "1:gc"
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "wait_command any 1500",
+  "wait 150",
+  "shot attack_a",
+  "wait 30",
+  "shot attack_b",
+  "wait_bros 1 3000",
+  "wait 20",
+  "shot attack_c",
+  "end"
+ ],
+ "expect_shots": [
+  "attack_a",
+  "attack_b",
+  "attack_c"
+ ],
+ "log_must": [
+  "^\\[bros\\] leapfrog \\((Mario|Luigi)'s turn",
+  "^\\[bros\\] leapfrog ends: ",
+  "^\\[remake3d\\] rowcover c_luigi_pc: remake model ",
+  "^\\[remake3d\\] rowcover hold \\S*mario\\S*: the remake model through the attack"
+ ],
+ "log_must_not": [
+  "^\\[remake3d\\] rowcover hold \\S*mario\\S*: the GameCube model",
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "OSPanic"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,119 @@
+{
+ "desc": "Gameplay matrix, off: Enhancements > Battle > Glitz Pit kindness turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then a lost match keeping the rank, its condition on screen (off: a rank lost) (the full run's file in the minor-league locker room (45_majors' start, as glitz_conditions: the terminal, the guard, the ring), the match booked with condition 6 (Star Power at least once: the auto battler never uses one). r16: a warp into tou_04 at story 134 booked no match at all. The match lost by running away at once: the unmet condition alone lost nothing, the auto battler won it once and once ran after 10,000 frames, as nothing hurts the Iron Adonises (fin35); the rank is settled after the clip)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "2",
+  "TTYD_GLITZ_RULE": "6",
+  "TTYD_AUTO_PICK": "run,run,run",
+  "TTYD_PAUSE_ROW": "Helpers/Battle/Glitz Pit kindness"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "pace_trims": 1,
+  "skip_scenes": 1,
+  "glitz_pit_kind": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "walk_to -70 -132 600",
+  "hold up 4",
+  "press a",
+  "press_until_control a 6000",
+  "shot 03_booked",
+  "wait 300",
+  "press_until_control a 3000",
+  "walk_to npc 1 900",
+  "press a",
+  "press_until_seq a 4 6000",
+  "wait 400",
+  "shot 04_ring",
+  "shot clip_end",
+  "press_until_seq a 2 20000",
+  "wait 120",
+  "shot 05_after",
+  "press_until_control a 6000",
+  "wait 60",
+  "where gsw GSW_TOU_PLAYER_RANK",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] glitz_pit_kind off: "
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Glitz Pit kindness (off)",
+  "shows": "Start menu > Settings > Enhancements > Battle > Glitz Pit kindness turned off -> a lost match keeping the rank, its condition on screen (off: a rank lost)"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "45_majors"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "45_majors"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] glitz_pit_kind on: "
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^glitz_pit_kind=1$"
+  ]
+ }
+}

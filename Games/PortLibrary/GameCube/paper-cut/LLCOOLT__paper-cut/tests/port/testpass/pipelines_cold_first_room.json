@@ -1,0 +1,38 @@
+{
+ "desc": "A fresh install's first room (52b6b5b0a): an empty pipeline cache of its own (cold_pipelines), Rogueport's plaza in the default look; the fade in is held while the custom draws' pipelines build, then the room is first seen whole: the still once the map is ready is not black, and the game never freezes on them (no stall)",
+ "groups": [
+  "release",
+  "pipelines_cold"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "cold_pipelines": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "input": [
+  "until map ready 2400",
+  "wait 10",
+  "shot first",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "first"
+ ],
+ "log_must": [
+  "^\\[pipelines\\] \\S+ variant \\d+ \\(layout [0-9a-f]+\\): built ",
+  "^\\[input\\] where: map 'gor_01'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* stall",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 240
+}

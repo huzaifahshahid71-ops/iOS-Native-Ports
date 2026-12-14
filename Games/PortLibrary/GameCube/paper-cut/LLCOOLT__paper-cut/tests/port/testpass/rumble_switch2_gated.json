@@ -1,0 +1,30 @@
+{
+ "desc": "#105: a Switch 2 controller (TTYD_RUMBLE_TEST_PAD=057e:2073, the NSO GameCube controller) gets no rumble by default, since SDL 3.4's rumble writes on it stall its input: the game's rumble calls (TTYD_RUMBLE_TEST at frame 300 on the title) reach the backend as a stop, and the route is logged as a Switch 2 controller",
+ "groups": [
+  "settings",
+  "rumble"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_RUMBLE_LOG": 1,
+  "TTYD_RUMBLE_TEST": 300,
+  "TTYD_RUMBLE_TEST_PAD": "057e:2073"
+ },
+ "input": [
+  "wait 480",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[rumble\\] test frame 300: padRumbleOn\\(0\\)$",
+  "^\\[rumble\\] port 0: no motor: a Switch 2 controller, whose rumble stalls its input \\(rumble_switch2=1 sends it\\) \\(no controller\\)$",
+  "^\\[rumble\\] port 0: stop \\(a Switch 2 controller: its rumble stalls its input\\)$",
+  "^\\[rumble\\] port 0: hard stop$"
+ ],
+ "log_must_not": [
+  "^\\[rumble\\] port 0: rumble$"
+ ],
+ "new": true
+}

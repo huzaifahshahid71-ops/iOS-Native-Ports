@@ -1,0 +1,46 @@
+{
+ "desc": "Partner field trials off: no coach in the first room under Rogueport, and $TTYD_FIELD_TRIAL_TEST starts nothing (the room as the game has it)",
+ "groups": [
+  "side_jobs",
+  "field_trials"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_FIELD_TRIAL_TEST": "bobbery_sewers",
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "300",
+  "TTYD_PARTY": "1,2,3"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "field_trials": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 900",
+  "shot room",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL",
+  "^\\[people\\] pc_trial_coach",
+  "^\\[trials\\]"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "room"
+ ]
+}

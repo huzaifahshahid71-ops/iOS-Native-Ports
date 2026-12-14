@@ -1,0 +1,75 @@
+{
+ "desc": "A GameCube code mod's REL data (made up here from your disc: tools/port/make_codemod_fixtures.py goomba): Petal Meadows' hei.rel with its Goomba (unit_kuriboo) at 7 max HP, in GC Rebuilder's root/ layout, dropped on the game. The import maps the changed bytes onto the decomp's symbols: one data field, the patch hei/unit_kuriboo::unit_kuriboo.maxHp = 7, applied onto Paper Cut's own copy (and the REL's fresh copy each link starts from); the REL itself isn't kept; the card says it applies fully; a battle there has the Goomba at 7 HP",
+ "groups": [
+  "codemods",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BATTLE_UNIT_LOG": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_codemod_fixtures.py",
+   "dest": "incoming",
+   "args": [
+    "{iso}",
+    "goomba"
+   ]
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod drop incoming/GoombaHP",
+  "until mods idle 30000",
+  "practice mod settle",
+  "practice mods",
+  "practice mod peek hei/unit_kuriboo::unit_kuriboo.maxHp",
+  "wait 30",
+  "battle 0",
+  "until battle menu 2400",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] code import: 1 bytes changed \\(1 data, 0 code, 0 outside\\): 1 data fields, 0 code tweaks applied; 0 not applied$",
+  "^\\[mods\\] install done: Installed GoombaHP\\..* From its code files: 1 data changes and 0 code tweaks apply\\.",
+  "^\\[mods\\] page \\d+: local\\.disc\\.goombahp on$",
+  "^\\[mods\\] page \\d+: local\\.disc\\.goombahp applies fully: 1 data changes, 0 code tweaks, 0 not running$",
+  "^\\[mods\\] peek hei/unit_kuriboo::unit_kuriboo\\.maxHp = 7$",
+  "^\\[battle\\] unit btl_un_kuriboo: 7 HP \\(its kind's 7\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[flows\\] FAIL",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used",
+  "code_import\\.txt:\\d+:",
+  "^\\[battle\\] unit btl_un_kuriboo: 2 HP"
+ ],
+ "file_must": {
+  "user/mods/GoombaHP/patches/code_import.txt": [
+   "^hei/unit_kuriboo::unit_kuriboo\\.maxHp = 7$"
+  ],
+  "user/mods/GoombaHP/mod.json": [
+   "\"applies\": \\{\"data\": 1, \"tweaks\": 0, \"left\": 0\\}"
+  ]
+ },
+ "file_must_not": {
+  "user/mods/GoombaHP/overlay/rel/hei.rel": [
+   ""
+  ]
+ },
+ "timeout": 400
+}

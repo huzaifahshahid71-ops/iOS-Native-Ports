@@ -1,0 +1,47 @@
+{
+ "desc": "Smarter enemies on: the Shadow Queen (las_01, battle 16), auto-battler with god mode: her scripted steps (the first thunder, the charge and the wave) run before any free pick, her hands' picks and hers are reweighed (smart picks), and her scripted scene when her first form falls (stg8_las_141 to 145, logged as from las_29's file since the fight is started from las_01) plays as ever, ending the battle as the story does",
+ "groups": [
+  "smart_foes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "las_01",
+  "TTYD_PARTY": "1,2",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_FOES_LOG": "1"
+ },
+ "settings": {
+  "smart_foes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 60",
+  "battle 16",
+  "wait_seq 4 1800",
+  "wait_seq 2 36000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[foes\\] btl_un_black_peach: smart pick \\d \\(",
+  "^\\[foes\\] btl_un_shadow_queen: smart pick \\d \\(",
+  "^\\[msg\\] 'stg8_las_141_01' ",
+  "^\\[msg\\] 'stg8_las_145_nok' "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 1200
+}

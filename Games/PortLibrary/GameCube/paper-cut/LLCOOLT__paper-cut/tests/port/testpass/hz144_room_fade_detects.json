@@ -1,0 +1,71 @@
+{
+ "desc": "Detector: hz144_room_fade with the 144 Hz fixes off ($TTYD_INTERP_144_FIX=0, 0.6.0's 144 Hz): its pace_check fails as the player's report saw it",
+ "groups": [
+  "interp",
+  "hz144",
+  "hz144_detects"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_FRAMERATE": 144,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_MAP": "gra_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_USER_SHOT": "@fade:300",
+  "TTYD_INTERP_144_FIX": 0
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "hold right 125",
+  "shot fade",
+  "hold right 40",
+  "wait 150",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[burst\\] done: 300 frames \\(0 failed\\)",
+  "^\\[input\\] where: map 'gra_01'",
+  "^\\[input\\] end$",
+  "^\\[interp\\] the 144 Hz fixes off"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400,
+ "shots_unchecked": true,
+ "pace_check": {
+  "dir": "burst",
+  "frames": 280,
+  "max_jitter": 0.6,
+  "min_moving": 60
+ },
+ "expected_fail": {
+  "by": "the bug on purpose ($TTYD_INTERP_144_FIX=0)",
+  "why": "0.6.0's 144 Hz: 144 Hz, a room's fade out and in (a player's report, 0.6.0 on a 144 Hz handheld",
+  "match": [
+   "^pace_check: uneven steps"
+  ]
+ }
+}

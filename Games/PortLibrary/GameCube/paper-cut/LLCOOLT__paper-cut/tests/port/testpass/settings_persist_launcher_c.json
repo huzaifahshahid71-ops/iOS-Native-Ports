@@ -1,0 +1,35 @@
+{
+ "desc": "Settings persist, game to launcher (part 3, settings_persist_launcher_b's user folder): the next start shows the launcher (no disc given) on its Settings tab, reading the same settings.txt the game wrote: Fast battle menus is still on in settings.txt after the launcher has run (it loads, shows and writes the one file, nothing of its own over it)",
+ "groups": [
+  "launcher",
+  "settings_persist"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "settings_persist_launcher_b",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Settings",
+  "TTYD_LAUNCHER_SHOT": "8:settings_persist_launcher",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_SETTINGS_TAB": "Helpers"
+ },
+ "expect_shots": [
+  "settings_persist_launcher"
+ ],
+ "log_must": [
+  "\\[launcher\\] the captures made"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^fast_battle_menus=1$"
+  ]
+ },
+ "exit": "any",
+ "timeout": 90,
+ "disc": false
+}

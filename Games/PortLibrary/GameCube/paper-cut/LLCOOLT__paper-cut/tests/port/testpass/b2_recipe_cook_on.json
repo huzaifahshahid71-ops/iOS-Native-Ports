@@ -1,0 +1,52 @@
+{
+ "desc": "Cook from the recipe book on: Shroom Fry and Spicy Soup in the book, a Mushroom and Honey Syrup in the bag. Her 'Want me to cook?' has the From the recipe book row; the list has Shroom Fry first (the bag makes it) and Spicy Soup greyed; the pick goes to her own confirm and scene and gives a Shroom Fry from the Mushroom. Still: the dish",
+ "groups": [
+  "cooking",
+  "recipe_cook"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "200",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_CHOICE": "gor_01_select:0,gor_01_cook_002:1",
+  "TTYD_GSWF": "1188,1197,65,78",
+  "TTYD_ITEMS": "0x94,0x9A",
+  "TTYD_STORY_KICK": "talk:rel_gor__nancy_talk",
+  "TTYD_STORY_KICK_AFTER": "60"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "zess_orders": 0,
+  "recipe_cook": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait_flag 64 aaa_00 4000",
+  "wait 30",
+  "shot cooked",
+  "end"
+ ],
+ "log_must": [
+  "^\\[recipe cook\\] book: 2 dishes, 1 the bag can make now$",
+  "^\\[recipe cook\\] 0xb3 from 0x94 \\(slot \\d+\\) \\+ 0x0 \\(slot -1\\)$",
+  "^\\[cook\\] Zess T\\. gave dish 0xb3$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL",
+  "^\\[cook\\] Zess T\\. gave dish 0xb6$"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "cooked"
+ ]
+}

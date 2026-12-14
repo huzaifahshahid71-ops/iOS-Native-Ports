@@ -1,0 +1,71 @@
+{
+ "desc": "Control for #89: Goombella's Multibonk with action commands NOT automatic (ac_attack_assist 0), no presses: ends on its own, Mario's next turn comes",
+ "groups": [
+  "ac_auto"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "ac_attack_assist": 0
+ },
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "timeout": 400,
+ "input": [
+  "wait 60",
+  "rank 2",
+  "maxfp 50",
+  "fp 50",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "fp 50",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 120",
+  "wait_command partner 3000",
+  "foe_hp 99",
+  "wait 30",
+  "shot ring",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 12",
+  "stick 0 -127 3",
+  "wait 12",
+  "shot list",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot bouncing",
+  "wait_command mario 3000",
+  "shot mario_turn",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "bouncing",
+  "mario_turn"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[ac\\] bounce (1[1-9]|[2-9]\\d|\\d{3,}):",
+  "OSPanic"
+ ]
+}

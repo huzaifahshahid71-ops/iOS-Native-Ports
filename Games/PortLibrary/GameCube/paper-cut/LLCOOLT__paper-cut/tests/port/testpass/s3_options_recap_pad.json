@@ -1,0 +1,64 @@
+{
+ "desc": "Options on the story recap, by the keyboard: a chapter 3 save loaded as 8 days away opens the recap with its Options key between Skip and Next; the Options button (the game's Y) opens the window (Story recap's row), B closes it and the recap is still up on its first page; A then turns and closes the recap as before. Stills: the recap with its key, the window",
+ "groups": [
+  "s3",
+  "s3_options",
+  "s3_options_things"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "42_egg"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_LABS": "recap",
+  "TTYD_RECAP_AGE_DAYS": "8",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "recap_days": 7,
+  "recap_on": 1
+ },
+ "timeout": 260,
+ "input": [
+  "wait_seq 2 3000",
+  "dev wait 360",
+  "shot recap_options_key",
+  "dev key y 4",
+  "dev wait 60",
+  "shot options",
+  "dev key b 4",
+  "dev wait 60",
+  "dev key a 4",
+  "dev wait 30",
+  "dev key a 4",
+  "dev wait 30",
+  "dev key a 4",
+  "dev wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "recap_options_key",
+  "options"
+ ],
+ "log_must": [
+  "^\\[recap\\] shown \\(after days away\\)",
+  "^\\[s3\\] options: Story recap opened \\(1 rows\\)$",
+  "^\\[s3\\] options: Story recap closed \\(by B\\)$",
+  "^\\[recap\\] closed \\(read, on page 3\\)",
+  "^\\[input\\] end$"
+ ]
+}

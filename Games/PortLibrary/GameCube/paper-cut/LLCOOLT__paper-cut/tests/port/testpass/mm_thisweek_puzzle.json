@@ -1,0 +1,84 @@
+{
+ "desc": "Modes matrix: This week: today's puzzle started from the Start menu's Modes hub (Every day > Play today's puzzle), played to its end; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Daily/Play today's puzzle",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_ONLINE_RELAY": " ",
+  "TTYD_ONLINE_SERVICES": " ",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_seq 4 4000",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 02_puzzle",
+  "wait_seq 2 30000",
+  "until still 1200",
+  "wait 20",
+  "shot clip_end",
+  "wait 1200",
+  "wait 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[pause\\] This week: The puzzle begins once the menu is closed",
+  "\\[puzzles\\] \\d+ \\(.*\\) started",
+  "\\[moderun\\] Battle puzzles started",
+  "\\[moderun\\] Battle puzzles over after",
+  "\\[moderun\\] control back after Battle puzzles: ",
+  "\\[moderun\\] check after Battle puzzles: .*story same",
+  "\\[moderun\\] done"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "This week: today's puzzle",
+  "shows": "Start menu > Modes > Every day > Play today's puzzle -> its end"
+ }
+}

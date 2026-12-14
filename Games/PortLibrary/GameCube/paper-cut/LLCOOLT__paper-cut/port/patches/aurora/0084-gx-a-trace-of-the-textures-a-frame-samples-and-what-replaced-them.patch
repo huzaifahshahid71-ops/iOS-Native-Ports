@@ -1,0 +1,183 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 16 Nov 2026 12:00:00 -0500
+Subject: [PATCH] gx: a trace of the textures a frame samples and what replaced them
+
+Whether a texture pack (or a set made on the device) really replaced what a
+screen draws could only be judged by eye. With $AURORA_TEXTURE_TRACE=1,
+each texture a frame samples from the game's memory (render copies left
+out) is noted once, with its replacement name, whether a replacement drew
+it, and whether one is registered but not loaded yet;
+aurora_texture_trace_report(label) prints the next finished frame's list
+under "[textrace] LABEL:". Off, nothing is noted.
+---
+diff --git a/lib/gx/texture.cpp b/lib/gx/texture.cpp
+index 895d944..00d6d38 100644
+--- a/lib/gx/texture.cpp
++++ b/lib/gx/texture.cpp
+@@ -21,10 +21,13 @@
+ #include <condition_variable>
+ #include <cstddef>
+ #include <cstdint>
++#include <cstdio>
++#include <cstdlib>
+ #include <cstring>
+ #include <deque>
+ #include <mutex>
+ #include <optional>
++#include <string>
+ #include <thread>
+ #include <utility>
+ #include <vector>
+@@ -1113,6 +1116,102 @@ uint32_t upscale_waiting() {
+   }
+   return s_last + static_cast<uint32_t>(s_upscaleUploads.size());
+ }
++
++// $AURORA_TEXTURE_TRACE=1 (tests): each texture a frame samples from the game's memory (not render copies),
++// once, with its replacement name and whether a replacement drew it; aurora_texture_trace_report(label) prints
++// the next finished frame's list: proof of what a texture pack (or a made set) really replaced on a screen.
++struct TraceEntry {
++  std::string name;
++  u32 width = 0, height = 0, format = 0;
++  bool replaced = false;   // drawn from a replacement
++  bool registered = false; // a replacement is registered for it (not loaded yet when not replaced)
++};
++struct TraceKey {
++  const void* data;
++  const void* tlut;
++  u32 version;
++  u32 tlutVersion;
++  bool operator==(const TraceKey&) const = default;
++  template <typename H>
++  friend H AbslHashValue(H h, const TraceKey& k) {
++    return H::combine(std::move(h), k.data, k.tlut, k.version, k.tlutVersion);
++  }
++};
++bool trace_on() {
++  static const bool on = [] {
++    const char* e = std::getenv("AURORA_TEXTURE_TRACE");
++    return e != nullptr && e[0] == '1';
++  }();
++  return on;
++}
++absl::flat_hash_map<TraceKey, std::string> s_traceNames; // (named once: the name needs the texture hashed)
++absl::flat_hash_map<TraceKey, TraceEntry> s_traceFrame;
++std::mutex s_traceMutex;
++std::string s_traceLabel; // a report asked for: printed at the next frame's end
++
++void trace_sampled(const GXTexObj_& obj, const GXTlutObj_* tlut) {
++  if (!obj.has_data()) {
++    return;
++  }
++  const TraceKey key{obj.data, tlut != nullptr ? tlut->data : nullptr, obj.texDataVersion,
++                     tlut != nullptr ? tlut->tlutDataVersion : 0u};
++  if (s_traceFrame.contains(key)) {
++    return;
++  }
++  TraceEntry e;
++  e.width = obj.width();
++  e.height = obj.height();
++  e.format = static_cast<u32>(obj.format());
++  if (const auto it = s_textureObjectCaches.find(obj.texObjId); it != s_textureObjectCaches.end()) {
++    e.replaced = it->second.replacementId != 0 && it->second.handle;
++  }
++  e.registered = tlut != nullptr ? gfx::texture_replacement::has_replacement(obj, *tlut)
++                                 : gfx::texture_replacement::has_replacement(obj);
++  auto name = s_traceNames.find(key);
++  if (name == s_traceNames.end()) {
++    const auto keys = hash_texture_source(obj, tlut, true);
++    name = s_traceNames
++               .emplace(key, keys.sourceKey.has_value()
++                                 ? gfx::texture_replacement::build_texture_replacement_name(*keys.sourceKey)
++                                 : std::string("(no source key)"))
++               .first;
++  }
++  e.name = name->second;
++  s_traceFrame.emplace(key, std::move(e));
++}
++
++void trace_end_frame(uint64_t frame) {
++  std::string label;
++  {
++    std::lock_guard lock{s_traceMutex};
++    label.swap(s_traceLabel);
++  }
++  if (!label.empty()) {
++    size_t replaced = 0, registered = 0;
++    std::vector<const TraceEntry*> list;
++    for (const auto& [k, e] : s_traceFrame) {
++      list.push_back(&e);
++      replaced += e.replaced ? 1 : 0;
++      registered += !e.replaced && e.registered ? 1 : 0;
++    }
++    std::sort(list.begin(), list.end(), [](const TraceEntry* a, const TraceEntry* b) {
++      return a->replaced != b->replaced ? a->replaced : a->name < b->name;
++    });
++    std::printf("[textrace] %s: frame %llu: %zu textures sampled, %zu drawn from replacements, %zu registered but "
++                "not loaded yet, %zu the game's own\n",
++                label.c_str(), static_cast<unsigned long long>(frame), list.size(), replaced, registered,
++                list.size() - replaced - registered);
++    for (const TraceEntry* e : list) {
++      std::printf("[textrace]   %s %s %ux%u fmt %u\n", e->replaced ? "REPLACED" : e->registered ? "PENDING" : "own",
++                  e->name.c_str(), e->width, e->height, e->format);
++    }
++    std::fflush(stdout);
++  }
++  s_traceFrame.clear();
++  if (s_traceNames.size() > 65536) {
++    s_traceNames.clear();
++  }
++}
+ } // namespace
+ 
+ const TextureStats& texture_stats() noexcept { return s_stats; }
+@@ -1413,6 +1512,9 @@ void end_frame() noexcept {
+   s_stats.pendingLoads = streamingStats.pendingLoads;
+   s_stats.publishes = streamingStats.publishes;
+   s_stats.publishBytes = streamingStats.publishBytes;
++  if (trace_on()) {
++    trace_end_frame(s_frameCount);
++  }
+   ++s_frameCount;
+   {
+     // Video memory ran out (webgpu::note_out_of_memory): every cached texture let go, the error objects among them
+@@ -1646,6 +1748,12 @@ void resolve_sampled_textures(const ShaderInfo& info) noexcept {
+     if (textureBind.generation == s_bindGeneration && obj.texObjId != 0 &&
+         obj.texObjId == textureBind.texObj.texObjId && obj.texDataVersion == textureBind.texObj.texDataVersion) {
+       touch_bound_texture(obj);
++      if (trace_on() && g_gxState.copyTextures.find(obj.data) == g_gxState.copyTextures.end()) {
++        const auto tlutIdx = static_cast<size_t>(obj.tlut);
++        trace_sampled(obj, is_palette_format(obj.format()) && tlutIdx < g_gxState.loadedTluts.size()
++                               ? &g_gxState.loadedTluts[tlutIdx]
++                               : nullptr);
++      }
+       continue;
+     }
+ 
+@@ -1680,6 +1788,12 @@ void resolve_sampled_textures(const ShaderInfo& info) noexcept {
+       handle = texture::resolve_static_texture(obj);
+     }
+ 
++    if (trace_on() && copyRef == nullptr) {
++      const auto tlutIdx = static_cast<size_t>(obj.tlut);
++      trace_sampled(obj, is_palette_format(obj.format()) && tlutIdx < g_gxState.loadedTluts.size()
++                             ? &g_gxState.loadedTluts[tlutIdx]
++                             : nullptr);
++    }
+     obj.mFormat = resolved_format_for_handle(handle);
+     textureBind = gfx::TextureBind{obj, std::move(handle), s_bindGeneration};
+   }
+@@ -1703,3 +1817,12 @@ extern "C" void AuroraGetTextureUpscaleStats(AuroraTextureUpscaleStats* out) {
+     *out = aurora::gx::s_upscaleLastStats;
+   }
+ }
++
++// $AURORA_TEXTURE_TRACE=1: the next finished frame's sampled textures printed under LABEL ("[textrace] LABEL: ...")
++extern "C" void aurora_texture_trace_report(const char* label) {
++  if (!aurora::gx::trace_on() || label == nullptr) {
++    return;
++  }
++  std::lock_guard lock{aurora::gx::s_traceMutex};
++  aurora::gx::s_traceLabel = label[0] != '\0' ? label : "(unnamed)";
++}

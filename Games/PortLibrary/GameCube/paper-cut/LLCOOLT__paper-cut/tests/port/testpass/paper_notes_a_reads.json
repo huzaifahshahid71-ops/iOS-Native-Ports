@@ -1,0 +1,73 @@
+{
+ "desc": "Paper notes open as an NPC talks (TTYD_NOTES_TEST, no relay; Rogueport's harbour): Mario stands by a gold note (+4) to his right and turns to it (a touch of the stick): the game's own \"!\" spins over the note (none over Mario) and A opens it, Mario and the NPCs held, the choice under it; B closes it and he walks on with the stick still held (control back, no jump from the A that opened it)",
+ "groups": [
+  "notes",
+  "online_ui",
+  "notes_input"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "notes_read_a": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 8 5 4;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "300",
+  "TTYD_EXIT_FRAMES": 1000
+ },
+ "input": [
+  "wait 380  # timed: the test's notes are placed 300 field frames in (TTYD_NOTES_TEST_AFTER)",
+  "stick 127 0 2",
+  "wait 12",
+  "shot clip_start",
+  "shot faced",
+  "press a",
+  "wait 20",
+  "shot opened",
+  "press b",
+  "wait 6",
+  "through stick 127 0",
+  "expect control 30",
+  "expect motion run 30",
+  "watch 30",
+  "release",
+  "wait 10",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "faced",
+  "opened"
+ ],
+ "timeout": 220,
+ "log_must": [
+  "^\\[notes\\] near t0: A Star Piece hidden here\\? \\(\\+4\\)",
+  "^\\[notes\\] A opens t0 \\(faced\\)$",
+  "^\\[notes\\] drawn: .*sheet t0.*; mark t0|^\\[notes\\] drawn: .*mark t0",
+  "^\\[notes\\] read t0 by A$",
+  "^\\[notes\\] open t0 \\(\\+4\\)$",
+  "^\\[notes\\] drawn: .*opened t0; text 'A Star Piece hidden here\\?'",
+  "^\\[notes\\] closed t0 \\(B\\)$",
+  "^\\[notes\\] Mario and the NPCs go on",
+  "\\[input\\] frame \\d+: expect control: back after"
+ ],
+ "log_must_not": [
+  "^\\[notes\\] A by t0 was the game's",
+  "^\\[notes\\] drawn: .*prompt '",
+  "\\[input\\] FAIL",
+  "\\[input\\] STUCK"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "Paper notes: A opens the note Mario faces",
+  "shows": "the \"!\" over the faced note, A opening it, B closing it, walking on"
+ },
+ "new": true
+}

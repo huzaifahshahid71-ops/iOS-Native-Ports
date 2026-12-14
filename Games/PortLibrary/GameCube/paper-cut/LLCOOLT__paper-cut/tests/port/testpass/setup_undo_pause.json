@@ -1,0 +1,89 @@
+{
+ "desc": "The Start menu's setup page on a new install (Classic+, Original): Classic picked (in place at once: Classic+'s settings off), Luigi's partners ticked (luigi_partners=1); down to Undo, A: every setting the page touched is back as it was when the page opened (Classic+, Original, Luigi's partners off; no luigi_partners=1 in settings.txt) and Undo is grey again. Judge: picked shows Now: Classic, Original, Luigi's partners; undone shows Now: Classic+, Original with Undo grey",
+ "groups": [
+  "menus",
+  "setups"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "fresh_install": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Presets/Presets/Presets",
+  "TTYD_SETUP_BASELINE": null,
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "shot undo_open",
+  "press left",
+  "wait 12",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press a",
+  "wait 30",
+  "shot undo_picked",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "wait 20",
+  "shot undo_on",
+  "press a",
+  "wait 40",
+  "shot undo_done",
+  "end"
+ ],
+ "ui_shots": true,
+ "expect_shots": [
+  "undo_open",
+  "undo_picked",
+  "undo_on",
+  "undo_done"
+ ],
+ "log_must": [
+  "\\[setup\\] kept for Undo: \\d+ settings \\(page 0\\)",
+  "\\[setup\\] page: Classic on",
+  "\\[setup\\] put in place: Classic, Original \\(packs 000",
+  "\\[setup\\] page cursor: Luigi's partners",
+  "\\[setup\\] page: Luigi's partners on",
+  "\\[setup\\] put in place: Classic, Original, Luigi's partners \\(packs 200",
+  "\\[setup\\] page cursor: Undo",
+  "\\[setup\\] page: Undo$",
+  "\\[setup\\] undo: [1-9]\\d* settings put back \\(page 0\\): now Classic\\+, Original$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[setup\\] page: Undo is grey"
+ ],
+ "timeout": 240,
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^luigi_partners=1$"
+  ]
+ }
+}

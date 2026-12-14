@@ -1,0 +1,61 @@
+{
+ "desc": "A Shine Sprite hunt (ballot 2 #49): an open-world seed stamped with a hunt of 1 Shine Sprite (TTYD_OPEN_SHINES=1, Shine Sprites left in their places: pools 15) in the sewers (tik_04, story 21); Eastside's Shine Sprite place found (its flag set): the hunt's goal notice says the Thousand-Year Door opens; Mario's controls stay",
+ "groups": [
+  "b2mode",
+  "b2mode_rando"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_04",
+  "TTYD_STORY": "21",
+  "TTYD_OPEN_SEED": "B2HUNT1",
+  "TTYD_OPEN_SHINES": "1",
+  "TTYD_OPEN_LOGIC": "2",
+  "TTYD_OPEN_POOLS": "15",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_LABS": "rando_importance,seeds_played,shine_hunt",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 300",
+  "press_until_control b 900",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 60",
+  "flag 5525",
+  "wait 90",
+  "shot goal",
+  "wait 400",
+  "expect control 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "goal",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[open\\] file stamped: seed 'B2HUNT1', pools 15, goal 129,",
+  "^\\[open\\] goal: 1 Shine Sprites$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[open\\] goal: \\d+ Crystal Stars",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "font: no glyph for"
+ ]
+}

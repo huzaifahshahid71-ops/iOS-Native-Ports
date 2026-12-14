@@ -1,0 +1,66 @@
+{
+ "desc": "Play as Luigi, versus: A versus battle played in full: versus is always the brothers, so Mario's side stays Mario (no stand-in in the fight) and the pick is back in the field after it (from moderun_versus; docs/PLAY_AS.md's modes table)",
+ "groups": [
+  "playas_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/moderun/versus_fight.txt>versus.txt"
+ ],
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "playable_luigi": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_VERSUS_TEST": "1",
+  "TTYD_MODERUN_VERSUS_CPU": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 300,
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "log_must": [
+  "\\[versus\\] to tou_m2 \\(back to gor_01 after\\)",
+  "\\[versus\\] the fight starts: Mario \\(level 20\\) vs Luigi \\(level 3\\)",
+  "\\[moderun\\] Versus started",
+  "\\[versus\\] the computer: ",
+  "\\[versus\\] Luigi's side acts",
+  "\\[versus\\] Mario's side wins \\(result 1\\)",
+  "\\[versus\\] the file's own pouch back",
+  "\\[achievement\\] Brotherly Rivalry$",
+  "\\[achievement\\] Bragging Rights$",
+  "\\[moderun\\] Versus over after",
+  "\\[moderun\\] control back after Versus: .*lending 0",
+  "\\[moderun\\] check after Versus: stats same, partners same, badges same, items same, key items same, coins (\\d+) -> \\1, .*story same",
+  "\\[moderun\\] done",
+  "^\\[play-as\\] field: Mario \\S+ 1 [A-Za-z]"
+ ],
+ "log_must_not": [
+  "\\[versus\\] test not started",
+  "\\[versus\\] Luigi's side wins",
+  "\\[versus\\] no winner",
+  "\\[versus\\] the fight can't be set",
+  "\\[versus\\] the computer: the menu stuck",
+  "\\[moderun\\] control not back",
+  "Another mode is running",
+  "^\\[play-as\\] battle: "
+ ],
+ "timeout": 900,
+ "shots": [
+  1500,
+  3000,
+  6000
+ ],
+ "shots_partial": true
+}

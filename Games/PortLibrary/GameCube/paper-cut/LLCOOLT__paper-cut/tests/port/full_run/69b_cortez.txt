@@ -1,0 +1,48 @@
+#start map=dou_11,e_bero story=250 party=4,3,1,2,5,6 level=13 hp=30 fp=25 coins=150 maxsp=500 sp=500 stars=31 items=ITEM_SUPER_BOOTS,ITEM_SUPER_HAMMER,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch2_sewers_cleared,GSWF_DOU11_SAILORS_CROSSED,GSWF_DOU11_ISLAND_SWITCH_A_PRESSED,GSWF_DOU11_ISLAND_SWITCH_B_PRESSED
+#end story=254 map=muj_10
+#env TTYD_GOD_POWER=4
+# Full run, segment 69b: Cortez (253) and kicked off his ship (254). dou_11's east platform (mod_01, where the
+# sailors' thanks leave Mario, 250) out by e_bero (850, y 50): muj_10, the hidden dock, on the gangway plank
+# A_hasi_ita (y 25, x -340..-12): past x -250 on it the bespectacled sailor (251). North up the ship's ramp at
+# x -160 (z -60, 43..53) onto the deck (44), the cabin door A_b_bero03 (x -64, z -289..-232; walked into eastwards):
+# muj_11, the corridor: Cortez's warning on entering (252); east through e_bero (175): muj_12, his lair: he appears,
+# the battle (info 4); after it, back to muj_10 (253) and thrown off the ship onto the dock (oidasare, 254).
+wait_seq 2 3000
+press_until_control a 3000
+where
+# Chained from 69a he stands on mod_01's 35 step (630..650, z -35..25), walled 15 below the 50 floor, and the
+# sailors stand on the way (suifu_orei: D 775 50 50, E 736 50 113; C up at 825 100 -125): round 28's walk_to
+# wandered south into E. A jump up east, then along z -10 between them.
+stick 127 0 4
+stick 127 0 14 a
+wait 10
+where
+walk_to 760 -10 300
+walk_to e_bero 900               # muj_10
+press_until_map a muj_10 900
+press_until_control a 3000
+where
+walk_to -200 -10 600             # onto the plank past x -250: the bespectacled sailor (251)
+press_until_story a 251 3000
+press_until_control a 3000
+where
+walk_to -160 -45 300             # the foot of the ship's ramp
+walk_to -160 -115 200            # up it, onto the deck (44)
+where
+walk_to -120 -260 400            # the deck's south-east, west of the cabin door
+walk_to -90 -260 200
+where
+walk_to A_b_bero03 600           # the door: muj_11 (252 on entering)
+press_until_map a muj_11 900
+press_until_story a 252 3000
+press_until_control a 3000
+where
+walk_to e_bero 900               # muj_12: Cortez, his battle, then muj_10 (253)
+press_until_map a muj_12 900
+press_until_story a 253 30000
+press_until_map a muj_10 3000
+press_until_story a 254 6000     # thrown off his ship (254)
+press_until_control a 3000
+where
+save
+end

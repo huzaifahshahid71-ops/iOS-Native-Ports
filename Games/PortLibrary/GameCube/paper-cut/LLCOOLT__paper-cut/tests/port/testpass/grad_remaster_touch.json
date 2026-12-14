@@ -1,0 +1,94 @@
+{
+ "desc": "Labs graduation, input parity (the touch screen alone, a phone (Start and B on the controls, taps on the tab and rows)): Labs graduation, play: 'Remaster' (remaster) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: Graphics > Remaster: the Remaster preset (desktop): every upgrade on together, with 16x anisotropic filtering and sharper texture detail. Rogueport's plaza at story 405: the old capture's spot, a walk down, left and up to the crowd; compare with remaster_off_capture's shots of the same frames",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_remaster",
+  "labs_parity"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Graphics/Remaster and light/Remaster",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev touch start 4",
+  "dev until menu 120",
+  "dev wait 50",
+  "dev finger tab:settings",
+  "dev wait 80",
+  "dev finger tab:settings",
+  "dev wait 60",
+  "shot labs_off",
+  "dev finger row:Remaster",
+  "dev wait 30",
+  "dev wait 20",
+  "shot labs_on",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then touch b 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "until still 1200",
+  "dev wait 20",
+  "shot spot",
+  "dev touch stick-down 60",
+  "dev wait 10",
+  "shot down",
+  "dev touch stick-left 110",
+  "dev wait 10",
+  "shot left",
+  "dev touch stick-up 80",
+  "dev wait 10",
+  "shot crowd",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on",
+  "spot",
+  "down",
+  "left",
+  "crowd"
+ ],
+ "log_must": [
+  "^\\[remaster\\] ambient occlusion 1, depth of field 1, area colours 1, rim light 1$",
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Graphics/Remaster and light/Remaster': the cursor on it",
+  "\\[pause\\] set Remaster: .*\\(1\\)$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "remaster: the screen-space upgrades aren't supported",
+  "remaster: the device refused",
+  "(?i)validation error",
+  "(?i)WGSL",
+  "(?i)shader.*(error|failed)",
+  "(?i)device lost",
+  "\\*\\*\\* crash",
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 320,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "build": "touch",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "gor_01.s405"
+}

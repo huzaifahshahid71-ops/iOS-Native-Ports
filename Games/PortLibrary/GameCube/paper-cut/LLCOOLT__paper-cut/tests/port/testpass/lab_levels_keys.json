@@ -1,0 +1,80 @@
+{
+ "desc": "Lab levels, the keyboard alone (the arrows and Space): TTYD_LABS=levels only. A level made in Rogueport (its start right of the gallows, two coins a few steps on, the goal Collect), saved, shared as a code and added back (TTYD_LEVEL_TEST does the editor's and the Your levels page's buttons: tool windows) and played: its timer's line in the modes' box, the coins taken, won; the results card in the game's look (levels_aurora.c, the UI kit): Play again, won again; Leave: the hold over, Mario back in Rogueport",
+ "groups": [
+  "labs_a",
+  "labs_a_input"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_LABS": "levels",
+  "TTYD_LEVEL_TEST": "1",
+  "TTYD_LEVEL_TEST_KEYS": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "dev until map ready 600",
+  "shot clip_start",
+  "dev until level started 3000",
+  "dev wait 30",
+  "walk_to 30 160 600",
+  "dev until pick 6000",
+  "dev wait 30",
+  "shot 01_results",
+  "dev key a 4",
+  "dev wait 30",
+  "dev wait 60",
+  "dev until level started 3000",
+  "dev wait 30",
+  "walk_to 30 160 600",
+  "dev until pick 6000",
+  "dev wait 30",
+  "shot 02_again",
+  "dev key right 4",
+  "dev wait 14",
+  "shot 03_leave_chosen",
+  "dev key a 4",
+  "dev wait 30",
+  "dev until pick closed 300",
+  "dev until control 1800",
+  "dev wait 60",
+  "shot 04_back",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_results",
+  "02_again",
+  "03_leave_chosen",
+  "04_back"
+ ],
+ "log_must": [
+  "\\[level test\\] playing ",
+  "\\[levels\\] play: ",
+  "\\[levels\\] .*: won in \\d+ frames",
+  "\\[level test\\] the results card is the player's",
+  "\\[levels\\] results card up: 2 keys",
+  "\\[levels\\] results card: Play again \\((A)\\)",
+  "\\[levels\\] results card: Leave \\((A)\\)",
+  "(?s)\\[levels\\] results card: Play again \\((A)\\).*\\[levels\\] [^\\n]*: won in \\d+ frames.*\\[levels\\] results card up: 2 keys.*\\[levels\\] results card: Leave",
+  "\\[levels\\] the hold over"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[levels\\] .*: no start",
+  "evtmgrCmd",
+  "OSPanic"
+ ],
+ "timeout": 600
+}

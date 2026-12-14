@@ -1,0 +1,61 @@
+{
+ "desc": "The Playbill's title worn, online (the stand-in relay): each game's PLAYER messages carry its player's title id at their end; the host wears Theatre critic and the guest Rogueport regular, and each game names the other's in its own language (the Multiplayer page's player rows, the players' cards)",
+ "groups": [
+  "online",
+  "labs_purpose"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LABS": "playbill"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_NAME": "Test Host",
+     "TTYD_PLAYBILL_TITLE": "title.critic"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600"
+    ],
+    "log_must": [
+     "peer: player 2's title: \"title\\.regular\" \\(Rogueport regular\\)"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_NAME": "Test Guest",
+     "TTYD_PLAYBILL_TITLE": "title.regular"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600"
+    ],
+    "log_must": [
+     "peer: player 1's title: \"title\\.critic\" \\(Theat(re|er) critic\\)"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400
+}

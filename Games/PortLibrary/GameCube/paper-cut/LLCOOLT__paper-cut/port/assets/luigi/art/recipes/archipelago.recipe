@@ -1,0 +1,36 @@
+# Archipelago (docs/ARCHIPELAGO.md): the icon of another world's item, a generic "AP item": six of the
+# game's own coins (ICON_18B, 40 x 40), the slot filled with the coin's own gold and its face kept on a
+# ramp of golds, shrunk and turned to six colours round a ring, as Archipelago's logo is a ring of
+# coloured circles. Drawn for the game's unused item 0x71 (the remote item) by
+# port/src/aurora/luigi_faces_aurora.c's portIconTexOverride while a built-in Archipelago session runs.
+
+gradient gold 0.0 #6a4808 0.6 #c89020 1.0 #f8d040 1.4 #fff0a0
+
+steps ap_orb
+  piece orb icon ICON_18B
+  @orb colours body sample 8 22
+  mask slot rect 13 4 27 35
+  @orb fill in slot where a>=128 body
+  mask face circle 20 20 13
+  @orb ramp in face base #f8c830 to gold
+  @orb scale 13 13 smooth
+  @orb grow 1 #3a2408
+end
+
+image art/icons/archipelago/ap_item.png
+  canvas 40 40
+  use ap_orb
+  @orb hsv hue =0 sat =0.75
+  paste orb 13 1
+  @orb hsv hue =30
+  paste orb 23 7
+  @orb hsv hue =55
+  paste orb 23 18
+  @orb hsv hue =120 sat =0.6
+  paste orb 13 24
+  @orb hsv hue =210 sat =0.7
+  paste orb 2 18
+  @orb hsv hue =285 sat =0.55
+  paste orb 2 7
+  alpha cut 128
+end

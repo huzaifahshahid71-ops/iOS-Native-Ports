@@ -1,0 +1,37 @@
+{
+ "desc": "Raspberry Pi 4 (TTYD_RASPBERRY_PI=4): the Pi preset at 1x inside and drawn at 30 frames a second (battery_saver 2), the costly effects off; not the handheld preset (no OpenGL ES, no full screen)",
+ "groups": ["gfx", "platforms"],
+ "versions": ["us"],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RASPBERRY_PI": 4,
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "input": [
+  "wait 280",
+  "where",
+  "end"
+ ],
+ "timeout": 180,
+ "log_must": [
+  "^\\[gfx\\] a Raspberry Pi 4: its preset \\(1x inside, the costly effects off, drawn at 30 frames a second\\)",
+  "where: map 'gor_01'"
+ ],
+ "log_must_not": [
+  "^\\[handheld\\]"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "^resolution=1$",
+   "^battery_saver=2$",
+   "^handheld_preset=1$"
+  ]
+ },
+ "file_must_not": {
+  "user/settings.txt": [
+   "^fullscreen=2$"
+  ]
+ },
+ "new": true
+}

@@ -1,0 +1,80 @@
+{
+ "desc": "More places in Special places (special_more, its setting on, the other two lists off), played as a player reaches them: after the ending (story 405), Start, the Journal, its map, X for the Special places; the list shows Mario's house and the story's own rooms (Riverside Station, the scenes, the ship, the train, the ending). Variant off: its setting off (and the other two lists'): the list has Mario's house only and no trip to the story's rooms starts",
+ "groups": [
+  "grad_d",
+  "grad_special_more",
+  "grad_d_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "special_more"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "fast_travel": 1,
+  "special_bowser": 0,
+  "special_more": 0,
+  "special_peach": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait_journal_map - 600",
+  "press x",
+  "wait 60",
+  "shot special_places",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "shot still_one_row",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "clip_start",
+  "special_places",
+  "still_one_row",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[special\\] list: 1 rows",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[special\\] trip: Riverside",
+  "\\[special\\] asked: Riverside",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for",
+  "\\*\\*\\* crash"
+ ]
+}

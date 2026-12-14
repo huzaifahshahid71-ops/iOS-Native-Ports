@@ -1,0 +1,54 @@
+{
+ "desc": "The same report's title match, Brothers mode on: from 48d's checkpoint (tou_08's stall, story 157, the title match booked: GSWF_TOU_MATCH_RESERVED, its guard come in 48c) the save loads with the booking kept (a file loaded with a booking drops it only in a locker room whose guard still has to come), the ring's evt_match runs and Rawk Hawk is fought (story 158)",
+ "groups": [
+  "player_reports",
+  "brothers"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "48d_rawk_hawk"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "48d_rawk_hawk"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_GLITZ_RULE": "none",
+  "TTYD_AUTO_CHOICE": "pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_SET_brothers_mode": "1"
+ },
+ "input": "tests/port/full_run/48d_rawk_hawk.txt",
+ "log_must": [
+  "^\\[autosave\\] a file loaded with a Glitz Pit match booked in tou_08, story 157: its guard came already, the booking kept$",
+  "^\\[input\\] save: slot \\d+, map 'tou_07'.*, story 158\\b",
+  "^\\[input\\] end"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 900,
+ "new": true,
+ "log_must_not": [
+  "the booking dropped"
+ ]
+}

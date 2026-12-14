@@ -1,0 +1,71 @@
+{
+ "desc": "Pixls v2, the host contract in Bobbery's place: Thudley's thud as Mario's spin jump on a flipping floor panel (pixlEmitSpinJump): in the plaza (gor_01, after the ending, Super Boots given) Mario 40 south of the south panel (kururin2, 0 0 450) facing east; the thud lands beside it (Thudley off the panel, Mario within a spin jump's 60) and it flips over with its Star Piece, as Mario's own spin jump beside it does (US 16:9, keys)",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_field"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,2,1,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_3": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "give 0x7",
+  "wait 10",
+  "goto 0 20 410",
+  "wait 30",
+  "until still 300",
+  "hold right 4",
+  "wait 20",
+  "shot before",
+  "press x",
+  "wait 60",
+  "shot thud",
+  "wait 150",
+  "shot after",
+  "walk_to item kururin2 300",
+  "wait 60",
+  "where flag GSWF_GOR01_STAR_PIECE_PANEL_2",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Thudley: thud at ",
+  "^\\[pixl\\] \\S+: spin jump at .*: floor panel at 0 0 450$",
+  "\\[input\\] where flag GSWF_GOR01_STAR_PIECE_PANEL_2 \\(\\d+\\) = 1"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "walk_to \\S+: not reached",
+  "reward refused",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$"
+ ],
+ "timeout": 420,
+ "clean_frame": true,
+ "expect_shots": [
+  "before",
+  "thud",
+  "after"
+ ]
+}

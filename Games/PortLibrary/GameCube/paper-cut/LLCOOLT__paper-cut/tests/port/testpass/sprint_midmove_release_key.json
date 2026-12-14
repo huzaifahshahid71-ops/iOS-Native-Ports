@@ -1,0 +1,39 @@
+{
+ "desc": "Sprint held, then let go mid-run: Left Shift held from standing, Mario runs 150% fast (speed 3.38); the key let go while he still runs: back to the run's own speed (2.25) at once, not at the next stop",
+ "groups": [
+  "sprint_midmove"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 60",
+  "expect control 120",
+  "where",
+  "key Left_Shift 40",
+  "wait 2",
+  "through stick 127 0",
+  "expect motion run 20",
+  "wait 40",
+  "expect motion move 10",
+  "release",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[input\\] key Left_Shift down: sent",
+  "expect motion run: ok after \\d+ frames \\(motion \\d+, speed 3\\.3[78]",
+  "expect motion move: ok after \\d+ frames \\(motion \\d+, speed 2\\.25"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 150
+}

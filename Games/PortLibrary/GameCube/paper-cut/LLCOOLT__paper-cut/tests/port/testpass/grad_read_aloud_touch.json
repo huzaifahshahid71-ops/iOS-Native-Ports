@@ -1,0 +1,66 @@
+{
+ "desc": "Labs graduation, input parity (the touch screen alone, a phone (Start and B on the controls, taps on the tab and rows)): Labs graduation, play: 'More read aloud' (read_aloud) on with Read text aloud (no switch of its own since the settings audit: Read text aloud's row does it), played: Read text aloud, Messages and menus: a Petal Meadows battle (hei_01, battle 0): Jump's target read as the cursor reaches it (its name; its HP once tattled), each line written to TTYD_SPEECH_LOG (no voice)",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_read_aloud",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 4500,
+  "TTYD_SPEECH_LOG": "{out}/speech.txt",
+  "TTYD_LABS": null,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_SET_lab_read_aloud": "1"
+ },
+ "settings": {
+  "tts": 2,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev wait 30",
+  "battle 0",
+  "until battle menu 1800",
+  "dev wait 20",
+  "shot ring",
+  "dev touch a 4",
+  "dev wait 60",
+  "shot list",
+  "dev touch a 4",
+  "dev wait 60",
+  "shot target",
+  "dev touch stick-right 4",
+  "dev wait 60",
+  "dev touch b 4",
+  "dev wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "ring",
+  "target"
+ ],
+ "timeout": 320,
+ "file_must": {
+  "speech.txt": [
+   "(?m)^Goomba"
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "build": "touch",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "hei_00.s405"
+}

@@ -1,0 +1,62 @@
+{
+ "desc": "Danger lines on: Power Rush worn and Mario at 4 HP; in the fight the HP banner has a slim bar along its foot, clear of the digits (they stay the game's white), Danger's yellow to 5 and Peril's red to 1, a white tick at the HP; a Jump played out and the partner's turn. Stills: the banner in the field (the HUD up for the HP change), in the fight",
+ "groups": [
+  "battle_aids",
+  "ballot2_battle",
+  "b2bat_danger_lines"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_BADGES": "0x10C"
+ },
+ "settings": {
+  "danger_lines": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "hp 4",
+  "wait 30",
+  "wait 90",
+  "shot field_bar",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "shot battle_bar",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait_command partner 3000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] danger_lines on: Danger and Peril marked on the HP banner",
+  "^\\[danger\\] mario 4/[0-9]+ danger 5 peril 1 \\(in Danger\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "field_bar",
+  "battle_bar"
+ ]
+}

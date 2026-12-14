@@ -1,0 +1,33 @@
+{
+ "desc": "FIRST_HOUR fix 10 (port/include/port/boot_fail.h), 2 of 4: a start held inside the graphics driver (TTYD_CRASH_TEST=boot_stall: an API 'starting' that never answers) for TTYD_BOOT_STALL_SECS=4 with no first frame starts the helper ('--boot-fail stall'): its message says the window hasn't opened after 4 seconds; Try Safe graphics (TTYD_BOOT_FAIL_PRESS) writes safe_graphics=1 and ends the stalled game, so the run ends instead of hanging",
+ "groups": ["gpu", "platform", "recovery", "release"],
+ "versions": ["us"],
+ "disc": false,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_CRASH_TEST": "boot_stall",
+  "TTYD_BOOT_STALL_SECS": 4,
+  "TTYD_BOOT_FAIL_PRESS": "safe",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_LAUNCHER_SHOT": "3:boot_fail_stall_after"
+ },
+ "log_must": [
+  "\\[crash test\\] boot_stall",
+  "\\[boot-fail\\] Direct3D 12 \\(test\\) has been starting for 4 s with no first frame",
+  "^\\[boot-fail\\] stall \\(menu language \\d+\\)",
+  "^Paper Cut's window hasn't opened: its graphics have been starting for over 4 seconds\\.",
+  "^\\[boot-fail\\] Safe graphics on \\(settings\\.txt\\)",
+  "^\\[boot-fail\\] the stalled start \\(process \\d+\\) ended",
+  "^\\[boot-fail\\] started again with Safe graphics",
+  "^\\[gfx\\] the graphics API for Safe graphics: Direct3D 11",
+  "^\\[boot-fail\\] the last start ended before its first frame"
+ ],
+ "file_must": {
+  "user/settings.txt": ["safe_graphics=1"],
+  "user/boot_fail_last.txt": ["^Paper Cut could not start \\(stall, \\d+\\)"]
+ },
+ "exit": "any",
+ "timeout": 90,
+ "new": true
+}

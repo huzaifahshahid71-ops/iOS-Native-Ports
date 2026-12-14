@@ -1,0 +1,78 @@
+{
+ "desc": "Race room with a time trial (stand-in relay): the host's race is Petal Meadows Dash (TTYD_RACE_COURSE=0, the board's byte 11); on the start every runner's game starts the course, its checkpoints are splits (kind 5) and the finish the end (kind 2); both boards end with 3 splits each",
+ "groups": [
+  "races_v2",
+  "races_v2_online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_RACE_EXIT_WHEN": "2:3",
+  "TTYD_RACE_PACE": 10,
+  "TTYD_LABS": "all",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "input": "tests/port/input/tt_race_room_course.txt",
+    "env": {
+     "TTYD_RACE_HOST": "TRJA-MTST",
+     "TTYD_RACE_GO_WHEN": 2,
+     "TTYD_RACE_COURSE": "0"
+    },
+    "log_must": [
+     "^\\[race\\] the race starts",
+     "^\\[course\\] petal_dash: start$",
+     "^\\[course\\] petal_dash: ready$",
+     "^\\[race\\] split 1 at \\d+: kind 5, 1$",
+     "^\\[race\\] split 3 at \\d+: kind 2, 3$",
+     "^\\[race\\] test: done",
+     "^\\[race\\] runner 'Test Guest' split 3 at \\d+ \\(kind 2, 3\\)"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "input": "tests/port/input/tt_race_room_course.txt",
+    "env": {
+     "TTYD_RACE_JOIN": "TRJA-MTST",
+     "TTYD_RACE_AT": 60
+    },
+    "log_must": [
+     "^\\[race\\] the race starts",
+     "^\\[course\\] petal_dash: start$",
+     "^\\[course\\] petal_dash: ready$",
+     "^\\[race\\] split 1 at \\d+: kind 5, 1$",
+     "^\\[race\\] split 3 at \\d+: kind 2, 3$",
+     "^\\[race\\] test: done"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "log_must_not": [
+  "turned away by the host",
+  "\\[race\\] test: couldn't",
+  "can't start here"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 400
+}

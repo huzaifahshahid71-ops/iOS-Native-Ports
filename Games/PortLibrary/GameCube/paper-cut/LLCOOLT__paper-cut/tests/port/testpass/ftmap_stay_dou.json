@@ -1,0 +1,87 @@
+{
+ "desc": "Fast travel mid-chapter 5 (story 250) from the Pirate's Grotto's dou_05: every room walked is offered; Room 06 beside it picked, {A} {A} takes Mario there (cliffordlonghead's playtest2 \"same for room 10 in pirate gratto\"; Room 10 itself: travel_boat_dou10_*)",
+ "groups": [
+  "ftmap",
+  "travel",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "dou_05",
+  "TTYD_STORY": "250",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TRAVEL_AREA": "dou",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch7.txt"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "shot d1_here",
+  "press down",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press up",
+  "wait 60",
+  "shot d4_room06",
+  "press a",
+  "wait 60",
+  "shot d5_ways",
+  "press a",
+  "wait 400",
+  "shot d6_arrived",
+  "end"
+ ],
+ "expect_shots": [
+  "d1_here",
+  "d4_room06",
+  "d5_ways",
+  "d6_arrived"
+ ],
+ "log_must": [
+  "^\\[warpmap\\] area dou \\(",
+  "^\\[warpmap\\] room dou_06 ",
+  "^\\[travel\\] trip: dou_06 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[travel\\] refused",
+  "\\[flows\\] FAIL"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true,
+ "handmade": true
+}

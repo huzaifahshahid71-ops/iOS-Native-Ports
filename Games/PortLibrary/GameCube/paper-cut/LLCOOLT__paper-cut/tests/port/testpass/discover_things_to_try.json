@@ -1,0 +1,54 @@
+{
+ "desc": "Things to try (Settings, General): the features ready and not tried yet, each a row with its line in the help box; A on Play as is Show me: the Start menu goes to Adventure, Style and hero, the cursor on Play as",
+ "groups": [
+  "discover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_DISCOVER_POLL": "0",
+  "TTYD_DISCOVER_READY": "play_as@30,brothers@30",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_PAUSE_ROW": "General/Updates and help/Things to try"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot list",
+  "press a",
+  "wait 60",
+  "shot landed",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "landed"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'General/Updates and help/Things to try': the cursor on it",
+  "^\\[discover\\] show me play_as: Play as on Adventure$",
+  "^\\[discover\\] looked at play_as$",
+  "^\\[pause\\] search: to Play as on Adventure$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

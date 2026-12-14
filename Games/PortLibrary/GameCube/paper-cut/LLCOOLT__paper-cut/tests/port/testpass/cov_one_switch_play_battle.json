@@ -1,0 +1,96 @@
+{
+ "desc": "Coverage 0.6.0, one_switch: the next start after cov_one_switch_turn_on_keys (its user folder: One-switch play on, a 660 ms scan, set by the player), Petal Meadows, Space as the one switch only: a long hold in the field opens the Start menu, another closes it; a battle (the battle step: setup) where the command wheel scans right on its own, a press picks, a long hold goes back (B), presses pick a move, its target, and the action command is done for it",
+ "groups": [
+  "cov_060",
+  "lab_one_switch"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_one_switch": "1",
+  "TTYD_GOD": "1",
+  "TTYD_FOE_HP": 99
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "key space 60",
+  "wait 120",
+  "shot field_menu",
+  "key space 60",
+  "wait 90",
+  "shot field_closed",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 50",
+  "shot battle_scan",
+  "dev until battle cursor=jump 300",
+  "key space 4",
+  "wait 30",
+  "shot battle_list",
+  "key space 60",
+  "wait 40",
+  "shot battle_back",
+  "dev until battle cursor=jump 400",
+  "key space 4",
+  "wait 20",
+  "key space 4",
+  "wait 20",
+  "shot battle_target",
+  "key space 4",
+  "wait 240",
+  "shot battle_after",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "field_menu",
+  "battle_scan",
+  "battle_list",
+  "battle_back",
+  "battle_target",
+  "battle_after"
+ ],
+ "log_must": [
+  "\\[one switch\\] held: Start \\(field\\)",
+  "\\[one switch\\] battle command: scanning right every 39 frames",
+  "\\[one switch\\] step right \\(battle command\\)",
+  "\\[one switch\\] pick: A \\(battle command\\)",
+  "\\[one switch\\] held: B \\(battle command\\)",
+  "\\[flows\\] reached: battle cursor=jump(?s:.*)\\[one switch\\] pick: A \\(battle command\\)(?s:.*)\\[one switch\\] pick: A \\(battle command\\)(?s:.*)\\[one switch\\] pick: A \\(battle command\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 500,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 4000,
+  "window": "640x480",
+  "feature": "Accessibility: One-switch play",
+  "shows": "one button: the field's Start menu, the battle's wheel scanned, picked and backed out"
+ },
+ "user_from": "cov_one_switch_turn_on_keys",
+ "start": "hei_01@w_bero.s25.p1-2"
+}

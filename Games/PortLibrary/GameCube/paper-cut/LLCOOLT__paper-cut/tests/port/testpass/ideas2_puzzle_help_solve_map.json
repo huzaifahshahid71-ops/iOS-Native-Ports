@@ -1,0 +1,50 @@
+{
+ "desc": "Puzzle help (ballot 2 #18), solve it through a room change: Palace of Shadow's endless hall (las_08) after seven wrong doors ($TTYD_PUZZLE_TRIES 7): the partner offers to solve it, Yes: the hall lets Mario through to the next room (las_09) as the right path would",
+ "groups": [
+  "ideas2",
+  "ideas2_b2w2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "las_08",
+  "TTYD_STORY": "385",
+  "TTYD_PARTY": "1",
+  "TTYD_PUZZLE_TRIES": "7",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "background_input": 1,
+  "puzzle_help": 1
+ },
+ "input": [
+  "wait 120",
+  "shot clip_start",
+  "wait_choice 1800",
+  "wait 20",
+  "shot 01_offer3",
+  "press a",
+  "wait 30",
+  "press_until_control a 2400",
+  "wait_map las_09 1200",
+  "wait 120",
+  "shot 02_next_room",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "02_next_room"
+ ],
+ "log_must": [
+  "^\\[puzzle-help\\] puzzle 6, offer 3: yes$",
+  "^\\[puzzle-help\\] puzzle 6 solved by the partner$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 420
+}

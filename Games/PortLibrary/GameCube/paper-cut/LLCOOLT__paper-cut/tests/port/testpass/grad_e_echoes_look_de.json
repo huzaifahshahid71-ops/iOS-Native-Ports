@@ -1,0 +1,165 @@
+{
+ "desc": "Paper echoes (the Lab echoes alone on, its setting off) on the stand-in relay: each game switches Paper echoes on where a player does (Start > Settings > Multiplayer, its row; pictured off and on); the recorder then walks Mario right and back in Rogueport's west side and its walk goes to the stand-in's /echoes; the viewer, in the same room, fetches the area's echoes and plays one: a faint paper silhouette of Mario walking the recorder's path, fading in and out. Shots: the row off and on in each game, echo_60 (fading in), echo_180 (fully drawn). The same play with Paper Cut's menus in de (menu_language 2) on both games: every screen pictured, its text measured (TTYD_TEXT_FIT: nothing drawn past its box or left in English) and no line missing its translation (TTYD_TR_MISS)",
+ "groups": [
+  "labs_grad",
+  "grad_e",
+  "grad_echoes",
+  "echoes",
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LABS": "echoes",
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}",
+  "TTYD_PAUSE_ROW": "Multiplayer/Notes and echoes/Paper echoes"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "press_until_menu start 600",
+     "wait 50",
+     "press_until_tab right settings 600",
+     "wait 20",
+     "press a",
+     "wait 60",
+     "shot labs_off",
+     "press right",
+     "wait 30",
+     "wait 20",
+     "shot labs_on",
+     "press b",
+     "wait 30",
+     "press b",
+     "wait 30",
+     "press b",
+     "wait 30",
+     "press_until_control b 1500",
+     "wait 30",
+     "hold right 160",
+     "hold left 160",
+     "wait 500"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 2100,
+     "TTYD_TEXT_FIT": "{out}/fit.txt",
+     "TTYD_TR_MISS": "{out}/tr_miss.txt"
+    },
+    "log_must": [
+     "\\[pause\\] row 'Multiplayer/Notes and echoes/Paper echoes': the cursor on it",
+     "\\[pause\\] set Paper echoes: .*\\(1\\)$",
+     "^\\[echoes\\] gor: 0 echoes",
+     "^\\[echoes\\] recorded gor_01: 24 samples, [0-9]+ units walked, hero 0",
+     "^\\[echoes\\] sent gor_01: 24 samples: 200 ok"
+    ],
+    "log_must_not": [
+     "^\\[echoes\\] .*has no echoes",
+     "\\[flows\\] FAIL"
+    ],
+    "expect_shots": [
+     "labs_off",
+     "labs_on"
+    ],
+    "settings": {
+     "menu_language": 2
+    }
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "press_until_menu start 600",
+     "wait 50",
+     "press_until_tab right settings 600",
+     "wait 20",
+     "press a",
+     "wait 60",
+     "shot labs_off",
+     "press right",
+     "wait 30",
+     "wait 20",
+     "shot labs_on",
+     "press b",
+     "wait 30",
+     "press b",
+     "wait 30",
+     "press b",
+     "wait 30",
+     "press_until_control b 1500",
+     "wait 30",
+     "wait 3800"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 5200,
+     "TTYD_ECHOES_TEST_POLL": "500",
+     "TTYD_ECHOES_TEST_SHOT": "60,180",
+     "TTYD_TEXT_FIT": "{out}/fit.txt",
+     "TTYD_TR_MISS": "{out}/tr_miss.txt"
+    },
+    "expect_shots": [
+     "labs_off",
+     "labs_on",
+     "echo_60",
+     "echo_180"
+    ],
+    "log_must": [
+     "\\[pause\\] row 'Multiplayer/Notes and echoes/Paper echoes': the cursor on it",
+     "\\[pause\\] set Paper echoes: .*\\(1\\)$",
+     "^\\[echoes\\] gor: 1 echoes",
+     "^\\[echoes\\] gor_01: 1 of the room's 1 echoes to walk",
+     "^\\[echoes\\] gor_01: drawing echo 0 \\(hero 0, 24 samples, [0-9]+ frames\\) as a_mario",
+     "^\\[echoes\\] gor_01: capture echo_180, echo 0 at .* alpha 1\\.00",
+     "^\\[echoes\\] gor_01: echo 0 faded out"
+    ],
+    "settings": {
+     "menu_language": 2
+    },
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 420,
+ "new": true,
+ "log_must_not": [],
+ "file_must_not": {
+  "host/fit.txt": [
+   "^over\t",
+   "^english\t"
+  ],
+  "host/tr_miss.txt": [
+   "\\S"
+  ],
+  "guest/fit.txt": [
+   "^over\t",
+   "^english\t"
+  ],
+  "guest/tr_miss.txt": [
+   "\\S"
+  ]
+ }
+}

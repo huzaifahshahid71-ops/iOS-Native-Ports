@@ -1,0 +1,48 @@
+{
+ "desc": "Partner chats at inns (Lab inn_chats, TTYD_INN_CHAT=always): a rest at the Rogueport inn in chapter 7 with Koops (out) and Yoshi: in the dark before morning they talk about the moon (chat 18), a page a line under the speaker's face and name (Yoshi's in his colour, his given name), then the morning as ever",
+ "groups": [
+  "inn_chats"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/world/mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_PARTY": "2,4",
+  "TTYD_INN_CHAT": "always",
+  "TTYD_EXIT_FRAMES": 4400,
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "90",
+  "TTYD_SHOT": "2300,2350,2400,2450,2500,2550,2600,2650,2700,2750,2800,2850,2900,2950,3000,3050,3100,3150,3200,3250,3300,3350,3400,3450,3500,3550,3600,3650,3700",
+  "TTYD_LABS": "inn_chats"
+ },
+ "input": [
+  "wait 1300",
+  "shot clip_start",
+  "wait 2600",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "test-items: gave true",
+  "^\\[inn-chat\\] played 18: chapter 7, partners 2 and 4$",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Partner chats at inns",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

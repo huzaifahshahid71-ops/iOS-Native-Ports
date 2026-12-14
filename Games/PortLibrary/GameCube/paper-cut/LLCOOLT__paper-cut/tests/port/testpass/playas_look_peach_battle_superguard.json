@@ -1,0 +1,107 @@
+{
+ "desc": "Play as Peach, seen: the Superguard: the enemies' stomps (Petal Meadows, battle 4) met with B in time (the guard pose, the counter), after a Jump. The same input for every pick (tools/port/gen_playas_look.py: playas_look_*_battle_superguard), Mario's the reference; the stand-in's every pose in the log ($TTYD_LUIGI_TRACE) and no pose drawn by the safety net",
+ "groups": [
+  "playas_look",
+  "play_as",
+  "playas_look_peach",
+  "playas_look_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_P1_PRESS": "b@ac~6",
+  "TTYD_AC_LOG": "1"
+ },
+ "settings": {
+  "playable_luigi": 2,
+  "ac_guard_assist": 1
+ },
+ "input": [
+  "wait 60",
+  "maxhp 99",
+  "maxfp 50",
+  "fp 50",
+  "give 0x94",
+  "give 0x84",
+  "stars 0x3",
+  "maxsp 600",
+  "sp 600",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "shot clip_start",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "fp 50",
+  "until battle menu mario 900",
+  "until battle cursor=jump 900",
+  "wait 30",
+  "shot jump_ring",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot jump_a",
+  "wait 40",
+  "shot jump_b",
+  "wait 40",
+  "shot jump_c",
+  "wait_command partner 3600",
+  "until battle menu partner 900",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot enemy_turn_a",
+  "wait 30",
+  "shot enemy_turn_b",
+  "wait 30",
+  "shot enemy_turn_c",
+  "wait_command mario 3600",
+  "shot after",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "Play as Peach: battle superguard",
+  "shows": "a Jump -> the enemies' turn: each stomp Superguarded (B in time), the counter"
+ },
+ "expect_shots": [
+  "jump_b",
+  "enemy_turn_a",
+  "enemy_turn_b",
+  "after"
+ ],
+ "log_must": [
+  "^\\[ac\\] guard by unit kind \\d+: result 5,",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$",
+  "^\\[play-as\\] (field|battle|menu): Mario \\S+ 2 "
+ ],
+ "log_must_not": [
+  "^\\[play-as\\] \\S+ has no \\S+ \\(for Mario's",
+  "^play as: couldn't make ",
+  "^play as: \\S+ fails its check",
+  "OSPanic",
+  "^\\[play-as\\] .*: Mario's own$"
+ ],
+ "timeout": 480,
+ "new": true
+}

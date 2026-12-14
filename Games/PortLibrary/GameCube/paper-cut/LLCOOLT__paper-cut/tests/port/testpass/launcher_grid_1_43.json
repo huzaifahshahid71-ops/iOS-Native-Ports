@@ -1,0 +1,46 @@
+{
+ "desc": "The launcher's Your games as a grid of cards, 4:3 (1024x768), Paper Mario 64 linked (every other game's Lab off): 1 card in 1 column, each with its mark, name, state, (i) and main button, all in view without a scroll; nothing clipped",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "settings": {
+  "window_w": 1024,
+  "window_h": 768,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LABS": "none",
+  "TTYD_PM64_ASK_ANSWER": "no",
+  "TTYD_LAUNCHER_CLIPCHECK": "5",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_LAUNCHER_SHOT": "6:launcher_grid_1_43"
+ },
+ "expect_shots": [
+  "launcher_grid_1_43"
+ ],
+ "log_must": [
+  "^\\[launcher\\] your games: Paper Mario 64 linked, Super Paper Mario hidden, Sticker Star hidden, the remake hidden$",
+  "^\\[launcher\\] your games grid: 1 cards, 1 columns, 1 rows, card \\d+x\\d+, all in view(?:, (?:compact|tight|states in the marks))?$",
+  "^\\[launcher\\] clip check: \\d+ controls, 0 clipped$"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] your games grid: .*scrolls",
+  "^\\[launcher\\] clipped: ",
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

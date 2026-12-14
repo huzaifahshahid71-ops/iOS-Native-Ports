@@ -1,0 +1,87 @@
+{
+ "desc": "A US game with Text fixes off: Koopie Koo's US post-game talk (stg1_nok_78) and the original English text, nothing swapped",
+ "groups": [
+  "text_fixes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "nok_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": 30,
+  "TTYD_AUTO_TEXT_LOG": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_EU_DISC": ""
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "talk sjis:836d8352838a8393 1800",
+  "wait 120",
+  "until control 1800",
+  "msg btl_hlp_champion",
+  "wait 60",
+  "until control 1800",
+  "msg menu_enemy_142",
+  "wait 60",
+  "until control 1800",
+  "msg btl_hlp_crimson_togemet",
+  "wait 60",
+  "until control 1800",
+  "msg menu_enemy_191",
+  "wait 60",
+  "until control 1800",
+  "msg btl_hlp_hyper_jyugem",
+  "wait 60",
+  "until control 1800",
+  "msg menu_enemy_186",
+  "wait 60",
+  "until control 1800",
+  "msg btl_hlp_hyper_togezo",
+  "wait 60",
+  "until control 1800",
+  "msg menu_enemy_173",
+  "wait 60",
+  "until control 1800",
+  "msg btl_hlp_nokonoko",
+  "wait 60",
+  "until control 1800",
+  "msg irai_mail_01",
+  "wait 60",
+  "until control 1800",
+  "msg irai_mail_00",
+  "wait 60",
+  "until control 1800",
+  "end"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] talk ",
+  "^\\[story\\] frame \\d+: text 'stg1_nok_78'$",
+  "^\\[text-fix\\] btl_hlp_champion: switched off$",
+  "^\\[text-fix\\] menu_enemy_142: switched off$",
+  "^\\[text-fix\\] btl_hlp_crimson_togemet: switched off$",
+  "^\\[text-fix\\] menu_enemy_191: switched off$",
+  "^\\[text-fix\\] btl_hlp_hyper_jyugem: switched off$",
+  "^\\[text-fix\\] menu_enemy_186: switched off$",
+  "^\\[text-fix\\] btl_hlp_hyper_togezo: switched off$",
+  "^\\[text-fix\\] menu_enemy_173: switched off$",
+  "^\\[text-fix\\] btl_hlp_nokonoko: switched off$",
+  "^\\[text-fix\\] irai_mail_01: switched off$",
+  "^\\[text-fix\\] irai_mail_00: switched off$"
+ ],
+ "settings": {
+  "text_fixes": 0
+ },
+ "log_must_not": [
+  "\\[text-fix\\] [^:]*: fixed",
+  "^\\[story\\] frame \\d+: text 'stg1_nok_78_01'$"
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "groups": [
+  "coop",
+  "p34",
+  "p34_units"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1
+ },
+ "desc": "Four fighters (T3): player 3's own fighter at 1 HP and asleep is felled by the enemies' hits; its turns are skipped, the battle goes on, a Life Shroom in the bag gets it up (the game's rule), and its HP at the end goes to its partner's own. Auto-played",
+ "backend": "offscreen",
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_SET_four_fighters": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 300",
+  "join 1",
+  "join 2",
+  "give 0x97",
+  "wait 150",
+  "battle 0",
+  "wait_command mario 1500",
+  "extra_hp 1",
+  "extra_sleep 3",
+  "wait_seq 2 8000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[extras\\] P3's .* in the battle",
+  "^\\[input\\] extra_hp 1: set on player 3's \\(or 4's\\) own fighter",
+  "^\\[input\\] extra_sleep 3: set on player 3's \\(or 4's\\) own fighter",
+  "^\\[extras\\] after the battle: P3's .* HP \\d+/\\d+ to the pouch"
+ ],
+ "timeout": 400
+}

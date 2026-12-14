@@ -1,0 +1,47 @@
+{
+ "desc": "Luigi's partners as members, the members layout 3 -> 4: a 0.7.0 playtest file (layout 3) with the setting off since, its retired GSW 2044 bitmask still holding Torque (bit 3, 0x08), Goombella, Koops and Bobbery joined. Torque is joined and worn on Koops' engine (2013 = 24); Blooey and Jerry are not (not on the bitmask, the setting off); GSW 2044 is zeroed",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_members"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3",
+  "TTYD_GSW": "2020:3,2044:8",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "luigi_partners": 0
+ },
+ "input": [
+  "wait 300",
+  "where flag 7241 7242 7243",
+  "where gsw 2012 2013 2014 2020 2044",
+  "end"
+ ],
+ "log_must": [
+  "^\\[member\\] migrated: Luigi's partner Torque joined/worn rank \\d$",
+  "^\\[member\\] migrated: GSW 2044 \\(Luigi's partners' old bitmask 0x08\\) retired$",
+  "^\\[member\\] migrated: \\d+ members joined, layout 4$",
+  "^\\[input\\] where flag - \\(7241\\) = 0$",
+  "^\\[input\\] where flag - \\(7242\\) = 0$",
+  "^\\[input\\] where flag - \\(7243\\) = 1$",
+  "^\\[input\\] where gsw - \\(2012\\) = 0$",
+  "^\\[input\\] where gsw - \\(2013\\) = 24$",
+  "^\\[input\\] where gsw - \\(2014\\) = 0$",
+  "^\\[input\\] where gsw - \\(2020\\) = 4$",
+  "^\\[input\\] where gsw - \\(2044\\) = 0$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Luigi's partner (Blooey|Jerry|Hayzee|Screamy|Patty) joined",
+  "OSPanic"
+ ],
+ "timeout": 180
+}

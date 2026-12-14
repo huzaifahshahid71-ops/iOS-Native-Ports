@@ -1,0 +1,50 @@
+{
+ "desc": "Character packs: the template pack (examples/character_packs/cutout, base Mario) in the mods folder and chosen (character_pack.txt): it loads (16 of 196 animations of its own), it is drawn for Mario's walk and stand, Mario's own model plays what it lacks (the hammer), and the field moves play as Mario's (the same input and motions as playas_moves_*); docs/CHARACTER_PACKS.md",
+ "groups": [
+  "charpack",
+  "play_as"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "backend": "headless",
+ "user_files": [
+  "examples/character_packs/cutout>mods/cutout",
+  "tests/port/charpack/choose_cutout.txt>character_pack.txt"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "4",
+  "TTYD_EXIT_FRAMES": 5200,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "settings": {
+  "playable_luigi": 0
+ },
+ "input": "tests/port/input/playas_moves.txt",
+ "log_must": [
+  "^\\[charpack\\] example.cutout \\(cutout, Cut-out\\) loaded: plays as mario, 16 of 196 animations of its own$",
+  "^\\[charpack\\] 1 character packs, 1 loaded$",
+  "^\\[play-as\\] field: Mario M_S_1 4 M_S_1$",
+  "^\\[play-as\\] field: Mario M_W_1 4 M_W_1$",
+  "^\\[play-as\\] field: Mario M_J_1C 4 M_J_1B$",
+  "^\\[play-as\\] field: Mario M_H_\\S+ 4 -$",
+  "^\\[input\\] frame \\d+: where spin_jump\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ \\d+ -?\\d+, .*motion 16,",
+  "^\\[input\\] frame \\d+: where spring_jump\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ \\d+ -?\\d+, .*motion 20,",
+  "^\\[input\\] frame \\d+: where spring_jump_up\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ [1-9]\\d\\d -?\\d+, .*motion 20,",
+  "^\\[input\\] frame \\d+: where spring_jump_thumb\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ \\d+ -?\\d+, .*motion 20,",
+  "^\\[input\\] frame \\d+: where spring_jump_thumb_launch\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ (2[6-9]|[3-9]\\d|[1-9]\\d\\d) -?\\d+, .*motion 20,",
+  "^\\[input\\] frame \\d+: where spring_jump_moving_mid\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ 25 -?\\d+, .*motion \\d+,",
+  "^\\[input\\] frame \\d+: where spin_jump_thumb\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ \\d+ -?\\d+, .*motion 16,",
+  "^\\[input\\] frame \\d+: where hammer_spin\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ \\d+ -?\\d+, .*motion 19,",
+  "^\\[input\\] frame \\d+: where hammer\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ \\d+ -?\\d+, .*motion 18,",
+  "^\\[input\\] frame \\d+: where yoshi\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ \\d+ -?\\d+, .*motion 26,",
+  "^\\[input\\] frame \\d+: where yoshi_off\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ \\d+ -?\\d+, .*motion 0,",
+  "^\\[input\\] frame \\d+: where paper\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ \\d+ -?\\d+, .*motion 21,",
+  "^\\[input\\] frame \\d+: where tube\\s*\\n\\[input\\] where: map 'hei_00', Mario at -?\\d+ \\d+ -?\\d+, .*motion 22,"
+ ],
+ "timeout": 300
+}

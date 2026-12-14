@@ -1,0 +1,77 @@
+{
+ "desc": "Pixls v2: Barry in battle at Ultra rank (every move, commands missed): Spike Rush, Barrier, Spike Spray, Counterspin, his own anims (R_1, A_1) with SPM's EFF_counter; TTYD's spiky counter on him (and Mario under Barrier); never Koops' shell or model.",
+ "groups": [
+  "pixl_v2",
+  "pixl_v2_barry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "hei_01",
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 2,
+  "background_input": 1
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 4",
+  "wait_seq 4 2500",
+  "shot clip_start",
+  "wait_battle 7000",
+  "wait_seq 2 3000",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Barry: Spike Rush: start",
+  "^\\[pixl\\] Barry: Barrier: up on Mario",
+  "^\\[pixl\\] Barry: Spike Spray: start",
+  "^\\[pixl\\] Barry: Counterspin: guarding",
+  "after the move: home and shown"
+ ],
+ "log_must_not": [
+  "^\\[achelp\\] MISMATCH",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "after the move: NOT BACK"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 12,
+  "window": "1280x720",
+  "feature": "Pixl v2 Barry battle: every move, commands missed",
+  "shows": "battle: every move, commands missed",
+  "frames": 7300
+ },
+ "clean_frame": true
+}

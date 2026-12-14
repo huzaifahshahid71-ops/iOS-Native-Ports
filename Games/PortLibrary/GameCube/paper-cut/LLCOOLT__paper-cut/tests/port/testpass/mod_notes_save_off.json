@@ -1,0 +1,51 @@
+{
+ "desc": "Mod notes off (mod_notes=0): the same save notes nothing",
+ "groups": [
+  "save",
+  "mods",
+  "mod_notes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "save_no_prompt": 1,
+  "mod_notes": 0
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "lua_mod"
+   ],
+   "dest": "mods"
+  }
+ ],
+ "input": [
+  "wait 60",
+  "hold right 90",
+  "hold up 45",
+  "press a",
+  "wait 60",
+  "press_until_control a 3000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "\\[savefiles\\] file \\w+ saved"
+ ],
+ "log_must_not": [
+  "\\[modnotes\\]"
+ ],
+ "file_must_not": {
+  "user/mod_notes.txt": [
+   ""
+  ]
+ },
+ "timeout": 600
+}

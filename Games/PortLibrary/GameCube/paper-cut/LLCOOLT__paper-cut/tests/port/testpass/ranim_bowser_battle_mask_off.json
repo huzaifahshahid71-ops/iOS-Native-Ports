@@ -1,0 +1,97 @@
+{
+ "desc": "Remake animation audit (bowser, battle, characters alone): battle stand, Jump (action command), partner move, Hammer, the enemies' turn (hurt/guard); the remake look OFF. Pair: the same row _on. Gates: tools/port/remake_anim_gates.py check; subject poses /^c_koopa(_r)?_pc$/",
+ "groups": [
+  "remake_anim",
+  "remake_anim_bowser",
+  "remake_anim_mask"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_ANIM_AUDIT": "1",
+  "TTYD_P1_PRESS": "a@ac~6",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_ANIM_MASK": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "ac_guard_assist": 1,
+  "playable_luigi": 3,
+  "remake_models_on": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "maxhp 99",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "wait 20",
+  "shot clip_start",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "wait_command partner 3600",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "wait_command mario 3600",
+  "wait 20",
+  "stick 0 90 4",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 120",
+  "wait_command partner 3600",
+  "wait 30",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "width": 640,
+  "feature": "Remake animation audit: bowser battle",
+  "shows": "battle stand, Jump (action command), partner move, Hammer, the enemies' turn (hurt/guard)"
+ },
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[animaudit\\] f \\d+ p \\d+ "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "new": true,
+ "black_ok": [
+  "clip_start",
+  "clip_end",
+  "clip"
+ ]
+}

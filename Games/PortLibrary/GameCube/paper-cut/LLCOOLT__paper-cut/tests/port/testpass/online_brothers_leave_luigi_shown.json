@@ -1,0 +1,57 @@
+{
+ "desc": "Player report (0.6.0: Luigi can't do anything in the overworld online): Brothers mode, two games playing together in Rogueport's plaza. The guest's own Luigi is hidden while the host's is drawn; when the guest leaves the room its own Luigi is shown again (before, the show went through the shown-Luigi lookup, found none, and he stayed hidden in the guest's field, and unsent to anyone, until a room change)",
+ "groups": [
+  "online",
+  "together"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_SET_brothers_mode": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer coop 8000",
+     "wait_peer room 8000",
+     "wait_peer !here 12000",
+     "wait 300"
+    ],
+    "exit": "any"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 8000",
+     "wait_peer room 8000",
+     "wait 900",
+     "online leave",
+     "wait 300",
+     "where"
+    ],
+    "log_must": [
+     "co-op: this game's own Luigi shown again"
+    ],
+    "exit": "any"
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "timeout": 400,
+ "new": true
+}

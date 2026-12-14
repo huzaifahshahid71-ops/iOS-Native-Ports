@@ -1,0 +1,64 @@
+{
+ "desc": "Paper notes: A facing away from a note is the game's (TTYD_NOTES_TEST, no relay; Rogueport's harbour): Mario stands by a gold note (+4) to his right, turns left (a touch of the stick) and presses A: he jumps (the jump motion, 3), no \"!\" over the note and it stays shut; then a tap of L, the notes' button (the game's L, which Mario doesn't use in the field; the Spin Dash off), opens it, faced or not, and L again closes it; then a tap on its sheet opens it again (a touch screen's, or the mouse's click)",
+ "groups": [
+  "notes",
+  "online_ui"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "notes_read_a": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 8 5 4;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_EXIT_FRAMES": 1400,
+  "TTYD_NOTES_TEST_AFTER": "300"
+ },
+ "input": [
+  "wait 380  # timed: the test's notes are placed 300 field frames in (TTYD_NOTES_TEST_AFTER)",
+  "stick -127 0 2",
+  "wait 12",
+  "shot facing_away",
+  "press a",
+  "wait 12",
+  "shot jumped",
+  "wait 60",
+  "press l",
+  "wait 20",
+  "shot opened",
+  "press l",
+  "wait 20",
+  "shot closed",
+  "tap 0.617 0.605",
+  "wait 20",
+  "shot tapped",
+  "press b",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "facing_away",
+  "jumped",
+  "opened",
+  "closed",
+  "tapped"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "^\\[notes\\] near t0: A Star Piece hidden here\\? \\(\\+4\\)",
+  "^\\[notes\\] drawn: .*balloon t0; text 'A Star Piece hidden here\\?'; text '\\+4'",
+  "^\\[notes\\] A by t0 was the game's: motion 3$",
+  "^\\[notes\\] read t0 by L$",
+  "^\\[notes\\] closed t0 \\(the notes' button\\)$",
+  "^\\[notes\\] read t0 by a tap$"
+ ],
+ "log_must_not": [
+  "^\\[notes\\] read t0 by A",
+  "^\\[notes\\] drawn: .*prompt '"
+ ],
+ "new": true
+}

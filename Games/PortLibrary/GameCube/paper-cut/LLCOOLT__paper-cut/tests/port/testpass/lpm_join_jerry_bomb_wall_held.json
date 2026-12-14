@@ -1,0 +1,77 @@
+{
+ "desc": "Luigi's partners join (M3), join regardless and its sequence safety: story 3_32 (164), Bobbery not joined. Jerry joins by talk in gor_03 and is put out in Bobbery's engine; then the Rogueport Sewers (tik_01), by the first cracked wall, X: his blast plays (his own animation and effect) but the wall stays (GSWF_TIK01_WALL1_BOMBED 0) and he says his held line in a speech bubble at him. Needs M1's field-job call of portLuigiHostJobAllowed/portLuigiHostJobHeld, and portMemberAvailable letting a joined friend out on an engine whose host hasn't joined (spec sec. 1.3a, open item). Shots: joined, before, held, after. Needs portLuigiJoinRegister() called from portLuigiPartnerRegister (M1's luigi_partners_pc.c) and the friends' setting headless (M1); if headless can't run the talk yet, the row waits for headless.",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "lpm_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "164",
+  "TTYD_PARTY": "1,2,4"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot room",
+  "walk_to npc sjis:83608346838a815b 600",
+  "wait 20",
+  "press_until_choice a 1800",
+  "wait 20",
+  "shot ask",
+  "press a",
+  "until choice closed 300",
+  "wait 30",
+  "shot go",
+  "press_until_control a 1800",
+  "wait 120",
+  "where after",
+  "shot after",
+  "practice warp tik_01",
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "goto a_dom_kabe_1",
+  "wait 30",
+  "hold left 6",
+  "wait 20",
+  "shot before",
+  "press x",
+  "wait 90",
+  "shot held",
+  "wait 200",
+  "shot after",
+  "where flag GSWF_TIK01_WALL1_BOMBED",
+  "where wall",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] Jerry joined \\(talk\\)$",
+  "^\\[luigi\\] Jerry's field job held: his host hasn't joined$",
+  "\\[input\\] where flag GSWF_TIK01_WALL1_BOMBED \\(\\d+\\) = 0",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "no floor at",
+  "\\[input\\] where flag GSWF_TIK01_WALL1_BOMBED \\(\\d+\\) = 1"
+ ],
+ "timeout": 480,
+ "backend": "headless"
+}

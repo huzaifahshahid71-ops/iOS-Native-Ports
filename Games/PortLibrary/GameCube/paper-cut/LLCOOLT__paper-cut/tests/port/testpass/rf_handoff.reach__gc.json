@@ -1,0 +1,159 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_handoff_play: Pass the room (the Lab handoff alone on) from its real entry point, host and guest in a room on the local stand-in relay: the host opens Start > Multiplayer > Pass the room..., chooses Test Guest and closes the menu; at the next calm moment the guest's game loads the host's save and hosts the room, ",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "handoff,remake_maps",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "online": {
+  "link": "relay",
+  "check": {
+   "names": false,
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 6600,
+     "TTYD_ONLINE_ROW": "Pass the room...>Test Guest",
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "shot page_front",
+     "press a",
+     "wait 60",
+     "shot handoff_page",
+     "press a",
+     "wait 90",
+     "shot asked",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 2400",
+     "shot clip_end",
+     "shot after",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "page_front",
+     "handoff_page",
+     "asked",
+     "after"
+    ],
+    "log_must": [
+     "handoff: asked: the room to player 2 at the next calm moment",
+     "handoff: the save and the room offered to player 2",
+     "handoff: player 2 says yes",
+     "handoff: in the new host's room as player 2: done",
+     "^\\[online\\] test: the cursor on 'Pass the room\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Test Guest'"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "handoff: asked for player 2: no",
+     "handoff: player 2's game never hosted the room",
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen",
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_EXIT_FRAMES": 6600,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "shot clip_start",
+     "wait 3200",
+     "shot clip_end",
+     "shot hosting",
+     "wait 1200"
+    ],
+    "expect_shots": [
+     "hosting"
+    ],
+    "log_must": [
+     "handoff: the host offers this game the room \\(waiting for the go\\): yes",
+     "handoff: the go: this game takes the room",
+     "handoff: the room's save loaded and the room hosted with the host's session",
+     "handoff: the old host is in this room as player 2|handoff: the room is this game's \\(the old host is in it\\)"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "That room already has a host"
+    ],
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   }
+  ]
+ },
+ "timeout": 480,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "expect_shots": []
+}

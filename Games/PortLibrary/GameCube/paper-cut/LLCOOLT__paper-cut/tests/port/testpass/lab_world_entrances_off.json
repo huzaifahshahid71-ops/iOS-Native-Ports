@@ -1,0 +1,67 @@
+{
+ "desc": "world_entrances OFF (it is a feature now, so TTYD_SET_world_entrances=0 turns it off; TTYD_LABS no longer does): in tik_06 the Pit's attendant isn't there; A where he would stand starts no talk, Mario stays free (and the Pit of 100 Trials' own pipe is as ever)",
+ "groups": [
+  "labs_a",
+  "labs_a_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_06",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_BATTLE_HOLD": "120",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "pit1000",
+  "TTYD_SET_world_entrances": "0",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_MODERUN": "1",
+  "TTYD_AUTO_CHOICE": "pc_we_line:p,pc_we_rows:p,pc_we_ask:p,pc_we_q:p"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "pit1000_seed": 4242
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto -175 0 -110",
+  "wait 30",
+  "hold up 4",
+  "wait 40",
+  "shot 01_host",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 90",
+  "dev expect control",
+  "shot 02_after_a",
+  "end"
+ ],
+ "expect_shots": [
+  "01_host",
+  "02_after_a"
+ ],
+ "log_must": [
+  "\\[flows\\] ok: control",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[world\\] pc_we_pit",
+  "\\[world\\] .*placed",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 400
+}

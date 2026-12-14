@@ -1,0 +1,30 @@
+{
+ "desc": "Clip that on: 10 s into play the clip is made from the frames kept (TTYD_CLIP_AT, the game's frames) and saved as an MP4; the game's exit waits for it",
+ "groups": [
+  "tools",
+  "clip_that"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_CLIP_AT": "600",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "settings": {
+  "clip_that": 1
+ },
+ "log_must": [
+  "^\\[clip\\] \\d+x\\d+, \\d+ s at most",
+  "^\\[clip\\] saving \\d+ pictures$",
+  "^\\[clip\\] saved: \\d+ frames"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[clip\\] not now"
+ ],
+ "timeout": 240
+}

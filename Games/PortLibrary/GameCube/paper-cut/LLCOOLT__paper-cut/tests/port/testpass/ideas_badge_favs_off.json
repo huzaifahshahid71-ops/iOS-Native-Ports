@@ -1,0 +1,84 @@
+{
+ "desc": "Badge favourites (badge_favs) off: Find on the Badges list, X on the first match does nothing (no star)",
+ "groups": [
+  "next_helpers",
+  "badge_favs",
+  "badge_favs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_BADGES": "0xF0,0xF7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "badge_favs": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "dev wait 60",
+  "dev until menu 120",
+  "dev wait 30",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "dev pad 1 y 4",
+  "dev wait 40",
+  "shot page",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 west 4",
+  "dev wait 30",
+  "shot after",
+  "dev pad 1 cancel 4",
+  "dev wait 40",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "after"
+ ],
+ "log_must": [
+  "\\[search\\] open \\(badges\\): 2 of 2 shown",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[badge_favs\\]"
+ ],
+ "timeout": 260,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Badge favourites",
+  "shows": "Badge favourites (badge_favs) off: Find on the Badges list, X on the first match does nothing (no star)"
+ }
+}

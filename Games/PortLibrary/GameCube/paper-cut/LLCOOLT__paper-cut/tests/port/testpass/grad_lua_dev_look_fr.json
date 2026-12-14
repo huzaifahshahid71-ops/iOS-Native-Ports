@@ -1,0 +1,122 @@
+{
+ "desc": "Lua mod live reload (Lab lua_dev alone) by a controller (SDL's, as a player's: dev pad): a folder Lua mod (mods/lua-dev) counting frames; the Start menu's Settings tab on Lua dev mode, A turns it On, the menu shut; then its main.lua is edited twice ($TTYD_LUA_DEV_SWAP, as a mod maker saving it): a typo (it stops, its error on screen, the game goes on), then fixed: the fixed version gets the count the first handed over. Shots: the row On, the error panel, fixed. Menus in fr: every text measured (TTYD_TEXT_FIT).",
+ "groups": [
+  "labs_grad",
+  "grad_lua_dev",
+  "mods",
+  "tools",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "lua_dev": 0,
+  "menu_language": 3
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Lua dev mode",
+  "TTYD_LUA_DEV_SWAP": "1100:broken.lua,2000:v2.lua",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "lua_dev",
+  "TTYD_TEXT_FIT": "{out}/fit.txt"
+ },
+ "timeout": 300,
+ "user_files": [
+  "tests/port/testpass/files/luadev/mods"
+ ],
+ "input": [
+  "dev pad 1 attach",
+  "wait 30",
+  "wait 150",
+  "goto 240 0 20",
+  "wait 30",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "wait 60",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "wait 20",
+  "dev pad 1 a 4",
+  "wait 60",
+  "dev pad 1 a 4",
+  "wait 60",
+  "shot row_on",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "wait 25",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "wait 25",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "wait 25",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "wait 25",
+  "dev until nomenu 300",
+  "wait 30",
+  "dev until luadev error 300",
+  "wait 20",
+  "shot error_panel",
+  "dev until luadev reloaded 1500",
+  "wait 80",
+  "shot fixed",
+  "wait 200",
+  "shot clip_end",
+  "end"
+ ],
+ "shots_partial": false,
+ "expect_shots": [
+  "row_on",
+  "error_panel",
+  "fixed"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Lua dev mode': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set Lua dev mode: .*\\(1\\)$",
+  "lua: \\[dev\\.ttyd\\.lua-dev\\] lua-dev: v1 started",
+  "lua: Lua dev mode on: a folder mod reloads in place",
+  "lua: dev\\.ttyd\\.lua-dev stopped: .*main\\.lua",
+  "lua: \\[dev\\.ttyd\\.lua-dev\\] lua-dev: v2 got count [1-9]\\d+ from v1",
+  "lua: dev\\.ttyd\\.lua-dev: reloaded, its state carried over",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "lua-dev: broken started"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Lua mod live reload",
+  "shows": "Lua dev mode On from the Start menu; a broken edit, then a fixed one"
+ },
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t",
+   "^english\t.*(Lua dev)"
+  ]
+ }
+}

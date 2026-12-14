@@ -1,0 +1,98 @@
+{
+ "desc": "The Multiplayer page (Start menu > Multiplayer) as the host sees it in a linked relay room, in English at 21:9: opened from the Start menu by the pad, then every row walked down and pictured by TTYD_MENU_CRAWL=online, each text measured (TTYD_TEXT_FIT)",
+ "groups": [
+  "online",
+  "menus",
+  "textfit",
+  "review",
+  "tag_online_core"
+ ],
+ "backend": "headless",
+ "settings": {
+  "menu_language": 1,
+  "aspect_ratio": 4,
+  "window_w": 1680,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_MENU_CRAWL": "online",
+     "TTYD_TEXT_FIT": "{out}/fit.txt",
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "shot page_open",
+     "wait 6000"
+    ],
+    "log_must": [
+     "^\\[crawl\\] done"
+    ],
+    "expect_shots": [
+     "page_open"
+    ],
+    "exit": "any",
+    "settings": {
+     "aspect_ratio": 4,
+     "window_w": 1680,
+     "window_h": 720,
+     "widescreen": 1
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer <here1 900000"
+    ],
+    "checked": false,
+    "exit": "any",
+    "env": {
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000
+    }
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false,
+   "names": false
+  }
+ },
+ "timeout": 500,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

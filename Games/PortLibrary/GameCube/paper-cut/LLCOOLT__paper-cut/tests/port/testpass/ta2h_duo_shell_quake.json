@@ -1,0 +1,62 @@
+{
+ "desc": "Team attacks at a person's pace: duo move shell_quake, one player; each timed press at least 12 frames after its cue and 3 late, a charge let go as it fills; Faster action commands off: every beat good",
+ "groups": [
+  "duo",
+  "team_attacks",
+  "human_pace"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "2",
+  "TTYD_PARTY_RANK": "2",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_BADGES": "0x118,0x118",
+  "TTYD_FOE_HP": 20,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_DUO": "shell_quake",
+  "TTYD_P1_PRESS": "a@ac~3^12,b@acb~3^12,a@acstart..zone,b@acstart..zone"
+ },
+ "settings": {
+  "duo_moves": 2,
+  "ac_attack_assist": 0,
+  "ac_fast_timing": 0
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 1500",
+  "shot clip_start",
+  "wait_duo 1 3000",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 4800,
+  "step": 3,
+  "feature": "Duo move at a person's pace: shell_quake",
+  "shows": "the duo move with its job, both commands"
+ },
+ "log_must": [
+  "^\\[duo\\] role shell_quake: 0x[0-9a-f]+",
+  "^\\[duo\\] shell_quake \\(",
+  "^\\[bros\\] shell_quake ends: ([1-9]) of \\1 beats good"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "^\\[bros\\] beat \\d+: \\w+ \\w+ 0$"
+ ],
+ "timeout": 600
+}

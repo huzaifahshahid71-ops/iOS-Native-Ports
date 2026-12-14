@@ -1,0 +1,61 @@
+{
+ "desc": "Phone (a 6.1 in iPhone sideways, touch only): the title's Modes by the touch controls: the touch Start brings the buttons, the touch stick right to Modes, the touch A opens the hub over the title on the boss rush's start (TTYD_PAUSE_ROW), the touch A twice keeps it; the rush plays from the hidden hold room and is left 600 frames in (TTYD_MODERUN_LEAVE), back on the title's Modes list; the touch B closes it back to the buttons; nothing is saved",
+ "groups": [
+  "flows",
+  "title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Modes/Battles/Start the boss rush",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_LEAVE": "600",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_EXIT_FRAMES": 5200
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "dev touch start 4",
+  "wait 40",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch a 4",
+  "wait 150",
+  "dev touch a 4",
+  "wait 20",
+  "dev touch a 4",
+  "wait 2800",
+  "shot 01_back_on_the_list",
+  "dev touch b 4",
+  "wait 40",
+  "dev ifnot menu closed then touch b 4",
+  "wait 90",
+  "shot 02_the_buttons",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_back_on_the_list",
+  "02_the_buttons"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "(?s)^\\[title\\] chosen: Modes \\(of 4 buttons\\).*^\\[title\\] Modes: Boss rush picked: into it from the hold room.*^\\[title\\] Modes: Boss rush on.*^\\[title\\] Modes: back to the title.*^\\[title\\] Modes: back on the list.*^\\[title\\] Modes: the hub closed: back to the title's buttons"
+ ],
+ "log_must_not": [
+  "the hold room shown",
+  "hidden too long",
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "STUCK"
+ ]
+}

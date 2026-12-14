@@ -1,0 +1,71 @@
+{
+ "desc": "Practice warps on foot into the rooms whose scripts drive Mario's boat: Pirate's Grotto's wave channel dou_10 (its first way in, w_bero_1, is the boat's from dou_09: the wave watcher runs with Mario on foot, and a wave's stop wrote through an unset boat work, a crash in marioShipForceStop from namiyoke_fail_stop: collision owner #4's run60), then dou_10 from its east door and the Pianta Parlor's boat game room (yuu_01); each comes up with Mario in control, no crash then the grotto's island dou_11 by its default way in and by w_bero asked by name (w_bero is the boat's way in from dou_10: on foot the walk went out over the water and Mario sank with no control; the warp takes the room's first way in on foot instead); dou_09 and dou_10 have no floor on foot, only the channel's water: warped in, Mario comes in as the boat (he stood on the water and took its damage over and over, HP 10 down to 4); warped out of the boat into dou_11 he is on foot again (the boat motion went along, a boat on dry land)",
+ "versions": [
+  "us",
+  "eu"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "dou_09",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "until control 1800",
+  "where",
+  "practice warp dou_10",
+  "wait 90",
+  "until control 1800",
+  "wait 600",
+  "where",
+  "practice warp dou_10 e_bero",
+  "wait 90",
+  "until control 1800",
+  "wait 600",
+  "where",
+  "practice warp dou_11",
+  "wait 90",
+  "until control 1800",
+  "wait 120",
+  "where",
+  "practice warp dou_11 w_bero",
+  "wait 90",
+  "until control 1800",
+  "wait 120",
+  "where",
+  "practice warp yuu_01",
+  "wait 90",
+  "until control 1800",
+  "wait 120",
+  "where",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[input\\] where: map 'dou_10'.*control 1",
+  "\\[input\\] where: map 'dou_11'.*control 1",
+  "\\[practice\\] warp: dou_11 w_bero is the boat's way in",
+  "\\[input\\] where: map 'yuu_01'.*control 1",
+  "^\\[input\\] end$",
+  "\\[practice\\] warp: dou_10 is the boat's: Mario comes in as the boat",
+  "\\[input\\] where: map 'dou_10'.*motion 25",
+  "\\[practice\\] warp: dou_11 on foot again \\(out of the boat\\)",
+  "\\[input\\] where: map 'dou_11'.*control 1.*motion 0"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "\\*\\*\\* crash",
+  "\\[practice\\] warp: dou_11 w_bero$",
+  "\\[input\\] where: map 'dou_1[01]'.*motion 31",
+  "\\[input\\] where: map 'dou_11'.*motion 25"
+ ],
+ "groups": [
+  "softlock",
+  "world",
+  "release"
+ ]
+}

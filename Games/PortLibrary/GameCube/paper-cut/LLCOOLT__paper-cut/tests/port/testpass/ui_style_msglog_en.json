@@ -1,0 +1,44 @@
+{
+ "desc": "UI style: the message log by its test hook after a Twilighter's lines in Twilight Town (en, 16:9): the kit's log over the held frame in the game's look: the picture dimmed, a menu window with the blue 'Message log' tab, the grey hint naming the keys, a Close key top right, the pages in the game's font newest at the bottom, the place count bottom right when they run past the window. msglog_open is its picture; it closes by itself and the talk goes on",
+ "groups": [
+  "ui_style",
+  "uistyle",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "menu_language": 1
+ },
+ "env": {
+  "TTYD_MAP": "usu_00",
+  "TTYD_STORY": "354",
+  "TTYD_MESSAGE_LOG_TEST": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_GSWF": "3877"
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "talk 4",
+  "wait 60",
+  "press_until_control a 1500",
+  "wait 120",
+  "wait 1",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "\\[message log\\] test: open",
+  "\\[message log\\] open \\(\\d+ pages, the game held\\)",
+  "^\\[shot\\] wrote .*msglog_open",
+  "\\[message log\\] closed: the game goes on"
+ ],
+ "timeout": 300
+}

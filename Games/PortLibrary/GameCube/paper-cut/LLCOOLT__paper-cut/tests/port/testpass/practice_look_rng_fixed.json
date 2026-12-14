@@ -1,0 +1,51 @@
+{
+ "desc": "Fixed RNG (Practice > Tools, seed 777): a battle's first turn, Jump and Headbonk with no command pressed, and the enemies' turn; the seed's log line, and a fingerprint that a second run (or the runner's --ref) must match frame for frame",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "rng_fixed": 1,
+  "rng_seed": 777
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait_command partner 3600",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "press_until_holds a battle menu mario 3600",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[practice\\] rng fixed: seed 777 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 420,
+ "new": true,
+ "fingerprint": true
+}

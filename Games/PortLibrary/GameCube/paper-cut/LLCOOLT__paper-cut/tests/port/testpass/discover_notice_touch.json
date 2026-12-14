@@ -1,0 +1,41 @@
+{
+ "desc": "The ready notice with the touch controls up (a phone's screen): placed by the screen and safe area alone, never moved or rewrapped for the controls (PORT_UI_FIXED), and the controls where they always are",
+ "groups": [
+  "discover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "build": "touch",
+ "settings": {},
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_DISCOVER": "1",
+  "TTYD_DISCOVER_POLL": "0",
+  "TTYD_DISCOVER_READY": "play_as@30",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_TOUCH_DEVICE": "1920x1080@370"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 150",
+  "shot notice",
+  "end"
+ ],
+ "expect_shots": [
+  "notice"
+ ],
+ "log_must": [
+  "^\\[discover\\] notice #1 \\(1\\): Play as Luigi",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[discover\\] notice gone after \\d+ frames \\(its moment over\\)$"
+ ],
+ "timeout": 300
+}

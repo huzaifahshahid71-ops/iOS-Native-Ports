@@ -1,0 +1,92 @@
+{
+ "desc": "Play as: a settings.txt with a pick value past Bowser (4, a playtest build's) plays as Mario and is written back as Mario; the Start menu's Play as row offers Mario, Luigi, Peach and Bowser only",
+ "groups": [
+  "playas"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PAUSE_ROW": "Adventure/Style and hero/Play as",
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 4,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "press_until_control b 3000",
+  "wait 60",
+  "dev key start 4",
+  "dev until menu 120",
+  "dev wait 30",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 60",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key esc 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key esc 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key esc 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key esc 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "end"
+ ],
+ "log_must": [
+  "\\[labs\\] Play as: saved pick 4 is gone: Mario",
+  "\\[pause\\] set Play as: Luigi",
+  "\\[pause\\] set Play as: Peach",
+  "\\[pause\\] set Play as: Bowser",
+  "\\[pause\\] set Play as: Mario"
+ ],
+ "log_must_not": [
+  "\\[pause\\] set Play as: (?!Mario|Luigi|Peach|Bowser)",
+  "\\[pause\\] row '.*': not found",
+  "STUCK"
+ ],
+ "timeout": 420,
+ "new": true
+}

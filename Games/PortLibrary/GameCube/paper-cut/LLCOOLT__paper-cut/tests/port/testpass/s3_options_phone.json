@@ -1,0 +1,64 @@
+{
+ "desc": "The Options window on a phone held sideways (touch build, 2532x1170), opened in the field by the test hook ($TTYD_S3_OPTIONS=overlay): it stands in the picture's middle, upper two thirds, clear of the touch controls, which stay where they are. A tap on its first row changes Performance overlay (Off to Graph), a tap on All settings closes it for the Start menu's Settings. Stills: the window over the field with the touch controls, the row changed",
+ "groups": [
+  "s3",
+  "s3_options",
+  "s3_options_phone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_S3_OPTIONS": "overlay",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "perf_overlay": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 220",
+  "shot options_phone",
+  "tap 0.5 0.217",
+  "wait 40",
+  "shot options_changed",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "shot all_settings_row",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "options_phone",
+  "options_changed",
+  "all_settings_row"
+ ],
+ "log_must": [
+  "^\\[s3\\] options: Overlays opened \\(3 rows\\)$",
+  "^\\[s3\\] options: row 0 pressed by the pointer$",
+  "^\\[s3\\] options: Performance overlay -> ",
+  "^\\[s3\\] options: Overlays closed \\(by B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 300
+}

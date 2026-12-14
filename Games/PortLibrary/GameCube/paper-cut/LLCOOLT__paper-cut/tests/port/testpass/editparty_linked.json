@@ -1,0 +1,93 @@
+{
+ "desc": "Playtest (#playtest-reports, 2026-12-05, 'a way to edit the 64 partner and Super Paper Mario Pixel'): Tools > Edit the file > Party with Paper Mario 64 and Super Paper Mario linked has three tabs, TTYD | PM64 | SPM, each game's partners on its own. Goombella and Koops in the party (their PM64 partners and Pixls with them): Kooper (member 9) set to Ultra rank and 3 HP, then worn in Koops' place: the pouch's record there holds 3 HP and rank 2; Thoreau (member 17) set to Ultra rank and 2 HP, then worn: the pouch holds 2 HP and rank 2. Bombette (10) and Boomer (18), not joined (Bobbery isn't with Mario), joined by Join. Stills of each tab",
+ "groups": [
+  "practice",
+  "pm64",
+  "lab_spm_pixl_party",
+  "editparty",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1,2",
+  "TTYD_PARTY_RANK": 0,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_SETTINGS_TAB": "Tools/Edit the file",
+  "TTYD_SETTINGS_FOCUS": "Party"
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_met_all": 0,
+  "pm64_join": 0,
+  "spm_pixl_met_all": 0,
+  "spm_pixl_join": 0,
+  "shared_partner_hp": 0,
+  "rules_legend_rank": 0
+ },
+ "input": [
+  "wait 600",
+  "practice member 9 show",
+  "practice member 17 show",
+  "practice member 9 rank 2",
+  "practice member 9 hp 3",
+  "wait 10",
+  "practice member 9 wear",
+  "wait 30",
+  "practice member 9 show",
+  "practice member 17 rank 2",
+  "practice member 17 hp 2",
+  "wait 10",
+  "practice member 17 wear",
+  "wait 30",
+  "practice member 17 show",
+  "practice member 10 join",
+  "practice member 18 join",
+  "wait 20",
+  "practice partytab pm64",
+  "wait 30",
+  "shot pm64_tab",
+  "practice partytab spm",
+  "wait 30",
+  "shot spm_tab",
+  "practice partytab ttyd",
+  "wait 30",
+  "shot ttyd_tab",
+  "end"
+ ],
+ "expect_shots": [
+  "pm64_tab",
+  "spm_tab",
+  "ttyd_tab"
+ ],
+ "log_must": [
+  "^\\[practice\\] party tabs: TTYD PM64 SPM$",
+  "^\\[practice\\] member 9 \\(Kooper\\) rank set to 2: HP \\d+/\\d+, rank 2$",
+  "^\\[practice\\] member 9 \\(Kooper\\) hp set to 3: HP 3/\\d+, rank 2$",
+  "^\\[input\\] practice member 9 show: joined 1, HP 3/\\d+, rank 2, worn 1; place 2 pouch HP 3/\\d+, rank 2$",
+  "^\\[practice\\] member 17 \\(Thoreau\\) rank set to 2: HP \\d+/\\d+, rank 2$",
+  "^\\[practice\\] member 17 \\(Thoreau\\) hp set to 2: HP 2/\\d+, rank 2$",
+  "^\\[input\\] practice member 17 show: joined 1, HP 2/\\d+, rank 2, worn 1; place 2 pouch HP 2/\\d+, rank 2$",
+  "^\\[practice\\] member 10 \\(Bombette\\) joined$",
+  "^\\[practice\\] member 18 \\(Boomer\\) joined$",
+  "^\\[practice\\] party tab: PM64$",
+  "^\\[practice\\] party tab: SPM$",
+  "^\\[practice\\] party tab: TTYD$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 300,
+ "ui_shots": true
+}

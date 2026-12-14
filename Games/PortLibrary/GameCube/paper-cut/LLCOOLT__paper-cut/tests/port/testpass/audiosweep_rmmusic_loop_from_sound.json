@@ -1,0 +1,50 @@
+{
+ "groups": [
+  "remake_music",
+  "audio",
+  "audiosweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "desc": "The remake's soundtrack from a folder without sound/sound.bfsar (a phone's stream folder picked alone: the Opus files carry no loop, so each track played its encoder's tail and restarted from its intro, heard as the music over itself): the Underground theme's loop is found from its own sound on a thread of its own and set before its end, the same length as the archive's (380643-3808080: 3427437 frames). $TTYD_REMAKE_NO_SAR leaves the archive out. The Underground (tik_01, story 405), other sounds at 0, played past its seam (about 80 s) with the mix recorded at 48 kHz for tools/port/remake_music_instances.py (one copy in every window, the seam's jump the loop's length back)",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_NO_SAR": "1",
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_EXIT_FRAMES": 6600
+ },
+ "settings": {
+  "remake_music": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 6000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake\\] music loops: none from a sound archive: left out",
+  "^\\[remake\\] music loops: \\S+ has none here \\(no sound archive\\): looking for its loop in its own sound",
+  "^\\[remake\\] music loops: \\S+: found from its own sound, \\d+ to \\d+ \\(a loop of 342743[5-9] frames, match 0\\.9\\d+\\)",
+  "^\\[music\\] .*: its loop found from its own sound, \\d+ to \\d+$",
+  "^\\[music log\\] frame \\d+: heard: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "none found from its own sound",
+  "too late for this play",
+  "TWICE: ",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 700
+}

@@ -1,0 +1,44 @@
+{
+ "desc": "at 120 Hz with the interpolation audit (TTYD_INTERP_AUDIT=1; then tools/port/interp_audit_check.py over the run): the Rogueport inn's rest, paid for: the coin window's count ticked toward the pouch's in each draw (twice as fast, its tick sound twice) and the HUD's coins: none leaves the game changed after a frame drawn between the game's",
+ "groups": [
+  "interp_audit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_files": [
+  "tests/port/testpass/world/mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_INTERP_AUDIT": "1"
+ },
+ "settings": {
+  "framerate": "120"
+ },
+ "input": [
+  "wait 1500",
+  "where",
+  "end"
+ ],
+ "timeout": 900,
+ "exit": "any",
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[interp\\] 2 frames per game frame",
+  "^\\[interp-audit\\] net "
+ ],
+ "log_must_not": [
+  "^\\[interp-audit\\] net writer coin_disp\\b",
+  "^\\[interp-audit\\] net global (coinwin_se_wait|psnd|pssfx)\\b",
+  "^\\[interp-audit\\] net check (?:incomplete|unnamed)",
+  "^\\[interp-audit\\] net writer (?:(?:mem\\w*|PSMTX\\w*|PSVEC\\w*|MTX\\w*|C_MTX\\w*|GX\\w*|qqsort|str\\w*|\\w*printf\\w*|_NLG_\\w*|0[0-9a-f]+)(?:__body)?(?:\\+0x[0-9a-f]+)?(?: \\([^)]*\\))? <- )*+(?!(?:(?s:shadowCharShadowDisp_Collision)|(?s:btlUnitPartsDisp)|(?s:disp_texture)|(?s:imgDisp)|(?s:windowDispGX.*)|(?s:_windowDispGX_Message)|(?s:smartTexObj)|(?s:winHelpDisp)|(?s:animSetMaterial_ChangeTexture)|(?s:extDraw)|(?s:puniDraw)|(?s:puniLoadTexture)|(?s:demo_img)|(?s:msgWindow_Disp)|(?s:disp_3D)|(?s:effFireDisp3)|(?s:BattleAudienceDispAudience)|(?s:dispProc)|(?s:screen_capture)|(?s:gans_tex)|(?s:monitor_tev)|(?s:effSnowfallDisp)|(?s:effSplashGetCol)|(?s:btl_camera_set_mode)|(?s:camDispOff)|(?s:winRootBgCaptureDisp)|(?s:BattleAudience_GetItemOn)|(?s:offscreenDisp)|(?s:offscreenAddBoundingBox)|(?s:`anonymous\\ namespace'::init_texobj_common)|(?s:effFlameDisp)|(?s:effPokopiThunderDisp)|(?s:select_disp3.*)|(?s:menuDisp)|(?s:animPoseMain)|(?s:dispEntry)|(?s:qqsort)|(?s:portInterpDraw)|(?s:shadowDisp))(?:__body)?(?:\\+0x[0-9a-f]+)?(?: \\(| <- |$))",
+  "^\\[interp-audit\\] net global (?!(?:(?s:currentWorkPtr)|(?s:current_mp)|(?s:g_modeling_mtx.*)|(?s:fontColor)|(?s:fontAlpha)|(?s:fontScale)|(?s:winTexTpl)|(?s:char_shadow_work)|(?s:shadowConfig)|(?s:tmp0)|(?s:tmp1)|(?s:tmp2)|(?s:disableMapDraw)|(?s:projTexObj)|(?s:winZenkakuStrPad_buf)|(?s:col_normal)|(?s:col_poison)|(?s:a)|(?s:buttons)|(?s:canvas)|(?s:edge)|(?s:face)|(?s:mtx)|(?s:pixels)|(?s:shadow)|(?s:sqlite3Prng)|(?s:kpa_stage_clear)|(?s:vcd)|(?s:every)|(?s:depth_shadow_work)|(?s:rampTex16)|(?s:kiss_col)|(?s:partysDt)|(?s:funemizu_color0_tbl)|(?s:gor_fune_color0_tbl)|(?s:text)|(?s:idxBuf)|(?s:s[A-Z].*)|(?s:`anonymous\\ namespace'::.*)|(?s:aurora::.*)|(?s:_Init_global_epoch)|(?s:sqlite3Stat)|(?s:time)|(?s:warned)|(?s:comp)|(?s:cache)|(?s:next)|(?s:work)|(?s:aurora::.*)|(?s:`anonymous\\ namespace'::sNextTexObjId.*)|(?s:`anonymous\\ namespace'::sBeginFifoSize.*)|(?s:`anonymous\\ namespace'::sModelMissing.*)|(?s:`anonymous\\ namespace'::sLeafName.*)|(?s:`anonymous\\ namespace'::sLeafPos.*)|(?s:`anonymous\\ namespace'::sOldRelay.*)|(?s:ambient)|(?s:byFile)|(?s:cloud_once_flag)|(?s:gcFog)|(?s:objects)|(?s:off)|(?s:on)|(?s:said)|(?s:seq)|(?s:v)|(?s:buf)|(?s:keys)|(?s:tint)|(?s:portGQR5)|(?s:currentCamNo))$)"
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "desc": "Paper echoes with the Lab on but the setting off, on the stand-in relay only: Mario walks right and back in Rogueport's west side as in paper_echoes_record_show, and nothing is fetched or sent (no area asked for, no walk recorded, no echo sent); the game says once that echoes are off",
+ "groups": [
+  "echoes",
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LABS": "echoes",
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "settings": {
+     "paper_echoes": 0
+    },
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "hold right 160",
+     "hold left 160",
+     "wait 500"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 1200
+    },
+    "log_must": [
+     "^\\[echoes\\] off: nothing fetched or sent"
+    ],
+    "log_must_not": [
+     "^\\[echoes\\] (gor|recorded|sent)"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300,
+ "new": true
+}

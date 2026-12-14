@@ -1,0 +1,26 @@
+{
+ "desc": "After a torn save (saves_torn_copy_make): the file select reads File 1's two copies; the one with the higher save count loads (copy 0, the newer save), though the older copy is dated later (by time alone, copy 1)",
+ "groups": [
+  "saves",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "saves_torn_copy_make",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "shot file_select",
+  "end"
+ ],
+ "log_must": [
+  "^\\[card\\] file 1: copy 0 loaded \\(save count \\d+, the other copy's \\d+; by time alone: copy 1\\)$"
+ ],
+ "timeout": 180
+}

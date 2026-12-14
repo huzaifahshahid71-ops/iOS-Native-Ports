@@ -1,0 +1,75 @@
+{
+ "desc": "Archipelago without the mod, a chapter's place its story gives only in its own order: Flurrie's (her house's scene, after the Necklace) is the apworld's once its rule holds (the Necklace, Paper Mode, Plane Mode, json/rules.json); in Boggly Woods with those from the server its location is checked and the game gives its item itself (a Mushroom of this slot's), not the server (ttyd_ap.cpp kScenePlaces, tools/port/ap_open_check.py's places)",
+ "groups": [
+  "archipelago",
+  "ap_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "77772123,77772132,77772137",
+    "--slot-data",
+    "{\"goal\":1,\"remote_items\":0,\"death_link\":0}",
+    "--missing",
+    "78780227",
+    "--placements",
+    "78780227:77772120:1"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "win_00"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 600",
+  "where items",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] archipelago file: seed 'APWAYS'",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "archipelago: Boggly Woods Flurrie's House: Flurrie: its scene doesn't play in this world; checked here",
+  "archipelago: Boggly Woods Flurrie's House: Flurrie: the game gives 0x94 here"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 480,
+ "file_must": {
+  "user/ap_server.jsonl": [
+   "\"cmd\": \"LocationChecks\", \"locations\": \\[78780227\\]"
+  ]
+ }
+}

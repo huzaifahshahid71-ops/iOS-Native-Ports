@@ -1,0 +1,65 @@
+{
+ "desc": "Play as Luigi, pit: The Pit's 100th floor: Whacka fought by the pick; his Tattle (pc_hlp_whacka, Paper Cut's own message) names the pick once and not Mario (a message made with portTr's swap was swapped back as it was looked up) (from postgame_whacka; docs/PLAY_AS.md's modes table)",
+ "groups": [
+  "playas_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "tik_06",
+  "TTYD_EXIT_FRAMES": 18000,
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_PLAY_AS_MSG_TEST": "pc_hlp_whacka"
+ },
+ "input": [
+  "wait 60",
+  "flag 5085",
+  "gsw 1321 99",
+  "practice warp jon_06",
+  "wait_map jon_06 900",
+  "until still 900",
+  "wait 20",
+  "shot k0_floor100",
+  "where npcs",
+  "talk pg_whacka",
+  "wait 240",
+  "shot k1_battle",
+  "wait 1200",
+  "shot k2_battle_late",
+  "wait_seq 2 12000",
+  "until still 900",
+  "wait 20",
+  "shot k3_after",
+  "wait 300",
+  "shot k4_after2",
+  "gsw 721 7",
+  "practice warp muj_00",
+  "wait_map muj_00 900",
+  "wait 200",
+  "where gsw 721",
+  "shot k5_keelhaul",
+  "end"
+ ],
+ "log_must": [
+  "\\[postgame\\] Whacka beaten in the Pit",
+  "GSW\\(721\\)[^\\n]*= 5|721[^\\n]*5",
+  "^\\[play-as\\] battle: Mario \\S+ 1 [A-Za-z]",
+  "^\\[play-as\\] message pc_hlp_whacka: Luigi 1, Mario 0$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 500,
+ "settings": {
+  "pg_pit_whacka": 1,
+  "playable_luigi": 1
+ },
+ "new": true
+}

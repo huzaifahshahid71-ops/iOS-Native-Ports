@@ -1,0 +1,126 @@
+// Battle message announcements: the on-screen text banner shown by battle scripts.
+#include <dolphin/pad.h>
+#include "battle/battle.h"
+#include "pc_call.h"
+#include "data/item_data.h"
+#include "driver/dispdrv.h"
+#include "driver/msgdrv.h"
+#include "driver/windowdrv.h"
+#include "manager/evtmgr_cmd.h"
+#include "manager/fontmgr.h"
+#include "evt/evt_msg.h"
+#include <stdio.h>
+#include "version.h"
+#if VERSION >= VERSION_US
+#include <string.h>
+#include "mario/mariost.h"
+#endif
+#ifdef TARGET_PC
+#include <string.h>
+#include "port/port_text.h"
+// PC port: the announcement is a message a mod can replace, so it is written bounded to its buffer
+// (and port/mods/mods.cpp escapes a mod message's stray printf conversions)
+#define sprintf(buf, ...) snprintf(buf, sizeof(buf), __VA_ARGS__)
+#define strcpy(dst, src) snprintf(dst, sizeof(dst), "%s", src)
+#endif
+// FAKE: battle_message.c calls windowDispGX_Waku_col through this prototype (the types it was compiled with) instead of the one in driver/windowdrv.h; same registers, behaviour-identical.
+typedef void (*WindowDispWakuColPtrFn)(u16, GXColor*, f32, f32, f32, f32, f32);
+
+static void _disp(CameraId cameraId, void* param);
+
+/** s32 type, s32 x, s32 y, const char* msg, s32 frames */
+USER_FUNC(btlevtcmd_AnnounceMessage) {
+    BattleAnnounce* announce = &_battleWorkPointer->announce;
+#if VERSION >= VERSION_US
+    const char* text;
+#endif
+    EvtWord* args = event->args;
+    s32 type, x, y, frames;
+    const char* msg;
+#if VERSION <= VERSION_JP
+    const char* text;
+#endif
+
+    type = evtGetValue(event, args[0]);
+    x = evtGetValue(event, args[1]);
+    y = evtGetValue(event, args[2]);
+    msg = (const char*)evtGetValue(event, args[3]);
+    frames = evtGetValue(event, args[4]);
+    if (!msg) {
+        return EVT_RETURN_DONE;
+    }
+    if (isFirstCall) {
+        event->userdata[0] = frames;
+        announce->x = x;
+        announce->y = y;
+        text = msgSearch(msg);
+        switch (type) {
+            case 1:
+#if VERSION >= VERSION_US
+                if ((u32)gp->language == 0) {
+                    sprintf(announce->text, text, msgSearch(itemDataTable[announce->params[0]].name));
+                } else {
+                    strcpy(announce->text, text);
+                    evtMsgFmtStr(announce->text, msgSearch(itemDataTable[announce->params[0]].name));
+                }
+#else
+                sprintf(announce->text, text, itemDataTable[announce->params[0]].id);
+#endif
+                break;
+            default:
+                sprintf(announce->text, text);
+                break;
+        }
+#ifdef TARGET_PC
+        /* Paper Cut's message or item name: the banner drawn with the game's random numbers put back
+         * (port/include/port/port_text.h) */
+        portTextCopied(announce->text, text, type == 1 ? msgSearch(itemDataTable[announce->params[0]].name) : NULL);
+#endif
+    }
+    dispEntry(CAMERA_2D, 900.0f, 1, _disp, NULL);
+#if VERSION >= VERSION_US
+    if (type == 2) {
+        if (BattlePadCheckTrigger(PAD_BUTTON_A) || BattlePadCheckTrigger(PAD_BUTTON_B)) {
+            event->userdata[0] = 0;
+        }
+    }
+#endif
+    event->userdata[0]--;
+    return event->userdata[0] <= 0;
+}
+
+/**
+ * Draws the announcement banner each frame while btlevtcmd_AnnounceMessage runs:
+ * a white framed window sized to the text, centred on announce->x with its top near announce->y + 120,
+ * and the text inside it.
+ */
+static void _disp(CameraId cameraId, void* param) {
+    BattleAnnounce* announce = &_battleWorkPointer->announce;
+    GXColor* col;
+    u16 lines;
+    u16 width;
+    f32 x, y, w, h;
+
+    x = announce->x;
+    y = announce->y + 120;
+    width = FontGetMessageWidthLine(announce->text, &lines);
+    lines++;
+    col = &(GXColor){0xFF, 0xFF, 0xFF, 0xFF};
+    w = (s32)width + 20;
+    x -= (s32)width / 2;
+    h = (s32)(lines * 29) + 3;
+    PCCALL(((WindowDispWakuColPtrFn)windowDispGX_Waku_col)(0, col, x - 10.0f, -29.0f + (3.0f + y), w, h, 10.0f), windowDispGX_Waku_col(0, *(col), x - 10.0f, -29.0f + (3.0f + y), w, h, 10.0f));
+    FontDrawStart();
+    FontDrawMessage(x, (s32)y - 29, announce->text);
+}
+
+/** s32 index, s32 value */
+USER_FUNC(btlevtcmd_AnnounceSetParam) {
+    EvtWord* args = event->args;
+    BattleAnnounce* announce = &_battleWorkPointer->announce;
+    s32 index;
+
+    index = evtGetValue(event, args[0]);
+    announce->params[index] = evtGetValue(event, args[1]);
+    return EVT_RETURN_DONE;
+}

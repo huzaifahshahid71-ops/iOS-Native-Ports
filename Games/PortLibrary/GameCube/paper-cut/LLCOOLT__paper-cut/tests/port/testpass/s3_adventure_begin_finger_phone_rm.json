@@ -1,0 +1,60 @@
+{
+ "desc": "Adventure setup on a phone held sideways (touch build, 2532x1170), the remake look: Begin by a finger (dev finger arow:Begin): the file begins with what is shown; the name entry, the first save with its record, the prologue",
+ "groups": [
+  "s3",
+  "s3_adventure"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_ADVENTURE_SETUP": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 1
+ },
+ "build": "touch",
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "wait 600",
+  "press a",
+  "wait 60",
+  "shot page",
+  "dev finger arow:Begin",
+  "wait 300",
+  "press a",
+  "wait 30",
+  "press start",
+  "wait 120",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait_map aaa_00 3000",
+  "wait 100",
+  "shot prologue",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "prologue"
+ ],
+ "log_must": [
+  "^\\[s3\\] adventure: page shown for file 1 \\(",
+  "^\\[s3\\] adventure: Begin pressed by the pointer$",
+  "^\\[s3\\] adventure: begin file 1 by Begin with chips ",
+  "^\\[s3\\] adventure: file 1's record written with its first save$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600
+}

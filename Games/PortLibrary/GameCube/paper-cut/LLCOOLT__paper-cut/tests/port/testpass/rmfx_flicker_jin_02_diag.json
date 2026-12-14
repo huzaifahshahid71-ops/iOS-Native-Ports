@@ -1,0 +1,64 @@
+{
+ "desc": "Flicker diagnosis for the K1 rows: flicker_jin_02_high's walk with the road camera's pose every frame (TTYD_CAM_FRAMELOG), the remake's frame cost and spikes (TTYD_REMAKE_PERF) and the lamps' table, so the pop at burst frame ~187 (cells 17-27, 25-34 levels) can be matched to what changed that frame; the flicker check as the original row's; the room's two Boos pinned far away first (npc_pin), so the walk stays in the field: a Boo reached Mario at once and the burst filmed the battle's spinning command wheel (the K1 'flicker')",
+ "groups": [
+  "remake_flicker",
+  "remake_flicker_diag"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "jin_02",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "320x240",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_USER_SHOT": "@flk:360",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_REMAKE_QUALITY": "high",
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_CAM_FRAMELOG": "1",
+  "TTYD_REMAKE_PERF": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "remake_look": 1,
+  "remake_rooms": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "npc_pin 0 -3000 0 -3000",
+  "npc_pin 1 -3000 0 -3000",
+  "wait 90",
+  "shot flk",
+  "wait 120",
+  "hold right 90",
+  "wait 30",
+  "hold left 90",
+  "wait 60",
+  "end"
+ ],
+ "flicker_check": {
+  "dir": "burst",
+  "frames": 300
+ },
+ "log_must": [
+  "^\\[burst\\] done: 360 frames \\(0 failed\\)",
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] light jin_02: state"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

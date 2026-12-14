@@ -1,0 +1,39 @@
+{
+ "desc": "replays across versions: replay_slash_record's recording as 0.4.1 made it (its version string, no VERS trailer): an earlier release's game, so the playback is refused and the log says why plainly (format 2, game logic 3)",
+ "groups": [
+  "replay",
+  "replay_versions"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_dir_slash": true,
+ "user_from": "replay_slash_record",
+ "user_gen": [
+  {
+   "script": "tools/port/replay_tool.py",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/replay_slash_record/{version}/slash.replay",
+    "--version",
+    "0.4.1",
+    "--strip-vers"
+   ],
+   "dest": "replays/replay_versions_041_refused.pcreplay"
+  }
+ ],
+ "env": {
+  "TTYD_REPLAY_PLAY": "{out}/user/replays/replay_versions_041_refused.pcreplay",
+  "TTYD_REPLAY_EXIT": "1"
+ },
+ "log_must": [
+  "^\\[replay\\] refused: made with Paper Cut 0\\.4\\.1 \\(format 2, game logic 3; .*an earlier release's game",
+  "^\\[replay\\] test: the playback didn't begin"
+ ],
+ "log_must_not": [
+  "test: done"
+ ],
+ "timeout": 240,
+ "exit": [
+  5
+ ]
+}

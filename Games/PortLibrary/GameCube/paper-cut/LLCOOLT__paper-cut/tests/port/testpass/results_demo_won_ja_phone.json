@@ -1,0 +1,63 @@
+{
+ "desc": "Results screen, won, Japanese in a phone-sized upright window by controller: the summary, Rewards and Battles pages; B leaves",
+ "groups": [
+  "results"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RESULTS_DEMO": "won",
+  "TTYD_RESULTS_DEMO_FRAME": 200,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "widescreen": 0,
+  "aspect_ratio": 1,
+  "window_w": 720,
+  "window_h": 1280,
+  "menu_language": 6
+ },
+ "input": [
+  "wait 180",
+  "shot clip_start",
+  "until results 1800",
+  "wait 40",
+  "shot ja_summary",
+  "press r",
+  "wait 20",
+  "shot ja_rewards",
+  "press r",
+  "wait 20",
+  "press r",
+  "wait 20",
+  "shot ja_battles",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "ja_summary",
+  "ja_rewards",
+  "ja_battles",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[results\\] closed: leave \\(B\\)"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "results screen",
+  "shows": "Results screen, won, Japanese in a phone-sized upright window by controller"
+ },
+ "timeout": 240
+}

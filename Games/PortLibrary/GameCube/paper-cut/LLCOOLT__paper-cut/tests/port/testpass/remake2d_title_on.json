@@ -1,0 +1,56 @@
+{
+ "desc": "Remake 2D art ON: The title screen, its menu and the file select (its buttons: Erase Data, Copy Data, Back, Sound and Rumble Settings)",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "input": [
+  "wait 900",
+  "shot title",
+  "press start",
+  "wait 120",
+  "shot title_menu",
+  "press a",
+  "wait_seq 6 900",
+  "wait 60",
+  "dev until message none 1200",
+  "wait 90",
+  "dev until message none 600",
+  "wait 30",
+  "shot file_select",
+  "end"
+ ],
+ "expect_shots": [
+  "title",
+  "title_menu",
+  "file_select"
+ ],
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "log_must": [
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake icons\\] set registered: .*hud$",
+  "^\\[remake icons\\] set registered: .*battle$",
+  "^\\[remake ui\\] set registered: "
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,84 @@
+{
+ "desc": "Adventure setup step 2, the one question by touch (phone, GameCube look): as s5_rando_question_pad_gc, File 1 tapped twice on Saves > Saving; the Randomizer switch turns off. Then file 2, the other file from before, from the file select: it now plays without the randomizer, so the game starts again for it (TTYD_RESTART_WAIT) and the second program, with no randomizer, loads file 2 by itself",
+ "groups": [
+  "saves",
+  "settings3"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "user_gen": [
+  {
+   "script": "tools/port/s5_card.py",
+   "args": [
+    "02_frankly",
+    "--file",
+    "id=00000000c0000001|char=mario|s.difficulty=1",
+    "--file",
+    "id=00000000c0000002|char=mario|s.difficulty=0"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "user_files": [
+  "tests/port/testpass/files/s5/randomizer_b.json>randomizer.json"
+ ],
+ "settings": {
+  "settings_per_file": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Saves/Saving/Save files",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_RESTART_WAIT": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot asked",
+  "dev finger row:File_1",
+  "wait 30",
+  "dev finger row:File_1",
+  "wait 60",
+  "shot answered",
+  "press_until_control b 1500",
+  "wait 60",
+  "hold b+x+start 60",
+  "wait_seq 1 900",
+  "wait 120",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "press right",
+  "wait 30",
+  "press_until_seq a 2 3000",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[s5\\] the question answered in the Start menu: File 1$",
+  "^\\[s5\\] the randomizer file from before: 00000000c0000001 \\(PC1-000000F-S5FILEB\\); the Randomizer switch is off for new files",
+  "^\\[s5\\] file 2 plays in from before, none run \\(randomizer -, seed file as set\\), this start's is PC1-000000F-S5FILEB",
+  "^\\[restart\\] .* \\(for a save file\\)",
+  "^\\[s5\\] this start is file 2's \\(randomizer -",
+  "^\\[s5\\] file 2: its run is this start's \\(randomizer -, seed file -\\)"
+ ],
+ "file_must": {
+  "user/randomizer.json": [
+   "\"enabled\": *false"
+  ]
+ },
+ "timeout": 420
+}

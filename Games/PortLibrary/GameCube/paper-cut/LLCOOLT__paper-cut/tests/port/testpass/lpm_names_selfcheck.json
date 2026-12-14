@@ -1,0 +1,55 @@
+{
+ "desc": "Luigi's partners' names in each language (EN, JA, DE, FR, IT, ES) are the ones the disc's own text says: tools/port/luigi_names_check.py reads the run's disc (gor_00/01/03/04 luigi_npc_01..05 and the Luigi book) and asserts each language's typed name is in it, every friend, every language the disc has (US: English; JP: Japanese; EU: English, German, French, Italian, Spanish). Headless",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_alldiscs",
+  "luigi_partners_names"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 200
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/luigi_names_check.py",
+   "args": [
+    "--iso",
+    "{iso}",
+    "--lang-dir",
+    "{repo}/port/assets/lang"
+   ],
+   "dest": "luigi_names.txt"
+  }
+ ],
+ "input": [
+  "wait 120",
+  "end"
+ ],
+ "file_must": {
+  "user/luigi_names.txt": [
+   "(?m)^luigi_names: ok (\\d+)/(\\d+)$"
+  ]
+ },
+ "file_must_not": {
+  "user/luigi_names.txt": [
+   "(?m)^luigi_names: FAIL"
+  ]
+ },
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "\\[input\\] FAIL",
+  "OSPanic"
+ ],
+ "timeout": 120
+}

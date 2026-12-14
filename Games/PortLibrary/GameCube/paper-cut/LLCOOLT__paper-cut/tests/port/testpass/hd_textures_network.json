@@ -1,0 +1,48 @@
+{
+ "groups": [
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 700
+ },
+ "input": [
+  "wait 300",
+  "shot hd",
+  "hold right 60",
+  "shot walked",
+  "end"
+ ],
+ "expect_shots": [
+  "hd",
+  "walked"
+ ],
+ "timeout": 240,
+ "log_must_not": [
+  "(?i)validation error",
+  "(?i)device lost",
+  "(?i)out of memory"
+ ],
+ "desc": "HD textures, the network (Labs hd_textures, HD 4x): a set of Mario's and the plaza's textures made at test time by hd_tool with the WGSL network on the GPU (the checkout's weights) into user/textures/_hd/animevideov3-4x-r3, then drawn by the game",
+ "user_gen": [
+  {
+   "script": "tests/port/hd_gen_set.py",
+   "args": [
+    "{tree}",
+    "hd",
+    "4",
+    "a/a_mario,m/gor_01/"
+   ],
+   "dest": "textures/_hd/animevideov3-4x-r3"
+  }
+ ],
+ "settings": {
+  "texture_hd": 4
+ },
+ "log_must": [
+  "Loaded [1-9]\\d* texture replacement registrations from .*_hd.animevideov3-4x-r3"
+ ],
+ "start": "gor_01.s0"
+}

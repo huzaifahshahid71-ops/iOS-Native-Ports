@@ -1,0 +1,84 @@
+{
+ "desc": "Streaming: Pomf.tv's chat through the real WebSocket code against a stand-in (tools/port/chat_standin_server.py): joined as the site's guests join (action connect, apikey Guest), the game's pings every few seconds; messages in HTML (wrapped in a span, & and < written as entities) read as text: !gift, !star and !cheer taken, a viewer named \"Fan & Co\" kept whole",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38413",
+    "--seconds",
+    "900",
+    "--chat",
+    "Fan & Co:!gift & thanks|rockfan:!rock|starfan:!star <3|chatter:hello|cheerfan:!cheer",
+    "--start",
+    "1",
+    "--gap",
+    "1"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 3,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500,
+  "lab_chat_platforms": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38413",
+  "TTYD_CROWD_CHANNEL_POMF": "PaperCutTest"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 3 140000",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] stand-in server: ws://127\\.0\\.0\\.1:38413/pomf$",
+  "^\\[crowd\\] status: Reading the Pomf\\.tv chat of PaperCutTest\\.$",
+  "^\\[crowd\\] heard !gift from Fan & Co \\(cooldown 5 s, harmful 0\\)",
+  "^\\[crowd\\] heard !(star|cheer) from (starfan|cheerfan)",
+  "^\\[crowd\\] heard .*; 3 taken,",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] heard \\S+ from chatter",
+  "^\\[crowd\\] status: Not connected",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "apikey.*Guest",
+   "roomId.*PaperCutTest",
+   "\"event\": \"pong\""
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

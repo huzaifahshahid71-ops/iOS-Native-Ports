@@ -1,0 +1,65 @@
+{
+ "desc": "A US game with the European disc linked but European text fixes switched off: nothing is swapped",
+ "groups": [
+  "eu_text"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "nok_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": 30,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_EU_DISC": "{eudisc}"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "talk sjis:836d8352838a8393 1800",
+  "wait 120",
+  "until control 1800",
+  "msg btl_hlp_champion",
+  "wait 60",
+  "until control 1800",
+  "msg menu_enemy_142",
+  "wait 60",
+  "until control 1800",
+  "msg btl_hlp_crimson_togemet",
+  "wait 60",
+  "until control 1800",
+  "msg menu_enemy_191",
+  "wait 60",
+  "until control 1800",
+  "msg msg_ice_candy",
+  "wait 60",
+  "until control 1800",
+  "msg list_ice_candy",
+  "wait 60",
+  "until control 1800",
+  "end"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] talk ",
+  "^\\[eu-text\\] btl_hlp_champion: switched off, the US text$",
+  "^\\[eu-text\\] menu_enemy_142: switched off, the US text$",
+  "^\\[eu-text\\] btl_hlp_crimson_togemet: switched off, the US text$",
+  "^\\[eu-text\\] menu_enemy_191: switched off, the US text$",
+  "^\\[eu-text\\] msg_ice_candy: switched off, the US text$",
+  "^\\[eu-text\\] list_ice_candy: switched off, the US text$"
+ ],
+ "settings": {
+  "eu_text_fixes": 0
+ },
+ "log_must_not": [
+  "the European text",
+  "\\[eu-text\\] European disc linked"
+ ]
+}

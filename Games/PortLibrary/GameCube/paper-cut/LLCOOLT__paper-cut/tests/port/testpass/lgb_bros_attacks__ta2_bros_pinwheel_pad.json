@@ -1,0 +1,56 @@
+{
+ "desc": "Labs B, bros_attacks alone (TTYD_LABS=bros_attacks): Team attacks v2, Bros. Attacks: Pinwheel Line (Mario's spin then Luigi's on each enemy down the line, each taking off as the other lands, hit-stop on each, Defense pierced, a spiked foe hopped over, the shared victory hop), one player by a controller (A on Mario's beats, B on Luigi's); the auto battle picks it ($TTYD_AUTO_BROS) in a Petal Meadows battle and the presses come on each beat's own cue; the first beat is judged good or just right and the hits land",
+ "groups": [
+  "labs_b",
+  "labs_b_bros_attacks",
+  "labs_b_carry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BROS": "pinwheel",
+  "TTYD_FOE_HP": 20,
+  "TTYD_P1_PRESS": "a@ac,b@ac",
+  "TTYD_PAD_TYPE": "1:gc",
+  "TTYD_LABS": "bros_attacks"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "shot clip_start",
+  "wait_command any 1500",
+  "wait 150",
+  "wait_bros 1 3000",
+  "wait 4",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[bros\\] pinwheel \\((Mario|Luigi)'s turn, one player\\)",
+  "^\\[bros\\] beat 1: (Mario|Luigi) \\w+ [12]",
+  "^\\[bros\\] hit: power [1-9]",
+  "^\\[bros\\] pinwheel ends: [1-9] of [1-9] beats good",
+  "^\\[bros\\] pinwheel: hops over kind 3 \\(its counter\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01@w_bero.s25.xc7a2e0"
+}

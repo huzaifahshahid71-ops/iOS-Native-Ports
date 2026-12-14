@@ -1,0 +1,66 @@
+{
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_STORY": "8",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_MAP": "gor_01"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_scenes": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "aspect_ratio": 2,
+  "collectible_tracker": 2
+ },
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "partmatch gor_01: the remake's #ha659dfe2df7e912d follows"
+ ],
+ "timeout": 600,
+ "desc": "Remake look, Rogueport plaza (gor_01): the remake's house BRDN drawn behind the Toad and the crate (it had followed a GameCube prop hidden at load and never drew; the black cover under it showed, Thor playtest 3); walks east along the back of the plaza",
+ "input": [
+  "press_until_control b 1200",
+  "wait 60",
+  "shot spawn",
+  "walk_to 0 -50 600",
+  "walk_to 150 -60 400",
+  "walk_to 249 -6 400",
+  "wait 30",
+  "shot alley_e",
+  "walk_to 330 -20 200",
+  "wait 30",
+  "shot alley_e2",
+  "walk_to 420 0 300",
+  "walk_to 470 40 300",
+  "wait 30",
+  "shot house_brdn",
+  "end"
+ ],
+ "expect_shots": [
+  "spawn",
+  "alley_e",
+  "alley_e2",
+  "house_brdn"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ]
+}

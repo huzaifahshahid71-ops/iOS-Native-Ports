@@ -1,0 +1,110 @@
+{
+ "desc": "Lab pm64_integration (US, 16:9, a controller): a Paper Mario 64 boss fought in Star Haven as a memory. Rogueport's plaza after Goombella joined (Jr. Troopa due), Jr. Troopa beaten on this file already (GSW 2024 b0: the refight hall shows beaten bosses only): the plaza's gold Star Haven pipe gone down by the pad, the arrival scene's messages closed by A, Mario walked to Jr. Troopa in the middle of the room's east side (270 -150) and into him (the bump starts his battle), the fight played by the pad's own commands (Jump, its target, the action command; TTYD_GOD + TTYD_GOD_POWER only so the scripted presses win in a few turns), won: a memory, no reward again (no second beaten mark), Mario back in Star Haven, a loss no Game Over either. The savestate start (gor_01.s405) is setup",
+ "groups": [
+  "cov_060",
+  "lab_pm64_integration",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_bosses": 1,
+  "pm64_story_bosses": 1,
+  "pm64_haven_bosses": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_GOD": 1,
+  "TTYD_GSW": "2024:1",
+  "TTYD_GOD_POWER": 10,
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "goto 350 60 410",
+  "wait 40",
+  "hold down 40",
+  "wait_map tik_hv 900",
+  "until still 900",
+  "until message waiting 900",
+  "wait 20",
+  "press_until_control a 1800",
+  "wait 60",
+  "shot room",
+  "walk_to npc pc_pm64_sb22",
+  "until still 600",
+  "wait 20",
+  "shot boss",
+  "press a",
+  "wait_seq 4 900",
+  "wait_command mario 3000",
+  "wait 20",
+  "shot battle",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 20",
+  "wait_battle 3000",
+  "wait_seq 2 6000",
+  "press_until_control a 3000",
+  "until still 600",
+  "wait 30",
+  "shot after",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "room",
+  "boss",
+  "battle",
+  "after"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[pm64\\] haven pipe: placed at \\(350, -?\\d+, 410\\) in gor_01, gold",
+  "\\[pm64\\] story boss: Jr\\. Troopa waits in tik_hv at 270 -?\\d+ -150 \\(Star Haven",
+  "\\[pm64\\] story boss: Jr\\. Troopa met \\(talk\\) in tik_hv",
+  "\\[pm64\\] story boss: Jr\\. Troopa won \\(battle result 1\\)",
+  "\\[pm64\\] story boss: Jr\\. Troopa, a memory in Star Haven: no reward again",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] story boss: .* waits in gor_01",
+  "\\[pm64\\] story boss: .* not now",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 8,
+  "width": 480,
+  "feature": "Lab pm64_integration",
+  "shows": "down to Star Haven, Jr. Troopa met there as a memory and beaten again"
+ },
+ "timeout": 900
+}

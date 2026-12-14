@@ -1,0 +1,54 @@
+{
+ "desc": "Brothers mode, Rogueport after chapter 1 (gor_02, story 71): the story's Luigi NPC (who stands at -400 0 0 between chapters 1 and 2) is out of sight, hidden and intangible, standing where our Luigi does; only our Luigi shows (the stills). Mario turns left, then right, pressing A each time: facing his brother he gets the story's Luigi's talk (his greeting and stories), then leaves it with B. Playtest report: two Luigis on screen",
+ "groups": [
+  "brothers",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "71",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4200
+ },
+ "settings": {
+  "brothers_mode": 1
+ },
+ "input": [
+  "wait 60",
+  "goto -320 0 0",
+  "wait 150",
+  "where npcs",
+  "shot one_luigi",
+  "hold left 4",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "hold right 4",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot brother_talks",
+  "press_until_control b 3000",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[brothers\\] the story's Luigi steps aside in gor_02 \\(at -400 0 0\\)",
+  "where npc \\d+: .* width 22 height 47, flags 0x[0-9a-f]*[89a-f][0-9a-f]\\b",
+  "\\[brothers\\] Mario talks to his brother: the story's Luigi's talk \\(gor_02\\)",
+  "\\[brothers\\] Mario's talk with his brother ends",
+  "where: map 'gor_02'.* control 1"
+ ],
+ "log_must_not": [
+  "where npc \\d+: .* at -400 0 0, width 22 height 47",
+  "the story's Luigi is in a scene in gor_02",
+  "OSPanic",
+  "\\bassert"
+ ]
+}

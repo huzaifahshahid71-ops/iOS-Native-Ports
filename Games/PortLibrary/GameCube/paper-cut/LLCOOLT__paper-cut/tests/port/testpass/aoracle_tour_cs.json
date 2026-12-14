@@ -1,0 +1,126 @@
+{
+ "desc": "Audio oracle, every track's seam: Color Splash's folder (stand-in WAVs: no Color Splash files on this machine), the BGM table's tracks 1-261 played in turn through the Jukebox ($TTYD_MUSIC_TOUR, 480 frames each), each looping file opened 4 s before its loop end ($TTYD_MUSIC_NEAR_LOOP; PM64's songs from their start, their seams checked on the offline render) in Rogueport's plaza; the 48 kHz mix checked against each file's reference (tools/port/audio_oracle.py): no track twice or restarted, every seam where the file's own metadata puts it with no click, the level against the GameCube anchor, no gap, clip or drift",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_tour",
+  "aoracle_cs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MUSIC_TOUR": "900,480,1,261",
+  "TTYD_MORE_MUSIC": "log",
+  "TTYD_MUSIC_NEAR_LOOP": 4.0,
+  "TTYD_EXIT_FRAMES": 129980
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "more_music": 1,
+  "custom_music": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 126780",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 3600,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "seams_min": 1
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/color_splash/Field_Port_Town.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/color_splash/Field_Grass.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/color_splash/Field_Castle.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/color_splash/Field_Cave.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/color_splash/battle/Normal_Fight.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/color_splash/battle/Boss_Fight.wav"
+  }
+ ]
+}

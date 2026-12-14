@@ -1,0 +1,58 @@
+{
+ "desc": "news070: the launcher's What's new card for 0.7.0 on a 0.6.0 player's settings.txt (launcher_news_seen 600), desktop 16:9 (1280x720): due at 0.7.0 (700), its ten lines; Return on the focused first line (Star Haven) goes to Settings with Link your games found, and marks the card seen (700)",
+ "groups": [
+  "menus",
+  "launcher",
+  "news070"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "user_files": [
+  "tests/port/upgrade/0.6.0/news/settings.txt>settings.txt"
+ ],
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_NEWS": "auto",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_WINDOW_POS": null,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_LAUNCHER_INPUT": "5:enter",
+  "TTYD_LAUNCHER_SHOT": "4:news070_desktop_card,8:news070_desktop_landed"
+ },
+ "expect_shots": [
+  "news070_desktop_card",
+  "news070_desktop_landed"
+ ],
+ "log_must": [
+  "^\\[launcher\\] news due: 1 \\(build 0\\.7\\.0 = 700, seen 600\\)$",
+  "^\\[launcher\\] news card: 10 lines",
+  "^\\[launcher\\] test input: enter$",
+  "^\\[launcher\\] news: news_haven pressed: tab 1, page -, search Link your games$",
+  "^\\[launcher\\] news seen: 700$",
+  "^\\[settings\\] search \"Link your games\" on the launcher's page: [1-9]\\d* found \\(in: [^)]*Games and mods"
+ ],
+ "log_must_not": [
+  "test input: [^\\n]*no such item"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "launcher news line"
+  ]
+ },
+ "exit": "any",
+ "timeout": 300,
+ "disc": false
+}

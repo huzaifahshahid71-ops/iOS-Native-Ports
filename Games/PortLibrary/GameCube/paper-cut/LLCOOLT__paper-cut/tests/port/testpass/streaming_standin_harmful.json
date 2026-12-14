@@ -1,0 +1,99 @@
+{
+ "desc": "Streaming: Allow the harmful ones on, through the stand-in Twitch server: all eight commands (!gift !rock !star !drain !bingo !cheer !leave !join), each from its own viewer, taken one per 5 s cooldown and each done in the battle ([crowd] command 0 to 7), none refused (sixteen taken: the 5 s cooldown against the chat's 5.6 s round walks back one viewer a round, and a late frame can skip one, so a second round makes sure each of the eight is taken; the cooldown counts wall seconds, so the sixteen take about 100 s and the clip window is in frames for the fastest the game runs, 500 a second)",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming",
+  "review",
+  "release"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38417",
+    "--seconds",
+    "900",
+    "--chat",
+    "giftfan:!gift|rockfan:!rock|starfan:!star|drainfan:!drain|bingofan:!bingo|cheerfan:!cheer|leavefan:!leave|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "0.7"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 1,
+  "crowd_platform": 0,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38417",
+  "TTYD_CROWD_CHANNEL": "papercuttest"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait 30",
+  "shot crowd_start",
+  "wait_crowd 16 140000",
+  "wait 240",
+  "shot crowd_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@crowd_start",
+  "to": "@crowd_end",
+  "frames": 50000,
+  "step": 10,
+  "feature": "Streaming: every chat command, the harmful ones allowed",
+  "shows": "a battle at its command menu -> all eight commands, each done by the crowd and named over the picture"
+ },
+ "log_must": [
+  "^\\[crowd\\] heard !gift from giftfan \\(cooldown 5 s, harmful 1\\)",
+  "^\\[crowd\\] heard !rock from rockfan \\(cooldown 5 s, harmful 1\\)",
+  "^\\[crowd\\] heard !star from starfan \\(cooldown 5 s, harmful 1\\)",
+  "^\\[crowd\\] heard !drain from drainfan \\(cooldown 5 s, harmful 1\\)",
+  "^\\[crowd\\] heard !bingo from bingofan \\(cooldown 5 s, harmful 1\\)",
+  "^\\[crowd\\] heard !cheer from cheerfan \\(cooldown 5 s, harmful 1\\)",
+  "^\\[crowd\\] heard !leave from leavefan \\(cooldown 5 s, harmful 1\\)",
+  "^\\[crowd\\] heard !join from joinfan \\(cooldown 5 s, harmful 1\\)",
+  "^\\[crowd\\] command 0\\b",
+  "^\\[crowd\\] command 1\\b",
+  "^\\[crowd\\] command 2\\b",
+  "^\\[crowd\\] command 3\\b",
+  "^\\[crowd\\] command 4\\b",
+  "^\\[crowd\\] command 5\\b",
+  "^\\[crowd\\] command 6\\b",
+  "^\\[crowd\\] command 7\\b",
+  "^\\[crowd\\] heard .*; 8 taken,",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "refused: the harmful ones",
+  "^\\[crowd\\] status: Not connected"
+ ],
+ "timeout": 1200,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

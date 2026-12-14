@@ -1,0 +1,94 @@
+{
+ "desc": "Playtest 3 (#playtest-reports, 'Luigis partners are every partner (icon only)'): playing as Luigi with Luigi's partners on and the Pixls linked, Blooey (on Goombella's place) and Torque (on Koops's) joined, Blooey out. In a battle at the Rogueport sewers, Mario's Tactics: the Change Partner row shows Blooey's picture (the one out); Change Partner's list: every row its own member's picture, Goombella's hers, Koops's his, each Pixl its own, Blooey's and Torque's theirs (0.7.0-playtest-3 drew Blooey's on Goombella's and the Pixls' rows, Torque's on Koops's). The log's once-per-open row list names each row's member, icon and picture. Stills of the Tactics list, the Change Partner list and the list scrolled to the Pixls. The Tactics row's picture is asked for explicitly (member 29, Blooey, logged once); every other list picture is its partner's own by default, Pixl and Paper Mario 64 layers included",
+ "groups": [
+  "luigi_partners",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LUIGI_JOINED": 10,
+  "TTYD_LUIGI_WORN": "1",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "pixls": 1,
+  "spm_pixl_met_all": 1,
+  "spm_pixl_join": 0,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 160",
+  "battle 25",
+  "wait_seq 4 2500",
+  "until battle menu 2400",
+  "wait 60",
+  "press left",
+  "wait 25",
+  "press a",
+  "wait 30",
+  "shot tactics",
+  "press a",
+  "wait 30",
+  "shot change_partner",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 30",
+  "shot change_partner_pixls",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 20",
+  "end"
+ ],
+ "expect_shots": [
+  "tactics",
+  "change_partner",
+  "change_partner_pixls"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Blooey in partner slot 1$",
+  "^\\[partner icons\\] Change Partner row \\d+ of \\d+: .+ \\(member 1\\), icon 0x(155|15d), picture: own$",
+  "^\\[partner icons\\] Change Partner row \\d+ of \\d+: .+ \\(member 2\\), icon 0x(156|15e), picture: own$",
+  "^\\[partner icons\\] Change Partner row \\d+ of \\d+: .+ \\(member \\d+\\), icon 0x[0-9a-f]+, picture: Pixl 1's own$",
+  "^\\[partner icons\\] Change Partner row \\d+ of \\d+: .+ \\(member 29\\), icon 0x(155|15d), picture: Luigi's partner 1's own \\(greyed\\)$",
+  "^\\[partner icons\\] Change Partner row \\d+ of \\d+: .+ \\(member 31\\), icon 0x(156|15e), picture: Luigi's partner 3's own$",
+  "^\\[partner icons\\] Tactics Change Partner row: member 29's picture$"
+ ],
+ "log_must_not": [
+  "\\[partner icons\\] Change Partner row \\d+ of \\d+: .+ \\(member ([1-9]|1\\d|2[0-8])\\), .*picture: Luigi's partner",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 400
+}

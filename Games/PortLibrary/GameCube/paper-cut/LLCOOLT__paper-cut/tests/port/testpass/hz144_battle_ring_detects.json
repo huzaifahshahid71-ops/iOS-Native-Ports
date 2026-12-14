@@ -1,0 +1,82 @@
+{
+ "desc": "Detector: hz144_battle_ring with the 144 Hz fixes off ($TTYD_INTERP_144_FIX=0, 0.6.0's 144 Hz): its pace_check fails as the player's report saw it",
+ "groups": [
+  "interp",
+  "hz144",
+  "hz144_detects"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_FRAMERATE": 144,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_USER_SHOT": "@ring:300",
+  "TTYD_INTERP_144_FIX": 0
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "wait 40",
+  "shot ring",
+  "press right",
+  "wait 25",
+  "press right",
+  "wait 25",
+  "press left",
+  "wait 25",
+  "press left",
+  "wait 40",
+  "end"
+ ],
+ "log_must": [
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[burst\\] done: 300 frames \\(0 failed\\)",
+  "^\\[input\\] end$",
+  "^\\[interp\\] the 144 Hz fixes off"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400,
+ "shots_unchecked": true,
+ "pace_check": {
+  "dir": "burst",
+  "frames": 250,
+  "box": [
+   0.12,
+   0.27,
+   0.5,
+   0.52
+  ],
+  "max_run": 4,
+  "min_moving": 20
+ },
+ "expected_fail": {
+  "by": "the bug on purpose ($TTYD_INTERP_144_FIX=0)",
+  "why": "0.6.0's 144 Hz: 144 Hz, the battle menu's ring (a player's report, 0.6.0 on a 144 Hz handheld",
+  "match": [
+   "^pace_check: \\d+ frames in a row unchanged",
+   "^pace_check: \\d+ frames move in the box"
+  ]
+ }
+}

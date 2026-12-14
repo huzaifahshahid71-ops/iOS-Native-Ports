@@ -1,0 +1,57 @@
+{
+ "desc": "a join whose host never sends its adventure: past its step's time (TTYD_JOIN_TIMEOUT_MS 4000) 'Joining is taking too long.' and 'The host may be in a menu or loading.', with Keep waiting, Copy diagnostics and Leave the room; Aurora, captured",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_EXIT_FRAMES": 1800,
+  "TTYD_MIX_BACKENDS": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 8900"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_NO_SNAPSHOT": 1,
+     "TTYD_EXIT_FRAMES": 9000
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "aurora",
+    "input": [
+     "wait 1700"
+    ],
+    "shots": [
+     1400,
+     1700
+    ],
+    "env": {
+     "TTYD_JOIN_TIMEOUT_MS": 4000
+    },
+    "log_must": [
+     "fail: shown timeout \\(join\\): Joining is taking too long\\. \\|",
+     "join: the window is up \\(step 4 progress taking long\\)"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

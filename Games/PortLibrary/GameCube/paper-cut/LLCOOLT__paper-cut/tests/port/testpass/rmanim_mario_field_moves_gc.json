@@ -1,0 +1,83 @@
+{
+ "desc": "The GameCube look's reference for rmanim_mario_field_moves: the same walks, turns, away and back, run, jump, hammer and the Buzzy Beetle shell with the remake look off, so its clip compares frame by frame",
+ "groups": [
+  "remake_anim",
+  "remake_anim_mario"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_COSTUMES_ALL": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 0,
+  "remake_maps_on": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto -100 27 50",
+  "wait 60",
+  "shot clip_start",
+  "stick 60 0 40",
+  "wait 20",
+  "stick -60 0 40",
+  "wait 20",
+  "stick 0 60 40",
+  "wait 20",
+  "stick 0 -60 40",
+  "wait 20",
+  "stick 127 0 40",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press b",
+  "wait 50",
+  "shot plain_end",
+  "setting costume 8",
+  "wait 30",
+  "shot shell_stand",
+  "stick -60 0 40",
+  "wait 20",
+  "stick 0 60 40",
+  "wait 20",
+  "shot shell_back",
+  "stick 0 -60 40",
+  "wait 20",
+  "stick 60 0 30",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "plain_end",
+  "shell_stand",
+  "shell_back",
+  "clip_end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "width": 640,
+  "feature": "GameCube Mario's field moves (reference)",
+  "shows": "walks, turns, away and back, run, jump, hammer; then with the Buzzy Beetle shell"
+ },
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] setting costume = 8"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 900,
+ "new": true
+}

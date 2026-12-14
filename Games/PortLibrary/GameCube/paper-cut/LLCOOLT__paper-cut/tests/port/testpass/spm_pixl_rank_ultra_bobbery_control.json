@@ -1,0 +1,45 @@
+{
+ "desc": "Control for spm_pixl_rank_ultra_boomer_real (judge's frame-by-frame compare): the game's own Bobbery, no Pixl and no SPM disc, at Ultra ($TTYD_PARTY_RANK=2), uses Bob-ombast against the Rogueport Sewers' Spinias (tik_01, battle 25) with the same input and shot names, so Mario's look during the move (dimmed or not) can be compared with Boomer's",
+ "groups": [
+  "spm_pixl_rank"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,1,2,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_ONLY": "Bob-ombast",
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999
+ },
+ "settings": {
+  "pm64_partners": 0
+ },
+ "input": "tests/port/input/spm_pixl_battle.txt",
+ "log_must": [
+  "^\\[movesweep\\] \\S+ 'Bob-ombast' \\(row \\d+ of \\d+, rank 2\\): used$"
+ ],
+ "log_must_not": [
+  "^\\[achelp\\] MISMATCH",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "\\[movesweep\\] .*STUCK"
+ ],
+ "expect_shots": [
+  "pixl_battle_menu",
+  "pixl_battle_move_a",
+  "pixl_battle_move_b"
+ ],
+ "timeout": 900
+}

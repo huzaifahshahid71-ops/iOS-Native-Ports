@@ -1,0 +1,32 @@
+{
+ "desc": "upgrade, the audit: tools/port/upg060_audit.py over the sources: every setting 0.5.1 declares is still read (the four that went on purpose named), and the launcher's What's new card is due once for a player whose launcher_news_seen is 501",
+ "groups": [
+  "upgrade"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/upg060_audit.py",
+   "dest": "upg060_audit.txt"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 30
+ },
+ "file_must": {
+  "user/upg060_audit.txt": [
+   "^RESULT ok$"
+  ]
+ },
+ "file_must_not": {
+  "user/upg060_audit.txt": [
+   "^FAIL "
+  ]
+ },
+ "timeout": 120
+}

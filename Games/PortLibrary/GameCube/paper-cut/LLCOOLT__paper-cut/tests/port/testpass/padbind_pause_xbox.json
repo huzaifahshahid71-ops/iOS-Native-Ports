@@ -1,0 +1,46 @@
+{
+ "desc": "Rebinding with an Xbox controller alone on the Start menu's Bindings page (Start, the Settings tab, Controls, Bindings...): A's button asked for and put on the right shoulder (the controller's confirm then gives none of the game's face buttons, and still confirms), B's button asked for and left with Start held, A's row reset with the page's X, the game's button on the controller's back cleared with the page's Y (back still backs out, confirm opens the page again), Swap confirm and back on (back and confirm swapped close and open the page) and off with the other button, Reset all, back out; every press the virtual controller's (TTYD_PADBIND_TEST xbox:pause)",
+ "groups": [
+  "menus",
+  "padbind",
+  "bindings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_PAUSE_ROW": "Controls/Controllers/Bindings...",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PADBIND_TEST": "xbox:pause"
+ },
+ "log_must": [
+  "\\[padbind\\] pause: the Bindings page open$",
+  "\\[padbind\\] pause: A's button asked for$",
+  "\\[padbind\\] pause: A's button .*; confirm gives none of the game's face buttons$",
+  "\\[padbind\\] pause: B's button asked for \\(confirm confirms\\)$",
+  "\\[padbind\\] pause: Start held: question left$",
+  "\\[padbind\\] pause: A's row reset: A's button ",
+  "\\[padbind\\] pause: the controller's back gives the game's [ABXY]$",
+  "\\[padbind\\] pause: the game's [ABXY] button \\(none\\); back gives none of the game's face buttons$",
+  "\\[padbind\\] pause: back pressed: the page closed$",
+  "\\[padbind\\] pause: confirm pressed: the page open again$",
+  "\\[padbind\\] pause: Swap confirm and back on$",
+  "\\[padbind\\] pause: swapped: back pressed: the page closed$",
+  "\\[padbind\\] pause: swapped: confirm pressed: the page open again$",
+  "\\[padbind\\] pause: Swap confirm and back off \\(with the other button\\)$",
+  "\\[padbind\\] pause: Reset all: the game's [ABXY] button ",
+  "\\[rebind\\] menu: reset all$",
+  "\\[padbind\\] pause: done$"
+ ],
+ "log_must_not": [
+  "\\[padbind\\].*(STILL|NOT|NO controller button|no virtual controller|\\(nothing\\))",
+  "\\[padbind\\] pause: Reset all: the game's [ABXY] button \\(none\\)"
+ ],
+ "timeout": 240,
+ "settings": {
+  "background_input": 1
+ }
+}

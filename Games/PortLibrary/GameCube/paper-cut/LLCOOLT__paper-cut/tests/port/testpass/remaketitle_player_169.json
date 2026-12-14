@@ -1,0 +1,48 @@
+{
+ "desc": "Remake title as a player gets it (remaketitle_player's start: no test waits, no forced furthest file) at 16:9: the remake's scene fills the frame under the curtain's valance, edge to edge; the logo, its credit line, and the credit moved down under Paper Cut's title menu",
+ "groups": [
+  "remake_2d",
+  "remake_title"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "aspect_ratio": 2
+ },
+ "input": [
+  "wait 2",
+  "wait_seq 1 2000",
+  "wait 300",
+  "shot title",
+  "press start",
+  "wait 120",
+  "shot title_menu",
+  "end"
+ ],
+ "expect_shots": [
+  "title",
+  "title_menu"
+ ],
+ "log_must": [
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake layout\\] ui/demo/#hdbf7db944c2ea8c5.bfres.zst: read",
+  "^\\[remake title\\] the pillars' sways from the title script: read",
+  "^\\[remake title\\] on the stage: [1-9][0-9]* of [0-9]+ characters",
+  "^\\[wide\\] aspect 1.778"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

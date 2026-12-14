@@ -1,0 +1,64 @@
+{
+ "desc": "PM64 partner commands as their text says (the help line against the command and PM64's tip): Sushie's Water Block: its help (Mini-Egg's \"Press A when (light) lights up!\", PM64's \"Press A as (light) lights up!\") done as it says: A as each of the three lights comes on (a@zone). All three caught: the command's success and PM64's 4 turns (1 plus the lights caught). Rogueport Sewers (tik_01, battle 25), Ultra rank, the move swept with no assist, the presses the row's own (TTYD_P1_PRESS). Offscreen Aurora: the PM64 moves are worn only there (pm64_aurora.c), headless runs TTYD's own",
+ "groups": [
+  "pm64",
+  "pm64_cmd"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_WHEEL_TEST": "14,90",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_ONLY": "Water Block",
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_MOVE_SWEEP_IMMUNE": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P1_PRESS": "a@zone"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "ac_attack_assist": 0,
+  "ac_guard_assist": 0,
+  "hold_to_mash": 0
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 25",
+  "wait_seq 4 2500",
+  "wait_battle 7000",
+  "wait_seq 2 3000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "^\\[movesweep\\] \\S+ 'Water Block' \\(row \\d+ of \\d+, rank 2\\): used$",
+  "^\\[ac\\] command 20 of unit kind (?!222)\\d+: result 2 \\(success\\), auto 0, out 3 ",
+  "\\[pm64\\] Water Block: 4 turns"
+ ],
+ "log_must_not": [
+  "\\[achelp\\] MISMATCH",
+  "\\[story\\] STUCK",
+  "\\[movesweep\\] .*STUCK"
+ ],
+ "timeout": 600
+}

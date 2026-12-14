@@ -1,0 +1,53 @@
+{
+ "desc": "Issue #91, part 3: the apworld's \"10 Coins\" given by a script with no saved flag of its own. Open-world seed FRL4H7CVXH puts \"10 Coins\" in the sewers' Happy Heart P chest (tik_04 mobj_box00: evt_item_entry with collect flag -1, then evt_item_get_item). Opened, the coin is worth ten: coins 10 -> 20 (it gave one)",
+ "groups": [
+  "rando",
+  "issues",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_04",
+  "TTYD_STORY": "21",
+  "TTYD_OPEN_SEED": "FRL4H7CVXH",
+  "TTYD_OPEN_GOAL": "7",
+  "TTYD_OPEN_LOGIC": "2",
+  "TTYD_OPEN_POOLS": "27",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait 300",
+  "press_until_control b 900",
+  "wait 120",
+  "press_until_control b 900",
+  "coins 10",
+  "where mobjs",
+  "goto 310 0 5",
+  "wait 10",
+  "hold up 6",
+  "wait 10",
+  "press a",
+  "wait 300",
+  "press_until_control a 900",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "open world: tik: 10 Coins at Rogueport Sewers Black Key Room: Happy Heart P \\(tik_04::mobj_box00\\)",
+  "^\\[open\\] a coin worth 10 \\(the apworld's 10 Coins\\)",
+  "^\\[input\\] where: map 'tik_04', .*control 1, coins 20,",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300
+}

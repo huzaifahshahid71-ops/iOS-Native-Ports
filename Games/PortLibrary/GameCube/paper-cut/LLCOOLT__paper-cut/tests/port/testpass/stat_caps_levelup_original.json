@@ -1,0 +1,42 @@
+{
+ "desc": "Stat caps Original (the default): Mario at level 1 with 195 HP, 195 FP and 96 BP and 99 Star Points wins a battle; the level-up takes the chosen stat to the original cap (200, 200, 99) and no further",
+ "groups": [
+  "stat_caps"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "stat_caps": 0
+ },
+ "input": [
+  "level 1",
+  "maxhp 195",
+  "maxfp 195",
+  "maxbp 96",
+  "starpoints 99",
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "wait_seq 2 7000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "\\[stat_caps\\] level 2: HP (195|200), FP (195|200), BP (96|99) \\(caps 200, 200, 99\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[stat_caps\\] level 2: HP 20[1-9]",
+  "FP 20[1-9],"
+ ],
+ "timeout": 300,
+ "start": "hei_01@w_bero.s25"
+}

@@ -1,0 +1,57 @@
+{
+ "desc": "Star Haven's own room, come in by the east walkway (the arrival scene seen before: GSW 2026 b0) at 16:9: the room as Mario stops, then from the plaza's middle. Stills: in_east, middle",
+ "groups": [
+  "pm64",
+  "pm64_integration"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_badges": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_PM64_HAVEN_TEST": "1",
+  "TTYD_GSW": "2026:1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 240",
+  "until still 600",
+  "shot in_east",
+  "goto 0 0 60",
+  "wait 90",
+  "shot middle",
+  "end"
+ ],
+ "expect_shots": [
+  "in_east",
+  "middle"
+ ],
+ "log_must": [
+  "\\[pm64\\] haven room: made",
+  "\\[pm64\\] haven: 8 partners waiting",
+  "\\[pm64\\] haven: no arrival scene",
+  "\\[pm64\\] haven: walk-in over"
+ ],
+ "log_must_not": [
+  "pose name not found: 'KNP_",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "new": true,
+ "timeout": 300
+}

@@ -1,0 +1,89 @@
+{
+ "desc": "Remake 2D art ON, 16:9 1080p, Rogueport late in the story with a full bag: the Start menu's Gear page in the remake's own layout (ui/menu/MainMenu_Item read at run time: the categories' column with the chosen card, the lock, the list's panel, Btn_Select_Item rows two to a row, the count and sort hint on the foot bar); into the list, down to its second page (scrolled), then the Important Things",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "AURORA_TEXTURE_TRACE": "1",
+  "TTYD_SP": "800",
+  "TTYD_ITEMS": "0x94,0x9A,0x84,0x8B,0x8C,0x8D,0x8E,0x91,0x92,0x93,0x95,0x96"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 60",
+  "press right",
+  "wait 30",
+  "press right",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot gear_page",
+  "press a",
+  "wait 30",
+  "shot gear_list",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "wait 30",
+  "shot gear_scrolled",
+  "press b",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "shot gear_key_cat",
+  "press a",
+  "wait 30",
+  "shot gear_key",
+  "end"
+ ],
+ "expect_shots": [
+  "gear_page",
+  "gear_list",
+  "gear_scrolled",
+  "gear_key"
+ ],
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "widescreen": 1,
+  "window_w": 1920,
+  "window_h": 1080,
+  "wide_hud": 1
+ },
+ "log_must": [
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake icons\\] set registered: .*hud$",
+  "^\\[remake icons\\] set registered: .*battle$",
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake ui\\] tabs: row -840\\.\\.840",
+  "^\\[remake layout\\] ui/menu/MainMenu_Item\\.bfres\\.zst: read",
+  "^\\[remake layout\\] ui/cmn/Btn_Select_Item\\.bfres\\.zst: read"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

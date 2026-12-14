@@ -1,0 +1,197 @@
+{
+ "desc": "Online story playthrough, chapter 1: the host plays the full run's 23_great_tree with 1 guest who joined at its start and follow; every room, house door, scene and battle of the host's is checked on each guest's game (tools/port/online_follow.py), on the real relay's code here (wrangler dev) through the shipped client path",
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_LABS": "none",
+  "TTYD_SYNC_DIRECT": "off",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_STORY_WATCH": 300,
+  "TTYD_GOD_POWER": "2",
+  "TTYD_ONLINE_FOLLOW": 1
+ },
+ "timeout": 1500,
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop1 12000",
+     "wait 120",
+     "press_until_control a 3000",
+     "walk_to e_bero 1800",
+     "press_until_story a 72 9000",
+     "press_until_control a 3000",
+     "where",
+     "walk_to e_bero 3000",
+     "press_until_control a 3000",
+     "where",
+     "walk_to 0 0 900",
+     "press_until_story a 73 6000",
+     "press_until_control a 3000",
+     "where",
+     "walk_to -30 0 120",
+     "stick 127 0 10 a",
+     "stick 127 0 4",
+     "wait 15",
+     "walk_to 0 0 60",
+     "hold down 30",
+     "press_until_control a 3000",
+     "where",
+     "walk_to -105 -450 300",
+     "stick 127 0 34",
+     "where",
+     "stick 127 0 24 a",
+     "wait 10",
+     "where",
+     "walk_to 85 -450 300",
+     "where",
+     "stick 127 0 30",
+     "where",
+     "stick 127 0 24 a",
+     "wait 10",
+     "where",
+     "walk_to n_bero 3000",
+     "press_until_story a 74 6000",
+     "press_until_control a 3000",
+     "where",
+     "walk_to npc ガイド 900",
+     "press a",
+     "press_until_story a 75 3000",
+     "press_until_control a 3000",
+     "walk_to -310 -175 900",
+     "walk_to -200 -185 300",
+     "walk_to -120 -200 300",
+     "walk_to -60 -185 300",
+     "where",
+     "walk_to -70 -215 200",
+     "walk_to -88 -245 200",
+     "walk_to -80 -300 200",
+     "where",
+     "walk_to -55 -293 200",
+     "where",
+     "walk_to -10 -240 200",
+     "where",
+     "walk_to npc ガイド 300",
+     "press a",
+     "press_until_story a 76 3000",
+     "press_until_control a 3000",
+     "where",
+     "walk_to w_bero 1800",
+     "press_until_map a win_01 9000",
+     "press_until_control a 3000",
+     "where",
+     "walk_to 160 -450 300",
+     "where",
+     "stick -127 0 20",
+     "where",
+     "stick -127 0 24 a",
+     "wait 10",
+     "where",
+     "walk_to -20 -450 300",
+     "where",
+     "stick -127 0 30",
+     "where",
+     "stick -127 0 24 a",
+     "wait 10",
+     "where",
+     "walk_to -159 -449 300",
+     "hold down 30",
+     "press_until_story a 79 3000",
+     "press_until_control a 3000",
+     "where",
+     "save",
+     "wait_peer here1 60000",
+     "wait 300",
+     "wait_seq 2 30000",
+     "press_until_control a 30000",
+     "where coop 900",
+     "wait_seq 2 30000",
+     "wait 300",
+     "press_until_control b 3000",
+     "online last_pause",
+     "press start",
+     "wait 400",
+     "wait 240",
+     "wait_peer here1 60000",
+     "wait 1200",
+     "press b",
+     "press_until_control b 600",
+     "wait 120",
+     "wait_peer here1 60000",
+     "wait_peer !last_seen 60000",
+     "wait 600",
+     "end"
+    ],
+    "log_must": [
+     "^\\[input\\] save: slot \\d+, map 'win_01'.*, story 79\\b"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   },
+   {
+    "role": "guest",
+    "env": {
+     "TTYD_SYNC_END_PICK": "own",
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 12000",
+     "wait_peer map=win_01 60000",
+     "wait_peer paused_last 60000",
+     "wait 120",
+     "where coop 2400",
+     "wait_peer !paused 60000",
+     "wait_peer host 60000",
+     "wait_peer !paused 60000",
+     "wait 300",
+     "end"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   }
+  ],
+  "link": "local",
+  "check": {
+   "linked": true,
+   "drift": true,
+   "names": true,
+   "progress": false,
+   "same_where": true,
+   "battle_ended": false,
+   "follow": true
+  },
+  "seed": 1004823431,
+  "pace": 240
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "23_great_tree"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "groups": [
+  "online_story"
+ ]
+}

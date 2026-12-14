@@ -1,0 +1,56 @@
+{
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "spm_link,spm_pixl_party"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 2,
+  "background_input": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "timeout": 1000,
+ "desc": "Labs B, spm_pixl_party look on 16:9: ; its screens in each language",
+ "groups": [
+  "labs_b",
+  "labs_b_spm_pixl_party",
+  "labs_b_look"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "setting menu_language 6",
+  "wait 10",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "shot ja_party",
+  "press_until_control b 600",
+  "wait 30",
+  "setting menu_language 1",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "ja_party"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "transition_exempt": "captures only; the play run plays it through",
+ "start": "hei_01.s25.p2-1-3-4-5-6-7"
+}

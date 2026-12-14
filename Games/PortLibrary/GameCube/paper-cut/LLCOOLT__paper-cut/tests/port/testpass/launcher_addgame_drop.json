@@ -1,0 +1,45 @@
+{
+ "desc": "A game dropped on the launcher's window (an SDL drop event, TTYD_LAUNCHER_DROP): the remake-names folder is taken from the mod manager and linked as Add a game links it",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_DROP": "3:{out}/user/fixtures/dropped_dump",
+  "TTYD_LAUNCHER_SHOT": "5:addgame_drop"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_game_fixtures.py",
+   "args": [
+    "remake"
+   ],
+   "dest": "fixtures/dropped_dump"
+  }
+ ],
+ "expect_shots": [
+  "addgame_drop"
+ ],
+ "log_must": [
+  "^\\[launcher\\] TTYD_LAUNCHER_DROP: .*dropped_dump dropped$",
+  "^\\[add a game\\] .*dropped_dump: the remake's folder$",
+  "^\\[add a game\\] said: Found the remake's files\\. Linked\\.$"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

@@ -1,0 +1,56 @@
+{
+ "desc": "Practice > Trick practice, set-up 4 (gor_03, story 124) warped to from Rogueport as its Warp button does: the room reached with the story set",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "wait 200",
+  "practice tricks",
+  "shot clip_start",
+  "practice trick 4",
+  "wait_map gor_03 3000",
+  "wait 150",
+  "where",
+  "shot arrived",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "dither": "light",
+  "feature": "Practice: trick practice (gor_03)",
+  "shows": "Warp -> the set-up's room"
+ },
+ "expect_shots": [
+  "arrived"
+ ],
+ "log_must": [
+  "^\\[tricks\\] page: \\d+ set-ups$",
+  "^\\[tricks\\] page 4: [^\\n]*\\(gor_03\\)$",
+  "^\\[tricks\\] [^\\n]*: gor_03, story 124$",
+  "^\\[input\\] practice trick 4 *: done",
+  "where: map 'gor_03', ",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 300,
+ "new": true
+}

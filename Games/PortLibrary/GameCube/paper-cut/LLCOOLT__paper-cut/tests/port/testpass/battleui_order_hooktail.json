@@ -1,0 +1,41 @@
+{
+ "desc": "Enemy intent never guesses (battle_order 2): Hooktail (gon_04, battle 20) picks her moves by drawing lots, so her box reads \"?\" and never an attack",
+ "groups": [
+  "access",
+  "t_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "60",
+  "TTYD_PARTY": "1,2",
+  "TTYD_BATTLE_ORDER_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "battle_order": 2
+ },
+ "input": [
+  "wait 60",
+  "battle 20",
+  "wait_command mario 2400",
+  "wait 30",
+  "shot hooktail",
+  "end"
+ ],
+ "expect_shots": [
+  "hooktail"
+ ],
+ "log_must": [
+  "\\[battle order\\] Hooktail: \\?$",
+  "\\[battle order\\] turn 1: .*Hooktail"
+ ],
+ "log_must_not": [
+  "\\[battle order\\] Hooktail: (ATK|!)"
+ ],
+ "timeout": 180
+}

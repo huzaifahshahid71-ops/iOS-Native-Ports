@@ -1,0 +1,101 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Remake: Bob-omb blasts turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then a Bulky Bob-omb blowing up: no Star Points (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Enemies and bosses, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "dou_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Enemies and bosses"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_bomb_no_sp": 0,
+  "rules_buzzy_blast": 0,
+  "rules_flower_fuzzy": 0,
+  "rules_bandit_returns": 0,
+  "rules_swoopula_swoop": 0,
+  "rules_chomp_still": 0,
+  "rules_retattle": 0,
+  "rules_doopliss": 0,
+  "rules_doopliss_shed": 0,
+  "rules_glitz_conditions": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "battle 8",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 03_battle",
+  "wait 600",
+  "shot 04_battle",
+  "shot clip_end",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 20",
+  "shot 05_after",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] rules_bomb_no_sp on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: Bob-omb blasts (on)",
+  "shows": "Start menu > Settings > Remake > Remake: Bob-omb blasts turned on -> a Bulky Bob-omb blowing up: no Star Points"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] rules_bomb_no_sp off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^rules_bomb_no_sp=1$"
+  ]
+ }
+}

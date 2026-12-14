@@ -1,0 +1,68 @@
+{
+ "desc": "a third game joins a relay room with its two players, on a relay with no places for players 3 and 4 (--no-peer): 'That room is full.' and 'Ask the host to make room, or try again later.' in the join's window; Aurora, captured",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1800,
+  "TTYD_MIX_BACKENDS": "1"
+ },
+ "online": {
+  "link": "relay",
+  "relay_args": [
+   "--no-peer"
+  ],
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 23900"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_EXIT_FRAMES": 24000
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 23900"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 24000
+    }
+   },
+   {
+    "role": "guest2",
+    "backend": "aurora",
+    "input": [
+     "wait 1700"
+    ],
+    "shots": [
+     1200,
+     1700
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 1800
+    },
+    "checked": false,
+    "log_must": [
+     "fail: shown full \\(join\\): That room is full\\. \\| Ask the host to make room, or try again later\\."
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

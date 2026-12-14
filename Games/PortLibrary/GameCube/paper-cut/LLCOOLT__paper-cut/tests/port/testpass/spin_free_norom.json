@@ -1,0 +1,65 @@
+{
+ "desc": "Spin Dash with no Paper Mario ROM linked (supported regardless): the setting on, no ROM, a tap of L from a run and from standing spins: TTYD's own spin (the unused mot_kaze's turn and pose M_P_2) with Tornado Jump's whirlwind loop (SFX_BTL_JUMP_TATUMAKI1, the sound of a tester's GameCube Spin Dash code: playtest2 11-25), stopped as the spin ends; the run on after it",
+ "groups": [
+  "pm64_spin",
+  "spin_free"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "30",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1400
+ },
+ "settings": {
+  "pm64_spin": 1
+ },
+ "input": [
+  "wait 200",
+  "goto -300 0 200",
+  "wait 2",
+  "where",
+  "# from a run, the stick held right through the spin and past its end",
+  "stick 127 0 20",
+  "through",
+  "press l",
+  "watch 70",
+  "expect control 20",
+  "expect motion run 20",
+  "expect moved 20 12",
+  "where",
+  "release",
+  "watch 30",
+  "expect control 30",
+  "expect motion stand 30",
+  "# a tap of L from standing",
+  "stick 60 0 3",
+  "wait 20",
+  "press l",
+  "wait 8",
+  "shot spinning",
+  "where",
+  "watch 80",
+  "expect control 20",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[spin\\] Mario spins at .*: \\d+ frames, [0-9.]+ a frame \\(the run's [0-9.]+\\), TTYD's spin \\(mot_kaze's turn, pose M_P_2\\)",
+  "\\[spin\\] Mario's spin sound: TTYD's, SFX_BTL_JUMP_TATUMAKI1$",
+  "\\[spin\\] Mario's spin ends \\([^)]*\\): \\d+ units in \\d+ frames",
+  "\\[input\\] where: map 'gor_01', .*pose M_P_2\\s*$",
+  "\\[input\\] frame \\d+: expect motion run: ok",
+  "\\[input\\] frame \\d+: expect control: back after"
+ ],
+ "log_must_not": [
+  "Paper Mario 64's spin",
+  "TTYD_PM64_ROM: linked",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 180
+}

@@ -1,0 +1,55 @@
+{
+ "desc": "Remake music, another release's files: the user folder's remake_music holds one music file and data/map/MapId.elf.zst one byte off the 1.0.0 US size (a stub of zeros: make_size_stub.py). The release check says unsupported, nothing of the folder is read, the game's own music plays, and the first track says why on screen, once: the log's '[remake] soundtrack' line with the version message.",
+ "groups": [
+  "lab_remake_music",
+  "rmusic_phone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 500
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "3",
+    "--loop",
+    "24000",
+    "96000"
+   ],
+   "dest": "remake_music/BGM_STG0_GOR1_opus.lopus"
+  },
+  {
+   "script": "tools/port/make_size_stub.py",
+   "args": [
+    "7943"
+   ],
+   "dest": "remake_music/data/map/MapId.elf.zst"
+  }
+ ],
+ "input": [
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake\\] unsupported remake version: data/map/MapId\\.elf\\.zst is 7943 bytes",
+  "^\\[remake\\] soundtrack: the remake's chosen, none of it to play \\(This remake version isn't supported yet \\(needs 1\\.0\\.0 or 1\\.0\\.1, US\\)\\): the game's own music plays; said on screen$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "^\\[music\\] BGM_\\S+: Remake:"
+ ],
+ "timeout": 200
+}

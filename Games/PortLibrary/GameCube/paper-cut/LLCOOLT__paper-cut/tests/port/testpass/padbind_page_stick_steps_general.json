@@ -1,0 +1,33 @@
+{
+ "desc": "the game's settings page (General) with an Xbox controller's left stick alone: Down from the strip of pages goes into the list's first row; three pushes down and three up, one row each; Up from the first row back to the strip, Down again back in (TTYD_PADBIND_TEST=xbox:steps)",
+ "groups": [
+  "menus",
+  "padbind"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "General",
+  "TTYD_PADBIND_TEST": "xbox:steps"
+ },
+ "log_must": [
+  "\\[padbind\\] steps: Down from the strip: into the rows",
+  "\\[padbind\\] steps: push 3 down: 1 move ",
+  "\\[padbind\\] steps: push 6 up: 1 move ",
+  "\\[padbind\\] steps: one row per push, down and up",
+  "\\[padbind\\] steps: Up from the first row: back on the strip",
+  "\\[padbind\\] steps: Down from the strip again: into the rows",
+  "\\[padbind\\] done"
+ ],
+ "log_must_not": [
+  "\\[padbind\\].*(NOT|: (0|[2-9]|\\d\\d+) moves|no virtual controller)"
+ ],
+ "timeout": 150,
+ "settings": {
+  "background_input": 1
+ }
+}

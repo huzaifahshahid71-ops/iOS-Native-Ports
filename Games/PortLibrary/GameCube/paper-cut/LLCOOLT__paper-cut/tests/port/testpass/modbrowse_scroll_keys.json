@@ -1,0 +1,65 @@
+{
+ "desc": "Launcher at 16:9, Mods > Browse with 30 made-up mods, scrolled by the keyboard: Down three times from the first Get, Page Down (a page; the cursor on the first row in view), End (the last row), Page Up, Home (the top, the cursor on the first row); each step's scroll logged and checked",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_MODS_VIEW": "browse",
+  "TTYD_MODBROWSE_API": "{out}/user/modbrowse/listing.json",
+  "TTYD_MODBROWSE_SCROLL_TEST": "keys",
+  "TTYD_LAUNCHER_SHOT": "9999:never"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "many"
+   ],
+   "dest": "modbrowse"
+  }
+ ],
+ "log_must": [
+  "^\\[modbrowse\\] listed 30 mods \\(the test's file\\)$",
+  "^\\[modbrowse\\] scroll test keys: list \\d+ points tall, ([5-9]|\\d\\d) rows wholly in view",
+  "^\\[modbrowse\\] scroll keys Down x3: .* ok$",
+  "^\\[modbrowse\\] scroll keys Page Down: .* ok$",
+  "^\\[modbrowse\\] scroll keys End: .* ok$",
+  "^\\[modbrowse\\] scroll keys Page Up: .* ok$",
+  "^\\[modbrowse\\] scroll keys Home: .* ok$",
+  "^\\[modbrowse\\] scroll test keys done$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod",
+  "\\[modbrowse\\] scroll .* NOT$",
+  "^\\[modbrowse\\] get "
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse",
+  "modbrowse_scroll"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_keys_start",
+  "modbrowse_keys_page",
+  "modbrowse_keys_end"
+ ],
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1
+ }
+}

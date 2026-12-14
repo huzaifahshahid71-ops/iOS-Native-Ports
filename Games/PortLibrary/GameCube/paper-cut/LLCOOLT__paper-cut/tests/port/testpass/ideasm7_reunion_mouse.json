@@ -1,0 +1,71 @@
+{
+ "desc": "PM64 reunions, the mouse alone: turned off with a click on its row (Games and mods, Paper Mario 64: link and partners), tagged Experimental, the menu closed by right clicks; settings.txt keeps it off",
+ "groups": [
+  "ideasm7_reunions",
+  "ideasm7_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "120",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_PAUSE_ROW": "Games and mods/Paper Mario 64: link and partners/PM64 reunions",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "pm64_reunions": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot row_before",
+  "dev click row:PM64_reunions",
+  "dev wait 120",
+  "shot row_after",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] set PM64 reunions: .*\\(0\\)$",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 400,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^pm64_reunions=0$"
+  ]
+ },
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

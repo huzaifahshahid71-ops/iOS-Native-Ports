@@ -1,0 +1,45 @@
+{
+ "desc": "Playtest2 (no partner in the field after a load): noparty_ttyd_save's file 1 loaded from the title's file select in a new launch: a TTYD partner (Flurrie) out and drawn beside Mario",
+ "groups": [
+  "noparty"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "noparty_ttyd_save",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "pm64_partners": 0
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "press_until_seq a 2 3000",
+  "press_until_control b 1500",
+  "wait 120",
+  "where",
+  "shot loaded",
+  "end"
+ ],
+ "expect_shots": [
+  "loaded"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map '[a-z0-9_]+', .*partner 5 \\(Flurrie\\)",
+  "^\\[input\\] where partner: at ",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK",
+  "nothing drawn for partner pose",
+  "no room in the animation pool",
+  "not given to the game"
+ ],
+ "timeout": 360
+}

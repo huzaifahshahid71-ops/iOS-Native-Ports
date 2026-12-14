@@ -1,0 +1,129 @@
+{
+ "desc": "Pass the room (the Lab handoff alone on) from its real entry point, host and guest in a room on the local stand-in relay: the host opens Start > Multiplayer > Pass the room..., chooses Test Guest and closes the menu; at the next calm moment the guest's game loads the host's save and hosts the room, and the old host plays on as its guest. Checked: the ask, the offer, the yes, the guest hosting, the old host in its room. The same play with the keyboard alone (dev key), every screen pictured",
+ "groups": [
+  "labs_grad",
+  "grad_handoff",
+  "review"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "handoff",
+  "TTYD_SET_lab_handoff": "1"
+ },
+ "online": {
+  "link": "relay",
+  "check": {
+   "names": false,
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 6600,
+     "TTYD_ONLINE_ROW": "Pass the room...>Test Guest",
+     "TTYD_SET_lab_handoff": "1"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "shot clip_start",
+     "dev key start 4",
+     "wait 60",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key a 4",
+     "wait 40",
+     "shot page_front",
+     "dev key a 4",
+     "wait 60",
+     "shot handoff_page",
+     "dev key a 4",
+     "wait 90",
+     "shot asked",
+     "dev key b 4",
+     "wait 20",
+     "dev key b 4",
+     "wait 20",
+     "dev key b 4",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 2400",
+     "shot clip_end",
+     "shot after",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "page_front",
+     "handoff_page",
+     "asked",
+     "after"
+    ],
+    "log_must": [
+     "handoff: asked: the room to player 2 at the next calm moment",
+     "handoff: the save and the room offered to player 2",
+     "handoff: player 2 says yes",
+     "handoff: in the new host's room as player 2: done",
+     "^\\[online\\] test: the cursor on 'Pass the room\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Test Guest'"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "handoff: asked for player 2: no",
+     "handoff: player 2's game never hosted the room",
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_EXIT_FRAMES": 6600,
+     "TTYD_SET_lab_handoff": "1"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "shot clip_start",
+     "wait 3200",
+     "shot clip_end",
+     "shot hosting",
+     "wait 1200"
+    ],
+    "expect_shots": [
+     "hosting"
+    ],
+    "log_must": [
+     "handoff: the host offers this game the room \\(waiting for the go\\): yes",
+     "handoff: the go: this game takes the room",
+     "handoff: the room's save loaded and the room hosted with the host's session",
+     "handoff: the old host is in this room as player 2|handoff: the room is this game's \\(the old host is in it\\)"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "That room already has a host"
+    ]
+   }
+  ]
+ },
+ "timeout": 480,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

@@ -1,0 +1,70 @@
+{
+ "desc": "HD textures on (Smooth 4x: a set of every character's and the plaza's textures made at test time from the tester's disc by hd_tool, tests/port/hd_gen_set.py, into user/textures/_hd) at 144 Hz (frames between the game's, interp_aurora.c): Skip any scene (Automatic) on Zess T.'s first meeting (story 60: she lost her contact lens; Mario walks into her alley, she stops him, he steps on the lens): every part skipped as it starts; the room after (skipzess_meet_play's last shot beside it) must look the same: textures steady, nothing swapped or garbled",
+ "groups": [
+  "skipzess",
+  "skipzess_hd",
+  "scene_skip"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "skip_any_scene": 2,
+  "zess_orders": 0,
+  "skip_scenes": 0,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "texture_hd": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_STORY": "60",
+  "TTYD_STORY_KICK": "walk:-490:90",
+  "TTYD_STORY_KICK_ROUNDS": "1",
+  "TTYD_FRAMERATE": 144,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "AURORA_REPLACEMENT_VERIFY": "1"
+ },
+ "input": [
+  "wait 1300",
+  "shot t1300",
+  "wait 700",
+  "shot t2000",
+  "wait 700",
+  "where",
+  "shot t2700",
+  "wait 600",
+  "shot t3300",
+  "wait 900",
+  "shot t4200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[sceneskip\\] skipping from map 'gor_01' \\(automatic\\)",
+  "^\\[sceneskip\\] done: control back",
+  "Loaded [1-9]\\d* texture replacement registrations from .*_hd.classic-4x-r3"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[texverify\\] MISMATCH"
+ ],
+ "timeout": 900,
+ "user_gen": [
+  {
+   "script": "tests/port/hd_gen_set.py",
+   "args": [
+    "{tree}",
+    "classic",
+    "4",
+    "a/,m/gor_01/"
+   ],
+   "dest": "textures/_hd/classic-4x-r3"
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "desc": "Your music for a linked game's songs, the fallback: the same as linkmusic_pm64_field_own with no PM64_ file in the music folder (another player's file for a different song, PM64_KOOPA_VILLAGE, there instead): Rogueport's plaza plays the ROM's own Toad Town, as before",
+ "groups": [
+  "audio",
+  "pm64",
+  "linked_music_files"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 1800
+ },
+ "settings": {
+  "pm64_music": 1,
+  "custom_music": 1,
+  "music_shuffle": 0
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_music_flac.py",
+   "args": [
+    "--seconds",
+    6,
+    "--rate",
+    44100,
+    "--loop",
+    "1.0,5.0"
+   ],
+   "dest": "music/PM64_KOOPA_VILLAGE.flac"
+  }
+ ],
+ "input": [
+  "press_until_control b 900",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[pm64\\] music: Paper Mario 64: Toad Town$",
+  "^\\[music\\] BGM_STG0_GOR1: Paper Mario 64: Toad Town$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[music\\] [A-Z0-9_]+: your PM64_",
+  "STUCK",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

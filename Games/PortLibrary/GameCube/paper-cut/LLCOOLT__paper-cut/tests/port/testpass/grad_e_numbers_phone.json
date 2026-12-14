@@ -1,0 +1,105 @@
+{
+ "desc": "Adventure in numbers (Lab adventure_numbers alone): chapter 1's end in Rogueport (story 66 to 70): the chapter's card of numbers comes up once the field is steady (time, Stylish moves, Superguards, coins spent, battles, the partner used most) and is put away (A, a click or a tap on it); then the Journal's Scrapbook entry holds that card (no pictures: the Scrapbook's own Lab is off); the field's controls back. Variant phone: a phone sideways (2532x1170, the touch build): the on-screen controls and taps",
+ "groups": [
+  "grad_e",
+  "grad_adventure_numbers",
+  "grad_e_phone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "adventure_numbers,-progress_hub,-scrapbook",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "story_played 70",
+  "wait 200",
+  "shot numbers_card",
+  "tap 0.5 0.45",
+  "wait 90",
+  "shot numbers_closed",
+  "dev mash touch start menu 600",
+  "dev expect menu open",
+  "wait 60",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch a 4",
+  "wait 40",
+  "dev touch stick-down 4",
+  "wait 20",
+  "dev touch stick-down 4",
+  "wait 20",
+  "dev touch stick-down 4",
+  "wait 20",
+  "dev touch stick-down 4",
+  "wait 30",
+  "shot journal_list",
+  "dev touch a 4",
+  "wait 60",
+  "dev touch x 4",
+  "wait 40",
+  "dev touch r 4",
+  "wait 30",
+  "shot numbers_in_scrapbook",
+  "dev touch b 4",
+  "wait 30",
+  "dev touch b 4",
+  "wait 30",
+  "dev touch start 4",
+  "wait 60",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "numbers_card",
+  "numbers_closed",
+  "journal_list",
+  "numbers_in_scrapbook",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[numbers\\] chapter 1 card: time \\d+:\\d\\d:\\d\\d, stylish \\d+, superguards \\d+, coins spent \\d+, battles \\d+, partner ",
+  "^\\[numbers\\] card closed",
+  "^\\[progress\\] open: \\d+ of \\d+ plaques, \\d+ notes, 1 cards",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[flows\\] ok: menu open",
+  "^\\[progress\\] tab Numbers$"
+ ],
+ "log_must_not": [
+  "\\[scrapbook\\] picture",
+  "\\[scrapbook\\] cannot",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Adventure in numbers",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "start": "gor_01.s66.p1-2"
+}

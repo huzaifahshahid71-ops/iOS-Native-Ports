@@ -1,0 +1,98 @@
+{
+ "desc": "Mystery's roulette in battle with Remake models on: battle 4 from hei_00, Mario uses a Mystery (0xA3); the roulette (effNanigaEntry) keeps the GameCube's reel of item pictures and the item it lands on beside the remake's Naniga set (kKeepGc), and the item held up after it is the remake's model (iconDispGx marked ICON_FLAG_PORT_ITEM). Stills at 1280x960 15 frames apart through the roulette. Pass: the item pictures turn in the reel and the result shows (pair: remakeitem_mystery_gc)",
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_LABS": "remake_icons,remake_models,remake_maps",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x960",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait 60",
+  "maxhp 99",
+  "maxfp 50",
+  "fp 50",
+  "give 0xa3",
+  "give 0xa3",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "wait 30",
+  "stick 127 0 3",
+  "wait 12",
+  "stick 127 0 3",
+  "wait 20",
+  "shot items_ring",
+  "press a",
+  "wait 30",
+  "shot items_list",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 10",
+  "shot roulette_00",
+  "wait 15",
+  "shot roulette_01",
+  "wait 15",
+  "shot roulette_02",
+  "wait 15",
+  "shot roulette_03",
+  "wait 15",
+  "shot roulette_04",
+  "wait 15",
+  "shot roulette_05",
+  "wait 15",
+  "shot roulette_06",
+  "wait 15",
+  "shot roulette_07",
+  "wait 15",
+  "shot roulette_08",
+  "wait 15",
+  "shot roulette_09",
+  "wait 15",
+  "shot roulette_10",
+  "wait 15",
+  "shot roulette_11",
+  "wait 15",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "items_list",
+  "roulette_00",
+  "roulette_05",
+  "roulette_11"
+ ],
+ "timeout": 900,
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "missing: item/#h[0-9a-f]{16}"
+ ]
+}

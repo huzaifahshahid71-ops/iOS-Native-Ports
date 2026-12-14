@@ -1,0 +1,73 @@
+{
+ "desc": "Playtest report (Mario's house music very loud): a new file from the title, the opening's Mario's house (aaa_00) with the remake's music on, its music recorded through the letter scene; its level is checked against the other tracks' (the music log names the file and its volumes). Shots: the house",
+ "groups": [
+  "levelup_fix",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_MUSIC_LOG": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_music": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 30",
+  "press start",
+  "wait 120",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait_map aaa_00 3000",
+  "shot clip_start",
+  "wait 300",
+  "shot house",
+  "wait 1500",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "house"
+ ],
+ "log_must": [
+  "^\\[music\\] BGM_EVT_MARIO_HOUSE\\d: Remake: #h7bb513bb620be280",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "audio": true,
+  "feature": "Remake music: Mario's house",
+  "shows": "Mario's house's music at the level of the others"
+ }
+}

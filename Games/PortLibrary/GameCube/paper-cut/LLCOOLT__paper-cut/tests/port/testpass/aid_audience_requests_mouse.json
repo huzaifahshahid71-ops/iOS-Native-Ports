@@ -1,0 +1,86 @@
+{
+ "desc": "Audience requests, the mouse alone: turned on with a click on its row (Adventure, Twists; $TTYD_PAUSE_ROW), tagged Experimental, the menu closed by right clicks; then a fight's crowd calls the forced wish",
+ "groups": [
+  "battle_aids",
+  "aid_audience_requests",
+  "battle_aids_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Twists/Audience requests",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_CROWD_REQUEST": "6",
+  "TTYD_SP": "200"
+ },
+ "settings": {
+  "audience_requests": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot row_before",
+  "dev click row:Audience_requests",
+  "dev wait 120",
+  "shot row_after",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "audience 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] set Audience requests: .*\\(1\\)$",
+  "^\\[crowd\\] request: Appeal to us!",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 600,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^audience_requests=1$"
+  ]
+ },
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

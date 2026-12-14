@@ -1,0 +1,57 @@
+{
+ "desc": "Aurora: Lua party modes are guarded by the Lua mods' hash (0.6.0): the host runs the party mode test mod, the guest none, so the room's hashes differ; the host's start is refused (every player needs the same Lua mods), nothing is asked of the guest, and no mode runs anywhere (offscreen: Lua mods are the Aurora build's)",
+ "groups": [
+  "online",
+  "online_aurora",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_EXIT_FRAMES": 1100,
+  "TTYD_LABS": "all,lua_party"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 1000"
+    ],
+    "user_files": [
+     "tests/port/testpass/files/luaparty/mods"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_LUA_PARTY_START": "quick@600"
+    },
+    "log_must": [
+     "^\\[luaparty\\] test start refused: Every player needs the same Lua mods"
+    ],
+    "log_must_not": [
+     "^\\[luaparty\\] quick (asked|started)"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 1000"
+    ],
+    "log_must_not": [
+     "^\\[luaparty\\]"
+    ],
+    "backend": "offscreen"
+   }
+  ],
+  "check": {
+   "linked": true,
+   "progress": false
+  }
+ },
+ "timeout": 300
+}

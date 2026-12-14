@@ -1,0 +1,65 @@
+{
+ "desc": "Luigi's L reads the right way round facing either way (port/include/port/emblem.h): Play as Luigi in the remake look (models, maps, 2D), walked right, then left; stills of each",
+ "groups": [
+  "emblem_check"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1"
+ },
+ "settings": {
+  "playable_luigi": 1,
+  "background_input": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto -100 27 50",
+  "wait 60",
+  "stick 60 0 40",
+  "wait 2",
+  "shot right_walk",
+  "wait 30",
+  "shot right_stand",
+  "stick -60 0 40",
+  "wait 2",
+  "shot left_walk",
+  "wait 30",
+  "shot left_stand",
+  "stick 0 60 30",
+  "wait 20",
+  "shot down",
+  "stick -60 0 20",
+  "wait 30",
+  "shot left_stand2",
+  "end"
+ ],
+ "expect_shots": [
+  "right_walk",
+  "left_walk"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600,
+ "new": true,
+ "user_from": "remake2d_prepare"
+}

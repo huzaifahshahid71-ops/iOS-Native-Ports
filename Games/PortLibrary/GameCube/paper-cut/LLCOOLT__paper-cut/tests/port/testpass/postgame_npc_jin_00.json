@@ -1,0 +1,45 @@
+{
+ "desc": "Post-game NPC placement: the quiz Boo (jin_00)",
+ "groups": [
+  "t_battle",
+  "t_postgame"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "jin_00",
+  "TTYD_EXIT_FRAMES": 18000,
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7"
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot p0",
+  "where npcs",
+  "hold up 30",
+  "wait 30",
+  "shot p1",
+  "goto -60 155 -40",
+  "until still 900",
+  "wait 20",
+  "shot p2_near",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to jin_00\\b",
+  "^\\[postgame\\] pg_\\w+ set in \\w+",
+  "^\\[input\\] end$",
+  "^\\[postgame\\] pg_quiz_boo set in jin_00"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 120,
+ "settings": {
+  "pg_boo_quiz": 1,
+  "pg_newsletter": 1,
+  "pg_buy_tokens": 1
+ }
+}

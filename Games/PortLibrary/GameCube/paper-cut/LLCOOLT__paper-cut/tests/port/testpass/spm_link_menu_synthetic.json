@@ -1,0 +1,77 @@
+{
+ "desc": "Link your Super Paper Mario from the Start menu (a Lab), with the controller alone: a synthetic Dolphin-extracted folder made at test time in the user folder's spm_disc (tools/port/make_spm_test.py, no game data) is the only one listed ($TTYD_SPM_FIND_IN: the run's own user folder, never the tester's Downloads; only Super Paper Mario discs are listed) on Start > Settings, the Super Paper Mario page; A on its Link row links it: a notice at the very top says so for about 3 seconds (clear of the tabs) and the row itself turns to Linked beside the folder's name (the state row at the top of the list, Linked (US), is scrolled out of view there); (no log line: the Your games page's row prints none, portSpmLinkSetMusic; spm_03_music_on shows On) then the cursor is on Super Paper Mario music (the Link row it was on is gone: the page puts it there), A switches it on (the game's own menu, its rows and help box)",
+ "groups": [
+  "menus",
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/make_spm_test.py",
+   "args": [
+    "--seconds",
+    "3"
+   ],
+   "dest": "spm_disc"
+  }
+ ],
+ "env": {
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_FIND_IN": "{out}/user",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Link",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "press start",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot spm_00_found",
+  "press a",
+  "wait 30",
+  "shot spm_01_linked",
+  "wait 60",
+  "wait 30",
+  "shot spm_02_music_row",
+  "press a",
+  "wait 60",
+  "shot spm_03_music_on",
+  "press b",
+  "wait 40",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Link': the cursor on it",
+  "^\\[spm\\] linked: Dolphin folder R8PE01 US v0, 3 files, 1 models, 1 music tracks",
+  "^\\[spm\\] linked from the menu: "
+ ],
+ "log_must_not": [
+  "\\[spm\\] link refused"
+ ],
+ "expect_shots": [
+  "spm_00_found",
+  "spm_01_linked",
+  "spm_02_music_row",
+  "spm_03_music_on"
+ ],
+ "timeout": 300,
+ "new": true,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 2400,
+  "window": "640x480",
+  "feature": "Link your Super Paper Mario",
+  "shows": "Start > Settings, the Super Paper Mario page: the synthetic folder found, A links it (a notice, the row Linked), then Super Paper Mario music switched on"
+ },
+ "start": "gor_01.s150"
+}

@@ -1,0 +1,214 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Sat, 21 Nov 2026 20:00:00 -0500
+Subject: [PATCH] gfx: a full frame vertex or index buffer grows before the next
+ frame
+
+A frame whose vertex or index buffer was full left draws out, and which ones
+depended on what the view kept in, so a heavy remake room's light popped in and
+out as the camera moved. The buffers now grow before the next frame to what
+that frame wanted, plus a quarter (the vertex buffer at most the device's
+storage binding limit): the frame and staging slots are taken back, and the
+GPU buffers, the static bind group and the staging buffers are made again.
+AURORA_FRAME_GROW=0 keeps the fixed sizes.
+---
+diff --git a/lib/gfx/recording.cpp b/lib/gfx/recording.cpp
+--- a/lib/gfx/recording.cpp
++++ b/lib/gfx/recording.cpp
+@@ -314,7 +314,17 @@
+   return (alignment != 0 ? AURORA_ALIGN(begin, alignment) - begin : 0) + length;
+ }
+ 
+-void warn_full(uint32_t bit, const char* what, size_t want, size_t room) {
++// what the frame's vertex (bit 1) and index (bit 2) buffers lacked: the most they held when one was full, and the
++// bytes of every push left out after it; begin_frame grows them by that before the next frame (frame.cpp)
++uint64_t g_shortUsed[2] = {};
++uint64_t g_shortBy[2] = {};
++
++void warn_full(uint32_t bit, const char* what, size_t want, size_t room, size_t used = 0) {
++  if (bit == 1 || bit == 2) {
++    const int k = bit == 1 ? 0 : 1;
++    g_shortUsed[k] = std::max<uint64_t>(g_shortUsed[k], used);
++    g_shortBy[k] += want;
++  }
+   ++g_fullLeftOut;
+   const auto now = std::chrono::steady_clock::now();
+   if ((g_fullWarned & bit) == 0 || now - g_fullLastWarn >= std::chrono::seconds(10)) {
+@@ -330,7 +340,7 @@
+            size_t reserve = 0) {
+   const size_t want = push_needs(target, length, alignment) + reserve;
+   if (!target.fits(want)) {
+-    warn_full(bit, what, want, target.room());
++    warn_full(bit, what, want, target.room(), target.size());
+     g_pushFull = true;
+     return {};
+   }
+@@ -763,6 +773,12 @@
+   }
+ }
+ 
++void take_frame_shortfall(uint64_t& verts, uint64_t& indices) noexcept {
++  verts = g_shortBy[0] != 0 ? g_shortUsed[0] + g_shortBy[0] : 0;
++  indices = g_shortBy[1] != 0 ? g_shortUsed[1] + g_shortBy[1] : 0;
++  g_shortUsed[0] = g_shortUsed[1] = g_shortBy[0] = g_shortBy[1] = 0;
++}
++
+ } // namespace detail
+ 
+ void queue_texture_upload(TextureUpload upload) {
+@@ -1407,7 +1423,7 @@
+   };
+   for (const auto& w : wants) {
+     if (!w.buf.fits(w.want)) {
+-      warn_full(w.bit, w.what, w.want, w.buf.room());
++      warn_full(w.bit, w.what, w.want, w.buf.room(), w.buf.size());
+       return false;
+     }
+   }
+diff --git a/lib/gfx/frame.cpp b/lib/gfx/frame.cpp
+--- a/lib/gfx/frame.cpp
++++ b/lib/gfx/frame.cpp
+@@ -762,9 +762,129 @@
+   }
+ }
+ 
++// A frame whose vertex or index buffer was full left draws out (which ones by what the view kept in: a heavy remake
++// room's light popped in and out as the camera moved). Before the next frame the buffers grow to what that frame
++// wanted, with a quarter more, rounded up to 1 MiB (the vertex buffer at most the device's storage binding limit):
++// every frame slot and staging buffer is taken back (the GPU done with them), the GPU buffers, the static bind
++// group and the staging buffers are made again at the new size, and the staging buffers mapped again. At most the
++// frame that first overflowed leaves anything out. AURORA_FRAME_GROW=0: fixed sizes (the old way).
++bool grow_frame_buffers() {
++  uint64_t wantVerts = 0, wantIndices = 0;
++  take_frame_shortfall(wantVerts, wantIndices);
++  static const bool off = [] {
++    const char* e = SDL_getenv("AURORA_FRAME_GROW");
++    return e != nullptr && e[0] == '0';
++  }();
++  if (off || (wantVerts <= VertexBufferSize && wantIndices <= IndexBufferSize)) {
++    return true;
++  }
++  constexpr uint64_t MiB = 1048576;
++  const auto grown = [&](uint64_t now, uint64_t want, uint64_t cap) {
++    if (want <= now) {
++      return now;
++    }
++    const uint64_t to = (want + want / 4 + MiB - 1) / MiB * MiB;
++    return std::max(now, std::min(to, cap));
++  };
++  uint64_t vertCap = 256 * MiB;
++  if (const uint64_t b = g_resources.limits.maxStorageBufferBindingSize; b != WGPU_LIMIT_U64_UNDEFINED && b != 0) {
++    vertCap = std::min(vertCap, b & ~uint64_t{255});
++  }
++  if (const uint64_t b = g_resources.limits.maxBufferSize; b != WGPU_LIMIT_U64_UNDEFINED && b != 0) {
++    vertCap = std::min(vertCap, b & ~uint64_t{255});
++  }
++  const uint64_t newVerts = grown(VertexBufferSize, wantVerts, vertCap);
++  const uint64_t newIndices = grown(IndexBufferSize, wantIndices, 64 * MiB);
++  if (newVerts == VertexBufferSize && newIndices == IndexBufferSize) {
++    return true; // (at the cap: draws still left out, as warned)
++  }
++  // every frame and staging slot back: the render worker drained, the GPU done with every frame
++  render_worker::synchronize();
++  std::vector<size_t> frames, stagings;
++  const auto waitStart = PresentClock::now();
++  while (frames.size() < FrameSlotCount || stagings.size() < StagingBuffersUsed) {
++    if (const auto s = g_frameSlots.try_acquire()) {
++      frames.push_back(*s);
++      continue;
++    }
++    if (const auto s = g_stagingSlots.try_acquire()) {
++      stagings.push_back(*s);
++      continue;
++    }
++    if (PresentClock::now() - waitStart >= GpuWaitTimeout) {
++      for (const size_t s : frames) {
++        g_frameSlots.release(s);
++      }
++      for (const size_t s : stagings) {
++        g_stagingSlots.release(s);
++      }
++      gpu_wait_timed_out("Frame slot", 0);
++      return false;
++    }
++    wait_for_gpu_progress(std::chrono::microseconds{100});
++  }
++  for (const size_t s : stagings) {
++    // (a map still in flight finishes first: its callback writes the slot's state)
++    while (g_mappingStates[s].load(std::memory_order_acquire) == BufferMapState::Mapping) {
++      wait_for_gpu_progress(std::chrono::microseconds{100});
++    }
++#ifndef AURORA_HOST_STAGING
++    if (g_mappingStates[s].load(std::memory_order_acquire) == BufferMapState::Mapped) {
++      g_stagingBuffers[s].Unmap();
++    }
++#endif
++    g_mappingStates[s].store(BufferMapState::Unmapped, std::memory_order_release);
++  }
++  Log.info("Frame buffers grown: vertex {} -> {} KiB, index {} -> {} KiB (a frame wanted {} and {} KiB)",
++           VertexBufferSize >> 10, newVerts >> 10, IndexBufferSize >> 10, newIndices >> 10, wantVerts >> 10,
++           wantIndices >> 10);
++  VertexBufferSize = newVerts;
++  IndexBufferSize = newIndices;
++  const auto make = [](wgpu::BufferUsage usage, uint64_t size, const char* label) {
++    const wgpu::BufferDescriptor descriptor{.label = label, .usage = usage, .size = size};
++    return g_device.CreateBuffer(&descriptor);
++  };
++  g_resources.vertexBuffer = make(wgpu::BufferUsage::Storage | wgpu::BufferUsage::Vertex | wgpu::BufferUsage::CopyDst,
++                                  VertexBufferSize, "Shared Vertex Buffer");
++  g_resources.indexBuffer =
++      make(wgpu::BufferUsage::Index | wgpu::BufferUsage::CopyDst, IndexBufferSize, "Shared Index Buffer");
++  {
++    const std::array entries{
++        wgpu::BindGroupEntry{.binding = 0, .buffer = g_resources.vertexBuffer},
++        wgpu::BindGroupEntry{.binding = 1, .buffer = g_resources.storageBuffer},
++    };
++    const wgpu::BindGroupDescriptor bindGroupDescriptor{
++        .label = "Static bind group",
++        .layout = g_resources.staticBindGroupLayout,
++        .entryCount = entries.size(),
++        .entries = entries.data(),
++    };
++    g_resources.staticBindGroup = g_device.CreateBindGroup(&bindGroupDescriptor);
++  }
++  for (size_t i = 0; i < StagingBuffersUsed; ++i) {
++#ifdef AURORA_HOST_STAGING
++    g_stagingHost[i].reset(); // (made again at the new size when mapped)
++#else
++    const auto label = fmt::format("Staging Buffer {}", i);
++    g_stagingBuffers[i] = make(wgpu::BufferUsage::MapWrite | wgpu::BufferUsage::CopySrc, staging_buffer_size(),
++                               label.c_str());
++#endif
++  }
++  for (const size_t s : stagings) {
++    map_staging_buffer(s, true); // (each slot given back once mapped)
++  }
++  for (const size_t s : frames) {
++    g_frameSlots.release(s);
++  }
++  return true;
++}
++
+ bool begin_frame() {
+   ZoneScoped;
+   // pace_frame_start();
++  if (!grow_frame_buffers()) {
++    return false;
++  }
+   const auto acquiredFrameSlot = acquire_frame_slot();
+   if (!acquiredFrameSlot) {
+     return false;
+diff --git a/lib/gfx/frame.hpp b/lib/gfx/frame.hpp
+--- a/lib/gfx/frame.hpp
++++ b/lib/gfx/frame.hpp
+@@ -18,6 +18,10 @@
+ 
+ const wgpu::Buffer& staging_buffer(size_t slot);
+ 
++// the bytes the last frames' vertex and index buffers would have needed, 0 for one that fitted (recording.cpp;
++// begin_frame grows the buffers by them)
++void take_frame_shortfall(uint64_t& verts, uint64_t& indices) noexcept;
++
+ #ifdef __EMSCRIPTEN__
+ // frames written to host memory, staged with Queue::WriteBuffer (frame.cpp)
+ #define AURORA_HOST_STAGING 1

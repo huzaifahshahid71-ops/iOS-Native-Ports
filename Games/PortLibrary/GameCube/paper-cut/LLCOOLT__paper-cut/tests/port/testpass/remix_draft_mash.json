@@ -1,0 +1,90 @@
+{
+ "desc": "Remix: badge draft, mashed: A pressed every 4 frames (40 times) from the moment the title card's room (sys_01) is in and playing (wait_seq 2: its name comes some 160 frames before, and the mash ended before the draft showed), as a player mashing through the prologue's end (tik_02, story 22). The draft takes no pick until it has been on screen 12 frames, and the card is held while the draft is up (its A, B or Start read nothing: remix_aurora.c, portScriptKeysHold), so the only badge given is the one an A picks after the guard ('taken, N frames after it showed', N >= 12); never 'left with no pick'. 0.5.1 took a badge on the draft's first frame, unseen",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "remix_badge_draft": 1,
+  "remix_seed": 1
+ },
+ "env": {
+  "TTYD_MAP": "tik_02",
+  "TTYD_STORY": "22",
+  "TTYD_PARTY": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 120",
+  "goto dokan",
+  "wait 30",
+  "hold down 40",
+  "wait_map sys_01 3000",
+  "wait_seq 2 1200",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "shot card_after_mash",
+  "press_until_map a hei_00 4000",
+  "wait 120",
+  "press_until_control a 6000",
+  "shot arrived",
+  "end"
+ ],
+ "expect_shots": [
+  "card_after_mash",
+  "arrived"
+ ],
+ "log_must": [
+  "\\[remix\\] badge draft: \\d+ \\d+ \\d+ \\(seed 1\\)",
+  "(?s)\\[remix\\] badge draft: \\d+ \\d+ \\d+ \\(seed 1\\).*\\[input\\] .*press a.*\\[remix\\] badge draft: badge \\d+ taken, (1[2-9]|[2-9]\\d|\\d{3,}) frames after it showed"
+ ],
+ "log_must_not": [
+  "\\[remix\\] badge draft: left with no pick",
+  "\\[remix\\] badge draft: badge \\d+ taken, ([0-9]|1[01]) frames after"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No storage permissions: the disc image is picked through the Storage
+     Access Framework (SDL's file dialog); saves and settings live in the app's
+     internal storage. -->
+<!-- allowNativeHeapPointerTagging="false": arm64 Android 11+ puts a tag in
+     the top byte of heap pointers (negative as intptr_t); the port treats
+     pointers as plain numbers in places (script words next to the negative
+     variable ranges, sound-name words), so the heap gives untagged pointers,
+     as on the desktop. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    android:installLocation="auto">
+
+    <!-- Dawn renders with Vulkan 1.1 (0x00401000). -->
+    <uses-feature
+        android:name="android.hardware.vulkan.version"
+        android:version="0x00401000"
+        android:required="true" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.gamepad"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.usb.host"
+        android:required="false" />
+    <!-- Android TV / Google TV -->
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
+    <!-- Rumble on the device itself when no controller is connected (Aurora). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- HTTPS: the update check (port/settings/http.cpp). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Online play: the system's word that the network changed (Wi-Fi to cellular), so a room's
+         connection is made again at once (TtydActivity.watchNetwork). A normal permission: no prompt. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Updates: a downloaded, checked APK of this app handed to Android's own
+         installer, which asks the player (TtydActivity.installApk). The player
+         allows it once, in Android's "Install unknown apps" screen. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- The move from the old one-version apps (Paper Cut (JP) and (EU), updated to their bridges:
+         port/android/bridge): only apps signed with this app's key may read a bridge's files, start the move
+         screen or ask whether a move finished (MoveImportActivity, MoveStatusProvider). -->
+    <permission
+        android:name="dev.ttyd.port.permission.MOVE_DATA"
+        android:label="Move Paper Cut's saves and settings"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="dev.ttyd.port.permission.MOVE_DATA" />
+    <!-- Android 11+ shows an app only the packages it names: the old apps, for the launcher's notice -->
+    <queries>
+        <package android:name="dev.ttyd.port.jp" />
+        <package android:name="dev.ttyd.port.eu" />
+        <!-- RecompLauncher, whose signing certificate the save door checks (SaveDoorProvider) -->
+        <package android:name="com.recomplauncher.app" />
+    </queries>
+
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner"
+        android:label="@string/app_name"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:appCategory="game"
+        android:isGame="true"
+        android:hardwareAccelerated="true"
+        android:allowNativeHeapPointerTagging="false"
+        android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+
+        <!-- No frame-rate override or downscaling by the system's game modes (res/xml/game_mode_config.xml) -->
+        <meta-data android:name="android.game_mode_config" android:resource="@xml/game_mode_config" />
+
+        <!-- A flat app on a Meta Quest (Horizon OS): no com.oculus.intent.category.VR category, no
+             android.hardware.vr.headtracking feature and no com.oculus.vr.focusaware meta-data, so the
+             headset shows it as a 2D panel (an immersive app would take over the view), landscape like a
+             tablet's. Chromebooks and other free-form windows (and Quest panels) open at the <layout>'s
+             size below and can be resized: the game redraws at any size (configChanges). -->
+        <!-- The game (GameActivity, all of it TtydActivity's). Started by PrepareActivity, which readies the
+             player's data first with a screen of its own; the launcher icon and the intents below reach
+             PrepareActivity through the alias ".TtydActivity" (the component older versions' icons point at). -->
+        <activity
+            android:name=".GameActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:screenOrientation="sensorLandscape"
+            android:resizeableActivity="true"
+            android:launchMode="singleInstance"
+            android:alwaysRetainTaskState="true"
+            android:preferMinimalPostProcessing="true"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation">
+            <layout
+                android:defaultWidth="1280dp"
+                android:defaultHeight="720dp"
+                android:minWidth="640dp"
+                android:minHeight="360dp"
+                android:gravity="center" />
+        </activity>
+        <activity
+            android:name=".PrepareActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:screenOrientation="sensorLandscape"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode" />
+        <activity-alias
+            android:name=".TtydActivity"
+            android:targetActivity=".PrepareActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <!-- Invite links, papercut://join/<CODE> (TtydActivity passes them to the game,
+                 port/settings/features/invite.cpp) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="papercut" android:host="join" />
+            </intent-filter>
+            <!-- Controllers plugged in over USB (SDL's HIDAPI) -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- The app started again in a new process: another version's game library, a restore, a finished move
+             (one game library per process: GameLibrary, RelaunchActivity) -->
+        <activity
+            android:name=".RelaunchActivity"
+            android:process=":relaunch"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- The move from Paper Cut (JP) or (EU): its own process, so the game's can be closed for it. It keeps its screen
+             when the phone turns (configChanges: the scrolling page reflows), so a move under way keeps its progress and result -->
+        <activity
+            android:name=".MoveImportActivity"
+            android:process=":move"
+            android:exported="true"
+            android:permission="dev.ttyd.port.permission.MOVE_DATA"
+            android:label="Move to Paper Cut"
+            android:screenOrientation="unspecified"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:theme="@android:style/Theme.DeviceDefault" />
+        <!-- (in the move's process: the bridge asks it each time it opens, and in the main process that start
+             looked like the game running, so every move asked to close a game that wasn't open) -->
+        <provider
+            android:name=".MoveStatusProvider"
+            android:process=":move"
+            android:authorities="${applicationId}.movestatus"
+            android:exported="true"
+            android:permission="dev.ttyd.port.permission.MOVE_DATA" />
+
+        <!-- RecompLauncher's save door (SaveDoorProvider; its docs/DEVELOPERS.md, "Save door"): cloud saves in
+             RecompLauncher on Android, the saves left where they are in the internal files folder. It answers
+             RecompLauncher alone (its package and signing certificate). The folders, in recomplauncher.json's
+             saves order without settings.txt: the memory cards (USA, JAP, EUR) and the save library. The authority
+             must be the app id and ".recompsaves" for the launcher to find it. -->
+        <provider
+            android:name=".SaveDoorProvider"
+            android:authorities="${applicationId}.recompsaves"
+            android:exported="true">
+            <meta-data
+                android:name="recomplauncher.saves"
+                android:value="{files}/USA;{files}/JAP;{files}/EUR;{files}/Save files" />
+        </provider>
+
+        <!-- SDL hints (application meta-data, read by SDLActivity). Back is a
+             controller key, not "quit". -->
+        <meta-data
+            android:name="SDL_ENV.SDL_ANDROID_TRAP_BACK_BUTTON"
+            android:value="1" />
+    </application>
+</manifest>

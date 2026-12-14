@@ -1,0 +1,56 @@
+{
+ "desc": "Mario alone through a way out: gor_01 (Rogueport), Alone picked on the wheel, Mario walks out the plaza's east way into the next room and comes in alone: no partner follows him in (gor_01's house doors stay in the room, so a way out is the room change)",
+ "groups": [
+  "alone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "22",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PARTY": "1",
+  "TTYD_WHEEL_TEST": "31,60,0",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "partner_wheel": 1
+ },
+ "input": [
+  "until map ready 1800",
+  "dev wait 400",
+  "where",
+  "shot alone",
+  "walk_to e_bero 1800",
+  "wait 300",
+  "until still 900",
+  "wait 120",
+  "where",
+  "shot through_door",
+  "end"
+ ],
+ "expect_shots": [
+  "alone",
+  "through_door"
+ ],
+ "log_must": [
+  "^\\[alone\\] Mario goes alone: the partner rests \\(partner 1\\)",
+  "^\\[alone\\] a room's entrance keeps Mario alone",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\*\\*\\* crash",
+  "font: no glyph for",
+  "^\\[alone\\] alone ends: a partner came out"
+ ],
+ "timeout": 400
+}

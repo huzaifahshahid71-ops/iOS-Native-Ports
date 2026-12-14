@@ -1,0 +1,37 @@
+{
+ "groups": [
+  "battleintro"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "timeout": 400,
+ "input": [
+  "wait 150",
+  "where npcs",
+  "goto -215 0 -52",
+  "npc_pin 1 -190 0 -52",
+  "wait 2",
+  "stick -60 0 2",
+  "press b",
+  "wait_seq 4",
+  "wait 1500",
+  "end"
+ ],
+ "desc": "battle music after a First Strike (playtest1 report: its intro played again partway in): Mario's hammer strikes a Koopa Troopa first in Petal Meadows (hei_04), nobody acts for 25 s, the game's own music; the log shows one start of the battle track and the whole mix goes to a WAV (pair: battleintro_first_strike_gc / _rm), headless",
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_MUSIC_LOG": "1",
+  "TTYD_AUDIO_WAV": "{out}/mix.wav",
+  "TTYD_EXIT_FRAMES": "3200"
+ },
+ "log_must": [
+  "^\\[input\\] end$",
+  "BGM on: channel 1 asks BGM_ZAKO_BATTLE1 \\(flags 0x1\\), it plays nothing"
+ ],
+ "log_must_not": [
+  "asks BGM_ZAKO_BATTLE1 .*it plays BGM_ZAKO_BATTLE1"
+ ]
+}

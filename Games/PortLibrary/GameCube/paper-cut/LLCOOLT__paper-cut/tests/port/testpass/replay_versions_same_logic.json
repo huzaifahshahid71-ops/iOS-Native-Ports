@@ -1,0 +1,37 @@
+{
+ "desc": "replays across versions: the recording with another build's version string (dev+0000000) but this build's game logic in its VERS trailer: it plays, in step, to its end",
+ "groups": [
+  "replay",
+  "replay_versions"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_dir_slash": true,
+ "user_from": "replay_slash_record",
+ "user_gen": [
+  {
+   "script": "tools/port/replay_tool.py",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/replay_slash_record/{version}/slash.replay",
+    "--version",
+    "dev+0000000"
+   ],
+   "dest": "replays/replay_versions_same_logic.pcreplay"
+  }
+ ],
+ "env": {
+  "TTYD_REPLAY_PLAY": "{out}/user/replays/replay_versions_same_logic.pcreplay",
+  "TTYD_REPLAY_EXIT": "1"
+ },
+ "log_must": [
+  "^\\[replay\\] made with Paper Cut dev\\+0000000: the same game logic",
+  "^\\[replay\\] test: done"
+ ],
+ "log_must_not": [
+  "refused",
+  "out of step",
+  "didn't begin"
+ ],
+ "timeout": 240
+}

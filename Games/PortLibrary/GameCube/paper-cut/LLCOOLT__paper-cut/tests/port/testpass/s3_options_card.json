@@ -1,0 +1,57 @@
+{
+ "desc": "Options on the battle's end card (recap_aurora.c): a battle won with Battle recap Full, the card up on the field with its Options prompt in the top right corner; the Options button (the game's Y) opens the window (Battle recap, Battle grades, Battle pop-ups), B closes it. Stills: the card with its prompt, the window",
+ "groups": [
+  "s3",
+  "s3_options",
+  "s3_options_things"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "all,-pm64_integration,-stylish_replay"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "battle_recap": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 130",
+  "shot card_prompt",
+  "press y",
+  "wait 60",
+  "shot options",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "card_prompt",
+  "options"
+ ],
+ "log_must": [
+  "^\\[recap\\] battle won: ",
+  "^\\[s3\\] options: Battle pop-ups opened \\(3 rows\\)$",
+  "^\\[s3\\] options: Battle pop-ups closed \\(by B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600
+}

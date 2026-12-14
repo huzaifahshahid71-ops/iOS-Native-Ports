@@ -1,0 +1,58 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from remakelook_wardrobe_colour: Remake look with Wardrobe colours (cap purple, overalls yellow, Goombella's helmet green; hei_01): the remake's Mario and Goombella wear them as a tint (remake_tint.cpp, never the remake's own red and blue); a field still, then the Wardrobe page's preview",
+ "groups": [
+  "remake_feat",
+  "remake_feat_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "cosmetic_cap": 4,
+  "cosmetic_overalls": 3,
+  "cosmetic_goombella_helmet": 2,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "input": [
+  "press_until_control b 1500",
+  "goto 330 0 0",
+  "wait 120",
+  "shot field",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right wardrobe 600",
+  "wait 40",
+  "shot wardrobe",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "wardrobe"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "^\\[remake3d\\] tint: (warning: )?\\w+ has no rule"
+ ],
+ "timeout": 600
+}

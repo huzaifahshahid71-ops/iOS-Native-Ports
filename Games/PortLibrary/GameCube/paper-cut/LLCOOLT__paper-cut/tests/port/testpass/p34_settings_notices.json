@@ -1,0 +1,53 @@
+{
+ "desc": "Both switches on (the defaults): each notice shows once per install; a second launch in the same user folder shows neither again",
+ "groups": [
+  "p34",
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_GOD": 1,
+  "TTYD_STORY": "70",
+  "TTYD_MAP": "hei_01",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_TIPS": "1",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 1,
+  "coop_moves": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "pad 3 x 60",
+  "wait 200",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_seq 2 8000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[tips\\] tip_moves_for_all",
+  "\\[tips\\] tip_four_fighters"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

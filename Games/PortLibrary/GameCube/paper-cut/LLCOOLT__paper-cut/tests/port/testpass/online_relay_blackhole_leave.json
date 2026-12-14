@@ -1,0 +1,46 @@
+{
+ "desc": "a relay that never answers (one that takes the connection and says nothing, as behind a firewall or a dead uplink: the stand-in relay's --never-answer, the same on every network, where an unrouted address is refused at once on some): hosting a room leaves the relay's thread stuck connecting; Leave returns at once (under a second) instead of freezing the game until the connect gives up, and the game still exits when it should. The Aurora build (headless has no WebSocket)",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "online": {
+  "link": "relay",
+  "relay_args": ["--never-answer"],
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "link": false,
+    "env": {
+     "TTYD_MAP": "gor_01,s_bero",
+     "TTYD_EXIT_FRAMES": 900,
+     "TTYD_ONLINE_RELAY": "ws://127.0.0.1:{relay}",
+     "TTYD_SYNC_MENU_HOST_AT": 60,
+     "TTYD_SYNC_LEAVE_AT": 300
+    },
+    "log_must": [
+     "test: the menu's Host a room",
+     "test: Leave took [0-9]{1,3} ms",
+     "online: relay: .*closed while still connecting, without waiting for its thread"
+    ],
+    "log_must_not": [
+     "test: Leave took [0-9]{4,} ms",
+     "online: relay: .*didn't answer"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "file_must": {
+  "relay.txt": ["never-answer: a connection taken, never answered"]
+ },
+ "timeout": 180
+}

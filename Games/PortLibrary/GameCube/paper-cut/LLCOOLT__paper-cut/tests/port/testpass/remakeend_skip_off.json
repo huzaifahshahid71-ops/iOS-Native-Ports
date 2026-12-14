@@ -1,0 +1,58 @@
+{
+ "desc": "Remake maps OFF with Skip any scene, remakeend_skip's GameCube twin: the GameCube's credits (end_00: black, the ending.tpl pictures, the silhouettes) skipped by holding START 20 s in; the skip runs the roll on, stops at the last pictures (they wait for a button) and A ends it: the save, then the curtain call",
+ "groups": [
+  "remake_maps",
+  "remake_maps_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_SET_lab_curtain_call": "1",
+  "TTYD_MAP": "end_00",
+  "TTYD_STORY": "403",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1920x1080"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 60",
+  "shot skip00",
+  "wait 1140",
+  "shot skip01",
+  "hold start 60",
+  "wait 900  # dwell: the skip runs undrawn (one frame in 16), so no still mid-skip",
+  "press_until_map a gor_cc 20000",
+  "wait 200  # dwell: the curtain call (or its Wrapped card) on the stage",
+  "shot end_cc",
+  "end"
+ ],
+ "ui_shots": true,
+ "expect_shots": ["skip00", "skip01", "end_cc"],
+ "log_must": [
+  "^\\[sceneskip\\] skipping from map 'end_00'$",
+  "^\\[curtain\\] start \\(after the credits\\)$",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "#h4a59b3eba3d0dec9",
+  "OSPanic"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 1500
+}

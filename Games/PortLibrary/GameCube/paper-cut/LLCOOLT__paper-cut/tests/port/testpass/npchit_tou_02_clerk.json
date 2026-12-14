@@ -1,0 +1,90 @@
+{
+ "desc": "Playtest 4 (\"This toad hitbox is too big\"): the Glitz Pit clerk (pc_we_clerk, tou_02) has a Toad's body, the game's own 30: Mario walked into him from the west stops as close as at a game Toad; A from there still talks, and from the bench's south side his talk reach (its own extra, port/world_npc_clear.h) still takes A; the collision view shot beside the lobby's Toads (a lobby fan Toad follows Mario and can stop beside the clerk, so this row leaves MISPLACED to the placement rows)",
+ "groups": [
+  "world_entrances",
+  "npchit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "tou_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "all,-pm64_integration"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "world_entrances": 1,
+  "photo_jobs": 1,
+  "pg_rawk_hawk": 1,
+  "field_trials": 1,
+  "express_mysteries": 1,
+  "dev_view": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 120",
+  "where npcs",
+  "goto 250 0 160",
+  "wait 30",
+  "hold up 60",
+  "wait 20",
+  "where",
+  "shot clerk_south",
+  "press a",
+  "wait 150",
+  "shot clerk_south_talk",
+  "press_until_control b 1200",
+  "wait 30",
+  "goto 150 0 60",
+  "wait 30",
+  "hold right 90",
+  "wait 20",
+  "where",
+  "shot clerk_side",
+  "press a",
+  "wait 150",
+  "shot clerk_talk",
+  "press_until_control b 1200",
+  "wait 30",
+  "goto 100 0 -4",
+  "wait 30",
+  "hold right 90",
+  "wait 20",
+  "where",
+  "where npcs",
+  "shot game_toad_side",
+  "end"
+ ],
+ "expect_shots": [
+  "clerk_south",
+  "clerk_south_talk",
+  "clerk_side",
+  "clerk_talk",
+  "game_toad_side"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_clerk in tou_02: placed at",
+  "\\[npcsize\\] pc_we_clerk in tou_02: model c_kinopio, body 30 x 30",
+  "\\[world\\] pc_we_clerk: talk",
+  "\\[input\\] where: map 'tou_02', Mario at 2(1[5-9]|2[0-9]) 0 60,",
+  "\\[input\\] where: map 'tou_02', Mario at 250 0 (8[0-9]|9[0-9]),",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[npcsize\\] WIDE",
+  "\\[worldnpc\\] OVERLAP",
+  "No messages"
+ ],
+ "timeout": 400
+}

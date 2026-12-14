@@ -1,0 +1,52 @@
+{
+ "desc": "Boss rush started from the Start menu (Modes, Battles: A twice: the menu closes by itself) playing as Luigi on a new file's Rogueport: the rush begins",
+ "groups": [
+  "modes",
+  "play_as"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "playable_luigi": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PAUSE_ROW": "Modes/Battles/Start the boss rush",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot menu",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 20",
+  "shot asked",
+  "wait 900",
+  "shot rush",
+  "end"
+ ],
+ "expect_shots": [
+  "menu",
+  "asked",
+  "rush"
+ ],
+ "log_must": [
+  "\\[modes\\] boss rush started",
+  "\\[pause\\] row 'Modes/Battles/Start the boss rush': the cursor on it"
+ ],
+ "log_must_not": [
+  "\\[modes\\] start refused",
+  "fight refused"
+ ],
+ "timeout": 300
+}

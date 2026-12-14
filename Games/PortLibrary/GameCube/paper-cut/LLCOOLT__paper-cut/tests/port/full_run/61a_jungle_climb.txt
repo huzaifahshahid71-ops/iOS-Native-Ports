@@ -1,0 +1,81 @@
+#start map=muj_03 story=233 party=1,2,5,4,6
+#end story=233 map=muj_04
+#env TTYD_GOD_POWER=4
+# Full run, segment 61a: the jungle path (muj_03) from its west end up to its exit (e_bero, y 150), as 71 does it:
+# the ? block (mobj01) jumped on and from (the hidden block above it, mobj02 94..119, shows); up the ramp
+# (polySurface22) to the lowest stone and the stones west (pCube6 70, pCube5 80/100, pCube4 110, pCube3 120: Mario
+# jumps 38 at most); Yoshi (the partner menu's pick) on his back (X), a flutter onto the revealed block and one on
+# to pCube2 (120); off him (swap), its west step (150), north up onto the back path (polySurface20, 180), east up
+# its step (210), along it and down to the exit: muj_04, saved as it comes up (Bobbery's scene on the bridge is
+# 62's start).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to -10 30 900               # (Putrid Piranhas on the way: fights)
+press_until_control a 20000
+walk_to -10 0 200
+stick -127 0 12 a                # onto the ? block (mobj01, top 34)
+wait 20
+hold a 20                        # up from it: the hidden block above (mobj02, 94..119) shows
+wait 20
+where mobjs
+walk_to 300 60 900
+press_until_control a 20000
+walk_to 640 100 600              # up the ramp (polySurface22) as far as it goes
+walk_to 531 97 300
+stick 0 127 40                   # north onto the lowest stone (pCube6, top 70)
+walk_to 410 0 200
+stick -127 0 20 a                # the stones west: pCube5 (80, then 100), pCube4 (110), pCube3 (120)
+wait 20
+walk_to 362 0 60
+stick -127 0 10 a
+stick -127 0 10
+wait 15
+walk_to 306 0 60
+stick -127 0 5
+stick -127 0 20 a
+wait 15
+walk_to 208 0 60
+stick -127 0 3
+stick -127 0 30 a
+wait 15
+where
+party 4                          # Yoshi out
+wait 40
+press x                          # on his back
+wait 40
+walk_to 140 0 60
+stick -127 0 26                  # to pCube3's west edge
+stick -127 0 60 a                # a flutter west onto the revealed block (top 119)
+stick -127 0 3
+stick -127 0 70 a                # and on west onto pCube2 (top 120)
+wait 10
+where
+swap                             # off his back (Vivian out): the rest on foot
+wait 40
+stick -127 0 50
+walk_to -284 -5 60               # against the west step (pCube2's 150 part, x -350..-290)
+stick -127 0 4
+stick -127 0 20 a                # up onto it (30: Mario jumps 38)
+wait 20
+where
+walk_to -315 -8 120              # its middle, where the plateau (x -410..-228) reaches z -15
+where
+stick 0 127 20 a                 # north up onto the back path (polySurface20, 180)
+wait 15
+where
+walk_to -265 -100 300
+stick 127 0 20 a                 # east up its step (210)
+wait 10
+stick 127 0 100                  # east along it (a fight on the way)
+wait 60
+wait_seq 2 20000
+press_until_control a 3000
+where
+stick 127 0 210
+walk_to e_bero 900               # down at its east end to the exit (muj_04)
+wait_map muj_04 600
+party 1                          # Goombella out again, as 62's start has it
+where
+save
+end

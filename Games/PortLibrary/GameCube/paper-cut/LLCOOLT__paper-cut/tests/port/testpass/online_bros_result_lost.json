@@ -1,0 +1,83 @@
+{
+ "desc": "A Bros. Attack's beat lost online is a miss on every screen, never a hang (0.7.0): hei_03's four Goombas shared by 2 games in Brothers mode, Luigi player 2's (a second hero, offscreen: a headless battle has no Luigi), paced at 60 under a 150 ms round trip; the auto battlers pick Leapfrog Stomp ($TTYD_AUTO_BROS), both players press A on their own cues (TTYD_P1_PRESS a@ac, no assist), and the guest's game never sends its first team beat (TTYD_SYNC_HOLD_DUO=1). The guest's beat to the host says its game has passed that beat; 2.5 s later the host's game takes it as a miss and sends the miss as its verdict (portStateSyncBattleDuoLate), and the guest's game, which waits for the host's verdict on each of its own beats, plays the miss too: the same hits on both screens. (iosmem2a: the guest joined late as a watcher, the host's battle started before it was free: the host now waits 900 frames as online_brothers2 does). (brosol3: the Bros. part passed; the battle was still going at step 89 when the 7400 frames ran out, the battle starting ~f1800 with 6-HP Goombas and Mario out of FP for more Bros. Attacks: now 10400. A plain action command's 'their game silent' miss later in the battle is the relay's lag (TCP resends), not this row's subject: no longer refused)",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "brothers_mode": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0,
+  "brothers_luigi_partner": 0
+ },
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 10400,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_AUTO_BROS": "leapfrog",
+  "TTYD_P1_PRESS": "a@ac",
+  "TTYD_LABS": "all",
+  "TTYD_FOE_HP": 6,
+  "TTYD_PAD_TYPE": "1:gc"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 900",
+     "give 148",
+     "battle 4",
+     "wait 9000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "^\\[bros\\] online: Mario's beats this game's, Luigi's another player's",
+     "player 2's team beat #\\d+ never came \\(\\d+ ms after their game had passed it\\): a miss",
+     "^\\[bros\\] leapfrog ends: \\d+ of [1-9] beats good"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer battle 8000",
+     "wait 9900"
+    ],
+    "env": {
+     "TTYD_SYNC_HOLD_DUO": 1
+    },
+    "log_must": [
+     "^\\[bros\\] online: Mario's beats another player's, Luigi's this game's",
+     "test: this player's team beat #\\d+ held back \\(never sent\\)",
+     "player 1's game took this player's outcome 6 #\\d+ as a miss",
+     "^\\[bros\\] beat #\\d+: player 1's verdict 0 \\(judged \\d here\\)",
+     "^\\[bros\\] leapfrog ends: \\d+ of [1-9] beats good"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true,
+   "same_hits": true
+  },
+  "pace": 60,
+  "faults": "delay:75"
+ },
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "after it was due here"
+ ],
+ "timeout": 600
+}

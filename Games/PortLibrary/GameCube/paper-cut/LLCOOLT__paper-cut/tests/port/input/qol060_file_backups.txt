@@ -1,0 +1,29 @@
+# File 1 backups on the file select (qol060_file_backups.json): the co-op copy offer makes the card and puts a save
+# in File 1 (the card backed up before it is written); then Y on File 1 opens its backups window.
+press_until_seq a 1 4800       # the title: A skips the logos, the US health notice and the demo
+press_until_seq start 6 1200  # the title takes input once its intro is done
+wait 420
+press a                       # "no file on the card: create one?" yes
+wait 600
+press a                       # close it
+wait 280                      # the file select fades in, the offer over it
+shot clip_start               # (the clip: the offer, the copy kept, the backups window; not the logos)
+wait 20
+shot c1_offer                # "Keep your co-op save with Tester?"
+press a                       # Choose a file
+wait 30
+shot c2_files                 # File 1: empty ... Back
+press a                       # File 1
+wait 240
+shot c3_kept                  # "Kept in File 1."
+wait 200                      # the offer closes by itself
+shot c4_files                 # the file select: file 1 is the copy
+press y                       # File 1's backups over the files
+wait 40
+shot b1_backups               # "File 1: its backups" (the backup before the copy had no save there)
+press b                       # closed
+wait 30
+shot b2_files
+wait 20
+shot clip_end
+end

@@ -1,0 +1,43 @@
+{
+ "desc": "Link your Super Paper Mario (a Lab): a synthetic Dolphin-extracted folder made at test time (tools/port/make_spm_test.py: a made-up DSP-ADPCM tune in a BRSTM, no game data) linked by $TTYD_SPM_SOURCE; with the Soundtrack on Super Paper Mario's, Rogueport's track plays from the BRSTM at its own loop, the mixed sound in audio.wav",
+ "groups": [
+  "audio",
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_spm_test.py",
+   "args": [
+    "--seconds",
+    "3"
+   ],
+   "dest": "spm_disc"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{out}/user/spm_disc",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "spm_music": 1
+ },
+ "log_must": [
+  "^\\[spm\\] linked: Dolphin folder R8PE01 US v0, 3 files, 1 models, 1 music tracks",
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[music\\] BGM_STG0_GOR1: Super Paper Mario: bgm_test_field \\(32000 Hz, its loop\\)"
+ ],
+ "log_must_not": [
+  "can't be played",
+  "\\[spm\\] link refused"
+ ],
+ "timeout": 180,
+ "new": true
+}

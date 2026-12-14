@@ -1,0 +1,44 @@
+{
+ "desc": "Settings regroup (0.6.0): an old path to a row opens the row's new page, found by its label alone: TTYD_SETTINGS_TAB=Enhancements/Field/Fast travel shows Helpers > Travel and maps.",
+ "groups": [
+  "s3",
+  "s3_table",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_SETTINGS_TAB": "Enhancements/Field/Fast travel",
+  "TTYD_SETTINGS_TABS_LOG": "1"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "shot page",
+  "end"
+ ],
+ "expect_shots": [
+  "page_ui"
+ ],
+ "log_must": [
+  "^\\[s3\\] settings page: Helpers > Travel and maps$",
+  "^\\[settings\\] Helpers pages: Speed, Skip and rewind, Travel and maps, Saving and collecting, Battle, Partners and badges$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "has no place in settings_layout",
+  "on the game's page: not there"
+ ],
+ "timeout": 300
+}

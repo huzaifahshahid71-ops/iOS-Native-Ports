@@ -1,0 +1,197 @@
+{
+ "desc": "Audio oracle, every track's seam: the player's own music (stand-in WAVs made at test time, each with a smpl loop), the BGM table's tracks 1-261 played in turn through the Jukebox ($TTYD_MUSIC_TOUR, 480 frames each), each looping file opened 4 s before its loop end ($TTYD_MUSIC_NEAR_LOOP; PM64's songs from their start, their seams checked on the offline render) in Rogueport's plaza; the 48 kHz mix checked against each file's reference (tools/port/audio_oracle.py): no track twice or restarted, every seam where the file's own metadata puts it with no click, the level against the GameCube anchor, no gap, clip or drift",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_tour",
+  "aoracle_own"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MUSIC_TOUR": "900,480,1,261",
+  "TTYD_MUSIC_NEAR_LOOP": 4.0,
+  "TTYD_EXIT_FRAMES": 129980
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "custom_music": 1,
+  "music_shuffle": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 126780",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 3600,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "seams_min": 1
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_GOR1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG1_HEI1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_ZAKO_BATTLE1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_BATTLE_WIN1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_GOR2.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_GOR3.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_100DN1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG1_NOK1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG1_GON1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_CHUBOSS_BATTLE1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_BOSS_STG1_GONBABA1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG2_MRI1.wav"
+  }
+ ]
+}

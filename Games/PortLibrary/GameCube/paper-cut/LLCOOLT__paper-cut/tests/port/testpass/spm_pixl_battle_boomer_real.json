@@ -1,0 +1,55 @@
+{
+ "desc": "Super Paper Mario's Pixls in battle (Labs spm_link, spm_pixl_partners) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it): Boomer (a/FRY_bakudan, read from the disc and checked) fights in Bobbery's place at Ultra rank with Bobbery's moves (Bomb, Bomb Squad, Hold Fast, Bob-ombast), every one used by the move sweep in the Rogueport Sewers (tik_01, battle 25), action commands Automatic, twice; every animation Bobbery plays is drawn as one of Boomer's by the alias table (none by the fallback); no crash, no skipped texture, animation or effect; shots for review",
+ "groups": [
+  "spm",
+  "spm_pixl_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,1,2,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_LABS": "spm_link,spm_pixl_partners",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999
+ },
+ "settings": {
+  "spm_pixl_partner": 3,
+  "pm64_partners": 0
+ },
+ "input": "tests/port/input/spm_pixl_battle.txt",
+ "log_must": [
+  "^\\[spm\\] model a/FRY_bakudan: \\d+ animations \\(first \\S+\\), texture \\S+ \\(\\d+ bytes\\): given to the game as a/spm_FRY_bakudan",
+  "^\\[spm\\] Pixl Boomer: in battle in partner 3's place \\(a/FRY_bakudan, c_bomt_n\\)$",
+  "^\\[movesweep\\] rank 2: all [1-9]\\d* moves used$",
+  "^\\[spm\\] Pixl \\S+: its icon \\(the HUD's face\\) from the disc's wicon\\.tpl$"
+ ],
+ "log_must_not": [
+  "^\\[achelp\\] MISMATCH",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[movesweep\\] .*STUCK",
+  "\\[story\\] STUCK",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "^\\[spm\\] Pixl drawn-model change: ",
+  "^\\[spm\\] Pixl \\S+: its icon \\(.*\\) not made"
+ ],
+ "expect_shots": [
+  "pixl_battle_menu",
+  "pixl_battle_move_a",
+  "pixl_battle_move_b"
+ ],
+ "timeout": 900
+}

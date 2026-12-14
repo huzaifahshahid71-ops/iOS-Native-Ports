@@ -1,0 +1,94 @@
+{
+ "desc": "Coverage 0.6.0, remake_models: Remake models on (saved: setup), the tester's remake folder (TTYD_REMAKE_ROOT: setup). Petal Meadows (hei_01, story 70, Goombella), a short pad walk (shot field: Mario as the remake's model, MAR), then a battle (the battle step, the foes' HP at 1 and the auto-battler's turns: setup, the drawing is the part): Mario as the remake's model on the stage at the command menu and during the turns, the battle won, back in the field. Shots: field, battle_menu, attack, field_after",
+ "groups": [
+  "cov_060",
+  "lab_remake_models"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_AUTO_BATTLE_HOLD": "120",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": null
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "playable_luigi": 0,
+  "remake_models_on": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 right 50",
+  "dev wait 60",
+  "shot field",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "foe_hp 1",
+  "wait 20",
+  "shot battle_menu",
+  "wait 150",
+  "shot attack",
+  "wait_seq 2 6000",
+  "dev until control 1800",
+  "dev wait 40",
+  "shot field_after",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle_menu",
+  "attack",
+  "field_after"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] MAR\\.bfres\\.zst: \\d+ bones, \\d+ shapes",
+  "^\\[recap\\] battle won: ",
+  "^\\[input\\] where: map 'hei_01'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\bassert"
+ ],
+ "timeout": 560,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Remake models in battle",
+  "shows": "Mario as the remake's model in the field and through a battle, the win"
+ }
+}

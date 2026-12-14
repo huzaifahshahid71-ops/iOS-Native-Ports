@@ -1,0 +1,46 @@
+{
+ "desc": "Remake cameras: a curve with a sideways-shift rate (Bowser's side levels, kpa_02 ground curve, rate 30): Mario runs right and the camera leads him by the GameCube's shift, moved on the remake's curve",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_MAP": "kpa_02",
+  "TTYD_CAM_FRAMELOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "stick 120 0 200",
+  "shot run",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "run"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake-cam\\] kpa_02: on curve #hc356206b15d53be5",
+  "^\\[rcamframe\\] #hc356206b15d53be5 .* shift (?!0[.]00)"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "new": true
+}

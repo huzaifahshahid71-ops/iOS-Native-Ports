@@ -1,0 +1,126 @@
+{
+ "desc": "Tattles of Paper Cut's own (Lab tattles_plus), GitHub #78: Goombella's Tattles of Mario's house. After the story, Start > Journal > the map > X: Special places > Mario's house; in the yard X (her Tattle of the house from outside: the yard, the pipe home to Rogueport), then up the porch, in at the door, X again inside with the Lab trophy_shelf's trophies out (a third page about the shelf). Variant de",
+ "groups": [
+  "grad_e",
+  "grad_tattles_plus",
+  "tattles_plus_house",
+  "grad_e_de"
+ ],
+ "versions": [
+  "us",
+  "eu"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0,
+  "menu_language": 2,
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_TROPHY_SHELF_SEED": "credits:2026-10-02,pit_cleared:2026-10-20,bossrush_won:2026-11-01,tower_top:2026-11-05,gold_medal:2026-11-09,versus_won:2026-11-11",
+  "TTYD_TATTLE_SHOT": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "120",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "tattles_plus,trophy_shelf",
+  "TTYD_LANGUAGE": "de",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 120",
+  "press x",
+  "wait 60",
+  "shot special_places",
+  "press a",
+  "wait 420",
+  "press_until_control b 900",
+  "wait 30",
+  "where",
+  "shot clip_start",
+  "press x",
+  "wait 90",
+  "shot yard_tattle_1",
+  "wait 300",
+  "shot yard_tattle_2",
+  "press_until_control b 1500",
+  "wait 30",
+  "walk_to 165 -15 300",
+  "walk_to 95 -85 300",
+  "walk_to A_ie_door stop 300",
+  "press a",
+  "wait 180",
+  "press_until_control b 900",
+  "where",
+  "walk_to -66 -195 150",
+  "wait 30",
+  "press x",
+  "wait 90",
+  "shot inside_tattle_1",
+  "wait 300",
+  "shot inside_tattle_2",
+  "wait 300",
+  "shot inside_tattle_3",
+  "press_until_control b 1500",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 500,
+ "expect_shots": [
+  "yard_tattle_1",
+  "yard_tattle_2",
+  "inside_tattle_1",
+  "inside_tattle_2",
+  "tp_field_aaa_00",
+  "clip_end",
+  "inside_tattle_3"
+ ],
+ "log_must": [
+  "^\\[special\\] trip: Mario's house \\(aaa_00 dokan_1\\)",
+  "^\\[trophy-shelf\\] inside the house: 7 trophies out",
+  "^\\[tattles\\+\\] field: aaa_00 pc_tp_place_house_yard",
+  "^\\[tattles\\+\\] field: aaa_00 pc_tp_place_house_shelf",
+  "^\\[flows\\] ok: menu open"
+ ],
+ "log_must_not": [
+  "No messages",
+  "\\[msg\\] missing",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ],
+  "tr_miss.txt": [
+   "^\\w+\\t\\w+\\t(So this is your house, Mario\\?.*|Ooh, so this is the inside of your house!.*)$"
+  ]
+ }
+}

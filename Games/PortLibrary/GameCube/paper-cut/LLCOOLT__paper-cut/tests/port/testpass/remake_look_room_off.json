@@ -1,0 +1,39 @@
+{
+ "desc": "The one Remake look switch off (its default) with a remake linked and no part set by the row: Rogueport's plaza stays the GameCube's, no remake room or model loaded (the models and maps were on by default before 0.6.0's one switch)",
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "until still 600",
+  "wait 30",
+  "shot room",
+  "end"
+ ],
+ "expect_shots": [
+  "room"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[remake3d\\] placement: gor_01, \\d+ objects",
+  "\\[remake3d\\] gor_01\\.bfres\\.zst: \\d+ bones"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,53 @@
+{
+ "desc": "A wider audience (ballot 2 #82) at 21:9 with Bars where a scene ends off (aspect_scene_limits 0): a Petal Meadows battle with a full crowd (stars 0xff, audience 150), the battle picture past 16:9 showing the hall's floor beside the theatre, where the audience's rows go on with copies of the same fans; Star Power untouched. Still: the whole window at the first menu",
+ "groups": [
+  "b2w2bat",
+  "wide_audience"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1680,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "wide_audience": 1,
+  "aspect_ratio": 4,
+  "aspect_scene_limits": 0
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "stars 0xff",
+  "audience 150",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 240",
+  "shot stage",
+  "end"
+ ],
+ "expect_shots": [
+  "stage"
+ ],
+ "log_must": [
+  "\\[input\\] battle with ",
+  "^\\[wide_audience\\] \\d+ columns a side at 2\\.33:1, \\d+ fans in the wings$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 420
+}

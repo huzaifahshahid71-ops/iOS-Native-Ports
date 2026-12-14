@@ -1,0 +1,37 @@
+{
+ "desc": "The stable mod API's events fire (examples/mods/hello-native on papercut_mod_api.h): the room, an item put in the pouch, a battle's start, each hit's damage (doubled by the mod) and its end, through a Petal Meadows battle the computer plays",
+ "groups": ["modes", "mods"],
+ "versions": ["us", "jp", "eu"],
+ "user_files": ["examples/mods/hello-native>mods/hello-native"],
+ "user_gen": [{"script": "tools/port/stage_mod_lib.py", "dest": "mods/hello-native/lib/staged",
+               "args": ["{tree}", "{version}", "hello-native"]}],
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_GOD_POWER": 10
+ },
+ "input": [
+  "wait 60",
+  "give 148",
+  "wait 30",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 7000",
+  "end"
+ ],
+ "log_must": [
+  "mods: dev\\.ttyd\\.hello-native: code running \\(mod API 2\\)",
+  "\\[dev\\.ttyd\\.hello-native\\] map hei_01, story 70, Mario at -?\\d+ -?\\d+ -?\\d+",
+  "\\[dev\\.ttyd\\.hello-native\\] item get 148 \\(now [1-9]\\d*\\)",
+  "\\[dev\\.ttyd\\.hello-native\\] battle start",
+  "\\[dev\\.ttyd\\.hello-native\\] hit: \\d+ damage, \\d+ with the mod",
+  "\\[dev\\.ttyd\\.hello-native\\] battle end"
+ ],
+ "log_must_not": ["dev\\.ttyd\\.hello-native (its code|needs|was built)"],
+ "timeout": 420
+}

@@ -1,0 +1,35 @@
+{
+ "desc": "Effect blending at 120 Hz, Fahr Outpost's snow (bom_00): every in-between frame checked ($TTYD_INTERP_CHECK), only the effects' f32s blended",
+ "groups": [
+  "interp",
+  "interp_check"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "bom_00",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_FRAMERATE": 120,
+  "TTYD_INTERP_CHECK": 1
+ },
+ "input": [
+  "wait 1300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to bom_00\\b",
+  "^\\[interp\\] 2 frames per game frame \\(120 Hz\\)$",
+  "^\\[input\\] end$",
+  "^\\[interp-check\\] \\d+ in-between frames: [1-9]\\d* effect regions, [1-9]\\d* f32 words, 0 fails$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "^\\[interp-check\\] FAIL",
+  "^\\[interp-check\\] .* [1-9]\\d* fails$"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,111 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Use healing items when the bag is full turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then a Super Shroom picked up with the bag full: eaten at once (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Items and coins, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GSWF": "235",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Items and coins"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "full_bag_use": 0,
+  "coin_cap": 0,
+  "rules_sleepy_sheep": 0,
+  "rules_power_lift": 0,
+  "rules_sweet_treat": 0,
+  "rules_mystery_box": 0,
+  "rules_lottery": 0,
+  "rules_pit_shop": 0,
+  "rules_trouble_coins": 0,
+  "rules_boss_coins": 0,
+  "rules_flee_coins": 0,
+  "shop_plus": 0,
+  "coin_hints": 0,
+  "save_file_details": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "hp 3",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "drop 0x95",
+  "wait 30",
+  "press_until_control a 1200",
+  "wait 60",
+  "where",
+  "shot 03_after",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] full_bag_use on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Use healing items when the bag is full (on)",
+  "shows": "Start menu > Settings > Remake > Use healing items when the bag is full turned on -> a Super Shroom picked up with the bag full: eaten at once"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] full_bag_use off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^full_bag_use=1$"
+  ]
+ }
+}

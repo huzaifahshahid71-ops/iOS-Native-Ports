@@ -1,0 +1,149 @@
+#start map=las_09,e_bero story=388 party=3,1,2,4,5,6 level=27 hp=50 fp=45 coins=200 maxsp=700 sp=700 stars=255 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE,ITEM_STAR_KEY flags=@rogueport_open,GSWF_LAS26_STAR_KEY_CHEST_OPENED,GSWF_LAS26_GLOOMTAIL_BODY_CLEARED rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE
+#end story=388 map=las_10
+#env TTYD_GOD_POWER=3
+#must where have 37 = 1
+# Full run, segment 86a: the Palace garden (las_09, 388) from its east door to the riddle tower's door. The tower
+# door (n_bero, 0 28 -632) stands on the north quay, reached only by Boat Mode: both blue switches were pressed on
+# the first visit (@ch8_garden), so the south dock (Ship_Change2, 0 0 805: boat panel, sails north) is open and the
+# north one (Ship_Change1, 0 0 -420) takes the boat. By land from the east door: west to the east bridge (mod_38,
+# its crown y 50 at 450 120), down onto the middle ground (y 0), south-west to 100 360, the strip south along x 220
+# (y 5) to the south shore and onto the dock from its south end. Y on the dock: the boat jumps to 0 -15 720; north
+# up the middle channel (x -50..50, under the middle bridge mod_30 at z 200..300) to the north dock's railing
+# (A_daizadai2, its south face at z -355: the boat stops at about z -335); B with the dock 40 ahead (it spans z
+# -470..-370): the boat jumps onto it. North up the steps to the door: las_10, the tower's ground floor (388).
+# First the docks: nothing earlier bombs the two Chain Chomp statues or presses the blue switches (they were a start
+# flag). Each statue (A_wan2 east: box 673..730 -230..-170; A_wan1 west, mirrored) sits on a pipe in the shallows
+# (y -10, walkable) north of the walkway. Bobbery is thrown 38 ahead along Mario's left/right facing, then walks on
+# and blasts what is in front (party_bomhei check_front, 30..50 away): from 655 -178 facing east (last step east).
+# The pipe under it (dokan_2, top 26 at 700 -200: a jump from 700 -150) leads to the back strip (dokan_4, 700 -1300)
+# and its blue switch (switch2, 540 10 -1300: the north dock's platforms, Ship_Change1). Back down the pipe, east
+# 85e's route reversed over the bridges to the west floor, the same for the west statue, pipe and switch1 (the south
+# dock, Ship_Change2), then east over the bridges again to the land route below.
+wait_seq 2 3000
+press_until_control a 3000
+where
+where hits Ship
+# the east statue, its pipe and switch2
+walk_to 760 -60 900
+walk_to 760 -125 300
+walk_to 640 -140 300
+walk_to 640 -175 300
+walk_to 662 -185 300               # the last step east: facing it
+hold x 30                          # Bobbery thrown east, walks into A_wan2: the blast
+wait 480
+press_until_control a 1500
+where flag GSWF_LAS09_CHOMP_STATUE_2_BOMBED
+walk_to 700 -150 300
+jump_to 700 -200                   # onto dokan_2 (top 26)
+wait 20
+hold down 30                       # down the pipe: the back strip (700 31 -1300)
+press_until_control a 1500
+where
+walk_to 575 -1300 600
+jump_to 540 -1300                  # onto switch2
+press_until_control a 1500
+where flag GSWF_LAS09_SWITCH_2_PRESSED
+walk_to 700 -1300 600
+hold down 30                       # back down dokan_4
+press_until_control a 1500
+where
+# west over the bridges (85e's route reversed)
+walk_to 700 -150 300
+walk_to 760 -60 600
+walk_to 894 78 600
+walk_to 834 138 600
+walk_to 630 138 600
+walk_to 570 162 300
+walk_to 534 174 300
+walk_to 498 198 300
+walk_to 462 210 300
+walk_to 318 210 600
+walk_to 150 210 600
+walk_to -150 210 900
+walk_to -186 174 300
+walk_to -306 174 300
+walk_to -330 162 300
+walk_to -390 140 300
+walk_to -414 126 300
+walk_to -474 126 300
+walk_to -654 126 600
+walk_to -774 6 600
+where
+# the west statue, its pipe and switch1 (mirrored)
+walk_to -760 -60 600
+walk_to -760 -125 300
+walk_to -640 -140 300
+walk_to -640 -175 300
+walk_to -662 -185 300              # the last step west: facing it
+hold x 30
+wait 480
+press_until_control a 1500
+where flag GSWF_LAS09_CHOMP_STATUE_1_BOMBED
+walk_to -700 -150 300
+jump_to -700 -200                  # onto dokan_1
+wait 20
+hold down 30                       # the back strip (dokan_5)
+press_until_control a 1500
+where
+walk_to -575 -1300 600
+jump_to -540 -1300                 # onto switch1
+press_until_control a 1500
+where flag GSWF_LAS09_SWITCH_1_PRESSED
+walk_to -700 -1300 600
+hold down 30
+press_until_control a 1500
+where
+# east over the bridges again to the land route
+walk_to -700 -150 300
+walk_to -760 -60 600
+walk_to -774 6 600
+walk_to -654 126 600
+walk_to -474 126 600
+walk_to -414 126 200
+walk_to -390 140 200
+walk_to -330 162 300
+walk_to -306 174 200
+walk_to -186 174 300
+walk_to -150 210 200
+walk_to 150 210 900
+walk_to 318 210 600
+walk_to 290 170 600
+where
+# by land to the south dock (the route from the map's collision; y 0 except the bridge and the y 5 strip)
+walk_to 100 360 900
+walk_to 120 450 600
+walk_to 200 560 600
+walk_to 220 610 600
+walk_to 220 730 600
+walk_to 150 810 600
+walk_to 60 855 600
+where
+walk_to 0 820 400                 # on the south dock (Ship_Change2, z 755..855)
+where
+stick 0 100 6                     # facing north (-z)
+wait 10
+press y                           # Boat Mode: the boat jumps into the channel at 0 720
+wait 150
+where
+# north up the middle channel to the north dock's railing
+walk_to 0 400 1500
+where
+walk_to 0 -100 1500
+where
+walk_to 0 -300 1500
+where
+stick 0 127 40                    # against the railing (z -355), facing north
+press b                           # dock: the boat jumps onto Ship_Change1
+wait 120
+where
+stick 0 127 20
+press b
+wait 120
+where
+press_until_control a 1500
+walk_to n_bero 1500               # up the steps to the tower door: las_10
+press_until_control a 3000
+where
+where have 37
+save
+end

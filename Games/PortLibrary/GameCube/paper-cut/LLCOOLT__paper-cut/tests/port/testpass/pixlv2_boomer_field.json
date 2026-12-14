@@ -1,0 +1,83 @@
+{
+ "desc": "Pixls v2 (owner's Option D): Boomer on Bobbery's place blows tik_01's first cracked wall (a_dom_kabe_1) with his own field ability: X sets him down at Mario's feet (A_1A), the fuse (A_1B), X again detonates (A_1C), the blast is Bobbery's job done by pixlEmitBlast (GSWF_TIK01_WALL1_BOMBED), he re-forms by Mario (M_1B). Never a frame of Bobbery or his bombs. Pad.",
+ "groups": [
+  "pixl_v2",
+  "pixl_v2_boomer"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "tik_01",
+  "TTYD_PARTY": "3,1,2,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_3": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "hold right 40",
+  "wait 10",
+  "hold left 40",
+  "wait 20",
+  "goto a_dom_kabe_1",
+  "wait 30",
+  "hold left 6",
+  "wait 20",
+  "shot stand",
+  "shot clip_start",
+  "press x",
+  "wait 40",
+  "shot set",
+  "wait 70",
+  "shot fuse",
+  "press x",
+  "wait 12",
+  "shot blow",
+  "wait 60",
+  "shot after",
+  "shot clip_end",
+  "where flag GSWF_TIK01_WALL1_BOMBED",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Boomer: set at ",
+  "^\\[pixl\\] Boomer: detonated \\(pressed\\) at ",
+  "^\\[pixl\\] Boomer: blast: [1-9]\\d* host reactions",
+  "^\\[pixl\\] Boomer: back by Mario",
+  "\\[input\\] where flag GSWF_TIK01_WALL1_BOMBED \\(\\d+\\) = 1",
+  "where: map 'tik_01', .*control 1, .*partner 3 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixl v2 Boomer set down -> detonate -> wall open -> re-form",
+  "shows": "set down -> detonate -> wall open -> re-form"
+ },
+ "clean_frame": true
+}

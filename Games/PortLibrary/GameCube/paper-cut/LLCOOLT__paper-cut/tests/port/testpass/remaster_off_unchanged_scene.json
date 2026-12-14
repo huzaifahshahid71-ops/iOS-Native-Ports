@@ -1,0 +1,44 @@
+{
+ "desc": "Graphics > Remaster all off: Rogueport's harbour arrival scene (as fp_scene) fingerprinted and captured, compared with the reference: no change with the group off (the shadow passes at the game's sizes, no pass drawn)",
+ "groups": [
+  "remaster",
+  "fingerprint"
+ ],
+ "fingerprint": true,
+ "settings": {
+  "remaster_shadows": 0,
+  "remaster_ssao": 0,
+  "remaster_dof": 0,
+  "remaster_grading": 0,
+  "remaster_rim": 0
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot arrive",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "shot talk",
+  "press a",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "arrive",
+  "talk"
+ ],
+ "log_must_not": [
+  "^\\[remaster\\]"
+ ],
+ "timeout": 150,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "start": "gor_00.s2"
+}

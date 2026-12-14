@@ -1,0 +1,61 @@
+{
+ "desc": "Name entry by the pointer (touch): a new game's file named M by the grid (taps: once to go to a letter, again to type it), End the same, then Yes on the question the same: the file is made and the prologue starts. Shots: the grid, the name typed, the question",
+ "groups": [
+  "choice_ptr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {},
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "press a",
+  "dev until naming 900",
+  "dev wait 60",
+  "shot grid",
+  "dev finger name:M",
+  "dev wait 20",
+  "dev finger name:M",
+  "dev wait 20",
+  "shot typed",
+  "dev finger name:end",
+  "dev wait 20",
+  "dev finger name:end",
+  "dev wait 60",
+  "dev until asking 120",
+  "shot question",
+  "dev finger name:yes",
+  "dev wait 20",
+  "dev finger name:yes",
+  "dev wait 60",
+  "wait 600",
+  "press a",
+  "wait_map aaa_00 3000",
+  "end"
+ ],
+ "timeout": 500,
+ "expect_shots": [
+  "grid",
+  "typed",
+  "question"
+ ],
+ "log_must": [
+  "^\\[menu\\] name entry: tap on \\d+, \\d+ \\(chosen\\)$",
+  "^\\[menu\\] name entry's question: tap on row 0 \\(selected: 0\\), chosen$"
+ ],
+ "log_must_not": [
+  "STUCK"
+ ],
+ "build": "touch"
+}

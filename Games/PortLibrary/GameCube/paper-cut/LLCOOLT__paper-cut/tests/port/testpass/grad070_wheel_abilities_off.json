@@ -1,0 +1,56 @@
+{
+ "desc": "Graduation 0.7.0 off row for wheel_abilities: ideas2_wheel_ability with wheel_abilities=0 (16:9): the partner wheel held open pointing at Koops and X pressed: no ability asked for (X is the wheel's own), Koops never sent out to use it; Mario has control again. (Was: Ideas 2, Abilities from the partner wheel (wheel_abilities, on by default): Goombella out with Koops in the party, the partner wheel held open pointing at Koops and X pressed: the wheel closes, Koops comes out and his shell ability is used at once (the partner aid's reach line shown for it, partner_aids on); then Mario has control again)",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "partner_wheel": 1,
+  "partner_aids": 1,
+  "wheel_abilities": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_WHEEL_TEST": "2,240",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 150",
+  "shot wheel_open",
+  "press x",
+  "wait 40",
+  "shot no_ability",
+  "wait 300",
+  "press_until_control b 900",
+  "wait 30",
+  "expect control",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[explore\\] wheel ability: partner \\d+ asked",
+  "^\\[explore\\] wheel ability: partner \\d+ used",
+  "^\\[wheel\\] partner \\d+ chosen for their ability",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "wheel_open",
+  "no_ability"
+ ]
+}

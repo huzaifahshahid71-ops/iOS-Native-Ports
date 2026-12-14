@@ -1,0 +1,43 @@
+{
+ "desc": "Archipelago's enemy randomizer built in (docs/ARCHIPELAGO.md), no seed file and no TTYD AP mod: the stand-in server's slot data asks for enemy_randomizer 2 (random) with singular formations; the client draws the lineups for the seed (standin, slot 1) and the game's side changes the fights it hands NPCs. In Petal Meadows east, battle 0 of hei's table (btlgrp_hei_hei_01_01_off_1: two Goombas, a Spiky Goomba and a Paragoomba in the game) is fought with the lineup drawn for it (four Boos, the Pit's own units: an area whose REL isn't linked); the battle starts and runs a turn",
+ "groups": ["moderun"],
+ "versions": ["us"],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": ["--spawn", "--port", "{aport}", "--slot", "Mario", "--seconds", "420",
+            "--slot-data", "{\"goal\": 1, \"remote_items\": 0, \"death_link\": 0, \"enemy_randomizer\": 2, \"enemy_formations\": 1, \"boss_randomizer\": 0, \"disable_intermissions\": 0}"],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": "tests/port/input/ap_enemies_standin.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "\\[ap\\] enemies: [1-9][0-9]* of [0-9]+ fights changed \\(enemies 2 singular, bosses 0",
+  "archipelago: enemies \\(drawn for the server's seed\\): [1-9][0-9]* fights changed",
+  "\\[ap\\] enemies: hei_01 btlgrp_hei_hei_01_01_off_1 \\(encounter\\): .* -> btl_un_teresa, btl_un_teresa, btl_un_teresa, btl_un_teresa",
+  "\\[input\\] battle with",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "doesn't fit this client's",
+  "no unit of kind",
+  "loads its RELs as modules"
+ ],
+ "timeout": 400
+}

@@ -1,0 +1,62 @@
+{
+ "desc": "Co-op, a Pixl as player 3's own copy (Super Paper Mario linked, the Pixl party on; the PM64 partners off): Goombella and Koops joined, Goombella out; Dottie holds Ms. Mowz's slot (the standalone partners), so player 3's first companion is that slot, drawn as Dottie. On their card's Character strip player 3 picks Tippi (right of Dottie): their companion becomes a copy of Goombella drawn as Tippi while Goombella, out with Mario, stays herself; then Barry (three to the left: Dottie, one between, Barry): a copy on Koops (nobody's place: the party's Koops stays himself); each time walked down from behind Mario; then two to the right, Dottie again. Rogueport's plaza. Shots: Tippi beside Goombella, Barry, Dottie again",
+ "groups": [
+  "coop",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1400,
+  "TTYD_P3_PRESS": "start@300,a@340,right+full@380+3,start@440,down+full@455+25,start@600,a@640,left+full@680+3,left+full@688+3,left+full@696+3,start@760,down+full@768+25,start@900,a@940,right+full@980+3,right+full@988+3,start@1040"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 0,
+  "spm_pixl_on_2": 0
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 440 # timed: TTYD_P3_PRESS count frames from the script's first step",
+  "shot 01_tippi",
+  "wait 300",
+  "shot 02_barry",
+  "wait 340",
+  "shot 03_dottie",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "01_tippi",
+  "02_barry",
+  "03_dottie"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[member\\] Mowz slot held by Dottie",
+  "\\[playermenu\\] player 3: opened their menu",
+  "\\[coop\\] player 3 picks Pixl 1 \\(\\S+, on partner 1, a copy\\)",
+  "\\[coop\\] player 3's look: 101 on partner 1",
+  "\\[spm\\] Pixl \\S+: on party slot \\d, a co-op player's own",
+  "\\[coop\\] player 3 picks Pixl 10 \\(\\S+, on partner 2, a copy\\)",
+  "\\[coop\\] player 3's look: 110 on partner 2",
+  "\\[coop\\] player 3's look: 110 on partner 2(.*\\n)*.*\\[coop\\] player 3's look: 109 on partner 7"
+ ],
+ "log_must_not": [
+  "\\[coop\\] player 2's look: 1\\d\\d",
+  "player 3's pick of Pixl",
+  "OSPanic",
+  "\\bassert"
+ ]
+}

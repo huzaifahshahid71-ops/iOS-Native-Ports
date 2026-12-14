@@ -1,0 +1,47 @@
+{
+ "desc": "PM64 reunions off (Paper Mario 64 linked, its partners from the start, the inn chats' switch on, TTYD_INN_CHAT=always): the same rest as ideasm7_reunion_on plays the chapter's own chat (Goombella and Koops), no reunion",
+ "groups": [
+  "inn_chats",
+  "ideasm7_reunions",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/world/mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "120",
+  "TTYD_PARTY": "1,2",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_INN_CHAT": "always",
+  "TTYD_LABS": "inn_chats",
+  "TTYD_EXIT_FRAMES": 4400,
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "90"
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_reunions": 0
+ },
+ "input": [
+  "wait 3900",
+  "where",
+  "end"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "^\\[inn-chat\\] played 1: chapter 2, partners 1 and 2$"
+ ],
+ "log_must_not": [
+  "^\\[inn-chat\\] reunion",
+  "OSPanic",
+  "STUCK"
+ ]
+}

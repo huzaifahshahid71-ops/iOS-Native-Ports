@@ -1,0 +1,59 @@
+{
+ "desc": "Chapter 7's two permissions and the cannon, story 354 to 358 (the full run's segment 80_cannon from its checkpoint): General White woken in bom_02, Goldbob's approval in pik_00 reached by the Excess Express (fast travel's ride walks Mario out on the station's platform, down its stairs) (355), Mayor Kroop has the cannon put online in bom_02 (356), and in bom_01 he fires it: the moon (358)",
+ "groups": [
+  "story",
+  "fullrun_steps"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "80_cannon"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "80_cannon"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_AUTO_CHOICE": "stg7_pik_04_yn:3,pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "input": "tests/port/full_run/80_cannon.txt",
+ "log_must": [
+  "^\\[input\\] where flag GSWF_BOM02_GENERAL_WHITE_WOKEN \\(3876\\) = 1",
+  "^\\[travel\\] ride: arrived \\(rsh_02_a\\), on to pik_00 n_bero",
+  "^\\[story\\] frame \\d+: 354 -> 355 \\(map 'pik_00'",
+  "^\\[input\\] where flag GSWF_PIK00_GOLDBOB_CANNON_APPROVAL \\(3874\\) = 1",
+  "^\\[story\\] frame \\d+: 355 -> 356 \\(map 'bom_02'",
+  "^\\[story\\] frame \\d+: 356 -> 358 \\(map 'moo_00'",
+  "^\\[input\\] save: slot \\d+, map 'moo_00'.*, story 358\\b",
+  "^\\[input\\] end"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 900,
+ "log_must_not": [
+  "^\\[input\\] FAIL"
+ ]
+}

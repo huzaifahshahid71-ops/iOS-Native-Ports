@@ -1,0 +1,45 @@
+{
+ "desc": "Labs B, legend_rank alone (TTYD_LABS=legend_rank): Legend rank: Vivian at Legend rank ($TTYD_PARTY_RANK=3, rules_legend_rank on) has 40 max HP and its Legend move 'Hex Jinx' at the end of its move list; the battle menu's own steps use it against the Rogueport Sewers' three Spinias (tik_01, battle 25), action commands Automatic; no crash, no skipped texture, animation or effect, back to the menu after it",
+ "groups": [
+  "labs_b",
+  "labs_b_legend_rank",
+  "labs_b_carry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_PARTY_RANK": 3,
+  "TTYD_LEGEND_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_ONLY": "Hex Jinx",
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_LABS": "legend_rank"
+ },
+ "settings": {
+  "rules_legend_rank": 1
+ },
+ "input": "tests/port/input/legend_moves.txt",
+ "log_must": [
+  "^\\[legend\\] partner 6: rank 2, Legend 1 \\(flag 1\\), max HP 40$",
+  "^\\[movesweep\\] pc_legend_name_6 'Hex Jinx' \\(row \\d+ of \\d+, rank 2\\): used$"
+ ],
+ "log_must_not": [
+  "^\\[achelp\\] MISMATCH",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[movesweep\\] .*STUCK",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 900
+}

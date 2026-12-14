@@ -1,0 +1,85 @@
+{
+ "desc": "the host hand-off with three players: the host passes the relay room to player 3 (a peer's place); player 3's game hosts with the host's session, player 2 sees its host come back (the same session: 'The room is moving to ...' while it waits, no 'welcome back', no room's end) and keeps seat 2, player 3, the host now, takes Mario's seat and the old host takes player 3's old place and its seat 3; the same progress at the end",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "give 148",
+     "coins 150",
+     "wait 1800",
+     "online handoff 3",
+     "wait 2600",
+     "give 149",
+     "wait 2300"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 7000
+    },
+    "log_must": [
+     "handoff: the save and the room offered to player 3",
+     "handoff: into player 3's old place as a guest \\(a peer's\\): on",
+     "handoff: in the new host's room as player 3: done"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: "
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 6800"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 7000
+    },
+    "log_must": [
+     "handoff: idle -> moving",
+     "handoff: said: Test Host passes the room to Test Guest2\\.\\.\\.",
+     "handoff: said: Test Guest2 hosts the room now\\.",
+     "net: session (resumed with player 1|with player 1 \\(joined, new\\))"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "co-op: welcome back"
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait 6800"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 7000
+    },
+    "log_must": [
+     "handoff: the go: this game takes the room",
+     "handoff: the room's save loaded and the room hosted with the host's session",
+     "co-op: player 2 is back: seat 2 again",
+     "handoff: the room's save loaded and the room hosted with the host's session \\(the old host's seat this game's, players 2-4 to seats 2 3 0, this game's 1\\): on",
+     "co-op: player 3 is back: seat 3 again"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: "
+    ]
+   }
+  ],
+  "check": {
+   "names": false
+  }
+ },
+ "timeout": 420
+}

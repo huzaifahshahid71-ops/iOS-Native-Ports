@@ -1,0 +1,46 @@
+{
+ "desc": "Special places v2 (#48): the sweep plays the story's scene-only rooms (rows 8-20: the voyages, the blimp, the train from outside, the flights, the ending, the staff roll, the storybook, the digest movie); each comes home on its own (the opening's title and its chapter card wait for a press, as for a player)",
+ "groups": [
+  "travel",
+  "special",
+  "gh48",
+  "special_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 130000,
+  "TTYD_LABS": "special_more",
+  "TTYD_SPECIAL_SWEEP": "8-19"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "special_more": 1
+ },
+ "input": [
+  "wait 60",
+  "press_until_map start sys_01 4000",
+  "press_until_map a gor_10 3000",
+  "where",
+  "wait 120000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] sweep over",
+  "^\\[special\\] home: save words as before the visit"
+ ],
+ "log_must_not": [
+  "\\[special\\] sweep .*: stuck",
+  "\\[special\\] sweep .*: skipped",
+  "save words DIFFER",
+  "\\[special\\] refused"
+ ],
+ "timeout": 2400
+}

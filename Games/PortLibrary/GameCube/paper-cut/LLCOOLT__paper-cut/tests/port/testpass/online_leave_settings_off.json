@@ -1,0 +1,46 @@
+{
+ "desc": "Settings > General > Online room outside a room (its off state): the page says Not in a room and has no Leave the room button, so nothing can be pressed and nothing leaves",
+ "groups": [
+  "online",
+  "settings"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_SETTINGS_TAB": "General",
+  "TTYD_SETTINGS_SEARCH": "online room",
+  "TTYD_SETTINGS_PRESS": "settings_leave:30",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "input": [
+  "press_until_control b 600",
+  "dev key f1 4",
+  "dev wait 120",
+  "shot not_in_a_room",
+  "dev key f1 4",
+  "dev wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "not_in_a_room"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[test\\] settings button pressed",
+  "Leave the room from Settings",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 200,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

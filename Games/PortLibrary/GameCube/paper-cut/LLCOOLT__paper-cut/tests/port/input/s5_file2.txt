@@ -1,0 +1,14 @@
+# Adventure setup step 2 (s5_two_files_back_and_forth.json), the second program: started for file 1's own run, file 1
+# loads by itself at the title (next_run.txt); back to the title, and file 2 loaded from the file select.
+wait_seq 2 6000                # file 1, loaded by itself
+wait 300
+hold b+x+start 60              # the reset: back to the title
+wait_seq 1 900
+wait 120
+press_until_seq start 6 1200   # the file select
+wait 720                       # (no message to close any more: the file select's first A asks "Start with File 1?")
+hold right 6                  # file 2 (the stick held a moment: one step)
+wait 30
+press_until_seq a 2 3000       # loaded: its run is not this start's, so the game starts again for it
+wait 3000
+end

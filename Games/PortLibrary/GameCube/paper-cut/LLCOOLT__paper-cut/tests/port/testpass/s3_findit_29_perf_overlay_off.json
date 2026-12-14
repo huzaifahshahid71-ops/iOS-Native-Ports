@@ -1,0 +1,60 @@
+{
+ "desc": "Find-it task 29 (hide the performance overlay), NOW = 3 choices, on the overlay itself (perf_overlay.cpp): 1 a left click on the graph in the top left corner opens the Options window (the mouse or a tap only: it has no pad button), 2 its first row, Performance overlay (the hand is on it), 3 left steps it from the graph to Off: perf_overlay no longer 1 in settings.txt, the Settings row's own key. 16:9 (1280x720): the click's place is s3_options_overlay_click's 960x720 one, the same number of pixels from the left edge (150 of 1280). Stills: the overlay, the window, after",
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "perf_overlay": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "shot overlay",
+  "dev click 0.117 0.069",
+  "dev wait 60",
+  "shot options",
+  "press left",
+  "wait 30",
+  "shot overlay_off",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "overlay",
+  "options",
+  "overlay_off"
+ ],
+ "log_must": [
+  "^\\[s3\\] options: Overlays opened \\(3 rows\\)$",
+  "^\\[s3\\] options: Performance overlay -> Off$",
+  "^\\[s3\\] options: Overlays closed \\(by B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^perf_overlay=1$"
+  ]
+ }
+}

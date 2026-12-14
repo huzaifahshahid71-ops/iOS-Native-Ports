@@ -1,0 +1,73 @@
+{
+ "desc": "Pixls v2, Dashell's gate 0 (tik_01, Rogueport Underground's first room): from 340 75 -135 Dashell's dash on (X), then right+down held with no A (A is Yoshi's flutter, 1.6 a frame: no dash jump): Mario runs off the 75 floor's east cliff at 398 -72 at dash speed (5.1 a frame) and the dash jump (6.9 a frame) carries him 164 out onto the -50 floor at 513 43, where the gate is (SPM glow, EFF_light): a Dizzy Dial; the plain ride lands 93 out, Mario's own jump 83..94",
+ "groups": [
+  "pixl_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party,pixl_v2",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "tik_01",
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_4": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "goto 340 75 -135",
+  "wait 30",
+  "where before",
+  "shot clip_start",
+  "shot takeoff",
+  "hold x 10",
+  "wait 30",
+  "where dash_on",
+  "hold right+down 60",
+  "shot dash_jump",
+  "wait 40",
+  "shot landed",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Dashell: a take-off near \\(tik_01 0\\)",
+  "^\\[pixl\\] Dashell: dash on at ",
+  "^\\[pixl\\] Dashell: dash jump from tik_01 take-off 0",
+  "^\\[pixl\\] Dashell: landed at \\S+ -?\\d+ \\S+ \\(tik_01\\)",
+  "^\\[pixl\\] Dashell: gate solved at "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clean_frame": true,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixls v2: Dashell in the field",
+  "shows": "from the 75 floor's east cliff a dash jump (right+down, no A) carries Mario 164 out onto the -50 floor at 513 43, past where the plain ride and Mario's own jump land (93 and 83..94 out)"
+ },
+ "start": "tik_01@dokan_2.s405.p4-1-2-3-5-6-7.x8fb842"
+}

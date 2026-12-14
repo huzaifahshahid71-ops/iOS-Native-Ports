@@ -1,0 +1,52 @@
+{
+ "desc": "UI style: the Message log key (L) in the middle of a Twilighter's talk (en, 16:9): the game holds on that page; the kit's log over the held frame in the game's look: the picture dimmed, a menu window with the blue 'Message log' tab, the grey hint naming the keys, a Close key top right, the pages in the game's font newest at the bottom, the place count bottom right when they run past the window; closed (TTYD_MESSAGE_LOG_CLOSE) the talk is where it was (log_before and log_after: the same page, the same frame give or take one) and goes on to its end",
+ "groups": [
+  "uistyle",
+  "msglog",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "menu_language": 1
+ },
+ "env": {
+  "TTYD_MAP": "usu_00",
+  "TTYD_STORY": "354",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_GSWF": "3877",
+  "TTYD_MESSAGE_LOG_CLOSE": "150"
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "talk 4",
+  "wait 60",
+  "shot log_before",
+  "key L 4",
+  "wait 1",
+  "shot log_after",
+  "press_until_control a 1500",
+  "wait 30",
+  "shot log_done",
+  "end"
+ ],
+ "log_must": [
+  "\\[message log\\] open \\(\\d+ pages, the game held\\)",
+  "^\\[shot\\] wrote .*msglog_open",
+  "\\[message log\\] closed: the game goes on",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "log_before",
+  "log_after",
+  "log_done"
+ ]
+}

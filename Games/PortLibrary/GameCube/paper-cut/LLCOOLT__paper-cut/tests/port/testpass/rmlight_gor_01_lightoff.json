@@ -1,0 +1,53 @@
+{
+ "desc": "Remake rooms Custom, Lighting Off: the plaza at the room's base light; the room light never runs",
+ "groups": [
+  "remake_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_WINDOW_SIZE": "1280x720"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 0,
+  "remake_rooms": 4,
+  "remake_r_shadows": 1,
+  "remake_r_light": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 30",
+  "shot field",
+  "end"
+ ],
+ "expect_shots": [
+  "field"
+ ],
+ "log_must": [
+  "\\[remake3d\\] placement: gor_01, \\d+ objects",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[remake3d\\] room light",
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "room_light: not supported"
+ ],
+ "timeout": 420
+}

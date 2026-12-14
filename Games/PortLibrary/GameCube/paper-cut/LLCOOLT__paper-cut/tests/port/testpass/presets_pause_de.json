@@ -1,0 +1,55 @@
+{
+ "desc": "the Start menu's Presets row and the setup page it opens (the house's settings: Custom): the quick picks, base, rules and packs in the game's tiles, Undo and What differs under them; the cursor on the base in place, right to Classic+, A puts it in place at once (the title line says what is in place now, Undo is no longer grey); B goes back keeping it",
+ "groups": [
+  "menus",
+  "setups"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Presets/Presets/Presets",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot presets_row_de",
+  "press a",
+  "wait 40",
+  "shot presets_pause_de",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot presets_pause_applied_de",
+  "press b",
+  "wait 40",
+  "shot presets_pause_back_de",
+  "end"
+ ],
+ "expect_shots": [
+  "presets_row_de",
+  "presets_pause_de",
+  "presets_pause_applied_de",
+  "presets_pause_back_de"
+ ],
+ "log_must": [
+  "\\[setup\\] page opened",
+  "\\[setup\\] kept for Undo: \\d+ settings \\(page 0\\)",
+  "\\[setup\\] put in place: Classic\\+",
+  "\\[setup\\] page: Classic\\+ on",
+  "\\[setup\\] page closed: [1-9]\\d* settings changed here"
+ ],
+ "timeout": 120,
+ "settings": {
+  "menu_language": 2
+ }
+}

@@ -1,0 +1,113 @@
+{
+ "desc": "fresh install, pm64_bosses (graduated): a new player's first start, no settings.txt, no TTYD_LABS. Its own default (pm64_media.cpp / pm64_story_aurora.c: portSettingsDeclare(\"pm64_boss_places\", 1, 0, 1); kOwnRow, a FEATURE: no switch) is on (In their chapters): pm64_boss_places=1. Start > Settings by keys opens on its row 'Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 bosses' (TTYD_PAUSE_ROW, setup): the row is there with no Experimental tag and shows In their chapters; the setting as read at the end (TTYD_SETTINGS_DUMP) is 1, its default 1 (setup: the player's PM64 ROM linked and Paper Mario 64 bosses' own switch on, pm64_bosses, off by default). Their chapters are on: Petal Meadows (hei_00) has Jr. Troopa waiting (with Rogueport only, 0, it has none: lgb_pm64_bosses__pm64_chapter_places_rogueport)",
+ "groups": [
+  "cov_060_fresh",
+  "lab_pm64_bosses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "fresh_install": true,
+ "start": "hei_00.s405.p1-2-3-4-5-6-7",
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_bosses": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PAUSE_ROW": "Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 bosses",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "dev wait 120",
+  "shot clip_start",
+  "dev key start 4",
+  "dev wait 30",
+  "dev ifnot menu then key start 4",
+  "dev wait 30",
+  "dev ifnot menu then key start 4",
+  "dev until menu 120",
+  "dev wait 50",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 90",
+  "shot row",
+  "dev wait 30",
+  "shot clip_end",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key esc 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key esc 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "end"
+ ],
+ "expect_shots": [
+  "row"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 bosses': (the cursor on it|found on the [^']+ page)",
+  "^\\[input\\] end$",
+  "^\\[pm64\\] story bosses in hei_00: Jr\\. Troopa;",
+  "^\\[pm64\\] story boss: Jr\\. Troopa waits in hei_00 at "
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "(?m)^extra\\tpm64_boss_places\\t1\\t-?\\d+\\t-?\\d+\\t1\\t"
+  ]
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 6,
+  "frames": 6000,
+  "feature": "pm64_bosses: its default on a new install",
+  "shows": "Settings opened by keys on 'Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 bosses': In their chapters, no Experimental tag"
+ },
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "timeout": 400,
+ "log_must_not": [
+  "^\\[settings\\] autosave: Off kept",
+  "\\[pause\\] row '.*': not found",
+  "\\[pause_row\\] no match",
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)"
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_hd_textures",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 3100,
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_hd_textures": "1",
+  "TTYD_PAUSE_ROW": "Graphics/Remake look and HD/HD textures"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev key start 4",
+  "dev until menu 120",
+  "dev wait 50",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev key a 4",
+  "dev wait 60",
+  "dev key a 4",
+  "dev wait 40",
+  "shot labs_off",
+  "dev key right 4",
+  "dev wait 20",
+  "dev wait 20",
+  "shot labs_on",
+  "dev key b 4",
+  "dev wait 30",
+  "dev key b 4",
+  "dev wait 30",
+  "dev key b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "shot field",
+  "dev key right 60",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on",
+  "field"
+ ],
+ "timeout": 360,
+ "log_must_not": [
+  "(?i)validation error",
+  "(?i)device lost",
+  "(?i)out of memory",
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "desc": "Labs graduation, input parity (the keyboard alone): Labs graduation, play: 'HD textures from your disc' (hd_textures) saved on (its effect is set before the game starts), its rows looked at where they are (tagged Experimental), then played: HD textures (Labs hd_textures, Smooth 4x): a set of Mario's and Rogueport's plaza textures made at test time from the tester's disc by hd_tool (the launcher's preparing code: keys, classes, the classic scaler, BC7) into user/textures/_hd/classic-4x-r3; the game registers it below the player's packs and draws it: the captures show the plaza and Mario sharper",
+ "user_gen": [
+  {
+   "script": "tests/port/hd_gen_set.py",
+   "args": [
+    "{tree}",
+    "classic",
+    "4",
+    "a/a_mario,m/gor_01/"
+   ],
+   "dest": "textures/_hd/classic-4x-r3"
+  }
+ ],
+ "settings": {
+  "texture_hd": 2,
+  "background_input": 1
+ },
+ "log_must": [
+  "Loaded [1-9]\\d* texture replacement registrations from .*_hd.classic-4x-r3",
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Graphics/Remake look and HD/HD textures': the cursor on it",
+  "\\[pause\\] set HD textures: .*\\(5\\)$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "start": "gor_01.s0",
+ "new": true,
+ "backend": "offscreen",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

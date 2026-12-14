@@ -1,0 +1,50 @@
+{
+ "desc": "Adventure setup (settings plan 0.6, phase 4 step 1): from the title, Play, the card made, {A} on the empty file 1: the page New adventure - File 1 (still page: Style, Hero, Twists, Difficulty, This file, Begin (the only button), the hand on Begin, nothing under the touch controls' place); {B} goes back to the file select with nothing asked (still files_again); the GameCube menu look, 16:9 (1280x720)",
+ "groups": [
+  "s3",
+  "s3_adventure"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_ADVENTURE_SETUP": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "shot files",
+  "press a",
+  "wait 60",
+  "shot page",
+  "press b",
+  "wait 40",
+  "shot files_again",
+  "end"
+ ],
+ "expect_shots": [
+  "files",
+  "page",
+  "files_again"
+ ],
+ "log_must": [
+  "^\\[s3\\] adventure: page shown for file 1 \\(",
+  "^\\[s3\\] adventure: back to the file select \\(B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600
+}

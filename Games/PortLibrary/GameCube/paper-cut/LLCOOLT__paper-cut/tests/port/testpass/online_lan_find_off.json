@@ -1,0 +1,53 @@
+{
+ "desc": "Find games on your network is opt-in: a host by address with Show my room on this network off (the default) says nothing on the local network, so a guest listening as the join page does finds no room and stays alone",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LAN_PORT": "{port}",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 1400"
+    ],
+    "log_must_not": [
+     "\\[lan\\] showing the room on this network"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "input": [
+     "wait 1400"
+    ],
+    "env": {
+     "TTYD_LAN_JOIN": 1
+    },
+    "log_must": [
+     "\\[lan\\] listening for rooms on this network \\(port \\d+\\)"
+    ],
+    "log_must_not": [
+     "\\[lan\\] found a room on this network",
+     "\\[lan\\] test: joining"
+    ]
+   }
+  ],
+  "link": "address",
+  "check": {
+   "linked": false,
+   "names": false,
+   "progress": false
+  }
+ },
+ "timeout": 300
+}

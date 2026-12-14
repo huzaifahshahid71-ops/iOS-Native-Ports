@@ -1,0 +1,74 @@
+{
+ "desc": "Instant replay of stylish turns (Lab stylish_replay alone): Petal Meadows Goombas (hei_00, battle 4), the computer playing; the first turn scoring 1 or more (TTYD_TURN_REPLAY_MIN=1) is offered ('Replay {Z}' lower right, its time running out), taken (TTYD_TURN_REPLAY_AUTO: the controller's Z (the keyboard's Q is the same Z on the pad), or a click or a tap on the prompt through the window's own events), played from the turning camera with Skip and Save beside its banner, saved halfway (Y, a click or a tap on Save: 'Turn replay saved' notice), and the game put back exactly: the battle plays on. Variant ja: Japanese (JP disc, its own font), 16:9, a controller",
+ "groups": [
+  "grad_e",
+  "grad_stylish_replay",
+  "grad_e_ja"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TURN_REPLAY_LOG": "1",
+  "TTYD_TURN_REPLAY_MIN": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "stylish_replay",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt",
+  "TTYD_TURN_REPLAY_AUTO": "pad"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "menu_language": 6
+ },
+ "input": [
+  "wait 60",
+  "shot clip_start",
+  "audience 100",
+  "stars 1",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_seq 2 7200",
+  "until still 900",
+  "wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "turnreplay_offer",
+  "turnreplay_play_00",
+  "turnreplay_play_01",
+  "turnreplay_after",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[turnreplay\\] offer: score \\d+",
+  "\\[turnreplay\\] replay taken: digest before [0-9a-f]{16}",
+  "\\[turnreplay\\] saved as turn replay 1:",
+  "\\[turnreplay\\] replay ends \\(played\\) after \\d+ reads: back as it was, digest before ([0-9a-f]{16}) after \\1: same",
+  "\\[turnreplay\\] turn begins at retrace \\d+: .*\\(the battle plays on after a replay\\)"
+ ],
+ "log_must_not": [
+  "DIFFERENT",
+  "back FAILED",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ],
+  "tr_miss.txt": [
+   "^\\w+\t\\w+\t(Replay|Skip|Save|Saved|Turn replay saved: Settings, Practice, Turn replays\\.)$"
+  ]
+ },
+ "start": "hei_00.s0"
+}

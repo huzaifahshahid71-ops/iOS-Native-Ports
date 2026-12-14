@@ -1,0 +1,62 @@
+{
+ "desc": "Playtest 4 (\"This toad hitbox is too big\"): Paper Cut's people in the plaza (gor_01: the stage door's Toad, the guide, the wanted-posters Toad, the photo jobs' reporter, Toadette) with the collision view on: each body the game's own for its model (the [npcsize] census, none WIDE), the cylinders shot beside them",
+ "groups": [
+  "world_entrances",
+  "npchit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "world_entrances": 1,
+  "photo_jobs": 1,
+  "pg_rawk_hawk": 1,
+  "field_trials": 1,
+  "express_mysteries": 1,
+  "dev_view": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 240",
+  "where npcs",
+  "walk_to npc pc_we_stage 900",
+  "wait 30",
+  "where",
+  "shot at_we_stage",
+  "walk_to npc pc_sj_reporter 900",
+  "wait 30",
+  "where",
+  "shot at_sj_reporter",
+  "end"
+ ],
+ "expect_shots": [
+  "at_we_stage",
+  "at_sj_reporter"
+ ],
+ "log_must": [
+  "\\[npcsize\\] pc_we_stage in gor_01: model c_kinopio, body 30 x 30",
+  "\\[npcsize\\] pc_sj_reporter in gor_01: model c_report, body 30 x 30",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[npcsize\\] WIDE",
+  "No messages"
+ ],
+ "timeout": 400
+}

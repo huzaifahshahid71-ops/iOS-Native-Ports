@@ -1,0 +1,51 @@
+{
+ "desc": "Co-op on one screen, Player colours High contrast: players 2 to 4 press Start to join and take their characters in Rogueport's plaza (the partner, Flurrie, Yoshi); each joining card, the tags over the characters (1P-4P) in their colours and player 2's menu strip with the others' badges, recorded whole",
+ "groups": [
+  "coop",
+  "review"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_PARTY": "1,2,5,4",
+  "TTYD_P2_PRESS": "up@200+20,start@300,a@340",
+  "TTYD_P3_PRESS": "right@200+20,start@302",
+  "TTYD_P4_PRESS": "left@200+20,start@304",
+  "TTYD_EXIT_FRAMES": 700,
+  "TTYD_SET_player_colours": "1"
+ },
+ "input": [
+  "wait 150 # timed: TTYD_P2_PRESS,TTYD_P3_PRESS,TTYD_P4_PRESS count frames from the script's first step",
+  "shot clip_start",
+  "wait 90",
+  "shot tags",
+  "wait 90",
+  "shot homes",
+  "wait 34",
+  "shot strip",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "dither": "none",
+  "feature": "Co-op: joining, cards and tags (high contrast colours)",
+  "shows": "players 2-4 press Start -> their cards, tags and the menu strip"
+ },
+ "log_must": [
+  "player 2 takes their character",
+  "player 3 takes their character",
+  "player 4 takes their character",
+  "\\[playermenu\\] player 2: opened their menu"
+ ],
+ "timeout": 300,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

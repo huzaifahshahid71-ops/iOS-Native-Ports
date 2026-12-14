@@ -1,0 +1,67 @@
+{
+ "desc": "Remake 2D art ON: Peach's waltz with TEC (aji_17, story 113: tests/port/full_run/39a_interludes.txt's way there from her room): each prompt's bubble (the remake's dance ring, disc and letter: remake_peachfuki_aurora.c) pressed as it comes up (`dance`); a clip from TEC's room partway through to the end of the step, and stills",
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "AURORA_TEXTURE_TRACE": "1",
+  "TTYD_MAP": "aji_16",
+  "TTYD_STORY": "113",
+  "TTYD_PARTY": "0",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "walk_to e_bero 900               # aji_01's hall (w_bero_5)",
+  "press_until_control a 3000",
+  "walk_to 950 0 900                # east, past x 900: the east door opens",
+  "press_until_control a 3000",
+  "walk_to e_bero_5 900             # aji_17: TEC's room",
+  "wait_map aji_17 900",
+  "until map ready 600",
+  "shot dance_in",
+  "dance 2400 for                   # TEC's talk, then the waltz's prompts (A step, B turn, X reverse) pressed",
+  "shot dance_mid",
+  "dance 900 for                    # (r2d9b: a bare dance waits for the map to change: `for` goes on after N)",
+  "shot dance_out",
+  "end"
+ ],
+ "expect_shots": [
+  "dance_in",
+  "dance_mid",
+  "dance_out"
+ ],
+ "log_must": [
+  "^\\[remake ui\\] set registered: ",
+  "^\\[input\\] frame \\d+: dance starts$",
+  "^\\[input\\] frame \\d+: dance prompt 3: [abx]$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "STUCK"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@dance_mid",
+  "to": "@dance_out",
+  "step": 4
+ }
+}

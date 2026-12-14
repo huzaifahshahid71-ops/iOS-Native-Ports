@@ -1,0 +1,46 @@
+{
+ "desc": "Battles that play themselves, Battles play themselves (story_mode 1): a Petal Meadows battle (hei_01, battle 0) with no input: Mario's and Goombella's commands chosen for them, the action commands automatic (TTYD_AC_LOG), the fight won",
+ "groups": [
+  "access",
+  "t_battle"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "story_mode": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "until battle menu 2400",
+  "wait 20",
+  "shot battle",
+  "wait 2400",
+  "shot after",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "battle"
+ ],
+ "log_must": [
+  "\\[story mode\\] a battle plays itself",
+  "\\[ac\\] command \\d+ of unit kind \\d+: result \\d+ \\(success\\), auto 1"
+ ],
+ "log_must_not": [
+  "STUCK"
+ ],
+ "timeout": 240
+}

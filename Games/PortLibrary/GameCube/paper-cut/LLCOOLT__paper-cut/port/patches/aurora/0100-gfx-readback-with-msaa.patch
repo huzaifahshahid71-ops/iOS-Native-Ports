@@ -1,0 +1,266 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 09:00:00 -0500
+Subject: [PATCH] gfx: readback with MSAA
+
+Captures work at any sample count, and through changes of it while running:
+texture copies are read from their own single-sampled textures as before,
+and EFB peeks read the colour from the resolved target the scene's passes
+resolve into and the depth at sample 0 (a multisampled gather pipeline, made
+at start beside the single-sampled one). Readback is no longer turned off
+with MSAA, at start or by aurora_set_msaa.
+---
+ lib/gfx/readback/efb_gather.cpp | 56 ++++++++++++++++++++++-----------
+ lib/gfx/readback/gpu.cpp        | 21 ++-----------
+ lib/gfx/readback/gpu.hpp        |  2 --
+ lib/gfx/readback/readback.hpp   |  1 +
+ lib/gfx/recording.cpp           |  1 +
+ lib/gx/readback.cpp             |  3 +-
+ lib/webgpu/gpu.cpp              |  4 ---
+ 7 files changed, 43 insertions(+), 45 deletions(-)
+
+diff --git a/lib/gfx/readback/efb_gather.cpp b/lib/gfx/readback/efb_gather.cpp
+index e7e3249..4998be8 100644
+--- a/lib/gfx/readback/efb_gather.cpp
++++ b/lib/gfx/readback/efb_gather.cpp
+@@ -92,20 +92,26 @@ fn cs_main(@builtin(global_invocation_id) id: vec3u, @builtin(num_workgroups) gr
+ }
+ )";
+ 
+-wgpu::BindGroupLayout g_bindGroupLayout;
+-wgpu::ComputePipeline g_pipeline;
++// [0] a single-sampled EFB, [1] a multisampled one (MSAA): its depth read at sample 0, its colour from the
++// resolved target the scene's passes resolve into
++wgpu::BindGroupLayout g_bindGroupLayout[2];
++wgpu::ComputePipeline g_pipeline[2];
+ 
+-std::string shader_source() {
++std::string shader_source(bool multisampled) {
+   std::string source;
+   source += efb_wgsl::z24();
+   source += efb_wgsl::Color;
+   source += ShaderBody;
++  if (multisampled) {
++    // (textureLoad's last argument is then the sample, not the mip level: sample 0, as tex_copy_conv's depth copies)
++    constexpr std::string_view from = "texture_depth_2d";
++    source.replace(source.find(from), from.size(), "texture_depth_multisampled_2d");
++  }
+   return source;
+ }
+-} // namespace
+ 
+-void initialize_efb_gather() {
+-  constexpr std::array entries{
++void make_pipeline(bool multisampled) {
++  const std::array entries{
+       wgpu::BindGroupLayoutEntry{
+           .binding = 0,
+           .visibility = wgpu::ShaderStage::Compute,
+@@ -113,6 +119,7 @@ void initialize_efb_gather() {
+               wgpu::TextureBindingLayout{
+                   .sampleType = wgpu::TextureSampleType::Depth,
+                   .viewDimension = wgpu::TextureViewDimension::e2D,
++                  .multisampled = multisampled,
+               },
+       },
+       wgpu::BindGroupLayoutEntry{
+@@ -141,39 +148,52 @@ void initialize_efb_gather() {
+       },
+   };
+   const wgpu::BindGroupLayoutDescriptor layoutDescriptor{
+-      .label = "Readback EFB Gather Bind Group Layout",
++      .label = multisampled ? "Readback EFB Gather MS Bind Group Layout" : "Readback EFB Gather Bind Group Layout",
+       .entryCount = entries.size(),
+       .entries = entries.data(),
+   };
+-  g_bindGroupLayout = g_device.CreateBindGroupLayout(&layoutDescriptor);
++  auto& layout = g_bindGroupLayout[multisampled ? 1 : 0];
++  layout = g_device.CreateBindGroupLayout(&layoutDescriptor);
+ 
+-  const auto source = shader_source();
++  const auto source = shader_source(multisampled);
+   const wgpu::ShaderSourceWGSL wgslSource{wgpu::ShaderSourceWGSL::Init{.code = source.c_str()}};
+   const wgpu::ShaderModuleDescriptor moduleDescriptor{
+       .nextInChain = &wgslSource,
+-      .label = "Readback EFB Gather",
++      .label = multisampled ? "Readback EFB Gather MS" : "Readback EFB Gather",
+   };
+   const auto module = g_device.CreateShaderModule(&moduleDescriptor);
+-  constexpr wgpu::PipelineLayoutDescriptor pipelineLayoutDescriptor{
++  const wgpu::PipelineLayoutDescriptor pipelineLayoutDescriptor{
+       .bindGroupLayoutCount = 1,
+-      .bindGroupLayouts = &g_bindGroupLayout,
++      .bindGroupLayouts = &layout,
+   };
+   const auto pipelineLayout = g_device.CreatePipelineLayout(&pipelineLayoutDescriptor);
+   const wgpu::ComputePipelineDescriptor pipelineDescriptor{
+-      .label = "Readback EFB Gather",
++      .label = multisampled ? "Readback EFB Gather MS" : "Readback EFB Gather",
+       .layout = pipelineLayout,
+       .compute = wgpu::ComputeState{.module = module, .entryPoint = "cs_main"},
+   };
+-  g_pipeline = g_device.CreateComputePipeline(&pipelineDescriptor);
++  g_pipeline[multisampled ? 1 : 0] = g_device.CreateComputePipeline(&pipelineDescriptor);
++}
++} // namespace
++
++void initialize_efb_gather() {
++  // both made at start: MSAA can be turned on or off while running (aurora_set_msaa)
++  make_pipeline(false);
++  make_pipeline(true);
+ }
+ 
+ void shutdown_efb_gather() {
+-  g_pipeline = {};
+-  g_bindGroupLayout = {};
++  for (auto& pipeline : g_pipeline) {
++    pipeline = {};
++  }
++  for (auto& layout : g_bindGroupLayout) {
++    layout = {};
++  }
+ }
+ 
+ void encode_efb_gather(const wgpu::CommandEncoder& cmd, const Job& job, const wgpu::Buffer& out) {
+   const auto& res = detail::resources();
++  const int variant = job.depthMultisampled ? 1 : 0;
+   const std::array entries{
+       wgpu::BindGroupEntry{
+           .binding = 0,
+@@ -199,7 +219,7 @@ void encode_efb_gather(const wgpu::CommandEncoder& cmd, const Job& job, const wg
+   };
+   const wgpu::BindGroupDescriptor bindGroupDescriptor{
+       .label = "Readback EFB Gather Bind Group",
+-      .layout = g_bindGroupLayout,
++      .layout = g_bindGroupLayout[variant],
+       .entryCount = entries.size(),
+       .entries = entries.data(),
+   };
+@@ -209,7 +229,7 @@ void encode_efb_gather(const wgpu::CommandEncoder& cmd, const Job& job, const wg
+       .timestampWrites = webgpu::gpu_prof::pass_writes("Readback gather"),
+   };
+   const auto pass = cmd.BeginComputePass(&passDescriptor);
+-  pass.SetPipeline(g_pipeline);
++  pass.SetPipeline(g_pipeline[variant]);
+   pass.SetBindGroup(0, bindGroup);
+   dispatch_linear(pass, (job.gatherWords + WorkgroupSize - 1) / WorkgroupSize);
+   pass.End();
+diff --git a/lib/gfx/readback/gpu.cpp b/lib/gfx/readback/gpu.cpp
+index ee4b30c..8b8cd55 100644
+--- a/lib/gfx/readback/gpu.cpp
++++ b/lib/gfx/readback/gpu.cpp
+@@ -82,36 +82,19 @@ void map_job(const std::shared_ptr<Job>& job) {
+ 
+ static bool g_made = false; // initialize_efb_gather and initialize_copy_pack done
+ 
++// With MSAA too, at any sample count and through changes of it while running: copies are read from their own
++// single-sampled textures, and EFB peeks from the resolved colour target and the depth's sample 0 (efb_gather.cpp)
+ void initialize() {
+   if (!webgpu::g_hasCoreFeatures) {
+     Log.info("Asynchronous readback is unavailable without core WebGPU features");
+     return;
+   }
+-  if (webgpu::g_graphicsConfig.msaaSamples > 1) {
+-    Log.info("Asynchronous readback is unavailable with MSAA");
+-    return;
+-  }
+   initialize_efb_gather();
+   initialize_copy_pack();
+   g_made = true;
+   set_supported(true);
+ }
+ 
+-void multisample_changed() {
+-  // (MSAA turned on or off while running, webgpu::apply_requested_msaa): captures already asked for keep their
+-  // buffers and finish; only new ones wait for MSAA off. The pipelines are made the first time it is off.
+-  if (webgpu::g_graphicsConfig.msaaSamples > 1) {
+-    if (supported()) {
+-      Log.info("Asynchronous readback is unavailable with MSAA");
+-    }
+-    set_supported(false);
+-  } else if (g_made) {
+-    set_supported(true);
+-  } else {
+-    initialize();
+-  }
+-}
+-
+ void shutdown() {
+   if (g_made) {
+     set_supported(false);
+diff --git a/lib/gfx/readback/gpu.hpp b/lib/gfx/readback/gpu.hpp
+index b5262d2..43aabd7 100644
+--- a/lib/gfx/readback/gpu.hpp
++++ b/lib/gfx/readback/gpu.hpp
+@@ -13,8 +13,6 @@ namespace aurora::gfx::readback::gpu {
+ 
+ void initialize();
+ void shutdown();
+-// the sample count changed while running (aurora_set_msaa): supported again only without MSAA
+-void multisample_changed();
+ 
+ inline uint64_t staging_bucket(uint64_t bytes) noexcept { return std::bit_ceil(std::max<uint64_t>(bytes, 256)); }
+ void release_buffer(wgpu::Buffer buffer, uint64_t bytes) noexcept;
+diff --git a/lib/gfx/readback/readback.hpp b/lib/gfx/readback/readback.hpp
+index 54f2963..831f443 100644
+--- a/lib/gfx/readback/readback.hpp
++++ b/lib/gfx/readback/readback.hpp
+@@ -105,6 +105,7 @@ struct Job {
+   // EFB gather inputs
+   wgpu::TextureView depthView;
+   wgpu::TextureView colorView;
++  bool depthMultisampled = false; // depthView is the MSAA EFB's (colorView is then its resolved target)
+   Range gatherJobs;
+   Range gatherParams;
+   uint32_t gatherWords = 0;
+diff --git a/lib/gfx/recording.cpp b/lib/gfx/recording.cpp
+index adf8fc4..69db264 100644
+--- a/lib/gfx/recording.cpp
++++ b/lib/gfx/recording.cpp
+@@ -1316,6 +1316,7 @@ bool push_readback_op(std::shared_ptr<readback::Job> job, bool efbSource) {
+     auto& pass = current_render_passes()[g_recorder.currentRenderPass];
+     job->depthView = pass.copySourceDepthView;
+     job->colorView = pass.copySourceView;
++    job->depthMultisampled = pass.msaaSamples > 1;
+     if (pass.has_content()) {
+       pass.discardable = !pass.has_consumer() && !pass.has_content();
+       enqueue_pass(frame, g_recorder.currentRenderPass);
+diff --git a/lib/gx/readback.cpp b/lib/gx/readback.cpp
+index ba2b54e..451ebc2 100644
+--- a/lib/gx/readback.cpp
++++ b/lib/gx/readback.cpp
+@@ -135,8 +135,7 @@ GXBool capture_copies(AuroraReadbackStream stream, const AuroraReadbackCopySrc*
+ }
+ 
+ GXBool get(AuroraReadbackStream stream, AuroraReadbackDest* dests, u32 count) {
+-  // (not gated on supported(): a capture finished before MSAA was turned on while running is still read; with
+-  // readback never supported, no packet ever comes, so nothing is found)
++  // (not gated on supported(): with readback never supported, no packet ever comes, so nothing is found)
+   if (!valid_stream(stream) || dests == nullptr || count == 0 ||
+       std::any_of(dests, dests + count, [](const auto& d) { return d.dest == nullptr; })) {
+     Log.warn("invalid read arguments");
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index 69510b4..da2a27a 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -27,7 +27,6 @@
+ #include "../gfx/frame.hpp"
+ #include "../gfx/recording.hpp"
+ #include "../gfx/render_worker.hpp"
+-#include "../gfx/readback/gpu.hpp"
+ #include "../gfx/tex_copy_conv.hpp"
+ #include "../gfx/texture.hpp"
+ #include "../internal.hpp"
+@@ -2391,9 +2390,6 @@ void apply_requested_msaa() noexcept {
+   Log.info("MSAA {}x -> {}x at {} ms", g_graphicsConfig.msaaSamples, samples, SDL_GetTicks());
+   g_graphicsConfig.msaaSamples = samples;
+   gfx::tex_copy_conv::multisample_changed();
+-  // asynchronous readback works only without MSAA (readback/gpu.cpp decides it at start): decided again, the
+-  // captures already asked for left to finish
+-  gfx::readback::gpu::multisample_changed();
+   g_frameBuffer = {};
+   g_frameBufferResolved = {};
+   g_depthBuffer = {};
+-- 
+2.53.0.windows.1
+

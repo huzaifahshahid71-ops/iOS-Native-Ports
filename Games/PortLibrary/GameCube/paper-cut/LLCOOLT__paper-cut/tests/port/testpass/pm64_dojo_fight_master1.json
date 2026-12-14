@@ -1,0 +1,79 @@
+{
+ "desc": "PM64 dojo (US, 16:9): The Master's first round's fight. Star Haven by the test warp with a Paper Mario 64 ROM linked and the dojo's record at Chan and Lee beaten (GSW 2043 = 35); The Master talked to offers it, Fight! chosen, the battle in the Glitz Pit's ring played by the auto battle (TTYD_GOD, TTYD_GOD_POWER only so it ends in a few turns), won: the Third Degree",
+ "groups": [
+  "pm64",
+  "pm64_dojo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_dojo": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration,pm64_dojo",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PM64_HAVEN_TEST": 1,
+  "TTYD_GSW": "2026:1,2043:35",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 60,
+  "TTYD_AUTO_CHOICE": "pc_pm64dj_rows:0",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 3,
+  "TTYD_BATTLE_SHOTS": 300,
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1"
+ },
+ "input": [
+  "wait_map tik_hv 1800",
+  "until still 900",
+  "wait 60",
+  "walk_to -124 110 900",
+  "wait 20",
+  "shot dojo",
+  "stick -100 0 4",
+  "wait 10",
+  "press a",
+  "wait_seq 4 1800",
+  "wait 200",
+  "shot battle",
+  "wait_seq 2 9000",
+  "wait 120",
+  "shot after",
+  "wait 400",
+  "end"
+ ],
+ "expect_shots": [
+  "dojo",
+  "battle",
+  "after"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] dojo: offered The Master \\(first round\\)",
+  "\\[pm64\\] dojo: The Master \\(first round\\)'s fight starts",
+  "\\[pm64\\] boss: .* on tik's stage 0",
+  "\\[pm64\\] dojo: The Master \\(first round\\) won \\(battle result 1\\)",
+  "\\[pm64\\] dojo: rank earned: the Third Degree",
+  "\\[pm64\\] boss scaled: Mario level",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] dojo: no fight now",
+  "\\[pm64\\] boss .*: no fight set",
+  "host model shown: .*pc_pm64_dj",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 1200
+}

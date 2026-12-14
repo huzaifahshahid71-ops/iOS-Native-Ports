@@ -1,0 +1,85 @@
+{
+ "desc": "\"Previously on...\" (Lab recap) from its real entry in the Journal: chapter 3 (story 150) in Rogueport with Goombella, Koops, Flurrie and Yoshi (hatched at story 137); Start, the Journal tab, its Recap entry (the last: up from the top), A; the Start menu closes and the recap opens over the field: its three pages (the chapter and the story so far, what's next, the party) turned on and one back, then closed; the field takes the controls back with the stick still held. OFF: every Lab off (TTYD_LABS=none): the same play. The OFF proof: the Start menu opened (its Journal reached) and Mario's controls came back after it",
+ "groups": [
+  "grad_e",
+  "grad_recap",
+  "grad_e_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "none"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log up recap 300",
+  "wait 30",
+  "shot journal_recap_row",
+  "press a",
+  "wait_page 300",
+  "wait 40",
+  "press y",
+  "wait 40",
+  "press a",
+  "wait 150",
+  "shot recap_page1",
+  "press a",
+  "wait 40",
+  "shot recap_page2",
+  "press a",
+  "wait 40",
+  "shot recap_page3",
+  "press left",
+  "wait 40",
+  "press b",
+  "wait 60",
+  "shot recap_closed",
+  "press_until_control b 1500",
+  "expect control 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "journal_recap_row",
+  "recap_page1",
+  "recap_page2"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu open",
+  "^\\[input\\] frame \\d+: expect control: back after",
+  "^\\[s3\\] journal: progress: Recap page$",
+  "^\\[s3\\] journal: progress: Recap not available$"
+ ],
+ "log_must_not": [
+  "^\\[recap\\] (asked|built|shown|page|closed)",
+  "OSPanic"
+ ],
+ "start": "gor_01.s150.p1-2-5-4"
+}

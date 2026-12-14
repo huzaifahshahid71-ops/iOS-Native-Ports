@@ -1,0 +1,58 @@
+{
+ "desc": "Damage preview on, See enemy HP on: the same fight as aid_damage_preview_fight_off, the computer picking its targets with the preview on (it sets its pick straight into the menu, so the preview may never show); it must change nothing: the battle's turns, damage and hits, and Mario's HP after it, as with the preview off (log_same_as). A preview that left a mark (a hook's count, a Lua listener, a unit's flags, the random numbers) parted them",
+ "groups": [
+  "battle_aids",
+  "aid_damage_preview"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_CLOCK_DATE": "2026-11-01"
+ },
+ "settings": {
+  "damage_preview": 1,
+  "see_enemy_hp": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_seq 2 7200",
+  "wait 120",
+  "press_until_control b 1500",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[versus\\] the computer's target: ",
+  "^\\[recap\\] battle won: ",
+  "^\\[input\\] where: map 'hei_00'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "log_same_as": {
+  "scenario": "aid_damage_preview_fight_off",
+  "lines": [
+   "^\\[recap\\] (hit \\d+|battle won): .*",
+   "^\\[versus\\] the computer(: |'s target: ).*",
+   "HP \\d+(?=, partner \\d)"
+  ]
+ },
+ "timeout": 600
+}

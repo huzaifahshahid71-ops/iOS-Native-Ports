@@ -1,0 +1,83 @@
+{
+ "desc": "Detector: hz144_pipe_spin with the 144 Hz fixes off ($TTYD_INTERP_144_FIX=0, 0.6.0's 144 Hz): its pace_check fails as the player's report saw it",
+ "groups": [
+  "interp",
+  "hz144",
+  "hz144_detects"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_FRAMERATE": 144,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_USER_SHOT": "@pipe:110",
+  "TTYD_INTERP_144_FIX": 0
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 200",
+  "walk_to -380 90 1500",
+  "walk_to -355 20 300",
+  "walk_to -355 8 120",
+  "stick 0 127 10 a",
+  "stick 0 127 4",
+  "wait 20",
+  "walk_to -355 -26 60",
+  "shot pipe",
+  "hold down 40",
+  "press_until_map a tik_02 900",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[burst\\] done: 110 frames \\(0 failed\\)",
+  "^\\[input\\] end$",
+  "^\\[interp\\] the 144 Hz fixes off"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400,
+ "shots_unchecked": true,
+ "pace_check": {
+  "dir": "burst",
+  "frames": 100,
+  "box": [
+   0.3,
+   0.45,
+   0.6,
+   0.8
+  ],
+  "max_run": 3,
+  "max_jitter": 0.5,
+  "min_moving": 40
+ },
+ "expected_fail": {
+  "by": "the bug on purpose ($TTYD_INTERP_144_FIX=0)",
+  "why": "0.6.0's 144 Hz: 144 Hz, down a pipe (a player's report, 0.6.0 on a 144 Hz handheld",
+  "match": [
+   "^pace_check: uneven steps"
+  ]
+ }
+}

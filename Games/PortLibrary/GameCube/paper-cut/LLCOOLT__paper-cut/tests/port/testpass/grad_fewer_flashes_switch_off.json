@@ -1,0 +1,65 @@
+{
+ "desc": "Graduation, OFF: 'Less flashing' switched off (its own switch since the Labs switch went): its row looked at where it is (Accessibility > Seeing), then a script's short white flash in Petal Meadows (a 150 ms FADE_IN_WHITE, as lightning or a Special's burst starts it) is drawn at full strength, as the game has it. Shots: the row off, the flash's first frames",
+ "groups": [
+  "labs_grad",
+  "grad_a",
+  "lab_fewer_flashes",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_PAUSE_ROW": "Accessibility/Seeing/Less flashing"
+ },
+ "settings": {
+  "less_flashing": 0,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_off",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "fade 16 150",
+  "wait 4",
+  "shot flash_1",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "row_off",
+  "flash_1"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Accessibility/Seeing/Less flashing': the cursor on it",
+  "\\[rules\\] less flashing: a 150 ms flash at full strength",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[rules\\] less flashing: a \\d+ ms flash toned down",
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 240,
+ "start": "hei_00.s405"
+}

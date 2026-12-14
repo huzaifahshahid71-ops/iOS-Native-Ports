@@ -1,0 +1,43 @@
+{
+ "desc": "The remake's soundtrack with remake_tracks.txt (docs/REMAKE_MUSIC.md): a synthetic mono Switch Opus file with no loop of its own and a name no track has (rogueport_square, two folders down in remake_music), matched to Rogueport's track by the map file in the user folder with its loop points there (4800 to 48000 samples); it plays in the plaza with that loop",
+ "groups": [
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "2",
+    "--channels",
+    "1"
+   ],
+   "dest": "remake_music/stream/bgm/rogueport_square.lopus"
+  }
+ ],
+ "user_files": [
+  "tests/port/testpass/files/remake_music/remake_tracks.txt"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "log_must": [
+  "^\\[remake\\]   rogueport_square: BGM_STG0_GOR1 \\(remake_tracks.txt\\)$",
+  "^\\[music\\] BGM_STG0_GOR1: Remake: rogueport_square \\(48000 Hz, its loop\\)"
+ ],
+ "log_must_not": [
+  "can't be played"
+ ],
+ "timeout": 180,
+ "new": true
+}

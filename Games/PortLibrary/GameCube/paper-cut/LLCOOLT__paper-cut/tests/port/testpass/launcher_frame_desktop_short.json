@@ -1,0 +1,50 @@
+{
+ "desc": "launcher_frame on a short desktop window (the short stage) (1024x600): Play, Settings, Mods and About (What's new and How multiplayer works over it) share one frame: the same scale, wordmark, tab row and paper panel on every tab, only the panel's contents differ (the frame log's rectangles equal at each turn; playtest 4: the tabs and the page changed size between tabs on a phone)",
+ "groups": [
+  "menus",
+  "launcher",
+  "launcher_frame"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "settings": {
+  "window_w": 1024,
+  "window_h": 600
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_LAUNCHER_FRAME_LOG": 1,
+  "TTYD_LAUNCHER_INPUT": "3.5:click:tab_settings,6.5:click:tab_mods,9.5:click:tab_about,12.5:click:about_news,15.5:escape,16:click:about_help,19:escape,19.5:click:tab_play",
+  "TTYD_LAUNCHER_SHOT": "3:frame_desktop_short_play,6:frame_desktop_short_settings,9:frame_desktop_short_mods,12:frame_desktop_short_about,15:frame_desktop_short_about_news,18.5:frame_desktop_short_about_help,22:frame_desktop_short_play_again",
+  "TTYD_WINDOW_POS": null,
+  "TTYD_WINDOW_SIZE": "1024x600"
+ },
+ "expect_shots": [
+  "frame_desktop_short_play",
+  "frame_desktop_short_settings",
+  "frame_desktop_short_mods",
+  "frame_desktop_short_about",
+  "frame_desktop_short_about_news",
+  "frame_desktop_short_about_help",
+  "frame_desktop_short_play_again"
+ ],
+ "log_must": [
+  "^\\[launcher\\] frame: tab=Play (scale=[^\\n]*)$[\\s\\S]*^\\[launcher\\] frame: tab=Settings \\1$[\\s\\S]*^\\[launcher\\] frame: tab=Mods \\1$[\\s\\S]*^\\[launcher\\] frame: tab=About \\1$[\\s\\S]*^\\[launcher\\] frame: tab=Play \\1$",
+  "^\\[launcher\\] test input: (?:tap|click) about_news at",
+  "^\\[launcher\\] test input: (?:tap|click) tab_about at"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] frame: tab=(\\w+) (scale=[^\\n]*)$(?:\\n(?!\\[launcher\\] frame:)[^\\n]*)*\\n\\[launcher\\] frame: tab=(?!\\1 )\\w+ (?!\\2$)",
+  "test input: [^\\n]*no such item"
+ ],
+ "exit": "any",
+ "timeout": 300,
+ "disc": false
+}

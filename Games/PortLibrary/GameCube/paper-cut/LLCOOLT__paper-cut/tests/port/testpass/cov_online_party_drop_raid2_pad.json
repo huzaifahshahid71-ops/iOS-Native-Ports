@@ -1,0 +1,215 @@
+{
+ "desc": "Party games online, the guest's connection lost mid-game (Raid boss, Raid 2.0: the Labs online_party and raid_v2; a relay room in Rogueport's plaza): the host's controller opens Start > Multiplayer > Party... and picks the game from the pictures; once the guest is in it, the guest's game goes silent (online stall 45 s: nothing read or sent, as a lost connection; the host's link times out). Checked: the host notices the guest gone (connection lost, seat 2 free, Player 2 left; in a battle its units the host's), plays on alone to the game's end, goes back to the adventure with control in the field; the guest, awake again, is back in its own field. Shots: the pick, the guest in the game, the host's notice, both back in the field.",
+ "groups": [
+  "cov_060",
+  "lab_online_party",
+  "lab_raid_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 10,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "online_party,raid_v2"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "dev pad 1 attach",
+     "dev wait 30",
+     "dev pad 1 start 4",
+     "dev until menu 600",
+     "dev wait 40",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev expect tab=online",
+     "dev pad 1 confirm 4",
+     "dev wait 60",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev expect orow=Party...",
+     "shot party_row",
+     "dev pad 1 confirm 4",
+     "dev wait 60",
+     "dev pad 1 right 4",
+     "dev wait 14",
+     "dev pad 1 confirm 4",
+     "dev wait 60",
+     "shot picked",
+     "dev pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev expect menu closed",
+     "wait_peer !here 30000",
+     "wait 30",
+     "shot guest_gone",
+     "press_until_pick a 1 30000",
+     "dev until control 3600",
+     "wait 60",
+     "shot host_back",
+     "shot clip_end",
+     "wait_peer field 3000",
+     "wait 600"
+    ],
+    "log_must": [
+     "^\\[together\\] pick 11 \\(Raid boss\\), arg -?\\d+, sent",
+     "net: connection to a player lost",
+     "co-op: seat 2's player 2 is gone: the seat is free",
+     "^\\[coop\\] Player 2 left",
+     "battle \\d+: player 2's game can't be reached",
+     "^\\[together\\] the party game is over: back to the adventure"
+    ],
+    "log_must_not": [
+     "labs: online_party off",
+     "couldn't start",
+     "mode is switched off",
+     "\\[flows\\] FAIL",
+     "TTYD_MODE_STOP"
+    ],
+    "allow_failures": [
+     "stuck"
+    ],
+    "expect_shots": [
+     "party_row",
+     "picked",
+     "guest_gone",
+     "host_back"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "press_until_pick none 11 9000",
+     "wait_seq 4 12000",
+     "until battle menu 3600",
+     "wait 60",
+     "shot guest_in_game",
+     "online stall 45000",
+     "wait 120",
+     "wait_seq 2 6000",
+     "wait 900",
+     "until still 900",
+     "where",
+     "shot guest_field",
+     "wait 600"
+    ],
+    "log_must": [
+     "^\\[together\\] the host picked 11 \\(Raid boss\\)",
+     "test: this game stands still 45000 ms",
+     "net: (connection lost|the relay: The connection to the relay was lost)",
+     "^\\[input\\] where: map 'gor_01', .*sequence 2",
+     "battle \\d+: player 1's game has been out of the battle .*: this battle ends, as run away",
+     "battle \\d+: this player's own pouch back"
+    ],
+    "log_must_not": [
+     "labs: online_party off",
+     "\\[raid\\] no invitation to the host's fight after 25 s: fighting alone"
+    ],
+    "allow_failures": [
+     "stuck"
+    ],
+    "expect_shots": [
+     "guest_in_game",
+     "guest_field"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false,
+   "linked": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 12000,
+  "step": 30,
+  "feature": "Party games online",
+  "shows": "Raid boss picked from the pictures, the guest's connection lost, the host back to the adventure"
+ },
+ "timeout": 2400
+}

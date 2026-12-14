@@ -1,0 +1,52 @@
+{
+ "desc": "The old raid's refusal for one player: Raid 2.0 plays alone. Raid 2.0's Lab off (TTYD_SET_lab_raid_v2=0), the old raid. A start the hold room refuses comes back to the title's list with its reason: the raid boss picked on the hub over the title alone (one player: the raid needs two or more), kept, refused in the hidden hold room; straight back to the title, the Modes hub open again on the Party games page with the raid's own words in its help box; nothing is saved",
+ "groups": [
+  "modes",
+  "title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PAUSE_ROW": "Modes/Party/Raid boss",
+  "TTYD_EXIT_FRAMES": 3500,
+  "TTYD_LABS": "all,-pm64_integration,-badge_stall,-cards_stage,-paper_tower2,-progress_hub,-raid_v2"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "press start",
+  "wait 40",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 150",
+  "press a",
+  "wait 1600",
+  "shot 01_back_on_the_list_with_the_reason",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_back_on_the_list_with_the_reason"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "(?s)^\\[title\\] Modes: Raid boss picked: into it from the hold room.*^\\[title\\] temporary file: to gor_02 \\(hidden\\).*^\\[title\\] Modes: Raid boss: A raid needs two players or more.*^\\[title\\] Modes: back to the title: A raid needs two players or more.*^\\[title\\] Modes: back on the list.*^\\[title\\] Modes: the hub over the title"
+ ],
+ "log_must_not": [
+  "Raid boss on",
+  "the hold room shown",
+  "hidden too long",
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "STUCK"
+ ]
+}

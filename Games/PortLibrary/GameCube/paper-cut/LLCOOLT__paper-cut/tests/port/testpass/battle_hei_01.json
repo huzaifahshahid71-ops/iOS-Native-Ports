@@ -1,0 +1,38 @@
+{
+ "desc": "Petal Meadows east (story 70, Goombella along): the area's battle 0, its command menu and a jump with its action command (battle_hei_00 before: it never left hei_00's arrival scene); waits on events, not frames: the room ready, Mario's command menu taking input with the ring at rest on Jump (the menu still), Goombella's menu taking input after the jump, its ring given half a second to open (the turn still)",
+ "groups": [
+  "baseline",
+  "battles",
+  "release"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "until map ready 1800",
+  "battle 0",
+  "until battle menu mario 1800",
+  "until battle cursor=jump 300",
+  "shot menu",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press a",
+  "until battle menu partner 1800",
+  "wait 30",
+  "shot turn",
+  "end"
+ ],
+ "expect_shots": [
+  "menu",
+  "turn"
+ ],
+ "timeout": 180,
+ "log_must": [
+  "^\\[input\\] frame \\d+: until battle menu partner",
+  "^\\[input\\] end$"
+ ]
+}

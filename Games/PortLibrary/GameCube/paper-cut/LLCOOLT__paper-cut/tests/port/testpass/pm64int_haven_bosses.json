@@ -1,0 +1,54 @@
+{
+ "desc": "The Lab pm64_integration, Paper Mario 64 bosses: Star Haven is the refight hall (11-27): Jr. Troopa, beaten on this file (GSW 2024 b0), waits in Star Haven's back row as a memory and not in the plaza; the arrival scene read by the auto text",
+ "groups": [
+  "pm64",
+  "pm64_integration"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_bosses": 1,
+  "pm64_story_bosses": 1,
+  "pm64_haven_bosses": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_GSW": "2024:1",
+  "TTYD_PM64_HAVEN_TEST": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 60,
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 900",
+  "shot room",
+  "goto -200 0 -40",
+  "wait 60",
+  "shot back_row",
+  "where npcs",
+  "end"
+ ],
+ "expect_shots": [
+  "room",
+  "back_row"
+ ],
+ "log_must": [
+  "\\[pm64\\] haven: the arrival scene is over",
+  "\\[pm64\\] story boss: Jr\\. Troopa waits in tik_hv at 270 -?\\d+ -150 \\(Star Haven"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] story boss: .* waits in gor_01",
+  "\\[pm64\\] story boss: no floor at .* in tik_hv",
+  "\\[modes\\] start refused: Another mode is running"
+ ],
+ "new": true,
+ "timeout": 300
+}

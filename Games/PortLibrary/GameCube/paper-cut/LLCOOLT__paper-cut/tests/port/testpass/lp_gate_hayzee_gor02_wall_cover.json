@@ -1,0 +1,51 @@
+{
+ "desc": "Luigi's partners joined and worn (TTYD_LUIGI_JOINED/WORN), playing as Luigi: in Rogueport's west side (gor_02) Hayzee is in Flurrie's place; Luigi just left of the wall cover by house 04's back door, facing east (the cover is a plane on the back wall: only the gust's sweep rays reach it, from x 175-185, z -251), the prompt reads Hold X, X held: Hayzee's belt (Flurrie's gust underneath) blows the cover away through the game's own blow-away piece (GSWF_GOR02_WALL_COVER_BLOWN), as Flurrie's does; Luigi in control after",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LUIGI_JOINED": 16,
+  "TTYD_LUIGI_WORN": "4"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 178 0 -251",
+  "wait 30",
+  "hold right 4",
+  "wait 20",
+  "hold x 300",
+  "wait 150",
+  "where flag GSWF_GOR02_WALL_COVER_BLOWN",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Hayzee in partner slot 5$",
+  "\\[input\\] where flag GSWF_GOR02_WALL_COVER_BLOWN \\(\\d+\\) = 1",
+  "where: map 'gor_02', .*control 1, .*partner 5 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "\\[host_jobs\\] X prompt over Mario"
+ ],
+ "timeout": 400,
+ "start": "gor_02.s405.p5-1-2-3-4-6-7",
+ "backend": "headless"
+}

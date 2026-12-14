@@ -1,0 +1,41 @@
+{
+ "desc": "Remake characters size sweep: every character row's remake model loaded once (TTYD_REMAKE_SIZE_DUMP, remake_3d.cpp rowSizeDump) and its k and height logged; tools/port/remake_size_check.py <log> puts each beside its GameCube model's bounds and flags any outside 0.6-1.6x and any model drawn by several rows",
+ "groups": [
+  "remake_boss_size"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_SIZE_DUMP": "1",
+  "TTYD_REMAKE_SIZE_BONES": "CRTZ,BTD,BTDS,GBB,KAG_Whirl,KAG",
+  "TTYD_WINDOW_SIZE": "640x360"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 2,
+  "remake_menus": 1,
+  "remake_rooms": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] rowsize done: [1-9]\\d* rows$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 900
+}

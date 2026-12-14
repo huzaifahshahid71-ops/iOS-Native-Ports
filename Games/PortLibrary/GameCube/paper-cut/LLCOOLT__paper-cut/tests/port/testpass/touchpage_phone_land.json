@@ -1,0 +1,75 @@
+{
+ "desc": "The full settings page on an iPhone held sideways (6.1 in, the notch's side insets and the home indicator) (the touch build): the touch controls' three-bar button opens it; the on-screen controls hidden while it is open (nothing over its text), the page filling the screen inside the safe area at the touch size; scrolled, then its Close tapped: the controls back. Shots: the page's top, scrolled, and the field after (the _ui stills show the ImGui layer)",
+ "groups": [
+  "touchpage",
+  "settings_touch",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "menu_language": 1,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 240",
+  "dev expect touch shown",
+  "shot clip_start",
+  "dev touch menu 4",
+  "wait 90",
+  "dev expect page open",
+  "dev expect touch hidden",
+  "shot page_top",
+  "hover 0.65 0.7",
+  "wait 10",
+  "wheel -5",
+  "wait 30",
+  "shot page_scrolled",
+  "dev finger srow:Close",
+  "wait 40",
+  "dev ifnot page closed then finger srow:Close",
+  "wait 40",
+  "dev expect page closed",
+  "dev until nomenu 300",
+  "wait 30",
+  "dev expect touch shown",
+  "shot closed",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page_top",
+  "page_scrolled",
+  "closed"
+ ],
+ "log_must": [
+  "^\\[touch\\] hidden under the settings page",
+  "^\\[touch\\] back: the settings page closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 300,
+ "build": "touch",
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "The settings page on a touch screen",
+  "shows": "the controls hidden under the page, the page in the safe area, Close tapped, the controls back"
+ }
+}

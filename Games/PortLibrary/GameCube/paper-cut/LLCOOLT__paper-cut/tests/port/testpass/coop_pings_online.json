@@ -1,0 +1,79 @@
+{
+ "desc": "Co-op pings online (Multiplayer > Together > Co-op pings, on by default), both screens side by side: the host taps its Ping key (keyboard G: a quick press, the nearest enemy or where Mario stands), then the guest does: each paper arrow starts on both screens on the same frame and fades after 5 s",
+ "groups": [
+  "online",
+  "review",
+  "pings"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 200",
+     "shot clip_start",
+     "key G 4",
+     "wait 400",
+     "wait 600",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "log_must": [
+     "^\\[ping\\] player 1 sent a ping at",
+     "^\\[ping\\] player 1: (a spot|an enemy) at",
+     "^\\[ping\\] player 2: (a spot|an enemy) at"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 200",
+     "shot clip_start",
+     "wait 400",
+     "key G 4",
+     "wait 600",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "log_must": [
+     "^\\[ping\\] player 2 sent a ping at",
+     "^\\[ping\\] player 1: (a spot|an enemy) at",
+     "^\\[ping\\] player 2: (a spot|an enemy) at"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 1500,
+  "step": 3,
+  "feature": "Co-op pings online",
+  "shows": "the host pings -> the guest pings -> both arrows on both screens"
+ },
+ "timeout": 500,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

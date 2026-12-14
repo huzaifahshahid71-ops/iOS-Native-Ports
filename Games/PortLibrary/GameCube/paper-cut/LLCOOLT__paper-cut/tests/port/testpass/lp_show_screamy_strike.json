@@ -1,0 +1,102 @@
+{
+ "desc": "Owner showcase (12-08): Screamy (no first strike: host parity) Luigi walks into hei_04's Koopa Troopa, then Y puts the partner first and on Screamy's turn Tactics > Appeal: his own appeal; a 1280x720 clip with sound (v5: Luigi walks up to the foe first; on through Screamy's appeal, Y then Tactics > Appeal, to Luigi's turn)",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LUIGI_JOINED": 32,
+  "TTYD_LUIGI_WORN": "5",
+  "TTYD_LUIGI_RANK": "5:2"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "ac_attack_assist": 2,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "where npcs",
+  "npc_pin 1 -305 0 -52",
+  "npc_pin 0 250 125 -94",
+  "goto -105 0 -52",
+  "wait 30",
+  "shot clip_start",
+  "walk_to -250 -52 300",
+  "wait 2",
+  "stick -60 0 2",
+  "wait 20",
+  "stars 0x3",
+  "hold left 40",
+  "wait_seq 4 900",
+  "wait 30",
+  "shot battle_open",
+  "wait_command mario 3600",
+  "wait 30",
+  "press y",
+  "until battle menu partner 900",
+  "until battle cursor=partner 900",
+  "wait 20",
+  "stick -127 0 3",
+  "until battle cursor=tactics 300",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 12",
+  "press a",
+  "wait_command mario 1500",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Screamy in partner slot 6$",
+  "^\\[battle log\\] Screamy appeals to the crowd\\.$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "pose name not found",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[host_jobs\\] X prompt over Mario"
+ ],
+ "expect_shots": [
+  "battle_open"
+ ],
+ "timeout": 1200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Screamy's first strike and appeal"
+ }
+}

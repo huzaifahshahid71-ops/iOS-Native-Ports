@@ -1,0 +1,80 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from mario_bunk_rest: GitHub #81: on a Special places visit to Mario's house with \"Rest in Mario's top bunk\" on, {A} at the bunk bed asks; the first answer plays the rest on the top bunk (Mario lies down, then up), HP back to full, control again before the bed, story 405; home again (Journal's way back) the rest is kept:",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "mario_bunk,remake_maps",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "mario_bunk": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "special 0",
+  "wait_map aaa_00 1200",
+  "wait 200",
+  "hp 3",
+  "press_until_control b 1200",
+  "walk_to A_ie_door stop 900",
+  "press a",
+  "wait 150",
+  "press_until_control b 600",
+  "where",
+  "shot k00_inside",
+  "goto -135 30 -330",
+  "wait 30",
+  "stick 0 127 30",
+  "wait 20",
+  "where",
+  "shot k01_bed",
+  "press a",
+  "wait 30",
+  "shot k02_ask",
+  "wait 105",
+  "shot k03_bunk",
+  "wait 795",
+  "where",
+  "shot k04_morning",
+  "special -1",
+  "wait_map gor_01 1200",
+  "press_until_control b 600",
+  "where",
+  "shot k05_home",
+  "end"
+ ],
+ "timeout": 640,
+ "log_must": [
+  "^\\[bunk\\] there",
+  "^\\[bunk\\] lying down",
+  "^\\[bunk\\] up",
+  "^\\[input\\] where: map 'aaa_00', .*story 405, sequence 2, control 1, coins 100, HP 10,",
+  "^\\[special\\] kept: the rest \\(HP and FP full\\)",
+  "^\\[input\\] where: map 'gor_01', .*HP 10,"
+ ],
+ "start": "gor_01.s405",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

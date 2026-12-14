@@ -1,0 +1,20 @@
+{
+ "desc": "The start after gpu_start_crash_reset's Try it again: Direct3D 12 is tried first again and draws; nothing passed over",
+ "groups": ["gpu", "platform", "recovery"],
+ "versions": ["us"],
+ "user_from": "gpu_start_crash_reset",
+ "env": {"TTYD_EXIT_FRAMES": 120},
+ "log_must": [
+  "\\[gpu\\] starting Direct3D 12",
+  "\\[gpu\\] Direct3D 12 drew the first frame"
+ ],
+ "log_must_not": [
+  "passed over",
+  "\\[gpu\\] starting Vulkan"
+ ],
+ "file_must_not": {
+  "user/gpu_start.txt": ["starting=", "skip="]
+ },
+ "timeout": 120,
+ "new": true
+}

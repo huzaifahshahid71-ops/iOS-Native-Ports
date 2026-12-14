@@ -1,0 +1,84 @@
+{
+ "desc": "Why can I reach this? (ballot 2 #45): the randomizer's Tracker (the Journal's Notes book, its Tracker row) on an open-world file (tricks counted, Koops, Yoshi, the Super Hammer and Boots in hand): A to 'Reachable now', down past the count pages onto the first place, then down the places, the help box saying what the logic counted on for each ('Reachable with: ...', a trick named as one), R to the next spread and up back. Judge: the hand points at the row it is on, inside the page; the help box's words fit their box and name the items the place needs; nothing over the book's spine or off the screen.",
+ "groups": [
+  "rando",
+  "ballot2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/b2w2rando/open_moves/randomizer.json"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1,2,4",
+  "TTYD_ITEMS": "0x0A,0x07",
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "input": [
+  "press_until_control b 600",
+  "press_until_menu start",
+  "press_until_tab right 4",
+  "press a",
+  "wait_tab journal",
+  "press_until_log down tracker",
+  "press a",
+  "wait_page",
+  "wait 40",
+  "press down",
+  "wait 15",
+  "press down",
+  "wait 15",
+  "press a",
+  "wait_page",
+  "wait 40",
+  "shot tracker_counts",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 30",
+  "press down",
+  "wait 30",
+  "press down",
+  "wait 90",
+  "shot why_first",
+  "press down",
+  "wait 90",
+  "shot why_second",
+  "press down",
+  "wait 90",
+  "press down",
+  "wait 90",
+  "shot why_fourth",
+  "press r",
+  "wait 90",
+  "shot why_next_spread",
+  "press up",
+  "wait 90",
+  "shot why_back",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "ui_shots": true,
+ "expect_shots": [
+  "tracker_counts",
+  "why_first",
+  "why_second",
+  "why_fourth",
+  "why_next_spread",
+  "why_back"
+ ],
+ "log_must": [
+  "^\\[tracker\\] why [^:]+: .+",
+  "^\\[tracker\\] why .+: Reachable with: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 300
+}

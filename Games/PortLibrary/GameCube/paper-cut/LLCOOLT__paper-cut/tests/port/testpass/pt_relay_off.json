@@ -1,0 +1,46 @@
+{
+ "desc": "Relay playthrough off (the default): chapter 1, this device named Relay Tester; a battle won. No part is recorded",
+ "groups": [
+  "play_together",
+  "pt_relay"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "relay_play": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SYNC_NAME": "Relay Tester"
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_seq 2 7000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[relay\\] part "
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,26 @@
+{
+ "desc": "Ghost races: ghost_race_record's replay raced (TTYD_GHOST_RACE), its ghost the one ghost_race_watch's playback kept beside it (the file has none of its own); the player plays the recording's own input, so entering the sewers (tik_01) is a split at about the ghost's time",
+ "groups": [
+  "replay",
+  "ghostrace",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "ghost_race_watch",
+ "env": {
+  "TTYD_GHOST_RACE": "{repo}/local-docs/testpass/{run}/ghost_race_record/{version}/route.replay",
+  "TTYD_GHOST_RACE_EXIT": "4800"
+ },
+ "input": "tests/port/input/ghost_race_route.txt",
+ "log_must": [
+  "^\\[ghost\\] racing '.*': \\d+ samples",
+  "^\\[ghost\\] split \\d+: tik_01, [-+]0\\.\\d+ s against the ghost",
+  "^\\[ghost\\] test: done"
+ ],
+ "log_must_not": [
+  "has no ghost to race"
+ ],
+ "timeout": 300
+}

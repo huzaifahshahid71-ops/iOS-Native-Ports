@@ -1,0 +1,47 @@
+{
+ "desc": "A leaderboard whose relay can't be reached: $TTYD_RELAY_HTTP points at a local port nothing listens on; See the board asks, the request fails at once and the page says The board couldn't be fetched (pictured), and nothing waits for ever or crashes. Checked: the failed fetch logged with its reason, no entries",
+ "groups": [
+  "modes",
+  "boards"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_RELAY_HTTP": "http://127.0.0.1:38469",
+  "TTYD_PAUSE_ROW": "Modes/Runs/See the board",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 300",
+  "shot board_unreachable",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "board_unreachable"
+ ],
+ "log_must": [
+  "^\\[boards\\] http://127\\.0\\.0\\.1:38469/board\\?board=bossrush-mid&game=G8ME01&v=\\S+: \\S",
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Modes/Runs/See the board': the cursor on it"
+ ],
+ "log_must_not": [
+  "^\\[boards\\] board 0: fetched"
+ ],
+ "timeout": 300,
+ "new": true
+}

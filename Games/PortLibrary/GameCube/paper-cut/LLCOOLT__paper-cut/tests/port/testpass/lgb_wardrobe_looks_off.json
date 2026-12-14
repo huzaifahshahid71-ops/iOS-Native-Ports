@@ -1,0 +1,75 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "none"
+ },
+ "settings": {
+  "badge_loadouts": 1
+ },
+ "timeout": 900,
+ "desc": "Labs B, wardrobe_looks off (TTYD_LABS=none, a player's first start) with its own setting saved on: nothing of it shows (its row not in the Settings tab), the room plays as before",
+ "groups": [
+  "labs_b",
+  "labs_b_wardrobe_looks",
+  "labs_b_off"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 50",
+  "shot wardrobe",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 3 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press x",
+  "wait 30",
+  "shot badges_x",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "flag 4488",
+  "wait 40",
+  "shot no_notice",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "wardrobe",
+  "badges_x",
+  "no_notice"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[wardrobe\\] look \\d+ (saved|worn)",
+  "\\[gameplus\\] loadout \\d+ (stored|worn)",
+  "^\\[costume\\] unlocked"
+ ],
+ "transition_exempt": "an OFF pass: the room as before, the Lab's own run plays it through",
+ "start": "gor_01.s405.xc3f95f"
+}

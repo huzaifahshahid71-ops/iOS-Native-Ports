@@ -1,0 +1,103 @@
+{
+ "desc": "Lab boss_rush2 on a phone held upright (the touch build): in by the touch controls, Lord Crump's fight left by the touch Start twice: the rush stopped, back in Rogueport as he was",
+ "groups": [
+  "labs_a",
+  "labs_a_input"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_LABS": "boss_rush2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Modes/Battles/Start the boss rush",
+  "TTYD_MODERUN": "1",
+  "TTYD_TOUCH_DEVICE": "1170x2532@460,0,141,0,102"
+ },
+ "settings": {
+  "boss_rush_bosses": 1,
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "dev wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "dev touch start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev touch a 4",
+  "dev wait 90",
+  "dev expect page=settings",
+  "shot 01_page",
+  "dev touch a 4",
+  "dev wait 14",
+  "dev touch a 4",
+  "dev wait 14",
+  "wait_seq 4 4000",
+  "wait 400",
+  "shot 02_crump",
+  "dev touch start 4",
+  "dev wait 30",
+  "shot leave_ask",
+  "dev touch start 4",
+  "dev wait 30",
+  "dev until map=gor_01 6000",
+  "dev until control 1800",
+  "dev wait 30",
+  "shot 03_back",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page",
+  "02_crump",
+  "leave_ask",
+  "03_back"
+ ],
+ "log_must": [
+  "\\[modes\\] boss rush 2\\.0 started",
+  "\\[modes\\] leave asked in a battle: Leave the boss rush",
+  "\\[modes\\] leave: Boss rush \\(in its battle\\)",
+  "\\[modes\\] boss rush 2\\.0 stopped at step 1",
+  "\\[modes\\] back at .* in gor_01"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[moderun\\] control not back"
+ ],
+ "timeout": 600,
+ "ui_shots": true,
+ "start": "gor_01.s405"
+}

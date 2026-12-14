@@ -1,0 +1,54 @@
+{
+ "desc": "Still: Pirate's Grotto (dou_07) with the remake on (the phone tier): the arch, which the room script fades to its Transparency_Disappear opacity while Mario stands in its x range, its blended forward card (not a cut-out) drawn at its alpha x that opacity, the remake's o_Color.a, so what is behind shows through a soft arch. Shots: out (solid), mid (partway through the fade), in (faded). $TTYD_REMAKE_TRANSLUCENT=0 keeps them solid",
+ "groups": [
+  "remake_flicker"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "dou_07",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_WINDOW_SIZE": "960x540",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_AUTO_BATTLE_RUN": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait_map dou_07 900",
+  "wait 150",
+  "expect control 3000",
+  "goto 250 -19 0",
+  "wait 90",
+  "shot out",
+  "goto 0 -19 0",
+  "wait 12",
+  "shot mid",
+  "wait 80",
+  "shot in",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] translucent dou_07 (#hd51102a05c860e9d|#hd510ffa05c860984|#hd51100a05c860b37|#hd510fda05c86061e|#hd510fea05c8607d1|#hd510fba05c8602b8): Transparency_Disappear while the player's x is in",
+  "^\\[remake3d\\] translucent dou_07 #hd510fba05c8602b8: Mario at x [-0-9.]+ \\(remake\\), Transparency_Disappear at 14\\.0 of 14 frames: opacity 0\\.70"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "see-through layer: failed"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

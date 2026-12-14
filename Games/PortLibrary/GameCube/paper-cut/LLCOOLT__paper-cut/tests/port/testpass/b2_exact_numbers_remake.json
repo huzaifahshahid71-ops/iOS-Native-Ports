@@ -1,0 +1,89 @@
+{
+ "desc": "Exact numbers (#32) in the remake look's battle help: Petal Meadows' Goombas (hei_01, battle 0), a Fire Flower in the bag, remake look and menus on. The ring to Items, A: the Fire Flower's help has two lines and its numbers line under them (3 damage, all enemies, fire, pierces defense), so the remake balloon grows one line upward (its bottom stays on screen): its top and bottom keep their scale and the body extends (never the whole picture stretched). Shots: the ring, the list with the grown balloon",
+ "groups": [
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_FOE_HP": 99,
+  "TTYD_ITEMS": "132",
+  "TTYD_EXIT_FRAMES": 8000
+ },
+ "settings": {
+  "exact_numbers": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 1,
+  "remake_menus": 1,
+  "remake_rooms": 0,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "wait 60",
+  "shot ring",
+  "stick 127 0 3",
+  "wait 30",
+  "stick 127 0 3",
+  "wait 30",
+  "shot ring_items",
+  "press a",
+  "wait 60",
+  "shot list",
+  "wait 30",
+  "shot list_b",
+  "press b",
+  "wait 40",
+  "shot ring_back",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "ring",
+  "ring_items",
+  "list",
+  "ring_back"
+ ],
+ "log_must": [
+  "^\\[exact numbers\\] battle msg_fire_flower \\(item 0x84\\): 3 damage, all enemies, fire, pierces defense$",
+  "^\\[remake help\\] balloon 24 taller: top and bottom at scale, body extended$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "^\\[flows\\] FAIL",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Exact numbers' line in the remake battle help balloon",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

@@ -1,0 +1,63 @@
+{
+ "desc": "The Superguard at 144 Hz: the enemies' stomps at Petal Meadows (battle 4) met with B in time (TTYD_P1_PRESS b@ac~6: the guard cue is the middle of the Guard window, 16 frames with the wider windows, so 6 frames after it is in the Superguard's 5); each judged a Superguard (result 5) with the same windows as the 60 Hz row's (ac_hz_superguard_60); the enemies' last attack isn't a jump (no cue to time B by) and is let through unguarded (result 2)",
+ "groups": [
+  "ac_hz",
+  "interp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AC_LOG": "1",
+  "TTYD_FRAMERATE": 144,
+  "TTYD_P1_PRESS": "b@ac~6"
+ },
+ "settings": {
+  "ac_guard_assist": 1
+ },
+ "input": [
+  "wait 60",
+  "maxhp 99",
+  "maxfp 50",
+  "fp 50",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait_command partner 3600",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait_command mario 3600",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[ac\\] guard by unit kind 222: result 5, windows \\d+/\\d+",
+  "^\\[ac\\] guard by unit kind 225: result 5, windows \\d+/\\d+"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "^\\[ac\\] guard by unit kind \\d+: result [0134],",
+  "^\\[ac\\] command \\d+ drawn between frames: 0 as the frame shown"
+ ],
+ "timeout": 420
+}

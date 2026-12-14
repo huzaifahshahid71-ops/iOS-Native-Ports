@@ -1,0 +1,66 @@
+{
+ "desc": "Succession, the old host back: the host's connection is down 30 s without a word (TTYD_NET_FAULTS offline_ms on the host, a Wi-Fi blip) with the Lab succession on, so the guest takes the room 15 s after the relay says the host's place is empty. When the old host's link comes back it is put in its place again by its ticket; the guest that took the room sees the relay's Replaced once and steps down to its own place as a guest (before: the two took the place from each other in turns for good, a Replaced every few frames). The old host hosts on and both end with the same progress",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_SET_lab_succession": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "give 148",
+     "coins 150",
+     "wait 12000",
+     "give 149",
+     "coins 20",
+     "wait 2800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 15000,
+     "TTYD_NET_FAULTS": "offline_ms:1500-30000",
+     "TTYD_SET_lab_succession": "1"
+    },
+    "log_must": [
+     "\\[netfaults\\] offline at frame"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "(?:Replaced: another game took this place[\\s\\S]*){3}"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 14900"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 15000,
+     "TTYD_SET_lab_succession": "1"
+    },
+    "log_must": [
+     "co-op: the host's game is gone: waiting 120 seconds for it",
+     "succession: the host's place is empty: this game takes the room",
+     "net: the relay: Replaced: another game took this place in the room\\.",
+     "succession: the old host is back in its place: this game steps down to its own as a guest",
+     "handoff: the old host hosts the room again: this game back in its place as a guest: on"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "(?:Replaced: another game took this place[\\s\\S]*){3}"
+    ]
+   }
+  ]
+ },
+ "timeout": 400
+}

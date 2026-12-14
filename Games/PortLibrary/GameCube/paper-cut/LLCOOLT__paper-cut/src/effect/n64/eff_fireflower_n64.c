@@ -1,0 +1,466 @@
+// Paper Mario 64 effect: fire flower, 30 fireballs shot out one after another; type 1 mirrors the direction.
+#include "eff/n64/eff_fireflower_n64.h"
+#include "eff/eff_n64.h"
+#include "driver/camdrv.h"
+#include "driver/dispdrv.h"
+#include "driver/effdrv.h"
+#include "memory.h"
+#include <dolphin/gx.h>
+#include <dolphin/mtx.h>
+#include <stdlib.h>
+#include "eff/n64/eff_rothammer_success_n64.h"
+#ifdef TARGET_PC
+#include "port/remake_fx.h"
+#include "port/remake_theatre.h"
+#endif
+
+typedef struct EffFireFlowerN64Work {
+    s32 type;     // 0x0
+    s32 state;    // 0x4
+    Vec position; // 0x8
+    f32 velX;     // 0x14
+    f32 velY;     // 0x18
+    f32 velZ;     // 0x1C
+    f32 accelY;   // 0x20
+    f32 rotY;     // 0x24
+    f32 rotX;     // 0x28
+    f32 offsetY;  // 0x2C
+    f32 scale;    // 0x30
+    s32 stage;    // 0x34
+    s32 alpha2;   // 0x38
+    s32 alpha;    // 0x3C
+    s32 maxTime;  // 0x40
+    s32 timer;    // 0x44
+    s32 timer2;   // 0x48
+    s32 delay;    // 0x4C
+    s32 flip;     // 0x50
+} EffFireFlowerN64Work;
+
+/** Fire Flower size (in percent) as it grows in over 15 frames, overshooting slightly before settling. */
+static s8 scale_data[] = "27<AFKPUZ_dgigd";
+
+/**
+ * Small red 4x4 spark quad, drawn only for a spark of type 0;
+ * every spark is spawned with type 1, so it goes unused.
+ */
+effN64Vtx size4x4_tex4x4_vtx[] = {
+    {-2, -2, 0, 0, 0, 255, 0, 0, 255},
+    {2, -2, 0, 512, 0, 255, 0, 0, 255},
+    {2, 2, 0, 512, 512, 255, 0, 0, 255},
+    {-2, 2, 0, 0, 512, 255, 0, 0, 255},
+};
+
+/** 16x16 sprite of the fireballs the flower shoots. */
+static effN64Vtx size16x16_tex16x16_vtx[] = {
+    {-8, -8, 0, 0, 0, 255, 255, 255, 255},
+    {8, -8, 0, 512, 0, 255, 255, 255, 255},
+    {8, 8, 0, 512, 512, 255, 255, 255, 255},
+    {-8, 8, 0, 0, 512, 255, 255, 255, 255},
+};
+
+/** The Fire Flower itself: 32x32 quads, one vertex set per bloom stage. */
+static effN64Vtx size32x32_tex32x32_vtx[] = {
+    {-16, 0, 2, 0, 0, 255, 255, 255, 255},
+    {16, 0, 2, 1024, 0, 255, 255, 255, 255},
+    {16, 32, 2, 1024, 1024, 255, 255, 255, 255},
+    {-16, 32, 2, 0, 1024, 255, 255, 255, 255},
+};
+
+static void effFireFlowerMain(EffectEntry* effect);
+static void effFireFlowerDisp(CameraId cameraId, EffectEntry* effect);
+
+#ifdef TARGET_PC
+/* Remake theatre (packet B1): the flower itself as the remake's battle prop, mobj/battle/Mobj_ItemFireflower_btl
+ * (Stem, Leaf, FlowerA-C; clips C1, C1_Fire_C2, C3, C3_Fire_C2, C2_Delete), in place of the GameCube's 32-unit
+ * picture. Every GameCube rule stays: when it grows, opens, fires, closes and spins away, where, its size (the
+ * grow-in table, the blink), the mirror for type 1 and the fade. Clips by state: growing and opening (1-3) C1;
+ * firing (4, the maxTime the item gives: 180) C1_Fire_C2 looped, a shot a loop (guess: C3 and C3_Fire_C2, the
+ * other start state, left out); closing (5) C1_Fire_C2 held at its end (C2); spinning away (6) C2_Delete, held,
+ * with the GameCube's spin and fade on top. Sized so its height is the picture's 32 x the GameCube's scale (guess:
+ * the remake's flower stands on its origin). The fireballs stay the effect's (the fx table's Eff_CMN_BTL_Fireflower
+ * set when that draws, else the GameCube's). $TTYD_REMAKE_THEATRE=0: the GameCube's picture. */
+#define FIREFLOWER_REMAKE "mobj/battle/Mobj_ItemFireflower_btl"
+static int effFireFlowerRemakeOn(void) {
+    return portRemake3dTheatreOn() && portRemake3dTheatreHeight(FIREFLOWER_REMAKE) > 0.0f;
+}
+
+static void effFireFlowerRemakeDisp(CameraId cameraId, EffectEntry* effect) {
+    EffFireFlowerN64Work* work = effect->userdata;
+    CameraEntry* camera = camGetPtr(cameraId);
+    f32 h = portRemake3dTheatreHeight(FIREFLOWER_REMAKE);
+    const char* clip;
+    f32 frame;
+    s32 flags = REMAKE_THEATRE_LIT | REMAKE_THEATRE_HOLD;
+    unsigned char tint[4] = {0xFF, 0xFF, 0xFF, 0xFF};
+    Mtx place, m, t;
+
+    if (h <= 0.0f) {
+        return;
+    }
+    switch (work->state) {
+        case 4:
+            clip = "C1_Fire_C2";
+            frame = (f32)work->timer;
+            flags = REMAKE_THEATRE_LIT; /* (wraps: a shot a loop while the fireballs fly) */
+            break;
+        case 5:
+            clip = "C1_Fire_C2";
+            frame = 100000.0f; /* held at its end, C2 */
+            break;
+        case 6:
+        case 7:
+            clip = "C2_Delete";
+            frame = work->rotX / 18.0f; /* the spin's frames (18 degrees each) */
+            break;
+        default:
+            clip = "C1";
+            frame = (f32)work->timer2;
+            break;
+    }
+    tint[3] = (unsigned char)(work->alpha < 0 ? 0 : work->alpha > 255 ? 255 : work->alpha);
+    /* the GameCube's: T(pos) . Ry(-camera yaw) . S(flip) . T(offsetY, 0, 0) . S(scale) . Ry(rotX), then 32 / h */
+    PSMTXTrans(place, work->position.x, work->position.y, work->position.z);
+    PSMTXRotRad(t, 'y', 0.017453292f * -camGetPtr(CAMERA_3D)->viewYaw);
+    PSMTXConcat(place, t, place);
+    PSMTXScale(t, work->flip != 0 ? -1.0f : 1.0f, 1.0f, 1.0f);
+    PSMTXConcat(place, t, place);
+    PSMTXTrans(m, work->offsetY, 0.0f, 0.0f);
+    PSMTXScale(t, work->scale, work->scale, work->scale);
+    PSMTXConcat(m, t, m);
+    PSMTXRotRad(t, 'y', 0.017453292f * work->rotX);
+    PSMTXConcat(m, t, m);
+    PSMTXConcat(place, m, place);
+    portRemake3dTheatreDraw(FIREFLOWER_REMAKE, clip, frame, place, camera->view, 32.0f / h, tint, flags);
+}
+#endif
+
+/**
+ * Spawns the Fire Flower effect at (x, y, z): a flower that unfolds and shoots 30 sparks to the side,
+ * holding for lifetime frames. type 1 mirrors it (flip). Spawned from event scripts through evt_eff.
+ */
+EffectEntry* effFireFlowerN64Entry(s32 type, f32 x, f32 y, f32 z, s32 lifetime) {
+    EffectEntry* effect;
+    EffFireFlowerN64Work* work;
+    EffFireFlowerN64Work* p;
+    s32 i;
+
+    effect = effEntry();
+    PORT_REMAKE_FX(type, x, y, z, 1.0f, effect);
+    effect->type = "FireFlowerN64";
+    effect->count = 31;
+    work = __memAlloc(HEAP_EFFECT, sizeof(EffFireFlowerN64Work) * 31);
+    effect->userdata = work;
+    effect->callback = effFireFlowerMain;
+    if (type == 1) {
+        type = 0;
+        work->flip = 1;
+    }
+    work->state = 0;
+    work->type = type;
+    work->position.x = x;
+    work->position.y = y;
+    work->position.z = z;
+    if (lifetime <= 0) {
+        lifetime = 1000;
+    }
+    work->maxTime = lifetime;
+    work->timer = 0;
+    work->timer2 = 0;
+    work->alpha = 255;
+    work->scale = 0.5f;
+    work->stage = 0;
+    work->alpha2 = 0;
+    work->rotX = 0.0f;
+    work->offsetY = -10.0f;
+    p = work + 1;
+    for (i = 1; i < 31;) {
+        p->type = 1;
+        p->position.x = 0.0f;
+        p->position.y = 0.0f;
+        p->position.z = 0.0f;
+        p->velX = 8.0f;
+        p->velY = 0.0f;
+        p->velZ = (f32)(rand() % 20 - 8);
+        p->accelY = 0.05f * (f32)(rand() % 10 - 5);
+        p->rotY = (f32)(rand() % 80 + 5);
+        p->alpha = 255;
+        p->delay = i++ - 1;
+        p->timer = 10;
+        p->velX /= 1.5f;
+        p->velY /= 1.5f;
+        p->velZ /= 1.5f;
+        p->delay <<= 1;
+        p++;
+    }
+    return effect;
+}
+
+/**
+ * Runs a seven-state sequence: spawn the hammer-success spark, grow the flower, open it in two stages,
+ * hold while the sparks fly and the flower blinks in size, close it,
+ * then spin it away and fade before deleting itself.
+ */
+static void effFireFlowerMain(EffectEntry* effect) {
+    EffFireFlowerN64Work* work = effect->userdata;
+    Vec position;
+    Vec tmp = {0.0f, 0.0f, 0.0f};
+    s32 i;
+    s32 timer;
+    s32 state;
+
+    tmp.x = work->position.x;
+    tmp.y = work->position.y;
+    tmp.z = work->position.z;
+    position = tmp;
+    work->timer++;
+    work->timer2++;
+    state = work->state;
+    if (state == 7) {
+        effDelete(effect);
+        return;
+    }
+    timer = work->timer;
+    switch (state) {
+        case 0:
+            effRotHammerSuccessN64Entry(0, work->flip == 0 ? work->position.x - 10.0f : 10.0f + work->position.x, work->position.y, work->position.z, 7, 20);
+            work->stage = 0;
+            work->alpha2 = 0;
+            work->state++;
+            work->timer = 0;
+            break;
+        case 1:
+            if (timer >= 16) {
+                work->state++;
+                work->timer = 0;
+            } else {
+                work->scale = 0.01f * (f32)scale_data[timer - 1];
+                work->stage = 0;
+                work->alpha2 = 0;
+            }
+            break;
+        case 2:
+            if (timer >= 4) {
+                work->state++;
+                work->timer = 0;
+            } else {
+                work->stage = 1;
+            }
+            break;
+        case 3:
+            if (timer >= 30) {
+                work->state++;
+                work->timer = 0;
+            } else {
+                work->stage = 2;
+            }
+            break;
+        case 4:
+            if (timer > work->maxTime) {
+                work->state++;
+                work->timer = 0;
+            } else {
+                work->offsetY = 0.0f;
+                work->stage = 3;
+                if ((timer >> 2) & 1) {
+                    work->scale = 1.0f;
+                } else {
+                    work->scale = 1.05f;
+                }
+            }
+            break;
+        case 5:
+            if (timer >= 20) {
+                work->state++;
+                work->timer = 0;
+            } else {
+                work->stage = 0;
+                work->offsetY = -10.0f;
+            }
+            break;
+        case 6:
+            work->stage = 0;
+            work->rotX += 18.0f;
+            work->alpha *= 0.9f;
+            if (work->rotX >= 720.0f) {
+                work->rotX = 720.0f;
+                work->state++;
+            }
+            break;
+    }
+    timer = work->state;
+    work++;
+    if (timer >= 4 && timer <= 6) {
+        for (i = 1; i < effect->count; i++, work++) {
+            if (work->delay > 0) {
+                work->delay--;
+                if (work->delay > 0) {
+                    continue;
+                }
+            }
+            work->velY += work->accelY;
+            work->position.x += work->velX;
+            work->position.y += work->velY;
+            work->position.z += work->velZ;
+            if (timer == 4 && work->position.x > 200.0f) {
+                work->position.x = 0.0f;
+                work->position.y = 0.0f;
+                work->velY = 0.0f;
+                work->position.z = 0.0f;
+            }
+        }
+    }
+    dispEntry(CAMERA_3D, dispCalcZ(&position), 2, (DispCallback)effFireFlowerDisp, effect);
+#ifdef TARGET_PC
+    if (effFireFlowerRemakeOn()) {
+        /* the remake flower draws even when the fx set took the effect's own draws (it has no flower of its own) */
+        int noDisp = gPortRemakeFxNoDisp;
+        gPortRemakeFxNoDisp = 0;
+        dispEntry(CAMERA_3D, dispCalcZ(&position), 2, (DispCallback)effFireFlowerRemakeDisp, effect);
+        gPortRemakeFxNoDisp = noDisp;
+    }
+#endif
+}
+
+/**
+ * Draws the flower with texture 0x36 and the spark sprites with 0x37;
+ * work->stage picks the vertex set for the flower's bloom stage.
+ */
+static void effFireFlowerDisp(CameraId cameraId, EffectEntry* effect) {
+    CameraEntry* camera;
+    EffFireFlowerN64Work* work;
+    s32 i;
+    s32 state;
+    s32 stage;
+    f32 scale;
+    f32 rotX;
+    f32 offsetY;
+    GXTexObj texObj;
+    Mtx mtx;
+    Mtx scaleMtx;
+    Mtx rot;
+    Mtx rot2;
+    Mtx pre;
+
+    camera = camGetPtr(cameraId);
+    work = effect->userdata;
+    stage = work->stage;
+    scale = work->scale;
+    state = work->state;
+    rotX = work->rotX;
+    offsetY = work->offsetY;
+    PSMTXTrans(mtx, work->position.x, work->position.y, work->position.z);
+    PSMTXRotRad(rot, 'y', 0.017453292f * -camGetPtr(CAMERA_3D)->viewYaw);
+    PSMTXScale(scaleMtx, work->flip != 0 ? -1.0f : 1.0f, 1.0f, 1.0f);
+    PSMTXConcat(mtx, rot, rot2);
+    PSMTXConcat(rot2, scaleMtx, rot2);
+    GXSetTevColor(GX_TEVREG0, (GXColor){255, 0, 0, work->alpha});
+    GXSetTevColor(GX_TEVREG1, (GXColor){255, 0, 0, work->alpha2});
+    GXSetCullMode(GX_CULL_NONE);
+    GXSetNumChans(1);
+    GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+    if (state >= 4 && state <= 6) {
+        PSMTXTrans(mtx, 0.0f, 16.0f, 0.0f);
+        PSMTXConcat(rot2, mtx, pre);
+        GXSetNumTevStages(1);
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+        GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_RASC, GX_CC_ZERO);
+        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_TEXA, GX_CA_RASA, GX_CA_ZERO);
+        effGetTexObjN64(0x36, &texObj);
+        GXLoadTexObj(&texObj, GX_TEXMAP0);
+        GXSetNumTexGens(1);
+        GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0, GX_FALSE, GX_PTIDENTITY);
+        PSMTXScale(scaleMtx, 0.0625f, 0.0625f, 0.0f);
+        GXLoadTexMtxImm(scaleMtx, GX_TEXMTX0, GX_MTX2x4);
+        work++;
+        for (i = 1; i < effect->count; i++, work++) {
+            if (work->delay == 0) {
+                PSMTXRotRad(rot, 'z', 0.017453292f * work->rotY);
+                PSMTXTrans(mtx, work->position.x, work->position.y, work->position.z);
+                PSMTXConcat(rot, mtx, mtx);
+                PSMTXConcat(pre, mtx, mtx);
+                PSMTXConcat(camera->view, mtx, mtx);
+                GXLoadPosMtxImm(mtx, GX_PNMTX0);
+                GXSetCurrentMtx(GX_PNMTX0);
+                if (work->type != 0) {
+                    effSetVtxDescN64(size16x16_tex16x16_vtx);
+                } else {
+                    effSetVtxDescN64(size4x4_tex4x4_vtx);
+                }
+                GXBegin(GX_TRIANGLES, GX_VTXFMT0, 6);
+                tri2(0, 1, 2, 0, 0, 2, 3, 0);
+            }
+        }
+    }
+#ifdef TARGET_PC
+    if (effFireFlowerRemakeOn()) {
+        return; /* the flower is the remake's (effFireFlowerRemakeDisp) */
+    }
+#endif
+    GXSetNumTevStages(3);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_TEXC);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_TEXA);
+    GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR_NULL);
+    GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_CPREV, GX_CC_TEXC, GX_CC_A1, GX_CC_ZERO);
+    GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_APREV, GX_CA_TEXA, GX_CA_A1, GX_CA_ZERO);
+    GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
+    GXSetTevColorOp(GX_TEVSTAGE2, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaOp(GX_TEVSTAGE2, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevColorIn(GX_TEVSTAGE2, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_CPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE2, GX_CA_ZERO, GX_CA_A0, GX_CA_APREV, GX_CA_ZERO);
+    effGetTexObjN64(0x37, &texObj);
+    GXLoadTexObj(&texObj, GX_TEXMAP0);
+    GXLoadTexObj(&texObj, GX_TEXMAP1);
+    GXSetNumTexGens(2);
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0, GX_FALSE, GX_PTIDENTITY);
+    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX1, GX_FALSE, GX_PTIDENTITY);
+    PSMTXScale(scaleMtx, 0.03125f, 0.0078125f, 0.0f);
+    PSMTXTrans(mtx, 0.0f, 32.0f * (f32)(3 - stage), 0.0f);
+    PSMTXConcat(scaleMtx, mtx, mtx);
+    GXLoadTexMtxImm(mtx, GX_TEXMTX0, GX_MTX2x4);
+    PSMTXTrans(mtx, 0.0f, 32.0f * (f32)(2 - stage), 0.0f);
+    PSMTXConcat(scaleMtx, mtx, mtx);
+    GXLoadTexMtxImm(mtx, GX_TEXMTX1, GX_MTX2x4);
+    PSMTXTrans(mtx, offsetY, 0.0f, 0.0f);
+    PSMTXScale(scaleMtx, scale, scale, scale);
+    PSMTXConcat(mtx, scaleMtx, mtx);
+    PSMTXRotRad(rot, 'y', 0.017453292f * rotX);
+    PSMTXConcat(mtx, rot, mtx);
+    PSMTXConcat(rot2, mtx, mtx);
+    PSMTXConcat(camera->view, mtx, mtx);
+    GXLoadPosMtxImm(mtx, GX_PNMTX0);
+    GXSetCurrentMtx(GX_PNMTX0);
+    effSetVtxDescN64(size32x32_tex32x32_vtx);
+    GXBegin(GX_TRIANGLES, GX_VTXFMT0, 6);
+    tri2(0, 1, 2, 0, 0, 2, 3, 0);
+}
+
+/* gen_eff_layouts.py: begin */
+#ifdef TARGET_PC
+/* The f32 words of this file's effect data: the only words the in-between frames above 60 Hz blend
+ * (port/src/aurora/interp_regions_aurora.c). Written by tools/port/gen_eff_layouts.py from the structs. */
+#include "port/eff_layout.h"
+static const PortEffRun sEffRuns_EffFireFlowerN64Work[] = {
+    {offsetof(EffFireFlowerN64Work, position), PORT_EFF_WORDS(EffFireFlowerN64Work, position), 1, 0},
+    {offsetof(EffFireFlowerN64Work, velX), PORT_EFF_WORDS(EffFireFlowerN64Work, velX), 1, 0},
+    {offsetof(EffFireFlowerN64Work, velY), PORT_EFF_WORDS(EffFireFlowerN64Work, velY), 1, 0},
+    {offsetof(EffFireFlowerN64Work, velZ), PORT_EFF_WORDS(EffFireFlowerN64Work, velZ), 1, 0},
+    {offsetof(EffFireFlowerN64Work, accelY), PORT_EFF_WORDS(EffFireFlowerN64Work, accelY), 1, 0},
+    {offsetof(EffFireFlowerN64Work, rotY), PORT_EFF_WORDS(EffFireFlowerN64Work, rotY), 1, 0},
+    {offsetof(EffFireFlowerN64Work, rotX), PORT_EFF_WORDS(EffFireFlowerN64Work, rotX), 1, 0},
+    {offsetof(EffFireFlowerN64Work, offsetY), PORT_EFF_WORDS(EffFireFlowerN64Work, offsetY), 1, 0},
+    {offsetof(EffFireFlowerN64Work, scale), PORT_EFF_WORDS(EffFireFlowerN64Work, scale), 1, 0},
+    {0, 0, 0, 0},
+};
+static const PortEffLayout sEffLayouts[] = {
+    {effFireFlowerMain, sizeof(EffFireFlowerN64Work), PORT_EFF_ELEMS_BLOCK, sEffRuns_EffFireFlowerN64Work},
+};
+PORT_EFF_LAYOUTS(sEffLayouts)
+#endif
+/* gen_eff_layouts.py: end */

@@ -1,0 +1,66 @@
+{
+ "desc": "Warp home on: in Petalburg, the Journal's map shows \"{Z} Rogueport\" at its foot; Z asks fast travel for Rogueport's plaza, the menu closes and Mario arrives in gor_01. Stills: the map with its key, the plaza",
+ "groups": [
+  "niceties",
+  "nice_warp_home"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "travel_home": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "shot journal",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "shot map",
+  "press z",
+  "wait 600",
+  "where",
+  "shot arrived",
+  "end"
+ ],
+ "log_must": [
+  "^\\[travel\\] home: asked \\(gor_01\\)$",
+  "^\\[travel\\] asked: gor_01 ",
+  "^\\[rule\\] travel_home on: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "map",
+  "arrived"
+ ]
+}

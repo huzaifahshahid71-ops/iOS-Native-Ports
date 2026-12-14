@@ -1,0 +1,69 @@
+{
+ "desc": "Modes matrix: Raid boss: Act III begins (one player) started from the Start menu's Modes hub (Party games > Raid boss > Play here), played to its end; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Modes/Party/Play here",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_RAID_SOLO": "1",
+  "TTYD_MODERUN_RAID_GUARD": "1",
+  "TTYD_RAID_SHOTS": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "duo_moves": 0
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "dev mash pad 1 b nomenu 600",
+  "wait_seq 4 4000",
+  "wait_seq 2 200000",
+  "wait 900",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[raid\\] act 3 at turn",
+  "^\\[burst\\] \\S*raid_phase3: from frame"
+ ],
+ "timeout": 1200,
+ "clip": {
+  "from": "@raid_phase3",
+  "step": 4,
+  "frames": 900,
+  "window": "640x480",
+  "feature": "Raid boss: Act III begins (one player)",
+  "shows": "Start menu > Modes > Party games > Raid boss > Play here -> the blow that takes the boss to its line, Act III's name large over the raid's box for three seconds, the box's new line, and the first turns of the act"
+ }
+}

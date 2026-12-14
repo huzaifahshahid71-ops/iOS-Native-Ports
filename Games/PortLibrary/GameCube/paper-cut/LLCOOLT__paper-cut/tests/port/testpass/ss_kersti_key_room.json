@@ -1,0 +1,56 @@
+{
+ "desc": "Kersti (Lab ss_kersti; Experimental) with the tester's own Sticker Star linked ({ssgame}; skipped without it): in Rogueport with Goombella out, Kersti floats by Mario's head; H (the Partner hint key) asks her, the first row of her choice (This room) taken with A: she says where the story goes next and what's still hidden in the room, in her own words, and floats back",
+ "groups": [
+  "sticker_star",
+  "ss_kersti"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "ss_link,ss_kersti",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "11",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "until still 600",
+  "shot beside",
+  "key H 4",
+  "wait 60 # her hello and the choice",
+  "shot choice",
+  "press a 4",
+  "wait 90 # her answer typed out",
+  "shot answer",
+  "press_until_control a 2000",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "beside",
+  "choice",
+  "answer"
+ ],
+ "log_must": [
+  "^\\[kersti\\] follows Mario in gor_01 ",
+  "^\\[kersti\\] asked \\(the Partner hint key or button\\)$",
+  "^\\[kersti\\] room: .*Next stop: Rogueport Sewers"
+ ],
+ "log_must_not": [
+  "\\[kersti\\] her model: not given to the game",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "^\\[msg\\] missing 'pc_kersti",
+  "^\\[qol\\] partner hint:"
+ ],
+ "timeout": 300
+}

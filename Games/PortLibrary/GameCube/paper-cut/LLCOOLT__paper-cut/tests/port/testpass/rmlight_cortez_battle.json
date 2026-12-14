@@ -1,0 +1,57 @@
+{
+ "desc": "Remake look, Cortez's battle (Boss Rush 2.0 step 9): the curtain between his forms switches the stage light with the times of his defeat event in the player's own remake scripts (the stage timeline is checked by rmlight_hooktail_battle)",
+ "groups": [
+  "remake_rooms",
+  "remake_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_SUBPARAMS_LOG": "1",
+  "TTYD_REMAKE_SUBPARAMS_SHOTS": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_MODE_TEST": "rush2:2:2",
+  "TTYD_MODE_STEP": 9,
+  "TTYD_MODE_LAST": 9,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_EXIT_FRAMES": 40000
+ },
+ "settings": {
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait_battle",
+  "wait 6000",
+  "end"
+ ],
+ "expect_shots": [
+  "sub_C11_before",
+  "sub_C11_after"
+ ],
+ "log_must": [
+  "^\\[subparams\\] cortez_curtain_close: C[0-9]+ over [1-9][0-9]* ms after 0 ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] cortez_curtain_open: C[0-9]+ over [1-9][0-9]* ms after 0 ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] blend C[0-9]+ done after [1-9][0-9]* ms"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 900
+}

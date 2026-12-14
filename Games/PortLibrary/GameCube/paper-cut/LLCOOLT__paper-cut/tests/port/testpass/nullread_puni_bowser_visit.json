@@ -1,0 +1,38 @@
+{
+ "desc": "Null-read sweep, Steam Deck report: Bowser's Great Tree visit after chapter 3's Peach interlude (mri_01, story 169) with chapter 2 having left the Punies' map numbers at cur 2 / prev 1: mri_01 skips the Puni system for Bowser but still spawned puni_mario_wait, which read Punigp->systemMode through NULL (the GameCube read address 0 and waited for good). Now the system is cleared for the visit and the wait waits; Bowser's scene plays on and he walks, no crash",
+ "groups": [
+  "crash",
+  "nullread"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "mri_01",
+  "TTYD_STORY": "169",
+  "TTYD_GSW": "665:2,666:1",
+  "TTYD_PARTY": "0",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "skip_any_scene": 0
+ },
+ "input": [
+  "wait 300",
+  "where",
+  "press_until_control a 4000",
+  "hold left 30",
+  "wait 30",
+  "where walked",
+  "end"
+ ],
+ "log_must": [
+  "where: map 'mri_01'"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 300
+}

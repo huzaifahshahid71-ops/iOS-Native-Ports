@@ -1,0 +1,86 @@
+{
+ "desc": "Choice by the pointer (touch): the Rogueport inn's talk turned by taps on the picture (A), its choice's last row tapped once (the cursor goes there), then again (chosen, as A); the talk after it turned by the pointer too, Mario free again. Shots: the choice, the cursor on the last row",
+ "groups": [
+  "choice_ptr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_PARTY": "1",
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "dev wait 90",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev expect choice open",
+  "dev wait 20",
+  "shot choice",
+  "dev finger choice:last",
+  "dev wait 30",
+  "dev expect choice open",
+  "shot moved",
+  "dev finger choice:last",
+  "dev wait 40",
+  "dev expect choice closed",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then finger 0.5 0.3",
+  "dev wait 30",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "choice",
+  "moved"
+ ],
+ "log_must": [
+  "^\\[flows\\] ok: choice open",
+  "^\\[menu\\] choice: tap on row (\\d+) \\(selected: \\d+\\)$",
+  "^\\[menu\\] choice: tap on row (\\d+) \\(selected: \\1\\), chosen$",
+  "^\\[flows\\] ok: choice closed"
+ ],
+ "log_must_not": [
+  "STUCK"
+ ],
+ "build": "touch"
+}

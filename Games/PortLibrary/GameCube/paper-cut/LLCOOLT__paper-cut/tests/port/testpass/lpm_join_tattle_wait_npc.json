@@ -1,0 +1,55 @@
+{
+ "desc": "Luigi's partners join (M3): Jerry's wait NPC in gor_03 (story 240) keeps the game's NPC name (チェリー), so Goombella's Tattle of him (X beside him) is the game's own text of him in that map's messages, not the port's 'can't place this one' (pc_tattle_npc). Shot: tattle. Needs portLuigiJoinRegister() called from portLuigiPartnerRegister (M1's luigi_partners_pc.c) and the friends' setting headless (M1); if headless can't run the talk yet, the row waits for headless.",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "lpm_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1,2,3,4",
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "240"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot room",
+  "walk_to npc sjis:83608346838a815b 600",
+  "wait 20",
+  "press x",
+  "wait 60",
+  "until message typed 900",
+  "wait 30",
+  "shot tattle",
+  "press_until_control b 900",
+  "wait 30",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] join: Jerry waits in gor_03 at 480 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "no floor at",
+  "\\[luigi\\] Jerry joined"
+ ],
+ "timeout": 360,
+ "backend": "headless"
+}

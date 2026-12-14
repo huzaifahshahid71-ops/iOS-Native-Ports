@@ -1,0 +1,131 @@
+{
+ "desc": "Online, four games in a relay room in Petal Meadows (hei_01, story 70, the area's battle 0): player 4's game (guest3, joining last: TTYD_SYNC_AT) loses its link for 10 s from the battle's step 6; player 1's game plays player 4's fighter meanwhile (the takeover, as for the partner), then player 4's game catches up and plays it again from a phase's start; the battle is won and all four end in the field (paced at 60 frames a second, so the battle outlasts the drop; player 4's script waits on its own battle's end: offline, '!battle' holds at once). Every game offscreen (Aurora): players 3 and 4's battle units are the Aurora build's (coop_extras_aurora.c), a headless game has none",
+ "groups": [
+  "p34",
+  "p34_units",
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_GOD": 1,
+  "TTYD_STORY": "70",
+  "TTYD_MAP": "hei_01",
+  "TTYD_PARTY": "1,2,5,4",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 1,
+  "coop_moves": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "online": {
+  "link": "relay",
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_BATTLE_LOG": 1
+    },
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control b 3000",
+     "wait_peer coop3 20000",
+     "until still 900",
+     "wait 20",
+     "battle 0",
+     "wait_seq 4 1500",
+     "wait_seq 2 20000",
+     "wait_peer field3 12000",
+     "where coop 2400",
+     "wait 1500",
+     "end"
+    ],
+    "log_must": [
+     "\\[extras\\] P4's .* in the battle",
+     "Go extras 3",
+     "battle \\d+: player 4's game (can't be reached|says nothing): their units are this player's",
+     "battle \\d+: player 4 is back: their units are theirs again",
+     "battle \\d+: step \\d+: player 4's choice for unit \\d+ taken"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "start_delay": 0.33,
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 20000",
+     "wait_peer battle 60000",
+     "wait_peer !battle 60000",
+     "wait 600",
+     "where coop 2400",
+     "end"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest2",
+    "start_delay": 0.66,
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 20000",
+     "wait_peer battle 60000",
+     "wait_peer !battle 60000",
+     "wait 600",
+     "where coop 2400",
+     "end"
+    ],
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_AT": 900
+    }
+   },
+   {
+    "role": "guest3",
+    "start_delay": 1.0,
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 20000",
+     "wait_peer battle 60000",
+     "wait_seq 4 3000",
+     "wait_seq 2 60000",
+     "wait 300",
+     "where coop 2400",
+     "end"
+    ],
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_AT": 1800,
+     "TTYD_NET_FAULTS": "offline_battle:6-10000"
+    },
+    "log_must": [
+     "net: this game is player 4",
+     "the shared battle ends"
+    ]
+   }
+  ],
+  "check": {
+   "linked": true,
+   "drift": true,
+   "same_where": true
+  }
+ },
+ "log_must": [],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "font: no glyph for"
+ ],
+ "timeout": 900
+}

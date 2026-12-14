@@ -1,0 +1,65 @@
+{
+ "desc": "Plan your own by the mouse alone: a plan made (TTYD_RANDO_PLAN), then Clear the plan clicked on the full settings page: the seed names no plan again",
+ "groups": [
+  "randomizer",
+  "rando_plan"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0
+ },
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_PAUSE_ROW": "Full settings page",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SETTINGS_TAB": "Randomizer",
+  "TTYD_SETTINGS_FOCUS": "Plan your own",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_RANDO_PLAN": "1awj1c.1aaxe9,1awj1d.1aaxbw"
+ },
+ "timeout": 300,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "dev until control 1800",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev click tab:settings",
+  "wait 40",
+  "dev click tab:settings",
+  "wait 60",
+  "dev click row:Full_settings_page",
+  "wait 90",
+  "dev click srow:Plan_your_own/Clear_the_plan",
+  "wait 40",
+  "shot after_click",
+  "end"
+ ],
+ "expect_shots": [
+  "after_click"
+ ],
+ "log_must": [
+  "^\\[rando\\] plan: 2 places",
+  "^\\[rando\\] plan: 0 places, seed MODESTEST1$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "start": "hei_01.s25",
+ "user_files": [
+  "tests/port/testpass/modes/rando_vanilla/randomizer.json"
+ ]
+}

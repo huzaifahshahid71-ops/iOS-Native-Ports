@@ -1,0 +1,44 @@
+{
+ "desc": "The game's unused spin motion as TTYD wrote it (mario_motion.c mot_kaze, MARIO_MOTION_KAZE; $TTYD_SPIN_KAZE=1, tests only): the Spin Dash control (L) held spins Mario in place in pose M_P_2, faster to 60 degrees a frame; let go, he slows to a stop and stands. Held by the Spin Dash control, never a controller's Z",
+ "groups": [
+  "pm64_spin",
+  "spin_free"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "30",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1400,
+  "TTYD_SPIN_KAZE": "1"
+ },
+ "settings": {
+  "pm64_spin": 1
+ },
+ "input": [
+  "wait 200",
+  "goto -300 0 200",
+  "wait 20",
+  "hold l 120",
+  "where",
+  "watch 40",
+  "expect motion stand 30",
+  "expect control 20",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[spin\\] Mario's bare mot_kaze spin \\(MARIO_MOTION_KAZE\\)",
+  "\\[input\\] where: map 'gor_01', .*pose M_P_2\\s*$",
+  "\\[input\\] frame \\d+: expect control: back after"
+ ],
+ "log_must_not": [
+  "\\[spin\\] Mario spins at",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 180
+}

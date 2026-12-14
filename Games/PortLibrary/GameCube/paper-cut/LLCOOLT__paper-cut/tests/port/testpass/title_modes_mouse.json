@@ -1,0 +1,50 @@
+{
+ "desc": "The title's Modes by mouse: a click on the Modes button points at it, a second opens the Modes hub over the title; a right click closes the hub back to the buttons (on Modes); a click on it again opens the hub again (the cursor's button: one click); nothing is saved",
+ "groups": [
+  "menu",
+  "title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_TITLE_MENU": 1
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "press start",
+  "wait 40",
+  "tap 0.415 0.875",
+  "wait 20",
+  "tap 0.415 0.875",
+  "wait 150",
+  "shot 01_hub_by_mouse",
+  "back",
+  "wait 90",
+  "tap 0.415 0.875",
+  "wait 150",
+  "shot 02_hub_again",
+  "back",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "01_hub_by_mouse",
+  "02_hub_again"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "(?s)^\\[title\\] chosen: Modes \\(of 4 buttons\\).*^\\[title\\] Modes: the hub over the title.*^\\[title\\] Modes: the hub closed: back to the title's buttons.*^\\[title\\] chosen: Modes \\(of 4 buttons\\).*^\\[title\\] Modes: the hub over the title"
+ ],
+ "log_must_not": [
+  "^\\[title\\] temporary file",
+  "\\[autosave\\] file",
+  "STUCK"
+ ]
+}

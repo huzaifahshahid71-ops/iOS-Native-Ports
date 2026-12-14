@@ -1,0 +1,87 @@
+{
+ "desc": "Modes matrix: Raid boss: its end (one player) started from the Start menu's Modes hub (Party games > Raid boss > Play here), played to its end; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Party/Play here",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_ONLINE_SERVICES": " ",
+  "TTYD_ONLINE_RELAY": " ",
+  "TTYD_RESULTS_HOLD": "240",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_RAID_SOLO": "1",
+  "TTYD_MODERUN_RAID_GUARD": "1",
+  "TTYD_RAID_SHOTS": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "duo_moves": 0
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "dev mash pad 1 b nomenu 600",
+  "wait_seq 4 4000",
+  "wait_seq 2 200000",
+  "until still 1200",
+  "wait 20",
+  "shot 03_back",
+  "shot clip_end",
+  "wait 300",
+  "wait 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[raid\\] act 3 at turn",
+  "\\[raid\\] won: week",
+  "\\[raid\\] back at ",
+  "\\[moderun\\] Raid boss started",
+  "\\[moderun\\] Raid boss over after",
+  "\\[moderun\\] control back after Raid boss: ",
+  "\\[moderun\\] check after Raid boss: .*story same",
+  "\\[moderun\\] done"
+ ],
+ "timeout": 1200,
+ "clip": {
+  "from": "@raid_phase3",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 18000,
+  "window": "640x480",
+  "max_mb": 12,
+  "feature": "Raid boss: its end (one player)",
+  "shows": "Start menu > Modes > Party games > Raid boss > Play here -> the raid's last turns in Act III, the win, the Star Points, the results, back in Rogueport"
+ }
+}

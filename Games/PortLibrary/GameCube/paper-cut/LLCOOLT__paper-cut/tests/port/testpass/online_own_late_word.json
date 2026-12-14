@@ -1,0 +1,105 @@
+{
+ "desc": "A loaded guest's own character stays its own: three games together in the plaza; guest 1 (seat 2) walks the partner and guest 2 (seat 3) its companion well away from Mario and let go. Then each guest's game stands still (online stall: nothing read or sent, a loaded machine), guest 2's words also held up 150-450 ms each (TTYD_NET_FAULTS delay). The host keeps both seats theirs: a controller late past COOP_PAD_STALE_MS is not the seat left (no 'not played now', nothing walked back to Mario's side, no 'following, stuck'), a late word is no hold (no 'the guest's word late'), and the burst after the stall is caught up, never refused as a jump. Each guest then walks on from where it stood. Before, the host held the seat on 300 ms, dropped its taken state, and its follow walk put Flurrie back at Mario's side while her guest stood apart (mp_online_colours_4p under load).",
+ "groups": [
+  "online",
+  "together",
+  "netdelay"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4800
+ },
+ "online": {
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop2 4000",
+     "wait_peer room2 4000",
+     "wait 4000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "log_must": [
+     "co-op: player 3 plays seat 3",
+     "co-op: seat 2's character walked by player 2's own game",
+     "co-op: seat 3's character walked by player 3's own game"
+    ],
+    "log_must_not": [
+     "co-op: seat \\d's character held by the host \\(the guest's word",
+     "\\[coop\\] player \\d's character changed \\(member \\d+ to \\d+, not played now\\)",
+     "\\[coop\\] player \\d's character: following, stuck",
+     "\\[coop\\] player \\d's character is back at Mario's side",
+     "co-op: seat \\d's character: a jump of \\d+ refused"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here2 4000",
+     "wait_peer room2 4000",
+     "wait 300",
+     "stick 127 0 45",
+     "wait 120",
+     "online stall 1800",
+     "wait 400",
+     "stick 0 127 20",
+     "wait 400",
+     "online stall 1200",
+     "wait 600",
+     "stick -127 0 20",
+     "wait 600"
+    ],
+    "log_must": [
+     "co-op: this guest walks its own character \\(seat 2\\)",
+     "test: this game stands still 1800 ms",
+     "test: this game stands still 1200 ms"
+    ],
+    "log_must_not": [
+     "co-op: this guest's own character: held by the host"
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait_peer here2 4000",
+     "wait_peer room2 4000",
+     "wait 300",
+     "stick -127 0 45",
+     "wait 200",
+     "online stall 1700",
+     "wait 400",
+     "stick 0 -127 20",
+     "wait 600",
+     "stick 127 0 20",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_NET_FAULTS": "delay:150-450"
+    },
+    "log_must": [
+     "co-op: this guest walks its own character \\(seat 3\\)",
+     "test: this game stands still 1700 ms"
+    ],
+    "log_must_not": [
+     "co-op: this guest's own character: held by the host"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "timeout": 480
+}

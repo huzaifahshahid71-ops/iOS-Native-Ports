@@ -1,0 +1,81 @@
+{
+ "desc": "Gameplay matrix, on: Enhancements > Restorations > Japanese bad ending turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the Japanese release's bad ending (the warp waited for (its wait became the harness's wait for a still picture, met on the black of the load: the scene never came and the last picture was black, fin060b))",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "400",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PAUSE_ROW": "Extras/Restored content/Japanese bad ending"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "pg_jp_bad_ending": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "practice warp las_29 sekai_yami2",
+  "wait_map las_29 1200",
+  "until still 2400",
+  "wait 20",
+  "shot 03_scene",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "\\[postgame\\] bad ending: the Japanese release's"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Japanese bad ending (on)",
+  "shows": "Start menu > Settings > Enhancements > Restorations > Japanese bad ending turned on -> the Japanese release's bad ending"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^pg_jp_bad_ending=1$"
+  ]
+ }
+}

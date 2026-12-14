@@ -1,0 +1,57 @@
+{
+ "desc": "Saves > Back up everything, by its buttons on the page: Back up all saves now (a real file on the card: the full run's 02 checkpoint) makes 'All <date>' with the card and the library; its Restore and restart, asked, confirmed: the saves as they are backed up first, the card put back, the game restarted",
+ "groups": [
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "settings": {},
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Saves/Backups and sync",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait 300",
+  "ui_click backup_all",
+  "wait 60",
+  "shot backup_all_made",
+  "ui_click all",
+  "wait 30",
+  "shot backup_all_confirm",
+  "wait 90",
+  "ui_click all",
+  "wait 300",
+  "end"
+ ],
+ "expect_shots": [
+  "backup_all_made_ui",
+  "backup_all_confirm_ui"
+ ],
+ "log_must": [
+  "^\\[ui\\] click backup_all",
+  "^\\[backup all\\] All [0-9-]+ [0-9.]+: made",
+  "^\\[ui\\] click all \\(Restore and restart\\)",
+  "^\\[ui\\] click all \\(Replace every card",
+  "^\\[backup all\\] All [0-9-]+ [0-9.]+ restored: 1 cards",
+  "^\\[restart\\] "
+ ],
+ "file_must": {
+  "user/Backups": []
+ },
+ "timeout": 240
+}

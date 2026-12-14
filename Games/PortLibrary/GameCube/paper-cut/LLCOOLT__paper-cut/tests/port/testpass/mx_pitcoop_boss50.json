@@ -1,0 +1,81 @@
+{
+ "desc": "Modes extra: the Pit of 100 Trials in co-op to its 50th floor (floor 1 beaten, the floor counter set to 48 there, gsw 1321, GSW_JON_FLOOR, so its pipe leads to floor 50 as if the run had come down so far): floor 50's rest floor reached and the run left there (TTYD_MODERUN_PITCOOP=49), the file's pouch and partner back",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN_PITCOOP": "49",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "input": [
+  "wait_map jon_00 3000",
+  "wait 120",
+  "where",
+  "fight 3000",
+  "wait 300",
+  "gsw 1321 48",
+  "walk_to 0 70 900",
+  "wait 10",
+  "hold up+a 12",
+  "hold up 6",
+  "wait 30",
+  "walk_to 0 0 120",
+  "where",
+  "hold down 60",
+  "wait 120",
+  "where",
+  "shot clip_start",
+  "shot 01_floor50",
+  "press_until_control a 4000",
+  "wait 60",
+  "shot 02_rest50",
+  "shot clip_end",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "\\[pit\\] co-op run from gor_01",
+  "\\[moderun\\] Pit in co-op: floor 50 reached",
+  "\\[pit\\] co-op run over at floor 50,",
+  "\\[moderun\\] done"
+ ],
+ "log_must_not": [
+  "\\[input\\] battle: no enemy NPC",
+  "\\[input\\] fight: no enemy NPC on this map",
+  "\\[input\\] frame \\d+: walk_to .*: not reached",
+  "\\[moderun\\] leave refused",
+  "\\[moderun\\] control not back",
+  "Another mode is running"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "step": 5,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Pit of 100 Trials in co-op (to the 50th floor)",
+  "shows": "floor 1's fight and pipe, floor 50",
+  "to": "@clip_end"
+ }
+}

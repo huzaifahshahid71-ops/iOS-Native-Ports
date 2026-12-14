@@ -1,0 +1,53 @@
+{
+ "desc": "Mods: a mod turned off stays off at the next start (mods.txt from practice_look_mods_page_off, order test A off): A's text never loads, from the first room on; B's line shows in Petal Meadows' first battle",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 24,
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_MESSAGE_LOG_PRINT": "1"
+ },
+ "input": [
+  "wait 60",
+  "practice mods",
+  "wait 10",
+  "practice warp hei_01",
+  "wait 240",
+  "battle 0",
+  "wait 300",
+  "shot line",
+  "end"
+ ],
+ "expect_shots": [
+  "line"
+ ],
+ "log_must": [
+  "^\\[mods\\] page: 2 mods$",
+  "\\[message log\\] .*order test B",
+  "^\\[mods\\] page 0: dev\\.ttyd\\.order-a off",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[message log\\] .*order test A",
+  "\\[message log\\] .*One more thing, Mario"
+ ],
+ "timeout": 300,
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/files/modorder/mods",
+  "tests/port/testpass/files/modorder_off/mods.txt>mods/mods.txt"
+ ],
+ "file_must": {
+  "user/mods/mods.txt": [
+   "^-dev\\.ttyd\\.order-a\\ndev\\.ttyd\\.order-b$"
+  ]
+ }
+}

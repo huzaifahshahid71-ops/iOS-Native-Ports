@@ -1,0 +1,83 @@
+{
+ "desc": "Modes matrix: Chapter select (chapter 1, left after its start) started from the Start menu's Modes hub (After the story > Chapter 1), played to its end; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Story/Chapter 1",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_MODERUN_LEAVE": "3000",
+  "TTYD_LABS": "all,-pm64_integration,-badge_stall,-cards_stage,-paper_tower2,-progress_hub,-chapters2",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 700",
+  "press_until_map a hei_00 4000",
+  "wait 120",
+  "press_until_control a 6000",
+  "shot 02_chapter",
+  "hold right 60",
+  "wait 400",
+  "shot clip_end",
+  "wait 3000",
+  "wait 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[chapters\\] chapter 1 again from",
+  "\\[moderun\\] Chapter select started",
+  "\\[moderun\\] Chapter select over after",
+  "\\[moderun\\] control back after Chapter select: ",
+  "\\[moderun\\] check after Chapter select: .*story same",
+  "\\[moderun\\] done"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Chapter select (chapter 1, left after its start)",
+  "shows": "Start menu > Modes > After the story > Chapter 1 -> chapter 1's title card and its first room, then left from the menu ($TTYD_MODERUN_LEAVE)"
+ }
+}

@@ -1,0 +1,95 @@
+{
+ "desc": "Gameplay matrix, off: Gameplay > Faster battles turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the enemies' turns at 2x, Mario's own at 1x (off: 1x throughout)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_BATTLE_SPEED_LOG": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Helpers/Speed/Faster battles"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "foe_hp 30",
+  "wait 220",
+  "shot 03_battle",
+  "wait 600",
+  "shot 04_battle",
+  "shot clip_end",
+  "wait_battle 2400",
+  "foe_hp 1",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 20",
+  "shot 05_after",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Faster battles (off)",
+  "shows": "Start menu > Settings > Gameplay > Faster battles turned off -> the enemies' turns at 2x, Mario's own at 1x (off: 1x throughout)"
+ },
+ "log_must_not": [
+  "^\\[battlespeed\\] retrace \\d+: (150|200)%"
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^battle_speed=2$"
+  ]
+ }
+}

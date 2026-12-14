@@ -1,0 +1,50 @@
+{
+ "desc": "Playtest 3 crash class: player 3's companion Flurrie gusts in Boggly Woods (win_00) with its field foes about (her own work on her own entry, answered through the co-op pre-hooks; Mario's partner not in use): the move starts and ends, the foes' blow checks run through it; no crash",
+ "groups": [
+  "gustcrash",
+  "p34",
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_GOD": 1,
+  "TTYD_STORY": "405",
+  "TTYD_MAP": "win_00",
+  "TTYD_PARTY": "1,5",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 1,
+  "coop_moves": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "pad 3 x 200",
+  "wait 200",
+  "pad 3 x 60",
+  "wait 200",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "\\[coop\\] P3's move: .* starts",
+  "\\[coop\\] P3's move: .* ends",
+  "where: map 'win_00'"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "another move runs",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 500
+}

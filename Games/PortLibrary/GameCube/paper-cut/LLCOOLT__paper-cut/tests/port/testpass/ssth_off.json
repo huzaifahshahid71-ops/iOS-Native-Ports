@@ -1,0 +1,45 @@
+{
+ "desc": "Sticker Star Things off: the same trip; Star Haven holds no Thing collector. Still: collector",
+ "groups": [
+  "ss_things"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "390",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_SSTH_TEST": "1"
+ },
+ "settings": {
+  "ss_things": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "shot collector",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "the collector waits in Star Haven"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "collector"
+ ]
+}

@@ -1,0 +1,57 @@
+{
+ "desc": "Difficulty scaling, the Expert preset (custom, HP and attack 200%): a Paper Mario 64 boss whose units come in later: the boss rush's General Guy (step 21: his Shy Squad, then the Shy Stack and the rest brought in mid-fight). Its max HP as it enters ([battle] unit) and its hits on Mario ([story] damage, god mode's log of the hit before it takes it away; no guards, no items), to compare across the difficulties and with TTYD's own foes (foescale_ttyd_*)",
+ "groups": [
+  "foescale"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_MODE_STEP": 21,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_GOD": 1,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_BATTLE_UNIT_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": "0",
+  "TTYD_AUTO_BATTLE_ITEMS": "-1",
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "pm64_bosses": 1,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 200,
+  "difficulty_enemy_attack": 200
+ },
+ "input": [
+  "wait 900",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle",
+  "wait 4000",
+  "end"
+ ],
+ "expect_shots": [
+  "battle"
+ ],
+ "log_must": [
+  "^\\[battle\\] unit .+: \\d+ HP \\(its kind's \\d+\\)",
+  "^\\[story\\] damage: unit \\d+ hits unit \\d+ \\(kind 222, HP \\d+\\): [1-9]",
+  "\\[pm64\\] boss: General Guy"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\bassert"
+ ],
+ "timeout": 1100
+}

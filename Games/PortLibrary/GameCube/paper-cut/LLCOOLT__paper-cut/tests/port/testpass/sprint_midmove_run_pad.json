@@ -1,0 +1,41 @@
+{
+ "desc": "Sprint pressed mid-run on a controller: Mario runs, the right stick pressed in (Sprint's default button) and held on a plugged-in controller while he runs: within a few frames 150% fast (speed 3.38); let go while still running: back to 2.25",
+ "groups": [
+  "sprint_midmove"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 60",
+  "dev pad 1 attach",
+  "expect control 120",
+  "where",
+  "through stick 127 0",
+  "expect motion run 30",
+  "dev hold pad1 rstick 40",
+  "wait 3",
+  "expect moved 30 10",
+  "wait 40",
+  "expect motion move 10",
+  "release",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "expect moved 30: \\d+ units in \\d+ frames \\(motion \\d+, speed 3\\.3[78]",
+  "(?s)expect moved 30: .*expect motion move: ok after \\d+ frames \\(motion \\d+, speed 2\\.25"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 150
+}

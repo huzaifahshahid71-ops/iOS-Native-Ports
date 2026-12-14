@@ -1,0 +1,74 @@
+{
+ "desc": "Feature pm64_story_bosses, out of Experimental (Paper Mario 64's bosses met in the story (the player's ROM linked)): its row in the Start menu's Settings tab, on a phone on its side (the touch build), in English: the row (no Experimental tag beside its name) and after one press",
+ "groups": [
+  "presentation_matrix",
+  "sp_tag",
+  "tag_pm64_story_bosses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PAUSE_ROW": "Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 bosses",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "pm64_bosses": 1,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "goto -170 0 160",
+  "wait 30",
+  "setting menu_language 1",
+  "wait 10",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 40",
+  "shot en_row",
+  "press right",
+  "wait 40",
+  "shot en_changed",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "en_row",
+  "en_changed"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 bosses': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set Paper Mario 64 bosses: "
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "STUCK"
+ ],
+ "timeout": 420,
+ "build": "touch"
+}

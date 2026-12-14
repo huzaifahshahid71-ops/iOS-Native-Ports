@@ -1,0 +1,60 @@
+{
+ "desc": "A roguelike run from the title, no file (Start a run): the hub over the title on the Battles page's Start a run; A twice keeps it, the hidden hold room starts the run (its own lent state: level 1, Mario alone), left 600 frames in (TTYD_MODERUN_LEAVE), back in the hidden hold room and straight to the title's Modes list; nothing is saved to a story file",
+ "groups": [
+  "modes",
+  "title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PAUSE_ROW": "Modes/Runs/Start a run",
+  "TTYD_MODERUN": 1,
+  "TTYD_MODERUN_LEAVE": 600,
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "press start",
+  "wait 40",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 150",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 500",
+  "shot 01_the_run",
+  "wait 2400",
+  "shot 02_back_on_the_list",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_the_run",
+  "02_back_on_the_list"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "(?s)^\\[title\\] Modes: Roguelike picked: into it from the hold room.*^\\[title\\] Modes: Roguelike: The run starts once the menu is closed\\..*^\\[title\\] Modes: Roguelike on.*^\\[moderun\\] leave asked.*^\\[title\\] Modes: back to the title.*^\\[title\\] Modes: back on the list",
+  "\\[moderun\\] Roguelike started"
+ ],
+ "log_must_not": [
+  "the hold room shown",
+  "hidden too long",
+  "didn't start",
+  "Mario never free",
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "STUCK"
+ ]
+}

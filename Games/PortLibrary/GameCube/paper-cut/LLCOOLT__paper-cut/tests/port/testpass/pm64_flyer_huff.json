@@ -1,0 +1,44 @@
+{
+ "desc": "Paper Mario 64 bosses: Huff N. Puff and his Tuff Puffs fly as PM64's (ACTOR_FLAG_FLYING): Mario's Hammer and Koops' Shell Toss can't pick them, the Jump can, the cursor on Huff's drawn body (playtest 4: hammered and shelled while flying)",
+ "groups": [
+  "pm64",
+  "pm64_bosses",
+  "pm64_flyers"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MODE_STEP": 23,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "pm64_bosses": 1
+ },
+ "input": "tests/port/input/pm64_bossfx_long.txt",
+ "expect_shots": [
+  "fx_start"
+ ],
+ "log_must": [
+  "\\[pm64\\] reach: Huff N\\. Puff fly 80 at y 80: jump yes, hammer no, shell no, cursor y \\d+ \\(drawn \\d+\\.\\.\\d+\\): cursor on its body",
+  "\\[pm64\\] reach: Tuff Puff fly 40 at y \\d+: jump yes, hammer no, shell no"
+ ],
+ "log_must_not": [
+  "FAIL a flyer",
+  "CURSOR OFF ITS BODY",
+  "BELOW THE FLOOR",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "new": true,
+ "timeout": 1200
+}

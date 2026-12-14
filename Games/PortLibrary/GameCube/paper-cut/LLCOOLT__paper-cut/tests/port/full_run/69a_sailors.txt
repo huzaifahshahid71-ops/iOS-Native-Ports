@@ -1,0 +1,242 @@
+#start map=dou_11,e_bero story=249 party=4,3,1,2,5,6 level=13 hp=30 fp=25 coins=150 maxsp=500 sp=500 stars=31 items=ITEM_SUPER_BOOTS,ITEM_SUPER_HAMMER,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch2_sewers_cleared
+#end story=250 map=dou_11
+#env TTYD_GOD_POWER=4
+# RUN CHAINED from 69 (it ends on dou_11's dock; a generated start lands on the east platform, cut off).
+# Full run, segment 69a: the stranded sailors (250). dou_11 from its dock (Ship_Change_01, 350..450, y 15): a jump
+# north onto the pipe dokan_7 (384..416, z -84..-56, top 45), down it: dokan_8 in the back strip (z -450, a side
+# view; 517, top 41). West along the back: mod_05/mod_06's steps, a drop onto mod_07 (y -10), the path at -10 (gaps
+# at x -85..-60 and -335..-310 jumped), then up the stacked ledges at x -390..-540 (20, 45, 80, 115; a straight jump
+# each, Mario's peak is ~37) to the pipe dokan_4 (-500, top 135): dokan_1 on mod_02 (-525, top 125). Up mod_02's
+# steps (125, 155, 185) to the plane panel A_hikou (-700..-600, y 175..185): east by plane onto mod_04 (-340..-250,
+# y 50), a jump onto dokan_3 (-300, top 80): dokan_5 (back, -170, on a_usi1 at 90). The blue switch mobj01
+# (-220 120 -450) stood on: the first barrels (ukishima_part1). Off a_usi1 west, the back path and ledges again,
+# dokan_4, mod_02, the plane further east onto mod_03 (-120..-30), dokan_2 (-80, top 80): dokan_6 (back, 30, on
+# a_usi3); mobj02 (80 120 -450) stood on: both down, the sailors cross (ukishima_watari). dokan_6 back to mod_03, Yoshi's flutter onto
+# the barrel by their wreck, the raised barrels east over the dock to mod_01: their thanks, Monie and Peeton ask for help (suifu_orei, 250).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to 400 -40 300              # the dock's north edge (z -50)
+stick 0 127 4
+stick 0 127 16 a                 # a jump north onto dokan_7 (30 up)
+wait 20
+walk_to 400 -70 60
+where
+hold down 30                     # down it: dokan_8 in the back
+press_until_control a 1200
+where
+stick -127 0 6                   # off the pipe top (41, x ~503..525) by a running jump west, raw stick: a walk_to's
+stick -127 0 22 a                # stick has a down part here, and down on a pipe top goes back in (69a round 1);
+wait 20                          # the gap 484..500 below is water (round 9: a jump from a standstill at 517 fell
+                                 # in at 491), the landing mod_05 (19) from 480 west
+where
+walk_to 460 -450 200             # west along the back strip (mod_05: 19)
+walk_to 345 -450 300             # mod_06 (-1)
+stick -127 0 4
+stick -127 0 16 a                # up its 16 step at 330
+walk_to 285 -450 200             # its west end (27)
+stick -127 0 4
+stick -127 0 16 a                # down onto mod_07 (-10)
+walk_to -50 -450 900             # the path at -10
+where
+stick -127 0 4
+stick -127 0 18 a                # over the gap at -85..-60
+walk_to -300 -450 600
+stick -127 0 4
+stick -127 0 18 a                # over the gap at -335..-310
+walk_to -400 -450 300
+where
+hold a 20                        # straight up onto the ledge at 20 (-466..-390): A HELD (round 10: a 2-frame
+                                 # press is the short hop; it made 20 and 45 but not 80, 35 up)
+wait 40
+walk_to -445 -450 100
+hold a 20                        # onto 45 (-492..-432)
+wait 40
+walk_to -455 -450 100
+hold a 20                        # onto 80 (-468..-408)
+wait 40
+walk_to -460 -450 100
+hold a 20                        # onto 115 (-542..-435)
+wait 40
+where
+walk_to -480 -450 100
+stick -127 0 4
+stick -127 0 16 a                # onto dokan_4 (-512..-488, top 135)
+wait 20
+walk_to -500 -450 60
+where
+hold down 30                     # down it: dokan_1 on mod_02
+press_until_control a 1200
+where
+stick -127 0 10                  # off the pipe west, raw stick
+walk_to -545 0 200               # up mod_02's steps (125, 155, 185)
+stick -127 0 4
+stick -127 0 16 a
+wait 10
+walk_to -570 0 100
+stick -127 0 4
+stick -127 0 16 a
+wait 10
+walk_to -650 0 300               # the plane panel
+where
+stick 127 0 3                    # facing east
+wait 20
+press y                          # Plane Mode: the glide east. Left alone it comes down at ~-380 (y 57 at -387,
+glide_to -300                    # round 12), short of mod_04 (-340): glide_to holds it up and drops him (B) over
+wait 30                          # dokan_3 (-300); a walk_to during the glide dived it into the water (round 12)
+press_until_control a 600
+where
+walk_to -300 30 300              # mod_04, south of dokan_3 (-315..-284, z -13..13)
+stick 0 127 4
+stick 0 127 16 a                 # onto it (30 up)
+wait 20
+walk_to -300 0 60
+where
+hold down 30                     # dokan_5 (back, on a_usi1)
+press_until_control a 1200
+where
+stick -127 0 8                   # off the pipe west, raw stick
+walk_to -195 -450 200            # east of the blue switch mobj01 (-220, 30 above a_usi1): a switch to stand on, as
+stick -127 0 4                   # hei_01's (evt_mobj_switch_blue 2; round 15's hammer did nothing): a jump onto it
+stick -127 0 12 a
+wait 20
+walk_to -220 -450 60             # (the walk jumps when it stalls against it): the first barrels rise
+wait 30
+press_until_control a 3000
+where
+where flag GSWF_DOU11_ISLAND_SWITCH_A_PRESSED
+walk_to -265 -450 600            # off a_usi1's west end (-246), down to the path at -10
+run_jump -300                    # over the gap at -335..-310 at a run (rounds 16 and 17: a jump from a standstill
+where                            # at -310, then at -285, came down in it)
+walk_to -400 -450 300
+where
+hold a 20                        # the ledges again
+wait 40
+walk_to -445 -450 100
+hold a 20
+wait 40
+walk_to -455 -450 100
+hold a 20
+wait 40
+walk_to -460 -450 100
+hold a 20
+wait 40
+walk_to -480 -450 100
+stick -127 0 4
+stick -127 0 16 a
+wait 20
+walk_to -500 -450 60
+hold down 30                     # dokan_1
+press_until_control a 1200
+stick -127 0 10
+walk_to -545 0 200
+stick -127 0 4
+stick -127 0 16 a
+wait 10
+walk_to -570 0 100
+stick -127 0 4
+stick -127 0 16 a
+wait 10
+walk_to -650 0 300
+stick 127 0 3
+wait 20
+press y                          # the plane again, further: dropped over dokan_2 (-80) on mod_03 (-120..-30)
+glide_to -80
+wait 30
+press_until_control a 600
+where
+walk_to -80 30 300               # mod_03, south of dokan_2 (-95..-64, z -13..13)
+stick 0 127 4
+stick 0 127 16 a
+wait 20
+walk_to -80 0 60
+where
+hold down 30                     # dokan_6 (back, on a_usi3)
+press_until_control a 1200
+where
+stick 127 0 8                    # off the pipe east, raw stick
+walk_to 55 -450 200              # west of mobj02 (80): a jump onto it
+stick 127 0 4
+stick 127 0 12 a
+wait 20
+walk_to 80 -450 60               # both switches down: the sailors cross, thank him; Monie and Peeton (250)
+wait 30                          # (down onto it: round 18 went on to A presses while still in the air over it)
+where
+where flag GSWF_DOU11_ISLAND_SWITCH_B_PRESSED
+press_until_control a 3000
+where flag GSWF_DOU11_ISLAND_SWITCH_B_PRESSED
+where hits A_taru
+# The way east after the crossing: the invisible wall fune_atari (x 100..120, all heights) that kept him off the
+# wreck is taken away when the sailors have crossed (ukishima_watari), so the plane can reach it now. Yoshi's
+# flutter cannot (rounds 21-22: it moves along x only, ~1.6 a frame for 68 frames: ~110 from mod_03's east end
+# -30, the deck starts at 130), and the back strip cannot (the path at -10 is shallow water: half speed; mod_06
+# stands 36 above it). So back west to the panel and a third glide, in `far` mode.
+walk_to 140 -450 300             # off a_usi3's east end (110), down to the path (-10)
+where
+walk_to -35 -450 900             # west along the path, under a_usi3
+run_jump -48                     # the gap at -85..-60
+walk_to -265 -450 900            # on west, under a_usi1
+run_jump -300                    # the gap at -335..-310
+where
+walk_to -400 -450 300
+where
+hold a 20                        # the ledges again
+wait 40
+walk_to -445 -450 100
+hold a 20
+wait 40
+walk_to -455 -450 100
+hold a 20
+wait 40
+walk_to -460 -450 100
+hold a 20
+wait 40
+walk_to -480 -450 100
+stick -127 0 4
+stick -127 0 16 a
+wait 20
+walk_to -500 -450 60
+hold down 30                     # dokan_1
+press_until_control a 1200
+stick -127 0 10
+walk_to -545 0 200
+stick -127 0 4
+stick -127 0 16 a
+wait 10
+walk_to -570 0 100
+stick -127 0 4
+stick -127 0 16 a
+wait 10
+walk_to -650 0 300
+stick 127 0 3
+wait 20
+press y                          # the plane a third time: over dokan_3 and dokan_2 (he was at y 109 over -89 in
+glide_to 150 900 far 70          # round 19), dropped onto the wreck's deck; far: nose up only under the line to (150, 70)
+                                 # (round 20 stalled at -50 y 85; round 23, speed-only, hit dokan_2 at -115 y 69)
+wait 30
+press_until_control a 600
+where
+walk_to 128 0 200                # its west end: a run-up
+run_jump 172>246 256>306 314>368 # the barrels at 250 and 310 (60 apart: short hops, the stick let go over each),
+where                            # onto the dock
+# round 24: the flight landed on the wreck (150 37) and the barrels took him to the dock; the first jump off the
+# dock (at 414, onto the barrel 474..513) left no line after it for 880 frames (no landing on the ground: the
+# barrel, or the water and back). Now one jump at a time with a look after each.
+# round 26: three running jumps off the dock at 414 all fell in short of the barrel (put back at 408); a jump_to
+# logs where he is every 10 frames, so from here one jump_to per barrel.
+walk_to 440 0 300                # the dock's east part (350..455)
+where
+jump_to 494 0                    # onto the barrel A_taru_n03 (474..513, top 22)
+where
+walk_to 505 0 60
+jump_to 558 0                    # onto A_taru_n04 (538..577)
+where
+walk_to 570 0 60
+jump_to 640 0                    # onto mod_01's 35 step (from 620)
+where
+walk_to 700 0 300                # mod_01: the sailors' thanks, Monie and Peeton (250)
+press_until_story a 250 12000
+press_until_control a 6000
+where
+save
+end

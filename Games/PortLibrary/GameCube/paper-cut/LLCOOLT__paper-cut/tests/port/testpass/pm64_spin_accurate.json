@@ -1,0 +1,49 @@
+{
+ "desc": "Spin Dash off in Console-accurate mode (#51): the setting on, a ROM linked, yet a tap of L does nothing: Mario runs on through it, the stick held, under control at the run's pace",
+ "groups": [
+  "pm64",
+  "pm64_spin"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 400,
+  "TTYD_PM64_LOG": 1
+ },
+ "settings": {
+  "pm64_spin": 1,
+  "console_accurate": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "stick 127 0 10",
+  "through",
+  "press l",
+  "watch 30",
+  "expect control 5",
+  "expect motion run 20",
+  "shot after_l",
+  "release",
+  "watch 20",
+  "expect control 20",
+  "end"
+ ],
+ "log_must_not": [
+  "\\[spin\\] Mario spins",
+  "OSPanic"
+ ],
+ "timeout": 100,
+ "expect_shots": [
+  "after_l"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "\\[input\\] frame \\d+: expect motion run: ok",
+  "\\[input\\] frame \\d+: expect control: back after"
+ ]
+}

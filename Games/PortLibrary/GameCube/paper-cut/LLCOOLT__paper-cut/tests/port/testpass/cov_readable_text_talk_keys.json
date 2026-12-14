@@ -1,0 +1,102 @@
+{
+ "desc": "Lab readable_text, Readable text on (readable_font 1, setup: the switch is grad_readable_text's), the keyboard: in the Great Tree's entrance the Start menu's Settings page in Atkinson Hyperlegible (shot settings_page), the menu closed, then Charlieton (remake_merchants on) walked to and spoken to with A: the game's own message window in it (shot message)",
+ "groups": [
+  "cov_060",
+  "lab_readable_text"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_merchants": 1,
+  "readable_font": 1
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": null
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "shot clip_start",
+  "until still 600",
+  "dev key start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev key a 4",
+  "dev wait 60",
+  "shot settings_page",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key esc 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "dev wait 30",
+  "goto 270 10 330",
+  "dev wait 30",
+  "walk_to npc rm_charlieton",
+  "dev wait 60",
+  "dev key a 6",
+  "dev wait 90",
+  "dev key a 4",
+  "dev wait 60",
+  "shot message",
+  "dev wait 10",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "settings_page",
+  "message"
+ ],
+ "log_must": [
+  "readable text: \\d+ letters",
+  "readable text: on",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "STUCK",
+  "font: no glyph for"
+ ],
+ "timeout": 450,
+ "backend": "offscreen",
+ "start": "mri_00.s405",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Readable text in the game's messages, menus and battle (Lab readable_text)",
+  "shows": "the Settings page, Charlieton's message"
+ }
+}

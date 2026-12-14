@@ -1,0 +1,36 @@
+{
+ "desc": "Paper Mario 64 partners on the Start menu's Party tab: Goombella out, Goombario and Kooper met. The Thousand-Year Door's page shows Goombella alone (no Next Look hint; Y puts no other game's partner on); R to Paper Mario 64's page: Goombario with his sprite, his name, his own description from the ROM (scrolled), X: his moves with PM64's names, FP and descriptions; right to Kooper, his moves likewise; A brings Kooper out in Koops' place. Shots: the tab, Y refused, Goombario, his description scrolled (two), his moves (two), Kooper, his moves, the field after",
+ "groups": [
+  "pm64",
+  "pm64_field"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_PM64_LOG": 1
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": "tests/port/input/pm64_pair_party_tab.txt",
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[member\\] Party tab: no next look on Thousand-Year Door's page \\(Y\\)$",
+  "^\\[member\\] Party tab: page Paper Mario 64 \\([a-z]+\\)$",
+  "\\[pm64\\] Party tab: Goombario's description: ",
+  "\\[pm64\\] Party tab: Kooper's description: ",
+  "^\\[member\\] Party tab: Kooper out \\(engine 2\\)$"
+ ],
+ "timeout": 240,
+ "log_must_not": [
+  "^\\[(pm64|pixl)\\] Party tab: .* \\(Y\\)$"
+ ]
+}

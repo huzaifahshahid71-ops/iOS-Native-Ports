@@ -1,0 +1,71 @@
+{
+ "desc": "Find-it task 18 (add a mod), NOW = 5 choices, one more than before 0.6.0 (owner-approved, 11-22: the Settings home keeps few keys): 1 the Start menu, 2 its gear tab (the Settings home), 3 Games and mods on the home, 4 ZR turns the strip to Mods, 5 the row Mods (A: its page). The GameCube menu look, 16:9 (1280x720). Stills: the home, the page, the manager",
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot home",
+  "dev hover row:Games and mods",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press r",
+  "wait 30",
+  "press r",
+  "wait 30",
+  "press r",
+  "wait 40",
+  "shot page",
+  "dev hover row:Mods",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot manager",
+  "end"
+ ],
+ "expect_shots": [
+  "home",
+  "page",
+  "manager"
+ ],
+ "log_must": [
+  "^\\[s3\\] home: shown \\([0-9]+ buttons\\)$",
+  "^\\[s3\\] home: Games and mods opened \\(by pad\\)$",
+  "^\\[pause\\] sub-tab Mods \\(by pad\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 420,
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "new": true
+}

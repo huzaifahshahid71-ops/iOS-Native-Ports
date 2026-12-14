@@ -1,0 +1,303 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 16:00:00 -0500
+Subject: [PATCH] gpu: the Dawn cache's prune keeps what the last runs used
+
+The prune ran once Aurora's warmup queue emptied and deleted every row
+not loaded by then. The warmup builds a quarter of the known
+configurations, and the port's custom draws' pipelines are built after
+it, so their blobs (and three quarters of Aurora's) were deleted at
+every start and compiled again at the next: an AYN Thor said "Pruned
+2469 stale Dawn cache entries" and then showed Preparing graphics for
+12 s at every start, the same 143 custom pipelines each time.
+
+- cache_seen (key, run) and cache_runs: each row's last run, beside the
+  schema's tables (no schema change, the cache is kept). The run count
+  steps at each open.
+- Keys used are stamped in batches of 64 by the store writer thread
+  (never on the thread that loaded them), and at the prune and shutdown.
+- The prune deletes only rows no run used in the last ten; rows from
+  before this (no stamp yet) are stamped at the first prune and kept ten
+  runs from there.
+---
+ lib/webgpu/gpu_cache.cpp | 169 +++++++++++++++++++++++++++-----------
+ 1 file changed, 123 insertions(+), 46 deletions(-)
+
+diff --git a/lib/webgpu/gpu_cache.cpp b/lib/webgpu/gpu_cache.cpp
+index e0df8d1..cf920ab 100644
+--- a/lib/webgpu/gpu_cache.cpp
++++ b/lib/webgpu/gpu_cache.cpp
+@@ -32,6 +32,16 @@ static sqlite3_stmt* store_stmt;
+ static bool cache_broken;
+ static std::mutex cache_mutex;
+ static std::vector<XXH128_hash_t> cache_keys_used;
++// The prune keeps what the last runs used, not only this one (cache_seen: each row's last run, stamped in batches as
++// keys are used). It ran once Aurora's warmup queue emptied and deleted every row not loaded by then: the warmup
++// builds a quarter of the known configurations, and the custom draws' pipelines (port/worker_pipelines.h) are built
++// after it, so their blobs and three quarters of Aurora's were deleted at every start and compiled again the next
++// (an AYN Thor: "Pruned 2469 stale Dawn cache entries", then Preparing graphics 12 s at every start, 12-11).
++static int64_t cache_run;          // this run's number (cache_runs), 0: not read
++static size_t cache_keys_stamped;  // cache_keys_used[0, this) are in cache_seen at this run
++static bool cache_stamp_wanted;    // (under g_storeMutex) the writer thread stamps the new keys
++constexpr int64_t KeepRuns = 10;   // a row no run used in the last ten is pruned
++constexpr size_t StampBatch = 64;  // new keys used before the writer stamps them
+ #if defined(AURORA_CACHE_USE_ZSTD)
+ static std::vector<uint8_t> compress_buffer;
+ #endif
+@@ -192,6 +202,42 @@ static bool cache_init_core() {
+     return false;
+   }
+ 
++  // the rows' last runs (cache_seen) and the run count, tables of their own beside the schema's (an older build's
++  // cache keeps its rows: its rows are stamped at the first prune and kept KeepRuns runs from there)
++  {
++    sqlite::Transaction tx(db, Log, true);
++    if (!tx) {
++      return false;
++    }
++    ret = sqlite::exec(db, "CREATE TABLE IF NOT EXISTS cache_seen (key BLOB PRIMARY KEY NOT NULL, run INTEGER NOT NULL);"
++                           "CREATE TABLE IF NOT EXISTS cache_runs (value INTEGER NOT NULL);");
++    if (ret != SQLITE_OK) {
++      Log.error("Failed to create the cache's run tables: {}", sqlite3_errmsg(db));
++      return false;
++    }
++    int64_t last = 0;
++    ret = sqlite::exec(
++        db, "SELECT MAX(value) FROM cache_runs",
++        [&last](int, char** values, char**) { last = values[0] != nullptr ? std::strtoll(values[0], nullptr, 10) : 0; },
++        nullptr);
++    if (ret != SQLITE_OK) {
++      Log.error("Failed to read the cache's run count: {}", sqlite3_errmsg(db));
++      return false;
++    }
++    cache_run = last + 1;
++    const auto cmd = fmt::format("DELETE FROM cache_runs; INSERT INTO cache_runs VALUES ({});", cache_run);
++    ret = sqlite::exec(db, cmd.c_str());
++    if (ret != SQLITE_OK) {
++      Log.error("Failed to write the cache's run count: {}", sqlite3_errmsg(db));
++      return false;
++    }
++    tx.commit();
++    if (tx) {
++      return false;
++    }
++    cache_keys_stamped = 0; // (a cache made again: this run's keys stamped in it too)
++  }
++
+   ret = sqlite3_prepare_v3(db, "SELECT value, size, compressed FROM cache WHERE key = ?", -1, SQLITE_PREPARE_PERSISTENT,
+                            &load_stmt, nullptr);
+   if (ret != SQLITE_OK) {
+@@ -229,47 +275,41 @@ static std::optional<uint64_t> select_uint64(const char* sql) {
+   return result;
+ }
+ 
+-static bool fill_used_key_table(const std::vector<XXH128_hash_t>& usedKeys) {
+-  auto ret = sqlite::exec(db,
+-                          "CREATE TEMP TABLE IF NOT EXISTS cache_keys_used ("
+-                          "key BLOB PRIMARY KEY NOT NULL"
+-                          ");"
+-                          "DELETE FROM cache_keys_used;");
+-  if (ret != SQLITE_OK) {
+-    Log.error("Failed to prepare dawn cache prune key table: {}", sqlite3_errmsg(db));
+-    return false;
++// (under cache_mutex) the keys used since the last stamp noted as used this run, in one transaction
++static void stamp_used_locked() {
++  if (db == nullptr || cache_run == 0 || cache_keys_stamped >= cache_keys_used.size()) {
++    return;
++  }
++  sqlite::Transaction tx(db, Log, true);
++  if (!tx) {
++    return;
+   }
+-
+   sqlite3_stmt* stmt = nullptr;
+-  ret = sqlite3_prepare_v3(db, "INSERT OR IGNORE INTO cache_keys_used (key) VALUES (?)", -1, 0, &stmt, nullptr);
+-  if (ret != SQLITE_OK) {
+-    Log.error("Failed to prepare dawn cache prune key insert: {}", sqlite3_errmsg(db));
+-    return false;
++  if (sqlite3_prepare_v3(db, "REPLACE INTO cache_seen (key, run) VALUES (?, ?)", -1, 0, &stmt, nullptr) != SQLITE_OK) {
++    Log.warn("Failed to prepare the dawn cache's stamp: {}", sqlite3_errmsg(db));
++    return;
+   }
+-
+-  for (const auto& keyHash : usedKeys) {
+-    ret = sqlite3_bind_blob(stmt, 1, &keyHash, sizeof(keyHash), SQLITE_TRANSIENT);
+-    if (ret != SQLITE_OK) {
+-      Log.error("Failed to bind dawn cache prune key: {}", sqlite3_errmsg(db));
++  for (size_t i = cache_keys_stamped; i < cache_keys_used.size(); ++i) {
++    sqlite3_bind_blob(stmt, 1, &cache_keys_used[i], sizeof(XXH128_hash_t), SQLITE_TRANSIENT);
++    sqlite3_bind_int64(stmt, 2, cache_run);
++    if (sqlite3_step(stmt) != SQLITE_DONE) {
++      Log.warn("Failed to stamp a dawn cache key: {}", sqlite3_errmsg(db));
+       sqlite3_finalize(stmt);
+-      return false;
+-    }
+-
+-    ret = sqlite3_step(stmt);
+-    if (ret != SQLITE_DONE) {
+-      Log.error("Failed to insert dawn cache prune key: {}", sqlite3_errmsg(db));
+-      sqlite3_finalize(stmt);
+-      return false;
++      return;
+     }
+-
+     sqlite3_reset(stmt);
+-    sqlite3_clear_bindings(stmt);
+   }
+-
+   sqlite3_finalize(stmt);
+-  return true;
++  tx.commit();
++  if (tx) {
++    return;
++  }
++  cache_keys_stamped = cache_keys_used.size();
+ }
+ 
++// (under cache_mutex) a key just used: past a batch of them, the writer thread is woken to stamp them
++static void note_key_used(const XXH128_hash_t& keyHash);
++
+ static bool cache_init() {
+   if (cache_broken) {
+     return false;
+@@ -396,7 +436,7 @@ static size_t load_from_cache_locked(void const* key, size_t keySize, void* valu
+   check(sqlite3_reset(load_stmt));
+ 
+   if (loadSucceeded) {
+-    cache_keys_used.push_back(keyHash);
++    note_key_used(keyHash);
+   }
+ 
+   return foundSize;
+@@ -447,7 +487,17 @@ bool store_sync() {
+ void store_writer() {
+   std::unique_lock lock(g_storeMutex);
+   for (;;) {
+-    g_storeCv.wait(lock, [] { return g_storeStop || !g_storeQueue.empty(); });
++    g_storeCv.wait(lock, [] { return g_storeStop || !g_storeQueue.empty() || cache_stamp_wanted; });
++    if (cache_stamp_wanted) {
++      cache_stamp_wanted = false;
++      lock.unlock();
++      {
++        std::lock_guard cacheLock(cache_mutex);
++        stamp_used_locked();
++      }
++      lock.lock();
++      continue;
++    }
+     if (g_storeQueue.empty()) {
+       break; // (stopped, and nothing left)
+     }
+@@ -495,6 +545,24 @@ bool store_pending(void const* key, size_t keySize, void* value, size_t valueSiz
+ }
+ } // namespace
+ 
++static void note_key_used(const XXH128_hash_t& keyHash) {
++  cache_keys_used.push_back(keyHash);
++  if (cache_keys_used.size() - cache_keys_stamped < StampBatch) {
++    return;
++  }
++  // (called under cache_mutex; g_storeMutex is never held while cache_mutex is taken after it, but the writer
++  // takes cache_mutex with g_storeMutex released: a try keeps this side from ever waiting on the writer)
++  std::unique_lock lock(g_storeMutex, std::try_to_lock);
++  if (!lock.owns_lock() || g_storeStop) {
++    return; // (the next key used tries again)
++  }
++  if (!g_storeThread.joinable()) {
++    g_storeThread = std::thread(store_writer);
++  }
++  cache_stamp_wanted = true;
++  g_storeCv.notify_one();
++}
++
+ void store_to_cache(void const* key, size_t keySize, void const* value, size_t valueSize, void*) {
+   if (store_sync()) {
+     store_now(key, keySize, value, valueSize);
+@@ -579,7 +647,7 @@ static void store_to_cache_locked(void const* key, size_t keySize, void const* v
+     failWhat = "Failed to commit a row";
+     return;
+   }
+-  cache_keys_used.push_back(keyHash);
++  note_key_used(keyHash);
+ }
+ 
+ void cache_prune() {
+@@ -588,8 +656,9 @@ void cache_prune() {
+   if (!cache_init()) {
+     return;
+   }
+-  if (cache_keys_used.empty()) {
+-    Log.warn("Skipping Dawn cache prune because no cache keys were used");
++  stamp_used_locked();
++  if (cache_run <= KeepRuns) {
++    Log.debug("Dawn cache prune skipped: run {} of the cache, rows kept {} runs", cache_run, KeepRuns);
+     return;
+   }
+ 
+@@ -602,26 +671,32 @@ void cache_prune() {
+       return;
+     }
+ 
+-    if (!fill_used_key_table(cache_keys_used)) {
+-      return;
+-    }
+-
+     const auto totalRowsResult = select_uint64("SELECT COUNT(*) FROM cache");
+     if (!totalRowsResult) {
+       return;
+     }
+     totalRows = *totalRowsResult;
+ 
+-    const auto ret = sqlite::exec(db,
+-                                  "DELETE FROM cache "
+-                                  "WHERE NOT EXISTS ("
+-                                  "  SELECT 1 FROM cache_keys_used WHERE cache_keys_used.key = cache.key"
+-                                  ")");
++    // rows no run stamped yet (an older build's cache): stamped now, kept KeepRuns runs from here
++    const auto stampCmd = fmt::format("INSERT OR IGNORE INTO cache_seen (key, run) SELECT key, {} FROM cache;", cache_run);
++    auto ret = sqlite::exec(db, stampCmd.c_str());
++    if (ret != SQLITE_OK) {
++      Log.error("Failed to stamp the dawn cache's older rows: {}", sqlite3_errmsg(db));
++      return;
++    }
++    const auto deleteCmd = fmt::format(
++        "DELETE FROM cache WHERE key IN (SELECT key FROM cache_seen WHERE run <= {});", cache_run - KeepRuns);
++    ret = sqlite::exec(db, deleteCmd.c_str());
+     if (ret != SQLITE_OK) {
+       Log.error("Failed to prune dawn cache rows: {}", sqlite3_errmsg(db));
+       return;
+     }
+     deletedRows = sqlite3_changes(db); // (sqlite3_changes64: macOS 12.3 / iOS 15.4 and newer only)
++    ret = sqlite::exec(db, "DELETE FROM cache_seen WHERE NOT EXISTS (SELECT 1 FROM cache WHERE cache.key = cache_seen.key);");
++    if (ret != SQLITE_OK) {
++      Log.error("Failed to prune dawn cache stamps: {}", sqlite3_errmsg(db));
++      return;
++    }
+ 
+     tx.commit();
+   }
+@@ -631,7 +706,7 @@ void cache_prune() {
+     return;
+   }
+ 
+-  Log.info("Pruned {} stale Dawn cache entries", deletedRows);
++  Log.info("Pruned {} stale Dawn cache entries (none of the last {} runs used them)", deletedRows, KeepRuns);
+ 
+   // VACUUM if we removed at least 25% of the rows
+   if (totalRows != 0 && static_cast<uint64_t>(deletedRows) * 100ull >= totalRows * VacuumPrunePercentThreshold) {
+@@ -657,10 +732,12 @@ void cache_shutdown() {
+     g_storeThread.join();
+   }
+   std::unique_lock lock{cache_mutex};
++  stamp_used_locked(); // (the keys used since the last batch)
+ #if defined(AURORA_CACHE_USE_ZSTD)
+   compress_buffer.clear();
+ #endif
+   cache_keys_used.clear();
++  cache_keys_stamped = 0;
+   if (load_stmt != nullptr) {
+     check(sqlite3_finalize(load_stmt));
+     load_stmt = nullptr;
+-- 
+2.47.1
+

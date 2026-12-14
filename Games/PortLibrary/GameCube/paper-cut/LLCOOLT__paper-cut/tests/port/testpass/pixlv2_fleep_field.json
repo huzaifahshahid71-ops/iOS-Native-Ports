@@ -1,0 +1,74 @@
+{
+ "desc": "Pixls v2 (Experimental, on the tester's own SPM disc): Fleep in Flurrie's place opens the gor_02 wall cover with his own flip (a frame ahead of Mario, A_1 then A_2), never Flurrie's gust: pixlEmitBreath clears the cover at once; shots before, frame up, after; GSWF_GOR02_WALL_COVER_BLOWN set",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_fleep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_02",
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_5": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "hold right 30",
+  "wait 10",
+  "goto A_i04_kabe_msk",
+  "wait 30",
+  "hold down 8",
+  "wait 150",
+  "shot flip_before",
+  "shot clip_start",
+  "press x",
+  "wait 16",
+  "shot flip_frame",
+  "wait 60",
+  "wait 150",
+  "shot flip_after",
+  "shot clip_end",
+  "where flag GSWF_GOR02_WALL_COVER_BLOWN",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Fleep: flip at ",
+  "^\\[pixl\\] Fleep: a cover peeled",
+  "\\[input\\] where flag GSWF_GOR02_WALL_COVER_BLOWN \\(\\d+\\) = 1",
+  "where: map 'gor_02', .*control 1, "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixls v2: Fleep's flip in the field",
+  "shows": "follows Mario -> frame -> the cover peels"
+ },
+ "clean_frame": true
+}

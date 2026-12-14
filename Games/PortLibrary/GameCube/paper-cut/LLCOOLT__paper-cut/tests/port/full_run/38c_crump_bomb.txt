@@ -1,0 +1,53 @@
+#start map=mri_13 story=107 party=5,2 items=ITEM_SUPER_BOOTS flags=GSWF_MRI_PUNIO_IN_PUNI_GROUP,GSWF_MRI_PETUNI_IN_PUNI_GROUP,GSWF_MRI_RIVAL_IN_PUNI_GROUP gsw=GSW_MRI_PUNI_FOLLOWERS:98
+#end story=110 map=mri_15
+#env TTYD_GOD_POWER=2
+# Full run, segment 38c: from the 101 Puni switch (mri_13, 107) to the X-Naut fight (mri_15, 110). The Puni Orb
+# back off mri_13's pedestal (it went down with the platform), east (e_bero): Lord Crump paces in mri_14, spots Mario
+# and walks off; Mario walks in again (108). The orb on mri_14's pedestal (A_dai_mae, front 0 0 -70; the orb at 0 30
+# -100): the Punies mass on the middle plate (0 0); with all 101 on it the room shakes, the Crystal Star comes up,
+# Lord Crump grabs it, sets a time bomb (the countdown: 300 s) and leaves by the pipe that rose (109). The orb back,
+# east through the pipe (dokan, a side pipe: pushed east) to mri_15: Crump runs; onto its floor (A_yuka) west of x
+# 20: the two X-Nauts attack (battle 11), beaten (110).
+# Needs the chain (38b's end save) for the Punies; generated, mri_14's count never reaches 0.
+wait_seq 2 3000
+press_until_control a 3000
+where punies
+where
+walk_to -55 0 300                # against mri_13's pedestal face (A_dai: x -75..-35, z -2; Mario touches at z 8)
+hold up 6
+press a                          # the Puni Orb back
+press_until_control none 3000 fresh  # (no A once control is back: in front of the pedestal it toggles the orb again)
+where have 64
+walk_to e_bero 1800              # east: mri_14, Lord Crump (108), in again by the west door
+press_until_story a 108 6000
+press_until_control a 6000
+wait 200                         # (the Punies come in after Mario)
+wait_punies 101 1800             # (all 101 following before going on; its line says how many)
+where
+walk_to 0 -40 900                # before mri_14's pedestal (A_dai_mae; the orb goes at 0 30 -100)
+walk_to 0 -98 200               # against the face (A_dai_mae: x -20..20, z -100)
+hold up 6
+press a                          # the Puni Orb on it: the Punies mass on the plate (0 0)
+press_until_control none 3000 fresh
+walk_to -150 -40 300             # off the plate, out of their way
+wait 600
+where punies 0 0 50 20            # the plate (0 0, r 50)
+press_until_story a 109 6000     # all 101 on it: the Crystal Star, Lord Crump, the time bomb (109)
+press_until_control a 6000
+where
+walk_to 0 -40 300                # the orb back off the pedestal
+walk_to 0 -98 200               # against the face (A_dai_mae: x -20..20, z -100)
+hold up 6
+press a
+press_until_control none 3000 fresh
+where have 64
+walk_to dokan stop 1200          # the pipe that rose (dokan, a side pipe facing east)
+stick 127 0 60                   # pushed east into it: mri_15
+press_until_control a 3000
+where
+walk_to -50 0 1200               # onto its floor west of x 20: the X-Nauts (battle 11)
+press_until_story a 110 9000     # beaten (110)
+press_until_control a 6000
+where
+save
+end

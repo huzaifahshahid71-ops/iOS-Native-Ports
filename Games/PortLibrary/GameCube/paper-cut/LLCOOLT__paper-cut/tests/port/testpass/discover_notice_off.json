@@ -1,0 +1,34 @@
+{
+ "desc": "Finding features: with Feature notices off (Settings, General, Tips) a ready feature joins Things to try but no notice shows",
+ "groups": [
+  "discover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "discover_notices": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_DISCOVER": "1",
+  "TTYD_DISCOVER_POLL": "0",
+  "TTYD_DISCOVER_READY": "play_as@60",
+  "TTYD_EXIT_FRAMES": 700
+ },
+ "input": [
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[discover\\] ready play_as$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[discover\\] notice #"
+ ],
+ "timeout": 300
+}

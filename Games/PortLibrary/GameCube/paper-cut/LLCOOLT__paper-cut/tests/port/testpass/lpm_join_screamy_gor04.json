@@ -1,0 +1,54 @@
+{
+ "desc": "Luigi's partners join (M3): story 6_54 (340), Vivian joined, Rogueport Station (gor_04): the game's Screamy (ス・クリーミ) beside Luigi. Talk: the game's line (luigi_npc_05), the offer, Come along: joined, out in Vivian's place. Then Luigi's own talk ends with no pointer line (Screamy joined). Shots: line, ask, joined, after. Needs portLuigiJoinRegister() called from portLuigiPartnerRegister (M1's luigi_partners_pc.c) and the friends' setting headless (M1); if headless can't run the talk yet, the row waits for headless.",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "lpm_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_04",
+  "TTYD_STORY": "340",
+  "TTYD_PARTY": "1,2,3,4,5,6"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot room",
+  "walk_to npc sjis:83588145834e838a815b837e 600",
+  "wait 20",
+  "talk sjis:83588145834e838a815b837e 1800",
+  "wait 30",
+  "press_until_control a 900",
+  "wait 120",
+  "where after",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] join: Screamy's talk in gor_04 wrapped$",
+  "^\\[luigi\\] join: talking to Screamy \\(gor_04, the game's NPC\\): the offer$",
+  "^\\[luigi\\] Screamy joined \\(talk\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "no floor at"
+ ],
+ "timeout": 360,
+ "backend": "headless"
+}

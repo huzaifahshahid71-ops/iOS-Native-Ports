@@ -1,0 +1,16 @@
+{
+ "desc": "The mod SDK's version check: a native mod built for a newer mod API than this Paper Cut's (tests/port/mods/api-future: API 99) is refused before its code runs, with a plain message, and the game starts without it",
+ "groups": ["modes", "mods"],
+ "versions": ["us", "jp", "eu"],
+ "user_files": ["tests/port/mods/api-future>mods/api-future"],
+ "user_gen": [{"script": "tools/port/stage_mod_lib.py", "dest": "mods/api-future/lib/staged",
+               "args": ["{tree}", "{version}", "api-future"]}],
+ "env": {"TTYD_MAP": "gor_01", "TTYD_EXIT_FRAMES": 600},
+ "input": ["wait 300", "end"],
+ "log_must": [
+  "mods: dev\\.ttyd\\.api-future needs a newer Paper Cut: it was built for mod API 99, and this Paper Cut has \\d+\\. Update Paper Cut",
+  "\\[input\\] end"
+ ],
+ "log_must_not": ["api-future: init ran", "dev\\.ttyd\\.api-future: code running"],
+ "timeout": 180
+}

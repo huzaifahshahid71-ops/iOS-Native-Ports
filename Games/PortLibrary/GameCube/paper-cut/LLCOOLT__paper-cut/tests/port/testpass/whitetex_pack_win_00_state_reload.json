@@ -1,0 +1,57 @@
+{
+ "desc": "White/see-through textures with a pack after a reload: whitetex_pack_win_00_rgba's pack, a save state loaded after walking off; the pack's pictures come back, not white",
+ "groups": [
+  "whitetex",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_STORY": 405
+ },
+ "texpack_from": "whitetex_texdump_win_00",
+ "texpack_scale": 1,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_texpack_real.py",
+   "dest": "textures",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/whitetex_texdump_win_00/{version}/cache/texture_dumps",
+    "rgba",
+    "4"
+   ]
+  }
+ ],
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot before",
+  "state save 1",
+  "wait 30",
+  "hold right 400",
+  "wait 60",
+  "where",
+  "shot away",
+  "state load 1",
+  "wait 60",
+  "where",
+  "shot loaded",
+  "wait 120",
+  "shot loaded_later",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "away",
+  "loaded",
+  "loaded_later"
+ ],
+ "log_must": [
+  "^\\[savestate\\] Loaded state 1 "
+ ],
+ "timeout": 300,
+ "new": true
+}

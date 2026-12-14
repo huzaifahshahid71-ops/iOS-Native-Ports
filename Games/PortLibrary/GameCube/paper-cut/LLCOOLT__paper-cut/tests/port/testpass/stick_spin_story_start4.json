@@ -1,0 +1,79 @@
+{
+ "desc": "Tube Mode by the stick as the full run's story segments turn it (51_tube_mode, 59_letter_p, 77_station: eight points round, each held 3 frames, four times round with R held), started 4 points along, in Petal Meadows (hei_00) with the Paper and Tube curses: the game counts three turns (marioGetRub, mario_sbr.c) and Mario rolls up (motion 22). The stick's first step from its rest isn't a turning one; it must age out of the count in frames, not steps (this start lost a turn before GitHub #129's change)",
+ "groups": [
+  "input",
+  "gh129",
+  "stick_spin_speeds"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_RUB_LOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "spin_hold": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 900",
+  "give 0x2",
+  "give 0x3",
+  "give 0xA",
+  "goto -100 27 50",
+  "wait 60",
+  "hold r 20",
+  "stick 0 -127 3 r",
+  "stick -90 -90 3 r",
+  "stick -127 0 3 r",
+  "stick -90 90 3 r",
+  "stick 0 127 3 r",
+  "stick 90 90 3 r",
+  "stick 127 0 3 r",
+  "stick 90 -90 3 r",
+  "stick 0 -127 3 r",
+  "stick -90 -90 3 r",
+  "stick -127 0 3 r",
+  "stick -90 90 3 r",
+  "stick 0 127 3 r",
+  "stick 90 90 3 r",
+  "stick 127 0 3 r",
+  "stick 90 -90 3 r",
+  "stick 0 -127 3 r",
+  "stick -90 -90 3 r",
+  "stick -127 0 3 r",
+  "stick -90 90 3 r",
+  "stick 0 127 3 r",
+  "stick 90 90 3 r",
+  "stick 127 0 3 r",
+  "stick 90 -90 3 r",
+  "stick 0 -127 3 r",
+  "stick -90 -90 3 r",
+  "stick -127 0 3 r",
+  "stick -90 90 3 r",
+  "stick 0 127 3 r",
+  "stick 90 90 3 r",
+  "stick 127 0 3 r",
+  "stick 90 -90 3 r",
+  "hold r 30",
+  "where tube",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rub\\] turn 3 \\(button 0x20\\)",
+  "^\\[input\\] where: .*motion 22\\b",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "STUCK",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

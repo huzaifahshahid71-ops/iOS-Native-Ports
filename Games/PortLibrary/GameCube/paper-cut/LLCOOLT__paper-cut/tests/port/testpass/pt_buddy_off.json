@@ -1,0 +1,44 @@
+{
+ "desc": "Buddy mode off (the default): couch co-op, player 2 joined and playing Goombella, a Petal Meadows battle the computer plays (no God mode, so the enemies' hits land): the game's own way: hits on her land, nothing of Buddy mode's",
+ "groups": [
+  "play_together",
+  "pt_buddy",
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1,
+  "buddy_mode": 0,
+  "ac_attack_assist": 2
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_P2_PRESS": "dup@100,dup@1500,dup@3000"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 7000",
+  "end"
+ ],
+ "log_must": [
+  "\\[input\\] battle with ",
+  "^\\[rule\\] buddy_mode off: "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[buddy\\] "
+ ],
+ "timeout": 420
+}

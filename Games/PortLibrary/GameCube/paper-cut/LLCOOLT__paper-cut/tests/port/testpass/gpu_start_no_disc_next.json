@@ -1,0 +1,21 @@
+{
+ "desc": "The start after gpu_start_no_disc, with the disc: Direct3D 12 is tried first and draws, nothing passed over and no notice (a start without a disc is never a graphics driver's failure)",
+ "groups": ["gpu", "platform", "recovery"],
+ "versions": ["us"],
+ "user_from": "gpu_start_no_disc",
+ "env": {"TTYD_EXIT_FRAMES": 120},
+ "log_must": [
+  "\\[gpu\\] starting Direct3D 12",
+  "\\[gpu\\] Direct3D 12 drew the first frame"
+ ],
+ "log_must_not": [
+  "passed over",
+  "\\[gpu\\] starting Vulkan",
+  "\\[gpu\\] notice:"
+ ],
+ "file_must_not": {
+  "user/gpu_start.txt": ["starting=", "skip="]
+ },
+ "timeout": 120,
+ "new": true
+}

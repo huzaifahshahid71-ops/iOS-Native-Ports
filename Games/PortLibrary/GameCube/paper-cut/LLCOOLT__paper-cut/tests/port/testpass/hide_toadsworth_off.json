@@ -1,0 +1,34 @@
+{
+ "desc": "Hide Toadsworth after the ending (#85, #92), off (the default, the GameCube game's way): after the ending (story 405) Toadsworth still stands in Rogueport's inn. Still: inn, with him in it",
+ "groups": [
+  "t_postgame",
+  "hide_toadsworth"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": "tests/port/input/hide_toadsworth_inn.txt",
+ "timeout": 300,
+ "log_must": [
+  "^\\[postgame\\] Toadsworth stays at the inn \\(gor_01, story 405\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[postgame\\] Toadsworth hidden from the inn",
+  "^\\[postgame\\] Toadsworth put away",
+  "walk_to .*: not reached"
+ ],
+ "settings": {
+  "pg_hide_toadsworth": 0
+ }
+}

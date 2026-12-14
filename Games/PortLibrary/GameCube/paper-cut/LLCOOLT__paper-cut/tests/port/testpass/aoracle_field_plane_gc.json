@@ -1,0 +1,66 @@
+{
+ "desc": "Audio oracle, Plane Mode from the sewers' panel (tik_04, as cosmetic_paper_plane): folded, taking off, gliding and dipping, the game's own sound effects, music and ambience at 0: the baseline for aoracle_field_plane_remake",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_sfx",
+  "aoracle_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "tik_04",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_SFX": "0"
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_sfx_on": 0
+ },
+ "input": [
+  "wait 60",
+  "give 0x4",
+  "goto a_hikou",
+  "wait 30",
+  "press y",
+  "wait 8",
+  "wait 8",
+  "wait 8",
+  "wait 6",
+  "wait 30",
+  "wait 30",
+  "stick 0 -60 30",
+  "wait 60",
+  "wait 30",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "sfx": true,
+  "sfx_missing_share": 1.0
+ }
+}

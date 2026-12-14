@@ -1,0 +1,37 @@
+{
+ "desc": "Minigame assists off: in the Plane game's room (yuu_00) the game runs at full speed",
+ "groups": [
+  "minigame_assist"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "minigame_parlor_speed": 0
+ },
+ "env": {
+  "TTYD_MAP": "yuu_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 300",
+  "shot room",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] (frame \\d+: )?end\\b"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[minigame\\] the Pianta"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "room"
+ ]
+}

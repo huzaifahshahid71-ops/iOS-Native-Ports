@@ -1,0 +1,76 @@
+{
+ "desc": "UI style sweep (temporary), both games drawn (offscreen): a guest's join that stops at step 4 (the host never sends its adventure: TTYD_SYNC_NO_SNAPSHOT, as online_join_stuck_progress), no pick made: the guest's join line under the picture while it runs, then the join steps window (five steps, times, what to do) once step 4 takes long (TTYD_JOIN_TIMEOUT_MS 4000); the host with the connection icon set to Always (online_quality_icon 0): the pad and its three bars",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1800
+ },
+ "online": {
+  "link": "relay",
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "ui_shots": true,
+    "settings": {
+     "widescreen": 1,
+     "window_w": 1280,
+     "window_h": 720,
+     "online_quality_icon": 0
+    },
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_NO_SNAPSHOT": 1
+    },
+    "input": [
+     "wait 700",
+     "shot host_icon",
+     "wait 600",
+     "shot host_icon_later",
+     "wait 400"
+    ]
+   },
+   {
+    "role": "guest",
+    "ui_shots": true,
+    "settings": {
+     "widescreen": 1,
+     "window_w": 1280,
+     "window_h": 720
+    },
+    "env": {
+     "TTYD_JOIN_TIMEOUT_MS": 4000
+    },
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "shot join_line_a",
+     "wait 200",
+     "shot join_line_b",
+     "wait 250",
+     "shot join_line_c",
+     "wait 600",
+     "shot join_window",
+     "wait 300",
+     "shot join_window_later",
+     "wait 100"
+    ],
+    "expect_shots": [
+     "join_window"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "timeout": 400
+}

@@ -1,0 +1,84 @@
+{
+ "desc": "Rowf's parcel (pm64_save_gift) on, by pad: a made-up Paper Mario 64 save (a badge list of every item number) picked with the ROM linked; A on Rowf at the Star Haven corner: his hello, then the parcel, his badges put in Mario's",
+ "groups": [
+  "next_helpers",
+  "pm64",
+  "pm64_save_gift",
+  "pm64_save_gift_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_save.py",
+   "args": [
+    "--order",
+    "z64",
+    "--kind",
+    "fla",
+    "--badges"
+   ],
+   "dest": "pm64/test.fla"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_SAVE": "{out}/user/pm64/test.fla",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_badges": 1,
+  "pm64_save_gift": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 328 0 415",
+  "hold right 2",
+  "wait 10",
+  "shot clip_start",
+  "press a",
+  "wait 110",
+  "press a",
+  "wait 45",
+  "press a",
+  "wait 45",
+  "shot parcel",
+  "press a",
+  "wait 45",
+  "wait 90",
+  "shot after",
+  "press_until_control b 1500",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "after"
+ ],
+ "log_must": [
+  "^\\[pm64\\] save: \\d+ file blocks?, \\d+ of Rowf's badges owned",
+  "^\\[pm64\\] Rowf's parcel: [1-9]\\d* badges?",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Rowf's parcel",
+  "shows": "Rowf's parcel (pm64_save_gift) on, by pad: a made-up Paper Mario 64 save (a badge list of every item number) picked with the ROM linked; A on Rowf at the Star Haven corner: his hello, then the parcel, his badges put in Mario's"
+ }
+}

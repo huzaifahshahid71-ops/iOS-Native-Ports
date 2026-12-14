@@ -1,0 +1,74 @@
+{
+ "desc": "GitHub #109, step 1 of the pack-scale rows: outside Flurrie's house (win_03), then Boggly Woods' other rooms and Rogueport's plaza by the Tools tab's warp, and back, with TTYD_DUMP_TEXTURES; gh109_scale_* make a pack of these pictures at test time (gen_texpack_scale.py, nothing committed)",
+ "groups": [
+  "gh_issues",
+  "platform-tex",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "win_03",
+  "TTYD_STORY": "88",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_DUMP_TEXTURES": 1,
+  "TTYD_CACHE_DIR": "{out}/cache"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_map win_03 900",
+  "wait 60",
+  "expect control 3000",
+  "goto -150 0 60",
+  "wait 60",
+  "goto 450 0 60",
+  "wait 60",
+  "practice warp win_02",
+  "wait_map win_02 900",
+  "wait 120",
+  "wait 30",
+  "practice warp win_00",
+  "wait_map win_00 900",
+  "wait 120",
+  "wait 30",
+  "practice warp win_01",
+  "wait_map win_01 900",
+  "wait 120",
+  "wait 30",
+  "practice warp win_04",
+  "wait_map win_04 900",
+  "wait 120",
+  "wait 30",
+  "practice warp win_06",
+  "wait_map win_06 900",
+  "wait 120",
+  "wait 30",
+  "practice warp gor_01",
+  "wait_map gor_01 900",
+  "wait 120",
+  "wait 30",
+  "practice warp win_03",
+  "wait_map win_03 900",
+  "wait 600",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to win_03\\b",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "file_must": {
+  "cache/texture_dumps": []
+ }
+}

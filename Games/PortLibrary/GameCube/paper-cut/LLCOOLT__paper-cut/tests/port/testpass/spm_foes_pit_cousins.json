@@ -1,0 +1,54 @@
+{
+ "desc": "Super Paper Mario's enemies in the modes (ballot 2 #78; spm_foes, on by default) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it): the Pit of 100 Trials' first floor, every fight picked ($TTYD_SPM_FOES_ALL), its own foes off ($TTYD_SPM_FOES_OWN=0): each kind on the floor that Super Paper Mario has as well (a Gloomba, a Dull Bones) is armed as its Super Paper Mario self, its name and Tippi's Tattle from the disc, drawn with the disc's model following the host's moves; the auto battler plays it with god mode. Stills: field, battle (their models), battle_later",
+ "groups": [
+  "spm",
+  "spm_foes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_FOES_ALL": "1",
+  "TTYD_MAP": "jon_00",
+  "TTYD_STORY": 405,
+  "TTYD_GSW": "1321:0",
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LUIGI_TRACE": 1,
+  "TTYD_SHOT_FINAL": 1,
+  "TTYD_SPM_FOES_OWN": "0"
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot field",
+  "wait 300",
+  "shot battle",
+  "wait 600",
+  "shot battle_later",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[spm-foes\\] pit fight: picked, [1-9]\\d* kinds armed",
+  "^\\[spm-foes\\] .+ for kind \\d+ \\(.*\\): .+, Tippi's Tattle from the disc",
+  "^\\[spm-foes\\] e_\\S+ made as \\S+ \\(\\d+ animations",
+  "^\\[spm-foes\\] .+ plays \\S+ for \\S+"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "not picked",
+  "^\\[spm-foes\\] .*not made",
+  "\\[tex\\] draw skipped"
+ ],
+ "timeout": 240
+}

@@ -1,0 +1,36 @@
+{
+ "desc": "replays across versions: the recording without its VERS trailer (a 0.4.x/0.5.x-format file) of this very build: read as the older format and played in step to its end",
+ "groups": [
+  "replay",
+  "replay_versions"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_dir_slash": true,
+ "user_from": "replay_slash_record",
+ "user_gen": [
+  {
+   "script": "tools/port/replay_tool.py",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/replay_slash_record/{version}/slash.replay",
+    "--strip-vers"
+   ],
+   "dest": "replays/replay_versions_format2.pcreplay"
+  }
+ ],
+ "env": {
+  "TTYD_REPLAY_PLAY": "{out}/user/replays/replay_versions_format2.pcreplay",
+  "TTYD_REPLAY_EXIT": "1"
+ },
+ "log_must": [
+  "^\\[replay\\] an older file \\(format 2\\)",
+  "^\\[replay\\] test: done"
+ ],
+ "log_must_not": [
+  "refused",
+  "out of step",
+  "didn't begin"
+ ],
+ "timeout": 240
+}

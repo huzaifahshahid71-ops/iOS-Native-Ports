@@ -1,0 +1,483 @@
+// Action command: hold the control stick to the left (ac_stick_keep_left) for the required duration.
+#include "battle/battle.h"
+#include "battle/battle_ac.h"
+#include "battle/battle_pad.h"
+#include "battle/battle_unit.h"
+#include "driver/camdrv.h"
+#include "driver/icondrv.h"
+#include "mario/mariost.h"
+#include "system.h"
+#include <string.h>
+#include "icon_ids.h"
+#include "pmario_sound.h"
+#ifdef TTYD_BACKEND_AURORA
+#include "port/remake_actrack.h"
+#include "port/remake_acplate.h"
+#endif
+
+// this unit is size-optimised, as in the original (the object differs without it)
+#pragma optimize_for_size on
+
+typedef struct SklWork {
+    s32 timer;    // 0x0
+    s32 idx;      // 0x4
+    s32 endTimer; // 0x8
+    u32 sfx[12];  // 0xC
+} SklWork;
+
+#define SKL_P(work) (&(work)->actionCommands) // params: 0 count, 1 frames, 2 confused, 3 end flag, 4 sfx played
+#define SKL_W(w) ((SklWork*)(w)->actionCommands.work)
+#define SKL_D(w) (&(w)->actionCommands.disp)
+
+/**
+ * Frames allowed to let go of the stick after the last light, by difficulty (80 at the easiest down to 5).
+ * Used by Mario's hammer attacks and Frankly's battle lesson.
+ */
+s32 ac_stickkeepleft_ok_frame[7] = {80, 70, 60, 40, 20, 10, 5};
+
+static void actionCommandDisp(f32 x, f32 y, s32 unused);
+
+/**
+ * Per-frame driver of action command 3, used by Mario's hammer attacks and Frankly's battle lesson.
+ * Tilt the stick left within 120 frames and hold it while params[0] lights come on, one every params[1] frames,
+ * then let go within a difficulty window (80 down to 5 frames) after the last, big one lights.
+ * outputParams[2]: 1 let go early, 2 held too long, 3 success.
+ * acFlags bit 1 ignores early releases and passes a held-too-long. A non-zero params[2] freezes.
+ */
+s32 battleAcMain_StickKeepLeft(BattleWork* work) {
+    const char* sfx[2];
+    SklWork* cw;
+    BattleACDispParams* disp;
+    s32 loop;
+    s32 autoCommand;
+    s32 ok;
+    s32 i;
+    s32 diff;
+    s32 j;
+
+    autoCommand = 0;
+    cw = SKL_W(work);
+    disp = SKL_D(work);
+    if (work->actionCommands.acUnit->badgesEquipped.AutoCommand) {
+        autoCommand = 1;
+    }
+    SKL_P(work)->params[3] = 0;
+    if (work->actionCommands.acState != 0) {
+        if (SKL_P(work)->params[2] != 0) {
+            SKL_P(work)->params[3] = 1;
+        } else {
+            SKL_P(work)->params[3] = 0;
+        }
+    }
+    sfx[0] = "SFX_AC_PI1";
+    sfx[1] = "SFX_AC_PONE1";
+    do {
+        loop = 0;
+        if (SKL_P(work)->params[3] != 0) {
+            break;
+        }
+        switch (work->actionCommands.acState) {
+            case 0:
+                work->actionCommands.result = 1;
+                cw->idx = 0;
+                memset(disp, 0, sizeof(BattleACDispParams));
+                disp->iconX = -300.0f;
+                disp->iconY = 0.0f;
+                disp->slideTimer = 20;
+                work->actionCommands.outputParams[0] = 0;
+                SKL_P(work)->params[2] = 0;
+                SKL_P(work)->params[3] = 0;
+                SKL_P(work)->params[4] = 0;
+                work->actionCommands.outputParams[2] = 0;
+                for (i = 0; i < 12; i++) {
+                    cw->sfx[i] = -1;
+                }
+                work->actionCommands.acState = 99;
+                break;
+            case 99:
+                break;
+            case 100:
+                cw->timer = 120;
+                work->actionCommands.acState = 1000;
+                // fallthrough
+            case 1000:
+                if ((work->actionCommands.setupFlags & AC_SETUP_FLAG_CONFUSED_AUTO) && (work->actionCommands.acUnit->tokenFlags & TOKEN_FLAG_CONFUSED_ACTION)) {
+                    if (work->actionCommands.setupFlags & AC_SETUP_FLAG_RETRIES) {
+                        work->actionCommands.setupParam--;
+                        if (work->actionCommands.setupParam >= 0) {
+                            break;
+                        }
+                    }
+                    if (irand(100) >= 0) {
+                        work->actionCommands.result = 0;
+                    } else {
+                        work->actionCommands.result = 2;
+                        work->actionCommands.resultCount++;
+                    }
+                    return 0;
+                }
+                if (!BattlePadCheckNow(BTL_PAD_STICK_LEFT) && (&(work)->actionCommands)->countdown <= 0 && autoCommand == 0) {
+                    if (--cw->timer <= 0) {
+                        work->actionCommands.result = 0;
+                        loop = 1;
+                        work->actionCommands.acState = 1003;
+                    }
+                } else {
+                    work->actionCommands.outputParams[0] = 1;
+                    work->actionCommands.acState = 1001;
+                    cw->timer = 1;
+                    cw->idx = 1;
+                    work->actionCommands.outputParams[1] = 0;
+                }
+                break;
+            case 1001:
+                if ((&(work)->actionCommands)->countdown > 0) {
+                    (&(work)->actionCommands)->countdown--;
+                    loop = 1;
+                    work->actionCommands.result = 2;
+                    work->actionCommands.acState = 1003;
+                }
+                cw->timer--;
+                if (cw->timer < 0) {
+                    cw->idx++;
+                    work->actionCommands.outputParams[1]++;
+                    if (cw->idx >= SKL_P(work)->params[0] + 2) {
+                        work->actionCommands.result &= ~1;
+                        work->actionCommands.acState = 1003;
+                        work->actionCommands.outputParams[2] = 2;
+                        if (SKL_P(work)->acFlags & 2) {
+                            work->actionCommands.result |= 2;
+                            work->actionCommands.result &= ~1;
+                        }
+                        loop = 1;
+                        break;
+                    }
+                    j = cw->idx - 2;
+                    if (j < SKL_P(work)->params[0] - 1) {
+                        if (cw->sfx[j] == -1) {
+                            cw->sfx[j] = psndSFXOn(sfx[0]);
+                        }
+                    } else {
+                        if (cw->sfx[j] == -1) {
+                            cw->sfx[j] = psndSFXOn(sfx[1]);
+                            SKL_P(work)->params[4] = 1;
+                        }
+                    }
+                    cw->timer = SKL_P(work)->params[1];
+                } else {
+                    if (BattlePadCheckNow(BTL_PAD_STICK_LEFT) && autoCommand == 0) {
+                        break;
+                    }
+                    ok = 0;
+                    if (cw->idx != SKL_P(work)->params[0] + 1) {
+                        if (!(SKL_P(work)->acFlags & 2)) {
+                            work->actionCommands.outputParams[2] = 1;
+                        }
+                    } else {
+                        diff = SKL_P(work)->params[1] - cw->timer;
+                        if (diff > ac_stickkeepleft_ok_frame[BattleActionCommandGetDifficulty(work)]) {
+                            if (!(SKL_P(work)->acFlags & 2)) {
+                                work->actionCommands.outputParams[2] = 1;
+                            }
+                        } else {
+                            work->actionCommands.outputParams[2] = 3;
+                            ok = 1;
+                        }
+                    }
+                    if (autoCommand) {
+                        if (!ok) {
+                            break;
+                        }
+                        work->actionCommands.result |= 2;
+                        work->actionCommands.result &= ~1;
+                        loop = 1;
+                        work->actionCommands.acState = 1003;
+                    } else if (ok) {
+                        work->actionCommands.result |= 2;
+                        work->actionCommands.result &= ~1;
+                        loop = 1;
+                        work->actionCommands.acState = 1003;
+                    } else if (!(SKL_P(work)->acFlags & 2)) {
+                        work->actionCommands.result &= ~1;
+                        loop = 1;
+                        work->actionCommands.acState = 1003;
+                    }
+                }
+                break;
+            case 1003: {
+                s32 k;
+                j = cw->idx - 2;
+                if (j >= 0)
+                    for (k = 0; k <= j; k++) {
+                    }
+            }
+                work->actionCommands.acState = 1004;
+                break;
+            case 1005:
+                cw->endTimer = 60;
+                work->actionCommands.acState = 1006;
+                break;
+            case 1006:
+                cw->endTimer--;
+                if (cw->endTimer <= 0) {
+                    work->actionCommands.acState = 1007;
+                }
+                break;
+            case 1007:
+                work->actionCommands.maincb = NULL;
+                work->actionCommands.dispcb = NULL;
+                work->actionCommands.resultcb = NULL;
+                work->actionCommands.deletecb = NULL;
+                break;
+        }
+    } while (loop);
+    return 1;
+}
+
+/** Returns the result word: 1 while running, 2 on success, 0 on failure. */
+s32 battleAcResult_StickKeepLeft(BattleWork* work) {
+    return work->actionCommands.result;
+}
+
+/**
+ * Display callback: slides the prompt in from the left over 20 frames, lights it step by step,
+ * and once the command is stopped keeps it up for 40 frames before sliding it back out;
+ * the slide pauses while params[2] freezes it.
+ */
+void battleAcDisp_StickKeepLeft(CameraId camId, void* param) {
+    BattleWork* work = (BattleWork*)param;
+    BattleActions* ac = &work->actionCommands;
+    SklWork* cw = (SklWork*)ac->work;
+    BattleACDispParams* disp = &ac->disp;
+
+    switch (work->actionCommands.acState) {
+        case 0x63:
+        case 0x64:
+        case 0x3E8:
+            disp->iconStep = -1;
+            disp->iconX = intplGetValue(4, -300.0f, 30.0f, 20 - disp->slideTimer, 20);
+            actionCommandDisp(disp->iconX, disp->iconY, disp->iconStep);
+            if (SKL_P(work)->params[3] == 0 && disp->slideTimer > 0) {
+                disp->slideTimer--;
+            }
+            break;
+        case 0x3E9:
+            disp->iconStep = cw->idx - 1;
+            disp->iconX = intplGetValue(4, -300.0f, 30.0f, 20 - disp->slideTimer, 20);
+            actionCommandDisp(disp->iconX, disp->iconY, disp->iconStep);
+            if (SKL_P(work)->params[3] == 0 && disp->slideTimer > 0) {
+                disp->slideTimer--;
+            }
+            break;
+        case 0x3EA:
+        case 0x3EB:
+        case 0x3EC:
+            actionCommandDisp(30.0f, 0.0f, disp->iconStep);
+            break;
+        case 0x3ED:
+        case 0x3EE:
+            if (disp->slideTimer >= 40) {
+                disp->iconX = intplGetValue(4, 30.0f, -300.0f, disp->slideTimer - 40, 20);
+            } else {
+                disp->iconX = 30.0f;
+            }
+            actionCommandDisp(disp->iconX, disp->iconY, disp->iconStep);
+            if (SKL_P(work)->params[3] == 0 && disp->slideTimer < 60) {
+                disp->slideTimer++;
+            }
+            break;
+    }
+}
+
+/** Called by btlevtcmd_StopAC: starts the slide-out and the 60-frame end wait. */
+void battleAcDelete_StickKeepLeft(BattleWork* work) {
+    work->actionCommands.acState = 0x3ED;
+}
+
+#ifdef TTYD_BACKEND_AURORA
+/* Remake menus and windows: the remake's Hammer plate (port/remake_acplate.h) for this many small lights, over where
+ * the game's bar stands (its left end, its middle): the stick in the plate's circle, each light lit so far in its hole,
+ * the star in its own once all are lit (the plate's dark holes and dim star are the unlit ones). 0: no plate for it */
+static int portPlateDisp(f32 x, f32 y, s32 count, s32 idx, u16 stick) {
+    const s32 m = count - 1;
+    const f32 left = -288.0f + x - 8.0f, mid = 25.0f + y + 12.0f;
+    float px, py, s;
+    s32 j;
+    if (m < 1 || !portRemakeAcPlateDisp(PORT_AC_PLATE_HAMMER, m, left, mid)) {
+        return 0;
+    }
+    if (portRemakeAcPlatePlace(PORT_AC_PLATE_HAMMER, m, -1, left, mid, &px, &py, &s)) {
+        Vec p = {0.0f, 0.0f, 0.0f};
+        p.x = px;
+        p.y = py;
+        iconDispGx(&p, ICON_DISP_2D, stick, s);
+    }
+    for (j = 0; j < m && j < idx; j++) {
+        if (portRemakeAcPlatePlace(PORT_AC_PLATE_HAMMER, m, j, left, mid, &px, &py, &s)) {
+            Vec p = {0.0f, 0.0f, 0.0f};
+            p.x = px;
+            p.y = py;
+            iconDispGx(&p, ICON_DISP_2D, j < 3 ? (u16)(ICON_092 + j) : ICON_094, s);
+        }
+    }
+    if (idx >= count && portRemakeAcPlatePlace(PORT_AC_PLATE_HAMMER, m, m, left, mid, &px, &py, &s)) {
+        Vec p = {0.0f, 0.0f, 0.0f};
+        p.x = px;
+        p.y = py;
+        iconDispGx(&p, ICON_DISP_2D, ICON_095, s);
+    }
+    return 1;
+}
+#endif
+
+/**
+ * Draws the stick icon (flashing until it is tilted, released once the last light is on), the bar,
+ * the numbered lights up to the current step and the final star;
+ * acFlags bit 0 packs them closer for long counts.
+ */
+static void actionCommandDisp(f32 x, f32 y, s32 unused) {
+    s32 count;
+    s32 idx;
+    s32 j;
+    BattleActions* ac;
+    s32 i;
+    s32 n;
+    s32 m;
+    f32 spacing;
+    f32 yy;
+    f32 stepX;
+    char n1[8] = "_AcSkl1"; // n1..n5 unused; kept because the original emits their initialisers
+    char n2[8] = "_AcSkl2";
+    char n3[8] = "_AcSkl3";
+    char n4[8] = "_AcSkl4";
+    char n5[8] = "_AcSkl5";
+
+    ac = SKL_P(_battleWorkPointer);
+    camGetPtr(CAMERA_2D);
+    count = ac->params[0];
+    idx = ((SklWork*)ac->work)->idx - 1;
+#ifdef TTYD_BACKEND_AURORA
+    {
+        /* the stick's picture as the switch below picks it */
+        const u16 stick = (ac->acState == 0 || ac->acState == 0x63 || ac->acState == 0x64) ? ICON_079
+                          : ac->acState == 0x3E8 ? ((gp->retraceCount & 8) ? ICON_078 : ICON_079)
+                          : idx < count          ? ICON_078
+                                                 : ICON_079;
+        if (portPlateDisp(x, y, count, idx, stick)) {
+            return;
+        }
+    }
+#endif
+    switch (ac->acState) {
+        case 0:
+        case 0x63:
+        case 0x64: {
+            Vec p = {0.0f, 0.0f, 0.0f};
+            p.x = -200.0f + x;
+            p.y = 70.0f + y;
+            iconDispGx(&p, ICON_DISP_2D, ICON_079, 1.0f);
+            break;
+        }
+        case 0x3E8:
+            if (gp->retraceCount & 8) {
+                Vec p = {0.0f, 0.0f, 0.0f};
+                p.x = -200.0f + x;
+                p.y = 70.0f + y;
+                iconDispGx(&p, ICON_DISP_2D, ICON_078, 1.0f);
+            } else {
+                Vec p = {0.0f, 0.0f, 0.0f};
+                p.x = -200.0f + x;
+                p.y = 70.0f + y;
+                iconDispGx(&p, ICON_DISP_2D, ICON_079, 1.0f);
+            }
+            break;
+        default:
+            if (idx < count) {
+                Vec p = {0.0f, 0.0f, 0.0f};
+                p.x = -200.0f + x;
+                p.y = 70.0f + y;
+                iconDispGx(&p, ICON_DISP_2D, ICON_078, 1.0f);
+            } else {
+                Vec p = {0.0f, 0.0f, 0.0f};
+                p.x = -200.0f + x;
+                p.y = 70.0f + y;
+                iconDispGx(&p, ICON_DISP_2D, ICON_079, 1.0f);
+            }
+            break;
+    }
+
+    n = 10;
+    if (count >= 4) {
+        n = count * 2 + 3;
+        if (ac->acFlags & 1) {
+            n += 2;
+        }
+    }
+    spacing = 16.0f;
+    if (ac->acFlags & 1) {
+        spacing = 12.0f;
+    }
+#ifdef TTYD_BACKEND_AURORA
+    /* the remake's gauge frame for the bar (port/remake_actrack.h); the game's pieces otherwise */
+    yy = 25.0f + y;
+    if (!portRemakeAcTrackDisp(-288.0f + x, x + (spacing * (f32)(n > 1 ? n : 1) + -288.0f), yy)) {
+#endif
+    {
+        Vec p = {0.0f, 0.0f, 0.0f};
+        p.x = -288.0f + x;
+        yy = 25.0f + y;
+        p.y = yy;
+        iconDispGx(&p, ICON_DISP_2D, ICON_08F, 1.0f);
+    }
+    for (i = 1; i < n; i++) {
+        Vec p = {0.0f, 0.0f, 0.0f};
+        p.x = x + (spacing * (f32)i + -288.0f);
+        p.y = yy;
+        iconDispGx(&p, ICON_DISP_2D, ICON_08E, 1.0f);
+    }
+    {
+        Vec p = {0.0f, 0.0f, 0.0f};
+        p.x = x + (spacing * (f32)i + -288.0f);
+        p.y = yy;
+        iconDispGx(&p, ICON_DISP_2D, ICON_090, 1.0f);
+    }
+#ifdef TTYD_BACKEND_AURORA
+    }
+#endif
+    stepX = 33.0f;
+    if (ac->acFlags & 1) {
+        stepX = 24.75f;
+    }
+    m = count - 1;
+    for (j = 0; j < m; j++) {
+        if (j < idx) {
+            if (j < 3) {
+                Vec p = {0.0f, 0.0f, 0.0f};
+                p.x = x + (stepX * (f32)j + -258.0f);
+                p.y = yy;
+                iconDispGx(&p, ICON_DISP_2D, (u16)(ICON_092 + j), 1.0f);
+            } else {
+                Vec p = {0.0f, 0.0f, 0.0f};
+                p.x = x + (stepX * (f32)j + -258.0f);
+                p.y = yy;
+                iconDispGx(&p, ICON_DISP_2D, ICON_094, 1.0f);
+            }
+        } else {
+            Vec p = {0.0f, 0.0f, 0.0f};
+            p.x = x + (stepX * (f32)j + -258.0f);
+            p.y = yy;
+            iconDispGx(&p, ICON_DISP_2D, ICON_091, 0.5f);
+        }
+    }
+    if (idx < count) {
+        Vec p = {0.0f, 0.0f, 0.0f};
+        p.x = x + (stepX * (f32)m + -250.0f);
+        p.y = yy;
+        iconDispGx(&p, ICON_DISP_2D, ICON_091, 1.0f);
+    } else {
+        Vec p = {0.0f, 0.0f, 0.0f};
+        p.x = x + (stepX * (f32)m + -250.0f);
+        p.y = yy;
+        iconDispGx(&p, ICON_DISP_2D, ICON_095, 1.0f);
+    }
+}

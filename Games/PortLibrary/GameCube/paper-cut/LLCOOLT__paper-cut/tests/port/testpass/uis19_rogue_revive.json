@@ -1,0 +1,62 @@
+{
+ "desc": "UI style: a roguelike revive's 'Revived!' notice beside a battle's command ring (portBattleRingRect), captured on game frames after the revive (TTYD_SHOT_REVIVED: stills revived_N, N frames after it shows: it waits for the floor battle's command ring, under the curtain it was never seen), not at fixed run frames. Judge: the kit notice at the top clear of the ring's icons (stepped aside, narrowed at 4:3), in the game's window and font",
+ "groups": [
+  "moderun",
+  "uistyle",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 300,
+  "difficulty_enemy_attack": 300,
+  "challenge_guard": 1,
+  "gameover_retry": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ROGUE_TEST": "77,5,3,1",
+  "TTYD_ROGUE_PICK": "30",
+  "TTYD_ROGUE_EXIT": "900",
+  "TTYD_ROGUE_MEDALS": "100",
+  "TTYD_ROGUE_UNLOCK": "revive",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SHOT_REVIVED": "5,60,120,170"
+ },
+ "log_must": [
+  "\\[rogue\\] unlocked revive for \\d+ (medals|tickets) \\(\\d+ left\\)",
+  "\\[rogue\\] unlocks for the run: 0x10 \\(0 coins, 1 revives\\)",
+  "\\[rogue\\] run from gor_01: seed 77, 5 floors, difficulty 3 \\(level 1, HP 1, FP 5, BP 3\\)",
+  "\\[rogue\\] floor 1: a revive is held \\(1\\)",
+  "\\[rogue\\] floor 1: battle over \\(3\\)",
+  "\\[rogue\\] revived on floor 1: HP 1, FP 5, 0 revives left",
+  "\\[rogue\\] run over: lost on floor 1 of 5, \\d+ ms, level 1, 0 picks, by ",
+  "\\[rogue\\] medals: \\+0 \\(\\d+ now",
+  "\\[rogue\\] the file's pouch back",
+  "\\[rogue\\] test done"
+ ],
+ "log_must_not": [
+  "\\[rogue\\] test start refused",
+  "\\[rogue\\] draft on floor",
+  "\\[rogue\\] run over: (won|left)",
+  "\\[rogue\\] floor 2 of 5"
+ ],
+ "timeout": 900,
+ "expect_shots": [
+  "revived_5",
+  "revived_60",
+  "revived_120",
+  "revived_170"
+ ]
+}

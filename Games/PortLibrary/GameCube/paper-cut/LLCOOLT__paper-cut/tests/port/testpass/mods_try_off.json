@@ -1,0 +1,47 @@
+{
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "backend": "offscreen",
+ "ui_shots": true,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "desc": "Try a mod off (lab_mod_try=0): no Try a mod..., and TTYD_MOD_TRY does nothing",
+ "groups": [
+  "menus",
+  "mods",
+  "mod_try"
+ ],
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_SET_lab_mod_try": "0",
+  "TTYD_LABS": "all,-pm64_integration,-badge_stall,-cards_stage,-paper_tower2,-progress_hub,-mod_try",
+  "TTYD_MOD_TRY": "incoming/ModRows_Lua.ttydmod",
+  "TTYD_LAUNCHER_SHOT": "4:mods_try_off"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "lua_mod"
+   ],
+   "dest": "incoming"
+  }
+ ],
+ "expect_shots": [
+  "mods_try_off"
+ ],
+ "log_must_not": [
+  "\\[modtry\\]"
+ ],
+ "file_must_not": {
+  "user/mods_trial.txt": [
+   ""
+  ]
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "desc": "Large text at 200% (large_text 4): Charlieton's lines in Rogueport's underground (mri_00) rewrapped for letters twice the size, two lines a page, the speech window 35 taller for them, pages added where the text no longer fits (TTYD_LARGE_TEXT_LOG). Shot: the window with its bigger letters inside its frame, nothing cut off",
+ "groups": [
+  "access",
+  "text"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "new": true,
+ "settings": {
+  "remake_merchants": 1,
+  "large_text": 4
+ },
+ "env": {
+  "TTYD_MAP": "mri_00",
+  "TTYD_STORY": "405",
+  "TTYD_LARGE_TEXT_LOG": 1,
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait 60",
+  "goto 270 10 330",
+  "wait 30",
+  "walk_to npc rm_charlieton",
+  "wait 60",
+  "hold a 6",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "shot window_200",
+  "press a",
+  "wait 60",
+  "shot window_200_next",
+  "end"
+ ],
+ "expect_shots": [
+  "window_200"
+ ],
+ "log_must": [
+  "\\[large text\\] 200% text rewrapped: 2 lines a page, window 35 taller, [1-9]\\d* pages more"
+ ],
+ "timeout": 240
+}

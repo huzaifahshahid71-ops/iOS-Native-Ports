@@ -1,0 +1,101 @@
+{
+ "desc": "GitHub #86 (a black flash every few seconds on Direct3D 12, an RTX 3090 on Windows 11, Console-accurate mode on or off): about 60 s of play in Rogueport's plaza (walking, jumping, the Start menu opened and closed) with Console-accurate mode off. Aurora 0085 logs every swapchain configure with its reason (\"Surface configured #N at T ms: why\"): exactly one, as the window is made, already with vsync's present mode (main_aurora.c gives Aurora the setting; Aurora 0086 leaves the surface alone when only the picture's size changes), no refresh asked for at all and no present or acquire failure",
+ "groups": [
+  "gfx",
+  "bugs",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "console_accurate": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 4600
+ },
+ "input": [
+  "wait 240",
+  "where",
+  "hold right 120",
+  "hold left 120",
+  "hold up 60",
+  "press a",
+  "wait 30",
+  "hold down 60",
+  "hold right 120",
+  "hold left 120",
+  "hold up 60",
+  "press a",
+  "wait 30",
+  "hold down 60",
+  "hold right 120",
+  "hold left 120",
+  "hold up 60",
+  "press a",
+  "wait 30",
+  "hold down 60",
+  "hold right 120",
+  "hold left 120",
+  "hold up 60",
+  "press a",
+  "wait 30",
+  "hold down 60",
+  "hold right 120",
+  "hold left 120",
+  "hold up 60",
+  "press a",
+  "wait 30",
+  "hold down 60",
+  "shot mid",
+  "press start",
+  "wait 60",
+  "press b",
+  "wait 30",
+  "hold right 120",
+  "hold left 120",
+  "hold up 60",
+  "press a",
+  "wait 30",
+  "hold down 60",
+  "hold right 120",
+  "hold left 120",
+  "hold up 60",
+  "press a",
+  "wait 30",
+  "hold down 60",
+  "hold right 120",
+  "hold left 120",
+  "hold up 60",
+  "press a",
+  "wait 30",
+  "hold down 60",
+  "hold right 120",
+  "hold left 120",
+  "hold up 60",
+  "press a",
+  "wait 30",
+  "hold down 60",
+  "where",
+  "shot steady_end",
+  "end"
+ ],
+ "expect_shots": [
+  "mid",
+  "steady_end"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "Surface configured #1 at \\d+ ms: start or forced \\(\\d+x\\d+, (same size|size changed), present mode Fifo(Relaxed)?",
+  "(?s)where: map 'gor_01'.*where: map 'gor_01'"
+ ],
+ "log_must_not": [
+  "Surface refresh (requested )?at \\d+ ms: ",
+  "Surface configured #([2-9]|\\d{2,}) at ",
+  "Surface failure #\\d+",
+  "Surface texture is suboptimal",
+  "^\\[console\\] put back "
+ ],
+ "new": true
+}

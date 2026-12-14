@@ -1,0 +1,46 @@
+{
+ "desc": "A soundtrack setting changed mid-room is heard at once (an owner report, 11-27: changing the music in settings didn't change it until the next room). Rogueport's plaza with your music off, a file for its track in the music folder; Your music turned on while the plaza's music plays: the track plays again from the file now (music_pc.c portMusicFollowSettings); turned off again: the game's own again. Sound only, the game's track kept",
+ "groups": [
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_ogg.py",
+   "args": ["--channels", 2, "--seconds", 3],
+   "dest": "music/BGM_STG0_GOR1.ogg"
+  }
+ ],
+ "settings": {
+  "custom_music": 0,
+  "music_shuffle": 0
+ },
+ "input": [
+  "press_until_control b 600",
+  "wait 120",
+  "setting custom_music 1",
+  "wait 300",
+  "setting custom_music 0",
+  "wait 300",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "(?s)\\[input\\] setting custom_music = 1.*?\\[music\\] BGM_STG0_GOR1: BGM_STG0_GOR1\\.ogg.*?\\[music\\] soundtrack changed: BGM_STG0_GOR1 on BGM channel 0 plays again from the new source.*?\\[input\\] setting custom_music = 0.*?\\[music\\] soundtrack changed: BGM_STG0_GOR1 on BGM channel 0 plays again from the new source.*?stream \\d stopped: BGM_STG0_GOR1\\.ogg",
+  "\\[input\\] where: "
+ ],
+ "log_must_not": [
+  "kept \\(it couldn't start again\\)"
+ ],
+ "timeout": 240
+}

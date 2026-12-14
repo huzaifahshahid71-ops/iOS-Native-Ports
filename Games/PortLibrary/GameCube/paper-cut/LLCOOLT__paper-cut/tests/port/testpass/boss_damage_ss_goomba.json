@@ -1,0 +1,59 @@
+{
+ "desc": "Megasparkle Goomba hurts on default settings: no god mode, the difficulty as it ships, the auto battler with no guards (TTYD_AUTO_BATTLE_ASSIST=0) and no items; Mario (the test's kit of the chapter after the boss's, Defense 0) takes an unguarded hit and his HP drops by the move's power (the boss's hit line: what it took, guard 2 none). A playtest report said these bosses never hurt on defaults",
+ "groups": [
+  "boss_tells",
+  "boss_damage"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_ASSIST": "0",
+  "TTYD_AUTO_BATTLE_ITEMS": "-1",
+  "TTYD_SS_SOURCE": "{ssdisc}",
+  "TTYD_SSB_TEST": "0"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "ss_link": 1,
+  "ss_bosses": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "talk pc_ssb_0 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "shot battle",
+  "wait_seq 2 30000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ssb\\] Megasparkle\\ Goomba: the fight is set",
+  "^\\[ssb\\] Megasparkle\\ Goomba: (Sparkle Stomp hits kind 222 for 3|Goomba Rain hits kind 222 for 1|Stack Slam hits kind 222 for 2) \\(HP [0-9]+ -> [0-9]+, guard 2\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "^\\[ssb\\] Megasparkle\\ Goomba: .* hits kind 222 for 0 \\(.*guard 2\\)"
+ ],
+ "timeout": 2400,
+ "expect_shots": [
+  "battle"
+ ]
+}

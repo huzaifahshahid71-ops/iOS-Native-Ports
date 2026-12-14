@@ -1,0 +1,58 @@
+{
+ "desc": "Launcher on a phone held sideways (the touch build, 1170x540: TTYD_LAUNCHER_TOUCH), Mods > Browse with 30 made-up mods: the list takes the page's height beside a column with Installed/Browse, search, category, order, Refresh, ? and where the view is (1-N of 30); five or more one-line rows wholly in view; the scroll bar at the list's right, a finger wide, its thumb at the top as tall as the share in view",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_MODS_VIEW": "browse",
+  "TTYD_MODBROWSE_API": "{out}/user/modbrowse/listing.json",
+  "TTYD_LAUNCHER_TOUCH": 1,
+  "TTYD_LAUNCHER_SHOT": "4:modbrowse_phone_land",
+  "TTYD_LAUNCHER_SHOT_EXIT": 1
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "many"
+   ],
+   "dest": "modbrowse"
+  }
+ ],
+ "log_must": [
+  "^\\[modbrowse\\] listed 30 mods \\(the test's file\\)$",
+  "^\\[modbrowse\\] layout beside its filters: list \\d+x\\d+ of a page \\d+x\\d+, ([5-9]|\\d\\d) rows wholly in view of 30$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod",
+  "\\[modbrowse\\] scroll .* NOT$",
+  "^\\[modbrowse\\] get "
+ ],
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse",
+  "modbrowse_scroll"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_phone_land"
+ ],
+ "settings": {
+  "window_w": 1170,
+  "window_h": 540
+ },
+ "build": "touch"
+}

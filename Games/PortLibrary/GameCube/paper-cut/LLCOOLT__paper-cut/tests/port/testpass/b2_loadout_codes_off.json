@@ -1,0 +1,68 @@
+{
+ "desc": "Badge loadout codes (ballot 2 #38) off: Badge loadouts on, Loadout codes off; the Start menu's Badges tab, up to its Loadouts button, A opens the loadouts page: its four rows as before (Loadout, Wear, Store worn, Rename), no Share as code or Load code; down to Store worn, A stores Loadout 1; B back. Nothing of the codes acts. Shots: the page, stored",
+ "groups": [
+  "badges",
+  "menus",
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "badge_loadouts": 1,
+  "loadout_codes": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_BADGES": "0xF0,0xF7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1600
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 15",
+  "press a",
+  "wait 30",
+  "shot page",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "shot stored",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "stored"
+ ],
+ "log_must": [
+  "\\[gameplus\\] loadout 1 stored: [1-9]\\d* badges"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "\\[loadout code\\]"
+ ],
+ "timeout": 240
+}

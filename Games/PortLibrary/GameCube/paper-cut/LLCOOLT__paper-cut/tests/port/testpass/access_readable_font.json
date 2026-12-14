@@ -1,0 +1,45 @@
+{
+ "desc": "Readable text (readable_font 1): the game's font gets Atkinson Hyperlegible's letters in their cells (JP: the Latin letters and digits only, the kana and kanji the game's), widths to match; Rogueport's plaza with the Start menu open (its help line and the port's tabs drawn with the game's font)",
+ "groups": [
+  "access",
+  "text"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "readable_font": 1,
+  "background_input": 1
+ },
+ "input": [
+  "dev pad 1 attach",
+  "dev wait 60",
+  "shot field",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "shot menu",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "menu"
+ ],
+ "log_must": [
+  "readable text: \\d+ letters",
+  "readable text: on"
+ ],
+ "log_must_not": [
+  "readable text: the typeface didn't load"
+ ],
+ "timeout": 150
+}

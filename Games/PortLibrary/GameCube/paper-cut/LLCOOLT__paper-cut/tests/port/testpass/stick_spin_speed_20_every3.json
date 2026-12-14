@@ -1,0 +1,53 @@
+{
+ "desc": "Stick-spin speeds (GitHub #129): Tube Mode by the stick on a DualSense (the flows' ps pad) whose stick reports only every 3rd frame (20 Hz), in Petal Meadows (hei_00) with the Paper and Tube curses, R held (Paper Mode) and the stick turned round at full tilt, 20 degrees a game frame (a turn in 18 frames): the game counts three turns (marioGetRub, mario_sbr.c) and Mario rolls up (motion 22), Hold to spin off",
+ "groups": [
+  "input",
+  "gh129",
+  "stick_spin_speeds"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1684,
+  "TTYD_RUB_LOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "spin_hold": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 900",
+  "give 0x2",
+  "give 0x3",
+  "give 0xA",
+  "goto -100 27 50",
+  "wait 60",
+  "dev pad 1 attach ps",
+  "dev wait 60",
+  "dev expect pad 1 port 1",
+  "dev hold pad1 r 244",
+  "dev wait 30",
+  "dev spin 1 20 184 3",
+  "dev wait 10",
+  "dev state tube",
+  "dev wait 20",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rub\\] turn 3 \\(button 0x20\\)",
+  "^\\[flows\\] state tube: .*pad 1 port 1,.*Mario's motion 22$",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "STUCK",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

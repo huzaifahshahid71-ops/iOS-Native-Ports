@@ -1,0 +1,84 @@
+{
+ "desc": "Remake Play-as coverage (Bowser): Play as Bowser in Petal Meadows (hei_00): stand, walk, jump, hammer; then battle 4: stand and a Jump attack; full-size stills (TTYD_SHOT_FINAL, 1280x960). GameCube twin: remake models off (pair: r3d_cover_bowser_on)",
+ "groups": [
+  "remake_retarget",
+  "remake_cover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x960"
+ },
+ "settings": {
+  "playable_luigi": 3,
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto -100 27 50",
+  "wait 60",
+  "shot stand",
+  "stick 45 0 24",
+  "shot walk",
+  "wait 30",
+  "goto -100 27 50",
+  "wait 30",
+  "press a",
+  "wait 8",
+  "shot jump",
+  "wait 60",
+  "goto -100 27 50",
+  "wait 40",
+  "press b",
+  "wait 6",
+  "shot hammer_a",
+  "wait 6",
+  "shot hammer_b",
+  "wait 60",
+  "maxhp 99",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "wait 30",
+  "shot battle_stand",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 20",
+  "shot attack_a",
+  "wait 10",
+  "shot attack_b",
+  "wait 10",
+  "shot attack_c",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "stand",
+  "walk",
+  "jump",
+  "hammer_a",
+  "hammer_b",
+  "battle_stand",
+  "attack_a",
+  "attack_b",
+  "attack_c"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^play as: couldn't make "
+ ],
+ "timeout": 500,
+ "new": true
+}

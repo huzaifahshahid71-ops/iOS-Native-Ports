@@ -1,0 +1,66 @@
+{
+ "desc": "UI style: the roguelike's end-of-run notices as moderun_rogue_gameover, with stills spread through the run (the result notice stays 8 s; TTYD_ROGUE_EXIT 900 so it is still up). Judge: kit notices in the game's window and font at the top, opening with the sound, nothing over the battle's own windows; the run lost on floor 1: the result notice at the top (rogue.cpp hud: \"Run lost on floor 1 after ...\" + \"Ended by ...\") and the medals earned",
+ "groups": [
+  "moderun",
+  "uistyle",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 300,
+  "difficulty_enemy_attack": 300,
+  "challenge_guard": 1,
+  "gameover_retry": 1
+ },
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ROGUE_TEST": "77,5,3,1",
+  "TTYD_ROGUE_PICK": "30",
+  "TTYD_ROGUE_EXIT": "900",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000
+ },
+ "log_must": [
+  "\\[rogue\\] run from gor_01: seed 77, 5 floors, difficulty 3 \\(level 1, HP 1, FP 5, BP 3\\)",
+  "\\[rogue\\] floor 1 of 5: battle",
+  "\\[rogue\\] floor 1: battle \\d+, \\S",
+  "\\[rogue\\] run over: lost on floor 1 of 5, \\d+ ms, level 1, 0 picks, by ",
+  "\\[rogue\\] history: run \\d+ written \\(lost, floor 1 of 5\\)",
+  "\\[rogue\\] the file's pouch back",
+  "\\[rogue\\] test done"
+ ],
+ "log_must_not": [
+  "\\[rogue\\] test start refused",
+  "\\[rogue\\] draft on floor",
+  "\\[rogue\\] picked ",
+  "\\[rogue\\] run over: (won|left)",
+  "\\[rogue\\] floor 2 of 5"
+ ],
+ "timeout": 600,
+ "shots": [
+  1900,
+  2000,
+  2100,
+  2200,
+  2300,
+  2400,
+  2500,
+  2600,
+  2700,
+  2800,
+  2900,
+  3000
+ ]
+}

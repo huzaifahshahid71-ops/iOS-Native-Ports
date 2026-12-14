@@ -1,0 +1,92 @@
+{
+ "desc": "Settings 3, the test runner's names for the new Start menu (input_pc.c, flows_pc.c), the GameCube look at 16:9: \"wardrobe\" is the Mario tab with the Wardrobe asked for as its page opens (press_until_tab, A, wait_tab wardrobe, page=wardrobe; still), B back; \"modes\" is tab 6 (press_until_tab, A, wait_tab modes, page=modes; still); in the Journal, \"notes\" stops on the Notes book and the old name \"quests\" on the same book (still), \"progress\" and the old name \"recap\" on the Progress book.",
+ "groups": [
+  "s3",
+  "s3_runner"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_GSWF": "64"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right wardrobe 600",
+  "dev expect tab=0",
+  "wait 20",
+  "press a",
+  "wait_tab wardrobe 300",
+  "dev expect page=wardrobe",
+  "shot runner_wardrobe",
+  "press_until_control b 1500",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right modes 600",
+  "dev expect tab=modes",
+  "dev expect tab=6",
+  "wait 20",
+  "press a",
+  "wait_tab modes 300",
+  "dev expect page=modes",
+  "shot runner_modes",
+  "press_until_control b 1500",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait_tab journal 300",
+  "press_until_log down notes 600",
+  "wait 10",
+  "press_until_log down quests 600",
+  "shot runner_notes",
+  "press_until_log down progress 600",
+  "wait 10",
+  "press_until_log down recap 600",
+  "shot runner_progress",
+  "end"
+ ],
+ "expect_shots": [
+  "runner_wardrobe",
+  "runner_modes",
+  "runner_notes",
+  "runner_progress"
+ ],
+ "log_must": [
+  "^\\[s3\\] wardrobe opened from Mario at its top",
+  "^\\[flows\\] ok: page=wardrobe",
+  "^\\[flows\\] ok: tab=modes",
+  "^\\[flows\\] ok: page=modes",
+  "^\\[s3\\] runner: journal entry 9 is in book 13 now$",
+  "^\\[s3\\] runner: journal entry 10 is in book 11 now$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,89 @@
+{
+ "desc": "PM64 partner to Ultra with the game's own Ultra Stone (playtest 12-05 'ultra rank 64 partner don't work'): Merlon has made the stone (GSWF_MERLON_FIRST_UPGRADE_DONE, the TTYD partners' Ultra opened) and Keelhaul Key's is not picked up. Goombario set to Super in Settings > Tools > Edit the file (practice member), then the Rogueport Underground's Super Block (tik_01): he is listed, upgraded to Ultra, and the battle lists his four moves. The rank set in Edit the file and the one the block gives agree",
+ "groups": [
+  "rankup_block"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_GSWF": "1186",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "9,90"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 150",
+  "practice member 8 rank 1",
+  "practice member 8 show",
+  "goto -160 0 130",
+  "wait 60",
+  "shot 00_under_block",
+  "press a",
+  "wait 80",
+  "press_until_holds a list 900",
+  "wait 40",
+  "shot 01_list",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 700",
+  "shot 02_ultra",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 120",
+  "practice member 8 show",
+  "wait 60",
+  "battle 25",
+  "wait 300",
+  "shot 03_battle",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 200",
+  "press a",
+  "wait 40",
+  "shot 04_moves",
+  "end"
+ ],
+ "expect_shots": [
+  "01_list",
+  "02_ultra",
+  "04_moves"
+ ],
+ "log_must": [
+  "^\\[input\\] practice member 8 show: joined 1, HP \\d+/\\d+, rank 1, worn 1",
+  "^\\[member\\] Super Block 0: Goombario picked",
+  "^\\[member\\] Super Block 0 used: Goombario rank 2, HP \\d+/\\d+$",
+  "^\\[input\\] practice member 8 show: joined 1, HP \\d+/\\d+, rank 2",
+  "^\\[member\\] battle menu: Goombario rank 2, 4 moves$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "nobody can grow"
+ ],
+ "timeout": 600
+}

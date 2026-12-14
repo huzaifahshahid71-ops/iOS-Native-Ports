@@ -1,0 +1,67 @@
+{
+ "desc": "Graduation 0.7.0 off row for troubles_more (Several Troubles), from a fresh file (no list of held Troubles in it: a file holding several keeps them by design): troubles_more=0 and Trouble #5 taken; the Trouble Center's board opened (its A spot, A_i04_keizi) and A pressed on each of its first three Troubles: one not held can't be taken (one held, the game's own rule), and none is taken; B closes the board. 16:9",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_GSW": "1420:5",
+  "TTYD_GSWF": "5374",
+  "TTYD_STORY_KICK": "case:A_i04_keizi",
+  "TTYD_STORY_KICK_AFTER": "240"
+ },
+ "settings": {
+  "background_input": 1,
+  "troubles_more": 0,
+  "trouble_notes": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "timeout": 600,
+ "input": [
+  "wait 300",
+  "until still 600",
+  "wait 60",
+  "shot board",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot board_after",
+  "press_until_control b 1500",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "board",
+  "board_after"
+ ],
+ "log_must": [
+  "^\\[troubles\\] the board: #\\d+ can't be taken now \\(one held\\)$",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[troubles\\] #\\d+ taken",
+  "three held",
+  "Assertion",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

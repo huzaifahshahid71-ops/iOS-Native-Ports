@@ -1,0 +1,60 @@
+{
+ "desc": "An empty leaderboard, from the real relay worker run locally (tools/port/relay_http_standin.py, $TTYD_RELAY_HTTP) with nothing on it: See the board fetches Boss rush (mid) and its page says No runs on this board yet: be the first (pictured). Checked: the fetch answered with 0 entries, never an error",
+ "groups": [
+  "modes",
+  "boards"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/relay_http_standin.py",
+   "args": [
+    "--port",
+    "38462",
+    "--seconds",
+    "600"
+   ],
+   "dest": "relay_standin.log"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_RELAY_HTTP": "http://127.0.0.1:38462",
+  "TTYD_PAUSE_ROW": "Modes/Runs/See the board",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 240",
+  "shot board_empty",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "board_empty"
+ ],
+ "log_must": [
+  "^\\[boards\\] board 0: fetched, 0 entries$",
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Modes/Runs/See the board': the cursor on it",
+  "^\\[pause\\] page open: Leaderboards$"
+ ],
+ "log_must_not": [
+  "^\\[boards\\] http"
+ ],
+ "timeout": 300,
+ "new": true
+}

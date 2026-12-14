@@ -1,0 +1,71 @@
+{
+ "desc": "Tools > Edit the file > Party with Luigi's partners on: the strip has a Luigi tab (members 29..34, each with Join, HP, max HP and rank of his own; Join sets the joined bit only, no scene). Goombella and Koops in the party: Blooey (29) joined by Join, set to Ultra rank and 3 HP, then worn in Goombella's place: the pouch's record there holds 3 HP and rank 2. Patty (34), not joined, joined by Join. Stills of the Luigi tab",
+ "groups": [
+  "luigi_partners",
+  "luigi_own_set",
+  "practice",
+  "editparty"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1,2,4",
+  "TTYD_PARTY_RANK": 0,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_SETTINGS_TAB": "Tools/Edit the file",
+  "TTYD_SETTINGS_FOCUS": "Party"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "shared_partner_hp": 0,
+  "rules_legend_rank": 0
+ },
+ "input": [
+  "wait 600",
+  "practice member 29 show",
+  "practice member 29 join",
+  "practice member 29 rank 2",
+  "practice member 29 hp 3",
+  "wait 10",
+  "practice member 29 wear",
+  "wait 30",
+  "practice member 29 show",
+  "practice member 34 join",
+  "wait 20",
+  "practice partytab luigi",
+  "wait 30",
+  "shot luigi_tab",
+  "practice partytab ttyd",
+  "wait 30",
+  "shot ttyd_tab",
+  "end"
+ ],
+ "expect_shots": [
+  "luigi_tab",
+  "ttyd_tab"
+ ],
+ "log_must": [
+  "^\\[practice\\] party tabs: TTYD Luigi$",
+  "^\\[practice\\] member 29 \\(Blooey\\) joined$",
+  "^\\[practice\\] member 29 \\(Blooey\\) rank set to 2: HP \\d+/\\d+, rank 2$",
+  "^\\[practice\\] member 29 \\(Blooey\\) hp set to 3: HP 3/\\d+, rank 2$",
+  "^\\[input\\] practice member 29 show: joined 1, HP 3/\\d+, rank 2, worn 1; place 1 pouch HP 3/\\d+, rank 2$",
+  "^\\[practice\\] member 34 \\(Patty\\) joined$",
+  "^\\[practice\\] party tab: Luigi$",
+  "^\\[practice\\] party tab: TTYD$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 300,
+ "ui_shots": true
+}

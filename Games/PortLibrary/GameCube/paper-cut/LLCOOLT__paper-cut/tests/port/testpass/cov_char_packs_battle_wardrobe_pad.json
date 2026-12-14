@@ -1,0 +1,117 @@
+{
+ "desc": "Lab char_packs, a character pack in the Wardrobe and in battle, by a controller (16:9): the template pack (examples/character_packs/cutout, base Mario) in the mods folder and chosen (character_pack.txt, setup; the pick by presses is lgb_char_packs_play's). Petal Meadows (hei_01): Start, the Wardrobe tab, A: its page names the pack (Cut-out, '16 of 196 animations of its own'); out; a field enemy's battle started (the battle step, setup): the battle drawn with the pack (Mario's battle poses traced as the pack's where it has them, the rest from Mario's own model), fought by the auto-battler with god mode (the fight, not the part under test): stills of him standing, moving and later in the fight.",
+ "groups": [
+  "cov_060",
+  "lab_char_packs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "examples/character_packs/cutout>mods/cutout",
+  "tests/port/charpack/choose_cutout.txt>character_pack.txt"
+ ],
+ "env": {
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_LABS": "char_packs",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "playable_luigi": 0,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "dev wait 240",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev until settled 3000",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=wardrobe then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=wardrobe then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=wardrobe then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=wardrobe then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=wardrobe then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=wardrobe then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=wardrobe then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=wardrobe then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=wardrobe then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=wardrobe then pad 1 right 4",
+  "dev wait 16",
+  "dev expect tab=wardrobe",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot 01_wardrobe_pack",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "shot 02_field",
+  "battle",
+  "dev until battle 3000",
+  "dev wait 240",
+  "shot 03_battle_stand",
+  "dev wait 200",
+  "shot 04_battle_move",
+  "dev wait 200",
+  "shot 05_battle_later",
+  "wait_battle 6000",
+  "dev wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_wardrobe_pack",
+  "03_battle_stand",
+  "04_battle_move",
+  "05_battle_later"
+ ],
+ "log_must": [
+  "^\\[charpack\\] example\\.cutout \\(cutout, Cut-out\\) loaded: plays as mario, 16 of 196 animations of its own$",
+  "\\[flows\\] ok: tab=wardrobe",
+  "^\\[play-as\\] battle: Mario M_\\S+ 4 M_\\S+$",
+  "^\\[play-as\\] battle: Mario \\S+ 4 -",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[charpack\\] .*refused"
+ ],
+ "timeout": 1200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Character packs (Lab char_packs): the pack in the Wardrobe and in battle",
+  "shows": "the Wardrobe naming the pack and its count; a battle with the cut-out Mario: standing, jumping, hurt"
+ },
+ "start": "hei_01.s405"
+}

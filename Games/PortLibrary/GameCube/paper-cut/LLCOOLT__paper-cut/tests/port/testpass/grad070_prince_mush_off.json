@@ -1,0 +1,60 @@
+{
+ "desc": "Graduation 0.7.0 off row for prince_mush (prince_mush=0): Jolene's trouble done and both letters read, Mario walks to Prince Mush's spot in the Glitz Pit's backstage hall (tou_04): nobody there, no [prince mush] line",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "tou_04,e_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_GSWF": "5387,7032,7033",
+  "TTYD_PRINCE_MUSH_OPEN": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "prince_mush": 0
+ },
+ "timeout": 900,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "where npcs",
+  "walk_to -545 182 900",
+  "wait 30",
+  "hold left 4",
+  "wait 40",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot hall",
+  "end"
+ ],
+ "expect_shots": [
+  "hall"
+ ],
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "Assertion",
+  "OSPanic",
+  "font: no glyph for",
+  "missing 'pc_un_mush'",
+  "missing 'pc_hlp_mush'",
+  "^\\[prince mush\\] set in",
+  "^\\[prince mush\\] set in"
+ ]
+}

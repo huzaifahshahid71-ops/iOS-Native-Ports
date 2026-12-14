@@ -1,0 +1,44 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from video_export_record: replay saved as a video, its replay: 360 frames (6 s) recorded from the title, the video_export_* scenarios' input",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_REPLAY_RECORD": "1",
+  "TTYD_REPLAY_FRAMES": "360",
+  "TTYD_REPLAY_EXIT": "1",
+  "TTYD_REPLAY_OUT": "{out}/short.replay",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "input": [
+  "wait 200",
+  "press a",
+  "wait 100",
+  "press a",
+  "wait 30",
+  "shot reach",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[replay\\] saved .*short\\.replay \\(360 frames\\)"
+ ],
+ "timeout": 180,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare"
+}

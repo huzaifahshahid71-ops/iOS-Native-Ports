@@ -1,0 +1,63 @@
+{
+ "desc": "Remake signs in the player's language, tou_01: the arch over the gate (GLITZVILLE on US, not the Japanese name), the souvenir shop and juice bar boards, the hot dog car, the WELCOME lights and board. Remake models and maps, the European build in French; the six room-tour stills at full resolution (TTYD_SHOT_FINAL, 2560x1440). The remake keeps a sign's words in one texture file per language inside the model; only the game's is kept now (r60_houses: tou_01's arch read OOLONGTOWN on US). Expected: the sign model's words in fr.",
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "eu"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_LABS": "remake_models,remake_maps",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MAP_LOG": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "tou_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "2560x1440"
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "playable_luigi": 0,
+  "language": 3
+ },
+ "input": [
+  "wait 60",
+  "shot room_spawn",
+  "walk_to 0 0 300",
+  "wait 45",
+  "shot room_center",
+  "walk_to -320 20 360",
+  "wait 45",
+  "shot room_west",
+  "walk_to 320 20 600",
+  "wait 45",
+  "shot room_east",
+  "walk_to 0 -140 400",
+  "wait 45",
+  "shot room_back",
+  "walk_to 0 180 400",
+  "wait 45",
+  "shot room_front",
+  "end"
+ ],
+ "expect_shots": [
+  "room_spawn",
+  "room_center",
+  "room_west",
+  "room_east",
+  "room_back",
+  "room_front"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "^\\[input\\] end$",
+  "\\[remake3d\\] #h10d5ee78cc4771f7\\.bfres\\.zst: words in fr "
+ ],
+ "log_must_not": []
+}

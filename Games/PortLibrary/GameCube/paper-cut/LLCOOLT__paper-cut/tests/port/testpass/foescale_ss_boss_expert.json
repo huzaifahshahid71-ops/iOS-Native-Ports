@@ -1,0 +1,59 @@
+{
+ "desc": "Difficulty scaling, the Expert preset (custom, HP and attack 200%): a Sticker Star boss (Megasparkle Goomba, the Star Haven refight). Its max HP as it enters ([battle] unit) and its hits on Mario ([story] damage, god mode's log of the hit before it takes it away; no guards, no items), to compare across the difficulties and with TTYD's own foes (foescale_ttyd_*)",
+ "groups": [
+  "foescale"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_PARTY": "1",
+  "TTYD_SS_SOURCE": "{ssdisc}",
+  "TTYD_SSB_TEST": "0",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_GOD": 1,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_BATTLE_UNIT_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": "0",
+  "TTYD_AUTO_BATTLE_ITEMS": "-1",
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "ss_link": 1,
+  "ss_bosses": 1,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 200,
+  "difficulty_enemy_attack": 200
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "talk pc_ssb_0 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "shot battle",
+  "wait 2400",
+  "end"
+ ],
+ "expect_shots": [
+  "battle"
+ ],
+ "log_must": [
+  "^\\[battle\\] unit .+: \\d+ HP \\(its kind's \\d+\\)",
+  "^\\[story\\] damage: unit \\d+ hits unit \\d+ \\(kind 222, HP \\d+\\): [1-9]"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\bassert"
+ ],
+ "timeout": 1200
+}

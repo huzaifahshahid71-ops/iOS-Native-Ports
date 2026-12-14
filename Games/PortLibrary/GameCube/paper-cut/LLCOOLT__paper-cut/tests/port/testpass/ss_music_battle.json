@@ -1,0 +1,53 @@
+{
+ "desc": "Sticker Star's soundtrack in a fight (Lab ss_link, the tester's own Sticker Star: {ssgame}; skipped without it): Petal Meadows' Goomba field (hei_02, story 405), headless; a Goomba runs into Mario: BGM_ZAKO_BATTLE1 plays Sticker Star's battle stream, the auto-battler wins, the win jingle is Sticker Star's victory and plays once, and the field's track comes back as Sticker Star's",
+ "groups": [
+  "sticker_star",
+  "ss_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "ss_link",
+  "TTYD_MAP": "hei_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "ss_music": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 120",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "foe_hp 1",
+  "wait_seq 2 6000",
+  "until still 900",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[music\\] BGM_ZAKO_BATTLE1: Sticker Star: \\S*BATTLE",
+  "^\\[music\\] BGM_BATTLE_WIN\\d: Sticker Star: ",
+  "^\\[recap\\] battle won: ",
+  "^\\[music\\] BGM_STG1_HEI\\d: Sticker Star: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "can't be played"
+ ],
+ "timeout": 600
+}

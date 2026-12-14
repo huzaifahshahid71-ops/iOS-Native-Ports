@@ -1,0 +1,72 @@
+{
+ "desc": "Layout B prototype (settings_subtabs 1): the Start menu's Settings tab, Graphics as sub-tabs on a 16:9 window (1280x720), the GameCube menu look, Large text 150% (large_text 2). The page opens on Quality with the cursor on its first row (still row_focus); up puts the cursor on the strip (still strip_focus); ZR (the game's R) turns to each of the other four sub-tabs (a still each), every one a page with no scrolling",
+ "groups": [
+  "subtabs_b"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PAUSE_ROW": "Graphics/Quality/Internal resolution",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "large_text": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_focus",
+  "press up",
+  "wait 30",
+  "shot strip_focus",
+  "press down",
+  "wait 20",
+  "press r",
+  "wait 40",
+  "shot sub2",
+  "press r",
+  "wait 40",
+  "shot sub3",
+  "press r",
+  "wait 40",
+  "shot sub4",
+  "press r",
+  "wait 40",
+  "shot sub5",
+  "end"
+ ],
+ "expect_shots": [
+  "row_focus",
+  "strip_focus",
+  "sub2",
+  "sub3",
+  "sub4",
+  "sub5"
+ ],
+ "log_must": [
+  "^\\[pause\\] sub-tab Remake look and HD \\(by pad\\): \\d+ of \\d+ rows' room",
+  "^\\[pause\\] sub-tab Loading and drivers \\(by pad\\): \\d+ of \\d+ rows' room",
+  "^\\[pause\\] sub-tab Remaster and light \\(by pad\\): \\d+ of \\d+ rows' room",
+  "^\\[pause\\] sub-tab Paper and 3D \\(by pad\\): \\d+ of \\d+ rows' room",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

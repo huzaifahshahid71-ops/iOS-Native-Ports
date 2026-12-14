@@ -1,0 +1,69 @@
+{
+ "desc": "Feet on stairs (reported: 'collision on stairs and everything still wrong'), Remake characters On, rooms off (0.6.0: Remake rooms stashed): Rogueport: into Podley's bar and up its stairs along the west wall to the inn (stills on the stairs' foot, middle and top), then out to the plaza's door step (y 8). Mario's feet must sit on the treads as in the GameCube look's twin row (feet_stairs_gor01_gc); the pair is judged side by side",
+ "groups": [
+  "feet_stairs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 0,
+  "remake_rooms": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "walk_to A_ie_03_f1_doa01 stop 1500",
+  "hold up 8",
+  "press a",
+  "wait 240",
+  "walk_to 160 -190 300",
+  "walk_to 60 -195 300",
+  "wait 20",
+  "where",
+  "shot s1_foot",
+  "walk_to 60 -235 80",
+  "wait 20",
+  "where",
+  "shot s2_mid",
+  "walk_to 60 -275 80",
+  "wait 20",
+  "where",
+  "shot s3_mid",
+  "walk_to 60 -315 120",
+  "wait 20",
+  "where",
+  "shot s4_top",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] MAR\\.bfres\\.zst: \\d+ bones",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[remake3d\\] placement: ",
+  "\\[remake3d\\] probes: ",
+  "\\*\\*\\* crash",
+  "OSPanic"
+ ],
+ "timeout": 420
+}

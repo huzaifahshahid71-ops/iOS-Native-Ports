@@ -1,0 +1,57 @@
+{
+ "desc": "Pit of 1000 (docs/PIT_OF_1000.md), floors 1-3: a run from gor_01 on a finished file (TTYD_PIT1000_TEST=7,1). Mario goes as the file has him on a lent copy of its pouch. Floors 1-3 are the Pit of 100 Trials' first set on the Pit's first room (jon_p0, battles 1-5), at the player's own difficulty (no scaling, no rules); each battle won goes straight on to the next floor (no pick on a battle floor). Floor 4 begins and the test leaves (TTYD_PIT1000_LEAVE_ON=4): the run is kept (from its start), the file's pouch back, Mario back in his spot, and the file's stats, partners, badges, items, coins and story as before (TTYD_MODERUN's check). Battles by the auto-battler with god mode.",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PIT1000_EXIT": "300",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PIT1000_TEST": "7,1",
+  "TTYD_PIT1000_LEAVE_ON": "4",
+  "TTYD_MODERUN": "1",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "log_must": [
+  "\\[pit1000\\] run from gor_01: seed 7, floor 1 \\(level \\d+",
+  "\\[moderun\\] Pit of 1000 started",
+  "\\[pit1000\\] run kept: next floor 1",
+  "\\[pit1000\\] floor 1: battle \\(pit, battle [1-5], chapter 0, HP 100%, attack 100%, 0 rules\\)",
+  "\\[pit1000\\] floor 1: battle over \\(1\\)",
+  "\\[pit1000\\] floor 2: battle \\(pit, battle [1-5],",
+  "\\[pit1000\\] floor 2: battle over \\(1\\)",
+  "\\[pit1000\\] floor 3: battle \\(pit, battle [1-5],",
+  "\\[pit1000\\] floor 3: battle over \\(1\\)",
+  "\\[pit1000\\] floor 4: battle",
+  "\\[pit1000\\] test: leaving on floor 4",
+  "\\[pit1000\\] run left, kept on floor 4",
+  "\\[moderun\\] check after Pit of 1000: stats same, partners same, badges same, items same, key items same, coins (\\d+) -> \\1, star points (\\d+) -> \\2, story same",
+  "\\[pit1000\\] the file's pouch back",
+  "\\[pit1000\\] back at .* in gor_01",
+  "\\[pit1000\\] test done"
+ ],
+ "log_must_not": [
+  "\\[pit1000\\] test start refused",
+  "\\[pit1000\\] the run couldn't be kept",
+  "Another mode is running",
+  "\\[pit1000\\] run lost",
+  "\\[rogue\\] draft on floor",
+  "\\[pit1000\\] history: run"
+ ],
+ "timeout": 900
+}

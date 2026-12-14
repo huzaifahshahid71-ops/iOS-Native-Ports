@@ -1,0 +1,57 @@
+{
+ "desc": "The item editor found by browsing, by mouse (Discord #testers 11-26): Start menu > Settings home, a click on Tools, a click on the Edit the file tab, a click on Items and a second to open it (6 rows: Stats, Items, Badges in battle, Party, Story and flags, Lottery editor) opens the full settings page on Tools > Edit the file. See itemed_browse_pad for the cause. Shots: the page, the full page.",
+ "groups": [
+  "settings",
+  "discover",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "timeout": 300,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "dev click row:Tools",
+  "wait 60",
+  "dev click row:sub:Edit_the_file",
+  "wait 60",
+  "shot edit_page",
+  "dev click row:Items",
+  "dev wait 30",
+  "dev click row:Items",
+  "wait 120",
+  "shot full_page",
+  "dev key esc 4",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "edit_page",
+  "full_page"
+ ],
+ "log_must": [
+  "^\\[s3\\] home: Tools opened \\(by click\\)$",
+  "^\\[pause\\] sub-tab Edit the file \\(by click\\): 6 of 8 rows' room$",
+  "^\\[s3\\] settings page: Tools > Edit the file$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL"
+ ],
+ "ui_shots": true
+}

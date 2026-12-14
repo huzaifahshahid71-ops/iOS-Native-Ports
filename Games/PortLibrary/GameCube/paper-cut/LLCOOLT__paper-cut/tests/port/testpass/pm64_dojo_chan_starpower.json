@@ -1,0 +1,67 @@
+{
+ "desc": "PM64 dojo (US, 16:9): Chan's fight with Star Power unlocked (stars 255) and Goombella out, verifying BattleAudienceSettingAudience does not hang on fallbackTable's Glitz Pit ring and the battle opens past the curtains",
+ "groups": [
+  "pm64",
+  "pm64_dojo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_dojo": 1,
+  "achievements": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration,pm64_dojo",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PM64_HAVEN_TEST": 1,
+  "TTYD_GSW": "2026:1,2043:32",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 60,
+  "TTYD_AUTO_CHOICE": "pc_pm64dj_rows:0",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1"
+ },
+ "input": [
+  "wait_map tik_hv 1800",
+  "until still 900",
+  "stars 255",
+  "wait 60",
+  "walk_to -124 110 900",
+  "wait 20",
+  "stick -100 0 4",
+  "wait 10",
+  "press a",
+  "wait_seq 4 1800",
+  "wait 200",
+  "wait_seq 2 9000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] dojo: offered Chan",
+  "\\[pm64\\] dojo: Chan's fight starts",
+  "\\[pm64\\] boss: .* on tik's stage 0",
+  "\\[pm64\\] dojo: Chan won \\(battle result 1\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] dojo: no fight now",
+  "\\[pm64\\] boss .*: no fight set",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 1200
+}

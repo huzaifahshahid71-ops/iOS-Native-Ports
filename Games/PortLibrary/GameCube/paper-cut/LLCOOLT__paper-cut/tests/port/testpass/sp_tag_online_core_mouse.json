@@ -1,0 +1,91 @@
+{
+ "desc": "Feature online_core, out of Experimental (co-op's switch, the online core's first row): its row reached and changed by the mouse alone (a right click opens the Start menu, clicks on its Settings tab and on the row), out to the field (4:3)",
+ "groups": [
+  "presentation_matrix",
+  "sp_tag",
+  "tag_online_core",
+  "sp_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PAUSE_ROW": "Multiplayer/Co-op/Co-op"
+ },
+ "settings": {
+  "background_input": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "goto -170 0 160",
+  "wait 30",
+  "shot clip_start",
+  "rclick",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 70",
+  "dev click tab:settings",
+  "dev wait 70",
+  "dev expect page=settings",
+  "shot row",
+  "dev click row:Co-op",
+  "dev wait 40",
+  "shot changed",
+  "rclick",
+  "dev wait 30",
+  "rclick",
+  "dev wait 30",
+  "rclick",
+  "dev wait 30",
+  "dev ifnot menu closed then back",
+  "dev wait 30",
+  "dev ifnot menu closed then back",
+  "dev wait 30",
+  "dev ifnot menu closed then back",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 40",
+  "shot field",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "changed",
+  "field"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Multiplayer/Co\\-op/Co\\-op': (the cursor on it|found on the [^']+ page)",
+  "\\[flows\\] click row:Co\\-op: at ",
+  "\\[menu\\] right click in the field: Start",
+  "\\[pause\\] set Co\\-op: ",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "STUCK"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3600,
+  "window": "640x480",
+  "feature": "Experimental online_core: mouse",
+  "shows": "Co-op by the mouse alone (a right click opens the Start menu, clicks on its Settings tab and on the row)"
+ }
+}

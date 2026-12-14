@@ -1,0 +1,72 @@
+{
+ "desc": "Mr. L's hammer reference: Play as Luigi's own Hammer in battle (Petal Meadows, battle 4), every frame on film, no command input (the swing as the game times it). mrl_mirror_sweep's Hammer is Luigi's animations, mirrored: its side-by-side sheet's Luigi half",
+ "groups": [
+  "spm_bosses",
+  "mrl"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 60",
+  "maxhp 99",
+  "maxfp 50",
+  "fp 50",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "until battle menu mario 900",
+  "until battle cursor=jump 900",
+  "wait 30",
+  "stick 127 0 3",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "shot luigi_hammer_start",
+  "wait 20",
+  "stick -127 0 60",
+  "wait 90",
+  "shot luigi_hammer_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@luigi_hammer_start",
+  "to": "@luigi_hammer_end",
+  "step": 1,
+  "width": 1280,
+  "gif": false,
+  "feature": "spm_bosses",
+  "shows": "Luigi's own Hammer, the reference for Mr. L's"
+ },
+ "expect_shots": [
+  "luigi_hammer_start",
+  "luigi_hammer_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] frame \\d+: stick"
+ ],
+ "log_must_not": [
+  "^\\[play-as\\] \\S+ has no \\S+ \\(for Mario's",
+  "^play as: couldn't make ",
+  "^play as: \\S+ fails its check",
+  "OSPanic",
+  "^\\[play-as\\] .*: Mario's own$"
+ ],
+ "timeout": 420,
+ "new": true
+}

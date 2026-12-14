@@ -1,0 +1,47 @@
+{
+ "desc": "Lottery editor (#93; Experimental lottery_practice) OFF, every Lab off (TTYD_LABS none): the full settings page's Practice tab lists its rows without Happy Lottery (TTYD_SETTINGS_TABS_LOG) and the focus asked for it never lands; the lottery is the game's own.",
+ "groups": [
+  "labs_grad",
+  "grad_lottery_practice",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "none",
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_FOCUS": "Lottery editor",
+  "TTYD_SETTINGS_TABS_LOG": 1
+ },
+ "timeout": 300,
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "dev key f1 4",
+  "wait 90",
+  "shot page",
+  "dev key esc 4",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[settings\\] Tools rows: .*\\| Story and flags \\|",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "\\[settings\\] \\w+ rows: .*\\| Happy Lottery \\|",
+  "^\\[settings\\] focus: Lottery editor$",
+  "^\\[lottery\\] practice:"
+ ]
+}

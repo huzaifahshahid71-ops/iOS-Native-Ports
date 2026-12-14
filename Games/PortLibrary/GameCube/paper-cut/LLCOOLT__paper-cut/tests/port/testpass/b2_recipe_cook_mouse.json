@@ -1,0 +1,85 @@
+{
+ "desc": "Cook from the recipe book by the mouse alone, the missing ingredient: Spicy Soup in the book, only a Mushroom in the bag. Click From the recipe book, click the greyed Spicy Soup: she names the Fire Flower it needs; the list is back, a right click backs out, her 'Don't want anything cooked?' Yes ends the talk. Stills: the choice, the list, the missing line",
+ "groups": [
+  "cooking",
+  "recipe_cook"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "200",
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_AUTO_CHOICE": "*:p",
+  "TTYD_GSWF": "1188,1197,78",
+  "TTYD_ITEMS": "0x94",
+  "TTYD_STORY_KICK": "talk:rel_gor__nancy_talk",
+  "TTYD_STORY_KICK_AFTER": "60"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "zess_orders": 0,
+  "recipe_cook": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "dev until message typed 1200",
+  "dev wait 20",
+  "dev ifnot choice then click 0.5 0.5 left",
+  "dev until choice 600",
+  "dev wait 30",
+  "shot choice",
+  "dev click choice:From",
+  "dev wait 12",
+  "dev ifnot choice closed then click choice:From",
+  "dev until choice closed 300",
+  "dev until list 600",
+  "dev wait 40",
+  "shot list",
+  "dev click srow:0",
+  "dev until message waiting 600",
+  "dev wait 60",
+  "shot missing",
+  "dev click 0.5 0.5 left",
+  "dev until list 600",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev until message typed 1200",
+  "dev wait 20",
+  "dev ifnot choice then click 0.5 0.5 left",
+  "dev until choice 600",
+  "dev wait 30",
+  "dev click choice:0",
+  "dev wait 12",
+  "dev ifnot choice closed then click choice:0",
+  "dev until choice closed 300",
+  "dev until message waiting 600",
+  "dev click 0.5 0.5 left",
+  "dev until field 600",
+  "dev wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[recipe cook\\] book: 1 dishes, 0 the bag can make now$",
+  "^\\[recipe cook\\] 0xc0: missing from 0x84 \\+ 0x0$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL",
+  "^\\[cook\\] Zess T\\. gave dish",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "choice",
+  "list",
+  "missing"
+ ]
+}

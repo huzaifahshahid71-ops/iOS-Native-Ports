@@ -1,0 +1,67 @@
+{
+ "desc": "Modes extra: trouble_deliver again with a review clip (from trouble_deliver.json)",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_TROUBLE_TEST": "deliver",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "40",
+  "TTYD_EXIT_FRAMES": 18000
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "where npcs",
+  "give 148",
+  "talk pc_ptr_client",
+  "wait 300",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 120",
+  "where have 148",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[trouble\\] made deliver: PCTROUBLE1:[A-Za-z0-9_-]{27}$",
+  "^\\[trouble\\] taken: deliver ",
+  "^\\[trouble\\] exported: written",
+  "^\\[trouble\\] imported: the same Trouble",
+  "^\\[trouble\\] file read back: the same Trouble",
+  "^\\[trouble\\] a wrong code: refused",
+  "^\\[trouble\\] requester 0 set in gor_01",
+  "^\\[trouble\\] goal met: deliver",
+  "^\\[trouble\\] reward: coins 10$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[trouble\\] .*(NOT|ACCEPTED)",
+  "^\\[trouble\\] test: "
+ ],
+ "timeout": 240,
+ "settings": {
+  "player_troubles": 1
+ },
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Troubles (bring an item)",
+  "shows": "a Trouble made, taken, an item delivered",
+  "to": "@clip_end"
+ }
+}

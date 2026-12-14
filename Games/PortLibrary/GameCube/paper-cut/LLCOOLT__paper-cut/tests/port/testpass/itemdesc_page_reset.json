@@ -1,0 +1,92 @@
+{
+ "desc": "Playtest 'Item description bug' (0.7.0): with Exact numbers on, Fire Flower's second page turned to, then the cursor up to the Mystery (no second page): its description box shows its text from the first page, not blank",
+ "groups": [
+  "b2qol",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "exact_numbers": 1,
+  "balanced_badges": 0,
+  "rules_sleepy_sheep": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BADGES": "0x10C,0x10C,0x116,0x112",
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_ITEMS": "132,138,163"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 2 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "shot item_1",
+  "wait 240",
+  "shot item_1_numbers",
+  "press down",
+  "wait 40",
+  "shot item_2",
+  "wait 240",
+  "shot item_2_numbers",
+  "press down",
+  "wait 40",
+  "shot item_3",
+  "wait 240",
+  "shot item_3_late",
+  "press up",
+  "wait 40",
+  "shot item_2_back",
+  "wait 240",
+  "shot item_2_back_late",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "item_1",
+  "item_2",
+  "item_2_numbers",
+  "item_3",
+  "item_3_late",
+  "item_2_back",
+  "item_2_back_late"
+ ],
+ "log_must": [
+  "^\\[exact numbers\\] msg_fire_flower \\(item 0x84\\): 3 damage, all enemies,? fire, pierces defense$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Exact numbers in the Start menu's Items and Badges help",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

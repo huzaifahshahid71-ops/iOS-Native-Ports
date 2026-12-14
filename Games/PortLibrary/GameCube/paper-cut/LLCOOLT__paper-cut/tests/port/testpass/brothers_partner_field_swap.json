@@ -1,0 +1,43 @@
+{
+ "desc": "Brothers mode, Luigi as the partner, Rogueport's plaza with Goombella and Koops: the partner walks unseen; the partner swap brings Koops out in Luigi's place, a second press sends him back at once (Luigi again), a third brings Goombella out, and she goes back by herself a few seconds later",
+ "groups": [
+  "brothers",
+  "brothers_partner"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 1400
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1
+ },
+ "input": [
+  "wait 120",
+  "swap",
+  "wait 60",
+  "swap",
+  "wait 120",
+  "swap",
+  "wait 500",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi joins",
+  "\\[brothers\\] partner 2 picked: out in Luigi's place",
+  "\\[brothers\\] the partner goes back: Luigi is the partner again",
+  "\\[brothers\\] partner 1 picked: out in Luigi's place",
+  "\\[brothers\\] Luigi is the partner again"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 200
+}

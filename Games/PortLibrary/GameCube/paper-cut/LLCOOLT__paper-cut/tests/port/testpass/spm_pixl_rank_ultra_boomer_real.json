@@ -1,0 +1,55 @@
+{
+ "desc": "Super Paper Mario's Pixls as your partners: an Ultra-rank Pixl uses the move Ultra rank unlocks (Labs spm_link, spm_pixl_party; Experimental) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it). Boomer in Bobbery's place at Ultra ($TTYD_PARTY_RANK=2) has his own Ultra move Pixl Burst (his fourth slot; a Pixl-worn place never runs the partner's moves since the spread) and the battle menu's own steps use it against the Rogueport Sewers' Spinias (tik_01, battle 25), action commands Automatic; drawn as Boomer throughout; shots for the judge",
+ "groups": [
+  "spm",
+  "spm_pixl_battle",
+  "spm_pixl_rank"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,1,2,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_ONLY": "Pixl Burst",
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}"
+ },
+ "settings": {
+  "spm_pixl_on_3": 1,
+  "pm64_partners": 0
+ },
+ "input": "tests/port/input/spm_pixl_battle.txt",
+ "log_must": [
+  "^\\[spm\\] Pixl Boomer: in battle in partner 3's place \\(a/FRY_bakudan, c_bomt_n\\)$",
+  "^\\[movesweep\\] \\S+ 'Pixl Burst' \\(row \\d+ of \\d+, rank 2\\): used$"
+ ],
+ "log_must_not": [
+  "^\\[achelp\\] MISMATCH",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "\\[movesweep\\] .*STUCK",
+  "^\\[spm\\] Pixl drawn-model change: ",
+  "^\\[spm\\] Pixl \\S+: its icon \\(.*\\) not made"
+ ],
+ "expect_shots": [
+  "pixl_battle_menu",
+  "pixl_battle_move_a",
+  "pixl_battle_move_b"
+ ],
+ "timeout": 900
+}

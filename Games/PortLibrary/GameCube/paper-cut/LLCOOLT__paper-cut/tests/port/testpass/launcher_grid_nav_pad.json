@@ -1,0 +1,46 @@
+{
+ "desc": "Your games' grid by controller alone (16:9, house Labs: four cards; a virtual Xbox controller): RT, RT to the games (the first card's button), then the D-pad right, down, left, left and up across the grid, every card reached in two dimensions, left onto the first card's (i), A opens its What it adds as a pop-up (the focus on Close) and B (the pad's back, vpad_cancel; vpad_b is the GameCube B, the Xbox pad's X) closes it, the focus back on the (i)",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_PAD": "xbox",
+  "TTYD_LAUNCHER_INPUT": "2.5:vpad_attach,3:pad_rt,3.4:pad_rt,3.8:vpad_dright,4.2:vpad_ddown,4.6:vpad_dleft,5:vpad_dleft,5.4:vpad_dup,5.8:vpad_dleft,6.2:shot:launcher_grid_nav_pad_card,6.6:vpad_a,7.2:shot:launcher_grid_nav_pad_more,7.6:vpad_cancel",
+  "TTYD_LAUNCHER_SHOT": "8.5:launcher_grid_nav_pad_end"
+ },
+ "expect_shots": [
+  "launcher_grid_nav_pad_card",
+  "launcher_grid_nav_pad_more"
+ ],
+ "log_must": [
+  "\\[launcher\\] your games card 1 \\(row 1, column 1\\) [a-zA-Z ]+ focused: ",
+  "\\[launcher\\] your games card 2 \\(row 1, column 2\\) [a-zA-Z ]+ focused: ",
+  "\\[launcher\\] your games card 3 \\(row 2, column 1\\) [a-zA-Z ]+ focused: ",
+  "\\[launcher\\] your games card 4 \\(row 2, column 2\\) [a-zA-Z ]+ focused: ",
+  "\\[launcher\\] test input: vpad_a\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds [0-3] opened",
+  "\\[launcher\\] test input: vpad_cancel\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds [0-3] closed\\n(?:.*\\n)*?\\[launcher\\] your games: focus back on \\w+_more"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] your games grid: .*scrolls",
+  "^\\[launcher\\] clipped: ",
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

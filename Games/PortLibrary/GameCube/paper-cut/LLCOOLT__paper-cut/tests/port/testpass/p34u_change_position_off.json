@@ -1,0 +1,53 @@
+{
+ "desc": "While player 3's fighter acts, the battle menu's change position is not offered; on Mario's own turn it still swaps Mario and the partner",
+ "groups": [
+  "p34",
+  "p34_units",
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_SET_four_fighters": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 1,
+  "coop_moves": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 300",
+  "join 1",
+  "join 2",
+  "wait 150",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 8000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[extras\\] P3's [A-Za-z. ]+ in the battle \\(unit \\d+, HP \\d+/\\d+\\) at -?\\d+,-?\\d+",
+  "\\[extras\\] P3's turn",
+  "\\[extras\\] change position off while P3 acts"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

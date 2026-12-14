@@ -1,0 +1,78 @@
+{
+ "desc": "Star Haven's pipe in Rogueport's plaza (gor_01, the Star Haven corner), gone down by a controller (the stick down): Mario set on the gold pipe's top (350, 410), down held: he sinks into it (the pipe's sound and pose), the pipe fade, and Star Haven (tik_hv) by its east way in, the first visit: its arrival scene, closed with A. Stills: on_pipe, sinking, arrived; on the pipe no banner; arrived, the banner says Star Haven",
+ "groups": [
+  "pm64",
+  "pm64_integration",
+  "haven_pipe",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_badges": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "goto 350 60 410",
+  "wait 40",
+  "where",
+  "shot on_pipe",
+  "hold down 40",
+  "wait 12",
+  "shot sinking",
+  "wait_map tik_hv 900",
+  "until still 900",
+  "until message waiting 900",
+  "press_until_control a 1800",
+  "expect control 600",
+  "wait 30",
+  "where",
+  "shot arrived",
+  "end"
+ ],
+ "expect_shots": [
+  "on_pipe",
+  "sinking",
+  "arrived"
+ ],
+ "log_must": [
+  "^\\[pm64\\] haven pipe: placed at \\(350, -?\\d+, 410\\) in gor_01, gold, down to tik_hv e_bero$",
+  "^\\[map edits\\] gold pipe texture made",
+  "^\\[pm64\\] haven: Mario is in Star Haven, the banner: Star Haven$",
+  "\\[input\\] where: map 'gor_01'",
+  "\\[input\\] where: map 'tik_hv'",
+  "^\\[pm64\\] haven: the arrival scene$",
+  "^\\[pm64\\] haven: the arrival scene is over$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "pose name not found: 'KNP_",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "font: no glyph for"
+ ],
+ "new": true,
+ "timeout": 360
+}

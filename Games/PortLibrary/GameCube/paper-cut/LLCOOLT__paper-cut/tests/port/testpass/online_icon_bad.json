@@ -1,0 +1,69 @@
+{
+ "desc": "Multiplayer > Connection icon: When it's bad, through a slow link (every message 300-400 ms late) in a relay room: the icon stays hidden while the link is good, then shows poor once it is",
+ "groups": [
+  "online",
+  "review"
+ ],
+ "backend": "headless",
+ "settings": {
+  "online_quality_icon": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2600
+ },
+ "online": {
+  "link": "relay",
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 1600",
+     "shot icon_host",
+     "wait 300"
+    ],
+    "log_must": [
+     "^\\[sync\\] f\\d+ quality: the connection icon shows poor .*When it's bad"
+    ],
+    "log_must_not": [
+     "quality: the connection icon shows good"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "faults": "delay:300-400",
+    "input": [
+     "wait_peer here 6000",
+     "wait 1600",
+     "shot icon_guest",
+     "wait 300"
+    ],
+    "log_must": [
+     "^\\[sync\\] f\\d+ quality: the connection icon shows poor .*When it's bad",
+     "quality: player 1 \\w+ -> poor"
+    ],
+    "log_must_not": [
+     "quality: the connection icon shows good"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "timeout": 400,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

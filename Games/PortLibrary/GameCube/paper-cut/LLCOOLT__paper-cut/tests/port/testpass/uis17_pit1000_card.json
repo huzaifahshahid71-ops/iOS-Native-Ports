@@ -1,0 +1,90 @@
+{
+ "desc": "UI style: the Pit of 1000's new-rule card (pit1000_rules_aurora.c cardDisp: a kit window opening as the game's) on floor 100, then the run kept and left on floor 101, as moderun_pit1000_rule100 stills every 20 frames from 1400 (r56: the card opened between 1400 and 1700 and a press took it within that, before its 900 test frames). Judge: the card's window, title tab, rule lines in ink, inside the safe edges; its close; the leave's notices after",
+ "groups": [
+  "moderun",
+  "uistyle",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PIT1000_EXIT": "300",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PIT1000_TEST": "7,100",
+  "TTYD_PIT1000_LEAVE_ON": "101",
+  "TTYD_PIT1000_CARD": "900",
+  "TTYD_ROGUE_PICK": "30"
+ },
+ "log_must": [
+  "\\[pit1000\\] run from gor_01: seed 7, floor 100",
+  "\\[pit1000\\] floor 100: boss \\(Bonetail, battle 51, chapter 9, HP 100%, attack 100%, 1 rules\\)",
+  "\\[pit1000\\] floor 100: a new rule: Charged enemies \\(1 in play\\)",
+  "\\[pit1000\\] floor 100: battle 51, ",
+  "\\[pit1000\\] floor 100: 1 rules at the battle's start \\([1-9]\\d* enemies",
+  "\\[pit1000\\] floor 100: battle over \\(1\\)",
+  "\\[rogue\\] draft on floor 100: ",
+  "\\[pit1000\\] run kept: next floor 101",
+  "\\[pit1000\\] floor 101: battle \\([a-z_0-9]+, battle \\d+, chapter \\d, HP [1-9]\\d\\d+%, attack \\d+%, 1 rules\\)",
+  "\\[pit1000\\] test: leaving on floor 101",
+  "\\[pit1000\\] the file's pouch back",
+  "\\[pit1000\\] back at .* in gor_01",
+  "\\[pit1000\\] test done",
+  "\\[pit1000\\] floor 100: the card closed"
+ ],
+ "log_must_not": [
+  "\\[pit1000\\] test start refused",
+  "\\[pit1000\\] the run couldn't be kept",
+  "Another mode is running",
+  "\\[pit1000\\] run lost"
+ ],
+ "timeout": 900,
+ "black_ok": [
+  "shot_1400",
+  "shot_1420",
+  "shot_1440"
+ ],
+ "shots": [
+  1400,
+  1420,
+  1440,
+  1460,
+  1480,
+  1500,
+  1520,
+  1540,
+  1560,
+  1580,
+  1600,
+  1620,
+  1640,
+  1660,
+  1680,
+  1700,
+  1720,
+  2000
+ ],
+ "input": [
+  "wait 2600",
+  "shot p01_after_card",
+  "wait 1500",
+  "shot p02_later",
+  "wait 1500",
+  "shot p03_later",
+  "wait 6000  # dwell: floor 100's battle, floor 101's, the leave and the test's own exit",
+  "end"
+ ]
+}

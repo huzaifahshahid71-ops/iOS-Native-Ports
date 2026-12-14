@@ -1,0 +1,41 @@
+{
+ "desc": "Remake sound effects: text blips by who talks. In Rogueport's harbor (gor_04) the airship attendant's talk runs with the text auto-advanced; each blip (SFX_MESSAGE1_1) plays the remake's blip for the speaker's model when the table has it, else the game's, every one logged; from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only; audio.wav holds the mix)",
+ "groups": [
+  "remake_sfx",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_MAP": "gor_04",
+  "TTYD_STORY": "21",
+  "TTYD_STORY_KICK": "talk:rel_gor__hikosenkakari_talk",
+  "TTYD_STORY_KICK_AFTER": "120",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_REMAKE_SFX_COVERAGE": "1"
+ },
+ "input": [
+  "wait 900",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] SFX_MESSAGE1_1( -> #h[0-9a-f]{16} \\(the speaker's|: the game's)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive"
+ ],
+ "timeout": 300
+}

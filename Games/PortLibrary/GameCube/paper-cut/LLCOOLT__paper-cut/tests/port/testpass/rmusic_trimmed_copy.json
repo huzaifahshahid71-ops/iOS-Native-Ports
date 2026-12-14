@@ -1,0 +1,56 @@
+{
+ "desc": "Remake music from a trimmed copy (a phone's: only some of the remake's folders): the user folder's remake_music holds one music file and, of the files the release check looks at, only data/map/MapId.elf.zst at the 1.0.0 US size (a stub of zeros: make_size_stub.py), the other six left out. A missing file is only missing, so the release reads as supported and Rogueport's theme plays from the folder. Before, any one missing counted as another release: none of the remake was read and its music never played.",
+ "groups": [
+  "lab_remake_music",
+  "rmusic_phone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 500
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "3",
+    "--loop",
+    "24000",
+    "96000"
+   ],
+   "dest": "remake_music/BGM_STG0_GOR1_opus.lopus"
+  },
+  {
+   "script": "tools/port/make_size_stub.py",
+   "args": [
+    "7942"
+   ],
+   "dest": "remake_music/data/map/MapId.elf.zst"
+  }
+ ],
+ "input": [
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake\\] folder: 1 music files, 1 playable",
+  "^\\[music\\] BGM_STG0_GOR1: Remake: BGM_STG0_GOR1_opus",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "unsupported remake version",
+  "^\\[remake\\] soundtrack: the remake's chosen, none of it to play"
+ ],
+ "timeout": 200
+}

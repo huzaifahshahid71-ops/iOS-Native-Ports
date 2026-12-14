@@ -1,0 +1,86 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from pm64int_sprite_field_goombario: The Lab pm64_integration on, TTYD look on: the partners' TTYD models made from the disc, and Goombario in the field drawn as his: standing, walking both ways with the paper turn, the Party tab",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration,pm64_paper_look,remake_maps",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_WHEEL_TEST": "9,90",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "input": [
+  "wait 40",
+  "shot wheel",
+  "wait 110",
+  "shot stand",
+  "hold left 50",
+  "shot left",
+  "hold right 3",
+  "shot turn_a",
+  "hold right 3",
+  "shot turn_b",
+  "hold right 40",
+  "shot right",
+  "wait 40",
+  "shot stand_right",
+  "hold down 30",
+  "shot down",
+  "hold up 30",
+  "shot up",
+  "wait 30",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 40",
+  "shot party_tab",
+  "end"
+ ],
+ "expect_shots": [
+  "stand",
+  "left",
+  "turn_a",
+  "right",
+  "party_tab"
+ ],
+ "log_must": [
+  "\\[pm64\\] models: 8 of 8 partners' TTYD models made from the disc",
+  "\\[pm64\\] Goombario in 1's place",
+  "\\[pm64\\] the field partner drawn as Goombario",
+  "\\[pm64\\] TTYD look: Goombario drawn as a TTYD model \\(field\\)$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] models: .*fails its check"
+ ],
+ "new": true,
+ "timeout": 320,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

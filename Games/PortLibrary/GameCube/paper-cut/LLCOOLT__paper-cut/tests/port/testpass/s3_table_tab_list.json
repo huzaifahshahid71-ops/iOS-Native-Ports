@@ -1,0 +1,43 @@
+{
+ "desc": "Settings regroup (0.6.0): the full page's side list: a click on Helpers shows Helpers > Speed (its first page).",
+ "groups": [
+  "s3",
+  "s3_table",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "ui_click s3_tab_Helpers",
+  "wait 40",
+  "shot helpers",
+  "end"
+ ],
+ "expect_shots": [
+  "helpers_ui"
+ ],
+ "log_must": [
+  "^\\[s3\\] settings page: Display > Screen$",
+  "^\\[s3\\] settings page: Helpers > Speed$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "has no place in settings_layout"
+ ],
+ "timeout": 300
+}

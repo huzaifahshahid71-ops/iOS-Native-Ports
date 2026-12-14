@@ -1,0 +1,65 @@
+{
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "notes_read_a": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 8 5 4;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "300",
+  "TTYD_EXIT_FRAMES": 1100
+ },
+ "input": [
+  "wait 380  # timed: the test's notes are placed 300 field frames in (TTYD_NOTES_TEST_AFTER)",
+  "stick 127 0 2",
+  "wait 12",
+  "press a",
+  "wait 20",
+  "shot opened",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 6",
+  "shot on_hide",
+  "press a",
+  "wait 30",
+  "shot hidden",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "opened",
+  "on_hide",
+  "hidden"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "^\\[notes\\] open t0 \\(\\+4\\)$",
+  "^\\[notes\\] drawn: .*opened t0;.*text 'Hide paper notes'",
+  "^\\[notes\\] hidden from a note by A: paper_notes 0$",
+  "^\\[notes\\] closed t0 \\(hidden\\)$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "\\[input\\] STUCK"
+ ],
+ "new": true,
+ "desc": "Find-it task 21 (turn off paper notes), NOW = 2 choices, on the note itself (notes_aurora.c): 1 A at the note opens it, 2 Hide paper notes among its choices (right twice puts the hand on it, A): paper_notes no longer 1 in settings.txt, the Multiplayer row's own key. A test note is put in the room by $TTYD_NOTES_TEST; 16:9 (1280x720); inputs as notes_hide_from_note. Stills: the note opened, the hand on Hide paper notes, after",
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^paper_notes=1$"
+  ]
+ }
+}

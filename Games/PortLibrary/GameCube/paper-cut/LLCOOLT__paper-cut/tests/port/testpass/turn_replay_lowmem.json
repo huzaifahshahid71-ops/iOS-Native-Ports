@@ -1,0 +1,47 @@
+{
+ "desc": "Instant replay of stylish turns on a device short of memory (Lab stylish_replay on, TTYD_MEM_GUARD_RAM=2048: under the memory guard's 4 GB tier): the same stylish battle as turn_replay_stylish (hei_00, battle 4, Auto Command, the computer playing) says it is off, keeps no turn and offers nothing",
+ "groups": [
+  "turn_replay",
+  "labs",
+  "mem_guard"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "stylish_replay",
+  "TTYD_MEM_GUARD_RAM": "2048",
+  "TTYD_MAP": "hei_00",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TURN_REPLAY_LOG": "1",
+  "TTYD_TURN_REPLAY_MIN": "2",
+  "TTYD_TURN_REPLAY_AUTO": "pad",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 60",
+  "practice wear 0x14B",
+  "audience 100",
+  "stars 1",
+  "battle 4",
+  "until battle menu 8000",
+  "wait 20",
+  "shot battle",
+  "end"
+ ],
+ "log_must": [
+  "\\[turnreplay\\] off: this device is low on memory"
+ ],
+ "log_must_not": [
+  "\\[turnreplay\\] turn begins",
+  "\\[turnreplay\\] offer:"
+ ],
+ "expect_shots": [
+  "battle"
+ ],
+ "timeout": 200
+}

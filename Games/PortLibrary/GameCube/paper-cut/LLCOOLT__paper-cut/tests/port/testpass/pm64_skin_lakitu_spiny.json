@@ -1,0 +1,55 @@
+{
+ "desc": "Paper Mario 64 enemies in the Pit of 100 Trials (pm64_enemies, every fight): floor 23's Lakitus (battle 13) as PM64's call Spinies in (friend_event, or a guarded egg that hatches); each Spiny that comes in is PM64's Spiny (armed as it enters: \"it came in\") and is drawn as one, never in the Lakitu's look. #support 11-25 (0.5.1): \"when they spawn a Spiny, it has the 64 Lakitu skin\": 0.5.1 kept a fallen unit's variant on the slot a summon took (a Spiny in a beaten Lakitu's place was drawn as the Lakitu); 0.6.0 resets it as each unit enters (portEnemyVariantSpawn)",
+ "groups": [
+  "pm64",
+  "pm64_enemy_anims"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "jon_00",
+  "TTYD_STORY": "405",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 120,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 16000
+ },
+ "settings": {
+  "pm64_enemies": 1,
+  "pm64_enemies_mix": 3
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "battle 13",
+  "until battle 1800",
+  "wait 120",
+  "shot start",
+  "until pm64 drawn Spiny 12000",
+  "wait 60",
+  "shot spiny",
+  "wait 240",
+  "shot spiny_later",
+  "end"
+ ],
+ "expect_shots": [
+  "start",
+  "spiny"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] enemies: Lakitu for kind",
+  "\\[pm64\\] enemies: Spiny for kind \\d+ \\(it came in\\)",
+  "\\[pm64\\] anim: Spiny "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[pm64\\] anim: Lakitu [^(]*\\(TGZ_"
+ ],
+ "timeout": 480
+}

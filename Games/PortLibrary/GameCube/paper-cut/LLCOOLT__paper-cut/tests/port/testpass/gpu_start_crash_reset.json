@@ -1,0 +1,24 @@
+{
+ "desc": "After a real Direct3D 12 failure (gpu_start_crash, then gpu_start_crash_next on Vulkan): the settings page (F1, Graphics, the Graphics API row) shows Direct3D 12 passed over and Try it again, which is pressed: the list is emptied on storage, so the next start tries every API again (gpu_start_crash_recovered)",
+ "groups": ["gpu", "platform", "recovery", "settings"],
+ "versions": ["us"],
+ "user_from": "gpu_start_crash_next",
+ "env": {
+  "TTYD_TEST_F1_AT": "60",
+  "TTYD_SETTINGS_TAB": "Graphics",
+  "TTYD_SETTINGS_SEARCH": "graphics api",
+  "TTYD_SETTINGS_PRESS": "gpu_start_reset:30",
+  "TTYD_EXIT_FRAMES": 400
+ },
+ "log_must": [
+  "^\\[gpu\\] passed over this start: Direct3D 12\\s*$",
+  "\\[gpu\\] Vulkan drew the first frame",
+  "^\\[test\\] settings button pressed: gpu_start_reset",
+  "\\[gpu\\] Try it again: every graphics API is tried from the next start"
+ ],
+ "file_must_not": {
+  "user/gpu_start.txt": ["skip=", "starting="]
+ },
+ "timeout": 120,
+ "new": true
+}

@@ -1,0 +1,77 @@
+{
+ "desc": "Gameplay matrix, off: Gameplay > Fast-forward speed turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then fast-forward asked for at 4x (off: 3x, the default) (TTYD_FAST's virtual clock is never sped: the control's decision is the proof, the clip's pace is not)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Helpers/Skip and rewind/Fast-forward speed"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "ff_speed": 4
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "key Tab 60",
+  "wait 30",
+  "shot 03_ff",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] ff_speed off: the control pressed: 3x"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Fast-forward speed (off)",
+  "shows": "Start menu > Settings > Gameplay > Fast-forward speed turned off -> fast-forward asked for at 4x (off: 3x, the default)"
+ },
+ "backend": "offscreen",
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^ff_speed=3$"
+  ]
+ }
+}

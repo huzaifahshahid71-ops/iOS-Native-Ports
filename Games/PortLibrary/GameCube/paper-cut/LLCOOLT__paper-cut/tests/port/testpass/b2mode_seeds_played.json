@@ -1,0 +1,63 @@
+{
+ "desc": "Seeds you've played (ballot 2 #50): an open-world seed (FRL4H7CVXH) played in Rogueport's square (gor_01): after a few seconds the seed is noted (its permalink, open world, chapters and stars) in the user's randomizer/played.txt; the Start menu opens and closes and Mario's controls come back",
+ "groups": [
+  "b2mode",
+  "b2mode_rando"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_OPEN_SEED": "FRL4H7CVXH",
+  "TTYD_OPEN_GOAL": "7",
+  "TTYD_OPEN_LOGIC": "2",
+  "TTYD_OPEN_POOLS": "27",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_LABS": "rando_importance,seeds_played,shine_hunt",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 300",
+  "press_until_control b 900",
+  "wait 400",
+  "press_until_menu start 600",
+  "wait 40",
+  "shot start_menu",
+  "press start",
+  "wait 60",
+  "press_until_control b 1500",
+  "expect control 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[randofinds\\] seed played: \\S*FRL4H7CVXH\\S* \\(file \\d, open world\\), chapters \\d+, stars \\d+$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "font: no glyph for"
+ ],
+ "file_must": {
+  "user/randomizer/played.txt": [
+   "FRL4H7CVXH"
+  ]
+ }
+}

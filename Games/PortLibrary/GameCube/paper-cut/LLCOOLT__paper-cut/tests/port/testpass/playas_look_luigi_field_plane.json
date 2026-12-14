@@ -1,0 +1,76 @@
+{
+ "desc": "Play as Luigi, seen: Plane Mode from the Rogueport Sewers' panel (tik_04): folded, the take-off, the glide, down. The same input for every pick (tools/port/gen_playas_look.py: playas_look_*_field_plane), Mario's the reference; the stand-in's every pose in the log ($TTYD_LUIGI_TRACE) and no pose drawn by the safety net",
+ "groups": [
+  "playas_look",
+  "play_as",
+  "playas_look_luigi",
+  "playas_look_field"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "tik_04",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "settings": {
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 60",
+  "give 0x4",
+  "goto a_hikou",
+  "wait 30",
+  "shot clip_start",
+  "shot on_panel",
+  "press y",
+  "wait 30",
+  "shot plane_fold",
+  "wait 30",
+  "where plane",
+  "shot plane_take_off",
+  "wait 30",
+  "shot plane_glide",
+  "stick 0 -60 30",
+  "shot plane_dip",
+  "wait 60",
+  "shot plane_down",
+  "wait 30",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "Play as Luigi: field plane",
+  "shows": "on the Rogueport Sewers' plane panel -> folded into a plane, the take-off, the glide, the landing"
+ },
+ "expect_shots": [
+  "on_panel",
+  "plane_fold",
+  "plane_take_off",
+  "plane_glide",
+  "plane_down"
+ ],
+ "log_must": [
+  "^\\[input\\] frame \\d+: where plane\\s*\\n\\[input\\] where: map '\\w+', Mario at -?\\d+ -?\\d+ -?\\d+, .*motion 24,",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$",
+  "^\\[play-as\\] (field|battle|menu): Mario \\S+ 1 "
+ ],
+ "log_must_not": [
+  "^\\[play-as\\] \\S+ has no \\S+ \\(for Mario's",
+  "^play as: couldn't make ",
+  "^play as: \\S+ fails its check",
+  "OSPanic",
+  "^\\[play-as\\] .*: Mario's own$"
+ ],
+ "timeout": 420,
+ "new": true
+}

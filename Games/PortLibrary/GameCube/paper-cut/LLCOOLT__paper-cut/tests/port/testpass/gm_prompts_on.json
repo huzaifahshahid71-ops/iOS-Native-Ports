@@ -1,0 +1,88 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Prompts over things to check turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the \"!\" over a spot the game left unmarked (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Scenes and text, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tou_03",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Scenes and text"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "talk_prompts": 0,
+  "mail_no_stop": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "walk_to npc kyaku1 900",
+  "wait 40 # timed",
+  "shot 03_prompt",
+  "hold down 30",
+  "wait 30",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] talk_prompts on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Prompts over things to check (on)",
+  "shows": "Start menu > Settings > Remake > Prompts over things to check turned on -> the \"!\" over a spot the game left unmarked"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] talk_prompts off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^talk_prompts=1$"
+  ]
+ }
+}

@@ -1,0 +1,55 @@
+#start map=las_19,n_bero story=392 party=1,2,3,4,5,6 level=27 hp=50 fp=45 coins=200 maxsp=700 sp=700 stars=255 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch8_tower rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE
+#end story=392 map=las_20
+#env TTYD_GOD_POWER=3
+#env_hands TTYD_HANDS_HEAL=40 TTYD_HANDS_GUARD=1
+# Full run, segment 89b (DRAFT, a probe; 393-394 come after it is placed): from 89a's end on las_19's landing (the
+# tunnel's west end, y -440, x 310..410) across the pit west to the block pCube10 (x 160..210, z -90..0, top -440:
+# the north road n_bero at its back, z -90), 100 at the same height: Yoshi's flutter (jump_to, A held). A generated
+# start comes in by n_bero, on that block already: the hop is then on the spot.
+# Then las_20 (s_bero_1, x -460..-410, z 150, y -290). The story's order from the scripts: las_20 s_bero_2 (x 210..260,
+# y -500) -> las_21 (n_bero) -> las_23 -> las_22 (s_bero from las_23 n_bero_1): the Palace Key 0x2F (-25 -80 -100,
+# 393), the lock on its west door (-695 50 0, 394) -> las_20 (e_bero). las_20's south route to s_bero_2 is not
+# known yet (geo.py finds no walk: the moving platform A_move_dai by its red switch, -250 -290 100); this probe
+# prints las_20's hits, map objects and NPCs to route it.
+wait_seq 2 3000
+press_until_control a 3000
+where
+party 4                           # Yoshi
+wait 40
+walk_to 346 -45 200               # the landing's west end (x 310) less a run-up; base4's jump_to without riding
+where                             # him (a plain jump) fell into the pit at 243 (A_u_yuka, -540)
+press x                           # Yoshi: ride (as 48_air_duct)
+wait 60
+where
+stick -127 0 10                   # west to ~312 (48: 10 frames carried ~34)
+where
+stick -127 0 10 a                 # A while still on the landing: the flutter west over the pit (~109: lands ~203 on
+where                             # pCube10, x 160..210)
+stick -127 0 10 a
+where
+stick -127 0 10 a
+where
+stick -127 0 10 a
+where
+stick -127 0 10 a
+where
+stick -127 0 10 a
+where
+stick -127 0 10 a                 # base5: still at -438 over x 227 after six (~16 a 10 frames), then fell short at
+where                             # 225 when the stick let go: one more lands at ~209 (pCube10 x 160..210)
+stick -127 0 4                    # base6: landed on pCube10 at 209 after the 7th pull, and the 8th and 9th walked
+where                             # him off its west edge (160): a short step in to ~196 instead
+wait 30
+where                             # on pCube10 (top -440)?
+press b                           # off Yoshi
+wait 60
+where
+walk_to n_bero 600                # the north road: las_20
+press_until_control a 3000
+where
+where hits
+where mobjs
+where npcs
+where floor 50
+save
+end

@@ -1,0 +1,76 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from remix2_boss_hooktail: Remix v2's bosses at Hard in the story: Hooktail's room as the story reaches it (gon_11, story 54), her fight remixed (the boss rush 2.0 remix's phases told over the picture), Goombella's Tattle of the remix, the field after",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_11",
+  "TTYD_STORY": "54",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "4",
+  "TTYD_LABS": "remix_v2,remake_maps",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "remix2_bosses": 2,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait_seq 4 20000",
+  "wait 400",
+  "shot 01_fight",
+  "wait 2400",
+  "shot 02_phase",
+  "wait_seq 2 40000",
+  "wait 600",
+  "until message typed 900  # the after-fight talk typed (a still mid-open was an empty balloon)",
+  "shot 03_after",
+  "end"
+ ],
+ "expect_shots": [
+  "01_fight",
+  "02_phase",
+  "03_after"
+ ],
+ "log_must": [
+  "\\[bossrush2\\] the story's Hooktail: its remix \\(Remix, Hard\\)",
+  "\\[bossrush2\\] Hooktail: the remix begins"
+ ],
+ "log_must_not": [
+  "\\[remix\\] the set \\(fights",
+  "Assertion",
+  "\\[flows\\] .* doesn't hold"
+ ],
+ "timeout": 3840,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

@@ -1,0 +1,75 @@
+{
+ "desc": "Coverage 0.6.0, story_mode: Battles play themselves (story_mode 1, saved: setup; the menu is grad_story_mode's). Petal Meadows' Goomba field (hei_02, story 405, Goombella), by pad: Mario walks on and a Goomba runs into him (no battle step), the battle then plays with no input: Mario's and Goombella's commands chosen for them, their action commands and the guards against the enemy's attacks automatic (TTYD_AC_LOG), the battle won and Mario back in the field. Shots: battle, partner_turn, won (the field after)",
+ "groups": [
+  "cov_060",
+  "lab_story_mode",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "story_mode": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "dev pad 1 attach",
+  "dev wait 20",
+  "shot clip_start",
+  "dev pad 1 right 200",
+  "wait_seq 4 1500",
+  "until battle menu 2400",
+  "dev wait 20",
+  "shot battle",
+  "dev wait 400",
+  "shot partner_turn",
+  "dev until battle over 6000",
+  "dev until control 1800",
+  "dev wait 30",
+  "shot won",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "battle",
+  "partner_turn",
+  "won"
+ ],
+ "log_must": [
+  "\\[story mode\\] a battle plays itself",
+  "\\[ac\\] command \\d+ of unit kind 222: result \\d+ \\(success\\), auto 1",
+  "\\[ac\\] command \\d+ of unit kind 224: result \\d+ \\(success\\), auto 1",
+  "\\[ac\\] guard by unit kind (222|224): result [45], .*guard assist 2",
+  "^\\[recap\\] battle won: ",
+  "^\\[input\\] where: map 'hei_02'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Battles that play themselves",
+  "shows": "a Goomba walked into; the battle plays itself, Mario's and Goombella's turns, won, back in the field"
+ }
+}

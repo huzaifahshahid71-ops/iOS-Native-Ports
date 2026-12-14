@@ -1,0 +1,74 @@
+{
+ "desc": "Settings 3 book, Settings tab: Adventure > Difficulty and battle rules, Difficulty highlighted shows its panel on the right (a first tap); a second tap enters it, a tap on the left page comes back",
+ "groups": [
+  "s3",
+  "s3_book"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "settings_subtabs": 1,
+  "difficulty": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot home",
+  "dev finger row:Adventure",
+  "dev wait 50",
+  "press r",
+  "wait 40",
+  "shot page",
+  "press down",
+  "wait 20",
+  "shot preview",
+  "press a",
+  "wait 40",
+  "shot panel",
+  "dev finger row:book:left",
+  "dev wait 40",
+  "shot back_by_tap",
+  "end"
+ ],
+ "expect_shots": [
+  "home",
+  "page",
+  "preview",
+  "panel",
+  "back_by_tap"
+ ],
+ "log_must": [
+  "^\\[pause\\] sub-tab Difficulty and battle rules \\(by \\w+\\)",
+  "^\\[book\\] right page: Difficulty \\(\\d+ rows\\)",
+  "^\\[pause\\] panel Difficulty(\\.\\.\\.)?: \\d+ rows$",
+  "^\\[book\\] back to the list by a tap on the left page$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 600
+}

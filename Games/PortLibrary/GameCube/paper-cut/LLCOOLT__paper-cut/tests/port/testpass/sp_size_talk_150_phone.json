@@ -1,0 +1,72 @@
+{
+ "groups": [
+  "presentation_matrix",
+  "sp_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "desc": "Presentation matrix, look: a talk with Charlieton (his lines and his choice window) at HUD size 150% and Message size 150%, on a phone (sideways): the message windows fit the picture",
+ "env": {
+  "TTYD_MAP": "mri_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_merchants": 1,
+  "hud_scale": 150,
+  "text_scale": 150
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "talk rm_charlieton",
+  "wait 150",
+  "shot talk_1",
+  "press a",
+  "wait 90",
+  "shot talk_2",
+  "press a",
+  "wait 90",
+  "shot talk_3",
+  "press a",
+  "wait 90",
+  "shot talk_4",
+  "press a",
+  "wait 90",
+  "shot talk_5",
+  "shot clip_end",
+  "press_until_control b 1500",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "talk_1",
+  "talk_2",
+  "talk_3",
+  "talk_4",
+  "talk_5"
+ ],
+ "timeout": 300,
+ "log_must_not": [
+  "font: no glyph for",
+  "talk rm_charlieton: no such NPC"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 2400,
+  "window": "640x480",
+  "feature": "Interface: HUD size 150% in a talk (a phone (sideways))",
+  "shows": "Charlieton's lines and his choice window at that size"
+ }
+}

@@ -1,0 +1,74 @@
+{
+ "desc": "Pixls v2: Thoreau's own gate 2 in gor_03 (an SPM throw block on the east bank of the canal by the west alley, 58 0 -160): from the alley side (-70 0 -160, facing right) his hand flies across the canal and brings it back; turned left, the throw lands in the alley with its reward; never a Star Piece or Shine Sprite",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": 40,
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "where before",
+  "goto -70 0 -160",
+  "wait 40",
+  "hold right 4",
+  "wait 10",
+  "shot clip_start",
+  "press x",
+  "wait 60",
+  "shot carry",
+  "wait 30",
+  "hold left 4",
+  "wait 6",
+  "press x",
+  "wait 80",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Thoreau: caught block \\(gate 2 in gor_03\\)$",
+  "^\\[pixl\\] Thoreau: block landed at "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "walk_to \\S+: not reached",
+  "reward refused",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$"
+ ],
+ "timeout": 360,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixl Thoreau gate 2 (gor_03)",
+  "shows": "his gate solved"
+ },
+ "clean_frame": true,
+ "start": "gor_03.s40.p2-1.atm220_m120"
+}

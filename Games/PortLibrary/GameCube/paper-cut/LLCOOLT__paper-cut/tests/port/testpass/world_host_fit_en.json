@@ -1,0 +1,52 @@
+{
+ "desc": "The stagehand's question (Map editor, Your levels and Dungeon master all on) in English: the whole question in the bubble, in three lines, and the choice under it, clear of it (J1 must64t world_mode_*: the choice sat over the third line; a four-line question showed only 'master?'; the choice's frame and its hand inside the picture, J2 world_host_fit_fr)",
+ "groups": [
+  "world_entrances",
+  "host_fit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all,-pm64_integration,-playbill",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_dungeon_master": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 0,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto -145 0 300",
+  "wait 30",
+  "hold right 4",
+  "wait 40",
+  "press a",
+  "wait 150",
+  "press_until_choice a 900",
+  "wait 10",
+  "shot host",
+  "end"
+ ],
+ "expect_shots": [
+  "host"
+ ],
+ "log_must": [
+  "^\\[choice\\] frame x -?\\d+\\.\\.-?\\d+, hand inside$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300,
+ "start": "gor_01.s405",
+ "new": true,
+ "log_must_not": [
+  "OUTSIDE the picture"
+ ]
+}

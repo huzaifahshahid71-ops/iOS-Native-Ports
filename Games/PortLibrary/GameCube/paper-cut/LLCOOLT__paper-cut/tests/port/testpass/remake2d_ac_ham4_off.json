@@ -1,0 +1,72 @@
+{
+ "desc": "Remake 2D art OFF: Action command plate ac_ham4: Mario's hammer move with 4 lights (ac_stick_keep_left) in a battle with the Goombas (hei_00), done by the assist: as the lights fill, at the OK, after",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "25",
+  "TTYD_GOD": "1",
+  "TTYD_AC_LOG": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1",
+  "TTYD_BADGES": "0xF9",
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "settings": {
+  "ac_attack_assist": 2,
+  "background_input": 1,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "input": [
+  "wait 60",
+  "maxfp 50",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "foe_hp 99",
+  "wait 30",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 12",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 100",
+  "shot ac_fill",
+  "wait 50",
+  "shot ac_ok",
+  "wait 50",
+  "shot ac_after",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "ac_fill",
+  "ac_ok",
+  "ac_after"
+ ],
+ "timeout": 600,
+ "groups": [
+  "remake_2d",
+  "remake_2d_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "log_must": [
+  "^\\[ac\\] command (3|18) of unit kind"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "\\[remake icons\\] set registered",
+  "\\[remake ui\\] set registered",
+  "\\[remake ac plate\\]"
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "groups": [
+  "battleintro"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "timeout": 400,
+ "input": [
+  "wait 150",
+  "where npcs",
+  "goto -215 0 -52",
+  "npc_pin 1 -190 0 -52",
+  "wait 2",
+  "stick -60 0 2",
+  "press b",
+  "wait_seq 4",
+  "wait 1500",
+  "end"
+ ],
+ "desc": "battle music after a First Strike (playtest1 report: its intro played again partway in): Mario's hammer strikes a Koopa Troopa first in Petal Meadows (hei_04), nobody acts for 25 s, the remake's soundtrack (its Think layer comes in once the menu has been up for the time the player's files give, over their crossfade time); the log shows one start of the battle track and the whole mix goes to a WAV (pair: battleintro_first_strike_gc / _rm), headless",
+ "settings": {
+  "remake_music": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_LABS": "remake_music",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_MUSIC_LOG": "1",
+  "TTYD_AUDIO_WAV": "{out}/mix.wav",
+  "TTYD_EXIT_FRAMES": "3200"
+ },
+ "log_must": [
+  "^\\[input\\] end$",
+  "BGM_ZAKO_BATTLE1: .*after its intro|its intro .* laid over its start",
+  "a battle menu is up \\(Mario's\\): the Think layer after \\d+ ms, a crossfade of \\d+ ms",
+  "its Think layer comes in at its frame",
+  "a part laid over the music's start is over at its frame"
+ ],
+ "log_must_not": [
+  "asks BGM_ZAKO_BATTLE1 .*it plays BGM_ZAKO_BATTLE1"
+ ]
+}

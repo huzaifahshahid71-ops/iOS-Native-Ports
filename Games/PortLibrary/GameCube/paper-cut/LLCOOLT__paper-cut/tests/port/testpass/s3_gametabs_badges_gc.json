@@ -1,0 +1,80 @@
+{
+ "desc": "Settings 3, Badge presets as a row of the Badges tab's Loadouts page, the GameCube look at 16:9: X opens the page, up wraps to its last row (still), A and right change the preset through the Settings row's own form (its log line), then two clicks on the row; the Settings row shows the same (still). Needs flows_pc.c to know the btn:s3_<name> targets (portTab3TargetAt) and, for the Settings still, the Settings table's new paths ($TTYD_PAUSE_ROW).",
+ "groups": [
+  "s3",
+  "s3_gametabs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_PAUSE_ROW": "Helpers/Partners and badges/Badge presets"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 3 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "press x",
+  "wait 40",
+  "press up",
+  "wait 10",
+  "shot badges_row",
+  "press a",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "shot badges_set",
+  "dev click prow:Badge_presets",
+  "dev wait 20",
+  "dev click prow:Badge_presets",
+  "dev wait 30",
+  "shot badges_set_ptr",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 40",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot settings_row",
+  "end"
+ ],
+ "expect_shots": [
+  "badges_row",
+  "badges_set",
+  "badges_set_ptr",
+  "settings_row"
+ ],
+ "log_must": [
+  "^\\[s3\\] badges tab: badge presets -> (Original|New badges|New and balanced)$",
+  "^\\[badges\\] preset .*: [0-9]+ settings$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

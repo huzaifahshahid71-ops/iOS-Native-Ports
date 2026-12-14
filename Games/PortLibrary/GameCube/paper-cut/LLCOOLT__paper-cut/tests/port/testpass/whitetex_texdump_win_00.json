@@ -1,0 +1,33 @@
+{
+ "desc": "White/see-through textures (Discord #14/#19), step 1: Boggly Woods' first room with TTYD_DUMP_TEXTURES; whitetex_pack_* make a pack of these very pictures (gen_texpack_real.py, at test time, nothing committed)",
+ "groups": [
+  "whitetex",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_DUMP_TEXTURES": 1,
+  "TTYD_CACHE_DIR": "{out}/cache",
+  "TTYD_STORY": 405
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "hold right 90",
+  "hold left 180",
+  "wait 20",
+  "end"
+ ],
+ "timeout": 200,
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to win_00\\b",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "cache/texture_dumps": []
+ }
+}

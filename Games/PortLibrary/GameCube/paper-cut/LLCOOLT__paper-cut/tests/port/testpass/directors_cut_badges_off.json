@@ -1,0 +1,92 @@
+{
+ "desc": "Director's Cut off, its cut badges held anyway (New Game+ or a save from a file played with it on, after a reinstall put the settings back: a player's report, 11-23): Mega Quake and Auto Command in the pouch, the Start menu's Badges tab, All Badges: both by their names with their own help (not 'Invalid Item' and garbage); the unused items' description msg_unknown_item reads 'Invalid Item', not the Japanese file's text",
+ "groups": [
+  "directors_cut",
+  "badges",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "directors_cut": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 30",
+  "give 0x14E",
+  "give 0x14B",
+  "wait 30",
+  "where have 334",
+  "where have 331",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot badges_page",
+  "press a",
+  "wait 30",
+  "shot all_badges",
+  "press down",
+  "wait 15",
+  "shot all_badges_next",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 60",
+  "press_until_control b 600",
+  "msg msg_unknown_item",
+  "wait 60",
+  "shot unknown_item_text",
+  "msg close",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "badges_page",
+  "all_badges",
+  "unknown_item_text"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "^\\[directors\\] the cut badges named \\(the setting off\\)",
+  "^\\[input\\] where have 334 = 1(?: \\(\\w+\\))?$",
+  "^\\[input\\] where have 331 = 1(?: \\(\\w+\\))?$",
+  "^\\[input\\] msg msg_unknown_item: opened"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "\\[msg\\] missing 'pc_dc_",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "window": "640x480",
+  "feature": "Director's Cut badges held with it off",
+  "shows": "the Badges tab's All Badges with Mega Quake and Auto Command named, their help readable"
+ }
+}

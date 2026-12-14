@@ -1,0 +1,59 @@
+{
+ "desc": "the relay can't be reached (an address where nothing answers): the host and the guest each see 'Can't reach the online service.' with 'Check your internet connection, then try again.', Try again and Back (the room-ended window); the host's on Aurora, captured",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:9"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "aurora",
+    "input": [
+     "wait 1400"
+    ],
+    "shots": [
+     1100,
+     1400
+    ],
+    "env": {
+     "TTYD_SYNC_TEST_RELAY": "127.0.0.1:9"
+    },
+    "log_must": [
+     "fail: shown no_service \\(end\\): Can't reach the online service\\. \\| Check your internet connection, then try again\\."
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 1400"
+    ],
+    "env": {
+     "TTYD_SYNC_TEST_RELAY": "127.0.0.1:9",
+     "TTYD_SYNC_END_PICK": "back"
+    },
+    "log_must": [
+     "fail: shown no_service \\(end\\): Can't reach the online service\\. \\|",
+     "end: chose \"Back\""
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

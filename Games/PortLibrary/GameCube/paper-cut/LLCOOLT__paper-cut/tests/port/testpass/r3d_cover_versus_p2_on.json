@@ -1,0 +1,60 @@
+{
+ "desc": "Remake Play-as coverage in Versus (player 2 is Luigi, the computer): the fight's stills at its start and a few seconds in (TTYD_SHOT_FINAL, 1280x960). Remake look ON (r63_remakemodes2's remakemode_versus set-up), retarget at its default: \"rowcover c_luigi_pc: remake model\", never \"GameCube model all session\" (owner #25's report) (pair: r3d_cover_versus_p2_off)",
+ "groups": [
+  "remake_retarget",
+  "remake_cover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_VERSUS_TEST": "1",
+  "TTYD_MODERUN_VERSUS_CPU": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 300,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x960",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait_seq 4 9000",
+  "wait 120",
+  "shot versus_start",
+  "wait 240",
+  "shot versus_fight",
+  "wait 240",
+  "shot versus_late",
+  "end"
+ ],
+ "expect_shots": [
+  "versus_start",
+  "versus_fight",
+  "versus_late"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[versus\\] the fight starts: Mario",
+  "^\\[remake3d\\] rowcover c_luigi_pc: remake model"
+ ],
+ "log_must_not": [
+  "\\[versus\\] test not started",
+  "OSPanic",
+  "^\\[remake3d\\] rowcover c_luigi_pc: GameCube model all session"
+ ],
+ "timeout": 600
+}

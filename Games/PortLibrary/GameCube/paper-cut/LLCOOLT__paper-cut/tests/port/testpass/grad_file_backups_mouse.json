@@ -1,0 +1,68 @@
+{
+ "desc": "Labs graduation, input parity (the mouse alone (a right click Start and Back, clicks on the tab, rows and hints; walking and the field's buttons by the keyboard)): Labs graduation, play: 'Backups from the file select' (file_backups) saved on (it starts before any menu), then played: Save backups from the file select (0.6.0): a new card and File 1 filled by the co-op copy's offer (the card backed up as it is written); Y on File 1 opens its backups window over the files, B closes it. Shots: the window, the file select again",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_file_backups",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9600,
+  "TTYD_COOP_COPY": "{repo}/tests/port/full_run/checkpoints/us/01_goombella.sav",
+  "TTYD_COOP_COPY_HOST": "Tester",
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_file_backups": "1"
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "dev wait 420",
+  "dev key a 4",
+  "dev wait 600",
+  "dev key a 4",
+  "dev wait 280",
+  "shot clip_start",
+  "dev wait 20",
+  "shot c1_offer",
+  "dev key a 4",
+  "dev wait 30",
+  "shot c2_files",
+  "dev key a 4",
+  "dev wait 240",
+  "shot c3_kept",
+  "dev wait 200",
+  "shot c4_files",
+  "dev click hint:backups",
+  "dev wait 40",
+  "shot b1_backups",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "shot b2_files",
+  "dev wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "b1_backups"
+ ],
+ "log_must": [
+  "\\[together\\] co-op copy kept in file 1",
+  "\\[backups\\] file 1: \\d+ saves in the backups",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 440,
+ "settings": {
+  "background_input": 1
+ },
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "backend": "offscreen",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

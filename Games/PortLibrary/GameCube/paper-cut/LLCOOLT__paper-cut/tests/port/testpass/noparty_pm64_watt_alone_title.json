@@ -1,0 +1,48 @@
+{
+ "desc": "Playtest2 (no partner in the field after a load): noparty_pm64_watt_alone_save's file 1 loaded from the title's file select in a new launch: Watt, alone in Ms. Mowz's slot, out and drawn beside Mario",
+ "groups": [
+  "noparty",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "noparty_pm64_watt_alone_save",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "press_until_seq a 2 3000",
+  "press_until_control b 1500",
+  "wait 120",
+  "where",
+  "shot loaded",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'gor_01', .*partner 7 \\(Ms\\. Mowz\\)",
+  "^\\[input\\] where partner: at ",
+  "^\\[input\\] end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "loaded"
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK",
+  "Watt was out as his slot is put away"
+ ]
+}

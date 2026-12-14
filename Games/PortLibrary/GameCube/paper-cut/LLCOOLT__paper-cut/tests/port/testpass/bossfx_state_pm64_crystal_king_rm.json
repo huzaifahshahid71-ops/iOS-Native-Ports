@@ -1,0 +1,56 @@
+{
+ "desc": "The state checks of crystal_king's moves (pm64, the remake character look on): pm64_bossfx_sweep_crystal_king's sweep with $TTYD_BOSSFX_CHECK=1 (port/include/port/bossfx_check.h): each move's animation leaves its pose and plays, its effects are the table's (tests/port/bossfx_expect.txt), alive long enough and, where marked, fly from the boss to its target on the screen, and the boss is drawn at a size; one passing [bossfx] line per move, no FAIL: with the remake characters on, the same effects (none swapped). Written by tools/port/gen_bossfx_state.py",
+ "groups": [
+  "bossfx_state",
+  "bossfx_state_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_MODE_STEP": 24,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 45000,
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 400,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PM64_FORCE": "Crystal King:*,Crystal Bit:*",
+  "TTYD_BOSSFX_CHECK": "1",
+  "TTYD_BOSSFX_EXPECT": "{repo}/tests/port/bossfx_expect.txt",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1"
+ },
+ "settings": {
+  "pm64_bosses": 1,
+  "remake_models_on": 1
+ },
+ "input": "tests/port/input/pm64_bossfx_sweep.txt",
+ "expect_shots": [
+  "fx_start"
+ ],
+ "log_must": [
+  "\\[pm64\\] sweep: Crystal King plays move 1 ",
+  "\\[pm64\\] sheet: Crystal King move 1 c_hit",
+  "^\\[bossfx\\] expected table: [1-9]",
+  "^\\[bossfx\\] Crystal\\ King move 1: anim ok / fx .* ok / visible ok",
+  "^\\[bossfx\\] Crystal\\ King move 2: anim ok / fx .* ok / visible ok",
+  "^\\[bossfx\\] Crystal\\ King move 3: anim ok / fx .* ok / visible ok",
+  "^\\[bossfx\\] Crystal\\ King move 4: anim ok / fx .* ok / visible ok",
+  "^\\[bossfx\\] Crystal\\ King move 5: anim ok / fx .* ok / visible ok",
+  "^\\[bossfx\\] Crystal\\ King move 7: anim ok / fx .* ok / visible ok",
+  "^\\[bossfx\\] Crystal\\ King move 8: anim ok / fx .* ok / visible ok"
+ ],
+ "log_must_not": [
+  "companion \\d+ left away from home",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "^\\[bossfx\\] .*FAIL"
+ ],
+ "new": true,
+ "timeout": 2700
+}

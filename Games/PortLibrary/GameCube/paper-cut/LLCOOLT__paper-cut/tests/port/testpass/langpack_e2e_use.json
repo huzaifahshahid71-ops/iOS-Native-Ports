@@ -1,0 +1,67 @@
+{
+ "groups": [
+  "langpack",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_PAUSE_ROW": "General/Language/Menu language",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt"
+ },
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL",
+  "\\[lua\\].*[Ee]rror"
+ ],
+ "timeout": 600,
+ "new": true,
+ "desc": "Language packs end to end, part 2 (from part 1's user folder): the translator edits the template (pack named Testish, two texts translated), Reload language packs reads it (the form lists it), Menu language is set to it and the menus show the new text (the Settings tab's label measured in fit.txt)",
+ "input": [
+  "wait 300",
+  "shot notice",
+  "wait 600",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot menu_language_before",
+  "press left",
+  "wait 60",
+  "shot menu_language_chosen",
+  "press b",
+  "wait 40",
+  "press b",
+  "wait 40",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "menu_language_before",
+  "menu_language_chosen",
+  "after"
+ ],
+ "log_must": [],
+ "user_from": "langpack_e2e_template",
+ "user_gen": [
+  {
+   "script": "tools/port/edit_langpack_template.py",
+   "args": [],
+   "dest": "mods/my-language/lang/.edited"
+  }
+ ],
+ "file_must": {
+  "fit.txt": [
+   "\tSettings\tAjustes \\(Testish\\)$"
+  ]
+ }
+}

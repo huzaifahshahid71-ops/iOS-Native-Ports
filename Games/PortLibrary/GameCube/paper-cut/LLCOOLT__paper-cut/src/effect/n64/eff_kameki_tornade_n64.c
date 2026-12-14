@@ -1,0 +1,355 @@
+// Paper Mario 64 effect: Magikoopa (kameki) tornado of eight spinning, scrolling layers around a point.
+#include "eff/n64/eff_kameki_tornade_n64.h"
+#include "driver/camdrv.h"
+#include "driver/dispdrv.h"
+#include "driver/effdrv.h"
+#include "memory.h"
+#include <dolphin/gx.h>
+#include <dolphin/mtx.h>
+#include <dolphin/os/OSFastCast.h>
+#include <stdlib.h>
+#include <string.h>
+#include "eff/eff_n64.h"
+#include "libc_decls.h"
+#include <dolphin/os.h>
+
+#define Vec2Vtx(v, o)                 \
+    do {                              \
+        OSf32tos16(&(v)->x, &(o)[0]); \
+        OSf32tos16(&(v)->y, &(o)[1]); \
+        OSf32tos16(&(v)->z, &(o)[2]); \
+    } while (0)
+
+void tri2();
+
+static void effKamekiTornadeMain(EffectEntry* effect);
+static void effKamekiTornadeDisp(CameraId cameraId, EffectEntry* effect);
+
+/**
+ * Spawns a Magikoopa (kameki) tornado at (x, y, z) of 8 spinning layers, scaled by scale;
+ * life is in frames (0 = until soft-deleted).
+ * battle_mario.c spawns two (life 90, scale 3); boss_magnum_battender_mkII uses one.
+ */
+EffectEntry* effKamekiTornadeN64Entry(s32 type, s32 life, f32 x, f32 y, f32 z, f32 scale) {
+    EffectEntry* effect;
+    EffKamekiTornadeN64Work* work;
+    s32 i;
+    s32 k;
+
+    effect = effEntry();
+    /* (a tornado parked at y -1000 and moved by its unit, Magnus 2.0's drill, is told from Tornado Jump's by +100) */
+    PORT_REMAKE_FX(y <= -1000.0f ? type + 100 : type, x, y, z, scale, effect);
+    effect->type = "KamekiTornadeN64";
+    effect->count = 1;
+    work = __memAlloc(HEAP_EFFECT, sizeof(EffKamekiTornadeN64Work));
+    effect->userdata = work;
+    effect->callback = effKamekiTornadeMain;
+    effect->flags |= EFFECT_FLAG_SOFT_DELETE;
+    work->type = type;
+    work->frame = 0;
+    if (life <= 0) {
+        work->life = 1000;
+    } else {
+        work->life = life;
+    }
+    work->alpha = 0;
+    work->position.x = x;
+    work->position.y = y;
+    work->position.z = z;
+    work->scale = scale;
+    work->c0r = 255;
+    work->c0g = 255;
+    work->c0b = 255;
+    work->c1r = 255;
+    work->c1g = 255;
+    work->c1b = 235;
+    for (i = 0; i < 8; i++) {
+        work->px[i] = x;
+        work->py[i] = y;
+        work->pz[i] = z;
+        work->sc[i] = 0.2f * (f32)i + 1.0f;
+        work->ang[i] = (f32)(rand() % 360);
+        work->angVel[i] = 0.1f * (f32)(rand() % 100) + 2.0f;
+        work->radius[i] = 0.1f * (f32)(rand() % 30);
+        work->rot[i] = 0.0f;
+    }
+    work->twist = 0.0f;
+    work->rotZ = 0.0f;
+    work->scrollS = 0.0f;
+    work->scrollT = 0.0f;
+    work->alphaScale = 1.0f;
+    return effect;
+}
+
+/**
+ * Fades in over 16 frames and out over the last 16.
+ * Each layer follows the one below it, so the column leans as the base moves (rot is clamped to 90 degrees);
+ * also advances the twist and the texture scroll.
+ */
+static void effKamekiTornadeMain(EffectEntry* effect) {
+    EffKamekiTornadeN64Work* work = effect->userdata;
+    Vec position;
+    Vec tmp = {0.0f, 0.0f, 0.0f};
+    s32 i;
+    s32 k;
+    s32 life;
+    s32 frame;
+    f32 scale;
+
+    tmp.x = work->position.x;
+    tmp.y = work->position.y;
+    tmp.z = work->position.z;
+    position = tmp;
+    if (effect->flags & EFFECT_FLAG_DELETE_REQUESTED) {
+        effect->flags &= ~EFFECT_FLAG_DELETE_REQUESTED;
+        work->life = 16;
+    }
+    if (work->life < 1000) {
+        work->life--;
+    }
+    work->frame++;
+    life = work->life;
+    if (life < 0) {
+        effDelete(effect);
+        return;
+    }
+    frame = work->frame;
+    scale = work->scale;
+    if (life < 16) {
+        work->alpha = life * 16;
+    }
+    if (frame < 16) {
+        work->alpha = frame * 16 + 15;
+    }
+    work->px[0] = work->position.x;
+    work->py[0] = work->position.y;
+    work->pz[0] = work->position.z;
+    for (i = 7; i > 0; i--) {
+        work->rot[i] = 4.0f * (work->px[i - 1] - work->px[i]);
+        work->px[i] = work->px[i - 1];
+        work->py[i] = work->py[i - 1] + 5.0f * scale;
+        work->pz[i] = work->pz[i - 1];
+        if (work->rot[i] > 90.0f) {
+            work->rot[i] = 90.0f;
+        } else if (work->rot[i] < -90.0f) {
+            work->rot[i] = -90.0f;
+        }
+    }
+    work->twist += 10.0f;
+    work->scrollS += 12.959999f;
+    work->scrollT += 17.28f;
+    if (work->scrollS > 64.0f) {
+        work->scrollS -= 64.0f;
+    }
+    if (work->scrollT > 64.0f) {
+        work->scrollT -= 64.0f;
+    }
+    for (i = 0; i < 8; i++) {
+        work->ang[i] += work->angVel[i];
+    }
+    dispEntry(CAMERA_3D, dispCalcZ(&position), 2, (DispCallback)effKamekiTornadeDisp, effect);
+}
+
+/**
+ * Builds a 16-segment ring of vertices and draws seven stacked, twisted layers, each tilted and scaled,
+ * using texture 0x6C on both texture maps.
+ */
+static void effKamekiTornadeDisp(CameraId cameraId, EffectEntry* effect) {
+    f32 scale;
+    s32 i;
+    EffKamekiTornadeN64Work* work;
+    s32 life;
+    effN64Vtx* tmpl;
+    effN64Vtx* vtx;
+    effN64Vtx* p;
+    effN64Vtx* q;
+    s32 k;
+    s32 j;
+    CameraEntry* camera;
+    s32 a;
+    f32 s;
+    f32 r;
+    f32 ang;
+    Mtx mtx;
+    Mtx tex;
+    Mtx rot;
+    Mtx base;
+    GXTexObj texObj;
+    Vec axis;
+    Vec v1;
+    Vec v2;
+
+    camera = camGetPtr(cameraId);
+    work = effect->userdata;
+    a = work->alpha >> 1;
+    life = work->life;
+    scale = work->scale;
+    GXSetNumChans(0);
+    GXSetNumTevStages(3);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_TEXC);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_TEXA);
+    GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR_NULL);
+    GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_TEXC, GX_CC_CPREV, GX_CC_CPREV, GX_CC_ZERO);
+    GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_APREV, GX_CA_TEXA, GX_CA_ZERO);
+    GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
+    GXSetTevColorOp(GX_TEVSTAGE2, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaOp(GX_TEVSTAGE2, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevColorIn(GX_TEVSTAGE2, GX_CC_C0, GX_CC_C1, GX_CC_CPREV, GX_CC_ZERO);
+    GXSetTevAlphaIn(GX_TEVSTAGE2, GX_CA_ZERO, GX_CA_APREV, GX_CA_A0, GX_CA_ZERO);
+    GXSetNumTexGens(2);
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0, GX_FALSE, GX_PTIDENTITY);
+    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX1, GX_FALSE, GX_PTIDENTITY);
+    effGetTexObjN64(0x6C, &texObj);
+    GXLoadTexObj(&texObj, GX_TEXMAP0);
+    GXLoadTexObj(&texObj, GX_TEXMAP1);
+    GXSetTevColor(GX_TEVREG0, (GXColor){work->c0r, work->c0g, work->c0b, (s32)((f32)a * work->alphaScale)});
+    GXSetTevColor(GX_TEVREG1, (GXColor){work->c1r, work->c1g, work->c1b, 32});
+    GXSetCullMode(GX_CULL_NONE);
+#ifdef TARGET_PC
+    {
+        smartEntry* e = smartAlloc(sizeof(effN64Vtx) * 32, 3);
+        if (!e) {
+            return;
+        }
+        tmpl = (effN64Vtx*)e->address;
+    }
+#else
+    tmpl = (effN64Vtx*)smartAlloc(sizeof(effN64Vtx) * 32, 3)->address;
+#endif
+    p = tmpl;
+    for (i = 0, k = 0; i < 16; i++, k += 128) {
+        p = &tmpl[i];
+        r = (6.2831855f * (f32)(i * 360 / 15)) / 360.0f;
+        p->x = 100.0f * (f32)cos(r);
+        p->y = 0.0f;
+        p->z = 100.0f * (f32)sin(r);
+        p->s = k;
+        p->t = 0;
+        q = &tmpl[i + 16];
+        q->x = 100.0f * (f32)cos(r);
+        q->y = 0.0f;
+        q->z = 100.0f * (f32)sin(r);
+        q->s = (i * 128) << 2;
+        q->t = 1024;
+    }
+    PSMTXRotRad(rot, 'z', 0.017453292f * work->rotZ);
+    PSMTXScale(base, 0.1f, 0.1f, 0.1f);
+    PSMTXConcat(rot, base, base);
+    for (i = 0; i < 7; i++) {
+#ifdef TARGET_PC
+        {
+            smartEntry* e = smartAlloc(sizeof(effN64Vtx) * 32, 3);
+            if (!e) {
+                return;
+            }
+            vtx = (effN64Vtx*)e->address;
+        }
+#else
+        vtx = (effN64Vtx*)smartAlloc(sizeof(effN64Vtx) * 32, 3)->address;
+#endif
+        effSetVtxDescN64(vtx);
+        PSMTXTrans(mtx, 10.0f * work->px[i], 10.0f * work->py[i], 10.0f * work->pz[i]);
+        PSMTXRotRad(rot, 'z', 0.017453292f * work->rot[i]);
+        PSMTXConcat(mtx, rot, mtx);
+        axis = (Vec){-0.03f, 1.0f, 0.1f};
+        PSMTXRotAxisRad(rot, &axis, 0.017453292f * (work->twist + (f32)(i * i)));
+        PSMTXConcat(mtx, rot, mtx);
+        s = work->sc[i] * scale;
+        if (life < 16) {
+            s += 0.02f * (f32)(127 - a);
+        }
+        PSMTXScale(tex, s, scale, s);
+        PSMTXConcat(mtx, tex, mtx);
+        ang = 10.0f * work->radius[i];
+        s = 6.2831855f * work->ang[i] / 360.0f;
+        r = (f32)sin(s);
+        s = (f32)cos(s);
+        PSMTXTrans(tex, ang * r, 0, ang * s);
+        PSMTXConcat(mtx, tex, mtx);
+        PSMTXConcat(base, mtx, mtx);
+        for (j = 0; j < 16; j++) {
+            memcpy(&vtx[j], &tmpl[j], sizeof(effN64Vtx));
+            OSInitFastCast();
+            OSs16tof32(&vtx[j].x, &v1.x);
+            OSs16tof32(&vtx[j].y, &v1.y);
+            OSs16tof32(&vtx[j].z, &v1.z);
+            PSMTXMultVec(mtx, &v1, &v1);
+            OSInitFastCast();
+            Vec2Vtx(&v1, &vtx[j].x);
+        }
+        PSMTXTrans(mtx, 10.0f * work->px[i + 1], 10.0f * work->py[i + 1], 10.0f * work->pz[i + 1]);
+        PSMTXRotRad(rot, 'z', 0.017453292f * work->rot[i + 1]);
+        PSMTXConcat(mtx, rot, mtx);
+        axis = (Vec){0.03f, 1.0f, 0.0f};
+        PSMTXRotAxisRad(rot, &axis, 0.017453292f * (work->twist + (f32)(i * i)));
+        PSMTXConcat(mtx, rot, mtx);
+        PSMTXScale(tex, work->sc[i + 1] * scale, scale, scale * work->sc[i + 1]);
+        PSMTXConcat(mtx, tex, mtx);
+        r = 10.0f * work->radius[i];
+        s = (f32)sin(6.2831855f * work->ang[i] / 360.0f);
+        PSMTXTrans(tex, r * s, 0.0f, r * (f32)cos(6.2831855f * work->ang[i] / 360.0f));
+        PSMTXConcat(mtx, tex, mtx);
+        PSMTXConcat(base, mtx, mtx);
+        for (j = 16; j < 32; j++) {
+            memcpy(&vtx[j], &tmpl[j], sizeof(effN64Vtx));
+            OSInitFastCast();
+            OSs16tof32(&vtx[j].x, &v2.x);
+            OSs16tof32(&vtx[j].y, &v2.y);
+            OSs16tof32(&vtx[j].z, &v2.z);
+            PSMTXMultVec(mtx, &v2, &v2);
+            OSInitFastCast();
+            Vec2Vtx(&v2, &vtx[j].x);
+        }
+        GXInvalidateVtxCache();
+        DCFlushRange(vtx, sizeof(effN64Vtx) * 32);
+        PSMTXScale(tex, 0.015625f, 0.03125f, 0.0f);
+        PSMTXTrans(mtx, work->scrollS + (f32)(i * 4), 0.0f, 0.0f);
+        PSMTXConcat(tex, mtx, tex);
+        GXLoadTexMtxImm(tex, GX_TEXMTX0, GX_MTX2x4);
+        PSMTXScale(tex, 0.015625f, 0.03125f, 0.0f);
+        PSMTXTrans(mtx, work->scrollT + (f32)(i * 2), 0.0f, 0.0f);
+        PSMTXConcat(tex, mtx, tex);
+        GXLoadTexMtxImm(tex, GX_TEXMTX1, GX_MTX2x4);
+        GXLoadPosMtxImm(camera->view, GX_PNMTX0);
+        GXSetCurrentMtx(GX_PNMTX0);
+        for (j = 0; j < 15; j++) {
+            GXBegin(GX_TRIANGLES, GX_VTXFMT0, 6);
+            tri2(j + 16, j + 1, j, 0, j + 1, j + 16, j + 17, 1);
+        }
+    }
+}
+
+/* gen_eff_layouts.py: begin */
+#ifdef TARGET_PC
+/* The f32 words of this file's effect data: the only words the in-between frames above 60 Hz blend
+ * (port/src/aurora/interp_regions_aurora.c). Written by tools/port/gen_eff_layouts.py from the structs. */
+#include "port/eff_layout.h"
+static const PortEffRun sEffRuns_EffKamekiTornadeN64Work[] = {
+    {offsetof(EffKamekiTornadeN64Work, position), PORT_EFF_WORDS(EffKamekiTornadeN64Work, position), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, scale), PORT_EFF_WORDS(EffKamekiTornadeN64Work, scale), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, px), PORT_EFF_WORDS(EffKamekiTornadeN64Work, px), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, py), PORT_EFF_WORDS(EffKamekiTornadeN64Work, py), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, pz), PORT_EFF_WORDS(EffKamekiTornadeN64Work, pz), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, sc), PORT_EFF_WORDS(EffKamekiTornadeN64Work, sc), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, ang), PORT_EFF_WORDS(EffKamekiTornadeN64Work, ang), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, angVel), PORT_EFF_WORDS(EffKamekiTornadeN64Work, angVel), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, radius), PORT_EFF_WORDS(EffKamekiTornadeN64Work, radius), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, rot), PORT_EFF_WORDS(EffKamekiTornadeN64Work, rot), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, twist), PORT_EFF_WORDS(EffKamekiTornadeN64Work, twist), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, scrollS), PORT_EFF_WORDS(EffKamekiTornadeN64Work, scrollS), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, scrollT), PORT_EFF_WORDS(EffKamekiTornadeN64Work, scrollT), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, rotZ), PORT_EFF_WORDS(EffKamekiTornadeN64Work, rotZ), 1, 0},
+    {offsetof(EffKamekiTornadeN64Work, alphaScale), PORT_EFF_WORDS(EffKamekiTornadeN64Work, alphaScale), 1, 0},
+    {0, 0, 0, 0},
+};
+static const PortEffLayout sEffLayouts[] = {
+    {effKamekiTornadeMain, sizeof(EffKamekiTornadeN64Work), PORT_EFF_ELEMS_ONE, sEffRuns_EffKamekiTornadeN64Work},
+};
+PORT_EFF_LAYOUTS(sEffLayouts)
+#endif
+/* gen_eff_layouts.py: end */

@@ -1,0 +1,37 @@
+{
+ "desc": "Check for updates at start, on, with no newer release (the feed's newest has no version newer than this build's): no notice, the About tab as always",
+ "groups": [
+  "general",
+  "updates"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_TAB": "About",
+  "TTYD_UPDATE_API": "file:{repo}/tests/port/testpass/files/update/not_newer.json",
+  "TTYD_LAUNCHER_SHOT": "240:update_about_none",
+  "TTYD_LAUNCHER_SHOT_EXIT": 1
+ },
+ "settings": {
+  "update_check": 1
+ },
+ "expect_shots": [
+  "update_about_none"
+ ],
+ "log_must": [
+  "^\\[update\\] no newer release \\(the newest is not-a-version"
+ ],
+ "log_must_not": [
+  "^\\[update\\] Paper Cut .* is out"
+ ],
+ "exit": "any",
+ "timeout": 300,
+ "disc": false
+}

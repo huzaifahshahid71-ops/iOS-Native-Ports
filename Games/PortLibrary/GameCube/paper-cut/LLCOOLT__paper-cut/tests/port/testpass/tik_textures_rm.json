@@ -1,0 +1,65 @@
+{
+ "desc": "Rogueport Sewers tik_01, the playtest report of 12-04 (\"textures are buggy\": a grey slab with an arrow, a grey pyramid, a smeared wall, dark floor smears), with the remake rooms on: Mario put at the report's spot (by the Plane Mode panel, the crate and the caged pipe), east and west, the room's NPCs pinned out of the way, a full-size still at each. tik_textures_gc is the same places with the remake rooms off: the report's frame is that one (the GameCube room: the Plane Mode panel hikou, the rubble, the plaster wall and the floor's stains are the disc's own art)",
+ "groups": [
+  "remake_rooms_tik"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_ROOMS_DEV": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "npc_pin 0 0 -600 0",
+  "npc_pin 1 0 -600 0",
+  "npc_pin 2 0 -600 0",
+  "npc_pin 3 0 -600 0",
+  "npc_pin 4 0 -600 0",
+  "npc_pin 5 0 -600 0",
+  "wait 10",
+  "goto 250 120 40",
+  "wait 45",
+  "shot report_spot",
+  "goto 520 0 40",
+  "wait 45",
+  "shot east",
+  "goto -650 120 120",
+  "wait 45",
+  "shot west",
+  "end"
+ ],
+ "expect_shots": [
+  "report_spot",
+  "east",
+  "west"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[music\\] battle music"
+ ],
+ "timeout": 900,
+ "shots_unchecked": true
+}

@@ -1,0 +1,53 @@
+{
+ "desc": "Remaster's cost (the Remaster preset): Rogueport's plaza, busy, a 2x internal resolution, real timing (no TTYD_FAST), a [fps] line a second; compare the [fps] work lines of remaster_perf_off and the others",
+ "groups": [
+  "remaster",
+  "remaster_perf"
+ ],
+ "settings": {
+  "remaster_shadows": 1,
+  "remaster_ssao": 1,
+  "remaster_dof": 1,
+  "remaster_grading": 1,
+  "remaster_rim": 1,
+  "aniso": 4,
+  "lod_bias": 1,
+  "resolution": 2
+ },
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_WATCHDOG": 120
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "hold left 180",
+  "hold up 120",
+  "hold right 240",
+  "hold down 120",
+  "hold left 120",
+  "wait 300",
+  "shot end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[fps\\] present \\d+: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "remaster: the screen-space upgrades aren't supported",
+  "remaster: the device refused",
+  "(?i)validation error",
+  "(?i)WGSL",
+  "(?i)shader.*(error|failed)",
+  "(?i)device lost",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 240,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "start": "gor_01.s405"
+}

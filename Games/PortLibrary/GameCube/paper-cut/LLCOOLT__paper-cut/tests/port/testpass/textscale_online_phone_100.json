@@ -1,0 +1,52 @@
+{
+ "desc": "Text scale (0.6.0, port/include/port/text_scale.h): the Multiplayer tab (taller rows, fewer a view; its status box) on an iPhone held sideways (2532x1170 at 460 ppi) at Large text 100%. Judge: every label readable and inside its panel, no row over another, nothing past the screen's edges or across a book's spine; at 200 % the letters plainly larger than at 100 %.",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_EXIT_FRAMES": 1300,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 45",
+  "press_until_tab right online 600",
+  "wait 30",
+  "press a",
+  "wait 45",
+  "shot 30_mp_page_in_game",
+  "press a",
+  "wait 45",
+  "shot 31_first_row_brothers",
+  "wait 30",
+  "end"
+ ],
+ "timeout": 300,
+ "groups": [
+  "together",
+  "menus",
+  "textscale"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "log_must": [
+  "^\\[online\\] page: front",
+  "^\\[online\\] Brothers mode on from the Multiplayer page"
+ ],
+ "log_must_not": [
+  "^\\[together\\] pick ",
+  "Play together"
+ ],
+ "expect_shots": [
+  "30_mp_page_in_game",
+  "31_first_row_brothers"
+ ],
+ "settings": {
+  "widescreen": 1,
+  "large_text": 0
+ }
+}

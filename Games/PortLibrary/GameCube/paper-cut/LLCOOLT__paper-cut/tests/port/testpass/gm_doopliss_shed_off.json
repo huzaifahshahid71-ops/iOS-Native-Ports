@@ -1,0 +1,107 @@
+{
+ "desc": "Gameplay matrix, off: Remake > Remake: Doopliss's surprise attack turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Doopliss's ambush on the Twilight Trail taking 1 HP (the trail entered by a warp once the row is set (then walked into the ambush's strip): started there, Mario stood in it, Doopliss's scene and his name-guess screen came before the menu (fin060b: control never came); the guess typed (one letter, Start, Yes) is wrong, so he attacks) (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Enemies and bosses, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "202",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Enemies and bosses"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_doopliss_shed": 1,
+  "rules_bomb_no_sp": 1,
+  "rules_buzzy_blast": 1,
+  "rules_flower_fuzzy": 1,
+  "rules_bandit_returns": 1,
+  "rules_swoopula_swoop": 1,
+  "rules_chomp_still": 1,
+  "rules_retattle": 1,
+  "rules_doopliss": 1,
+  "rules_glitz_conditions": 1,
+  "coin_cap": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "practice warp gra_00",
+  "wait_map gra_00 1200",
+  "wait 120",
+  "walk_to -50 0 1500",
+  "wait 900 # timed",
+  "press a",
+  "wait 30 # timed",
+  "press start",
+  "wait 120 # timed",
+  "press up",
+  "wait 10 # timed",
+  "press a",
+  "wait 200",
+  "shot 03_ambush",
+  "shot clip_end",
+  "wait_seq 4 6000",
+  "wait_seq 2 30000",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] rules_doopliss_shed off: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: Doopliss's surprise attack (off)",
+  "shows": "Start menu > Settings > Remake > Remake: Doopliss's surprise attack turned off -> Doopliss's ambush on the Twilight Trail taking 1 HP"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] rules_doopliss_shed on: "
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^rules_doopliss_shed=1$"
+  ]
+ }
+}

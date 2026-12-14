@@ -1,0 +1,54 @@
+{
+ "desc": "Tattles of Paper Cut's own (the Lab tattles_plus): Goombella's room Tattle in the trophy room (tik_t0, a map of Paper Cut's own: TTYD_TROPHY_TEST takes Mario there) is the room's own, not the 'can't tell you much' line; its log line and a capture of the text box (TTYD_TATTLE_SHOT)",
+ "groups": [
+  "tattle",
+  "tattles_plus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_TROPHY_TEST": 1,
+  "TTYD_LABS": "tattles_plus",
+  "TTYD_TATTLE_SHOT": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait_map tik_t0 1500",
+  "until still 300",
+  "wait 40",
+  "shot clip_start",
+  "wait 120",
+  "tattle_all 900",
+  "wait 60",
+  "shot after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "tp_field_tik_t0"
+ ],
+ "log_must": [
+  "^\\[trophy\\] visit from gor_01",
+  "^\\[tattles\\+\\] field: tik_t0 pc_tp_place_trophy",
+  "\\[input\\] tattle_all: \\d+ run",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "log_must_not": [
+  "No messages",
+  "\\[msg\\] missing"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Tattles of Paper Cut's own",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "desc": "Labs graduation, play: 'Backups from the file select' (file_backups) saved on (it starts before any menu), then played: Save backups from the file select (0.6.0): a new card and File 1 filled by the co-op copy's offer (the card backed up as it is written); Y on File 1 opens its backups window over the files, B closes it. Shots: the window, the file select again",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_file_backups"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9600,
+  "TTYD_COOP_COPY": "{repo}/tests/port/full_run/checkpoints/us/01_goombella.sav",
+  "TTYD_COOP_COPY_HOST": "Tester",
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_file_backups": "1"
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 280",
+  "shot clip_start",
+  "wait 20",
+  "shot c1_offer",
+  "press a",
+  "wait 30",
+  "shot c2_files",
+  "press a",
+  "wait 240",
+  "shot c3_kept",
+  "wait 200",
+  "shot c4_files",
+  "press y",
+  "wait 40",
+  "shot b1_backups",
+  "press b",
+  "wait 30",
+  "shot b2_files",
+  "wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "b1_backups"
+ ],
+ "log_must": [
+  "\\[together\\] co-op copy kept in file 1",
+  "\\[backups\\] file 1: \\d+ saves in the backups",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 440,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Backups from the file select",
+  "shows": "the co-op copy's offer over the file select, File 1 kept, its backups window opened and closed"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "desc": "remake-sound: a scene the remake plays as one sound, scoped to its room (remake_sfx_pc.c kSceneSounds): in dou_05 the iron shutter's rise plays the remake's door sound, played out past the game's stop, and its thud nothing",
+ "groups": [],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "remake_music": 1
+ },
+ "env": {
+  "TTYD_MAP": "dou_05",
+  "TTYD_STORY": "405",
+  "TTYD_LABS": "remake_music,remake_maps",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_PLAY": "+650,SFX_SLIDE_DOOR1_UP,+60,SFX_SLIDE_DOOR1_DOWN",
+  "TTYD_EXIT_FRAMES": "1200"
+ },
+ "timeout": 600,
+ "input": [
+  "press_until_control b 900",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "SFX_SLIDE_DOOR1_UP -> #hca9028df6e1f82ae \\(the scene's one sound, plays out",
+  "SFX_SLIDE_DOOR1_DOWN -> nothing \\(a later part"
+ ]
+}

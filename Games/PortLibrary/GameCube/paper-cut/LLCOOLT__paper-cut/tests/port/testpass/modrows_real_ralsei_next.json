@@ -1,0 +1,60 @@
+{
+ "desc": "The real Mario retexture installed by modrows_real_ralsei, at the next start (Paper Ralsei 1.0.5: its Vanilla tree on, Archipelago off; a/a_mario-, a_mario_r- and d_mario- with no model files): which a_mario- the game reads for field Mario and for battle (the mod's overlay or the disc), its size and how it decoded ([files] lines: its first texture C8 with a palette, the disc's CMPR), Mario shot in Rogueport and at a battle's command menu (third-party mod from https://gamebanana.com/mods/665018; the next start of modrows_real_ralsei's user folder; skipped with it when the file isn't in {testmods}; never committed)",
+ "groups": [
+  "modrows_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "modrows_real_ralsei",
+ "env": {
+  "TTYD_MAP": "gor_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BATTLE_SETUP": "2",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_TRACE": "1"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/copy_test_mod.py",
+   "args": [
+    "{testmods}/paper_ralsei_v105.rar"
+   ],
+   "dest": "unused_copy"
+  }
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot field_mario",
+  "practice mods",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 2400",
+  "wait 60",
+  "shot battle_mario",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] page \\d+: local\\.disc\\.paper-ralsei-v105 on$",
+  "^\\[files\\] a/a_mario- \\(\\d+ bytes\\) from mod local\\.disc\\.paper-ralsei-v105: decoded, 150 textures, the first 184x216 format 9 with a palette$",
+  "^\\[trace\\] mod file overlay/a/a_mario- ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL",
+  "^\\[files\\] a/a_mario- .* from the disc"
+ ],
+ "expect_shots": [
+  "field_mario",
+  "battle_mario"
+ ],
+ "timeout": 900,
+ "new": true
+}

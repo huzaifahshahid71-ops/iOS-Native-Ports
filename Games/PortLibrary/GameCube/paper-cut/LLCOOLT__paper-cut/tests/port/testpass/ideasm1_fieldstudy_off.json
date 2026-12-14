@@ -1,0 +1,66 @@
+{
+ "desc": "Field studies OFF (TTYD_LABS=none and its switch off): Frankly's talk is the game's own, with no offer",
+ "groups": [
+  "ideasm1",
+  "ideasm1_fieldstudy"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "none",
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "field_study": 0
+ },
+ "input": [
+  "wait 90",
+  "talk クリハカセ",
+  "wait 60",
+  "shot frankly",
+  "dev ifnot control then pad 1 a 4",
+  "dev wait 40",
+  "dev ifnot control then pad 1 a 4",
+  "dev wait 40",
+  "dev ifnot control then pad 1 a 4",
+  "dev wait 40",
+  "dev ifnot control then pad 1 a 4",
+  "dev wait 40",
+  "dev ifnot control then pad 1 a 4",
+  "dev wait 40",
+  "dev ifnot control then pad 1 a 4",
+  "dev wait 40",
+  "dev ifnot control then pad 1 a 4",
+  "dev wait 40",
+  "dev ifnot control then pad 1 a 4",
+  "dev wait 40",
+  "press_until_control b 900",
+  "expect control 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 360,
+ "expect_shots": [
+  "frankly",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[fieldstudy\\] offer",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

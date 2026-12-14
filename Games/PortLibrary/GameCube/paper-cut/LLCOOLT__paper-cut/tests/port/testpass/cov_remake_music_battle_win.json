@@ -1,0 +1,71 @@
+{
+ "desc": "Coverage 0.6.0, remake_music: the remake's soundtrack on (saved: setup) with the tester's remake music (TTYD_REMAKE_MUSIC_DIR: setup). Petal Meadows' Goomba field (hei_02, story 405): a Goomba runs into Mario, the battle plays the remake's battle theme with its Think layer; the foes' HP at 1 and the auto-battler's turns (setup: the music is the part), the battle won: the remake's win jingle for that battle theme. Shots: battle, won",
+ "groups": [
+  "cov_060",
+  "lab_remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_AUTO_BATTLE_HOLD": "120",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_music": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 20",
+  "shot clip_start",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "foe_hp 1",
+  "wait 20",
+  "shot battle",
+  "wait_seq 2 6000",
+  "wait 30",
+  "shot won",
+  "until still 900",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "battle",
+  "won"
+ ],
+ "log_must": [
+  "^\\[music\\] BGM_ZAKO_BATTLE1: Remake: #h5509776e6b2dc627 .*its Think layer",
+  "^\\[music\\] BGM_BATTLE_WIN\\d: Remake: #he3f66889bac189f0",
+  "^\\[recap\\] battle won: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Remake soundtrack in battle: its win",
+  "shows": "a battle with the remake's music, won with the remake's jingle"
+ }
+}

@@ -1,0 +1,59 @@
+{
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_remake",
+  "remake_music_stems"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": 1,
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "remake_music": 1
+ },
+ "input": [
+  "wait_map gor_01 1200",
+  "until still 900",
+  "wait 1500",
+  "practice warp gor_02",
+  "wait_map gor_02 1200",
+  "until still 900",
+  "wait 900",
+  "practice warp gor_01",
+  "wait_map gor_01 1200",
+  "until still 900",
+  "wait 1500",
+  "end"
+ ],
+ "timeout": 900,
+ "desc": "Rogueport's town with the remake's soundtrack from a fresh user folder (the sound tables made and cached): its street plays the town's A stem with its B stem (the remake's Sound Gallery group of the two; the stems by their keys, port/remake_names.h), checked by the audio oracle; the next row starts from this user folder",
+ "log_must": [
+  "^\\[remake sound\\] tables from the remake's files: .* [1-9]\\d* stems",
+  "^\\[remake\\] music: #he03a73a4ee66f031 \\(volume [0-9.]+\\) with .*#he03a70a4ee66eb18",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "audio_oracle": {
+  "music": true
+ }
+}

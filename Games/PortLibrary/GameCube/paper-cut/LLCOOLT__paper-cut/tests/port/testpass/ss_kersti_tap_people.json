@@ -1,0 +1,51 @@
+{
+ "desc": "Input parity, touch: in Rogueport with Sticker Star linked ({ssgame}), a finger's tap on Kersti asks her; the second row (The people here) taken: she floats over to the nearest person and names them",
+ "groups": [
+  "sticker_star",
+  "ss_kersti",
+  "input_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "ss_link,ss_kersti",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "11",
+  "TTYD_PARTY": "1",
+  "TTYD_SS_KERSTI_PICK": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "until still 600",
+  "dev finger kersti:",
+  "dev wait 60",
+  "shot person",
+  "press_until_control a 2000",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "person"
+ ],
+ "log_must": [
+  "^\\[kersti\\] asked \\(a tap on her\\)$",
+  "^\\[kersti\\] people: "
+ ],
+ "log_must_not": [
+  "\\[kersti\\] her model: not given to the game",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "^\\[msg\\] missing 'pc_kersti"
+ ],
+ "timeout": 270
+}

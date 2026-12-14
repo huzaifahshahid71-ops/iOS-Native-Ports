@@ -1,0 +1,101 @@
+{
+ "desc": "Owner showcase (12-08): the Start menu's Party tab with Luigi & his partners: it opens on the Luigi's partners tab (Blooey out), L to the Thousand-Year Door tab (their hosts gone from it), R back, A and Right through Blooey, Jerry, Torque, Hayzee and Screamy (model, name, words, moves), A on one swaps him in (the wheel's path); a 1280x720 clip with sound",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LUIGI_JOINED": 62,
+  "TTYD_LUIGI_WORN": "1,2,3,4,5",
+  "TTYD_LUIGI_RANK": "1:2,2:2,3:2,4:2,5:2"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 60",
+  "shot party_luigi_first",
+  "press l",
+  "wait 70",
+  "shot party_ttyd",
+  "press r",
+  "wait 70",
+  "shot party_luigi",
+  "press right",
+  "wait 70",
+  "shot browse_1",
+  "press right",
+  "wait 70",
+  "shot browse_2",
+  "press right",
+  "wait 70",
+  "shot browse_3",
+  "press right",
+  "wait 70",
+  "shot browse_4",
+  "press left",
+  "wait 50",
+  "press left",
+  "wait 50",
+  "shot pick_row",
+  "press a",
+  "wait 200",
+  "shot picked",
+  "wait 30",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[member\\] Party tab: page .*Luigi",
+  "^\\[member\\] Party tab: (Blooey|Torque|Jerry|Hayzee|Screamy|Patty) out \\(engine \\d+\\)$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "pose name not found",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "expect_shots": [
+  "party_luigi",
+  "picked"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "the Party tab's Luigi's partners page: browse and pick"
+ }
+}

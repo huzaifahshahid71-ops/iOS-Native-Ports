@@ -1,0 +1,36 @@
+{
+ "desc": "Skip the launcher off by default, never changed, the US disc on the command line (as a catalog app such as RecompLauncher starts it): the launcher shows with that disc chosen, as a plain start does, and one Play plays it (Discord #support 11-22: the box read off and such a start went straight in)",
+ "groups": [
+  "general",
+  "launcher",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT": "1.5:skip_launcher_disc_default",
+  "TTYD_LAUNCHER_PLAY_AT": 3,
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "launcher_skip": 0
+ },
+ "expect_shots": [
+  "skip_launcher_disc_default"
+ ],
+ "log_must": [
+  "^\\[launcher\\] a disc given at start, Skip the launcher turned off: the launcher, that disc chosen",
+  "^\\[launcher\\] shown, the disc given chosen: G8ME01",
+  "^\\[launcher\\] TTYD_LAUNCHER_PLAY_AT: Play",
+  "aurora::card\\] CARD API Initialized"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] skipped"
+ ],
+ "exit": "any",
+ "timeout": 120
+}

@@ -1,0 +1,61 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from special_v2_sweep_bowser: Special places v2 (#48): the sweep visits Mario's house, Bowser's four places, Riverside Station and Bowser's two interlude scenes (rows 0-7) from Rogueport's plaza at 405 and comes home from each, the save words as before",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 50000,
+  "TTYD_LABS": "special_bowser,special_more,remake_maps",
+  "TTYD_SPECIAL_SWEEP": "0-7",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "special_bowser": 1,
+  "special_more": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 240",
+  "wait 60",
+  "where",
+  "wait 49400",
+  "where",
+  "shot reach",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] sweep over",
+  "^\\[special\\] home: save words as before the visit",
+  "^\\[special\\] back at "
+ ],
+ "log_must_not": [
+  "\\[special\\] sweep .*: stuck",
+  "\\[special\\] sweep .*: skipped",
+  "save words DIFFER",
+  "\\[special\\] refused"
+ ],
+ "timeout": 2400,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

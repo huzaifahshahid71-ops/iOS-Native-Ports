@@ -1,0 +1,67 @@
+{
+ "desc": "Settings for this moment (ballot 2 #36) off: Mario in the Pianta Parlor's hall (gor_03) with Settings for now off; Start, the Settings tab: the home with no \"Right now: Pianta Parlor\" key (shot; no moment page ever opens); the cursor on Search settings..., A opens its keyboard with parlor typed, Start (Done) shows the words' results (the home works; no moment page), B back. Shots: the home, the keyboard, the results",
+ "groups": [
+  "menus",
+  "settings",
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "settings_moment": 0,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Search settings...",
+  "TTYD_EXIT_FRAMES": 1800,
+  "TTYD_SETTINGS_SEARCH": "parlor"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "press_until_menu start 600",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "shot home",
+  "press a",
+  "wait 60",
+  "shot search_keys",
+  "press start",
+  "wait 60",
+  "shot results",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "home",
+  "search_keys",
+  "results"
+ ],
+ "log_must": [
+  "^\\[pause\\] search \"parlor\": [1-9]\\d* rows"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] moment ",
+  "\\[pause_row\\] no match"
+ ],
+ "timeout": 240
+}

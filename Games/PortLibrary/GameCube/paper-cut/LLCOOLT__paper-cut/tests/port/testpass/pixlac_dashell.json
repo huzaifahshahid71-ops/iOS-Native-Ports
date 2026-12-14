@@ -1,0 +1,78 @@
+{
+ "desc": "Pixl action commands (playtest1: 'impossible ... no indicator on what to press'): Dashell's Dash Bonk, a timed A press, played by a player following its prompt only ($TTYD_AC_CUE_PRESS: A pressed when the ring closes; no assist). The move holds where its hit lands, the timing ring is shown with the cue setting off, the game's A lights for the whole window, and the press lands (verdict 3). The clip is the review's.",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_battle",
+  "pixl_ac"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_LABS": "spm_link,spm_pixl_party,pixl_v2",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_MOVE_SWEEP_ONLY": "Dash Bonk",
+  "TTYD_AC_CUE_PRESS": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_4": 2
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 4",
+  "wait_seq 4 2500",
+  "wait_command partner 3000",
+  "shot clip_start",
+  "wait 480",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Dashell: timed press: held 30 frames, then A lit for its \\d+-frame window",
+  "^\\[accue\\] retrace \\d+: timed press of unit \\d+ declared, judged in \\d+ frames \\(window \\d+\\), ring shown",
+  "^\\[accue\\] frame \\d+: cue 1 at its mark, pressing A",
+  "^\\[accue\\] retrace \\d+: timed-A verdict 3 "
+ ],
+ "log_must_not": [
+  "^\\[achelp\\] MISMATCH",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "after the move: NOT BACK"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "window": "1280x720",
+  "feature": "Pixl Dashell: Dash Bonk action command",
+  "shows": "the move holds at its hit, the ring closes on the A, the A lights, the press lands",
+  "frames": 540,
+  "width": 960
+ },
+ "clean_frame": true
+}

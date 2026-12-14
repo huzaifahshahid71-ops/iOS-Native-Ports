@@ -1,0 +1,43 @@
+{
+ "desc": "Preparing graphics only when there is new work, second start: gfx_warm_cache_first's user folder and cache ({from_out}/cache), the same build and GPU, Preparing graphics asked for again (TTYD_WARMUP=1). The notes carry this build's stamp, so the custom draws' pipelines are known (in Dawn's cache, kept by the prune) and build behind the title: the warmup has nothing to prepare, or only Aurora's own from Dawn's cache in under 8 s (every start queues Aurora's known pipelines again, as each process makes its own pipeline objects: fix1211c's second start made its 5037 in 2737 ms, the first start's 5161 took 43025 ms), and never waits for the custom draws (0 to build ahead at the start; those the background finishes meanwhile are counted, fix run 12-11: 33); the room still comes up whole, no stall",
+ "groups": [
+  "gfx",
+  "seed"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "gfx_warm_cache_first",
+ "env": {
+  "TTYD_WARMUP": "1",
+  "TTYD_WARMUP_SECONDS": "400",
+  "TTYD_CACHE_DIR": "{from_out}/cache",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_EXIT_FRAMES": 1800
+ },
+ "input": [
+  "until map ready 1200",
+  "wait 10",
+  "shot first",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "first"
+ ],
+ "log_must": [
+  "\\[pipelines\\] ahead: [1-9]\\d* custom draws' pipelines to build ahead, built by an earlier run of this build",
+  "^\\[warmup\\] (nothing to prepare: .*the custom draws': \\d+ known, building in the background|Preparing graphics done: \\d+ pipelines built in (\\d{1,3}|[1-7]\\d{3}) ms \\(\\d+ Aurora's, \\d+ the custom draws'; .*the custom draws': 0 to build ahead at the start)",
+  "^\\[input\\] where: map 'gor_01'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "new to this build, GPU or driver",
+  "^\\[warmup\\] Preparing graphics (stopped|skipped)",
+  "\\*\\*\\* stall",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 300
+}

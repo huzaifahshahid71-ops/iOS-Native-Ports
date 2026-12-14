@@ -1,0 +1,35 @@
+{
+ "desc": "Settings persist, a setting held for the run (Safe graphics on, as a phone's memory guard and the graphics watchdog hold theirs): Supersampling 2 in settings.txt, held at off for the run; the player then picks 1 (set without a row's write) and the game ends with no save at the end: settings.txt has 1, the player's choice. Before, a held setting kept its old value in settings.txt whatever the player chose",
+ "groups": [
+  "settings_persist"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "safe_graphics": 1,
+  "supersample": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait 300",
+  "setting supersample 1",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[gfx\\] safe graphics for the run: .*supersample",
+  "^\\[input\\] setting supersample = 1$"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^supersample=1$",
+   "(?m)^safe_graphics=1$"
+  ]
+ },
+ "timeout": 200
+}

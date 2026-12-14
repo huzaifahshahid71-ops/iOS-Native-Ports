@@ -1,0 +1,44 @@
+{
+ "desc": "Atomic Dark Boo's second way in (port/include/port/dark_boo.h): the trip (the Start menu's and the settings' Dark Boo trip; here TTYD_DARKBOO_TRIP asks it once the field is calm) from Rogueport's plaza after the story, the Atomic Boo beaten: Mario goes to Creepy Steeple's hall by its west door and the Atomic Dark Boo is set there",
+ "groups": [
+  "darkboo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "2226",
+  "TTYD_PARTY": "1",
+  "TTYD_DARKBOO_TRIP": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait_map jin_00 2400",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 120",
+  "where npcs",
+  "end"
+ ],
+ "log_must": [
+  "^\\[darkboo\\] trip: asked$",
+  "^\\[darkboo\\] trip: to jin_00$",
+  "^\\[darkboo\\] in jin_00: waits here$",
+  "^\\[darkboo\\] set in jin_00 at ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300,
+ "settings": {
+  "pg_dark_boo": 1
+ }
+}

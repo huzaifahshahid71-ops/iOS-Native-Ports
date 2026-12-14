@@ -1,0 +1,90 @@
+{
+ "desc": "Playing together, a guest gone quiet (online stall: 3 s with nothing read or sent, past the 2 s a player counts as heard from) at the two moments it happens in play: as the host walks out of Rogueport's plaza (the guest's game still loading the room change) and as the host starts a battle in the next room (the guest's game loading it). A seated, linked guest stays in the game through both: never 'Player 2 left', it follows to gor_02, it is invited to the battle and comes into it, the battle begins shared and ends. Checks the seated-player rule (statesync_coop_pc.inc seatedLinked) for portStateSyncCoopHost's callers and the battle's late-joiner path",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD_POWER": "3",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_SYNC_PACE": 60
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer coop1 4000",
+     "wait_peer room1 4000",
+     "wait 200",
+     "walk_to 100 300 600",
+     "walk_to 300 50 600",
+     "walk_to e_bero 1500",
+     "wait_peer map=gor_02 6000",
+     "wait_peer room1 6000",
+     "wait 300",
+     "battle 5",
+     "wait_seq 4 3000",
+     "wait 120",
+     "wait_seq 2 12000",
+     "wait 300"
+    ],
+    "log_must": [
+     "Player 2 joined",
+     "the shared battle begins"
+    ],
+    "log_must_not": [
+     "Player 2 left",
+     "nobody can come",
+     "of 1 invited came",
+     "\\[flows\\] FAIL"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 4000",
+     "wait_peer room1 4000",
+     "wait_peer map=gor_02 6000",
+     "online stall 3000",
+     "wait_map gor_02 6000",
+     "wait_peer room1 6000",
+     "wait 290",
+     "online stall 3000",
+     "wait_seq 4 6000",
+     "wait_seq 2 14000",
+     "wait 300"
+    ],
+    "log_must": [
+     "test: this game stands still 3000 ms",
+     "the shared battle begins"
+    ],
+    "log_must_not": [
+     "the battle didn.t start here",
+     "the start never came",
+     "this battle alone",
+     "\\[flows\\] FAIL"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false,
+   "battle_ended": true
+  }
+ },
+ "timeout": 600,
+ "new": true
+}

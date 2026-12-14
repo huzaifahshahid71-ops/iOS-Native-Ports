@@ -1,0 +1,63 @@
+{
+ "desc": "Review clip with sound: the remake's sound effects (and soundtrack) in Doopliss's fight in the Creepy Steeple (jin_00, battle 6), from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only): a full audience (150), Mario's jumps and hammer with their action commands and Stylish moves, Doopliss's hits, the menus and the Star Points; every sound logged with the coverage count",
+ "groups": [
+  "remake_sfx",
+  "review_remake_sfx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "jin_00",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "3",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_COVERAGE": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_STORY": 200
+ },
+ "settings": {
+  "remake_music": 1,
+  "remake_sfx_on": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 60",
+  "stars 0xff",
+  "audience 150",
+  "battle 6",
+  "wait_seq 4 1200",
+  "wait 30",
+  "shot clip_start",
+  "wait 2400",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "audio": true,
+  "gif": false,
+  "feature": "Remake sound effects: a boss fight (Doopliss)",
+  "shows": "battle entry and the audience -> Mario's jumps and hammer with action commands -> Doopliss's moves and hits -> the menus, forty seconds"
+ },
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] SFX_\\S+ -> #h[0-9a-f]{16}",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive"
+ ],
+ "timeout": 900
+}

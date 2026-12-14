@@ -1,0 +1,68 @@
+{
+ "desc": "Stick calibration never touches scripted or recorded input: with the GameCube preset on for the connected controller (named calibrated for port 1; a push of 95 on it would be full and run), the input script's own stick at 95 (stick 95 0) reaches the game as 95: Mario only walks, never runs, as in a run without calibration",
+ "groups": [
+  "stickcal",
+  "controls"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PAUSE_ROW": "Controls/Controllers/Calibrate sticks...",
+  "TTYD_LABS": "stick_cal",
+  "TTYD_STICKCAL_LOG": 1,
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "dev pad 1 attach",
+  "dev wait 60",
+  "dev pad 1 gate=75 2",
+  "dev wait 20",
+  "press start",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot row",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "dev until nomenu 600",
+  "dev wait 30",
+  "where",
+  "stick 0 0 40",
+  "stick 95 0 90",
+  "where",
+  "stick 0 0 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[stickcal\\] port 1: .* calibrated \\(source 2\\)$",
+  "^\\[stickcal\\] Mario walks$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[stickcal\\] Mario runs$",
+  "\\[flows\\] FAIL",
+  "STUCK"
+ ],
+ "timeout": 240,
+ "start": "gor_01.s150"
+}

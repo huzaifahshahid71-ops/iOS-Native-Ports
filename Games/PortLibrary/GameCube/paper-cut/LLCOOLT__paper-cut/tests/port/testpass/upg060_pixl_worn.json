@@ -1,0 +1,46 @@
+{
+ "desc": "upgrade, a 0.6.0 player's worn Pixl: 0.6.0 kept each partner's Pixl in the setting spm_pixl_on_<partner> (k its k-th Pixl), not in the save. A 0.6.0 user folder (settings.txt: spm_pixl_on_1=2, Tiptron in Goombella's place; spm_pixl_on_2=2, Barry in Koops', who hasn't joined on this file) and 0.4.1's card (Goombella joined, the members layout 0): the members migration wears Tiptron in Goombella's place (nobody in Koops'), and she is out in the field as Tiptron",
+ "groups": [
+  "upgrade",
+  "release",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_files": [
+  "tests/port/upgrade/0.6.0/pixl_on/settings.txt>settings.txt",
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci"
+ ],
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/USA/Card A/01-G8ME-mariost_save_file.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 120",
+  "party 1",
+  "wait 120",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[member\\] migrated: partner 1's place wears Tiptron \\(0\\.6\\.0's Pixl pick\\)",
+  "^\\[spm\\] Pixl Tiptron: in the field in partner 1's place",
+  "^\\[input\\] where: map '[a-z0-9_]+', .*partner 1 \\(Goombella\\)",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[member\\] migrated: partner 2's place wears",
+  "\\[story\\] STUCK",
+  "^settings: .* left out"
+ ],
+ "timeout": 300
+}

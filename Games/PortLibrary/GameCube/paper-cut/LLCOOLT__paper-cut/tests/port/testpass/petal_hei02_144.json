@@ -1,0 +1,47 @@
+{
+ "desc": "Petal Meadows (hei_02) at 144 Hz, default settings: the room's own animations, effects and a walk east (in-between frames: the first after each listed frame)",
+ "groups": [
+  "interp",
+  "petal_hz"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_02,w_bero",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_FRAMERATE": 144,
+  "TTYD_SHOT_INBETWEEN": 1
+ },
+ "shots": [
+  820,
+  900,
+  1020,
+  1150,
+  1300
+ ],
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "stick 127 0 90",
+  "stick -127 0 90",
+  "stick 0 127 80",
+  "stick 0 -127 80",
+  "wait 200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to hei_02\\b",
+  "^\\[input\\] end$",
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL"
+ ],
+ "timeout": 240
+}

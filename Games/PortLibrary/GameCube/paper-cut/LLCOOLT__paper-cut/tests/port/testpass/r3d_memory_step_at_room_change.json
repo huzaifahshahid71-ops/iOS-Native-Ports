@@ -1,0 +1,49 @@
+{
+ "desc": "A memory step's lighter settings wait for the room change (the owner's rule, 11-30: nothing on screen pops or swaps): an iPhone's memory guard (its 3.4 GB limit) and a memory warning at frame 900 in gor_01 with the remake rooms on: the step lets go of what isn't on screen at once, and its settings (supersampling, texture upscaling, the resolution) apply only once gor_03 loads behind its transition, never mid-room",
+ "groups": [
+  "remake_flicker",
+  "remake_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_WINDOW_SIZE": "480x270",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_MEM_GUARD": "1",
+  "TTYD_MEM_GUARD_LIMIT": "3375",
+  "TTYD_MEM_GUARD_WARN_AT": "900"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "remake_phone_tip": 1,
+  "texture_upscale": 2
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 1200",
+  "practice warp gor_03",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[memory\\] test: a memory warning at frame 900",
+  "step 1, for this run: \\(lighter settings at the next room change\\)",
+  "^\\[memory\\] the room changed, a memory step's settings: for this run: "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 900
+}

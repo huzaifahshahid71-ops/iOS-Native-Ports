@@ -1,0 +1,51 @@
+{
+ "desc": "The launcher's co-op save offer by controller (1920x1080): the D-pad moves the focus down the files to Not now, the panel scrolling it into view",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1920,
+  "window_h": 1080
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT": "9.5:launcher_coop_card_pad",
+  "TTYD_LAUNCHER_INPUT": "3:pad_rt,3.3:pad_rt,3.5:shot:coop_pad_before,4.0:pad_down,4.5:pad_down,5.0:pad_down,5.5:pad_down,6.0:pad_down,6.5:pad_down,7.0:pad_down,8:shot:coop_pad_focus,8.5:scroll?",
+  "TTYD_LAUNCHER_PAD": "xbox",
+  "TTYD_WATCHDOG": 170
+ },
+ "expect_shots": [
+  "coop_pad_before",
+  "coop_pad_focus",
+  "launcher_coop_card_pad"
+ ],
+ "exit": "any",
+ "timeout": 200,
+ "disc": false,
+ "build": "touch",
+ "user_files": [
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci",
+  "tests/port/full_run/checkpoints/us/01_goombella.sav>coop/Tester_TEST.sav"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/write_launcher_library.py",
+   "args": [
+    "{iso}"
+   ],
+   "dest": "library.txt"
+  }
+ ],
+ "log_must": [
+  "co-op offer focus: coop_later in sight"
+ ],
+ "log_must_not": [
+  "OUT OF SIGHT"
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "desc": "A Luigi friend stops an audience throw (playtest report: the battle softlocked): Jerry in Bobbery's place, in Petal Meadows (hei_01, battle 0: a crowd with kinds that throw), his turn up (Y), an audience member winds up a throw and X sends Jerry at them. He runs off, jumps into the crowd, bonks the member and runs home (every friend's audience attack is the shared one now; Jerry's was his appeal, which never hit the member), then his command ring comes back (a headless row: the partner menu coming back is the check; the headless build captures nothing)",
+ "groups": [
+  "luigi_partners",
+  "battles"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,1,2,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LUIGI_JOINED": 4,
+  "TTYD_LUIGI_WORN": "2",
+  "TTYD_LUIGI_RANK": "2:2"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 160",
+  "stars 0xff",
+  "audience 150",
+  "battle 0",
+  "wait_seq 4 2500",
+  "until battle menu mario 2400",
+  "wait 30",
+  "press y",
+  "until battle menu partner 900",
+  "wait 30",
+  "audience_throw",
+  "wait 4",
+  "press x",
+  "wait 60",
+  "until battle menu partner 1500",
+  "wait 30",
+  "shot after_stop",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Jerry in partner slot 3$",
+  "^\\[input\\] audience_throw: member \\d+$",
+  "^\\[audience\\] X: Mario goes for member \\d+, who wound up a throw$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 300
+}

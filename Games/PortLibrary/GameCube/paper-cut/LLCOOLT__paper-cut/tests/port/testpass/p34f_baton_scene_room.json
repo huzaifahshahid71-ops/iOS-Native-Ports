@@ -1,0 +1,73 @@
+{
+ "desc": "Players 3 and 4's ability baton, scenes, rooms and battles (T15): Goombella out, Yoshi joined; player 3's companion is Yoshi. In Rogueport's plaza player 3's X trades places (Mario rides Yoshi); player 3's X again gets Mario off; then a warp to Petal Meadows: the trade goes back before the room changes (Goombella Mario's partner in the new room, player 3's Yoshi back). There player 3 trades again (Mario on Yoshi) and Mario walks into a Goomba: the trade goes back at once, before the battle reads its partner (Goombella fights). Shots: traded in the plaza, after the warp, traded in the meadow, after the battle",
+ "groups": [
+  "coop",
+  "p34_field",
+  "p34"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1,4",
+  "TTYD_SET_second_player": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "coop_moves": 1
+ },
+ "input": [
+  "pad 3 none",
+  "wait 120",
+  "where coop 600",
+  "pad 3 x",
+  "wait 60",
+  "shot traded_plaza",
+  "wait 60",
+  "pad 3 x",
+  "wait 60",
+  "practice warp hei_01",
+  "wait_map hei_01 900",
+  "until still 900",
+  "wait 120",
+  "where coop",
+  "until control 900",
+  "shot after_warp",
+  "pad 3 x",
+  "wait 60",
+  "where coop",
+  "shot traded_meadow",
+  "fight 1800 any",
+  "wait 120",
+  "where coop",
+  "shot after_battle",
+  "end"
+ ],
+ "expect_shots": [
+  "traded_plaza",
+  "after_warp",
+  "traded_meadow",
+  "after_battle"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "^\\[coop\\] baton: P3 takes the partner's place \\(4\\), P2 walks 13$",
+  "\\[coop\\] baton: P3 takes the partner's place(?s:.*)\\[coop\\] baton: P3 gives the partner's place back \\((scene|room)\\): Mario's partner 1, P3's companion 16",
+  "\\[coop\\] baton: P3 gives the partner's place back \\((scene|room)\\)(?s:.*)\\[coop\\] baton: P3 takes the partner's place(?s:.*)\\[coop\\] baton: P3 gives the partner's place back \\(battle\\): Mario's partner 1"
+ ],
+ "log_must_not": [
+  "\\[coop\\] baton: P3 gives the partner's place back \\(battle\\): Mario's partner 4",
+  "OSPanic",
+  "\\bassert"
+ ]
+}

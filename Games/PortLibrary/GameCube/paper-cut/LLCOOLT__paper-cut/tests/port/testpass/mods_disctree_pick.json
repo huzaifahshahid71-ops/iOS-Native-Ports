@@ -1,0 +1,75 @@
+{
+ "desc": "Mods made for Dolphin, chosen in the Mods page's Install mod dialog (as the picker, by mouse, pad or touch, hands them over): a Riivolution pack (its own folder: riivolution/*.xml beside files/ and extra/) installed by its XML, the folder patch as the mod and its option's choice (a file put by name) as a mod of its own, off, ticked and read through the overlay; the line and its details count the memory patches not applied; a zip in Dolphin's Extract Entire Disc layout installed as a disc-file mod; both served through the overlay and in the list; then Remove (synthetic files from tools/port/make_disctree_mods.py, no game data)",
+ "groups": [
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_disctree_mods.py",
+   "dest": "incoming"
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod recognise incoming/RiivoPick",
+  "practice mod pick incoming/RiivoPick",
+  "practice mod pick incoming/disctree_zip.zip",
+  "wait 240",
+  "practice mod settle",
+  "practice mod read /msg/US/zz_riivo.txt",
+  "practice mod read /msg/US/zz_zip.txt",
+  "practice mod on local.disc.riivopick.extra",
+  "practice mod read /msg/US/aaa_00.txt",
+  "practice mod remove local.disc.riivopick.extra",
+  "practice mod remove local.disc.riivopick",
+  "practice mod remove local.disc.disctree-zip",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] recognise incoming/RiivoPick: yes kind 8 name \"RiivoPick\" id \"local\\.disc\\.riivopick\"",
+  "^\\[mods\\] install done: Installed RiivoPick\\. Installed as a disc-file mod \\(1 files\\)\\..* Options beside it, in the list and off: 1\\. Nothing in its code files can apply in Paper Cut\\. 2 changes don't run in Paper Cut: not_imported\\.txt",
+  "^\\[mods\\] install done: Installed RiivoPick \\(Extra\\)\\. An option of RiivoPick, off",
+  "^\\[mods\\] page \\d+: local\\.disc\\.riivopick\\.extra off$",
+  "^\\[mods\\] page \\d+: local\\.disc\\.riivopick\\.extra on$",
+  "^\\[mods\\] read /msg/US/aaa_00\\.txt: \\d+ bytes: synthetic Riivolution option file over msg/US/aaa_00\\.txt",
+  "^\\[mods\\] install done: Installed disctree_zip\\. Installed as a disc-file mod \\(1 files\\)\\.",
+  "^\\[mods\\] page \\d+: local\\.disc\\.riivopick on$",
+  "^\\[mods\\] page \\d+: local\\.disc\\.disctree-zip on$",
+  "^\\[mods\\] read /msg/US/zz_riivo\\.txt: \\d+ bytes: synthetic msg/US file from a picked Riivolution pack",
+  "^\\[mods\\] read /msg/US/zz_zip\\.txt: \\d+ bytes: synthetic msg/US file from a dropped disc-tree zip",
+  "^\\[input\\] practice mod remove local\\.disc\\.disctree-zip: done$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used"
+ ],
+ "file_must": {
+  "user/mods_old/RiivoPick/mod.json": [
+   "\"id\": \"local\\.disc\\.riivopick\"",
+   "From its code files: 0 data changes and 0 code tweaks apply; 2 changes don.t run"
+  ],
+  "user/mods_old/RiivoPick/overlay/msg/US/zz_riivo.txt": [],
+  "user/mods_old/disctree_zip/overlay/msg/US/zz_zip.txt": []
+ },
+ "file_must_not": {
+  "user/mods_old/RiivoPick/overlay/riivolution/riivopick.xml": [
+   ""
+  ],
+  "user/mods/RiivoPick/mod.json": [
+   ""
+  ]
+ },
+ "timeout": 240,
+ "new": true
+}

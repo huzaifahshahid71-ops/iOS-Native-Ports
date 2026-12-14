@@ -1,0 +1,86 @@
+{
+ "desc": "Partner chats at inns (Lab inn_chats alone, TTYD_INN_CHAT=always: the chance taken every night): a rest at Rogueport's inn in chapter 2 (story 120) with Goombella and Flurrie, in at the inn's upstairs door and the innkeeper talked to (his own talk script, as A in front of him across his counter; its yes taken by A), once: the run ends with his goodbye, before a second night: in the dark before morning the two talk (chat 2, five lines, a page a line under the speaker's face and name, in the game's message window), then the morning and the innkeeper's goodbye as ever; stills every 100 frames through the chat. Variant it: Italian (EU disc), 16:9, the keyboard",
+ "groups": [
+  "grad_e",
+  "grad_inn_chats",
+  "grad_e_it"
+ ],
+ "versions": [
+  "us",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_INN_CHAT": "always",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "90",
+  "TTYD_SHOT": "2300,2330,2360,2390,2420,2450,2480,2510,2540,2570,2600,2630,2660,2690,2720,2750,2780,2810,2840,2870,2900,2930,2960,2990,3020,3050,3080,3110,3140,3170,3200,3230,3260,3290,3320,3350,3380,3410,3440,3470,3500,3600,3700,3800,3900,4000,4100,4200,4300,4400",
+  "TTYD_LABS": "inn_chats",
+  "TTYD_LANGUAGE": "it",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "menu_language": 5
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto S_ie_03_f2_doa01",
+  "wait 30",
+  "where",
+  "stick -50 0 2",
+  "press a",
+  "wait 150",
+  "press_until_control b 300",
+  "where",
+  "walk_to 60 -111 120",
+  "where",
+  "stick 50 0 3",
+  "wait 5",
+  "press a",
+  "wait 150",
+  "press_until_control b 300",
+  "where",
+  "shot clip_start",
+  "talk sjis:8f68935888f5 4000",
+  "wait 60",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "test-items: gave true",
+  "^\\[inn-chat\\] played 2: chapter 2, partners 1 and 5$",
+  "^\\[inn-chat\\] line 4: ",
+  "^\\[input\\] talk \\d+: '"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ],
+  "tr_miss.txt": [
+   "^\\w+\t\\w+\t(Partner chats at inns|Darling, this pillow is a crime\\..*|Then I need my beauty sleep\\. Good night, dear!)$"
+  ]
+ },
+ "user_files": [
+  "tests/port/testpass/world/mods"
+ ],
+ "start": "gor_01.s120.p1-5"
+}

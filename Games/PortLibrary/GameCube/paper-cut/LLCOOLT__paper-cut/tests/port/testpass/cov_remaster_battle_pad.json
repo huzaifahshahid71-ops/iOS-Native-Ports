@@ -1,0 +1,81 @@
+{
+ "desc": "Coverage 0.6.0, remaster: the Remaster preset (saved: setup) in battle too. Petal Meadows (hei_01, story 70, Goombella); a battle (the battle step: setup); at the command menu Mario's first attack chosen by pad and played. The log: the passes on (ambient occlusion, depth of field, area colours, rim light) and the shadows at 448; shots battle_menu and attack: the stage drawn with them",
+ "groups": [
+  "cov_060",
+  "lab_remaster"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_GOD": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remaster_preset": 1,
+  "remaster_shadows": 1,
+  "remaster_ssao": 1,
+  "remaster_dof": 1,
+  "remaster_grading": 1,
+  "remaster_rim": 1,
+  "aniso": 4,
+  "lod_bias": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "battle 0",
+  "until battle menu 2400",
+  "wait 30",
+  "shot battle_menu",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 50",
+  "shot attack",
+  "dev wait 200",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "battle_menu",
+  "attack"
+ ],
+ "log_must": [
+  "^\\[remaster\\] ambient occlusion 1, depth of field 1, area colours 1, rim light 1",
+  "^\\[remaster\\] shadows at 448",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "remaster: the device refused",
+  "(?i)validation error"
+ ],
+ "timeout": 260,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Remaster in battle",
+  "shows": "a battle with the Remaster passes on: the command menu and an attack"
+ }
+}

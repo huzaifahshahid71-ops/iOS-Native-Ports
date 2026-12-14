@@ -1,0 +1,49 @@
+{
+ "desc": "Remake cameras: inside a Rogueport Square house (gor_01: Podley's bar, its own curve) the camera takes the house's own curve (the probe raised a unit over the house floor), not the street's, and keeps it while Mario walks",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_CAM_FRAMELOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "goto 250 0 -200",
+  "wait 90",
+  "shot bar",
+  "stick 90 0 40",
+  "wait 60",
+  "shot bar_walk",
+  "end"
+ ],
+ "expect_shots": [
+  "bar",
+  "bar_walk"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake-cam\\] gor_01: on curve #h29edd63d410f4d8b"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "new": true
+}

@@ -1,0 +1,64 @@
+{
+ "desc": "The remake's music at 48 kHz past the 32 kHz mixer through a fight and back, with no clicks: Petal Meadows' Goomba field (hei_02, story 405) with the tester's remake (TTYD_REMAKE_MUSIC_DIR), every other sound at 0, headless, audio.wav at 48 kHz ($TTYD_AUDIO_RATE). The field theme plays; a Goomba runs into Mario: the field's music fades and is held (the game's PSND_FADE_HOLD), the battle theme with its Think layer; the window minimized for half a second (input pause: the sound stops with the game and goes on where it was); the foes at 1 HP, the auto-battler wins: the battle theme fades under the remake's win jingle, then the field theme (held silent, running on with the game's stream) fades back in, and dips under the item fanfare. Each block ramps the gain from the last heard to the game's volume, so a fade has no step; a pause, or a stop while still heard (the game stops the item fanfare mid-fade at about 0.26: a click before, the file cut), goes down to nothing over one block (5 ms) instead, and a resume comes up from nothing ($TTYD_MUSIC_LOG: 'stopped while heard ... out over one block')",
+ "groups": [
+  "remake_music",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_AUTO_BATTLE_HOLD": "120",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "remake_music": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 120",
+  "pause 500",
+  "wait 60",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "foe_hp 1",
+  "wait_seq 2 6000",
+  "until still 900",
+  "drop 0x94",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[audio\\] music at 48000 Hz past the 32 kHz mixer: ",
+  "^\\[music\\] BGM_ZAKO_BATTLE1: Remake: #h5509776e6b2dc627 .*its Think layer",
+  "^\\[music\\] BGM_BATTLE_WIN\\d: Remake: #he3f66889bac189f0",
+  "^\\[music log\\] frame \\d+: stream \\d \\(Remake: \\S+\\) paused ",
+  "^\\[input\\] paused 500 ms",
+  "^\\[recap\\] battle won: ",
+  "^\\[input\\] end$",
+  "^\\[music log\\] frame \\d+: stream \\d \\(Remake: #h9da731b8cbce84a6\\) volume 0\\.[1-9]",
+  "^\\[music log\\] stream \\d \\(Remake: #he52a73e5878a26e4\\) stopped while heard, at gain 0\\.\\d+: out over one block"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "can't be played"
+ ],
+ "timeout": 600
+}

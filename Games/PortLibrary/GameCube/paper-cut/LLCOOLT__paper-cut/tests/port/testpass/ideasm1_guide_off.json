@@ -1,0 +1,49 @@
+{
+ "desc": "Paper Cut guide OFF (TTYD_LABS=none and its switch off): no guide Toad is placed in the plaza (no talk tried: he is absent)",
+ "groups": [
+  "ideasm1",
+  "ideasm1_guide"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "none",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "pc_guide": 0
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "shot plaza",
+  "press_until_control b 900",
+  "expect control 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 360,
+ "expect_shots": [
+  "plaza",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[people\\] pc_guide in",
+  "\\[guide\\]",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

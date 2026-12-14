@@ -1,0 +1,53 @@
+{
+ "desc": "a host waiting alone in a relay room whose connection goes silent both ways and is never closed (the stand-in's --halfopen host:10): with no one else's messages on it, only the link's heartbeat can tell (statesync_net_pc.c tState, online_ws_pc.c's pings for the real relay): its ping unanswered, the game says the connection is lost and goes back into its room with its ticket, never left half-open; relay.txt holds the time from the silence to the game giving it up under 20 s",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 4200
+ },
+ "online": {
+  "link": "relay",
+  "pace": 100,
+  "relay_args": [
+   "--halfopen",
+   "host:10"
+  ],
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "wait 3000",
+     "end"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "net: nothing came from the relay for [0-9]+ ms \\(its pings unanswered\\): the connection is lost",
+     "the connection is lost[\\s\\S]*net: in the relay's room \\w+ as the host"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "file_must": {
+  "relay.txt": [
+   "quiet host",
+   "host quiet connection given up by the game after ([0-9]|1[0-9])\\.[0-9] s",
+   "host in again"
+  ]
+ },
+ "timeout": 240
+}

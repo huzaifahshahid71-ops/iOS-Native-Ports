@@ -1,0 +1,79 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Save-file details turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the row turned on and off (the row's half; its effect, the title's file screen, is gm_file_save_details_on/_off (no way leads from a game in play back to the title)) (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Quality of life, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Quality of life"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "save_file_details": 0,
+  "levelup_heal_party": 0,
+  "list_lr_scroll": 0,
+  "bowser_retry": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "wait 60",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Save-file details (on)",
+  "shows": "Start menu > Settings > Remake > Save-file details turned on -> the row turned on and off"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^save_file_details=1$"
+  ]
+ }
+}

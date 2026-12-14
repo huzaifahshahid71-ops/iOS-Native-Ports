@@ -1,0 +1,46 @@
+{
+ "desc": "Each Paper Mario 64 partner's battle moves are its own: $TTYD_PM64_MOVES_CHECK lists every PM64 partner's moves at each rank as the battle's menu and the auto battle's computer get them (portMemberMoves), each one of that partner's own move rows, named with PM64's name for it from the linked ROM, never the host's TTYD move or its name (0.7.0 regression: Goombario's Charge was shown and logged as Rally Wink, the TTYD move whose slot it takes)",
+ "groups": [
+  "pm64",
+  "pm64ac"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PM64_MOVES_CHECK": 1
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pm64\\] moves check: Goombario rank 2: Headbonk, Tattle, Charge, Multibonk: own$",
+  "^\\[pm64\\] moves check: Kooper rank 2: .*: own$",
+  "^\\[pm64\\] moves check: Bombette rank 2: .*: own$",
+  "^\\[pm64\\] moves check: Parakarry rank 2: .*: own$",
+  "^\\[pm64\\] moves check: Bow rank 2: .*: own$",
+  "^\\[pm64\\] moves check: Watt rank 2: .*: own$",
+  "^\\[pm64\\] moves check: Sushie rank 2: .*: own$",
+  "^\\[pm64\\] moves check: Lakilester rank 2: .*: own$"
+ ],
+ "log_must_not": [
+  "moves check: .*NOT OWN",
+  "Rally Wink",
+  "Unhandled exception|EXCEPTION"
+ ],
+ "timeout": 300
+}

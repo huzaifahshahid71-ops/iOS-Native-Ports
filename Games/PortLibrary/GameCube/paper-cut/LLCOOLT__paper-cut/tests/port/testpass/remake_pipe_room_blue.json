@@ -1,0 +1,52 @@
+{
+ "desc": "GitHub #80: with \"The remake's pipe room\" on (story 405), the pipe room's chapter pipes are blue as in the remake (tik_16's to Glitzville, tik_17's to Twilight Town and Fahr Outpost) while tik_16's pipe back to Rogueport stays green. Headless checks the placement log; the blue look itself shows on Aurora's captures (c01_tik16, c02_tik17; the texture log line there)",
+ "groups": [
+  "places_060",
+  "gh80",
+  "remake",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "remake_pipe_room": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "practice warp tik_16",
+  "wait_map tik_16 1200",
+  "wait 120",
+  "where mobjs",
+  "goto 0 0 0",
+  "wait 30",
+  "shot c01_tik16",
+  "practice warp tik_17",
+  "wait_map tik_17 1200",
+  "wait 120",
+  "where mobjs",
+  "goto 0 0 0",
+  "wait 30",
+  "shot c02_tik17",
+  "end"
+ ],
+ "log_must": [
+  "\\[map edits\\] tik_16: pipe to gor_01",
+  "\\[map edits\\] tik_16: me\\d+_1 blue",
+  "\\[map edits\\] tik_17: me\\d+_0 blue",
+  "\\[map edits\\] tik_17: me\\d+_1 blue"
+ ],
+ "log_must_not": [
+  "\\[map edits\\] tik_16: me\\d+_0 blue"
+ ],
+ "timeout": 300
+}

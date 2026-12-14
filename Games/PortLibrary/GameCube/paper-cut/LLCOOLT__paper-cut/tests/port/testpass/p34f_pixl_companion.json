@@ -1,0 +1,63 @@
+{
+ "desc": "Players 3 and 4's moves, a Pixl on the companion (T19): Super Paper Mario linked, the Pixl party on, Moves for all on. Goombella out with Mario, Bobbery joined: player 3's companion is Bobbery; on their card's Character strip player 3 picks Boomer (right of Bobbery), walks down from behind Mario, and presses X: Boomer is set down in front of the companion's own spot (Mario keeps his control), player 3's second X blows him up and he re-forms where the companion stood. Rogueport's plaza. Shots: the fuse, the blast, back",
+ "groups": [
+  "coop",
+  "p34",
+  "lab_spm_pixl_party",
+  "p34_field"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1,3",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_P3_PRESS": "x@700,x@760,x@800,right+full@1000+20",
+  "TTYD_P3_PICK": "pixl:3"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 0,
+  "spm_pixl_on_3": 0,
+  "coop_moves": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 680 # timed: TTYD_P3_PRESS count frames from the script's first step",
+  "shot 01_fuse",
+  "wait 60",
+  "shot 02_blast",
+  "wait 120",
+  "shot 03_back",
+  "wait 300",
+  "end"
+ ],
+ "expect_shots": [
+  "01_fuse",
+  "02_blast",
+  "03_back"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[coop\\] player 3 picks Pixl 3 \\(\\S+, on partner 3, a copy\\)",
+  "\\[pixl\\] \\S+: field ability starts \\(player 3's companion, at -?\\d+ -?\\d+ -?\\d+\\)",
+  "\\[pixl\\] \\S+: detonated \\(pressed\\)",
+  "\\[pixl\\] \\S+: blast: \\d+ host reactions, \\d+ gates",
+  "\\[pixl\\] \\S+: field ability ends \\(done; player 3's companion\\)"
+ ],
+ "log_must_not": [
+  "\\[pixl\\] \\S+: first strike on the foe",
+  "\\[pixl\\] \\S+: field ability ends \\((not run|the companion left)",
+  "OSPanic",
+  "\\bassert"
+ ]
+}

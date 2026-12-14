@@ -1,0 +1,64 @@
+{
+ "desc": "PM64 move timing: Air Lift's meter mashed at a person's pace (a+mash3: 10 presses a second), no assist, the TTYD look: the meter fills, a success, as in 0.6.0 and PM64. Written by tools/port/gen_pm64ac.py",
+ "groups": [
+  "pm64",
+  "pm64ac"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_WHEEL_TEST": "12,90",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PM64_POSES": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_ONLY": "Air Lift",
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_MOVE_SWEEP_IMMUNE": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P1_PRESS": "a+mash3@acstart+400"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "hold_to_mash": 0,
+  "ac_attack_assist": 0,
+  "ac_guard_assist": 0
+ },
+ "input": [
+  "wait_live",
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 25",
+  "wait_seq 4 2500",
+  "wait_battle 7000",
+  "wait_seq 2 3000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "^\\[movesweep\\] \\S+ 'Air Lift' \\(row \\d+ of \\d+, rank 2\\): used$",
+  "^\\[ac\\] command 6 of unit kind (?!222)\\d+: result 2 \\(success\\), auto 0, out "
+ ],
+ "log_must_not": [
+  "\\[movesweep\\] .*STUCK",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 600
+}

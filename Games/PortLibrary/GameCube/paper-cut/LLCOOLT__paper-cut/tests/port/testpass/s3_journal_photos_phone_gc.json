@@ -1,0 +1,68 @@
+{
+ "desc": "Settings redesign, the Journal's Photos book: opened, up to its first row, the Photo mode key (with no pictures yet the cursor is on it already: still photos), A: the menu closes and photo mode starts (still photo_mode). The GameCube menu look, a phone held sideways (touch build, 2532x1170). Photo mode holds the game and a script runs on game frames: $TTYD_HOLD_TEST lets the hold go after 120 redraws (its still, held, is photo mode over the held game), then Escape ends photo mode",
+ "groups": [
+  "s3",
+  "s3_journal",
+  "s3_journal_photos"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_QUIT_TO_LAUNCHER": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_GSWF": "64",
+  "TTYD_HOLD_TEST": "120"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1
+ },
+ "build": "touch",
+ "timeout": 300,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log down 5 300",
+  "wait 20",
+  "press a",
+  "wait_page 300",
+  "wait 40",
+  "press up",
+  "wait 20",
+  "shot photos",
+  "press a",
+  "wait 200",
+  "shot photo_mode",
+  "key Escape",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "photos",
+  "photo_mode",
+  "held"
+ ],
+ "log_must": [
+  "^\\[s3\\] journal: photos: Photo mode asked$",
+  "^\\[practice\\] hold test: let go",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "font: no glyph for"
+ ]
+}

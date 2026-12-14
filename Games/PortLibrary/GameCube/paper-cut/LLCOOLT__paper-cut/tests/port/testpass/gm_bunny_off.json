@@ -1,0 +1,91 @@
+{
+ "desc": "Gameplay matrix, off: Enhancements > Restorations > The Parlor Boo's bunny ears turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the Parlor Boo with its bunny ears",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GSWF": "1230",
+  "TTYD_PAUSE_ROW": "Extras/Restored content/The Parlor Boo's bunny ears"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rs_bunny_boo": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "goto A_ie01_doa_o01",
+  "wait 30",
+  "hold right 3",
+  "wait 60",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 150",
+  "shot 03_door",
+  "hold right 60",
+  "wait 90",
+  "shot 04_inside",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[restore\\] rs_bunny_boo: c_bteresa2$"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "The Parlor Boo's bunny ears (off)",
+  "shows": "Start menu > Settings > Enhancements > Restorations > The Parlor Boo's bunny ears turned off -> the Parlor Boo with its bunny ears"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[restore\\] rs_bunny_boo: c_bteresa( in |$)"
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^rs_bunny_boo=1$"
+  ]
+ }
+}

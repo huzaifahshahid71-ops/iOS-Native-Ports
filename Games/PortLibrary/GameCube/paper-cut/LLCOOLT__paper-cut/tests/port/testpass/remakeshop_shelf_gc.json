@@ -1,0 +1,69 @@
+{
+ "desc": "Remake 2D shop pieces, GameCube twin: remakeshop_shelf_on with TTYD_REMAKE_GC_SHOPPRICE, _SHOPNAME and _SHOPPOINT set (the remake set still on): the game's bare price digits, blue name window and points window with its label icon. Same shots: shop_in, shelf_open, shelf, prize_in, prize",
+ "groups": [
+  "remake_2d",
+  "remake_2d_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_PARTY": "1",
+  "TTYD_STORY_KICK": "case:A_ie_02_f1_doa01",
+  "TTYD_STORY_KICK_AFTER": 200,
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_REMAKE_GC_SHOPPRICE": "1",
+  "TTYD_REMAKE_GC_SHOPNAME": "1",
+  "TTYD_REMAKE_GC_SHOPPOINT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait 900",
+  "shot shop_in",
+  "walk_to A_item_02 stop 400",
+  "wait 3",
+  "shot shelf_open",
+  "wait 40",
+  "shot shelf",
+  "where windows",
+  "walk_to a_shop_keihin stop 400",
+  "wait 20",
+  "press a",
+  "wait 3",
+  "shot prize_in",
+  "wait 40",
+  "shot prize",
+  "where windows",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "shop_in",
+  "shelf_open",
+  "shelf",
+  "prize_in",
+  "prize"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake ui\\] set registered: "
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

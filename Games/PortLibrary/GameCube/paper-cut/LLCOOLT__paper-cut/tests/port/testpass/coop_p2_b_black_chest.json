@@ -1,0 +1,48 @@
+{
+ "desc": "Co-op: player 2's B at Hooktail Castle's black chest (gon_06, story 44, the Black Key in the bag, the chest's first talk over) opens it as Mario's A would: the chest's own sequence runs (its talk, the Black Key picked from Mario's items), the chest opens, the Paper Curse is given (the Paper Mage's lesson) and the story goes on to 45 with control back. Before, the chest's talk ran alone: the Black Key was taken and the chest stayed shut, a softlock (Cherry, Discord 2026-11-19) (checked to the Paper Curse in the bag and the Black Key spent: the Paper Mage's lesson after it waits on a held R, which headless runs don't play through)",
+ "groups": [
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_06",
+  "TTYD_STORY": "44",
+  "TTYD_GSWF": "1492,1494",
+  "TTYD_ITEMS": "34",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_P2_PRESS": "right@330+3,b@345,b@365,b@385"
+ },
+ "input": [
+  "wait 60",
+  "where mobjs",
+  "goto 320 0 40",
+  "party 1",
+  "wait 300",
+  "where",
+  "where flag GSWF_GON06_BLACK_CHEST_OPENED",
+  "press_until_control a 4000",
+  "wait 30",
+  "wait 600",
+  "where",
+  "where flag GSWF_GON06_BLACK_CHEST_OPENED",
+  "where have 0x22 0x2",
+  "end"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "player 2 takes their character",
+  "\\[coop\\] player 2's character hits 'box' \\(as Mario's A in front of it\\)",
+  "where have 2 = 1",
+  "where have 34 = 0"
+ ],
+ "log_must_not": [
+  "the Black Key back"
+ ]
+}

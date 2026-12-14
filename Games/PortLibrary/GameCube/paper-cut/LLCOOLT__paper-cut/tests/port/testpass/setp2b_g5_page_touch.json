@@ -1,0 +1,52 @@
+{
+ "desc": "G5 on a phone: Your games on the full settings page over the game, the tester's remake folder picked: the remake card's What it unlocks as a checklist (Remake rules: needs nothing; Remake music and Remake look: the folder; HD textures: only this game's disc, Prepare in the launcher), each row with Go there; walked top to bottom (walk_Your_games_<part>_ui)",
+ "groups": [
+  "settings_p2b",
+  "settings_p2b_g5",
+  "your_games"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "ui_shots": true,
+ "shots_partial": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_TEST_F1_AT": "900",
+  "TTYD_SETTINGS_TAB": "Games and mods/Your games",
+  "TTYD_SETTINGS_WALK": "Your games",
+  "TTYD_REMAKE_PICK": "{remakedir}",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_WATCHDOG": 300,
+  "TTYD_SPM_FIND_IN": "yourgames_nowhere",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "menu_language": 1,
+  "lab_hd_textures": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 2500",
+  "end"
+ ],
+ "expect_shots": [
+  "walk_Your_games_0_ui",
+  "walk_Your_games_1_ui",
+  "walk_Your_games_2_ui"
+ ],
+ "log_must": [
+  "^\\[remake\\] picker \\(TTYD_REMAKE_PICK\\): ",
+  "^\\[walk\\] settings page: Your games in ([3-9]|[1-9]\\d+) parts"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "\\[your games\\] .* = ",
+  "\\[your games\\] go there"
+ ],
+ "timeout": 400
+}

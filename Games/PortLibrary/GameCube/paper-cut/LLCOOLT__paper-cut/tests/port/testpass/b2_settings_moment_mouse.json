@@ -1,0 +1,66 @@
+{
+ "desc": "Settings for this moment (ballot 2 #36) by the mouse alone: Mario in the Glitz Pit's town (tou_01); a right click opens the Start menu, clicks on the Settings tab enter it; the home's key \"Right now: Glitz Pit\" clicked (chosen, then A) shows its rows on the results page (Glitz Pit kindness, Retry this battle, Shorter Glitz Pit and train trips: those that show now); right clicks (B) back to the home and out. Shots: the home with the key, the moment's rows",
+ "groups": [
+  "menus",
+  "settings",
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "settings_moment": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "tou_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev click tab:settings",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot home_key",
+  "dev click row:Right_now:_Glitz_Pit",
+  "dev wait 20",
+  "dev click row:Right_now:_Glitz_Pit",
+  "dev wait 60",
+  "shot moment_rows",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "home_key",
+  "moment_rows"
+ ],
+ "log_must": [
+  "^\\[pause\\] moment glitz: [1-9]\\d* rows"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "timeout": 300
+}

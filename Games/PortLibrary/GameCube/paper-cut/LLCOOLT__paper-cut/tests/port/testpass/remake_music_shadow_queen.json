@@ -1,0 +1,65 @@
+{
+ "desc": "The remake's soundtrack (docs/REMAKE_MUSIC.md), the Shadow Queen's first battle (the Palace's table, battle 16: BGM_BOSS_STG8_WITCH): with synthetic Switch Opus files named as the remake names its three Shadow Queen battles (tools/port/make_nx_opus_test.py: no game audio), the Shadow Queen battle theme (ShadowQueen_A) plays, as the remake's own tables pair it (before, the game's music played)",
+ "groups": [
+  "audio",
+  "remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "2"
+   ],
+   "dest": "remake_music/#hc534568ad50d9aa5.lopus"
+  },
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "2",
+    "--seed",
+    "2"
+   ],
+   "dest": "remake_music/#h13a5368657f9493e.lopus"
+  },
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "2",
+    "--seed",
+    "3"
+   ],
+   "dest": "remake_music/#h4cb14ef7f1131f1f.lopus"
+  }
+ ],
+ "env": {
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 16",
+  "wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake\\] folder: 3 music files, 3 playable",
+  "^\\[music\\] BGM_BOSS_STG8_WITCH: Remake: #hc534568ad50d9aa5 \\("
+ ],
+ "log_must_not": [
+  "can't be played",
+  "BGM_BOSS_STG8_WITCH: Remake: (#h13a5368657f9493e|#h4cb14ef7f1131f1f)"
+ ],
+ "timeout": 240,
+ "start": "las_01.s0.p1-2"
+}

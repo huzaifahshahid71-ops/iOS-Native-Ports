@@ -1,0 +1,114 @@
+{
+ "desc": "Friends and letters from their real entry point, recorded: two games linked in a relay room remember each other; the host then opens Start > Multiplayer, chooses Friends..., the guest's name, Write a letter... and Send (the page's own phrase, \"Thank you!\"). Checked: the friend remembered, the cursor on each row in turn, the letter sent through the stand-in's /mail with a 200, and the guest's game, looking at its box, takes it and names the host as its sender",
+ "groups": [
+  "online",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Friends...>Test Guest>Write a letter...>Send"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 60",
+     "press a",
+     "wait 180",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 60",
+     "shot clip_end",
+     "wait 1200"
+    ],
+    "log_must": [
+     "\\[friends\\] remembered player 'Test Guest' of room [0-9A-Z]{4}-\\*\\*\\*\\* \\(hosted\\)",
+     "^\\[letters\\] player 2's letters address heard",
+     "^\\[online\\] test: the cursor on 'Friends\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Test Guest'",
+     "^\\[online\\] test: the cursor on 'Write a letter\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Send'",
+     "^\\[online\\] a letter to friend 0: phrase 12, word 0",
+     "^\\[letters\\] send to [0-9A-Z]{2}\\*{6}: 200 ok "
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_LETTERS_CHECK_AT": "1500,1800,2100,2400,2700,3000,3300"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "shot clip_start",
+     "wait 900",
+     "shot clip_end",
+     "wait 1200"
+    ],
+    "log_must": [
+     "\\[friends\\] remembered player 'Test Host' of room [0-9A-Z]{4}-\\*\\*\\*\\*",
+     "^\\[letters\\] the box looked at: 1 waiting",
+     "^\\[letters\\] 1 new letter \\(the first from 'Test Host'\\)"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 1200,
+  "step": 3,
+  "feature": "Friends and letters",
+  "shows": "Start > Multiplayer > Friends... > the guest > Write a letter... > Send, its answer, the menu closed"
+ },
+ "timeout": 400
+}

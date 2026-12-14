@@ -1,0 +1,42 @@
+{
+ "groups": [
+  "coop",
+  "p34",
+  "p34_units"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1
+ },
+ "desc": "Four fighters (T10): with one extra standing (player 3 only) every enemy's max HP is x1.35, rounded up; the four-player battle of p34u_local_four_units checks x1.70. Raids keep their own HP (no line there)",
+ "backend": "offscreen",
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_SET_four_fighters": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 300",
+  "join 1",
+  "join 2",
+  "wait 150",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 6000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[extras\\] 1 extra fights; enemies' HP x135%",
+  "^\\[extras\\] enemies tougher x135%: unit kind \\d+ HP (2 -> 3|3 -> 5|4 -> 6|5 -> 7|6 -> 9|7 -> 10|8 -> 11|10 -> 14)\\b"
+ ],
+ "timeout": 300
+}

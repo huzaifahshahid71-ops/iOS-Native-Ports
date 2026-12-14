@@ -1,0 +1,119 @@
+{
+ "desc": "Graduation, play through its transitions: 'Second language under the text' (second_text 3, German, from the European disc in the library: read at start) under the old Toad's window in Rogueport's plaza (his line is the disc's, gor_01_019_08), and again after the Start menu is opened and shut, after a save loaded back (save, then Continue as the launcher's), and after a room change and a battle in and out (to Petal Meadows, hei_01, the Goombas of battle 4 auto-played, and back to the plaza): each time the German is under his window, and nothing is left on the screen once a window is gone (the room change frees the windows without closing them). Shots: each window with the German under it, the field after the battle",
+ "groups": [
+  "labs_grad",
+  "grad_a",
+  "lab_second_text"
+ ],
+ "versions": [
+  "us"
+ ],
+ "library": [
+  "eu"
+ ],
+ "new": true,
+ "settings": {
+  "second_text": 3,
+  "mode_on_cards": 0,
+  "quick_resume": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_LABS": null,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT_DELAY": "240"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "talk キノじい 2  # (2: its own A presses page the message away by 40) his own (the disc's) line: he stands up on the plaza's ledge (310 154 -190)",
+  "dev until message typed 300",
+  "wait 10",
+  "shot window_1",
+  "press_until_control b 900",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 50",
+  "shot menu",
+  "press_until_control b 1500",
+  "wait 30",
+  "talk キノじい 2  # (2: its own A presses page the message away by 40) his own (the disc's) line: he stands up on the plaza's ledge (310 154 -190)",
+  "dev until message typed 300",
+  "wait 10",
+  "shot window_2",
+  "press_until_control b 900",
+  "wait 30",
+  "save",
+  "wait 60",
+  "resume_continue",
+  "wait 600",
+  "press_until_control b 1500",
+  "until still 1200",
+  "wait 20",
+  "where",
+  "talk キノじい 2  # (2: its own A presses page the message away by 40) his own (the disc's) line: he stands up on the plaza's ledge (310 154 -190)",
+  "dev until message typed 300",
+  "wait 10",
+  "shot window_3",
+  "press_until_control b 900",
+  "wait 30",
+  "practice warp hei_01",
+  "wait_map hei_01 600",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "battle 4",
+  "wait_seq 4 1200",
+  "wait_seq 2 12000",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot field_hei",
+  "practice warp gor_01",
+  "wait_map gor_01 600",
+  "press_until_control b 1500",
+  "until still 1200",
+  "wait 20",
+  "where",
+  "talk キノじい 2  # (2: its own A presses page the message away by 40) his own (the disc's) line: he stands up on the plaza's ledge (310 154 -190)",
+  "dev until message typed 300",
+  "wait 10",
+  "shot window_4",
+  "press_until_control b 900",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "window_1",
+  "window_2",
+  "window_3",
+  "window_4",
+  "field_hei"
+ ],
+ "log_must": [
+  "\\[dualtext\\] German: [1-9]\\d* texts here, [1-9]\\d* there",
+  "(?s)\\[dualtext\\] a window: [1-9]\\d* pages under it.*?\\[dualtext\\] a window: [1-9]\\d* pages under it.*?\\[resume\\] continue: file.*?\\[dualtext\\] a window: [1-9]\\d* pages under it.*?\\[input\\] where: map 'hei_01'.*?\\[input\\] where: map 'gor_01'.*?\\[dualtext\\] a window: [1-9]\\d* pages under it",
+  "\\[input\\] save: slot",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 16,
+  "width": 360,
+  "feature": "Two languages at once",
+  "shows": "the German under the old Toad's window four times: at first, after the Start menu, after a save loaded back, after a room change and a battle",
+  "frames": 9000
+ },
+ "timeout": 640,
+ "start": "gor_01.s405"
+}

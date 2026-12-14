@@ -1,0 +1,63 @@
+{
+ "desc": "Super Paper Mario's Pixls as your partners: the Pixl's rank in the Party tab (Labs spm_link, spm_pixl_party; Experimental) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it): every partner at Ultra ($TTYD_PARTY_RANK=2), Rogueport's plaza; the Party tab's Rank row shows 2 Shine Sprites under each Pixl (Tippi, then Thoreau), as it would under the partner whose place it takes; the move list shows all four moves. Shots for the judge",
+ "groups": [
+  "spm",
+  "spm_pixl_field",
+  "spm_pixl_rank"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "pm64_partners": 0
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 60",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "shot rank_tab",
+  "press a",
+  "wait 40",
+  "shot rank_tippi",
+  "press right",
+  "wait 50",
+  "shot rank_next",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 30",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl \\S+: in the Party menu in partner 1's place \\(a/FRY_infom\\)",
+  "^\\[spm\\] Pixl \\S+: in the Party menu in partner 2's place \\(a/FRY_throw\\)",
+  "^\\[spm\\] Pixl \\S+: in the Party menu in partner 7's place \\(a/FRY_mini\\)"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "not given to the game",
+  "no room for the Party menu",
+  "\\[story\\] STUCK",
+  "^\\[spm\\] Pixl drawn-model change: ",
+  "^\\[spm\\] Pixl \\S+: its icon \\(.*\\) not made"
+ ],
+ "timeout": 240,
+ "expect_shots": [
+  "rank_tab",
+  "rank_tippi",
+  "rank_next"
+ ],
+ "start": "gor_01.s405.p1-2-3-4-5-6-7.x8fb842"
+}

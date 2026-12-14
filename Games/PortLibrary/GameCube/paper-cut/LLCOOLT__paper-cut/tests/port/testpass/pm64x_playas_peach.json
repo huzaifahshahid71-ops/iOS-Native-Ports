@@ -1,0 +1,73 @@
+{
+ "desc": "PM64 everything on, Play as Peach with Kooper out (wheel): Petal Meadows (hei_01), a battle the computer plays (story enemies All: PM64 enemies in the field)",
+ "groups": [
+  "pm64x"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_WHEEL_TEST": "10,60",
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LUIGI_TRACE": 1
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1,
+  "pm64_field": 0,
+  "pm64_enemies": 1,
+  "pm64_story_enemies": 2,
+  "pm64_bosses": 1,
+  "pm64_boss_music": 1,
+  "pm64_music": 1,
+  "pm64_badges": 1,
+  "pm64_recipes": 1,
+  "pm64_star_spirits": 1,
+  "pm64_sfx": 1,
+  "pm64_sfx_general": 1,
+  "playable_luigi": 2
+ },
+ "input": [
+  "wait 160 # timed: TTYD_WHEEL_TEST holds the Partner wheel 60 frames from the field's first free frame",
+  "shot field",
+  "battle",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle",
+  "wait 500",
+  "shot battle_partner",
+  "wait 900",
+  "shot battle_later",
+  "wait 1400",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle",
+  "battle_partner"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] Kooper in 2's place",
+  "\\[play-as\\] ",
+  "\\[input\\] battle with "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "DRIFT"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,171 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Fri, 27 Nov 2026 08:00:00 -0500
+Subject: [PATCH] gfx: the caches wait for another game's locks, and a damaged
+ Dawn cache is replaced
+
+Two copies of the game on one cache folder (two games online on one
+computer) took each other's locks as failures: "database is locked", the
+second game's Dawn shaders were never stored and its pipeline cache was
+turned off for the run. Both databases now wait up to 5 s for a lock,
+the switch of a new database to WAL included (tried again: it takes its
+lock without the busy handler).
+A pipeline cache check that couldn't run (busy, locked) no longer counts
+as damage, which moved the other game's live database aside.
+
+A Dawn cache that isn't a database, or is damaged, failed the same way at
+every start and the cache stayed off for good; it is now moved aside and
+a new one made, as the pipeline cache's is.
+---
+diff --git a/lib/gfx/pipeline_cache.cpp b/lib/gfx/pipeline_cache.cpp
+index 5b56c89..6c8691d 100644
+--- a/lib/gfx/pipeline_cache.cpp
++++ b/lib/gfx/pipeline_cache.cpp
+@@ -99,6 +99,8 @@ static std::deque<PendingPipeline> g_backgroundPipelineQueue;
+ static absl::flat_hash_set<PipelineRef> g_pendingPipelines;
+ static std::atomic_bool g_gpuCachePrunePending = false;
+ 
++// how long a lock held by another copy of the game on the same cache is waited for
++constexpr int PipelineCacheBusyMs = 5000;
+ static sqlite3* g_pipelineCacheDb = nullptr;
+ static sqlite3_stmt* g_pipelineCacheLoadStmt = nullptr;
+ static sqlite3_stmt* g_pipelineCacheUpsertStmt = nullptr;
+@@ -848,8 +850,11 @@ static bool prepare_pipeline_cache_db() {
+     Log.error("Failed to open pipeline cache database: {}", sqlite3_errmsg(g_pipelineCacheDb));
+     return pipeline_cache_abort() && pipeline_cache_remake();
+   }
++  // another copy of the game on the same cache folder (two games online on one computer) writes it too: its locks
++  // are waited for, not taken as a failure that turned this one's cache off for the run
++  sqlite3_busy_timeout(g_pipelineCacheDb, PipelineCacheBusyMs);
+ 
+-  ret = sqlite::exec(g_pipelineCacheDb, "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;");
++  ret = sqlite::exec_waiting(g_pipelineCacheDb, "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;");
+   if (ret != SQLITE_OK) {
+     Log.error("Failed to set pipeline cache pragmas: {}", sqlite3_errmsg(g_pipelineCacheDb));
+     return pipeline_cache_abort() && pipeline_cache_remake();
+@@ -864,6 +869,14 @@ static bool prepare_pipeline_cache_db() {
+         healthy = false;
+       }
+     });
++    // (only a check that found damage moves the file aside: one that couldn't run, the database busy or locked by
++    // another copy of the game, would have moved that game's live database away from under it)
++    const int checkCode = ret & 0xff;
++    if (ret != SQLITE_OK && checkCode != SQLITE_CORRUPT && checkCode != SQLITE_NOTADB) {
++      Log.warn("Pipeline cache database couldn't be checked: {}", sqlite3_errmsg(g_pipelineCacheDb));
++      pipeline_cache_abort();
++      return false;
++    }
+     if (ret != SQLITE_OK || !healthy) {
+       Log.warn("Pipeline cache database fails its check: {}",
+                ret != SQLITE_OK ? sqlite3_errmsg(g_pipelineCacheDb) : "not ok");
+diff --git a/lib/sqlite_utils.hpp b/lib/sqlite_utils.hpp
+index 38db46b..4cce515 100644
+--- a/lib/sqlite_utils.hpp
++++ b/lib/sqlite_utils.hpp
+@@ -4,10 +4,24 @@
+ 
+ #include <sqlite3.h>
+ 
++#include <chrono>
++#include <thread>
++
+ namespace aurora::sqlite {
+ 
+ inline int exec(sqlite3* db, const char* sql) { return sqlite3_exec(db, sql, nullptr, nullptr, nullptr); }
+ 
++// as exec, while another copy of the game holds the database (busy, locked), tried again for up to 5 s: a new
++// database's switch to WAL takes its lock at once, without the busy handler (two games started on a new cache)
++inline int exec_waiting(sqlite3* db, const char* sql) {
++  int ret = exec(db, sql);
++  for (int i = 0; i < 50 && ((ret & 0xff) == SQLITE_BUSY || (ret & 0xff) == SQLITE_LOCKED); ++i) {
++    std::this_thread::sleep_for(std::chrono::milliseconds(100));
++    ret = exec(db, sql);
++  }
++  return ret;
++}
++
+ template <typename T>
+ int exec(sqlite3* db, const char* sql, T callback, char** errmsg = nullptr) {
+   return sqlite3_exec(
+diff --git a/lib/webgpu/gpu_cache.cpp b/lib/webgpu/gpu_cache.cpp
+index 84ce12c..7e1ce40 100644
+--- a/lib/webgpu/gpu_cache.cpp
++++ b/lib/webgpu/gpu_cache.cpp
+@@ -41,10 +41,39 @@ static std::filesystem::path cache_path() {
+ 
+ static void init_abort() {
+   cache_broken = true;
++  if (load_stmt != nullptr) {
++    sqlite3_finalize(load_stmt);
++    load_stmt = nullptr;
++  }
++  if (store_stmt != nullptr) {
++    sqlite3_finalize(store_stmt);
++    store_stmt = nullptr;
++  }
+   sqlite3_close(db);
+   db = nullptr;
+ }
+ 
++// A file that isn't a database, or a damaged one (a disk fault, a copy cut off), failed the same way at every
++// start, and the cache stayed off for good: it is moved aside, as the pipeline cache's is, and a new one made.
++static bool cache_damaged() {
++  const int code = db != nullptr ? sqlite3_extended_errcode(db) & 0xff : SQLITE_OK;
++  return code == SQLITE_CORRUPT || code == SQLITE_NOTADB;
++}
++
++static void cache_move_aside() {
++  const auto file = cache_path();
++  for (const char* suffix : {"", "-wal", "-shm"}) {
++    std::error_code ec;
++    auto from = file;
++    from += suffix;
++    auto to = from;
++    to += ".corrupt";
++    std::filesystem::remove(to, ec);
++    std::filesystem::rename(from, to, ec);
++  }
++  Log.warn("Dawn cache database is damaged: moved aside");
++}
++
+ static int check(int ret) {
+   if (ret != SQLITE_OK) {
+     Log.error("SQLite operation failed: {}", sqlite3_errmsg(db));
+@@ -109,9 +138,12 @@ static bool cache_init_core() {
+     Log.error("Failed to open database: {}", sqlite3_errmsg(db));
+     return false;
+   }
++  // another copy of the game on the same cache folder (two games online on one computer) writes it too: its locks
++  // are waited for, not taken as a failure (every shader it stored dropped, "database is locked")
++  sqlite3_busy_timeout(db, 5000);
+ 
+   // WAL mode + NORMAL = no need for disk syncs, consistent but not durable is fine.
+-  ret = sqlite::exec(db, "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;");
++  ret = sqlite::exec_waiting(db, "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;");
+   if (ret != SQLITE_OK) {
+     Log.error("Failed to set pragmas: {}", sqlite3_errmsg(db));
+     return false;
+@@ -210,9 +242,20 @@ static bool cache_init() {
+   }
+ 
+   if (!cache_init_core()) {
++    const bool damaged = cache_damaged();
+     Log.error("SQLite DB init failed");
+     init_abort();
+-    return false;
++    if (!damaged) {
++      return false;
++    }
++    cache_move_aside();
++    cache_broken = false;
++    if (!cache_init_core()) {
++      Log.error("SQLite DB init failed again in a new file; the Dawn cache is off until the next start");
++      init_abort();
++      return false;
++    }
++    Log.info("Dawn cache: a new database made in place of the damaged one");
+   }
+ 
+   Log.debug("SQLite cache init succeeded");
+-- 
+2.47.0

@@ -1,0 +1,49 @@
+{
+ "desc": "Item wheel (Lab item_wheel) by a controller after the Paper Curse: R is Paper Mode's then, so the game's Z (a controller's right shoulder, the touch controls' Z) opens the wheel: Z held in Rogueport's plaza with the Paper Curse and a Mushroom in the bag, the stick up to the Mushroom, let go: it is used on Mario. US 16:9, controller",
+ "groups": [
+  "item_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_LABS": "item_wheel",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "settings": {
+  "item_wheel": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "give 0x2",
+  "give 0x94",
+  "hp 3",
+  "wait 30",
+  "dev hold key z 70",
+  "dev wait 24",
+  "dev key up 20",
+  "shot ring",
+  "dev key up 6",
+  "dev wait 60",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "ring"
+ ],
+ "log_must": [
+  "\\[itemwheel\\] open: 1 items",
+  "\\[itemwheel\\] item 148 \\(bag place \\d+\\) chosen, on Mario",
+  "\\[companion\\] item 148 \\(slot \\d+\\) used on Mario",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

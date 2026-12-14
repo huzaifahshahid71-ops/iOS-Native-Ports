@@ -1,0 +1,104 @@
+#start map=tou_12 story=156 party=5,1,2,4 level=9 hp=20 fp=15 coins=268 maxsp=300 sp=300 stars=7 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR flags=@rogueport_open,@ch2_sewers_cleared,18,37,46,250,1187,1188,1189,1191,1197,1212,1213,1339,1343,1344,2392,2394,2395,2396,2397,2398,2402,2405,2406,2407,2408,2409,2410,2411,2412,2413,2416,2425,2426,2435,2437,2438,2439,2440,2442,2443,2446,2448,2466,2467,2468,2469,2470,2471,2472,2473,2474,2475,2476,2477,2478,2479,2480,2481,2482,2483,2484,2486,2509,2510,2511,2512,2522,2529,2530,2532 gsw=8:10,9:252,10:91,11:154,12:128,501:8,503:1,504:255,505:1,506:9,507:8,511:10,512:231,513:181,514:92,515:136,519:249,521:211,523:188,525:178,527:162,529:157,531:142,533:131,535:116,537:117,539:96,541:82,543:86,545:63,547:56,549:42,551:40,553:29,555:19,557:22,561:4,580:1
+#end story=157 map=tou_08
+#env TTYD_GOD_POWER=2 TTYD_GLITZ_RULE=none TTYD_AUTO_CHOICE=stg3_tou_297_yn_doku:1
+# Full run, segment 48c: from the flattened fighters (tou_12, 156) back over the crates (from the block's side the
+# 30 crate x 0..20, z 45..85 is the step onto the 50 wall x -60..-15; west off it to the floor), through the storage
+# room (its upper floor, down the hidden stairs) and the corridor to the major-league locker room (tou_08): at rank 1
+# the terminal books the title match (the next opponent is the champion: GSWF_TOU_TITLE_MATCH_RESERVED, and
+# GSWF_TOU_MATCH_RESERVED, which 48d's ring needs). The guard leads Mario to the empty minor-league locker room
+# (tou_11): locked in (two irises to the ring, tou_03, and back; then control at 30 0 -100). Flurrie (swap_to 5) blows
+# the poster pos_1 (a_pos_1: x 249, z 100..135, facing west) off: behind it the way east to e_bero (x 449): the
+# restroom (tou_09), in through locker 9's door (evt_in: -235 12 135). A at the stall door t_door_2 (x 251, z
+# 89..139, facing west): in (evt_toile: walked to 270 130). A jump onto the toilet (a_benki x 280..321, z 75..121,
+# top 27; its pipe dokan on top) and down: tou_04's toilet scene (evt_toile), tou_08's pipe (toile_in: 157).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to 10 20 600                # north of the 30 crate (its north face z 40)
+walk_to 10 30 60
+stick 0 -127 14 a                # south, up onto it
+wait 30
+where
+walk_to 10 60 60
+stick -127 0 14 a                # west, up onto the crate wall (50)
+wait 30
+where
+walk_to -100 60 300              # west off it to the floor
+where
+walk_to w_bero 1200              # back to the storage room's upper floor (tou_06)
+press_until_map a tou_06 600
+press_until_control a 3000
+where
+walk_to 10 125 600               # down the hidden stairs (48's route, backwards)
+walk_to -175 125 600
+walk_to -175 75 300
+walk_to -80 75 300
+walk_to -30 30 300
+walk_to -40 -125 300
+where
+walk_to n_bero stop 900          # the storage room's door (north)
+hold up 4
+press_until_map a tou_04 600
+press_until_control a 3000
+walk_to s_bero_6 stop 1500       # the major-league locker room
+hold down 4
+press_until_map a tou_08 600
+press_until_control a 3000
+walk_to -70 -132 600             # the match terminal (M_make, -70 -144, A in front)
+hold up 4
+press a                          # book the next match: the title match
+press_until_control a 6000 fresh
+where flag GSWF_TOU_TITLE_MATCH_RESERVED
+where flag GSWF_TOU_MATCH_RESERVED
+wait 300                         # Mario free a while: the guard comes in
+press_until_control a 3000
+walk_to npc 1 900                # the guard
+press a
+press_until_map a tou_11 6000    # led to the empty minor-league locker room
+press_until_control a 12000      # locked in: the ring (tou_03) and back, twice
+where
+press_until_control a 6000
+where
+swap_to 5                        # Flurrie
+wait 30
+walk_to 150 0 600
+walk_to 200 117 600              # before the poster pos_1 (x 249, z 100..135)
+walk_to 225 117 120
+hold right 6                     # facing it
+where
+hold x 240                       # Flurrie's gust: the poster off
+wait 120
+press_until_control a 3000
+where
+walk_to 300 110 600              # through where it hung
+walk_to e_bero 900               # the restroom (tou_09)
+press_until_map a tou_09 600
+press_until_control a 3000
+where
+walk_to -150 120 600             # out of locker 9, east along the room's south side
+walk_to 200 115 900
+walk_to 240 115 120              # before the stall door t_door_2 (x 251)
+hold right 8                     # against it, facing it
+wait 15                          # standing: A is the door's (CASE_COND_FRONT_A), not a jump
+where hits t_door_2
+press a                          # in (evt_toile: walked to 200 130, the door, then to 270 130)
+wait 30                          # the scene under way before the wait for control
+press_until_control a 3000 fresh
+where
+walk_to 268 100 120              # west of the toilet (a_benki x 280..321, z 75..121, top 27)
+wait 10
+stick 127 0 8 a                  # a jump east onto it
+wait 30
+walk_to 303 85 60                # the pipe dokan is the bowl (x 289..316, z 84..115, y 25.6) inside the rim a_benki
+wait 10                          # (y 27). Mario's ground check casts 5 rays 7.5 apart (0.375 x box 20) and takes the
+                                 # highest: off the rim only for x 296.5..308.5, z 91.5..107.5 (landed at 304 109 = rim);
+                                 # walking north from there stops 10 short of 303 85: ~303 95, all 5 rays on dokan
+where
+hold down 40
+press_until_map a tou_04 900     # the corridor's toilet scene (evt_toile), then tou_08's pipe
+press_until_map a tou_08 1800
+press_until_story a 157 3000     # out in the locker room (evt_toile, 157)
+press_until_control a 3000
+where
+save
+end

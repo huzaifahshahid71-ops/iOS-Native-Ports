@@ -1,0 +1,64 @@
+{
+ "desc": "Dusk rides on the Excess Express (#95; Experimental express_dusk): the ride goes on from the dusk car. Mario boards rsh_02_b as a dusk ride does (the map warp with its entrance, nidome_start, story 405: the subject is that start) and sleeps in cabin 5's bed (yes): past the train (hom_11) and on to Riverside Station (hom_00), as from the morning car; the game had no way on from a moving dusk car. Stills: the cabin at dusk, the train at Riverside.",
+ "groups": [
+  "t_postgame",
+  "express_dusk"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "rsh_02_b,nidome_start",
+  "TTYD_STORY": "405",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "pg_express_dusk": 1
+ },
+ "timeout": 600,
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "where",
+  "shot clip_start",
+  "shot dusk_cabin",
+  "walk_to -260 -205 300",
+  "stick -127 0 8",
+  "press a",
+  "press_until_map a hom_11 3000",
+  "press_until_map a hom_00 6000",
+  "where",
+  "press_until_control a 6000",
+  "wait 30",
+  "where",
+  "shot riverside",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "dusk_cabin",
+  "riverside"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'rsh_02_b'",
+  "^\\[input\\] where: map 'hom_00'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL",
+  "\\[mapchange\\] no map"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Dusk rides on the Excess Express: a sleep",
+  "shows": "The dusk car's bed: past the train to Riverside Station"
+ }
+}

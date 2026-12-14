@@ -1,0 +1,91 @@
+{
+ "desc": "Streaming: Kick's chat through the real WebSocket code against a stand-in Pusher (tools/port/chat_standin_server.py), the chatroom's number typed (no lookup on Kick's site): the first app key turned away (Pusher's error 4001), the other one taken, chatrooms.<number>.v2 subscribed, Pusher's pings answered; in a battle held at its command menu viewers' commands taken under the one cooldown, !rock refused",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38412",
+    "--seconds",
+    "900",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "1",
+    "--ping",
+    "3",
+    "--kick-bad-keys",
+    "1"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 1,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500,
+  "lab_chat_platforms": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38412",
+  "TTYD_CROWD_CHANNEL_KICK": "2915325"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 3 140000",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] stand-in server: ws://127\\.0\\.0\\.1:38412/kick$",
+  "^\\[crowd\\] kick: Pusher turned app standinkey0001 \\(us2\\) away: ",
+  "^\\[crowd\\] kick: Pusher took app 34bf7a0ff419a2a775b9 \\(us2\\)$",
+  "^\\[crowd\\] status: Reading the Kick chat of 2915325\\.$",
+  "^\\[crowd\\] heard !(gift|star|cheer|bingo|join) from (giftfan|starfan|cheerfan|bingofan|joinfan) \\(cooldown 5 s, harmful 0\\)",
+  "^\\[crowd\\] !rock refused: the harmful ones aren't allowed",
+  "^\\[crowd\\] heard .*; 3 taken,",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] heard \\S+ from chatter",
+  "^\\[crowd\\] status: Not connected",
+  "^\\[crowd\\] kick: the channel lookup",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "\"event\": \"key turned away\"",
+   "pusher:subscribe.*chatrooms\\.2915325\\.v2",
+   "\"event\": \"pong\""
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

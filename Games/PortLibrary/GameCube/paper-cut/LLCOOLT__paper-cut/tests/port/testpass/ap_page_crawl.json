@@ -1,0 +1,46 @@
+{
+ "desc": "Archipelago's Start menu page (port/settings/features/archipelago_page.cpp) in the Settings tab: TTYD_MENU_CRAWL from the title while connected to the stand-in server, the Archipelago rows on Adventure's Randomizer sub-tab (the settings regroup moved them there; the crawl walks every sub-tab) with its tracker rows (each region's checks), hints and the server's commands, pictured",
+ "groups": [
+  "tools"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "900",
+    "--missing",
+    "78780004,78780194",
+    "--checked",
+    "78780001",
+    "--placements",
+    "78780004:77772124:1"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MENU_CRAWL": 1,
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls"
+ },
+ "log_must": [
+  "archipelago: connected as Mario",
+  "^\\[crawl\\] done"
+ ],
+ "expect_shots": [
+  "set_Adventure_Randomizer_01"
+ ],
+ "timeout": 900
+}

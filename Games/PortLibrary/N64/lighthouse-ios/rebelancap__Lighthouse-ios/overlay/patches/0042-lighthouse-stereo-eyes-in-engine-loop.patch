@@ -1,0 +1,192 @@
+Overlay patch 0042: drive the stereo eye passes from Lighthouse's own loop.
+
+NUMBERING: 0001-0036 mirror the Ship of Harkinian port patch slots; 0037+ are
+Lighthouse-only. This is the Lighthouse-only counterpart to the Ship of Harkinian port
+0031, and it exists because of a real structural difference between the two
+upstreams.
+
+THE DIVERGENCE. SoH renders through
+`Fast3dWindow::DrawAndRunGraphicsCommands`, so the Ship of Harkinian port whole two-eye
+branch lives inside LUS. Lighthouse EXPANDS that function inline in
+`GameEngine::` (src/port/Engine.cpp through 1.1.0, FramePacing.cpp since), with upstream's own comment explaining
+why: it needs to read the backbuffer between `Run()` (frame rendered) and
+`EndFrame()` (buffer swap), because on N64 the CPU and RDP shared physical
+memory and `gFramebuffers` always held valid pixels after rendering.
+
+`Fast3dWindow::DrawAndRunGraphicsCommands` still EXISTS in this LUS fork -- it
+is simply never called. Patching it, as the Ship of Harkinian port does, compiled cleanly,
+applied cleanly, and did nothing at all. The only symptom was the bridge's `3d`
+line reading `mode=1 loop=1` (3D active, compositor thread alive, panel showing
+its test pattern) next to `eyeL=0 eyeR=0` (no eye pass had ever run). Worth
+stating plainly: a patch applying is not evidence that the code it patches
+executes.
+
+THE SUB-FRAME MAPPING, which is also ours. Lighthouse renders interpolated
+SUB-FRAMES per 30 Hz logic tick; each sub-frame is one presented frame. The
+reference renders both eyes once per host frame, so here both eyes render per
+SUB-FRAME. Cost scales the way the 2D path already does.
+
+SINCE LIGHTHOUSE 1.2.0 (d977684f, #597; D40) the render loop lives in
+src/port/Interpolation/FramePacing.cpp and is split into DrawSubframe (ImGui
+frame + Run + EndDraw) and PresentSubframe (EndFrame + FrameDrawEnd + index),
+shared by the single-frame RunCommands and the clock-timed RunTimedPass, which
+draws until the next VI latch is due and hands the RCP task back between its
+last draw and that draw's present. The 3D branch is split the same way: the
+two eye passes replace DrawSubframe's body, and Soh3DPaceFrame() replaces
+PresentSubframe's EndFrame. The timed pass's release deadline (it stops when
+another draw would not finish in time, measured from the last draw's cost)
+bounds the 3D pass the way the old sPassBudgetNs did -- fewer sub-frames in
+3D, the correct degradation.
+
+SINCE LIGHTHOUSE 1.2.2 (6bb61f2f "End timed passes at their tick's last
+present") the timed pass predicts each present's time from min(last two draw
+costs) and the previous present (sPrevSubFrameNs / sLastPresentNs, written by
+upstream's DrawSubframe / PresentSubframe). The 3D branch returns before
+those writes, so it performs them itself: sPrevSubFrameNs before
+sLastSubFrameNs, sLastPresentNs right after Soh3DPaceFrame(). Without them the
+3D pass would plan against a stale 2D present time and a zero draw cost.
+
+WHAT IS SKIPPED IN THE 3D BRANCH, and why:
+* `gui->StartDraw()` / `gui->EndDraw()` -- StartDraw's ImGui NewFrame acquires
+  the SCREEN drawable, and the 2D window is parked and hidden, so that acquire
+  stalls forever. Overlay 0034's split frame replaces them.
+* `interpreter->EndFrame()` -- its `mRapi->EndFrame()` presents to the screen
+  swapchain we deliberately never touch. `Soh3DPaceFrame()` (0031) runs the
+  window manager's swap pair alone, so the frame-rate limiter still sleeps.
+* The `OS_ViBlackActive()` fb-0 clear -- fb 0 is the screen. In 3D the fade is
+  applied to the eye framebuffers by the ordinary draw path instead.
+
+The menu frame is built ONCE per sub-frame and rendered into BOTH eyes (ImGui
+explicitly supports rendering one draw list more than once). It is built even
+when the menu is hidden, because the perf HUD rides in its foreground draw
+list. Per program D-041 the menu is display-only in 3D.
+
+--- a/src/port/Interpolation/FramePacing.cpp
++++ b/src/port/Interpolation/FramePacing.cpp
+@@ -22,6 +22,23 @@
+ #define gVIsPerFrame 2 // 30 Hz
+ 
+ extern "C" bool prevAltAssets;
++#ifdef __IOS__
++#include <imgui.h> // LIGHTHOUSE_IOS (overlay 0042): ImDrawData telemetry
++// LIGHTHOUSE_IOS (overlay 0042): shell-owned stereoscopic mode flag and the
++// 3D telemetry the console bridge reports. Defined in SohIosShell.m, which is
++// linked on iPhone too, so this resolves on every Apple build; the mode simply
++// never leaves 0 outside visionOS.
++extern "C" {
++extern volatile int gSoh3DMode;
++extern volatile int gSoh3DDbgMenuVis, gSoh3DDbgMenuBuilds, gSoh3DDbgMenuVtx;
++extern volatile int gSoh3DMenuToggleReq;
++}
++namespace {
++// DrawSubframe rendered this sub-frame into the eye framebuffers, so
++// PresentSubframe paces instead of presenting to the (hidden) screen.
++bool sLh3DDrawn = false;
++} // namespace
++#endif
+ extern "C" void port_releaseRcpTask(void);
+ 
+ namespace {
+@@ -52,6 +69,82 @@
+     auto runT0 = Clock::now();
+     auto gui = wndBase->GetGui();
+     wndBase->GetMouseStateManager()->StartFrame();
++#ifdef __IOS__
++    // LIGHTHOUSE_IOS (overlay 0042): stereoscopic 3D (visionOS). Render
++    // the SAME command list twice, at the same game time, into the two
++    // eye framebuffers; alternating eyes would halve each eye's rate and
++    // read as judder. Entirely offscreen -- see the patch header for what
++    // is skipped and why.
++    static bool lhWas3D = false;
++    if (gSoh3DMode != 0) {
++        lhWas3D = true;
++        // Direct toggle request. Reachable only from the dev bridge: the
++        // menu is DISPLAY-ONLY in 3D (visionOS never hands an app raw
++        // gaze, and the panel is a raw CompositorServices Metal quad, so
++        // nothing hit-tests it), and key injection dies on device because
++        // the immersive space steals SDL's input focus.
++        if (gSoh3DMenuToggleReq != 0 && gui != nullptr && gui->GetMenu() != nullptr) {
++            gSoh3DMenuToggleReq = 0;
++            gui->GetMenu()->ToggleVisibility();
++        }
++        // Build the ImGui frame ONCE, primed against an eye framebuffer
++        // (the screen backend's NewFrame would acquire the hidden
++        // window's drawable), then composite the same draw data into both
++        // eyes. Built even with the menu hidden: the perf HUD rides in
++        // its foreground draw list. Skipped on the very first 3D frame,
++        // when no eye framebuffer exists yet.
++        void* lhMenuData = nullptr;
++        int lhPrimeFb = interpreter->Soh3DGetEyeFb(1);
++        if (gui != nullptr && lhPrimeFb >= 0) {
++            interpreter->GetCurrentRenderingAPI()->Soh3DImGuiPrime(lhPrimeFb);
++            gui->Soh3DBuildMenuFrame();
++            lhMenuData = gui->Soh3DGetDrawData();
++            gSoh3DDbgMenuVis = gui->GetMenuOrMenubarVisible() ? 1 : 0;
++            gSoh3DDbgMenuBuilds = gSoh3DDbgMenuBuilds + 1;
++            // ~24 verts = HUD only; a few thousand = menu open.
++            ImDrawData* lhDD = (ImDrawData*)lhMenuData;
++            gSoh3DDbgMenuVtx = (lhDD != nullptr) ? lhDD->TotalVtxCount : -1;
++        }
++        // LIGHTHOUSE_IOS (overlay 0042 rev2): bound GPU run-ahead
++        // before building another pair. Without this the 3D path has
++        // NO back-pressure at all -- 2D gets it from the drawable
++        // acquire, which this path never performs -- and the shared,
++        // unfenced vertex pool gets recycled under the GPU, so one eye
++        // draws with the other eye's vertices. The wait is counted in
++        // sLastSubFrameNs, so the timed pass's release deadline still
++        // degrades the sub-frame count honestly when the GPU is the limit.
++        interpreter->Soh3DThrottle();
++        for (int lhEye = 1; lhEye <= 2; lhEye++) {
++            interpreter->Soh3DSetEye(lhEye);
++            interpreter->StartFrame();
++            interpreter->Run(commands, replacements);
++            if (lhMenuData != nullptr) {
++                interpreter->GetCurrentRenderingAPI()->Soh3DImGuiRender(
++                    interpreter->Soh3DGetEyeFb(lhEye), lhMenuData);
++            }
++            interpreter->Soh3DEndEyePass(lhEye);
++        }
++        if (lhMenuData != nullptr) {
++            gui->Soh3DFinishMenuFrame();
++        }
++        // Lighthouse 1.2.2 (6bb61f2f): the timed pass plans each present from
++        // the two latest draw costs and the last present's time; keep both
++        // fed in 3D exactly as upstream's 2D DrawSubframe/PresentSubframe do.
++        sPrevSubFrameNs = sLastSubFrameNs;
++        sLastSubFrameNs = NsSince(runT0);
++        // NO Soh3DSetEye(0) here: resetting per frame flaps
++        // mCurDimensions between the eye and 2D sizes, and the
++        // interpreter's dims-changed path then resizes EVERY game
++        // framebuffer EVERY frame. Dims stay at eye size for the whole 3D
++        // session and are restored once, on the transition back.
++        sLh3DDrawn = true; // PresentSubframe paces instead of presenting
++        return;
++    }
++    if (lhWas3D) {
++        lhWas3D = false;
++        interpreter->Soh3DSetEye(0); // restore the saved 2D state ONCE
++    }
++#endif
+     gui->StartDraw();
+     interpreter->StartFrame();
+     interpreter->Run(commands, replacements);
+@@ -67,6 +160,19 @@
+ }
+ 
+ void PresentSubframe(Fast::Interpreter* interpreter) {
++#ifdef __IOS__
++    if (sLh3DDrawn) {
++        // LIGHTHOUSE_IOS (overlay 0042): EndFrame's mRapi->EndFrame() would
++        // present to the screen swapchain we never touch in 3D; run the window
++        // manager's swap pair alone so the frame-rate limiter still sleeps.
++        sLh3DDrawn = false;
++        interpreter->Soh3DPaceFrame();
++        sLastPresentNs = OS_SteadyNs(); // 1.2.2: the pass's present clock
++        CALL_EVENT(FrameDrawEnd);
++        interpreter->mInterpolationIndex++;
++        return;
++    }
++#endif
+     interpreter->EndFrame();
+     sLastPresentNs = OS_SteadyNs();
+     CALL_EVENT(FrameDrawEnd);

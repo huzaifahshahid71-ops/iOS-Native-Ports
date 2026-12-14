@@ -1,0 +1,43 @@
+{
+ "desc": "Longer timers off (the default): the time bomb's countdown is the game's 5:00. Still: the timer",
+ "groups": [
+  "niceties",
+  "nice_timers"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "mri_14",
+  "TTYD_STORY": "109",
+  "TTYD_GSWF": "2880",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "countdown_more_time": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "shot timer",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] countdown_more_time off: a countdown of 300000 ms runs 300000 ms",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[timers\\] countdown"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "timer"
+ ]
+}

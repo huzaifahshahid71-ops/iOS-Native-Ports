@@ -1,0 +1,123 @@
+#start map=aji_16 story=340 party=5,1,2,3,4,6 level=20 hp=40 fp=35 coins=200 maxsp=600 stars=127 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR,ITEM_GOLD_STAR,ITEM_RUBY_STAR,ITEM_SAPPHIRE_STAR,ITEM_GARNET_STAR flags=@rogueport_open,@ch2_sewers_cleared,@ch2_great_tree_done
+#end story=346 map=gor_04
+#env TTYD_GOD_POWER=2
+# Full run, segment 77d: chapter 6's interludes (340 -> 346). Peach in her room (aji_16, 340): out of its east door
+# (e_bero, Peach's way) to the hall (aji_01) and east along it (e_bero_5) to TEC (aji_17): TEC deleted (341). Bowser in Rogueport (gor_01: Kammy, Luigi peeks, 342),
+# his third stage (kpa_05: firebars on podiums at x -1062/-687/-512, a brick row, a stone staircase 250..550, the red
+# jump stand at 1125 to kpa_06: a brick staircase up to the goal pole at 262, 343), kpa_07: Rawk Hawk (344, the
+# save). Mario on the train back to Rogueport station (gor_04, 345); east past x -275: Peach's mail (A reads it, 346).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to e_bero 900               # the hall (aji_01, in at w_bero_5)
+press_until_control a 3000
+where
+walk_to e_bero_5 3000            # east along it to TEC (aji_17): TEC deleted (341), then Bowser in gor_01 (342)
+press_until_story a 341 12000
+where
+press_until_story a 342 12000
+wait_map kpa_05 3000
+wait 60
+where
+where hits
+# kpa_05 (Bowser starts at level 1: 74 tall, 60 wide; his jump ~80 across, ~67 up, more with A held long).
+# Every move counts from the moment he can move (press_until_control), so the firebars' phases are fixed:
+# 1 (-1062, 3 balls, 1 deg/frame) and 2 (-687, 2 balls, 2 deg/frame) stand on the ground: his fire (B, reach
+# ~130 at level 1+) burns their bases from beyond the balls' reach. 3 (-512, up at 225) only reaches down to
+# ~150: passed under while it points up. 4 (387, 6 balls, r 150, over the stone stairs) burnt from stone 300's
+# top while it points east. Three X-Nauts on the brick row (-250..100, over lava) are stomped from jumps; the
+# brick at 125 burnt; the bricks at 950/1000 and the 1050 pair climbed with long-A jumps to the red jump stand.
+press_until_control cdown 3000   # the stage intro over
+stick 127 0 140                  # to the first lava's edge (stops ~-1191)
+wait 20
+hold b 60                        # firebar 1's base burns (its balls fly off)
+wait 60
+stick -127 0 30                  # back for a run-up
+wait 20
+where
+run_jump -1198 -1003             # onto the island (~-1120) and over the second lava (~-923)
+where
+stick 127 0 55                   # stops ~-792, out of firebar 2's reach
+wait 20
+hold b 60                        # firebar 2's base burns
+wait 120
+where npcs
+wait 180                         # firebar 3 swings up
+stick 127 0 220                  # under it to the ground's end (~-304)
+wait 10
+where
+run_jump -300                    # a short hop: the first X-Naut stomped
+run_jump -240 -148               # onto the bricks: the second, then the third stomped
+stick 127 0 40
+where
+hold b 40                        # the brick at 125 (75..125) burns
+wait 20
+stick 127 0 58                   # to ~157 (the floor at 75)
+wait 10
+where
+run_jump 185                     # onto stone 300's top (125)
+stick 127 0 14
+wait 10
+where
+hold b 50                        # firebar 4's base (375..400, on stone 400) burns while it points east
+wait 30
+where
+where npcs
+stick 127 0 60                   # over the stairs and down to the floor (0)
+where
+stick 127 0 60
+where
+run_jump 668 790                 # over the third lava by the bricks at 725/775 (top 50)
+where
+wait 20
+stick 127 0 40 a                 # a long-A jump onto the brick at 950 (top 75)
+stick 127 0 30
+where
+stick 127 0 40 a                 # onto the 1050 pair (top 150)
+stick 127 0 30                   # off it east onto the red jump stand (1125): kpa_06
+where
+wait_map kpa_06 3000             # the jump stand: the stage's second half
+wait 60
+where
+stick 127 0 24 a                 # east up the brick staircase to the pole (262)
+stick 127 0 16
+stick 127 0 24 a
+stick 127 0 16
+stick 127 0 24 a
+stick 127 0 16
+stick 127 0 24 a
+stick 127 0 16
+stick 127 0 24 a
+stick 127 0 16
+where
+stick 127 0 24 a
+stick 127 0 16
+stick 127 0 24 a
+stick 127 0 16
+stick 127 0 24 a
+stick 127 0 16
+stick 127 0 24 a
+stick 127 0 16
+stick 127 0 24 a
+stick 127 0 16
+where
+stick 127 0 24 a                 # on east to the goal pole (262)
+stick 127 0 16
+stick 127 0 24 a
+stick 127 0 16
+stick 127 0 24 a
+stick 127 0 16
+where
+wait_map kpa_07 3000             # the goal (343): Rawk Hawk (344), the save, the train to Rogueport
+where
+press_until_story a 344 12000
+where
+press_until_story a 345 12000    # Rogueport station (gor_04, 345)
+press_until_control a 6000
+where
+walk_to -150 150 600             # east past x -275: Peach's mail (A reads it, 346)
+press_until_story a 346 6000
+press_until_control a 6000
+where
+save
+end

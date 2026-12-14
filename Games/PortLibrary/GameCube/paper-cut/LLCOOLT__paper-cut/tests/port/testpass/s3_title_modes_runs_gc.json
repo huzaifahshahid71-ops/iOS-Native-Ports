@@ -1,0 +1,42 @@
+{
+ "desc": "The title's Modes button (no file: the hub over the title), its Runs page opened from the title menu (TTYD_PAUSE_ROW Modes/Runs/Start a run), the GameCube menu look, 16:9. Judge: The Paper Tower needs a finished file, so its seed is listed under the mode's name (a heading 'The Paper Tower'), never alone as 'Paper Tower seed' where the mode belongs",
+ "groups": [
+  "s3",
+  "s3_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_TITLE_MENU": "1",
+  "TTYD_PAUSE_ROW": "Modes/Runs/Start a run",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "dev wait 420",
+  "dev key start 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 150",
+  "shot title_runs",
+  "end"
+ ],
+ "expect_shots": [
+  "title_runs"
+ ],
+ "log_must": [
+  "^\\[pause\\] row 'Modes/Runs/Start a run': the cursor on it$"
+ ],
+ "timeout": 300
+}

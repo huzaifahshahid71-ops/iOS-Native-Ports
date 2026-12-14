@@ -1,0 +1,53 @@
+{
+ "desc": "Lab item_wheel, the keyboard: nothing in the bag a field can use (no TTYD_ITEMS: the story's start bag; a Fire Flower-type battle item only if any); R held (dev hold key r): no ring opens and the notice says no item in the bag can be used here (shot notice; the notice has no log line of its own)",
+ "groups": [
+  "cov_060",
+  "lab_item_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_LABS": "item_wheel"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "dev hold key r 60",
+  "dev wait 40",
+  "shot notice",
+  "dev wait 40",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "notice"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[itemwheel\\] open",
+  "\\[itemwheel\\] item"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "The item wheel with nothing usable (Lab item_wheel)",
+  "shows": "R held: the notice"
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "desc": "Automatic action commands on and off by the binding's default key, O (#89): in Rogueport (gor_01) with attacks on Wider windows and guards off, O once turns both to Automatic with a notice, O again puts back what they were with a notice. Stills of each notice",
+ "groups": [
+  "ac_auto",
+  "release"
+ ],
+ "new": true,
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "ac_attack_assist": 1,
+  "ac_guard_assist": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "timeout": 300,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "key O",
+  "wait 20",
+  "shot on",
+  "wait 150",
+  "key O",
+  "wait 20",
+  "shot off",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "on",
+  "off"
+ ],
+ "log_must": [
+  "^\\[ac auto\\] Automatic action commands: on$",
+  "^\\[ac auto\\] Automatic action commands: off$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ]
+}

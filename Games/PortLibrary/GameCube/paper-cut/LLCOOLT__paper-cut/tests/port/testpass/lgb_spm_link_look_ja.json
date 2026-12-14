@@ -1,0 +1,69 @@
+{
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "spm_link",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Link Super Paper Mario"
+ },
+ "settings": {
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "timeout": 800,
+ "desc": "Labs B, spm_link look on 16:9: its Settings row in the six menu languages; its screens in each language",
+ "groups": [
+  "labs_b",
+  "labs_b_spm_link",
+  "labs_b_look"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "setting menu_language 6",
+  "wait 10",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot ja_row",
+  "press_until_control b 600",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot ja_form",
+  "press b",
+  "wait 30",
+  "press_until_control b 600",
+  "wait 30",
+  "setting menu_language 1",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "ja_row",
+  "ja_form"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "transition_exempt": "captures only; the play run plays it through",
+ "start": "gor_01.s405"
+}

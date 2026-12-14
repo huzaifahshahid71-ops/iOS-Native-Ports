@@ -1,0 +1,55 @@
+{
+ "desc": "GitHub #123, open world (the randomizer): fast travel with the Mini-Yoshi egg following (chapter 3's story 137, party 8): Glitzville to Rogueport (travel 0) and back (travel 3), the egg arriving behind Mario each time, and back in Glitzville chapter 3's story the egg's still",
+ "groups": [
+  "travel",
+  "open_world",
+  "gh123",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_MAP": "tou_01",
+  "TTYD_STORY": "137",
+  "TTYD_OPEN_SEED": "GH123",
+  "TTYD_OPEN_TRACKS": "3:137",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_gate.txt"
+ },
+ "input": [
+  "wait 240",
+  "party 8",
+  "wait 60",
+  "travel 0",
+  "wait 600",
+  "wait 240",
+  "where",
+  "travel 3",
+  "wait 600",
+  "wait 120",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] file stamped: seed 'GH123'",
+  "\\[travel\\] trip: gor_01 ",
+  "\\[travel\\] gor_01: the guest came along \\(member 8, ",
+  "\\[input\\] where: map 'gor_01'",
+  "\\[travel\\] trip: tou_01 ",
+  "\\[travel\\] tou_01: the guest came along \\(member 8, ",
+  "\\[input\\] where: map 'tou_01'.*story 137\\b"
+ ],
+ "log_must_not": [
+  "\\[travel\\] (refused|dropped)",
+  "the guest .* was left behind",
+  "following Mario",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

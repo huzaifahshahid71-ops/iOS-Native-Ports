@@ -1,0 +1,46 @@
+{
+ "desc": "Adventure setup: a twist switched by the mouse in the remake look: a click on Mirror turns Mirror mode on through its own Settings row (still twist); 16:9",
+ "groups": [
+  "s3",
+  "s3_adventure"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_ADVENTURE_SETUP": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "wait 600",
+  "press a",
+  "wait 60",
+  "dev click arow:Mirror",
+  "wait 40",
+  "shot twist",
+  "end"
+ ],
+ "expect_shots": [
+  "twist"
+ ],
+ "log_must": [
+  "^\\[s3\\] adventure: page shown for file 1 \\(",
+  "^\\[s3\\] adventure: Mirror -> On$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600
+}

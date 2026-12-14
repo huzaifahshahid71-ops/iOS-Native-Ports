@@ -1,0 +1,85 @@
+{
+ "desc": "The remake's soundtrack (docs/REMAKE_MUSIC.md), an ordinary Palace of Shadow battle (las_01, battle 18): with synthetic Switch Opus files named as the remake names the chapter 1 battle theme and its Intro, Think and Win parts, and Battle - Extra (tools/port/make_nx_opus_test.py: no game audio), Chapter 1 plays with its intro laid over its start, its Think layer ready for the battle menu, as the remake's battle table gives the Palace (before, the game's music played here; Extra is the courtyard's and tower's)",
+ "groups": [
+  "audio",
+  "remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "2"
+   ],
+   "dest": "remake_music/#h5509776e6b2dc627.lopus"
+  },
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "1",
+    "--seed",
+    "2"
+   ],
+   "dest": "remake_music/#h21f85fa2f80a3d84.lopus"
+  },
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "2",
+    "--seed",
+    "3"
+   ],
+   "dest": "remake_music/#hf94e7f25596ffbd2.lopus"
+  },
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "1",
+    "--seed",
+    "4"
+   ],
+   "dest": "remake_music/#he3f66889bac189f0.lopus"
+  },
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "2",
+    "--seed",
+    "5"
+   ],
+   "dest": "remake_music/#h6421da516b079f2f.lopus"
+  }
+ ],
+ "env": {
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 18",
+  "wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake\\] folder: 5 music files, 5 playable",
+  "^\\[music\\] BGM_ZAKO_BATTLE1: Remake: #h5509776e6b2dc627 \\(48000 Hz\\), its Think layer while a battle menu is up: #hf94e7f25596ffbd2\\.lopus$"
+ ],
+ "log_must_not": [
+  "can't be played",
+  "BGM_ZAKO_BATTLE1: Remake: #h6421da516b079f2f"
+ ],
+ "timeout": 240,
+ "start": "las_01.s0.p1-2"
+}

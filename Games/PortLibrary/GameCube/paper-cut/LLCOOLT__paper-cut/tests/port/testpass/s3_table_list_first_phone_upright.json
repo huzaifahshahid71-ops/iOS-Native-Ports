@@ -1,0 +1,52 @@
+{
+ "desc": "Settings regroup (0.6.0), a phone held upright (the touch build): the full page shows the list of tabs first, the whole width; Graphics picked from it shows its page with a way back; the way back shows the list again.",
+ "groups": [
+  "s3",
+  "s3_table",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_TOUCH_DEVICE": "1170x2532@460,0,141,0,102"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "shot list",
+  "ui_click s3_tab_Graphics",
+  "wait 40",
+  "shot page",
+  "ui_click s3_tabs",
+  "wait 40",
+  "shot back",
+  "end"
+ ],
+ "expect_shots": [
+  "list_ui",
+  "page_ui",
+  "back_ui"
+ ],
+ "log_must": [
+  "^\\[s3\\] settings page: Graphics > Quality$",
+  "^\\[s3\\] settings page: back to the list of tabs$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "has no place in settings_layout"
+ ],
+ "timeout": 300,
+ "build": "touch",
+ "shots_partial": true
+}

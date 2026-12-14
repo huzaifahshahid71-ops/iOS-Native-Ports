@@ -1,0 +1,106 @@
+{
+ "desc": "PM64 Super Block (rank_blocks_aurora.c), Goombario, the TTYD look on: Rogueport Underground (tik_01) with Paper Mario 64 linked and Goombario out; Mario jumps into the block; PM64's first-time line in the system window, the game's partner list (Merlon's) with the PM64 partners (faces, stars, PM64's prompt and lines), A on Goombario (the first row); PM64's 'Do you want to upgrade this member?', Yes; the upgrade (Goombario beside Mario, raised and spinning in the block's light, the Item Upgrade jingle, the block gone in a flash); 'Goombario is upgraded to Super-rank!'. Stills through it and a clip",
+ "groups": [
+  "rankup_block"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "9,90"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 150",
+  "goto -160 0 130",
+  "wait 60",
+  "shot clip_start",
+  "shot 00_under_block",
+  "press a",
+  "wait 40",
+  "shot 01_hit",
+  "wait 40",
+  "shot 02_line",
+  "press_until_holds a list 900",
+  "wait 40",
+  "shot 03_list",
+  "wait 30",
+  "shot 04_picked",
+  "press a",
+  "wait 90",
+  "shot 05_confirm",
+  "press a",
+  "wait 60",
+  "shot 06_walk",
+  "wait 60",
+  "shot 07_rise",
+  "wait 50",
+  "shot 08_spin",
+  "wait 50",
+  "shot 09_spin_b",
+  "wait 50",
+  "shot 10_gone",
+  "wait 60",
+  "shot 10b_down",
+  "wait 90",
+  "shot 11_reply",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 120",
+  "shot 12_after",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "00_under_block",
+  "03_list",
+  "04_picked",
+  "05_confirm",
+  "08_spin",
+  "11_reply",
+  "12_after"
+ ],
+ "log_must": [
+  "^\\[member\\] Super Block 0 hit$",
+  "^\\[member\\] Super Block 0: 8 partner\\(s\\) in the list$",
+  "^\\[member\\] Super Block 0: Goombario picked",
+  "^\\[member\\] Super Block 0 used: Goombario rank 1, HP 20/20$",
+  "^\\[member\\] Super Block 0: the block is gone$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "Super Block 0 placed in tik_01[\\s\\S]*the block is gone[\\s\\S]*Super Block 0 placed",
+  "^\\[hud\\] the partner row blinks"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 1500,
+  "audio": true,
+  "feature": "PM64 Super Block upgrade",
+  "shows": "the hit, PM64 text, the partner list with PM64 partners, the confirmation, the partner raised and spinning, the block gone, the line"
+ }
+}

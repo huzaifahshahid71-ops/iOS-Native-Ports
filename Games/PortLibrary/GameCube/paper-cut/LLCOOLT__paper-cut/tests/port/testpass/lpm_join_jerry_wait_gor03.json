@@ -1,0 +1,61 @@
+{
+ "desc": "Luigi's partners join (M3): story 5_18_01+ (240), Bobbery joined, Jerry's window (to 4_15_04) over: his wait NPC stands in gor_03 at the game's spot (480 0 -20) with the game's name and tribe. Talk: the game's line, the offer, Come along: joined, out in Bobbery's place, and the wait NPC leaves. Shots: room, line, ask, go, joined, after. Needs portLuigiJoinRegister() called from portLuigiPartnerRegister (M1's luigi_partners_pc.c) and the friends' setting headless (M1); if headless can't run the talk yet, the row waits for headless.",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "lpm_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "240",
+  "TTYD_PARTY": "1,2,3,4"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot room",
+  "walk_to npc sjis:83608346838a815b 600",
+  "wait 20",
+  "press_until_choice a 1800",
+  "wait 20",
+  "shot ask",
+  "press a",
+  "until choice closed 300",
+  "wait 30",
+  "shot go",
+  "press_until_control a 1800",
+  "wait 120",
+  "where after",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] join: in gor_03: Jerry waits here$",
+  "^\\[luigi\\] join: Jerry waits in gor_03 at 480 ",
+  "^\\[luigi\\] join: talking to Jerry \\(gor_03, wait NPC\\): the offer$",
+  "^\\[luigi\\] Jerry joined \\(talk\\)$",
+  "^\\[luigi\\] join: Jerry leaves gor_03 \\(joined\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "no floor at"
+ ],
+ "timeout": 360,
+ "backend": "headless"
+}

@@ -1,0 +1,70 @@
+{
+ "desc": "The Start menu's setup page with nothing changed: Undo is grey; down to it, A only buzzes ('Nothing to undo yet.' in the help box) and puts nothing back. Judge: Undo's name grey and the help box's line in undo_grey",
+ "groups": [
+  "menus",
+  "setups"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "fresh_install": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Presets/Presets/Presets",
+  "TTYD_SETUP_BASELINE": null,
+  "TTYD_EXIT_FRAMES": 1800
+ },
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot undo_grey",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "ui_shots": true,
+ "expect_shots": [
+  "undo_grey"
+ ],
+ "log_must": [
+  "\\[setup\\] page opened",
+  "\\[setup\\] page cursor: Undo",
+  "\\[setup\\] page: Undo is grey: nothing changed",
+  "\\[setup\\] page closed: 0 settings changed here",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[setup\\] undo:",
+  "\\[setup\\] page: .* (on|off)$"
+ ],
+ "timeout": 200
+}

@@ -1,0 +1,52 @@
+{
+ "desc": "Team bonus on, couch co-op (player 2 has Goombella), a Petal Meadows battle the computer plays with automatic attack commands: when Mario and the partner both land theirs in a turn, \"Team bonus!\" shows and a little Star Power is added; the whole battle recorded for the text, its place and the Star Power gauge",
+ "groups": [
+  "coop",
+  "together",
+  "review"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "second_player": 1,
+  "team_bonus": 1,
+  "ac_attack_assist": 2
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_GOD_POWER": 10,
+  "TTYD_P2_PRESS": "dup@100,dup@1500,dup@3000"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "shot clip_start",
+  "wait_seq 2 7000",
+  "wait 60 # the field fading back in after the battle (clip_end on the sequence change was all black)",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 7000,
+  "step": 4,
+  "feature": "Co-op: Team bonus",
+  "shows": "a battle -> both land their commands -> Team bonus! and Star Power"
+ },
+ "log_must": [
+  "\\[input\\] battle with ",
+  "\\[together\\] team bonus: turn \\d+, players 0x3"
+ ],
+ "timeout": 500,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

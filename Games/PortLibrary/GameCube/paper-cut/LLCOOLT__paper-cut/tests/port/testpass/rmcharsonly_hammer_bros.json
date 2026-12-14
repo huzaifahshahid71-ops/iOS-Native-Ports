@@ -1,0 +1,60 @@
+{
+ "desc": "Remake characters swaps characters only (not projectiles): Remake characters On with the tester's remake, a Hammer Bro fight (tik's setup 13, from tik_01). The Hammer Bro takes the remake row (its model BRSH, named by key: the characters ask for the remake's names themselves), but the hammers it throws (its parts 2-6: no main part, untargetable, placed in the world, on its own file c_burosu_h) stay the GameCube's hammers, never the remake's whole Hammer Bro at the hammer's place: logged once per animation as not a character",
+ "groups": [
+  "rmcharsonly"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 0,
+  "remake_rooms": 0
+ },
+ "input": [
+  "wait 160",
+  "battle 13",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "foe_hp 99",
+  "shot battle_menu",
+  "wait 2400",
+  "shot later",
+  "end"
+ ],
+ "expect_shots": [
+  "battle_menu",
+  "later"
+ ],
+ "log_must": [
+  "^\\[input\\] battle with ",
+  "^\\[remake3d\\] MAR\\.bfres\\.zst: \\d+ bones, \\d+ shapes",
+  "^\\[remake3d\\] c_burosu_h BRO_\\w+ -> BRSH\\.bfres\\.zst ",
+  "^\\[remake3d\\] not a character: c_burosu_h BRO_\\w+ \\(a part thrown apart from its unit\\): the GameCube's$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 900
+}

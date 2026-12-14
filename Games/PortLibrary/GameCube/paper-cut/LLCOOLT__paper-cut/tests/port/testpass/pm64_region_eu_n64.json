@@ -1,0 +1,36 @@
+{
+ "desc": "Paper Mario 64 link, region detection with no European ROM: a made-up 8 KB image whose N64 header says Paper Mario (Europe, NMQP), in .n64 byte order (32-bit swapped words), is put in order, refused by its SHA-1 and the refusal names Europe; nothing is linked",
+ "groups": [
+  "pm64",
+  "pm64_region"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_rom.py",
+   "args": ["--region", "P", "--order", "n64"],
+   "dest": "made_up_eu.n64"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PM64_ROM": "{out}/user/made_up_eu.n64",
+  "TTYD_EXIT_FRAMES": 300
+ },
+ "input": [
+  "wait 200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pm64\\] TTYD_PM64_ROM: refused: That isn't a Paper Mario ROM Paper Cut knows .*SHA-1 [0-9a-f]{40}; its header: Paper Mario, Europe$"
+ ],
+ "log_must_not": [
+  "^\\[pm64\\] TTYD_PM64_ROM: linked",
+  "^\\[pm64\\] cache: "
+ ],
+ "timeout": 120
+}

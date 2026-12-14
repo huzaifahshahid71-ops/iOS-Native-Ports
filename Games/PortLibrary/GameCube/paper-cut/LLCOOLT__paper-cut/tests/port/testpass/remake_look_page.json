@@ -1,0 +1,61 @@
+{
+ "desc": "Graphics > Remake look and HD in the Start menu's Settings tab with a remake linked: three rows for the remake look (Remake characters, Remake menus, Remake rooms; no Remake models, maps, icons or windows rows of their own); Remake characters is Off / Auto / On / On, lighter / Custom: right from Off turns it Auto (On on this PC), then On, then On, lighter, and every part follows ('[remake look] characters on', '... on, lighter')",
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_PAUSE_ROW": "Graphics/Remake look and HD/Remake characters"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_off",
+  "press right",
+  "wait 60",
+  "shot row_auto",
+  "press right",
+  "wait 60",
+  "shot row_on",
+  "press right",
+  "wait 60",
+  "shot row_lighter",
+  "end"
+ ],
+ "expect_shots": [
+  "row_off",
+  "row_auto",
+  "row_on",
+  "row_lighter"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Graphics/Remake look and HD/Remake characters': the cursor on it",
+  "^\\[remake look\\] characters on$",
+  "^\\[remake look\\] characters on, lighter$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '[^']*': not found"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,62 @@
+{
+ "desc": "The cannon to the Moon after the ending (Lab moon_cannon, its setting on): Fahr Outpost (bom_01) after the ending (story 405) with Goombella; Mario walks up to the mayor and talks to him by A: his own line, then \"Shall we fire you to the Moon again?\" and its two answers in the game's yes/no list (the talk's pages read by the auto reader, the choice left to the player's own press); the first, Fire away!, fires Mario off: the flight (moo_03), the Moon's first crater (moo_00) with control, story still 405. Variant off: the feature off (TTYD_LABS=none), its own settings on as a saved choice: nothing of it",
+ "groups": [
+  "grad_e",
+  "grad_moon_cannon",
+  "grad_e_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "bom_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_CHOICE": "*:p",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "none"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "moon_cannon": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "where",
+  "shot clip_start",
+  "walk_to npc 村長 600",
+  "wait 10",
+  "where",
+  "press a",
+  "wait 600",
+  "press_until_control b 1500",
+  "expect control 300",
+  "where",
+  "shot mayor_after",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[moon cannon\\] not offered",
+  "^\\[input\\] where: map 'bom_01', .*story 405, sequence 2, control 1"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for",
+  "moo_03",
+  "\\[moon cannon\\] offered"
+ ]
+}

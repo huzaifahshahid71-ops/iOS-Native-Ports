@@ -1,0 +1,45 @@
+{
+ "desc": "Paper Mario 64 bosses: Jr. Troopa's winged form flies as PM64's (ACTOR_FLAG_FLYING): once he takes wing (phase two, the hand-off from his first form), Mario's Hammer and Koops' Shell Toss can't pick him (PART_ATTR_HAMMERLIKE / SHELLTOSSLIKE_CANNOT_TARGET, as TTYD's winged foes), the Jump can, and the target cursor points at his drawn body 60 up; as himself the hammer reaches him. Playtest 4: he was drawn up high but hammered on the floor under him. The capture pm64_01_in* shows him come in winged",
+ "groups": [
+  "pm64",
+  "pm64_bosses",
+  "pm64_flyers"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MODE_STEP": 17,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "pm64_bosses": 1
+ },
+ "input": "tests/port/input/pm64_bossfx_long.txt",
+ "expect_shots": [
+  "fx_start"
+ ],
+ "log_must": [
+  "\\[pm64\\] reach: Jr\\. Troopa fly 0 at y 0: jump yes, hammer yes, shell yes",
+  "\\[pm64\\] reach: Jr\\. Troopa fly 60 at y 60: jump yes, hammer no, shell no, cursor y \\d+ \\(drawn \\d+\\.\\.\\d+\\): cursor on its body",
+  "\\[pm64\\] boss: Jr\\. Troopa came in at x -?\\d+ y 60"
+ ],
+ "log_must_not": [
+  "FAIL a flyer",
+  "CURSOR OFF ITS BODY",
+  "BELOW THE FLOOR",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "new": true,
+ "timeout": 1800
+}

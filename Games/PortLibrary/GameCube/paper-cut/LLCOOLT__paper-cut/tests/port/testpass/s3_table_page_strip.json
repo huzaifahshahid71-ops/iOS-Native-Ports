@@ -1,0 +1,46 @@
+{
+ "desc": "Settings regroup (0.6.0): the full page (F1) on Graphics shows its first page, Quality, and its pages as a strip; a click on the strip's Paper and 3D button shows that page. Judge: the side list has 'The game' over six tabs, 'This device' over seven, then Modes, Journal, Wardrobe under a rule; one page at a time under its name.",
+ "groups": [
+  "s3",
+  "s3_table",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_SETTINGS_TAB": "Graphics"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "shot first",
+  "ui_click s3_page_Paper and 3D",
+  "wait 40",
+  "shot second",
+  "end"
+ ],
+ "expect_shots": [
+  "first_ui",
+  "second_ui"
+ ],
+ "log_must": [
+  "^\\[s3\\] settings page: Graphics > Quality$",
+  "^\\[s3\\] settings page: Graphics > Paper and 3D$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "has no place in settings_layout"
+ ],
+ "timeout": 300
+}

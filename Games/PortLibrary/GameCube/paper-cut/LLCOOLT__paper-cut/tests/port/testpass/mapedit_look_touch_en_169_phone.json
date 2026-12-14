@@ -1,0 +1,52 @@
+{
+ "desc": "Map editor look (en, a phone): the touch run's stills (open, built, test play's box, the panel folded or by the controller, the help, reopened) for the frame-by-frame review",
+ "groups": [
+  "mapedit",
+  "labs",
+  "mapedit_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAPEDIT_TEST": "touch",
+  "TTYD_EXIT_FRAMES": 1400,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 700",
+  "end"
+ ],
+ "expect_shots": [
+  "touch_01_open",
+  "touch_02_built",
+  "touch_03_test",
+  "touch_04_folded",
+  "touch_05_panel",
+  "touch_06_reopened"
+ ],
+ "log_must": [
+  "\\[mapeditor\\] opened in gor_01 \\(a mod\\)",
+  "\\[mapedit test\\] opened: on 1, test 0, room gor_01",
+  "\\[mapedit test\\] touch saved: [1-9]\\d* bytes, the store has [1-9]",
+  "\\[mapedit test\\] opened again \\(its things loaded back\\): on 1, test 0, room gor_01, things [1-9]",
+  "\\[mapedit test\\] closed at the end: on 0"
+ ],
+ "log_must_not": [
+  "\\[mapedit test\\] .*(CLIMBED|SAME)",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 300,
+ "ui_shots": true,
+ "build": "touch",
+ "start": "gor_01.s405"
+}

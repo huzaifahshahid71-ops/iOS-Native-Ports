@@ -1,0 +1,117 @@
+{
+ "desc": "Gameplay matrix, off: Remake > Remake: Glitz Pit conditions turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the Iron Adonises' rematch booked asking for a partner's FP move (off: the game's own) (first run: the terminal's booking after the Start menu (the segment books it as its first act)) (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Enemies and bosses, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "2",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Enemies and bosses"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_glitz_conditions": 1,
+  "rules_bomb_no_sp": 1,
+  "rules_buzzy_blast": 1,
+  "rules_flower_fuzzy": 1,
+  "rules_bandit_returns": 1,
+  "rules_swoopula_swoop": 1,
+  "rules_chomp_still": 1,
+  "rules_retattle": 1,
+  "rules_doopliss": 1,
+  "rules_doopliss_shed": 1,
+  "coin_cap": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "walk_to -70 -132 600",
+  "hold up 4",
+  "press a",
+  "press_until_control a 6000",
+  "shot 03_booked",
+  "wait 300",
+  "press_until_control a 3000",
+  "walk_to npc 1 900",
+  "press a",
+  "press_until_seq a 4 6000",
+  "wait 400",
+  "shot 04_ring",
+  "shot clip_end",
+  "press_until_seq a 2 9000",
+  "wait 120",
+  "shot 05_after",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] rules_glitz_conditions off: the Iron Adonises's match: the game's own condition"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: Glitz Pit conditions (off)",
+  "shows": "Start menu > Settings > Remake > Remake: Glitz Pit conditions turned off -> the Iron Adonises' rematch booked asking for a partner's FP move (off: the game's own)"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "45_majors"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "45_majors"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^rules_glitz_conditions=1$"
+  ]
+ }
+}

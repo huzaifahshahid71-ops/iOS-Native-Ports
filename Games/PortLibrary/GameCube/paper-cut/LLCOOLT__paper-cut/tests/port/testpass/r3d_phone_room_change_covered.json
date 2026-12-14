@@ -1,0 +1,75 @@
+{
+ "desc": "Remake room changes on a phone's terms, covered until loaded (12-04: an iPhone lagged and took no input for a while after each room change, the room shown while it still loaded): the tik_07, gor_03, gor_01, gor_04 walk of r3d_phone_memory_tik_gor_after with TTYD_REMAKE_PHONE=1. Each room's fade stays closed until its maps, models, textures and on-demand pipelines are done (its maps all sent; its loads quiet 2 frames or 20 frames past its load), and logs how long it stayed covered and its longest frame in its first 5 s shown; gated here under 250 ms (a PC). Compare with TTYD_REMAKE_COVER=0 (the light's wait alone). Each room's line also says the game thread's own CPU time (12-05): the cover's, the longest frame's and the longest of any frame shown, gated under 250 ms too; a frame of seconds with little of it is a wait (the PC's disk or GPU, said in the frame's [remakeperf] slow frame line)",
+ "groups": [
+  "remake_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tik_07",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_WINDOW_SIZE": "1920x1080",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_REMAKE_PERF": "1",
+  "TTYD_MEM_GUARD": "1",
+  "TTYD_MEM_GUARD_LIMIT": "3375"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "supersample": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 600",
+  "shot tik07",
+  "practice warp gor_03",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "shot gor03",
+  "practice warp gor_01",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "practice warp gor_04",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "shot gor04",
+  "wait 330",
+  "end"
+ ],
+ "expect_shots": [
+  "tik07",
+  "gor03",
+  "gor04"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[practice\\] warp: gor_04 ",
+  "room tik_07: covered \\d+ ms \\(\\d+ frames, \\d+ of them loading; [^)]*\\); its first 5 s shown: ",
+  "room gor_03: covered \\d+ ms .*; its first 5 s shown: longest frame ([0-9]{1,2}|1[0-9]{2}|2[0-4][0-9])\\.[0-9] ms",
+  "room gor_01: covered \\d+ ms .*; its first 5 s shown: longest frame ([0-9]{1,2}|1[0-9]{2}|2[0-4][0-9])\\.[0-9] ms",
+  "room gor_04: covered \\d+ ms .*; its first 5 s shown: longest frame ([0-9]{1,2}|1[0-9]{2}|2[0-4][0-9])\\.[0-9] ms",
+  "room tik_07: covered \\d+ ms .*; its first 5 s shown: .*longest game thread cpu ([0-9]{1,2}|1[0-9]{2}|2[0-4][0-9])\\.[0-9] ms",
+  "room gor_03: covered \\d+ ms .*; its first 5 s shown: .*longest game thread cpu ([0-9]{1,2}|1[0-9]{2}|2[0-4][0-9])\\.[0-9] ms",
+  "room gor_01: covered \\d+ ms .*; its first 5 s shown: .*longest game thread cpu ([0-9]{1,2}|1[0-9]{2}|2[0-4][0-9])\\.[0-9] ms",
+  "room gor_04: covered \\d+ ms .*; its first 5 s shown: .*longest game thread cpu ([0-9]{1,2}|1[0-9]{2}|2[0-4][0-9])\\.[0-9] ms"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "warp refused",
+  "G-buffer maps still waiting at the cover's limit"
+ ],
+ "timeout": 900,
+ "new": true
+}

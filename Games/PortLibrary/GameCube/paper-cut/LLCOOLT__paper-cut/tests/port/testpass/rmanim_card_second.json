@@ -1,0 +1,61 @@
+{
+ "versions": [
+  "us"
+ ],
+ "groups": [
+  "remake_anim",
+  "release"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1
+ },
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "desc": "Playtest 1 (11-23) card check with a save file on the card (0.4.1's card1.gci): Play from the title goes to the file select with no card window over the black stage between the curtains (the PC's read is at once: evt_memcard_check skips its two messages on a good read). Pair: rmanim_card_first, no file: the GameCube's messages and its create question as before",
+ "env": {
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait_seq 1 4800",
+  "press_until_seq a 6 2400",
+  "wait 15",
+  "shot t1",
+  "wait 15",
+  "shot t2",
+  "wait 15",
+  "shot t3",
+  "wait 15",
+  "shot t4",
+  "wait 15",
+  "shot t5",
+  "wait 15",
+  "shot t6",
+  "wait 15",
+  "shot t7",
+  "wait 15",
+  "shot t8",
+  "wait 90",
+  "shot files",
+  "end"
+ ],
+ "expect_shots": [
+  "t1",
+  "t2",
+  "t3",
+  "t4",
+  "t5",
+  "t6",
+  "t7",
+  "t8",
+  "files"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "user_files": [
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci"
+ ]
+}

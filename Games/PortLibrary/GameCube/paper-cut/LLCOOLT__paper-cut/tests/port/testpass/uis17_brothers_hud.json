@@ -1,0 +1,51 @@
+{
+ "desc": "UI style: Brothers mode's Luigi HP/FP banners with his face (brothers_aurora.c luigiHud, the game's status bar pieces) in a Petal Meadows battle the computer plays, Luigi in the partner's place (as brothers_partner_battle, with stills). Judge: his banner beside Mario's in the game's status bar look, his face icon, numbers in the game's digits, nothing overlapping the Star Power gauge",
+ "groups": [
+  "brothers",
+  "uistyle",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "until battle menu 1800",
+  "wait 20",
+  "shot l01_battle_start",
+  "wait 300",
+  "shot l02_battle_mid",
+  "wait 400",
+  "shot l03_battle_later",
+  "wait 1460",
+  "swap",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi fights in the partner's place \\(partner kind \\d+ stays out\\)",
+  "\\[brothers\\] Luigi in the battle \\(unit \\d+, HP \\d+/10, FP",
+  "\\[brothers\\] after the battle: Luigi HP",
+  "\\[gameplus\\] quick-swap: partner 1 to 2"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 300,
+ "new": true
+}

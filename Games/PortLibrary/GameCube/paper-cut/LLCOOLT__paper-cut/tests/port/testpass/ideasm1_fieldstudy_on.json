@@ -1,0 +1,72 @@
+{
+ "desc": "Field studies (off by default; on here), by controller: after the story Frankly's talk (A through it) ends with the offer, its first row Study the next one; Mario goes to the foe's stage, wins the fight (foes at 1 HP) and comes back to the house. Tattle cards off: its Play cards / Just talk would come first",
+ "groups": [
+  "ideasm1",
+  "ideasm1_fieldstudy"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "field_study",
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_P1_PRESS": "a@ac"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "mode_on_cards": 0,
+  "field_study": 1
+ },
+ "input": [
+  "wait 90",
+  "talk クリハカセ 1500",
+  "shot after_talk",
+  "wait_seq 4 3000",
+  "dev pad 1 attach",
+  "dev until battle menu mario 3000",
+  "shot study_map",
+  "foe_hp 1",
+  "dev wait 20",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "dev mash pad 1 a control 6000",
+  "wait_map gor_02 3000",
+  "until still 900",
+  "wait 60",
+  "shot back_home",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 420,
+ "expect_shots": [
+  "after_talk",
+  "study_map",
+  "back_home",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[fieldstudy\\] offer: \\d+ to study",
+  "^\\[fieldstudy\\] study: unit \\d+ in \\w+_fs$",
+  "^\\[fieldstudy\\] unit \\d+: \\w+'s fight set",
+  "^\\[fieldstudy\\] won: unit \\d+ logged$",
+  "^\\[fieldstudy\\] back in gor_02$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

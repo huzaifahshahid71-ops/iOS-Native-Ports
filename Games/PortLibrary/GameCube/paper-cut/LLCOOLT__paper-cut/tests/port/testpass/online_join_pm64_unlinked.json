@@ -1,0 +1,58 @@
+{
+ "desc": "protocol 13: a guest with no Paper Mario 64 ROM linked joins a host with its own ROM linked and the PM64 partners on: still refused (only the guest's device can provide the ROM), with the plain link reason on both sides; nothing taken from the host's settings ($PAPERCUT_PM64_ROM).",
+ "groups": [
+  "online",
+  "pm64",
+  "joinmatch"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "input": [
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_PM64_ROM": "{pm64rom}",
+     "TTYD_SET_pm64_partners": 1,
+     "TTYD_SET_pm64_met_all": 1,
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "TTYD_PM64_ROM: linked",
+     "net: refused: A player without Paper Mario 64 linked can't join"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait 800"
+    ],
+    "log_must": [
+     "net: refused: Link Paper Mario 64 to join this game"
+    ],
+    "log_must_not": [
+     "the host's, for the session"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

@@ -1,0 +1,80 @@
+{
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_hd_textures",
+  "labs_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 3100,
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_hd_textures": "1",
+  "TTYD_PAUSE_ROW": "Graphics/Remake look and HD/HD textures",
+  "TTYD_TOUCH_DEVICE": "1170x2532@460,0,141,0,102"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot hd",
+  "hold right 60",
+  "shot walked",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_on",
+  "hd",
+  "walked"
+ ],
+ "timeout": 360,
+ "log_must_not": [
+  "(?i)validation error",
+  "(?i)device lost",
+  "(?i)out of memory",
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "desc": "Labs graduation, look (a phone held upright, 1170x2532; touch build): Labs graduation, play: 'HD textures from your disc' (hd_textures) saved on (its effect is set before the game starts), its rows looked at where they are (tagged Experimental), then played: HD textures (Labs hd_textures, Smooth 4x): a set of Mario's and Rogueport's plaza textures made at test time from the tester's disc by hd_tool (the launcher's preparing code: keys, classes, the classic scaler, BC7) into user/textures/_hd/classic-4x-r3; the game registers it below the player's packs and draws it: the captures show the plaza and Mario sharper",
+ "user_gen": [
+  {
+   "script": "tests/port/hd_gen_set.py",
+   "args": [
+    "{tree}",
+    "classic",
+    "4",
+    "a/a_mario,m/gor_01/"
+   ],
+   "dest": "textures/_hd/classic-4x-r3"
+  }
+ ],
+ "settings": {
+  "texture_hd": 2,
+  "background_input": 1
+ },
+ "log_must": [
+  "Loaded [1-9]\\d* texture replacement registrations from .*_hd.classic-4x-r3",
+  "\\[pause\\] row 'Graphics/Remake look and HD/HD textures': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "start": "gor_01.s0",
+ "new": true,
+ "build": "touch"
+}

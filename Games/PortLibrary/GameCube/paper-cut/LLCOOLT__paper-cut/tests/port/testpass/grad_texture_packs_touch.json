@@ -1,0 +1,103 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_texture_packs",
+  "labs_parity"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4800,
+  "TTYD_LABS": null,
+  "TTYD_CACHE_DIR": "{out}/cache",
+  "TTYD_PAUSE_ROW": "Dump this scene's textures",
+  "TTYD_TEXPACKS_EDIT_AT": 2600,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "texpack_from": "texpacks_dump_gor_01",
+ "texpack_scale": 2,
+ "timeout": 480,
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "(?i)validation error",
+  "(?i)device lost",
+  "(?i)out of memory",
+  "texture_replacement: failed to load",
+  "^\\[flows\\] FAIL"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev touch start 4",
+  "dev until menu 120",
+  "dev wait 50",
+  "dev finger tab:settings",
+  "dev wait 80",
+  "dev finger tab:settings",
+  "dev wait 60",
+  "shot form",
+  "dev finger row:Loose_textures",
+  "dev wait 20",
+  "shot pack_on",
+  "dev finger row:Loose_textures",
+  "dev wait 250",
+  "shot pack_off",
+  "dev finger row:Loose_textures",
+  "dev wait 60",
+  "shot pack_back",
+  "dev finger row:Reload_the_packs",
+  "dev wait 20",
+  "dev finger row:Reload_the_packs",
+  "dev wait 40",
+  "shot reloaded",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then touch b 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "wait 1800 # timed (the folder edit at EDIT_AT)",
+  "shot edited",
+  "dev touch stick-right 60",
+  "shot walked",
+  "end"
+ ],
+ "expect_shots": [
+  "form",
+  "pack_on",
+  "pack_off",
+  "pack_back",
+  "reloaded",
+  "edited",
+  "walked"
+ ],
+ "log_must": [
+  "^\\[texpacks\\] 1 packs on of 1, [1-9]\\d* textures registered \\(BC7\\)$",
+  "\\[pause\\] row 'Dump this scene's textures': (the cursor on it|found on the [^']+ page)",
+  "^\\[texpacks\\] 0 packs on of 1, 0 textures registered",
+  "^\\[pause\\] Texture pack list: The textures folder read again\\.$",
+  "^\\[texpacks\\] test edit at frame 2600: wrote ",
+  "^\\[texpacks\\] the textures folder changed: packs reloaded$",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "desc": "Experimental graduation, input parity (the touch screen alone, a phone (Start and B on the controls, taps on the tab and rows)): Experimental graduation, play (texture_packs), by a controller: a test pack (texpacks_dump_gor_01's dump names, tinted checkers) loose in the textures folder; Start, Settings on Mods' Texture pack list (the cursor on Dump), up to the pack 'Loose textures': A Off (nothing registered), A On; Reload the packs; the menu closed, then a made-up picture saved over one of its files: the watched folder reloads the packs with no restart",
+ "backend": "offscreen",
+ "build": "touch",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

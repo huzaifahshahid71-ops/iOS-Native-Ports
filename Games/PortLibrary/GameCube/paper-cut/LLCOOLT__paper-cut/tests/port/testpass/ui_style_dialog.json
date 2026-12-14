@@ -1,0 +1,63 @@
+{
+ "desc": "UI style sweep: a port dialog (the new file's way-in window over the file menu) opening and closing as the game's windows (grow and turn in, dimming the menu; shrink and turn away), in English and German menus (Japanese menus: the JP release's only) at 16:9. Shots: opening, open, closing in English; open in German. Clip: the English window opening and closing",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "rogueport_start": 1,
+  "menu_language": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "shot clip_start",
+  "press a",
+  "wait 3",
+  "shot en_opening",
+  "wait 30",
+  "shot en_open",
+  "press b",
+  "wait 3",
+  "shot en_closing",
+  "wait 30",
+  "shot clip_end",
+  "setting menu_language 2",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot de_open",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "en_opening",
+  "en_open",
+  "en_closing",
+  "de_open"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "UI style: a port dialog opening and closing"
+ },
+ "log_must": [
+  "\\[gameplus\\] new file: the way in asked"
+ ],
+ "timeout": 300
+}

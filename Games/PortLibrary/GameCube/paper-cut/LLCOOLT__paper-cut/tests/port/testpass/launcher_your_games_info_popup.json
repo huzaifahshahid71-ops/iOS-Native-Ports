@@ -1,0 +1,47 @@
+{
+ "desc": "Your games' What it adds pop-up by controller, then by touch (16:9, house Labs: four cards; a virtual Xbox controller): RT, RT to the games, left onto the first card's (i), A opens its pop-up (Choose and Close prompts, B's glyph before Close), B closes it and the focus is back on the (i); then one tap on Super Paper Mario's (i) opens its pop-up (the first tap after the controller: the page keeps its layout until it is let go), a tap on the dimmed page outside it closes it, the page behind never moved",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_PAD": "xbox",
+  "TTYD_LAUNCHER_INPUT": "2.5:vpad_attach,3:pad_rt,3.4:pad_rt,3.8:vpad_dleft,4.4:vpad_a,5:shot:launcher_yg_info_pad_open,5.4:vpad_cancel,6:shot:launcher_yg_info_pad_closed,6.8:tap:spm_more,7.4:shot:launcher_yg_info_touch_open,7.8:tap:yg_info_outside,8.4:shot:launcher_yg_info_touch_closed",
+  "TTYD_LAUNCHER_SHOT": "9:launcher_yg_info_end"
+ },
+ "expect_shots": [
+  "launcher_yg_info_pad_open",
+  "launcher_yg_info_pad_closed",
+  "launcher_yg_info_touch_open",
+  "launcher_yg_info_touch_closed"
+ ],
+ "log_must": [
+  "\\[launcher\\] test input: vpad_a\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 0 opened",
+  "\\[launcher\\] test input: vpad_cancel\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 0 closed\\n(?:.*\\n)*?\\[launcher\\] your games: focus back on pm64_more",
+  "\\[launcher\\] test input: tap spm_more at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 1 opened",
+  "\\[launcher\\] test input: tap yg_info_outside at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 1 closed"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] your games grid: .*scrolls",
+  "^\\[launcher\\] clipped: ",
+  "no such item",
+  "^\\[launcher\\] Quit Paper Cut\\? asked"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

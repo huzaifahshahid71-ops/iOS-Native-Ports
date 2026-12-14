@@ -1,0 +1,97 @@
+{
+ "desc": "Review clip with sound (owner's ear): Play as Luigi with the tester's own Super Paper Mario linked ({spmdisc}, Lab spm_link) in Petal Meadows: two field jumps, then Mario's voice moments asked for in turn 70 frames apart (field jumps, attack shouts, two Stylish shouts, hurt in battle and on spikes, surprise, nod, cheer, the victory pose), each SPM's own Luigi clip; then battle 0: Luigi's jump and the fight. The MP4 carries the game's sound",
+ "groups": [
+  "voices"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_VOICE_TRACE": 1,
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "music_volume": 0,
+  "playable_luigi": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 90",
+  "shot clip_start",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 50",
+  "sfx SFX_VOICE_MARIO_FLD_JUMP1",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_FLD_JUMP2",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_AC1_1",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_AC2_2",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_AC3_1",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_AC3_2",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_DAMAGED1",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_LAND_DAMAGE1",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_SURPRISED1",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_NOD1",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_HAPPY1",
+  "wait 70",
+  "sfx SFX_VOICE_MARIO_PAUSE1",
+  "wait 70",
+  "shot field",
+  "battle 0",
+  "until battle menu 1800",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 160",
+  "shot turn",
+  "wait 600",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "turn"
+ ],
+ "log_must": [
+  "^\\[voice\\] spm SE1_P_V_LUIGI_ACRO1 for SFX_VOICE_MARIO_AC3_1 \\(pick Luigi\\)$",
+  "^\\[voice\\] spm SE1_P_V_LUIGI_DAMEGE[123] for SFX_VOICE_MARIO_DAMAGED1 \\(pick Luigi\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 500,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 1280,
+  "audio": true,
+  "max_mb": 40,
+  "feature": "Luigi's Super Paper Mario voice",
+  "shows": "jumps, attack and Stylish shouts, hurt, the victory pose, a battle"
+ }
+}

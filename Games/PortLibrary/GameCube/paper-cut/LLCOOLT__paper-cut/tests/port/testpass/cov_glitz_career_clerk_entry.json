@@ -1,0 +1,102 @@
+{
+ "desc": "Lab glitz_career, its in-world entrance by a controller: in the Glitz Pit's lobby (tou_02, story 405, no career kept) Mario walks to the booking clerk (pc_we_clerk), A: the clerk's modes, Glitz Pit career (A), Ready? A new career (A): the career starts from tou_02, the locker room and its style pick",
+ "groups": [
+  "cov_060",
+  "lab_glitz_career"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PARTY": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_LABS": "glitz_career,playbill,world_entrances",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "60",
+  "TTYD_AUTO_CHOICE": "pc_we_rows:p,pc_we_q:p,pc_gc_style:p",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "dev wait 240",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev until control 1800",
+  "dev wait 30",
+  "shot clip_start",
+  "walk_to 522 12 900 # the clerk stands by the east wall (11-23) behind the bench: round its west end, from the north",
+  "walk_to 525 -40 300",
+  "walk_to npc pc_we_clerk 900",
+  "dev wait 20",
+  "shot 01_clerk",
+  "dev pad 1 a 4",
+  "dev until choice 1200",
+  "dev until message typed 900",
+  "dev wait 30",
+  "shot 02_modes",
+  "dev pad 1 a 4",
+  "dev wait 14",
+  "dev until choice 1200",
+  "dev until message typed 900",
+  "dev wait 30",
+  "shot 03_ready",
+  "dev pad 1 a 4",
+  "dev wait 14",
+  "dev until map=tou_k1 3000",
+  "dev until choice 2400",
+  "dev wait 30",
+  "shot 04_style",
+  "dev pad 1 a 4",
+  "dev wait 14",
+  "dev until control 1800",
+  "dev wait 60",
+  "shot 05_locker",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_clerk",
+  "02_modes",
+  "03_ready",
+  "04_style",
+  "05_locker"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_clerk in tou_02: placed at",
+  "\\[world\\] pc_we_clerk: talk",
+  "\\[world\\] pc_we_clerk offers: [^\\n]*Glitz Pit career",
+  "\\[world\\] pc_we_clerk: Glitz Pit career \\(answer 1\\) to start",
+  "\\[glitz-career\\] new career from tou_02: step 0",
+  "\\[glitz-career\\] style \\d: HP \\d+",
+  "\\[glitz-career\\] in the locker room \\(minors\\): step 0, rank 21",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[world\\] the request lapsed",
+  "\\[world\\] pc_we_clerk: not started",
+  "\\[glitz-career\\] (test|career continued)",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 12000,
+  "window": "640x360",
+  "feature": "Glitz Pit career (Lab glitz_career): the clerk in the Glitz Pit's lobby",
+  "shows": "Mario walks to the clerk -> Glitz Pit career -> A new career -> the locker room's style pick"
+ },
+ "start": "tou_02.s405"
+}

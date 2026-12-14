@@ -1,0 +1,43 @@
+{
+ "desc": "Tap instead of holding (hold_toggle 1): in Petal Meadows (hei_01) with Koops out, a tap of X sends his shell and keeps it out (X held for the player) until a second tap brings it back; the log says each",
+ "groups": [
+  "access",
+  "input"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "settings": {
+  "hold_toggle": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press x",
+  "wait 90",
+  "shot shell_out",
+  "wait 60",
+  "press x",
+  "wait 90",
+  "shot shell_back",
+  "end"
+ ],
+ "expect_shots": [
+  "shell_out",
+  "shell_back"
+ ],
+ "log_must": [
+  "\\[hold toggle\\] player 1 button 0x400: held until tapped again",
+  "\\[hold toggle\\] player 1 button 0x400: let go \\((tapped again|the action is over)\\)"
+ ],
+ "timeout": 150
+}

@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Sat, 21 Nov 2026 21:00:00 -0500
+Subject: [PATCH] gfx: the frame vertex buffer grows to at most 64 MiB, 32 on a
+ small device
+
+Each staging buffer holds a frame's vertices too (five of them, three on a
+small device), so 0092's 256 MiB cap could ask a 4 GB phone for about 768 MiB.
+Now 64 MiB, 32 with lowMemoryGfx, and the device's storage binding limit.
+---
+diff --git a/lib/gfx/frame.cpp b/lib/gfx/frame.cpp
+--- a/lib/gfx/frame.cpp
++++ b/lib/gfx/frame.cpp
+@@ -764,7 +764,8 @@
+ 
+ // A frame whose vertex or index buffer was full left draws out (which ones by what the view kept in: a heavy remake
+ // room's light popped in and out as the camera moved). Before the next frame the buffers grow to what that frame
+-// wanted, with a quarter more, rounded up to 1 MiB (the vertex buffer at most the device's storage binding limit):
++// wanted, with a quarter more, rounded up to 1 MiB (the vertex buffer at most 64 MiB, 32 on a small device, and
++// the device's storage binding limit; the index buffer at most 64 MiB):
+ // every frame slot and staging buffer is taken back (the GPU done with them), the GPU buffers, the static bind
+ // group and the staging buffers are made again at the new size, and the staging buffers mapped again. At most the
+ // frame that first overflowed leaves anything out. AURORA_FRAME_GROW=0: fixed sizes (the old way).
+@@ -786,7 +787,9 @@
+     const uint64_t to = (want + want / 4 + MiB - 1) / MiB * MiB;
+     return std::max(now, std::min(to, cap));
+   };
+-  uint64_t vertCap = 256 * MiB;
++  // (each staging buffer holds a frame's vertices too, StagingBuffersUsed of them: a phone or a small device stops at
++  // 32 MiB, others at 64 MiB)
++  uint64_t vertCap = (g_config.lowMemoryGfx ? 32 : 64) * MiB;
+   if (const uint64_t b = g_resources.limits.maxStorageBufferBindingSize; b != WGPU_LIMIT_U64_UNDEFINED && b != 0) {
+     vertCap = std::min(vertCap, b & ~uint64_t{255});
+   }

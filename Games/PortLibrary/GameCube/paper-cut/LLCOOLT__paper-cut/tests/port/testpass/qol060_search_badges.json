@@ -1,0 +1,91 @@
+{
+ "desc": "Find a badge (0.6.0): Power Jump and Power Smash worn; the Start menu's Badges tab, Y opens Find over the list; right ten times picks the first letter J (one match: Power Jump); down twice to it, A takes it off; B back to the list on it. Shots: the page, J picked, back on the list",
+ "groups": [
+  "badges",
+  "menus",
+  "qol",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_BADGES": "0xF0,0xF7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press y",
+  "wait 30",
+  "shot page",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 20",
+  "shot letter",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "press b",
+  "wait 30",
+  "shot list",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "letter",
+  "list"
+ ],
+ "log_must": [
+  "\\[search\\] open \\(badges\\): 2 of 2 shown",
+  "\\[search\\] find \"J\": 1",
+  "\\[search\\] badge 240 \\(place \\d+\\) taken off",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 220,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Find a badge",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

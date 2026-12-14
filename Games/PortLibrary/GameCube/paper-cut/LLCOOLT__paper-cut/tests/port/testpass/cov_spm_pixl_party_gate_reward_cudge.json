@@ -1,0 +1,84 @@
+{
+ "desc": "SPM Pixl party (lab spm_pixl_party) by a controller: Cudge's gate 0 in tik_15 (a hammer block smashed): the room and the Pixl in her/his partner's place by env/settings, Mario walked to the hammer block's right (setup); the ability by pad X (and the stick/A where the ability needs it), the gate solved and its reward given (logged: the gate's own lines, 'gate 0 solved', 'gate 0 reward'); stills before, during and of the reward. Based on pixlv2_cudge_gate_0",
+ "groups": [
+  "cov_060",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "tik_15",
+  "TTYD_PARTY": "6,2,1,3,4,5,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "spm_pixl_on_6": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "give 10",
+  "dev wait 20",
+  "dev wait 20",
+  "goto -420 0 -25",
+  "dev wait 20",
+  "dev pad 1 left 4",
+  "dev wait 20",
+  "shot gate_before",
+  "shot clip_start",
+  "dev pad 1 x 4",
+  "dev wait 40",
+  "shot gate_after",
+  "dev wait 30",
+  "shot reward",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "gate_before",
+  "gate_after",
+  "reward"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Cudge: smashed a Cudge block",
+  "^\\[pixl\\] Cudge: gate 0 solved$",
+  "^\\[pixl\\] Cudge: gate 0 reward -?\\d+$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "reward refused"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 9000,
+  "window": "640x480",
+  "feature": "SPM Pixl party: a Pixl's own gate and its reward",
+  "shows": "Cudge's ability by pad -> a hammer block smashed -> the reward"
+ }
+}

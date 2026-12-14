@@ -1,0 +1,61 @@
+{
+ "desc": "A follow-up to the Chapter clear banner fix: Bowser's goal pole at the end of stage 2 (kpa_04, story 216) with Remaster's ambient occlusion (Strong) and rim light on: the pole score (kpa_disp_pole_score, text on the 3D camera with no depth) rising over the stage must read clean, not shaded by the stage behind it. Shots: Bowser at the pole, the score rising",
+ "groups": [
+  "levelup_fix"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "kpa_04",
+  "TTYD_STORY": "216",
+  "TTYD_GSW": "4:11,1221:1,1222:180",
+  "TTYD_GSWF": "2529,4195",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remaster_ssao": 2,
+  "remaster_rim": 1
+ },
+ "input": [
+  "wait 200",
+  "where",
+  "goto 222 0 -5",
+  "wait 10",
+  "shot near_pole",
+  "hold right+a 30",
+  "hold right 40",
+  "shot pole_a",
+  "wait 30",
+  "shot pole_b",
+  "wait 30",
+  "shot pole_c",
+  "wait 30",
+  "shot pole_d",
+  "wait 60",
+  "shot pole_e",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "near_pole",
+  "pole_b",
+  "pole_c"
+ ],
+ "log_must": [
+  "^\\[remaster\\] ambient occlusion 2, .*rim light 1",
+  "^\\[input\\] where Bowser: score [1-9]",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 200
+}

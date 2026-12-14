@@ -1,0 +1,172 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_hub_play: Hub lobbies (the Lab hub alone on) from their real entry point: two games in Rogueport's plaza on the local stand-in relay, no room; the guest walks in Rogueport's hub already (TTYD_HUB_JOIN, offscreen so it stays for the whole play). The host opens Start > Multiplayer, Hub lobbies..., Rogueport (jo",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "hub,remake_maps",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "online": {
+  "link": "relay",
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_HOST_ROOM": null,
+     "TTYD_ONLINE_ROW": "Hub lobbies...>Rogueport>Emote...>Hello!",
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "input": [
+     "until still 1600",
+     "wait 20",
+     "dev until map ready 1200",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "shot page_front",
+     "press a",
+     "wait 40",
+     "shot hub_page",
+     "press a",
+     "wait 240",
+     "shot hub_joined",
+     "dev until hub walkers=2 3000",
+     "press a",
+     "wait 40",
+     "shot hub_emotes",
+     "press a",
+     "wait 90",
+     "shot hub_sent",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 30",
+     "hold right 90",
+     "wait 60",
+     "hold left 90",
+     "wait 120",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "page_front",
+     "hub_page",
+     "hub_joined",
+     "hub_emotes",
+     "hub_sent",
+     "clip_end"
+    ],
+    "log_must": [
+     "\\[hub\\] joining gor1",
+     "\\[hub\\] joined gor1 as walker \\d+ \\(of 16\\)",
+     "\\[hub\\] sent emote 0",
+     "\\[hub\\] walker \\d+ 'Test Guest' here",
+     "\\[hub\\] walker \\d+ 'Test Guest' drawn on gor_01",
+     "^\\[online\\] test: the cursor on 'Hub lobbies\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Rogueport'",
+     "^\\[online\\] test: the cursor on 'Emote\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Hello!'"
+    ],
+    "log_must_not": [
+     "\\[hub\\] stopped",
+     "\\[hub\\] test join refused",
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen",
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null,
+     "TTYD_HUB_JOIN": "gor",
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "input": [
+     "until still 2000",
+     "wait 20",
+     "hold right 60",
+     "wait 120",
+     "hold left 60",
+     "wait 400",
+     "hold right 60",
+     "dev until hub walkers=2 20000",
+     "dev until hub walkers=1 20000"
+    ],
+    "log_must": [
+     "\\[hub\\] joined gor1",
+     "\\[hub\\] walker \\d+ 'Test Host' here",
+     "\\[hub\\] walker \\d+ says emote 0"
+    ],
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   }
+  ]
+ },
+ "timeout": 420,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "expect_shots": []
+}

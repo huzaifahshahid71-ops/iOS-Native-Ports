@@ -1,0 +1,86 @@
+{
+ "desc": "Setup for cov_char_packs_persist_list (not gating): the template pack in the mods folder, chosen by presses (Start, the Settings tab on Enhancements > Characters > Use a character pack (TTYD_PAUSE_ROW), right: Cut-out), the menu closed; the test exits and the user folder keeps character_pack.txt.",
+ "groups": [
+  "lab_char_packs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "examples/character_packs/cutout>mods/cutout"
+ ],
+ "env": {
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "char_packs",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Use a character pack"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "dev wait 240",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev until settled 3000",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev pad 1 a 4",
+  "dev wait 90",
+  "dev expect page=settings",
+  "dev pad 1 right 4",
+  "dev wait 30",
+  "shot 01_row_set",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row_set"
+ ],
+ "log_must": [
+  "\\[pause\\] set Use a character pack: .*Cut-out \\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 500,
+ "start": "hei_00.s405"
+}

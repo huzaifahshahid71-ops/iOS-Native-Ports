@@ -1,0 +1,69 @@
+{
+ "desc": "Your music for a linked game's songs (#suggestions 12-09): Super Paper Mario's soundtrack on with the tester's disc, a stand-in FLAC made at test time named SPM_THE_BITLANDS with LOOPSTART/LOOPLENGTH tags in the music folder: Petal Meadows plays it in place of the Bitlands' stream (map_stg3_1_e6_44k_lp) at the tags' loop. The audio oracle checks the mix is the file, at its loop and level",
+ "groups": [
+  "audio",
+  "spm",
+  "linked_music_files",
+  "audio_oracle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "spm_music": 1,
+  "custom_music": 1,
+  "music_shuffle": 0
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_music_flac.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/SPM_THE_BITLANDS.flac"
+  }
+ ],
+ "input": [
+  "press_until_control b 900",
+  "wait 1500",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[music\\] BGM_STG1_HEI1: your SPM_THE_BITLANDS\\.flac in place of Super Paper Mario's map_stg3_1_e6_44k_lp \\(44100 Hz, its loop 154350 to 926100\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[music\\] BGM_STG1_HEI1: Super Paper Mario: ",
+  "can't be read",
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "other_sounds": true
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "desc": "replay saved as a video, cancelled (TTYD_VIDEO_CANCEL_AT, as Esc, B or the Cancel button) at frame 120 of video_export_record's 360: the program ends with 6 and no file or folder is left behind",
+ "groups": [
+  "replay",
+  "video_export"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "video_export_record",
+ "env": {
+  "TTYD_REPLAY_PLAY": "{repo}/local-docs/testpass/{run}/video_export_record/{version}/short.replay",
+  "TTYD_REPLAY_EXIT": "1",
+  "TTYD_VIDEO_EXPORT": "{out}/export.mp4",
+  "TTYD_VIDEO_HEIGHT": "720",
+  "TTYD_VIDEO_CANCEL_AT": "120"
+ },
+ "exit": [
+  6
+ ],
+ "log_must": [
+  "^\\[video\\] cancel asked at frame",
+  "^\\[video\\] cancelled at frame"
+ ],
+ "video_check": {
+  "path": "export.mp4",
+  "absent": true
+ },
+ "timeout": 240
+}

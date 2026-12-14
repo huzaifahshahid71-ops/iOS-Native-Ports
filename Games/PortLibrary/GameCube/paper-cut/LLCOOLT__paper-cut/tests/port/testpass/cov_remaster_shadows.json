@@ -1,0 +1,66 @@
+{
+ "desc": "Coverage 0.6.0, remaster: High-resolution shadows alone (saved settings: setup; the menu is grad_remaster's). Rogueport's plaza (gor_01, story 405): the game's shadow passes drawn at 448 (the log), the softer shadows under Mario and the crowd in shots spot and crowd after a pad walk (twin of remaster_shadows, which asserts no shadow line)",
+ "groups": [
+  "cov_060",
+  "lab_remaster"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "start": "gor_01.s405",
+ "env": {
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remaster_shadows": 1,
+  "remaster_ssao": 0,
+  "remaster_dof": 0,
+  "remaster_grading": 0,
+  "remaster_rim": 0
+ },
+ "input": [
+  "until still 1200",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "shot spot",
+  "dev pad 1 down 60",
+  "dev wait 70",
+  "dev pad 1 left 110",
+  "dev wait 120",
+  "dev pad 1 up 80",
+  "dev wait 90",
+  "shot crowd",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "spot",
+  "crowd"
+ ],
+ "log_must": [
+  "^\\[remaster\\] shadows at 448 \\(the game's \\d+\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "remaster: the device refused",
+  "(?i)validation error"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Remaster: High-resolution shadows",
+  "shows": "the plaza with the high-resolution shadows, a walk to the crowd"
+ }
+}

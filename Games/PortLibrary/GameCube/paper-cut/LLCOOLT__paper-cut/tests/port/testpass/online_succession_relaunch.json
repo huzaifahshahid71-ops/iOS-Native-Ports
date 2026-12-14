@@ -1,0 +1,99 @@
+{
+ "desc": "succession, then the old host's game opened again: the host's game crashes in a relay room playing together (no word, no Leave); player 2 hosts the room on after 15 s; the old host's program opened 25 s after the crash takes the Multiplayer page's Open your room again, but it went long enough ago for its guests to host on, so it joins the room as a new player (never with its old ticket, which would take the room back from player 2 with its world from before it went); player 2 stays the host",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "succession",
+  "TTYD_SET_lab_succession": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "coins 150",
+     "wait 1500"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_BACKGROUND_AT": "1500:0:crash",
+     "TTYD_SET_lab_succession": "1"
+    },
+    "relaunch": {
+     "delay": 25,
+     "env": {
+      "TTYD_SYNC_HOST_ROOM": null,
+      "TTYD_SYNC_RESUME": 1,
+      "TTYD_EXIT_FRAMES": 3200
+     },
+     "input": [
+      "wait 3000"
+     ]
+    },
+    "log_must": [
+     "test: the game ends at once \\(a crash: no word, no Leave\\)",
+     "test: the Multiplayer page's Open your room again",
+     "resume: this game hosted the room and went \\d+ s ago: .*joining it as a player",
+     "resume: back in the room this game hosted, as a player: on",
+     "net: session with player 1"
+    ],
+    "log_must_not": [
+     "net: resuming the session this game had when it closed",
+     "resume: hosting again"
+    ],
+    "checked": false,
+    "exit": "any"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 9000"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 9200,
+     "TTYD_SET_lab_succession": "1"
+    },
+    "log_must": [
+     "succession: the host's place is empty: this game takes the room",
+     "handoff: the room's save loaded and the room hosted with the host's session .*: on",
+     "net: session with player \\d \\(they joined, new\\)"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "WORLD MISMATCH",
+     "another game took this place"
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait 9000"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 9200,
+     "TTYD_SET_lab_succession": "1"
+    },
+    "log_must": [
+     "co-op: the host's game is back after"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "WORLD MISMATCH"
+    ]
+   }
+  ],
+  "check": {
+   "names": false,
+   "drift": true
+  }
+ },
+ "timeout": 480
+}

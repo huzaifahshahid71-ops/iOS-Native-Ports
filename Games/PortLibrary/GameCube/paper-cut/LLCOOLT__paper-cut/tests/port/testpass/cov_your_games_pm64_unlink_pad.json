@@ -1,0 +1,96 @@
+{
+ "desc": "Coverage 0.6.0, your_games: the Start menu's Your games form, the tester's Paper Mario ROM linked (TTYD_PM64_ROM: setup), by pad: the cursor on Unlink (TTYD_PAUSE_ROW: setup), A, A again to confirm: the ROM unlinked, the page says Not linked (shot unlinked; the form's Unlink logs nothing). Shots: before, confirm, unlinked",
+ "groups": [
+  "cov_060",
+  "lab_your_games"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Unlink",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SPM_FIND_IN": "yourgames_nowhere",
+  "TTYD_PM64_ROM": "{pm64rom}"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "dev wait 40",
+  "dev until menu 120",
+  "dev wait 30",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev pad 1 a 4",
+  "dev wait 90",
+  "shot before",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "shot confirm",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot unlinked",
+  "dev mash pad 1 cancel nomenu 600",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "confirm",
+  "unlinked"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "\\[pause\\] row 'Games and mods/Your games/Unlink': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Your games: Unlink",
+  "shows": "the Paper Mario ROM unlinked from the page"
+ }
+}

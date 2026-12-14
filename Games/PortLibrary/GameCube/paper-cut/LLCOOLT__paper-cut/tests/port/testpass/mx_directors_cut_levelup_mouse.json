@@ -1,0 +1,90 @@
+{
+ "desc": "Modes extra: Director's Cut on (its switch: directors_cut=1) after the story (405), the level-up's \"Is this OK?\" box: by the mouse (a 4:3 window; the curtain's push by the keyboard, as choice_ptr_lvup_mouse): the BP block clicked (Mario goes to it) and again (chosen), the box asked, a click on its Yes (lvbox:yes; the first row, already the cursor's: chosen)",
+ "groups": [
+  "modes_extra",
+  "directors_cut_405",
+  "directors_cut_405_bar"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_DIRECTORS_CUT_SHOTS": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_LVUP_OFF": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "directors_cut": 1,
+  "widescreen": 0,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "starpoints 99",
+  "where",
+  "shot clip_start",
+  "shot 01_room",
+  "battle 0",
+  "wait_seq 4 1500",
+  "dev until lvend 30000",
+  "dev wait 60",
+  "dev mash key right lvup 900",
+  "dev wait 30",
+  "shot blocks",
+  "dev click lvup:2",
+  "dev wait 120",
+  "dev click lvup:2",
+  "dev until lvbox 600",
+  "dev wait 30",
+  "shot box",
+  "dev click lvbox:yes",
+  "dev wait 180",
+  "wait_seq 2 6000",
+  "wait 60",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_room",
+  "blocks",
+  "box"
+ ],
+ "log_must": [
+  "^\\[directors\\] level-up: \"Is this OK\\?\" asked",
+  "^\\[menu\\] level-up: tap on block 2 \\(selected: 2\\)$",
+  "\\[flows\\] click lvbox:yes: at ",
+  "^\\[menu\\] level-up box: tap on row 0 \\(selected: 0\\), chosen$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Director's Cut (level-up box, mouse)",
+  "shows": "the level-up's \"Is this OK?\" box answered",
+  "to": "@clip_end"
+ }
+}

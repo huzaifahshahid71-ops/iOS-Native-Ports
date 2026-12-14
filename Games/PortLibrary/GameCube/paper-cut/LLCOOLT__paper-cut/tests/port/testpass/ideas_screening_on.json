@@ -1,0 +1,68 @@
+{
+ "desc": "The screening room (screening_room) on: a scene asked for from the field (TTYD_SCREENING_TEST=pro_frankly), the curtains close, Frankly's map reading plays in gor_02 (its text by A), and Mario comes home to gor_01 with the file put back",
+ "groups": [
+  "next_modes",
+  "screening_room"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "screening_room",
+  "TTYD_SCREENING_TEST": "pro_frankly",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "shot clip_start",
+  "wait 150",
+  "shot curtains",
+  "wait 200",
+  "shot scene",
+  "press_until_control a 6000",
+  "wait 600",
+  "shot home",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "curtains",
+  "scene",
+  "home"
+ ],
+ "log_must": [
+  "^\\[screening\\] test: ",
+  "^\\[screening\\] asked: pro_frankly",
+  "^\\[screening\\] pro_frankly: row \\d+",
+  "^\\[screening\\] pro_frankly: home, the file put back \\(the scene played\\)",
+  "^\\[screening\\] back in gor_01",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[screening\\] refused",
+  "font: no glyph for"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Screening room",
+  "shows": "The screening room (screening_room) on: a scene plays again behind the curtains and Mario comes home with the file put back"
+ }
+}

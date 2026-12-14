@@ -1,0 +1,74 @@
+{
+ "desc": "Battle maker, the mouse alone: its row (Modes, Battles; tagged Experimental) clicked opens the full settings page on the maker (New battle, the code box); the page shut by its Close, the menu by right clicks",
+ "groups": [
+  "ideasm7_battle_maker",
+  "ideasm7_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "120",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Modes/Battles/Battle maker"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot row_before",
+  "dev click row:Battle_maker",
+  "dev wait 120",
+  "shot maker_page",
+  "dev click srow:Close",
+  "dev wait 40",
+  "dev ifnot page closed then click srow:Close",
+  "dev wait 40",
+  "dev expect page closed",
+  "dev ifnot nomenu then click 0.5 0.62 right",
+  "dev wait 25",
+  "dev ifnot nomenu then click 0.5 0.62 right",
+  "dev wait 25",
+  "dev ifnot nomenu then click 0.5 0.62 right",
+  "dev wait 25",
+  "dev ifnot nomenu then click 0.5 0.62 right",
+  "dev wait 25",
+  "dev until nomenu 300",
+  "dev wait 30",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Modes/Battles/Battle maker': the cursor on it",
+  "^\\[flows\\] ok: page closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "expect_shots": [
+  "row_before",
+  "maker_page"
+ ],
+ "timeout": 400,
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

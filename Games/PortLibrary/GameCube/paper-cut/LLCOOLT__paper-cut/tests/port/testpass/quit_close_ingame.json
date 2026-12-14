@@ -1,0 +1,36 @@
+{
+ "desc": "The window's close in the field (as Alt+F4 or its X: SDL_EVENT_QUIT at frame 900, $TTYD_QUIT_AT): a clean exit, status 0, the records written before the teardown (player report 11-19: Alt+F4 'triggers an error' and the next start comes up on another graphics API). quit_close_next starts again from its user folder",
+ "groups": [
+  "quit",
+  "platform"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "quick_resume": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_QUIT_AT": 900
+ },
+ "input": [
+  "wait 2000",
+  "end"
+ ],
+ "log_must": [
+  "\\[gpu\\] .* drew the first frame",
+  "\\[quit\\] test: the window's close at frame 900",
+  "\\[quit\\] the window closed: a clean exit"
+ ],
+ "log_must_not": [
+  "\\[quit\\] the teardown didn't end",
+  "\\*\\*\\* crash"
+ ],
+ "exit": [
+  0
+ ],
+ "new": true,
+ "timeout": 200
+}

@@ -1,0 +1,64 @@
+{
+ "desc": "Place names (Lab place_names) and the remake's names (remake_place_names, a part of the Remake look switch, set by its own key): both on (a saved choice), in Petal Meadows (hei_00, story 405) up the hill west to its pipe (dokan_2), onto it and down: the sewers (tik_02); the banner there says Rogueport Underground, the remake's name for the Rogueport Sewers. Variant en: English, 16:9, a controller",
+ "groups": [
+  "grad_e",
+  "grad_place_names",
+  "grad_e_en"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "place_names,remake_maps"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "area_banner_every": 1,
+  "remake_place_names": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 400",
+  "where",
+  "walk_to -380 90 1500",
+  "walk_to -355 20 300",
+  "walk_to -355 8 120",
+  "stick 0 127 10 a",
+  "stick 0 127 4",
+  "wait 20",
+  "walk_to -355 -26 60",
+  "where",
+  "hold down 40",
+  "press_until_map a tik_02 900",
+  "expect control 900",
+  "wait 50",
+  "shot banner_tik",
+  "wait 260",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "banner_tik",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[place\\] banner for tik \\(map tik_02\\)$",
+  "^\\[input\\] where: map 'tik_02', .*story 405"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

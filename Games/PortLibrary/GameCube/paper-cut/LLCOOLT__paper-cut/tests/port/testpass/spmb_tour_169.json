@@ -1,0 +1,89 @@
+{
+ "desc": "Super Paper Mario bosses, all eight in Star Haven at 16:9 (story after chapter 8, $TTYD_SPMB_TEST=7): each on its spot with a floor (no wall tops), Mario set down beside each in turn so every boss's field model is drawn in view (Fracktail's deep model crashed the 16:9 game as it came into view). Stills: boss, at_<boss>",
+ "groups": [
+  "spm_bosses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPMB_TEST": "7"
+ },
+ "settings": {
+  "spm_bosses": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "shot boss",
+  "goto 110 40 -530",
+  "wait 240",
+  "shot at_fracktail",
+  "goto -330 40 -70",
+  "wait 240",
+  "shot at_francis",
+  "goto -190 40 10",
+  "wait 240",
+  "shot at_mimi",
+  "goto -105 40 -315",
+  "wait 240",
+  "shot at_bleck",
+  "goto 105 40 -315",
+  "wait 240",
+  "shot at_ochunks",
+  "goto 330 40 -70",
+  "wait 240",
+  "shot at_mrl",
+  "goto 190 40 10",
+  "wait 240",
+  "shot at_dimentio",
+  "goto 220 40 -350",
+  "wait 240",
+  "shot at_bonechill",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spmb\\] O'Chunks waits in Star Haven at -?[0-9]+ (0|10|20) ",
+  "^\\[spmb\\] Mimi waits in Star Haven at -?[0-9]+ (0|10|20) ",
+  "^\\[spmb\\] Dimentio waits in Star Haven at -?[0-9]+ (0|10|20) ",
+  "^\\[spmb\\] Fracktail waits in Star Haven at -?[0-9]+ (0|10|20) ",
+  "^\\[spmb\\] Francis waits in Star Haven at -?[0-9]+ (0|10|20) ",
+  "^\\[spmb\\] Mr\\. L waits in Star Haven at -?[0-9]+ (0|10|20) ",
+  "^\\[spmb\\] Bonechill waits in Star Haven at -?[0-9]+ (0|10|20) ",
+  "^\\[spmb\\] Count Bleck waits in Star Haven at -?[0-9]+ (0|10|20) ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "stays away"
+ ],
+ "timeout": 900,
+ "expect_shots": [
+  "boss",
+  "at_fracktail",
+  "at_francis",
+  "at_mimi",
+  "at_bleck",
+  "at_ochunks",
+  "at_mrl",
+  "at_dimentio",
+  "at_bonechill"
+ ]
+}

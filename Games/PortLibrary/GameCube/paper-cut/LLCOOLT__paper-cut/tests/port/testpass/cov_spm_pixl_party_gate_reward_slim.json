@@ -1,0 +1,88 @@
+{
+ "desc": "SPM Pixl party (lab spm_pixl_party) by a controller: Slim's gate 4 in gor_01, at its place: a laser curtain in the pocket between the barrels and the wall, under the wooden frame (340 0 -45). Mario walked 40 in front of it (setup); pad X: the ability; the stick up through the beams: solved, its reward given (logged); stills of the gate, the ability and the reward",
+ "groups": [
+  "cov_060",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_6": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "goto 340 20 -5",
+  "dev wait 20",
+  "dev pad 1 up 4",
+  "dev wait 10",
+  "shot clip_start",
+  "shot 01_gate",
+  "dev pad 1 x 4",
+  "dev wait 60",
+  "shot 02_ability",
+  "dev pad 1 up 40",
+  "dev wait 10",
+  "shot 03_through",
+  "dev wait 30",
+  "shot 04_reward",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_gate",
+  "02_ability",
+  "03_through",
+  "04_reward"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Slim: gate 4 \\(\\S+ kind \\d+\\) placed at 340 0 -45$",
+  "^\\[pixl\\] Slim: turns sideways$",
+  "^\\[pixl\\] Slim: gate 4 solved$",
+  "^\\[pixl\\] Slim: gate 4 reward -?\\d+$",
+  "^\\[pixl\\] Slim: slipped through a gap$",
+  "where: map 'gor_01', .*control 1, .*partner 6 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "reward refused",
+  "not placed: no place"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "SPM Pixl party: a Pixl's own gate and its reward",
+  "shows": "Slim's ability by pad -> a narrow gap (MOBJ_EFF_laser) slipped through sideways -> the reward"
+ }
+}

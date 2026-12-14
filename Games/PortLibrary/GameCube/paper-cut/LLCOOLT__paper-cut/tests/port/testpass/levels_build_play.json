@@ -1,0 +1,51 @@
+{
+ "desc": "A level built, saved, shared, added back from its code, played and won, and left ($TTYD_LEVEL_TEST, port/settings/features/levels.cpp): New level here in Rogueport's plaza opens the level editor (its start at Mario's feet), two coins and the goal Collect 2 coins, Ctrl+S saves levels/<id>.pclevel, its code is added as a new level, damaged and foreign codes are refused with a plain message, Esc closes the editor (the file's own state back), the added level is played from its start and won, its best time kept, and Leave puts Mario back with the file untouched",
+ "groups": [
+  "modes",
+  "levels",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LEVEL_TEST": "1",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "input": [
+  "dev until level started 2400",
+  "wait 30",
+  "walk_to 30 160 600",
+  "wait 1400",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[levels\\] a new level, my-level, in gor_01",
+  "\\[mapeditor\\] opened in gor_01 \\(a level\\)",
+  "\\[levels\\] the hold: the file kept",
+  "\\[level test\\] editor coins: on 1, level 1, room gor_01, things 3, rooms 1",
+  "\\[levels\\] saved my-level \\(1 rooms\\)",
+  "\\[level test\\] saved my-level: read back, 1 rooms; its code \\d+ chars",
+  "\\[levels\\] imported as my-level-2 \\(1 rooms\\)",
+  "\\[level test\\] bad code refused: The level's code is damaged \\(it may be cut short\\)\\.",
+  "\\[level test\\] bad code refused: That isn't a level code\\.",
+  "\\[level test\\] bad code refused: The level is from a newer Paper Cut: update to play it\\.",
+  "\\[levels\\] the hold over: the file's own again",
+  "\\[level test\\] playing my-level-2",
+  "\\[levels\\] play: My level \\(goal 2, 2, timer 120 s",
+  "\\[levels\\] My level: at the start, the timer runs",
+  "\\[map edits\\] gor_01: coin taken",
+  "\\[levels\\] My level: won in \\d+ frames .*, a new best",
+  "\\[level test\\] result 1 in \\d+ frames",
+  "\\[level test\\] left: held 0, playing 0",
+  "\\[input\\] where: map 'gor_01', .*control 1,"
+ ],
+ "log_must_not": [
+  "\\[level test\\] bad code TAKEN",
+  "\\[levels\\] round trip: FAILED"
+ ],
+ "timeout": 300,
+ "start": "gor_01.s0"
+}

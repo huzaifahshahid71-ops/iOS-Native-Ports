@@ -1,0 +1,61 @@
+{
+ "desc": "Toadette in the plaza (a tester's idea, #playtest-reports): after the story the Ultra Hammer's teacher (c_jpiko_p) stands in Rogueport's plaza near where its chest fell; walked up to, she talks (three lines), then once more (her short line)",
+ "groups": [
+  "plaza_toadette",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "skip_any_scene": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 120",
+  "where npcs",
+  "shot entry",
+  "walk_to npc pc_plaza_piko 900",
+  "wait 20",
+  "where",
+  "shot at_toadette",
+  "talk pc_plaza_piko 900",
+  "wait 60",
+  "talk pc_plaza_piko 900",
+  "wait 40",
+  "shot after",
+  "end"
+ ],
+ "timeout": 420,
+ "expect_shots": [
+  "entry",
+  "at_toadette",
+  "after"
+ ],
+ "log_must": [
+  "^\\[people\\] pc_plaza_piko in gor_01: placed at ",
+  "^\\[toadette\\] talks: line 2$",
+  "^\\[toadette\\] talks again$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

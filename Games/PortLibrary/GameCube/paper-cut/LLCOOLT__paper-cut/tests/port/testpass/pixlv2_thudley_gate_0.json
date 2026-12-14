@@ -1,0 +1,75 @@
+{
+ "desc": "Pixls v2: Thudley's own gate 0 in hei_04 (an SPM post / thud switch at 150 0 -40, first-guess spot: fix from the 'where' lines and the room's hit dump): solved by his own ability, its reward given; never a Star Piece or Shine Sprite",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "hei_04",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,2,1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 300
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_3": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 300",
+  "press_until_control b 3000",
+  "goto 114 150 -40",
+  "wait 120",
+  "until control 1800",
+  "until still 600",
+  "goto 114 150 -40",
+  "wait 60",
+  "wait 20",
+  "where before",
+  "wait 20",
+  "hold right 4",
+  "wait 10",
+  "shot clip_start",
+  "press x",
+  "wait 60",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Thudley: up over .* \\(a gate\\)$",
+  "^\\[pixl\\] Thudley: gate pounded \\(1\\)$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "walk_to \\S+: not reached",
+  "reward refused",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$"
+ ],
+ "timeout": 360,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixl Thudley gate 0 (hei_04)",
+  "shows": "his gate solved"
+ },
+ "clean_frame": true
+}

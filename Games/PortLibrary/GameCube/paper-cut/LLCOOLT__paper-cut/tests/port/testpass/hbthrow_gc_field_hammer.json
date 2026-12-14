@@ -1,0 +1,71 @@
+{
+ "desc": "Hammer Bro in the field, the GameCube look (pair: hbthrow_remake_field_hammer): tik_07 after chapter 5's X-Nauts retreat. Mario walks up to the room's Hammer Bro until it sees him: the '!' over it, its wind-up (BRO_A_1A), its spinning hammer (helper slave_0, BRO_A_1B: the hammer alone) thrown in an arc at where Mario stands, one Hammer Bro on screen. The hammer reaching Mario starts the battle as the enemy's first strike ('Your foe struck first!'). Stills every 8 frames over the throw",
+ "groups": [
+  "hbthrow"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_07",
+  "TTYD_STORY": 270,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_projectile_hurt": 0
+ },
+ "input": [
+  "until still 900",
+  "where npcs",
+  "shot t00",
+  "wait 1260",
+  "walk_to 40 120 120",
+  "walk_to 160 120 150",
+  "shot t01",
+  "wait 8",
+  "shot t02",
+  "wait 8",
+  "shot t03",
+  "wait 8",
+  "shot t04",
+  "wait 8",
+  "shot t05",
+  "wait 8",
+  "shot t06",
+  "wait 8",
+  "shot t07",
+  "wait 8",
+  "shot t08",
+  "wait 8",
+  "shot t09",
+  "wait 8",
+  "shot t10",
+  "wait_seq 4 1500",
+  "wait 120",
+  "shot battle",
+  "end"
+ ],
+ "expect_shots": [
+  "t00",
+  "t05",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[fbat\\] the enemy struck first",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,1140 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Thu, 26 Nov 2026 23:00:00 -0500
+Subject: [PATCH] gx: a per-draw log of a frame's lighting state, for tests
+
+aurora/gxlog.h: one frame (AuroraGxLogFrame, $AURORA_GXLOG_FRAME, or the
+next after AuroraGxLogArm) written to a file as one JSON line per draw, so
+two builds' lighting can be compared by numbers instead of by eye:
+
+- the draw's identity: the name the application gives the draws that follow
+  (AuroraGxLogName), its camera (AuroraGxLogCamera, with the view, so the
+  bounds centre is in world space too), the textures its TEV stages sample
+  (content hash names, as texture packs name them), its vertex count;
+- the lights its channels' masks select, as the GPU gets them (colour,
+  position, direction, angle and distance attenuation), each channel's
+  control (lighting, ambient and material sources, diffuse and attenuation
+  functions), ambient and material colours and mask;
+- the fog, the TEV colour and constant registers;
+- its uniform buffer as the GPU receives it (raw floats, binding slot, where
+  each part starts); a custom draw's type, payload and the uniform blocks
+  pushed for it.
+
+The game thread marks the logged frame, names and cameras in the GX stream
+(GX_AURORA_GXLOG), so they keep their place with the asynchronous command
+processor; a replay's own begin and end marks are ignored. Off by default:
+one check of AuroraGxLogArmed on the game thread and of a flag on the
+processor, nothing else.
+---
+diff --git a/cmake/aurora_gx.cmake b/cmake/aurora_gx.cmake
+index 0f5ef2d..eef9320 100644
+--- a/cmake/aurora_gx.cmake
++++ b/cmake/aurora_gx.cmake
+@@ -23,6 +23,7 @@ add_library(aurora_gx STATIC
+         lib/gx/dl.cpp
+         lib/gx/fifo.cpp
+         lib/gx/gx.cpp
++        lib/gx/gxlog.cpp
+         lib/gx/texture.cpp
+         lib/gx/pipeline.cpp
+         lib/gx/readback.cpp
+diff --git a/include/aurora/gxlog.h b/include/aurora/gxlog.h
+new file mode 100644
+index 0000000..9a6e256
+--- /dev/null
++++ b/include/aurora/gxlog.h
+@@ -0,0 +1,44 @@
++#ifndef AURORA_GXLOG_H
++#define AURORA_GXLOG_H
++
++/* A per-draw log of one frame's lighting state, for tests ($AURORA_GXLOG=<file>, or the application's own name
++ * for it through AuroraGxLogOpen). Off by default: nothing is read, written or computed while it is off, past
++ * one check of AuroraGxLogArmed.
++ *
++ * In a logged frame each GX draw (each GXBegin/GXEnd, a display list's or an indexed draw) writes one JSON line:
++ * its identity (the name the application gave, the camera, the textures its TEV stages sample as content hashes,
++ * the vertex count, the bounds centre in view space and, with a camera's view given, in world space), the lights
++ * its channels' masks select (colour, position, direction, angle and distance attenuation, as the GPU gets them),
++ * the channels' control (lighting on, ambient and material sources, diffuse and attenuation functions), their
++ * ambient and material colours and masks, the fog, the TEV colour and constant registers, and the draw's uniform
++ * buffer as the GPU receives it (raw floats, its binding slot and where each part of it starts). A custom draw
++ * (aurora/gfx.hpp's push_custom_draw) writes its type, its payload and the uniform blocks pushed for it.
++ *
++ * $AURORA_GXLOG_FRAME=N (or AuroraGxLogFrame) logs frame N (from 1 at the first frame begun); AuroraGxLogArm the next
++ * frame begun (several arms: several frames, each after a {"k":"frame"} line). Lines go to the file as each
++ * frame's draws are processed. */
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* nonzero while a frame being logged is written by the game (read before each call below: they cost nothing
++ * else when it is 0) */
++extern volatile int AuroraGxLogArmed;
++
++/* the log file (NULL: $AURORA_GXLOG); returns 1 when logging is possible (a file named) */
++int AuroraGxLogOpen(const char* path);
++/* frame (counted from 1 at the first frame begun) is logged; 0: none ($AURORA_GXLOG_FRAME) */
++void AuroraGxLogFrame(unsigned frame);
++/* the next frame begun is logged, its frame line carrying label (may be NULL) */
++void AuroraGxLogArm(const char* label);
++/* the draws that follow are named name (NULL or "": unnamed), until the next name or camera */
++void AuroraGxLogName(const char* name);
++/* the draws that follow are the camera cameraId's; view: its 3x4 view matrix (world to view, rows), or NULL */
++void AuroraGxLogCamera(int cameraId, const float view[3][4]);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif
+diff --git a/lib/aurora.cpp b/lib/aurora.cpp
+index fcd06c9..16afef9 100644
+--- a/lib/aurora.cpp
++++ b/lib/aurora.cpp
+@@ -10,6 +10,7 @@
+ #include "gx/command_processor.hpp"
+ #include "gx/fifo.hpp"
+ #include "gx/gx.hpp"
++#include "gx/gxlog.hpp"
+ #include "gx/texture.hpp"
+ #include "imgui.hpp"
+ #include "webgpu/gpu.hpp"
+@@ -332,6 +333,7 @@ bool begin_frame() noexcept {
+     return false;
+   }
+   gx::fifo::begin_frame();
++  gx::gxlog::begin_frame(); // (aurora/gxlog.h: tests only)
+ #endif
+   return true;
+ }
+@@ -339,7 +341,9 @@ bool begin_frame() noexcept {
+ void end_frame() noexcept {
+   ZoneScoped;
+ #ifdef AURORA_ENABLE_GX
++  gx::gxlog::end_frame();
+   gx::fifo::drain();
++  gx::gxlog::end_frame_drained();
+   gx::fifo::end_frame();
+   gx::texture::end_frame();
+   gfx::finish();
+diff --git a/lib/gfx/recording.cpp b/lib/gfx/recording.cpp
+index 47a568a..adf8fc4 100644
+--- a/lib/gfx/recording.cpp
++++ b/lib/gfx/recording.cpp
+@@ -14,7 +14,9 @@
+ #include "texture.hpp"
+ #include "../gx/fifo.hpp"
+ #include "../gx/gx.hpp"
++#include "../gx/gxlog.hpp"
+ #include "../gx/pipeline.hpp"
++#include <aurora/gxlog.h>
+ #ifdef AURORA_ENABLE_RMLUI
+ #include "../rmlui/pipeline.hpp"
+ #endif
+@@ -1173,6 +1175,8 @@ bool push_custom_draw(DrawTypeId type, const void* payload, size_t payloadSize)
+   }
+   push_command(CommandType::CustomDraw, Command::Data{.customDraw = draw});
+   ++g_recorder.drawCallCount;
++  if (AuroraGxLogArmed != 0)
++    UNLIKELY { gx::gxlog::custom_draw(type, payload, payloadSize); } // (aurora/gxlog.h: tests only)
+   return true;
+ }
+ 
+@@ -1458,6 +1462,8 @@ Range push_uniform(const uint8_t* data, size_t length) {
+   if (!check_recording("push_uniform")) {
+     return {};
+   }
++  if (AuroraGxLogArmed != 0)
++    UNLIKELY { gx::gxlog::uniform_pushed(data, length); } // (aurora/gxlog.h: a custom draw's, tests only)
+   return push(current_frame_packet().uniforms, data, length, resources().limits.minUniformBufferOffsetAlignment, 4,
+               "uniform", gx::MaxUniformSize);
+ }
+diff --git a/lib/gx/command_processor.cpp b/lib/gx/command_processor.cpp
+index a6bd7f3..e6b8c78 100644
+--- a/lib/gx/command_processor.cpp
++++ b/lib/gx/command_processor.cpp
+@@ -8,6 +8,7 @@
+ #include "dolphin/gd/GDGeometry.h"
+ #include "dolphin/gx/GXAurora.h"
+ #include "gx.hpp"
++#include "gxlog.hpp"
+ #include "pipeline.hpp"
+ #include "readback.hpp"
+ #include "regs.hpp"
+@@ -739,10 +740,13 @@ static void push_gx_draw(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, gfx::Rang
+   }
+ 
+   const bool uniformValid = (state.dirty & DirtyUniform) == 0 && cache.uniformRange.size != 0;
++  gxlog::t_inGxDraw = true; // (its uniform pushes are the draw's own, not a custom draw's: aurora/gxlog.h)
+   if (!uniformValid) {
+     cache.uniformRange = build_uniform(cache.shaderInfo);
+     state.dirty &= ~DirtyUniform;
+   }
++  if (gxlog::g_processing)
++    UNLIKELY { gxlog::draw_uniform(cache.shaderInfo); }
+   if (cache.config.shaderConfig.fogRangeEnabled) {
+     const auto key = fog_range_lut_key();
+     if (!cache.hasFogRange || cache.fogRangeKey != key) {
+@@ -777,6 +781,7 @@ static void push_gx_draw(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, gfx::Rang
+       .instanceCount = instanceCount,
+       .dstAlpha = state.dstAlpha,
+   });
++  gxlog::t_inGxDraw = false;
+ }
+ 
+ static void handle_draw_unmerged(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, gfx::Range vertRange) noexcept {
+@@ -831,6 +836,15 @@ static void draw_prim(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, ByteReader&
+     }
+   if (sBbox.armed)
+     UNLIKELY { bbox_add_vertices(vertexData.data(), vtxCount, vtxSize, fmt); }
++  // aurora/gxlog.h: this draw's line (written as the scope ends, whichever way it is drawn or left out)
++  gxlog::DrawScope logScope{gxlog::g_processing};
++  if (logScope.on)
++    UNLIKELY {
++      gxlog::draw_begin(prim, fmt, vtxCount, vertexData.data(), vtxSize, 0, false);
++      if (canMerge) {
++        gxlog::draw_merged();
++      }
++    }
+   // (indices, at most: one a vertex for triangles, two for quads, three for strips and fans, six for lines and
+   // points (quads); a merge into an unindexed draw also indexes the last draw's vertices, one each)
+   const size_t perVtx = prim == GX_TRIANGLES ? 1 : prim == GX_QUADS ? 2 : prim == GX_TRIANGLESTRIP || prim == GX_TRIANGLEFAN ? 3 : 6;
+@@ -889,6 +903,8 @@ void handle_aurora(ByteReader& reader) noexcept {
+ 
+   if (subCmd == GX_AURORA_REC_TAG) {
+     sRec.tag = reader.read<u32>();
++  } else if (subCmd == GX_AURORA_GXLOG) {
++    gxlog::handle(reader, sRec.replaying); // aurora/gxlog.h: the logged frame's bounds, names and cameras
+   } else if (subCmd == GX_AURORA_REC_PAUSE) {
+     sRec.paused = reader.read<u8>() != 0;
+   } else if (sRec.replaying && (subCmd == GX_AURORA_READBACK_CAPTURE_PEEKS || subCmd == GX_AURORA_READBACK_CAPTURE_COPIES)) {
+@@ -1184,6 +1200,9 @@ void handle_aurora(ByteReader& reader) noexcept {
+         vertexData = {sub, vertexData.size()};
+       }
+     }
++    gxlog::DrawScope logScope{gxlog::g_processing && indexCount != 0};
++    if (logScope.on)
++      UNLIKELY { gxlog::draw_begin(prim, fmt, vtxCount, vertexData.data(), vtxSize, indexCount, true); }
+     if (!draw_fits(totalVtxBytes, idxBytes)) {
+       return; // (the frame's buffers are full: left out)
+     }
+diff --git a/lib/gx/gxlog.cpp b/lib/gx/gxlog.cpp
+new file mode 100644
+index 0000000..a10eb96
+--- /dev/null
++++ b/lib/gx/gxlog.cpp
+@@ -0,0 +1,604 @@
++// aurora/gxlog.h: a per-draw log of one frame's lighting state (tests). Nothing here runs unless a frame is
++// logged: the game thread checks AuroraGxLogArmed, the command processor g_processing.
++
++#include "gxlog.hpp"
++
++#include "aurora/gxlog.h"
++#include "../dolphin/gx/__gx.h"
++#include "fifo.hpp"
++
++#include <algorithm>
++#include <array>
++#include <atomic>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <mutex>
++#include <string>
++#include <thread>
++
++extern "C" {
++volatile int AuroraGxLogArmed = 0;
++}
++
++namespace aurora::gx::fifo {
++bool bbox_read_position(const u8* vtx, GXVtxFmt fmt, float out[3], u32& pnMtx) noexcept; // command_processor.cpp
++}
++
++namespace aurora::gx::gxlog {
++bool g_processing = false;
++thread_local bool t_inGxDraw = false;
++
++namespace {
++std::mutex s_fileMutex;
++std::FILE* s_file = nullptr;
++std::string s_path;
++bool s_envRead = false;
++
++// game thread
++u32 s_frame = 0;          // frames begun
++u32 s_logFrame = 0;       // the frame to log ($AURORA_GXLOG_FRAME, AuroraGxLogFrame)
++bool s_armNext = false;   // AuroraGxLogArm
++std::string s_armLabel;
++std::thread::id s_gameThread;
++u32 s_customIndex = 0;
++std::vector<std::vector<float>> s_pushedUniforms; // since the last custom draw
++
++// command processor
++u32 s_drawIndex = 0;
++std::string s_name;
++int s_camera = -1;
++bool s_hasView = false;
++float s_invView[3][4]{}; // view to world
++
++struct Pending {
++  bool active = false;
++  std::string line; // the identity and state part, written at draw_end with the uniform
++  std::string uniform;
++  bool merged = false;
++};
++Pending s_pending;
++
++void read_env() {
++  if (s_envRead) {
++    return;
++  }
++  s_envRead = true;
++  if (s_path.empty()) {
++    if (const char* p = std::getenv("AURORA_GXLOG"); p != nullptr && p[0] != '\0') {
++      s_path = p;
++    }
++  }
++  if (s_logFrame == 0) {
++    if (const char* f = std::getenv("AURORA_GXLOG_FRAME"); f != nullptr && f[0] >= '0' && f[0] <= '9') {
++      s_logFrame = static_cast<u32>(std::strtoul(f, nullptr, 10));
++    }
++  }
++}
++
++void write_line(const std::string& line) {
++  std::lock_guard lock{s_fileMutex};
++  if (s_file == nullptr && !s_path.empty()) {
++    s_file = std::fopen(s_path.c_str(), "wb");
++    if (s_file == nullptr) {
++      std::fprintf(stderr, "[gxlog] can't write %s\n", s_path.c_str());
++      s_path.clear();
++    }
++  }
++  if (s_file != nullptr) {
++    std::fwrite(line.data(), 1, line.size(), s_file);
++    std::fputc('\n', s_file);
++  }
++}
++
++void flush_file() {
++  std::lock_guard lock{s_fileMutex};
++  if (s_file != nullptr) {
++    std::fflush(s_file);
++  }
++}
++
++void put_float(std::string& out, float v) {
++  if (!std::isfinite(v)) {
++    out += "null";
++    return;
++  }
++  char buf[32];
++  const int n = std::snprintf(buf, sizeof buf, "%.6g", static_cast<double>(v));
++  out.append(buf, n > 0 ? static_cast<size_t>(n) : 0);
++}
++
++void put_floats(std::string& out, const float* v, size_t n) {
++  out += '[';
++  for (size_t i = 0; i < n; ++i) {
++    if (i != 0) {
++      out += ',';
++    }
++    put_float(out, v[i]);
++  }
++  out += ']';
++}
++
++void put_vec(std::string& out, const Vec4<float>& v, size_t n) {
++  const float f[4] = {v[0], v[1], v[2], v[3]};
++  put_floats(out, f, n);
++}
++
++void put_string(std::string& out, std::string_view s) {
++  out += '"';
++  for (const char c : s) {
++    if (c == '"' || c == '\\') {
++      out += '\\';
++      out += c;
++    } else if (static_cast<unsigned char>(c) < 0x20) {
++      char buf[8];
++      std::snprintf(buf, sizeof buf, "\\u%04x", static_cast<unsigned>(static_cast<unsigned char>(c)));
++      out += buf;
++    } else {
++      out += c;
++    }
++  }
++  out += '"';
++}
++
++void put_uint(std::string& out, unsigned long long v) { out += std::to_string(v); }
++
++void put_key(std::string& out, const char* key) {
++  out += ",\"";
++  out += key;
++  out += "\":";
++}
++
++// the inverse of a 3x4 affine matrix (rows), into inv; false when it has none
++bool invert_3x4(const float m[3][4], float inv[3][4]) {
++  const float a = m[0][0], b = m[0][1], c = m[0][2];
++  const float d = m[1][0], e = m[1][1], f = m[1][2];
++  const float g = m[2][0], h = m[2][1], i = m[2][2];
++  const float A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
++  const float det = a * A + b * B + c * C;
++  if (std::fabs(det) < 1e-12f) {
++    return false;
++  }
++  const float r = 1.f / det;
++  float n[3][3] = {
++      {A * r, -(b * i - c * h) * r, (b * f - c * e) * r},
++      {B * r, (a * i - c * g) * r, -(a * f - c * d) * r},
++      {C * r, -(a * h - b * g) * r, (a * e - b * d) * r},
++  };
++  for (int row = 0; row < 3; ++row) {
++    for (int col = 0; col < 3; ++col) {
++      inv[row][col] = n[row][col];
++    }
++    inv[row][3] = -(n[row][0] * m[0][3] + n[row][1] * m[1][3] + n[row][2] * m[2][3]);
++  }
++  return true;
++}
++
++const char* chan_names[4] = {"c0", "c1", "a0", "a1"};
++} // namespace
++
++// ---- game thread ----
++
++void begin_frame() noexcept {
++  ++s_frame;
++  if (!s_envRead) {
++    read_env();
++  }
++  const bool want = s_armNext || (s_logFrame != 0 && s_frame == s_logFrame);
++  if (!want || s_path.empty() || fifo::in_display_list()) {
++    return;
++  }
++  std::string head = "{\"k\":\"frame\",\"frame\":";
++  put_uint(head, s_frame);
++  head += ",\"label\":";
++  put_string(head, s_armNext ? s_armLabel : std::string{});
++  head += '}';
++  s_armNext = false;
++  s_armLabel.clear();
++  write_line(head); // (the frame before's draws all written: end_frame_drained came after its drain)
++  s_gameThread = std::this_thread::get_id();
++  s_customIndex = 0;
++  s_pushedUniforms.clear();
++  AuroraGxLogArmed = 1;
++  GX_WRITE_AURORA(GX_AURORA_GXLOG);
++  GX_WRITE_U8(MarkBegin);
++  GX_WRITE_U32(s_frame);
++}
++
++void end_frame() noexcept {
++  if (AuroraGxLogArmed == 0) {
++    return;
++  }
++  GX_WRITE_AURORA(GX_AURORA_GXLOG);
++  GX_WRITE_U8(MarkEnd);
++}
++
++void end_frame_drained() noexcept {
++  if (AuroraGxLogArmed == 0) {
++    return;
++  }
++  AuroraGxLogArmed = 0;
++  if (!s_pushedUniforms.empty()) {
++    std::string line = "{\"k\":\"uniforms\",\"u\":[";
++    for (size_t i = 0; i < s_pushedUniforms.size(); ++i) {
++      line += i != 0 ? ",{\"slot\":\"push" : "{\"slot\":\"push";
++      put_uint(line, i);
++      line += "\",\"f\":";
++      put_floats(line, s_pushedUniforms[i].data(), s_pushedUniforms[i].size());
++      line += '}';
++    }
++    line += "]}";
++    write_line(line);
++    s_pushedUniforms.clear();
++  }
++  write_line("{\"k\":\"end\"}");
++  flush_file();
++}
++
++void custom_draw(u64 type, const void* payload, size_t size) noexcept {
++  if (AuroraGxLogArmed == 0 || std::this_thread::get_id() != s_gameThread) {
++    return;
++  }
++  std::string line = "{\"k\":\"custom\",\"i\":";
++  put_uint(line, s_customIndex++);
++  put_key(line, "type");
++  put_uint(line, type);
++  put_key(line, "payload");
++  std::vector<float> words(size / 4);
++  if (!words.empty()) {
++    std::memcpy(words.data(), payload, words.size() * 4);
++  }
++  put_floats(line, words.data(), words.size());
++  put_key(line, "u");
++  line += '[';
++  for (size_t i = 0; i < s_pushedUniforms.size(); ++i) {
++    line += i != 0 ? ",{\"slot\":\"push" : "{\"slot\":\"push";
++    put_uint(line, i);
++    line += "\",\"f\":";
++    put_floats(line, s_pushedUniforms[i].data(), s_pushedUniforms[i].size());
++    line += '}';
++  }
++  line += "]}";
++  s_pushedUniforms.clear();
++  write_line(line);
++}
++
++void uniform_pushed(const u8* data, size_t size) noexcept {
++  if (AuroraGxLogArmed == 0 || t_inGxDraw || std::this_thread::get_id() != s_gameThread) {
++    return;
++  }
++  std::vector<float> f(size / 4);
++  std::memcpy(f.data(), data, f.size() * 4);
++  s_pushedUniforms.push_back(std::move(f));
++}
++
++// ---- command processor ----
++
++void handle(ByteReader& reader, bool replaying) noexcept {
++  const u8 mark = reader.read<u8>();
++  switch (mark) {
++  case MarkBegin: {
++    reader.read<u32>();
++    if (!replaying) {
++      g_processing = true;
++      s_drawIndex = 0;
++      s_name.clear();
++      s_camera = -1;
++      s_hasView = false;
++    }
++    break;
++  }
++  case MarkEnd:
++    if (!replaying) {
++      g_processing = false;
++    }
++    break;
++  case MarkName:
++    s_name = reader.read_string();
++    break;
++  case MarkCamera: {
++    s_camera = reader.read<s32>();
++    const bool hasView = reader.read<u8>() != 0;
++    float view[3][4];
++    for (auto& row : view) {
++      for (float& v : row) {
++        v = reader.read<f32>();
++      }
++    }
++    s_hasView = hasView && invert_3x4(view, s_invView);
++    s_name.clear();
++    break;
++  }
++  default:
++    break;
++  }
++}
++
++void draw_begin(GXPrimitive prim, GXVtxFmt fmt, u32 vtxCount, const u8* vertices, u32 vtxSize, u32 indexCount,
++                bool indexed) noexcept {
++  const auto& st = g_gxState;
++  auto& p = s_pending;
++  p = Pending{};
++  p.active = true;
++  std::string& o = p.line;
++  o.reserve(4096);
++  o = "{\"k\":\"gx\",\"i\":";
++  put_uint(o, s_drawIndex++);
++  put_key(o, "name");
++  put_string(o, s_name);
++  put_key(o, "cam");
++  o += std::to_string(s_camera);
++  put_key(o, "prim");
++  put_uint(o, static_cast<u32>(prim));
++  put_key(o, "vtx");
++  put_uint(o, vtxCount);
++  if (indexed) {
++    put_key(o, "idx");
++    put_uint(o, indexCount);
++  }
++
++  // the textures its TEV stages sample
++  put_key(o, "tex");
++  o += '[';
++  u32 seen = 0;
++  bool first = true;
++  for (u32 s = 0; s < st.numTevStages && s < st.tevStages.size(); ++s) {
++    const u32 map = static_cast<u32>(st.tevStages[s].texMapId) & 0xFF;
++    if (map >= MaxTextures || (seen & (1u << map)) != 0) {
++      continue;
++    }
++    seen |= 1u << map;
++    if (!first) {
++      o += ',';
++    }
++    first = false;
++    put_string(o, gxlog_texture_name(map));
++  }
++  o += ']';
++
++  // the bounds centre, in view space and (a camera's view given) in world space
++  float lo[3] = {INFINITY, INFINITY, INFINITY}, hi[3] = {-INFINITY, -INFINITY, -INFINITY};
++  u32 placed = 0;
++  if (vertices != nullptr && vtxSize != 0) {
++    for (u32 v = 0; v < vtxCount; ++v) {
++      float pos[3];
++      u32 mtx;
++      if (!fifo::bbox_read_position(vertices + static_cast<size_t>(v) * vtxSize, fmt, pos, mtx) || mtx >= MaxPnMtx) {
++        continue;
++      }
++      const auto& m = st.pnMtx[mtx].pos;
++      const float q[3] = {m.m0[0] * pos[0] + m.m0[1] * pos[1] + m.m0[2] * pos[2] + m.m0[3],
++                          m.m1[0] * pos[0] + m.m1[1] * pos[1] + m.m1[2] * pos[2] + m.m1[3],
++                          m.m2[0] * pos[0] + m.m2[1] * pos[1] + m.m2[2] * pos[2] + m.m2[3]};
++      for (int c = 0; c < 3; ++c) {
++        lo[c] = std::min(lo[c], q[c]);
++        hi[c] = std::max(hi[c], q[c]);
++      }
++      ++placed;
++    }
++  }
++  if (placed != 0) {
++    const float vc[3] = {(lo[0] + hi[0]) * 0.5f, (lo[1] + hi[1]) * 0.5f, (lo[2] + hi[2]) * 0.5f};
++    const float ext[3] = {hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]};
++    put_key(o, "vc");
++    put_floats(o, vc, 3);
++    put_key(o, "ext");
++    put_floats(o, ext, 3);
++    if (s_hasView) {
++      float wc[3];
++      for (int r = 0; r < 3; ++r) {
++        wc[r] = s_invView[r][0] * vc[0] + s_invView[r][1] * vc[1] + s_invView[r][2] * vc[2] + s_invView[r][3];
++      }
++      put_key(o, "c");
++      put_floats(o, wc, 3);
++    }
++  }
++
++  // the channels: control, colours, masks; and the lights their masks select
++  put_key(o, "nchan");
++  put_uint(o, st.numChans);
++  put_key(o, "chan");
++  o += '{';
++  GX::LightMask used;
++  first = true;
++  for (u32 c = 0; c < 4; ++c) {
++    if ((c & 1u) >= st.numChans) {
++      continue;
++    }
++    const auto& cfg = st.colorChannelConfig[c];
++    const auto& cs = st.colorChannelState[c];
++    if (!first) {
++      o += ',';
++    }
++    first = false;
++    put_string(o, chan_names[c]);
++    o += ":{\"light\":";
++    put_uint(o, cfg.lightingEnabled ? 1 : 0);
++    put_key(o, "amb_src");
++    put_uint(o, static_cast<u32>(cfg.ambSrc));
++    put_key(o, "mat_src");
++    put_uint(o, static_cast<u32>(cfg.matSrc));
++    put_key(o, "diff_fn");
++    put_uint(o, static_cast<u32>(cfg.diffFn));
++    put_key(o, "attn_fn");
++    put_uint(o, static_cast<u32>(cfg.attnFn));
++    put_key(o, "mask");
++    put_uint(o, cs.lightMask.to_ulong());
++    put_key(o, "amb");
++    put_vec(o, cs.ambColor, 4);
++    put_key(o, "mat");
++    put_vec(o, cs.matColor, 4);
++    o += '}';
++    if (cfg.lightingEnabled) {
++      used |= cs.lightMask;
++    }
++  }
++  o += '}';
++  put_key(o, "lights");
++  o += '{';
++  first = true;
++  for (u32 l = 0; l < GX::MaxLights; ++l) {
++    if (!used.test(l)) {
++      continue;
++    }
++    const auto& light = st.lights[l];
++    if (!first) {
++      o += ',';
++    }
++    first = false;
++    o += '"';
++    put_uint(o, l);
++    o += "\":{\"col\":";
++    put_vec(o, light.color, 4);
++    put_key(o, "pos");
++    put_vec(o, light.pos, 3);
++    put_key(o, "dir");
++    put_vec(o, light.dir, 3);
++    put_key(o, "cos_att");
++    put_vec(o, light.cosAtt, 3);
++    put_key(o, "dist_att");
++    put_vec(o, light.distAtt, 3);
++    o += '}';
++  }
++  o += '}';
++
++  // the fog
++  put_key(o, "fog");
++  o += "{\"type\":";
++  put_uint(o, static_cast<u32>(st.fog.type));
++  put_key(o, "a");
++  put_float(o, st.fog.a);
++  put_key(o, "b");
++  put_float(o, st.fog.b);
++  put_key(o, "c");
++  put_float(o, st.fog.c);
++  put_key(o, "col");
++  put_vec(o, st.fog.color, 4);
++  put_key(o, "range");
++  put_uint(o, st.fog.rangeEnabled ? 1 : 0);
++  o += '}';
++
++  // the TEV colour and constant registers
++  put_key(o, "ntev");
++  put_uint(o, st.numTevStages);
++  put_key(o, "tevreg");
++  o += '[';
++  for (size_t r = 0; r < st.colorRegs.size(); ++r) {
++    if (r != 0) {
++      o += ',';
++    }
++    put_vec(o, st.colorRegs[r], 4);
++  }
++  o += ']';
++  put_key(o, "kcolor");
++  o += '[';
++  for (size_t r = 0; r < st.kcolors.size(); ++r) {
++    if (r != 0) {
++      o += ',';
++    }
++    put_vec(o, st.kcolors[r], 4);
++  }
++  o += ']';
++  put_key(o, "pnmtx");
++  put_uint(o, st.currentPnMtx);
++}
++
++void draw_merged() noexcept { s_pending.merged = true; }
++
++void draw_uniform(const ShaderInfo& info) noexcept {
++  if (!s_pending.active) {
++    return;
++  }
++  static ByteBuffer buf;
++  buf.clear();
++  UniformMarks marks;
++  fill_uniform_marked(buf, info, marks);
++  std::string& u = s_pending.uniform;
++  u = "{\"slot\":\"g0b0\",\"n\":";
++  put_uint(u, buf.size() / 4);
++  put_key(u, "marks");
++  u += '{';
++  for (size_t i = 0; i < marks.size(); ++i) {
++    if (i != 0) {
++      u += ',';
++    }
++    put_string(u, marks[i].first);
++    u += ':';
++    put_uint(u, marks[i].second);
++  }
++  u += '}';
++  put_key(u, "f");
++  std::vector<float> f(buf.size() / 4);
++  std::memcpy(f.data(), buf.data(), f.size() * 4);
++  put_floats(u, f.data(), f.size());
++  u += '}';
++}
++
++void draw_end() noexcept {
++  auto& p = s_pending;
++  if (!p.active) {
++    return;
++  }
++  p.active = false;
++  if (p.merged) {
++    p.line += ",\"merged\":1";
++  }
++  if (!p.uniform.empty()) {
++    p.line += ",\"u\":";
++    p.line += p.uniform;
++  }
++  p.line += '}';
++  write_line(p.line);
++}
++} // namespace aurora::gx::gxlog
++
++using namespace aurora::gx;
++
++extern "C" {
++int AuroraGxLogOpen(const char* path) {
++  if (path != nullptr && path[0] != '\0') {
++    gxlog::s_path = path;
++  }
++  gxlog::read_env();
++  return gxlog::s_path.empty() ? 0 : 1;
++}
++
++void AuroraGxLogFrame(unsigned frame) {
++  gxlog::read_env();
++  gxlog::s_logFrame = frame;
++}
++
++void AuroraGxLogArm(const char* label) {
++  gxlog::s_armNext = true;
++  gxlog::s_armLabel = label != nullptr ? label : "";
++}
++
++void AuroraGxLogName(const char* name) {
++  if (AuroraGxLogArmed == 0 || fifo::in_display_list()) {
++    return;
++  }
++  const size_t len = name != nullptr ? std::min<size_t>(std::strlen(name), 255) : 0;
++  GX_WRITE_AURORA(GX_AURORA_GXLOG);
++  GX_WRITE_U8(gxlog::MarkName);
++  GX_WRITE_U16(len);
++  if (len != 0) {
++    GX_WRITE_DATA(name, static_cast<u32>(len));
++  }
++}
++
++void AuroraGxLogCamera(int cameraId, const float view[3][4]) {
++  if (AuroraGxLogArmed == 0 || fifo::in_display_list()) {
++    return;
++  }
++  GX_WRITE_AURORA(GX_AURORA_GXLOG);
++  GX_WRITE_U8(gxlog::MarkCamera);
++  GX_WRITE_U32(static_cast<u32>(cameraId));
++  GX_WRITE_U8(view != nullptr ? 1 : 0);
++  for (int r = 0; r < 3; ++r) {
++    for (int c = 0; c < 4; ++c) {
++      GX_WRITE_F32(view != nullptr ? view[r][c] : 0.f);
++    }
++  }
++}
++}
+diff --git a/lib/gx/gxlog.hpp b/lib/gx/gxlog.hpp
+new file mode 100644
+index 0000000..cd558a8
+--- /dev/null
++++ b/lib/gx/gxlog.hpp
+@@ -0,0 +1,62 @@
++#pragma once
++
++// aurora/gxlog.h: a per-draw log of one frame's lighting state (tests). The game thread marks the logged frame
++// and the names and cameras in the GX stream (GX_AURORA_GXLOG); the command processor writes a line per draw.
++
++#include "gx.hpp"
++#include "../internal.hpp"
++
++#include <cstddef>
++#include <cstdint>
++#include <utility>
++#include <vector>
++
++#define GX_AURORA_GXLOG 0x0090
++
++namespace aurora::gx {
++// shader_info.cpp: the draw's uniform buffer as build_uniform makes it, with where each part starts (in floats)
++using UniformMarks = std::vector<std::pair<const char*, u32>>;
++void fill_uniform_marked(ByteBuffer& buf, const ShaderInfo& info, UniformMarks& marks) noexcept;
++// texture.cpp: the texture loaded in map as the log names it: its content hash name (as a texture pack names
++// it), "copy WxH" for a render copy, "" for none
++std::string gxlog_texture_name(u32 map) noexcept;
++} // namespace aurora::gx
++
++namespace aurora::gx::gxlog {
++enum : u8 {
++  MarkBegin = 1,  // u32 frame
++  MarkEnd = 2,    //
++  MarkName = 3,   // u16 length, bytes
++  MarkCamera = 4, // s32 camera, u8 has view, 12 f32
++};
++
++// (command processor) a logged frame's draws are being processed
++extern bool g_processing;
++
++// game thread
++void begin_frame() noexcept; // after fifo::begin_frame
++void end_frame() noexcept;   // before the frame's last drain
++void end_frame_drained() noexcept;
++// a custom draw (push_custom_draw, after its drain) and a uniform block pushed outside the command processor
++void custom_draw(u64 type, const void* payload, size_t size) noexcept;
++void uniform_pushed(const u8* data, size_t size) noexcept;
++
++// command processor
++void handle(ByteReader& reader, bool replaying) noexcept; // GX_AURORA_GXLOG
++void draw_begin(GXPrimitive prim, GXVtxFmt fmt, u32 vtxCount, const u8* vertices, u32 vtxSize, u32 indexCount,
++                bool indexed) noexcept;
++void draw_merged() noexcept;                       // merged into the draw before it (the same uniform)
++void draw_uniform(const ShaderInfo& info) noexcept; // its uniform buffer (push_gx_draw)
++void draw_end() noexcept;
++// (push_gx_draw's own uniform pushes: not a custom draw's)
++extern thread_local bool t_inGxDraw;
++
++struct DrawScope {
++  bool on;
++  ~DrawScope() {
++    if (on) {
++      draw_end();
++    }
++  }
++};
++} // namespace aurora::gx::gxlog
+diff --git a/lib/gx/shader_info.cpp b/lib/gx/shader_info.cpp
+index 8d0b56e..393f7a9 100644
+--- a/lib/gx/shader_info.cpp
++++ b/lib/gx/shader_info.cpp
+@@ -1,4 +1,5 @@
+ #include "shader_info.hpp"
++#include "gxlog.hpp"
+ 
+ #include "../gfx/recording.hpp"
+ #include <aurora/gfx.hpp>
+@@ -373,14 +374,26 @@ ShaderInfo build_shader_info(const ShaderConfig& config) noexcept {
+   return info;
+ }
+ 
+-static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
++// (marks: aurora/gxlog.h's log of the buffer, where each part starts in floats; nullptr when drawing)
++static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info, UniformMarks* marks = nullptr) noexcept {
+   buf.reserve_extra(info.uniformSize);
++  const auto mark = [&](const char* name) {
++    if (marks != nullptr) {
++      marks->emplace_back(name, static_cast<u32>(buf.size() / 4));
++    }
++  };
++  static constexpr const char* kChanAmb[2] = {"c0.amb", "c1.amb"};
++  static constexpr const char* kChanMat[2] = {"c0.mat", "c1.mat"};
++  static constexpr const char* kAlphaAmb[2] = {"a0.amb", "a1.amb"};
++  static constexpr const char* kAlphaMat[2] = {"a0.mat", "a1.mat"};
+ 
++  mark("viewport");
+   buf.append<f32>(g_gxState.renderViewport.width);
+   buf.append<f32>(g_gxState.renderViewport.height);
+   buf.append<f32>(g_gxState.logicalViewport.width);
+   buf.append<f32>(g_gxState.logicalViewport.height);
+   if (info.lineMode != 0) {
++    mark("line");
+     if (info.lineMode == 3) { // GX_POINTS
+       buf.append<f32>(static_cast<f32>(g_gxState.pointSize) / 6.f);
+       buf.append<f32>(1.0f);
+@@ -412,20 +425,25 @@ static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
+     proj.m0 = proj.m0 * Vec4{t[0], t[0], t[0], t[0]} + proj.m3 * Vec4{ox, ox, ox, ox};
+     proj.m1 = proj.m1 * Vec4{t[1], t[1], t[1], t[1]} + proj.m3 * Vec4{t[3], t[3], t[3], t[3]};
+   }
++  mark("proj");
+   buf.append(proj);
+ 
++  mark("pnmtx");
+   for (int i = 0; i < MaxPnMtx; i++) {
+     buf.append(g_gxState.pnMtx[i].pos);
+   }
+ 
++  mark("texmtx");
+   for (int i = 0; i < MaxTexMtx; i++) {
+     buf.append(g_gxState.texMtxs[i]);
+   }
+ 
++  mark("nrmmtx");
+   for (int i = 0; i < MaxPnMtx; i++) {
+     buf.append(g_gxState.pnMtx[i].nrm);
+   }
+ 
++  mark("tevreg");
+   for (int i = 0; i < info.loadsTevReg.size(); ++i) {
+     if (info.loadsTevReg.test(i)) {
+       buf.append(g_gxState.colorRegs[i]);
+@@ -434,8 +452,10 @@ static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
+   if (info.lightingEnabled) {
+     // Lights
+     static_assert(sizeof(g_gxState.lights) == 80 * GX::MaxLights);
++    mark("lights");
+     buf.append(g_gxState.lights);
+     // Light state for all channels
++    mark("lightmask");
+     for (int i = 0; i < 4; ++i) {
+       buf.append<u32>(g_gxState.colorChannelState[i].lightMask.to_ulong());
+     }
+@@ -447,26 +467,32 @@ static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
+     const auto& ccc = g_gxState.colorChannelConfig[i];
+     const auto& ccs = g_gxState.colorChannelState[i];
+     if (ccc.lightingEnabled && ccc.ambSrc == GX_SRC_REG) {
++      mark(kChanAmb[i & 1]);
+       buf.append(ccs.ambColor);
+     }
+     if (ccc.matSrc == GX_SRC_REG) {
++      mark(kChanMat[i & 1]);
+       buf.append(ccs.matColor);
+     }
+     const auto& ccca = g_gxState.colorChannelConfig[i + GX_ALPHA0];
+     const auto& ccsa = g_gxState.colorChannelState[i + GX_ALPHA0];
+     if (ccca.lightingEnabled && ccca.ambSrc == GX_SRC_REG) {
++      mark(kAlphaAmb[i & 1]);
+       buf.append(ccsa.ambColor);
+     }
+     if (ccca.matSrc == GX_SRC_REG) {
++      mark(kAlphaMat[i & 1]);
+       buf.append(ccsa.matColor);
+     }
+   }
++  mark("kcolor");
+   for (int i = 0; i < info.sampledKColors.size(); ++i) {
+     if (info.sampledKColors.test(i)) {
+       buf.append(g_gxState.kcolors[i]);
+     }
+   }
+   if (info.usesPTTexMtx.any()) {
++    mark("pttexmtx");
+     for (int i = 0; i < info.usesPTTexMtx.size(); ++i) {
+       buf.append(g_gxState.ptTexMtxs[i]);
+     }
+@@ -489,18 +515,22 @@ static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
+     }
+     fog.rangeK[2][2] = fog.rangeK[2][1];
+     fog.rangeK[2][3] = fog.rangeK[2][1];
++    mark("fog");
+     buf.append(fog);
+   }
++  mark("texscale");
+   for (const auto& scale : g_gxState.texCoordScales) {
+     buf.append(Vec4{static_cast<f32>(scale.scaleS) + 1.0f, static_cast<f32>(scale.scaleT) + 1.0f, 0.0f, 0.0f});
+   }
+   if (info.usedIndTexMtxs.any()) {
++    mark("indmtx");
+     for (u32 i = 0; i < MaxIndTexMtxs; ++i) {
+       const auto& mtx = g_gxState.indTexMtxs[i];
+       buf.append(Vec4{mtx.mtx.m0.x, mtx.mtx.m0.y, mtx.mtx.m1.x, mtx.mtx.m1.y});
+       buf.append(Vec4{mtx.mtx.m2.x, mtx.mtx.m2.y, std::exp2f(mtx.scaleExp), 0.0f});
+     }
+   }
++  mark("texsize");
+   for (int i = 0; i < info.sampledTextures.size(); ++i) {
+     if (!info.sampledTextures.test(i)) {
+       continue;
+@@ -508,6 +538,7 @@ static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
+     buf.append(texture_size_bias(get_texture(static_cast<GXTexMapID>(i))));
+   }
+   if (info.shadowFill) {
++    mark("shadow");
+     // aurora/paper.h: strength, softness; the feet (view space) and the shadow's length
+     buf.append(Vec4{static_cast<f32>(g_gxState.paperShadow) / 255.f, static_cast<f32>(g_gxState.paperShadowSoft) / 255.f,
+                     0.f, 0.f});
+@@ -522,4 +553,8 @@ gfx::Range build_uniform(const ShaderInfo& info) noexcept {
+   fill_uniform(buf, info);
+   return gfx::push_uniform(buf.data(), buf.size());
+ }
++
++void fill_uniform_marked(ByteBuffer& buf, const ShaderInfo& info, UniformMarks& marks) noexcept {
++  fill_uniform(buf, info, &marks);
++}
+ } // namespace aurora::gx
+diff --git a/lib/gx/texture.cpp b/lib/gx/texture.cpp
+index c429863..1a7e89e 100644
+--- a/lib/gx/texture.cpp
++++ b/lib/gx/texture.cpp
+@@ -9,6 +9,7 @@
+ #include "../thread.hpp"
+ #include "../webgpu/gpu.hpp"
+ #include "shader_info.hpp"
++#include "gxlog.hpp"
+ 
+ #include <absl/container/flat_hash_map.h>
+ #include <absl/container/flat_hash_set.h>
+@@ -1214,8 +1215,43 @@ void trace_end_frame(uint64_t frame) {
+     s_traceNames.clear();
+   }
+ }
++
++absl::flat_hash_map<TraceKey, std::string> s_gxlogNames; // aurora/gxlog.h (command processor)
+ } // namespace
+ 
++std::string gxlog_texture_name(u32 map) noexcept {
++  if (map >= MaxTextures) {
++    return {};
++  }
++  const GXTexObj_& obj = g_gxState.loadedTextures[map];
++  if (g_gxState.copyTextures.find(obj.data) != g_gxState.copyTextures.end()) {
++    return "copy " + std::to_string(obj.width()) + "x" + std::to_string(obj.height());
++  }
++  if (!obj.has_data() || obj.width() == 0 || obj.height() == 0) {
++    return {};
++  }
++  const auto tlutIdx = static_cast<size_t>(obj.tlut);
++  const GXTlutObj_* tlut = is_palette_format(obj.format()) && tlutIdx < g_gxState.loadedTluts.size() &&
++                                   g_gxState.loadedTluts[tlutIdx].data != nullptr
++                               ? &g_gxState.loadedTluts[tlutIdx]
++                               : nullptr;
++  if (is_palette_format(obj.format()) && tlut == nullptr) {
++    return {};
++  }
++  const TraceKey key{obj.data, tlut != nullptr ? tlut->data : nullptr, obj.texDataVersion,
++                     tlut != nullptr ? tlut->tlutDataVersion : 0u};
++  auto it = s_gxlogNames.find(key);
++  if (it == s_gxlogNames.end()) {
++    const auto keys = hash_texture_source(obj, tlut, true);
++    it = s_gxlogNames
++             .emplace(key, keys.sourceKey.has_value()
++                               ? gfx::texture_replacement::build_texture_replacement_name(*keys.sourceKey)
++                               : std::string("(no source key)"))
++             .first;
++  }
++  return it->second;
++}
++
+ const TextureStats& texture_stats() noexcept { return s_stats; }
+ 
+ namespace texture {
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 0a9c58a..565e0c7 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -116,6 +116,7 @@ if (AURORA_ENABLE_GX)
+     # FIFO/command processor (encoder + decoder)
+     ../lib/gx/fifo.cpp
+     ../lib/gx/command_processor.cpp
++    ../lib/gx/gxlog.cpp
+     ../lib/gx/readback.cpp
+     ../lib/gx/regs.cpp
+     ../lib/gfx/readback/readback.cpp
+diff --git a/tests/gx_test_stubs.cpp b/tests/gx_test_stubs.cpp
+index d406405..5dab71f 100644
+--- a/tests/gx_test_stubs.cpp
++++ b/tests/gx_test_stubs.cpp
+@@ -3,6 +3,7 @@
+ // These allow the test binary to link without pulling in WebGPU runtime.
+ 
+ #include "gx/gx.hpp"
++#include "gx/gxlog.hpp"
+ #include "gfx/clear.hpp"
+ #include "gfx/frame_packet.hpp"
+ #include "gfx/resources.hpp"
+@@ -126,6 +127,9 @@ GXBindGroups build_bind_groups(const ShaderInfo& info) noexcept { return {}; }
+ ShaderInfo build_shader_info(const ShaderConfig& config) noexcept { return {}; }
+ gfx::Range build_uniform(const ShaderInfo& info) noexcept { return {.size = 1}; }
+ void resolve_sampled_textures(const ShaderInfo& info) noexcept {}
++// (aurora/gxlog.h's log: never armed here)
++void fill_uniform_marked(ByteBuffer& buf, const ShaderInfo& info, UniformMarks& marks) noexcept {}
++std::string gxlog_texture_name(u32 map) noexcept { return {}; }
+ } // namespace aurora::gx
+ 
+ // --- Buffer push stubs ---
+-- 
+2.47.1
+

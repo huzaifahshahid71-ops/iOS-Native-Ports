@@ -1,0 +1,80 @@
+{
+ "desc": "Find-it task 31 (turn off the remake look), NOW = 6 choices, as before 0.6.0 (the switch is on its own page, not on the Settings home's quick row): 1 the Start menu, 2 its gear tab (the Settings home), 3 Graphics on the home, 4 ZR turns the strip to Remake look and HD, 5 the row Remake characters (the hand put on it), 6 left changes it (remake_look Auto to Off). Needs the player's own remake files ({remakedir}); 16:9 (1280x720). Stills: the home, the page, the row changed",
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "remake_levels_060": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot home",
+  "dev hover row:Graphics",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press r",
+  "wait 40",
+  "shot page",
+  "dev hover row:Remake characters",
+  "wait 20",
+  "press left",
+  "wait 60",
+  "shot changed",
+  "end"
+ ],
+ "expect_shots": [
+  "home",
+  "page",
+  "changed"
+ ],
+ "log_must": [
+  "^\\[s3\\] home: shown \\([0-9]+ buttons\\)$",
+  "^\\[s3\\] home: Graphics opened \\(by pad\\)$",
+  "^\\[pause\\] sub-tab Remake look and HD \\(by pad\\)",
+  "^\\[pause\\] set Remake characters: .*\\(0\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "on another sub-tab or in a panel, turned to it",
+  "\\[flows\\] (FAIL|STUCK)",
+  "^\\[s3\\] home: Remake",
+  "^\\[s3\\] home cursor: Remake"
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^remake_look=1$"
+  ]
+ },
+ "timeout": 600,
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "new": true
+}

@@ -1,0 +1,71 @@
+{
+ "desc": "UI style sweep: the Start menu's text entry (the on-screen keyboard, pause_pages_aurora.c) in the kit's keys: Badges, {Y} Find, A on Find opens it; right and down move the chosen key, A types two letters; shots: the keyboard open, a key chosen lower right, two letters typed; then START (the keyboard's Done: B there rubs out a letter) back to the Find page with the two letters, and B back to the list",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_BADGES": "0xF0,0xF7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press y",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot keyboard",
+  "press right",
+  "wait 8",
+  "press right",
+  "wait 8",
+  "press down",
+  "wait 8",
+  "press down",
+  "wait 12",
+  "shot key_moved",
+  "press a",
+  "wait 10",
+  "press left",
+  "wait 8",
+  "press a",
+  "wait 20",
+  "shot typed",
+  "press start",
+  "wait 30",
+  "shot find_after",
+  "press b",
+  "wait 30",
+  "shot list",
+  "end"
+ ],
+ "expect_shots": [
+  "keyboard",
+  "key_moved",
+  "typed",
+  "find_after",
+  "list"
+ ],
+ "log_must": [
+  "\\[search\\] open \\(badges\\): 2 of 2 shown",
+  "\\[search\\] find \"\\S{2}\": \\d+"
+ ],
+ "timeout": 220
+}

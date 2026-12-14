@@ -1,0 +1,107 @@
+{
+ "desc": "Streaming: Chat drives the audience from a Twitch channel through the game's real WebSocket code, against a stand-in Twitch chat server (tools/port/chat_standin_server.py: Twitch's IRC over a WebSocket, no network): the guest's PASS, NICK and JOIN sent, the server's PINGs answered, the channel joined; a battle held at its command menu while viewers type: a plain line passed over, !rock refused (harmful off), !gift, !star, !CHEER (any case), !bingo and !join taken one per 5 s cooldown, each viewer held three times as long; each taken one done in the battle (the stands throw, Star Power, the cheer) and named over the picture for 6 s",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming",
+  "review",
+  "release"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38411",
+    "--seconds",
+    "900",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "1",
+    "--ping",
+    "4"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 0,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38411",
+  "TTYD_CROWD_CHANNEL": "papercuttest"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait 30",
+  "shot crowd_start",
+  "wait_crowd 4 140000",
+  "wait 240",
+  "shot crowd_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@crowd_start",
+  "to": "@crowd_end",
+  "frames": 6000,
+  "step": 3,
+  "feature": "Streaming: Twitch chat drives the audience",
+  "shows": "a battle at its command menu -> viewers' commands taken one per cooldown, each done by the crowd and named over the picture"
+ },
+ "log_must": [
+  "^\\[crowd\\] stand-in server: ws://127\\.0\\.0\\.1:38411/twitch$",
+  "^\\[crowd\\] status: Connecting to #papercuttest\\.\\.\\.$",
+  "^\\[crowd\\] status: Reading the chat of #papercuttest\\.$",
+  "^\\[crowd\\] heard !(gift|star|cheer|bingo|join) from (giftfan|starfan|cheerfan|bingofan|joinfan) \\(cooldown 5 s, harmful 0\\)",
+  "^\\[crowd\\] !rock refused: the harmful ones aren't allowed",
+  "^\\[crowd\\] heard .*; [4-9]\\d* taken, [1-9]\\d* held by the cooldown, \\d+ by a viewer's own wait$",
+  "^\\[crowd\\] command [02457]\\b",
+  "\\[input\\] battle with ",
+  "^\\[burst\\] \\S*crowd_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] heard \\S+ from chatter",
+  "^\\[crowd\\] status: Not connected",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "\"event\": \"pong\"",
+   "\"text\": \"NICK justinfan\\d+\"",
+   "\"text\": \"JOIN #papercuttest\"",
+   "\"conn\": 1, \"event\": \"joined\""
+  ]
+ },
+ "file_must_not": {
+  "user/chat_server.jsonl": [
+   "\"conn\": 2"
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

@@ -1,0 +1,78 @@
+{
+ "desc": "Review clip (0.6.0): Super Paper Mario's Pixls as your partners (Labs spm_link, spm_pixl_party; Experimental) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it): in Petal Meadows (hei_01) Koops' place is Barry's (a/FRY_count): Mario below the Star Piece on the ledge, X: Barry flies out where Koops' shell would (its A_*), takes the Star Piece and brings it back (GSWF_HEI01_STAR_PIECE), Koops' own field code; Mario in control after; shots out, back, after; recorded from Mario walking with the Pixl to after its field ability",
+ "groups": [
+  "spm_pixl_clips"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 25,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "hei_01",
+  "TTYD_PARTY": "2,1"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "shot clip_start",
+  "hold right 40",
+  "wait 10",
+  "hold left 40",
+  "wait 20",
+  "wait 30",
+  "goto 370 60 -447",
+  "wait 30",
+  "until still 300",
+  "hold right 4",
+  "wait 20",
+  "shot shell_before",
+  "press x",
+  "wait 25",
+  "shot shell_out",
+  "wait 45",
+  "shot shell_back",
+  "wait 150",
+  "shot shell_after",
+  "shot clip_end",
+  "where flag GSWF_HEI01_STAR_PIECE",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl Barry: in the field in partner 2's place \\(a/FRY_count, c_pnk\\)$",
+  "\\[input\\] where flag GSWF_HEI01_STAR_PIECE \\(\\d+\\) = 1",
+  "where: map 'hei_01', .*control 1, .*partner 2 ",
+  "^\\[spm\\] Pixl Barry: \\S+ in the field as A_"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "^\\[spm\\] Pixl drawn-model change: ",
+  "^\\[spm\\] Pixl \\S+: its icon \\(.*\\) not made"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Super Paper Mario Pixl Barry in the field",
+  "shows": "follows Mario -> field ability"
+ },
+ "clean_frame": true
+}

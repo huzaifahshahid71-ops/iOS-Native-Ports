@@ -1,0 +1,51 @@
+{
+ "desc": "The remake's music as bright as its file (liarsden, #testers 11-23: 'the music is muffled'): Rogueport's square (gor_01, story 405) with the remake's music from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only), every other sound at 0, headless; the mixed sound in audio.wav at 48 kHz ($TTYD_AUDIO_RATE): the music past the 32 kHz mixer, its top to 20 kHz kept (tools/port/music_wav_check.py top: the 18-19.5 kHz bands still there against 250 Hz - 2 kHz); Rogueport's music is five stems mixed by place, so tools/port/music_brightness.py is read against the single-file row remake_music_brightness, this one is to listen to",
+ "groups": [
+  "remake_music",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1
+ },
+ "settings": {
+  "remake_music": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "log_must": [
+  "^\\[music\\] \\S+: Remake: ",
+  "^\\[audio\\] music at 48000 Hz past the 32 kHz mixer: "
+ ],
+ "log_must_not": [
+  "can't be played"
+ ],
+ "timeout": 300,
+ "mid_gen": [
+  {
+   "when": "^\\[music log\\] frame \\d+: stream \\d .* in 600 game frames",
+   "script": "tools/port/music_wav_check.py",
+   "dest": "top.txt",
+   "args": [
+    "{out}/audio.wav",
+    "top"
+   ]
+  }
+ ],
+ "file_must": {
+  "mid_gen.txt": [
+   "music_wav_check.py: exit 0 ",
+   "top: .*: OK"
+  ]
+ }
+}

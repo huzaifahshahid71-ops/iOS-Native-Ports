@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 03:00:00 -0500
+Subject: [PATCH] gpu: no pipeline built on a lost device; aurora_device_let_go
+
+create_render_pipeline_safe builds nothing once the device is lost
+(taken by the handler) or let go: Dawn's D3D12 backend read freed
+memory creating pipelines on the pipeline threads after the device was
+destroyed. aurora_device_let_go (tests: a driver reset as it loses the
+device) waits for the creations under way, then destroys it.
+diff --git a/include/aurora/aurora.h b/include/aurora/aurora.h
+--- a/include/aurora/aurora.h
++++ b/include/aurora/aurora.h
+@@ -177,6 +177,9 @@ typedef bool (*AuroraDeviceLostHandler)(const char* message);
+ void aurora_set_device_lost_handler(AuroraDeviceLostHandler handler);
+ /** The device was lost and a handler took it (aurora_set_device_lost_handler). */
+ bool aurora_device_lost();
++/** Tests: the device destroyed as a driver's reset loses it, once the pipeline creations under way have ended
++ * (none starts after it: Dawn read freed memory creating one on a destroyed device). The lost handler is asked. */
++void aurora_device_let_go();
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -99,6 +99,10 @@ static std::atomic_uint32_t g_outOfMemory = 0;
+ static std::atomic_uint32_t g_pipelineErrors = 0;
+ static std::atomic_uint32_t g_pipelineSuccesses = 0;
+ static std::atomic_bool g_deviceLostTaken = false;
++// aurora_device_let_go: the device let go on purpose, and the pipeline creations under way at that moment (the
++// pipeline threads': create_render_pipeline_safe), waited for before it is destroyed
++static std::atomic_bool g_deviceLetGo = false;
++static std::atomic_int g_pipelinesCreating = 0;
+ 
+ static void note_pipeline_error(std::string_view text) noexcept {
+   const uint32_t count = g_pipelineErrors.fetch_add(1, std::memory_order_acq_rel) + 1;
+@@ -183,6 +187,17 @@ GpuMemory gpu_memory() noexcept {
+ 
+ wgpu::RenderPipeline create_render_pipeline_safe(const wgpu::RenderPipelineDescriptor& descriptor,
+                                                  const char* label) noexcept {
++  // A lost device builds nothing more: Dawn's D3D12 backend read freed memory creating a pipeline on the pipeline
++  // threads after the device was destroyed (hd_textures_prepare_lost: two threads at once, the run ended in a
++  // crash or a hang, never the application's handling of the loss). The count lets aurora_device_let_go wait for
++  // those under way before it destroys the device.
++  g_pipelinesCreating.fetch_add(1);
++  struct Leave {
++    ~Leave() { g_pipelinesCreating.fetch_sub(1); }
++  } leave;
++  if (g_deviceLetGo.load() || g_deviceLostTaken.load()) {
++    return {};
++  }
+ #ifndef __EMSCRIPTEN__
+   if (g_backendType == wgpu::BackendType::OpenGLES || g_backendType == wgpu::BackendType::OpenGL) {
+     // (no lock needed around the scope: Dawn keeps a stack of error scopes per thread, so a pipeline worker's
+@@ -224,6 +239,18 @@ static std::atomic<AuroraDeviceLostHandler> g_deviceLostHandler = nullptr;
+ extern "C" void aurora_set_device_lost_handler(AuroraDeviceLostHandler handler) { g_deviceLostHandler = handler; }
+ extern "C" bool aurora_device_lost() { return g_deviceLostTaken.load(); }
+ 
++extern "C" void aurora_device_let_go() {
++  g_deviceLetGo = true;
++  // (the pipeline creations under way end first, 5 s at most: none starts after the flag)
++  const auto start = std::chrono::steady_clock::now();
++  while (g_pipelinesCreating.load() > 0 && std::chrono::steady_clock::now() - start < std::chrono::seconds(5)) {
++    std::this_thread::sleep_for(std::chrono::milliseconds(1));
++  }
++  if (g_device) {
++    g_device.Destroy();
++  }
++}
++
+ // Surface diagnostics (issue #86: a black flash every few seconds on Direct3D 12): every swapchain configure is
+ // logged once with its reason, the time and a count, and so is each present or acquire failure; a log then shows
+ // what reconfigured the window and how often. The reason a request left is kept until its event is handled
+-- 
+2.40.0
+

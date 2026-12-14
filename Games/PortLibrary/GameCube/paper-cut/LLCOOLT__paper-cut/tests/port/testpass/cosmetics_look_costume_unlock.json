@@ -1,0 +1,76 @@
+{
+ "desc": "A costume unlocked in play (docs/COSTUMES.md): a Koopa Troopa's Tattle Log flag set (GSWF 4474+14, as Goombella's Tattle sets it): the notice \"New costume in the Wardrobe: Koopa shell\" said once over the field, the Wardrobe opened on its Costume row (1 of 9 unlocked), the Koopa shell chosen and worn in the plaza",
+ "groups": [
+  "cosmetics_look",
+  "cosmetics"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_WARDROBE_ROW": "Costume",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 300",
+  "shot clip_start",
+  "shot before",
+  "flag 4488",
+  "wait 40",
+  "shot notice",
+  "wait 120",
+  "shot notice_later",
+  "press start",
+  "wait 60",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot wardrobe_costume",
+  "press right",
+  "wait 30",
+  "shot koopa_shell_chosen",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 40",
+  "stick 0 -127 20",
+  "wait 30",
+  "shot worn",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "dither": "light",
+  "feature": "Costumes: unlocked in play",
+  "shows": "the Tattle flag set -> the notice -> the Wardrobe's Costume row -> worn"
+ },
+ "expect_shots": [
+  "notice",
+  "wardrobe_costume",
+  "koopa_shell_chosen",
+  "worn"
+ ],
+ "log_must": [
+  "^\\[costume\\] unlocked: Koopa shell$",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 420,
+ "new": true
+}

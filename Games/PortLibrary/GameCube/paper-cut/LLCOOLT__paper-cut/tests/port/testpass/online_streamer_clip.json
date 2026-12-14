@@ -1,0 +1,148 @@
+{
+ "desc": "Streamer mode (the Lab streamer, the setting on) in a relay room, host and guest side by side: each opens Start > Multiplayer, where the room's code beside Online... is dots; the host's page has the Copy invite link row streamer mode puts in sight (the cursor put on it), then Online... opens on its Streamer mode row (On), the code in the box dots, no names; checked: the cursor on each row, and no room code or player name in any text measured",
+ "groups": [
+  "online",
+  "review",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "settings": {
+  "streamer_mode": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Copy invite link>Online...>Streamer mode",
+     "TTYD_TEXT_FIT": "{out}/fit.txt",
+     "TTYD_EXIT_FRAMES": 900000
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 120",
+     "press a",
+     "wait 180",
+     "shot online_page",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 60",
+     "shot clip_end",
+     "wait_peer !here 900000"
+    ],
+    "log_must": [
+     "^\\[online\\] test: the cursor on 'Copy invite link'",
+     "^\\[online\\] streamer mode: a code or address shown as [-#. :]+$",
+     "^\\[online\\] test: the cursor on 'Online\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Streamer mode'"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_ONLINE_ROW": "Online...>Streamer mode",
+     "TTYD_TEXT_FIT": "{out}/fit.txt"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer paused 9000",
+     "wait_peer unpaused 9000",
+     "wait 60",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 50",
+     "wait 120",
+     "press a",
+     "wait 180",
+     "shot online_page",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 60",
+     "shot clip_end",
+     "wait 300"
+    ],
+    "log_must": [
+     "^\\[playermenu\\] the Start menu opened on the Multiplayer page",
+     "^\\[online\\] test: the cursor on 'Online\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Streamer mode'"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "names": false
+  }
+ },
+ "file_must_not": {
+  "host/fit.txt": [
+   "RXYM",
+   "Test Guest"
+  ],
+  "guest/fit.txt": [
+   "RXYM",
+   "Test Host"
+  ]
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 1200,
+  "step": 3,
+  "feature": "Streamer mode",
+  "shows": "Multiplayer page, the code as dots -> Online... on Streamer mode (On), no code or names on screen; the menu closed again"
+ },
+ "timeout": 300,
+ "new": true
+}

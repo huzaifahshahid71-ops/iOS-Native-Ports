@@ -1,0 +1,95 @@
+{
+ "desc": "Bros. Attacks through the story (setting 1, the default) after two Crystal Stars (the specials Sweet Treat, Earth Tremor and Clock Out obtained: `stars 7`, setup), by a controller: Petal Meadows in Brothers mode, the field's own Goomba group (two Goombas, a Spiky Goomba, a Paragoomba); Mario's ring right twice to Bros., A opens the Bros. list: Leapfrog Stomp, Catapult and Pinwheel Line (Ember Fan, the third star's, not there); down twice, Pinwheel Line picked by hand, the presses on time (TTYD_P1_PRESS); it hops over the Spiky Goomba (its counter) and ends. Stills of the ring on Bros., the Bros. list and the move",
+ "groups": [
+  "cov_060",
+  "lab_bros_attacks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_P1_PRESS": "a@ac,b@ac",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 0,
+  "bros_attacks": 1,
+  "ac_attack_assist": 0,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "start": "hei_01@w_bero.s25.xc7a2e0",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "stars 7",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "battle",
+  "wait_seq 4 1500",
+  "dev until battle menu mario 1500",
+  "dev wait 30",
+  "shot clip_start",
+  "shot 01_ring",
+  "dev pad 1 right 4",
+  "dev wait 45",
+  "dev pad 1 right 4",
+  "dev wait 25",
+  "shot 02_ring_bros",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "shot 03_bros_list",
+  "dev pad 1 down 4",
+  "dev wait 15",
+  "dev pad 1 down 4",
+  "dev wait 15",
+  "shot 04_pinwheel",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot 05_move",
+  "wait_bros 1 3000",
+  "wait 20",
+  "shot 06_after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_ring",
+  "02_ring_bros",
+  "03_bros_list",
+  "04_pinwheel",
+  "05_move"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi in the battle",
+  "^\\[battle\\] ring: Bros\\. \\(3 of \\d+\\)$",
+  "^\\[bros\\] pinwheel \\(Mario's turn, one player\\)",
+  "^\\[bros\\] pinwheel: hops over kind 3 \\(its counter\\)$",
+  "^\\[bros\\] pinwheel ends: \\d+ of [1-9] beats good",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bros\\] ember",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[battle\\] command error"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 9000,
+  "window": "640x480",
+  "feature": "Bros. Attacks through the story",
+  "shows": "the Bros. list after two Crystal Stars, Pinwheel Line picked and hopping over the Spiky Goomba"
+ },
+ "timeout": 600
+}

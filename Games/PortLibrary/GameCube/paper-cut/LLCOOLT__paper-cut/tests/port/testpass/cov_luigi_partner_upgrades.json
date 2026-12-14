@@ -1,0 +1,101 @@
+{
+ "desc": "Coverage 0.6.0, luigi_partner: Super Boots, Super Hammer and HP Plus P given (TTYD_ITEMS/TTYD_BADGES: setup), Brothers mode with Luigi as the partner, a Petal Meadows battle fought by hand (pad): Luigi's HP is 10 + 5 + 5 + 5 = 25, Mario's turn, then Luigi's: his Jump list and his Hammer list opened (his own moves, no Specials)",
+ "groups": [
+  "cov_060",
+  "lab_luigi_partner"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "7,10",
+  "TTYD_BADGES": "279",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "luigi_partner",
+  "TTYD_FOE_HP": 99,
+  "TTYD_P1_PRESS": "a@ac"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "battle",
+  "wait_seq 4 1500",
+  "wait_command mario 1500",
+  "shot mario_turn",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "wait 30",
+  "wait_command any 3000",
+  "wait 40",
+  "shot luigi_turn",
+  "press a",
+  "wait 40",
+  "shot luigi_jump_list",
+  "press b",
+  "wait 30",
+  "dev until battle cursor=jump 60",
+  "press right",
+  "wait 30",
+  "dev expect battle cursor=hammer",
+  "shot luigi_wheel_hammer",
+  "press a",
+  "wait 40",
+  "shot luigi_hammer_list",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "luigi_turn",
+  "luigi_jump_list",
+  "luigi_hammer_list"
+ ],
+ "log_must": [
+  "\\[items\\] TTYD_ITEMS: 7 .* given",
+  "\\[items\\] TTYD_ITEMS: 10 .* given",
+  "\\[brothers\\] Luigi fights in the partner's place",
+  "\\[brothers\\] Luigi in the battle \\(unit \\d+, HP \\d+/25, FP",
+  "^\\[brothers\\] Luigi's turn: he acts \\(HP \\d+/25",
+  "^\\[flows\\] ok: battle cursor=hammer",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 500,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 4000,
+  "window": "640x480",
+  "feature": "Lab luigi_partner",
+  "shows": "Luigi with upgrades: HP 25, his Jump and Hammer lists"
+ }
+}

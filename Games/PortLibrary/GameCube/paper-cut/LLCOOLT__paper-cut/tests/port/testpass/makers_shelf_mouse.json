@@ -1,0 +1,43 @@
+{
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "backend": "offscreen",
+ "ui_shots": true,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "desc": "The makers' shelf by the mouse: the fold open, More by them clicked (a test click): Browse shown, searched for the maker's name (no network under TTYD_FAST: the listing says no connection)",
+ "groups": [
+  "menus",
+  "mods",
+  "makers_shelf",
+  "modbrowse"
+ ],
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_SETTINGS_PRESS": "makers_shelf:10",
+  "TTYD_UI_CLICK": "makers_more",
+  "TTYD_LAUNCHER_SHOT": "6:makers_shelf_more"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "text_zip"
+   ],
+   "dest": "mods"
+  }
+ ],
+ "expect_shots": [
+  "makers_shelf_more"
+ ],
+ "log_must": [
+  "^\\[ui\\] click makers_more",
+  "^\\[modbrowse\\] search \"Paper Cut tests\" \\(the makers' shelf\\)$"
+ ]
+}

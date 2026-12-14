@@ -1,0 +1,97 @@
+{
+ "desc": "SPM Pixl party (lab spm_pixl_party) by a controller, switching the out partner in the field: Barry in Koops's place (spm_pixl_on_2 4: the pick, setup; Flurrie's place keeps its default, Fleep), Koops out in Rogueport's plaza; Start, the Party tab, A, right to Flurrie's place (Fleep, named on the tab) and A (Swap Partners): Fleep comes out in the field in Flurrie's place (both field lines logged); then X: Fleep's flip. Stills of the Party tab, Fleep picked and Fleep in the field. (The drawn-model change line is the swap itself here: not forbidden)",
+ "groups": [
+  "cov_060",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 7000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "spm_pixl_on_2": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "shot 01_barry_out",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev pad 1 right 4",
+  "dev wait 50",
+  "shot 02_party_tab",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot 03_party_list",
+  "dev pad 1 right 4",
+  "dev wait 30",
+  "shot 04_on_fleep",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot 05_picked",
+  "dev mash pad 1 b nomenu 600",
+  "dev wait 60",
+  "shot 06_fleep_field",
+  "dev pad 1 x 4",
+  "dev wait 40",
+  "shot 07_fleep_flip",
+  "dev wait 200",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_barry_out",
+  "02_party_tab",
+  "03_party_list",
+  "04_on_fleep",
+  "05_picked",
+  "06_fleep_field",
+  "07_fleep_flip"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl Barry: in the field in partner 2's place",
+  "^\\[spm\\] Pixl Fleep: in the Party menu in partner 5's place",
+  "^\\[spm\\] Pixl Fleep: in the field in partner 5's place",
+  "^\\[pixl\\] Fleep: flip at ",
+  "where: map 'gor_01', .*control 1, .*partner 5 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "\\[story\\] STUCK",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 9000,
+  "window": "640x480",
+  "feature": "SPM Pixl party: switching the partner (Pixl) in the field",
+  "shows": "Barry out -> Party tab -> Fleep (Flurrie's place) picked -> Fleep out in the field -> his flip"
+ }
+}

@@ -1,0 +1,85 @@
+{
+ "desc": "Bros. Attacks online (0.7.0; off online in 0.6.0, a tester: 'we couldn't do bros attacks either'): hei_03's four Goombas shared by 2 games in Brothers mode, Luigi player 2's; the auto battlers pick Leapfrog Stomp ($TTYD_AUTO_BROS) and both players press A on their own cues (TTYD_P1_PRESS a@ac, no assist), under a 150 ms round trip (TTYD_NET_FAULTS delay 75 each way, paced at 60). The Bros. pick crosses (the Bros. list searched for it), Mario's beats are judged on player 1's screen and Luigi's on player 2's, each game takes the other's results (R_DUO outcomes) and waits for each before the move goes on, so both play the same beats and land the same hits; no result is ever given up on. Offscreen: a headless battle has no Luigi (brothers_aurora.c); Luigi as a second hero (brothers_luigi_partner 0), the Goombas at 6 HP so a chain outlasts its first stomp",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "brothers_mode": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0,
+  "brothers_luigi_partner": 0
+ },
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_AUTO_BROS": "leapfrog",
+  "TTYD_P1_PRESS": "a@ac",
+  "TTYD_LABS": "all",
+  "TTYD_FOE_HP": 6,
+  "TTYD_PAD_TYPE": "1:gc"
+ },
+ "online": {
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 200",
+     "give 148",
+     "battle 4",
+     "wait 13400"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "^\\[bros\\] online: Mario's beats this game's, Luigi's another player's",
+     "outcome 6 #\\d+ from player 2: [12] ",
+     "duo half \\d+ judged here: [12] ",
+     "^\\[bros\\] beat \\d+: Luigi timed [12]",
+     "^\\[bros\\] leapfrog ends: [1-9] of [1-9] beats good"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer battle 8000",
+     "wait 13600"
+    ],
+    "log_must": [
+     "^\\[bros\\] online: Mario's beats another player's, Luigi's this game's",
+     "outcome 6 #\\d+ from player 1: [12] ",
+     "duo half \\d+ judged here: [12] ",
+     "^\\[bros\\] beat \\d+: Mario timed [12]",
+     "^\\[bros\\] leapfrog ends: [1-9] of [1-9] beats good"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true,
+   "same_hits": true
+  },
+  "faults": "delay:75"
+ },
+ "log_must_not": [
+  "never came .*: a miss",
+  "of the choice's weapons and scripts not found here",
+  "waits on this game for 6 ",
+  "OSPanic",
+  "\\bassert",
+  "player 1's verdict \\d \\(judged"
+ ],
+ "timeout": 900
+}

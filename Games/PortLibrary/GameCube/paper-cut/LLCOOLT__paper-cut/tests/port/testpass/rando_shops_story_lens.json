@@ -1,0 +1,32 @@
+{
+ "desc": "GitHub #111: the classic randomizer with the shop stock shuffled (seed GH111-SHOPS) keeps what the story buys. Rogueport's shop (gor_01) once the Contact Lens Zess T. waits for has arrived (GSWF_GOR01_LENS_ARRIVED, 1191) sells goods_list2, whose first shelf is the lens: it is on the counter (item 51), not the item the Mushroom shelf drew. The Fright Mask's shelf (slot 5) drew a POW Block (item 139) this seed: the stock did move. Offscreen: the headless build does not start the classic randomizer (modes_rando_vanilla fails there too)",
+ "groups": [
+  "rando",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/rando/shops_story/randomizer.json"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_PARTY": "1",
+  "TTYD_GSWF": "1191",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SHOP_LOG": "1"
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[shop\\] gor_01 shelf 0: item 51, 10 coins",
+  "\\[shop\\] gor_01 shelf 5: item 139,"
+ ],
+ "timeout": 240
+}

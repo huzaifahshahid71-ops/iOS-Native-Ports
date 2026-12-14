@@ -1,0 +1,139 @@
+{
+ "desc": "Friends and letters (the Lab friends alone on) from their real entry point: two games linked in a relay room (the local stand-in) remember each other; the host opens Start > Multiplayer > Friends..., the guest's name, Write a letter... and Send (the page's phrase as it stands). Checked: each remembered, the letter sent through the stand-in's /mail with a 200, and the guest's game finding it in its box. The same play with touch alone in the touch build (the on-screen Start, stick and buttons; rows tapped: a tap moves to a row, a second tap chooses it), every screen pictured",
+ "groups": [
+  "labs_grad",
+  "grad_friends",
+  "review"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_LABS": "friends"
+ },
+ "online": {
+  "link": "relay",
+  "check": {
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "shot clip_start",
+     "dev touch start 4",
+     "dev until menu 60",
+     "wait 40",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch a 4",
+     "wait 40",
+     "shot page_front",
+     "dev finger orow:Friends...",
+     "wait 14",
+     "dev finger orow:Friends...",
+     "wait 40",
+     "shot friends_page",
+     "dev finger orow:Test_Guest",
+     "wait 14",
+     "dev finger orow:Test_Guest",
+     "wait 40",
+     "shot friend",
+     "dev finger orow:Write_a_letter...",
+     "wait 14",
+     "dev finger orow:Write_a_letter...",
+     "wait 60",
+     "shot letter",
+     "dev finger orow:Send",
+     "wait 14",
+     "dev finger orow:Send",
+     "wait 180",
+     "shot letter_sent",
+     "dev finger orow:Back",
+     "wait 20",
+     "dev finger orow:Back",
+     "wait 20",
+     "dev finger orow:Back",
+     "wait 20",
+     "dev finger orow:Back",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 60",
+     "shot clip_end",
+     "wait 1200"
+    ],
+    "expect_shots": [
+     "page_front",
+     "friends_page",
+     "friend",
+     "letter",
+     "letter_sent"
+    ],
+    "log_must": [
+     "\\[friends\\] remembered player 'Test Guest' of room [0-9A-Z]{4}-\\*\\*\\*\\* \\(hosted\\)",
+     "^\\[letters\\] player 2's letters address heard",
+     "^\\[online\\] a letter to friend 0: phrase \\d+, word \\d+",
+     "^\\[letters\\] send to [0-9A-Z]{2}\\*{6}: 200 ok ",
+     "\\[flows\\] (click|finger) orow:Friends\\.\\.\\.: at ",
+     "\\[flows\\] (click|finger) orow:Test_Guest: at ",
+     "\\[flows\\] (click|finger) orow:Write_a_letter\\.\\.\\.: at ",
+     "\\[flows\\] (click|finger) orow:Send: at "
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen",
+    "build": "touch",
+    "settings": {
+     "widescreen": 1,
+     "window_w": 2532,
+     "window_h": 1170
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_LETTERS_CHECK_AT": "1800,2100,2400,2700,3000,3300,3600,3900"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "shot clip_start",
+     "wait 1100",
+     "shot clip_end",
+     "wait 1500"
+    ],
+    "log_must": [
+     "\\[friends\\] remembered player 'Test Host' of room [0-9A-Z]{4}-\\*\\*\\*\\*",
+     "^\\[letters\\] the box looked at: 1 waiting",
+     "^\\[letters\\] 1 new letter \\(the first from 'Test Host'\\)"
+    ]
+   }
+  ]
+ },
+ "timeout": 570,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true
+}

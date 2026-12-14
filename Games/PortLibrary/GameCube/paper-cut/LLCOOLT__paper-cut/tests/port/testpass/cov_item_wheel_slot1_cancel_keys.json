@@ -1,0 +1,74 @@
+{
+ "desc": "Lab item_wheel (Quick item wheel on by default), the keyboard: Mario at 3 HP with two field items (TTYD_ITEMS, setup). R held (dev hold key r): the ring opens; Up points at the top slot, then B: the ring closes and nothing is used (no bag place 0 chosen). R held again, Down points at the second slot (bag place 1) and R let go: that item goes to Mario. Shots: ring_slot0, ring_closed, ring_slot1, used",
+ "groups": [
+  "cov_060",
+  "lab_item_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "0x9A,0x94",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LABS": "item_wheel"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "hp 3",
+  "wait 30",
+  "dev hold key r 90",
+  "dev wait 24",
+  "dev key up 12",
+  "shot ring_slot0",
+  "dev key b 4",
+  "dev wait 20",
+  "shot ring_closed",
+  "dev wait 90",
+  "dev hold key r 70",
+  "dev wait 24",
+  "dev key down 20",
+  "shot ring_slot1",
+  "dev key down 6",
+  "dev wait 80",
+  "shot used",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "ring_slot0",
+  "ring_closed",
+  "ring_slot1",
+  "used"
+ ],
+ "log_must": [
+  "\\[itemwheel\\] open: 2 items",
+  "\\[itemwheel\\] item \\d+ \\(bag place 1\\) chosen, on Mario",
+  "\\[companion\\] item \\d+ \\(slot 1\\) used on Mario",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[itemwheel\\] item \\d+ \\(bag place 0\\) chosen",
+  "\\[flows\\] FAIL",
+  "STUCK"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "The item wheel: B closes it, a second slot by pointing (Lab item_wheel)",
+  "shows": "R held, B, R held, Down, let go"
+ }
+}

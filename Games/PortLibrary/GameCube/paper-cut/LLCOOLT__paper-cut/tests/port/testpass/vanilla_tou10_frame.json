@@ -1,0 +1,44 @@
+{
+ "desc": "The game's own minor-league locker room (tou_10, no Lab): how its camera frames the floor with Mario in front of the long bench (0 0 110, where the Glitz Pit career's tou_k1 puts him) (the walk to the lockers dropped: the long bench stops it at -35 0 75, r66_glitz2). The reference for review's black strip at the foot of tou_k1 (r62_adfix16 03_locker): the room's own foreground or the career's",
+ "groups": [
+  "labs_a_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tou_10",
+  "TTYD_STORY": "405",
+  "TTYD_LABS": "none",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "window_w": 640,
+  "window_h": 480
+ },
+ "input": [
+  "dev wait 60",
+  "press_until_control a",
+  "goto 0 0 110",
+  "dev until still 600",
+  "dev wait 60",
+  "where",
+  "shot 01_front",
+  "end"
+ ],
+ "expect_shots": [
+  "01_front"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 300,
+ "ui_shots": true
+}

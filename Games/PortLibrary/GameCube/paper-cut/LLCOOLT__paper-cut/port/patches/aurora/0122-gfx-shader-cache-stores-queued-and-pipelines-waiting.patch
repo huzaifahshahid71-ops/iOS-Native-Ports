@@ -1,0 +1,290 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 12:00:00 -0500
+Subject: [PATCH] gfx: shader cache stores queued; the pipelines draws wait on
+
+Dawn's shader cache stores were written where the shader was built (the
+game thread's custom pipelines, the FIFO worker's blocking ones), each
+row its own transaction, and SQLite's WAL checkpoint wrote and flushed
+the file there: 5.8 s of a remake room change's game thread on a PC.
+Stores are now copied into a queue a writer thread of their own writes;
+a load looks in the queue first, and the queue is written out before a
+prune and at shutdown ($AURORA_CACHE_SYNC_STORE=1: written at once).
+
+AuroraPipelinesWaiting: the pipelines draws or a set asked for that are
+queued or building (the warmup's waiting ones left out), for a caller
+that turns blocking draws off for a while (a room change behind a
+cover) and waits for them to be built.
+---
+diff --git a/lib/webgpu/gpu_cache.cpp b/lib/webgpu/gpu_cache.cpp
+index 53c66f7e2c786acf8ab265e33f7d2143f91a74a7..e0df8d191578ea10ff5070b021649761f78da2bc 100644
+--- a/lib/webgpu/gpu_cache.cpp
++++ b/lib/webgpu/gpu_cache.cpp
+@@ -1,6 +1,11 @@
++#include <condition_variable>
+ #include <cstring>
+ #include <cstdint>
++#include <cstdlib>
++#include <deque>
+ #include <mutex>
++#include <thread>
++#include <unordered_map>
+ #include <optional>
+ #include <string>
+ #include <filesystem>
+@@ -295,7 +300,15 @@ static size_t load_from_cache_locked(void const* key, size_t keySize, void* valu
+ static void store_to_cache_locked(void const* key, size_t keySize, void const* value, size_t valueSize, int& failRc,
+                                   const char*& failWhat);
+ 
++namespace {
++bool store_pending(void const* key, size_t keySize, void* value, size_t valueSize, size_t& found);
++void store_flush();
++} // namespace
++
+ size_t load_from_cache(void const* key, size_t keySize, void* value, size_t valueSize, void*) {
++  if (size_t queued = 0; store_pending(key, keySize, value, valueSize, queued)) {
++    return queued;
++  }
+   std::lock_guard lock(cache_mutex);
+ 
+   if (!cache_init()) {
+@@ -389,7 +402,13 @@ static size_t load_from_cache_locked(void const* key, size_t keySize, void* valu
+   return foundSize;
+ }
+ 
+-void store_to_cache(void const* key, size_t keySize, void const* value, size_t valueSize, void*) {
++// A store written now, on the thread that built the shader (the game thread's custom pipelines, the FIFO worker's
++// blocking ones): each row its own transaction, and every thousand pages SQLite's WAL checkpoint wrote and flushed
++// the file there, 5.8 s of a remake room change's game thread on a PC (12-05). Stores are queued, copied, for a
++// writer thread of their own; a load looks in the queue first, so a shader stored and asked for again before it is
++// written is still found. The queue is written out before a prune and at shutdown. $AURORA_CACHE_SYNC_STORE=1: as
++// before, written at once
++static void store_now(void const* key, size_t keySize, void const* value, size_t valueSize) {
+   std::lock_guard lock(cache_mutex);
+ 
+   if (!cache_init()) {
+@@ -404,6 +423,100 @@ void store_to_cache(void const* key, size_t keySize, void const* value, size_t v
+   }
+ }
+ 
++namespace {
++struct PendingStore {
++  std::string key;
++  std::vector<uint8_t> value;
++};
++std::mutex g_storeMutex;
++std::condition_variable g_storeCv, g_storeIdleCv;
++std::deque<PendingStore> g_storeQueue;
++std::unordered_map<std::string, const PendingStore*> g_storeByKey; // (the queue's newest of each key)
++std::thread g_storeThread;
++bool g_storeStop = false;
++bool g_storeBusy = false;
++
++bool store_sync() {
++  static const bool sync = [] {
++    const char* e = std::getenv("AURORA_CACHE_SYNC_STORE");
++    return e != nullptr && e[0] == '1';
++  }();
++  return sync;
++}
++
++void store_writer() {
++  std::unique_lock lock(g_storeMutex);
++  for (;;) {
++    g_storeCv.wait(lock, [] { return g_storeStop || !g_storeQueue.empty(); });
++    if (g_storeQueue.empty()) {
++      break; // (stopped, and nothing left)
++    }
++    g_storeBusy = true;
++    // (the front written while it stays in the queue: a load in between still finds it)
++    const PendingStore& p = g_storeQueue.front();
++    lock.unlock();
++    store_now(p.key.data(), p.key.size(), p.value.data(), p.value.size());
++    lock.lock();
++    if (const auto it = g_storeByKey.find(p.key); it != g_storeByKey.end() && it->second == &p) {
++      g_storeByKey.erase(it);
++    }
++    g_storeQueue.pop_front();
++    g_storeBusy = false;
++    if (g_storeQueue.empty()) {
++      g_storeIdleCv.notify_all();
++    }
++  }
++  g_storeBusy = false;
++  g_storeIdleCv.notify_all();
++}
++
++// every queued store written (a prune's and shutdown's)
++void store_flush() {
++  std::unique_lock lock(g_storeMutex);
++  g_storeIdleCv.wait(lock, [] { return g_storeQueue.empty() && !g_storeBusy; });
++}
++
++// a queued store's value for the key (0 and false: none queued)
++bool store_pending(void const* key, size_t keySize, void* value, size_t valueSize, size_t& found) {
++  std::lock_guard lock(g_storeMutex);
++  if (g_storeByKey.empty()) {
++    return false;
++  }
++  const auto it = g_storeByKey.find(std::string(static_cast<const char*>(key), keySize));
++  if (it == g_storeByKey.end()) {
++    return false;
++  }
++  const std::vector<uint8_t>& v = it->second->value;
++  found = v.size();
++  if (value != nullptr && valueSize == v.size() && !v.empty()) {
++    std::memcpy(value, v.data(), v.size());
++  }
++  return true;
++}
++} // namespace
++
++void store_to_cache(void const* key, size_t keySize, void const* value, size_t valueSize, void*) {
++  if (store_sync()) {
++    store_now(key, keySize, value, valueSize);
++    return;
++  }
++  {
++    std::lock_guard lock(g_storeMutex);
++    if (!g_storeStop) {
++      if (!g_storeThread.joinable()) {
++        g_storeThread = std::thread(store_writer);
++      }
++      PendingStore& p = g_storeQueue.emplace_back();
++      p.key.assign(static_cast<const char*>(key), keySize);
++      p.value.assign(static_cast<const uint8_t*>(value), static_cast<const uint8_t*>(value) + valueSize);
++      g_storeByKey[p.key] = &p;
++      g_storeCv.notify_one();
++      return;
++    }
++  }
++  store_now(key, keySize, value, valueSize); // (after shutdown began: at once)
++}
++
+ static void store_to_cache_locked(void const* key, size_t keySize, void const* value, size_t valueSize, int& failRc,
+                                   const char*& failWhat) {
+   sqlite::Transaction tx(db, Log, true);
+@@ -470,6 +583,7 @@ static void store_to_cache_locked(void const* key, size_t keySize, void const* v
+ }
+ 
+ void cache_prune() {
++  store_flush(); // (the queued stores' keys used too)
+   std::lock_guard lock(cache_mutex);
+   if (!cache_init()) {
+     return;
+@@ -533,6 +647,15 @@ void cache_prune() {
+ }
+ 
+ void cache_shutdown() {
++  {
++    // the queued stores written, and the writer ended
++    std::unique_lock lock(g_storeMutex);
++    g_storeStop = true;
++    g_storeCv.notify_all();
++  }
++  if (g_storeThread.joinable()) {
++    g_storeThread.join();
++  }
+   std::unique_lock lock{cache_mutex};
+ #if defined(AURORA_CACHE_USE_ZSTD)
+   compress_buffer.clear();
+diff --git a/lib/gfx/pipeline_cache.cpp b/lib/gfx/pipeline_cache.cpp
+index 6a1a3b0e84ceb703cbcbe05a18916890990bda3c..263cad6480264a06c631d72213ae70ea442611cd 100644
+--- a/lib/gfx/pipeline_cache.cpp
++++ b/lib/gfx/pipeline_cache.cpp
+@@ -132,6 +132,9 @@ static absl::flat_hash_map<HashType, KnownPipeline> g_knownPipelines;
+ static std::optional<uint64_t> g_pipelineLayoutKey;
+ static std::deque<PendingPipeline> g_pipelineQueue;
+ static std::deque<PendingPipeline> g_backgroundPipelineQueue;
++// (under g_pipelineMutex) the compile threads' builds taken from g_pipelineQueue (a draw's or a set's), not yet done:
++// AuroraPipelinesWaiting
++static size_t g_drawnBuilding = 0;
+ static absl::flat_hash_set<PipelineRef> g_pendingPipelines;
+ static std::atomic_bool g_gpuCachePrunePending = false;
+ 
+@@ -1349,6 +1352,7 @@ static void pipeline_worker() {
+ 
+   while (g_hasPipelineThread || g_pipelinesPerFrame < BuildPipelinesPerFrame) {
+     PendingPipeline pending;
++    bool drawn = false;
+     {
+       std::unique_lock lock{g_pipelineMutex};
+       if (g_hasPipelineThread) {
+@@ -1362,9 +1366,11 @@ static void pipeline_worker() {
+       if (g_pipelineThreadEnd) {
+         break;
+       }
+-      auto& source = !g_pipelineQueue.empty() ? g_pipelineQueue : g_backgroundPipelineQueue;
++      drawn = !g_pipelineQueue.empty();
++      auto& source = drawn ? g_pipelineQueue : g_backgroundPipelineQueue;
+       pending = std::move(source.front());
+       source.pop_front();
++      g_drawnBuilding += drawn ? 1 : 0;
+     }
+     auto result = pending.create();
+     const auto pipelineCount = result.pipeline_count();
+@@ -1374,6 +1380,7 @@ static void pipeline_worker() {
+       // a draw or a set asked for it, the warmup's unused)
+       g_pipelines.try_emplace(pending.hash, std::move(result), pending.layout, pending.lastUse);
+       g_pendingPipelines.erase(pending.hash);
++      g_drawnBuilding -= drawn ? 1 : 0;
+     }
+     if (!g_hasPipelineThread) {
+       g_pipelinesPerFrame += std::max(1u, pipelineCount);
+@@ -1764,6 +1771,11 @@ uint32_t pipeline_set_wait(uint32_t ms) {
+   return static_cast<uint32_t>(missing());
+ }
+ 
++uint32_t pipelines_waiting() {
++  std::lock_guard lock{g_pipelineMutex};
++  return static_cast<uint32_t>(g_pipelineQueue.size() + g_drawnBuilding);
++}
++
+ #ifdef AURORA_ENABLE_RMLUI
+ PipelineRef find_pipeline(const rmlui::PipelineConfig& config) {
+   remember_pipeline_config(ShaderType::Rml, config, 0, true);
+diff --git a/lib/gfx/pipeline_cache.hpp b/lib/gfx/pipeline_cache.hpp
+index f3ea5ae65f8f2d25416a0ba6effb09ee74d832b8..a0761286818b7b312725169999fcdc33418ade0f 100644
+--- a/lib/gfx/pipeline_cache.hpp
++++ b/lib/gfx/pipeline_cache.hpp
+@@ -43,6 +43,8 @@ size_t live_pipelines();
+ // AuroraPipelineSetBegin, AuroraPipelineSetWait
+ uint32_t pipeline_set_begin(const char* name);
+ uint32_t pipeline_set_wait(uint32_t ms);
++// AuroraPipelinesWaiting
++uint32_t pipelines_waiting();
+ 
+ PipelineRef find_pipeline(const gx::PipelineConfig& config, const RenderTargetLayout& layout, bool blocking = false);
+ PipelineRef find_pipeline(const clear::PipelineConfig& config, const RenderTargetLayout& layout, bool blocking = false);
+diff --git a/lib/dolphin/gx/GXAurora.cpp b/lib/dolphin/gx/GXAurora.cpp
+index 4786b7a1224af8735bfc9ffd2a4bd6650a83c70b..37a639492c2e3d9a3e4b2687f58b2c545f7f1309 100644
+--- a/lib/dolphin/gx/GXAurora.cpp
++++ b/lib/dolphin/gx/GXAurora.cpp
+@@ -80,6 +80,8 @@ u32 AuroraPipelineSetBegin(const char* name) { return aurora::gfx::pipeline_set_
+ 
+ u32 AuroraPipelineSetWait(u32 ms) { return aurora::gfx::pipeline_set_wait(ms); }
+ 
++u32 AuroraPipelinesWaiting(void) { return aurora::gfx::pipelines_waiting(); }
++
+ void AuroraRequestNormalBuffer(void) { aurora::gfx::request_normal_buffer(); }
+ 
+ void AuroraReserveFrameBuffers(u32 vertexBytes, u32 indexBytes) {
+diff --git a/include/dolphin/gx/GXAurora.h b/include/dolphin/gx/GXAurora.h
+index 92984a50b89a0f93ebb77440121c47f430eb4f46..ac9ad6742ebeeb0ff025d0ee4665084ab821ada3 100644
+--- a/include/dolphin/gx/GXAurora.h
++++ b/include/dolphin/gx/GXAurora.h
+@@ -325,6 +325,11 @@ u32 AuroraLivePipelines(void);
+ u32 AuroraPipelineSetBegin(const char* name);
+ /** Waits up to MS for the pipelines the last AuroraPipelineSetBegin asked for to be built; returns the ones still not. */
+ u32 AuroraPipelineSetWait(u32 ms);
++/**
++ * The pipelines draws or a set asked for that are queued or building now (the warmup's waiting ones left out): a
++ * caller that turned blocking draws off for a while (a room change behind a cover) waits for these to reach 0.
++ */
++u32 AuroraPipelinesWaiting(void);
+ /**
+  * The scene's normal buffer from the next frame on, as a pass resolve asking for normals turns it on (one frame
+  * late, and every pipeline is built again at the scene's new layout): asked for ahead, before the draws that use it,
+-- 
+2.45.1
+

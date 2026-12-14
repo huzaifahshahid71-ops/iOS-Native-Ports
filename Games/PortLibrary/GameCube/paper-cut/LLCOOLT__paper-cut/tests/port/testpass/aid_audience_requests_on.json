@@ -1,0 +1,65 @@
+{
+ "desc": "Audience requests on, the wish forced ($TTYD_CROWD_REQUEST=6: Appeal to us!): the crowd calls it as Mario's first menu opens; the ring walked to Tactics until it rests there, then Appeal (its second row, under Change Partner: two partners, as ac_auto_bingo_reels; $TTYD_SP gives the Star Powers Appeal needs) grants it (new fans, the cheer). Stills: the call-out, the grant",
+ "groups": [
+  "battle_aids",
+  "aid_audience_requests"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_CROWD_REQUEST": "6",
+  "TTYD_SP": "200"
+ },
+ "settings": {
+  "audience_requests": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "audience 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "shot called",
+  "press_until_holds left battle cursor=tactics 300",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 240",
+  "shot granted",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] audience_requests on: a battle's roll for a request",
+  "^\\[crowd\\] request: Appeal to us! \\(turn [0-9]+\\)$",
+  "^\\[crowd\\] granted: Appeal to us!",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "called",
+  "granted"
+ ]
+}

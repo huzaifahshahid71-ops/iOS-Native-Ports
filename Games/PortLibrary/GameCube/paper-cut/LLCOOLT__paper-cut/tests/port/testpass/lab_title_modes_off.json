@@ -1,0 +1,56 @@
+{
+ "desc": "Lab title_modes OFF (TTYD_LABS=none): the title's buttons are Play, Multiplayer and Settings (no Modes): right from Play is Multiplayer, chosen with A",
+ "groups": [
+  "labs_a",
+  "labs_a_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_TITLE_MENU": "1",
+  "TTYD_LABS": "none",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev pad 1 start 4",
+  "dev wait 40",
+  "shot 01_buttons",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "shot 02_next",
+  "dev pad 1 a 4",
+  "dev wait 120",
+  "shot 03_opened",
+  "back",
+  "dev wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "01_buttons",
+  "02_next",
+  "03_opened"
+ ],
+ "log_must": [
+  "\\[title\\] chosen: Multiplayer \\(of 3 buttons\\)"
+ ],
+ "log_must_not": [
+  "\\[title\\] Modes",
+  "of 4 buttons",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 300
+}

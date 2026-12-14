@@ -1,0 +1,58 @@
+{
+ "desc": "Grodus's reply (grodus_reply_fix=0): the full run's 90_grodus segment, the choice before Bowser's arrival answered 'Do not attack.' (option 1); the original game, replies swapped: stg8_las_84",
+ "groups": [
+  "grodus_reply"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "90_grodus"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "90_grodus"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 3,
+  "TTYD_PAD_UNPLUG": "2@0,3@0,4@0",
+  "TTYD_VERSUS_CPU_SAC": 1,
+  "TTYD_AUTO_CHOICE": "pc_cj_rows:1,stg8_las_82_yesno:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_TEXT_LOG": 1
+ },
+ "input": "tests/port/full_run/90_grodus.txt",
+ "log_must": [
+  "^\\[story\\] frame \\d+: choice 'stg8_las_82_yesno' \\(after '[^']*'\\): option 1 of 2$",
+  "^\\[grodus-reply\\] picked 1, switch 0, English choice 1: reply stg8_las_84$",
+  "^\\[story\\] frame \\d+: text 'stg8_las_84'$",
+  "^\\[input\\] save: slot \\d+, map 'las_28'.*, story 400\\b",
+  "^\\[input\\] end"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 900,
+ "settings": {
+  "grodus_reply_fix": 0
+ },
+ "log_must_not": [
+  "^\\[story\\] frame \\d+: text 'stg8_las_83'$"
+ ]
+}

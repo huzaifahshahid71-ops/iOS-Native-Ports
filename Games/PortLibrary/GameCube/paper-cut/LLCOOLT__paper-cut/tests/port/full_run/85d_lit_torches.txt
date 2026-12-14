@@ -1,0 +1,103 @@
+#start map=las_05,w_bero story=385 party=3,1,2,4,5,6 level=24 hp=50 fp=45 coins=240 maxsp=800 sp=800 stars=255 items=ITEM_STRANGE_SACK,ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR,ITEM_GOLD_STAR,ITEM_RUBY_STAR,ITEM_SAPPHIRE_STAR,ITEM_GARNET_STAR,ITEM_CRYSTAL_STAR,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_LIFE_SHROOM,ITEM_LIFE_SHROOM,ITEM_JAMMIN_JELLY,ITEM_JAMMIN_JELLY,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_LIFE_SHROOM,ITEM_LIFE_SHROOM,ITEM_HONEY_SYRUP,ITEM_HONEY_SYRUP,ITEM_HONEY_SYRUP flags=@rogueport_open,@ch2_sewers_cleared,@ch2_great_tree_done rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE,ITEM_DEFEND_PLUS,ITEM_HP_PLUS,ITEM_POWER_PLUS,ITEM_QUAKE_HAMMER,ITEM_POWER_SMASH,ITEM_DAMAGE_DODGE,ITEM_FP_PLUS
+#end story=387 map=las_09
+#env TTYD_GOD_POWER=3 TTYD_PAD_UNPLUG=2@0,3@0,4@0
+#env_hands TTYD_HANDS_HEAL=30 TTYD_HANDS_GUARD=1
+# Full run, segment 85d: follow the lit torches (385 -> 387). las_05's east door, las_06 (the three walkways, as
+# las_02), las_07 across to its lower east door, then las_08, the endless corridor: seven doors in a row by the lit
+# torch (mugen_kairou_list 7 7 3 3 7 3 7: 7 the lower east door e_bero_1 at y 0, 3 the upper one e_bero_2 at y 210);
+# a right door leads back into las_08 (GSW_LAS08_CORRIDOR_STREAK + 1), the seventh (lower) on to the garden (las_09:
+# 386, first_evt: 387). las_08: the lower corridor (y 0) runs under the upper floor (y 210); from the lower one up:
+# the central ramp (z -48..28) to the dais (y 115), south through its gap (x -68..68) to the front stair (z 75..125)
+# and up east (25 a step) to the upper floor; down: the west front stair, the dais, the east ramp; upper to upper:
+# along its north side (z -65). (Routes from the collision; doors are walked into.)
+# TEMPORARY: controllers 2-4 unplugged (TTYD_PAD_UNPLUG), as 86, until the BINGO-reel fix is in the shared exe
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to e_bero_1 2000            # las_06
+press_until_control a 3000
+where
+walk_to 330 -95 1500             # the top walkway east (y 420)
+walk_to 480 -80 600
+walk_to 505 -50 300
+walk_to -440 -40 2000            # the middle walkway west
+walk_to -505 50 600
+walk_to 515 60 2000              # the bottom walkway east
+walk_to e_bero 6000              # las_07
+wait_map las_07 60
+press_until_control a 3000
+where
+walk_to 300 0 4000               # a Dull Bones fight on the way can take ~1900 frames and leave Mario anywhere:
+walk_to 300 0 600                #   (from south of the door he wedges in the alcove's corner: 384 57)
+walk_to e_bero_1 600             # las_08 (lower door), straight east along z 0
+wait_map las_08 60
+press_until_control a 3000
+where gsw GSW_LAS08_CORRIDOR_STREAK
+# door 1 (7): lower -> lower
+walk_to -225 5 600
+walk_to -195 35 300
+walk_to 345 35 1200
+walk_to e_bero_1 600
+press_until_control a 3000
+where gsw GSW_LAS08_CORRIDOR_STREAK
+# door 2 (7): lower -> lower
+walk_to -225 5 600
+walk_to -195 35 300
+walk_to 345 35 1200
+walk_to e_bero_1 600
+press_until_control a 3000
+where gsw GSW_LAS08_CORRIDOR_STREAK
+# door 3 (3): lower -> upper
+walk_to -195 5 600
+walk_to -65 5 600                # up the ramp to the dais (y 115)
+walk_to 0 5 300
+walk_to 0 85 300                 # south through the gap to the front stair
+walk_to 195 85 600               # up it east (y 210)
+walk_to 295 85 300
+walk_to 360 10 300
+where
+walk_to e_bero_2 600
+press_until_control a 3000
+where gsw GSW_LAS08_CORRIDOR_STREAK
+# door 4 (3): upper -> upper
+walk_to -265 5 300
+walk_to -195 -65 300
+walk_to 305 -65 1200
+walk_to 360 -5 300
+walk_to e_bero_2 600
+press_until_control a 3000
+where gsw GSW_LAS08_CORRIDOR_STREAK
+# door 5 (7): upper -> lower
+walk_to -265 5 300
+walk_to -195 80 300
+walk_to 0 85 600                 # down the west front stair
+walk_to 0 15 300                 # the dais
+walk_to 200 10 600               # down the east ramp
+where
+walk_to e_bero_1 600
+press_until_control a 3000
+where gsw GSW_LAS08_CORRIDOR_STREAK
+# door 6 (3): lower -> upper
+walk_to -195 5 600
+walk_to -65 5 600
+walk_to 0 5 300
+walk_to 0 85 300
+walk_to 195 85 600
+walk_to 295 85 300
+walk_to 360 10 300
+walk_to e_bero_2 600
+press_until_control a 3000
+where gsw GSW_LAS08_CORRIDOR_STREAK
+# door 7 (7): upper -> lower: the garden
+walk_to -265 5 300
+walk_to -195 80 300
+walk_to 0 85 600
+walk_to 0 15 300
+walk_to 200 10 600
+walk_to e_bero_1 600             # las_09 (386)
+press_until_map a las_09 3000
+press_until_story a 387 6000     # first_evt: the garden
+press_until_control a 3000
+where
+save
+end

@@ -1,0 +1,51 @@
+{
+ "desc": "UI style: a notice up while the menu language changes (staleLanguage, ui_kit_pc.c): the achievement toast (pm64_foes_20) shown in English, then menu_language set to German with it up. Judge: no English toast left standing under German menus: it is either re-made in German (a maker that translates each frame) or closes; never two, never a half-drawn window",
+ "groups": [
+  "uistyle",
+  "gm_achv",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ACHIEVEMENT_TOAST": "pm64_foes_20",
+  "TTYD_ACHIEVEMENT_SHOTS": "1",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_any_scene": 1,
+  "menu_language": 1,
+  "aspect_ratio": 1,
+  "window_w": 640,
+  "window_h": 480
+ },
+ "input": [
+  "dev until control 600",
+  "wait 30",
+  "shot t01_en",
+  "setting menu_language 2",
+  "wait 10",
+  "shot t02_de_10",
+  "wait 30",
+  "shot t03_de_40",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "\\[shot\\] wrote .*t03_de_40"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "t01_en",
+  "t02_de_10",
+  "t03_de_40"
+ ]
+}

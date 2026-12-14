@@ -1,0 +1,46 @@
+{
+ "desc": "Sticker Star bosses off: the same trip with Sticker Star linked; Star Haven holds no Sticker Star boss. Still: boss",
+ "groups": [
+  "ss_bosses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SS_SOURCE": "{ssdisc}",
+  "TTYD_SSB_TEST": "0"
+ },
+ "settings": {
+  "ss_link": 1,
+  "ss_bosses": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "shot boss",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[ssb\\] .* waits in Star Haven"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "boss"
+ ]
+}

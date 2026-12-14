@@ -1,0 +1,54 @@
+{
+ "desc": "UI style sweep (temporary): one computer, two players. Player 2's card with the online buttons' look (TTYD_PLAYER_MENU_ONLINE) and own badges on: down to Your screen, A: the Screen page; B, right three to Badges, A: the Badges page; B, B. Then player 1's ping (keyboard G): the paper arrow. Then controller 1 pulled (TTYD_PAD_UNPLUG 1@700): the dim and 1P's card, ended by its Start 200 frames in",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "all",
+  "TTYD_SET_second_player": "1",
+  "TTYD_PLAYER_MENU_ONLINE": "1",
+  "TTYD_P2_PRESS": "start@300,down@330,a@345,b@420,right@440,right@455,right@470,a@490,b@560,b@580",
+  "TTYD_PAD_UNPLUG": "1@700",
+  "TTYD_PAD_LOST_START": "200",
+  "TTYD_EXIT_FRAMES": 1150
+ },
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "coop_own_badges": 1
+ },
+ "input": [
+  "wait 325 # timed: TTYD_P2_PRESS,TTYD_PAD_UNPLUG count frames from the script's first step",
+  "shot card_home",
+  "wait 55",
+  "shot screen_page",
+  "wait 140",
+  "shot badges_page",
+  "wait 100",
+  "key G 4",
+  "wait 30",
+  "shot ping",
+  "wait 95",
+  "shot p1_lost",
+  "wait 250",
+  "shot after_lost",
+  "end"
+ ],
+ "expect_shots": [
+  "card_home",
+  "screen_page",
+  "ping",
+  "p1_lost"
+ ],
+ "timeout": 300
+}

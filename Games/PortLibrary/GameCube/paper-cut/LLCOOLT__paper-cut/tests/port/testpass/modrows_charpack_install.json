@@ -1,0 +1,83 @@
+{
+ "desc": "Mod browser in use, a character pack in a .zip (the committed template pack, examples/character_packs/cutout, zipped as a player shares one): the Downloads pickup offers it as a character pack, installed by keys; the zip lands in the mods folder as it is and the line says to restart and choose it (modrows_charpack_use plays it)",
+ "groups": [
+  "modbrowse",
+  "modrows",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "charpack",
+    "{repo}"
+   ],
+   "dest": "fake_downloads"
+  }
+ ],
+ "input": [
+  "wait 300",
+  "shot notice",
+  "wait 1200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot offer_row",
+  "press a",
+  "wait 30",
+  "until mods idle 6000",
+  "wait 60",
+  "shot installed_row",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered ModRows_Cutout\\.zip: Cut-out \\(a character pack\\) \\[\\d+\\]$",
+  "^\\[pickup\\] install Cut-out$",
+  "^\\[mods\\] install done: Installed Cut-out 1\\.0\\. A character pack: restart Paper Cut, then choose it in Games and mods > Use a character pack\\.$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[lua\\].*[Ee]rror"
+ ],
+ "timeout": 600,
+ "new": true,
+ "expect_shots": [
+  "notice",
+  "offer_row",
+  "installed_row"
+ ],
+ "file_must": {
+  "user/mods/ModRows_Cutout.zip": []
+ }
+}

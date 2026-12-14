@@ -1,0 +1,113 @@
+{
+ "desc": "Lab large_text, the keyboard: Start > Settings > Accessibility > Large text (TTYD_PAUSE_ROW: the cursor on it) stepped right four times to 200%: the Settings page's rows and help box at the biggest size (shot settings_rows_200); the menu closed, Charlieton (remake_merchants on) walked to and spoken to with A: his message rewrapped at 200%, two lines a page, the window 35 taller, pages added (TTYD_LARGE_TEXT_LOG; shot window_200)",
+ "groups": [
+  "cov_060",
+  "lab_large_text",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_merchants": 1
+ },
+ "env": {
+  "TTYD_LARGE_TEXT_LOG": 1,
+  "TTYD_EXIT_FRAMES": 4500,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Accessibility/Seeing/Text size"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev key start 4",
+  "dev until menu 120",
+  "dev wait 50",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 60",
+  "shot clip_start",
+  "shot labs_off",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev wait 20",
+  "shot settings_rows_200",
+  "dev key b 4",
+  "dev wait 30",
+  "dev key b 4",
+  "dev wait 30",
+  "dev key b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "goto 270 10 330",
+  "dev wait 30",
+  "walk_to npc rm_charlieton",
+  "dev wait 60",
+  "dev key a 6",
+  "dev wait 90",
+  "dev key a 4",
+  "dev wait 60",
+  "shot window_200",
+  "dev key a 4",
+  "dev wait 40",
+  "shot window_200_p2",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "settings_rows_200",
+  "window_200"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Accessibility/Seeing/Text size': the cursor on it",
+  "\\[pause\\] set Text size: .*\\(4\\)$",
+  "\\[large text\\] 200% text rewrapped: 2 lines a page, window 35 taller, [1-9]\\d* pages more",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 400,
+ "backend": "offscreen",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "mri_00.s405",
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Large text at 200% (Lab large_text)",
+  "shows": "the Settings rows at 200%, Charlieton's message rewrapped"
+ }
+}

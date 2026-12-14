@@ -1,0 +1,74 @@
+{
+ "desc": "Make a report file from the launcher's About by touch on the touch build: the page scrolled down to it (the wheel), one tap on the button; the same zip and checks as the keyboard's row. Shots: the button, the notice",
+ "groups": [
+  "reportkit",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "disc": false,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "text_speed": 3
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "About",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_REPORT_KIT_TEST": 1,
+  "TTYD_LAUNCHER_INPUT": "1.5:wheel:2,2.5:shot:reportkit_launcher_touch_button,3:tap:report_kit,4.5:shot:reportkit_launcher_touch_notice",
+  "TTYD_LAUNCHER_SHOT": "7:reportkit_launcher_touch_end"
+ },
+ "expect_shots": [
+  "reportkit_launcher_touch_button",
+  "reportkit_launcher_touch_notice"
+ ],
+ "log_must": [
+  "\\[launcher\\] test input: tap report_kit at \\d+,\\d+\\n(?:.*\\n)*?\\[reportkit\\] pressed \\(about\\)",
+  "^\\[reportkit\\] made reports/papercut-report-test\\.zip \\(about\\): \\d+ files, \\d+ bytes: report\\.txt settings\\.txt library\\.txt.* log\\.txt$",
+  "^\\[offscreen\\] open file:///.*reports: not shown",
+  "^\\[reportkit\\] clipboard: not set \\(offscreen\\): Paper Cut .* on .*; disc US \\(G8ME01\\); linked games: .*; mods on: \\d+\\. Report file: papercut-report-test\\.zip\\."
+ ],
+ "log_must_not": [
+  "^\\[reportkit\\] made .*\\.(gci|sav|raw|iso|gcm|ciso|rvz|state)\\b",
+  "no such item",
+  "^\\[reportkit\\] not made"
+ ],
+ "file_must": {
+  "user/reports/papercut-report-test.zip": [
+   "report\\.txt",
+   "settings\\.txt",
+   "library\\.txt",
+   "log\\.txt",
+   "Paper Cut report file",
+   "Version: ",
+   "Build: ",
+   "Disc: US \\(G8ME01\\)",
+   "Graphics API: ",
+   "Linked games:",
+   "Paper Mario 64: ",
+   "Mods:",
+   "Texture packs:",
+   "^text_speed=3$",
+   "(<home>|Users[/\\\\]<user>)[/\\\\]Repos"
+  ]
+ },
+ "file_must_not": {
+  "user/reports/papercut-report-test.zip": [
+   "Users[/\\\\]LT\\b",
+   "papercut-runs",
+   "reportkit_[a-z_]+[/\\\\]us[/\\\\]user"
+  ]
+ },
+ "exit": "any",
+ "timeout": 120,
+ "build": "touch"
+}

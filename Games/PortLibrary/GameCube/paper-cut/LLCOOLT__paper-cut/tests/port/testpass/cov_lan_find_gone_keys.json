@@ -1,0 +1,145 @@
+{
+ "desc": "Rooms on your network (the Lab lan_find alone on), by address: the host turns Show my room on this network on by the keyboard and, about 25 seconds later, Off again on the same row; the guest, not joining, has Start > Multiplayer > Online... open, sees the room under On this network (shot room_found) and, after the host stops showing it, sees it go once no word has come for 4 s (waited for, not counted in frames: the two games run at their own speeds) (the list empty again; shot list_empty)",
+ "groups": [
+  "cov_060",
+  "lab_lan_find",
+  "online"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_LABS": "lan_find"
+ },
+ "online": {
+  "link": "address",
+  "check": {
+   "progress": false,
+   "linked": false,
+   "names": false,
+   "drift": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_LAN_PORT": "{port}",
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_PAUSE_ROW": "Multiplayer/Online/Show my room on this network"
+    },
+    "input": [
+     "wait 900",
+     "dev key start 4",
+     "wait 60",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key a 4",
+     "wait 40",
+     "wait 30",
+     "dev key a 4",
+     "wait 90",
+     "shot show_on",
+     "wait 1500",
+     "dev key a 4",
+     "wait 60",
+     "shot show_off",
+     "dev key b 4",
+     "wait 20",
+     "dev key b 4",
+     "wait 20",
+     "dev key b 4",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 1200"
+    ],
+    "expect_shots": [
+     "show_on",
+     "show_off"
+    ],
+    "log_must": [
+     "\\[pause\\] set Show my room on this network: On \\(1\\)",
+     "\\[lan\\] showing the room on this network: by address",
+     "\\[pause\\] set Show my room on this network: Off \\(0\\)",
+     "^\\[lan\\] not showing a room on this network now$"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "env": {
+     "TTYD_LAN_PORT": "{port}",
+     "TTYD_ONLINE_ROW": "Online..."
+    },
+    "input": [
+     "wait 300",
+     "shot clip_start",
+     "dev key start 4",
+     "wait 60",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key a 4",
+     "wait 40",
+     "dev key a 4",
+     "wait 60",
+     "shot no_rooms",
+     "dev until lan rooms 1 20000",
+     "wait 60",
+     "shot room_found",
+     "dev until lan rooms none 20000",
+     "wait 60",
+     "shot list_empty",
+     "shot clip_end",
+     "wait 300"
+    ],
+    "expect_shots": [
+     "no_rooms",
+     "room_found",
+     "list_empty"
+    ],
+    "log_must": [
+     "\\[lan\\] listening for rooms on this network \\(port \\d+\\)",
+     "^\\[lan\\] found a room on this network: by address",
+     "^\\[lan\\] a room on this network is gone$"
+    ],
+    "log_must_not": [
+     "\\[online\\] joining a room found",
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen"
+   }
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

@@ -1,0 +1,72 @@
+{
+ "desc": "UI style sweep (uis13): Streaming's command notices (left edge, 6 s each) over a Petal Meadows battle at 16:9, from the stand-in Twitch chat (tools/port/chat_standin_server.py, as streaming_standin_twitch): the first command's notice opening and open, then two stacked",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 0,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38461",
+  "TTYD_CROWD_CHANNEL": "papercuttest"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 1 140000",
+  "wait 4",
+  "shot x01_notice_opening",
+  "wait 30",
+  "shot x02_notice",
+  "wait_crowd 2 140000",
+  "wait 30",
+  "shot x03_two_notices",
+  "end"
+ ],
+ "expect_shots": [
+  "x02_notice",
+  "x03_two_notices"
+ ],
+ "timeout": 600,
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38461",
+    "--seconds",
+    "600",
+    "--chat",
+    "giftfan:!gift|starfan:!star|cheerfan:!cheer",
+    "--start",
+    "1",
+    "--gap",
+    "1"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ]
+}

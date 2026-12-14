@@ -1,0 +1,69 @@
+{
+ "desc": "HD textures by the network (HD 4x), prepared by its own Prepare in the launcher on Mario's own textures from the tester's disc only (TTYD_HD_PREPARE_ONLY: a/a_mario): the network's work goes to the GPU only while Aurora's render worker is idle (playtest 0.6.0: sent while a frame was being submitted, it lost the device on AMD and crashed the driver at Submit on NVIDIA), in batches of four layers each waited for; the run ends Done with the network on the GPU and no device lost (it used to stall for good once 48 textures waited for the GPU), Play, and the game registers the set and draws it on gor_01",
+ "groups": [
+  "lab_hd_textures",
+  "hd_prepare",
+  "launcher",
+  "test_infra",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "disc": false,
+ "library": [
+  "us"
+ ],
+ "library_last": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LABS": "all",
+  "TTYD_LAUNCHER_TAB": "Settings",
+  "TTYD_SETTINGS_TAB": "Graphics/Remake look and HD",
+  "TTYD_UI_CLICK": "hd_go",
+  "TTYD_HD_PREPARE_ONLY": "a/a_mario",
+  "TTYD_LAUNCHER_PLAY_AT": "120",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "texture_hd": 4,
+  "lab_hd_textures": 1,
+  "background_input": 1
+ },
+ "input": [
+  "until map ready 3000",
+  "until still 900",
+  "wait 20",
+  "shot hd_prepared",
+  "hold right 60",
+  "wait 10",
+  "shot walked",
+  "end"
+ ],
+ "expect_shots": [
+  "hd_prepared",
+  "walked"
+ ],
+ "log_must": [
+  "^\\[ui\\] click hd_go",
+  "^\\[hd\\] preparing \\d+ textures .*animevideov3-4x-r3, the network on the GPU$",
+  "^\\[hd\\] [1-9]\\d* made, \\d+ left to the game's own",
+  "^\\[hd\\] Done: [1-9]\\d* textures made",
+  "^\\[launcher\\] TTYD_LAUNCHER_PLAY_AT: Play",
+  "Loaded [1-9]\\d* texture replacement registrations from .*_hd.animevideov3-4x-r3",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?i)validation error",
+  "(?i)device lost",
+  "preparing goes on while the game runs",
+  "Choose your disc in the launcher's Library first",
+  "the network stopped",
+  "the graphics device was lost"
+ ],
+ "timeout": 420
+}

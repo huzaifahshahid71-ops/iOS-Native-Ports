@@ -1,0 +1,91 @@
+{
+ "desc": "Gameplay matrix, off: Enhancements > Items and badges > Mark duplicates when selling turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the sell list's three Mushrooms marked x3 (off: unmarked) (the Rogueport shop's counter (shopper_talk_evt) answered Sell ($TTYD_AUTO_CHOICE), three of one item in the bag)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GSWF": "0",
+  "TTYD_STORY_KICK": "talk:shopper_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "1100",
+  "TTYD_AUTO_CHOICE": "*:1",
+  "TTYD_PAUSE_ROW": "Helpers/Saving and collecting/Mark duplicates when selling"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "sell_helper": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x8A",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "wait 700",
+  "shot 03_sell_list",
+  "shot clip_end",
+  "press b",
+  "wait 60",
+  "press_until_control b 2000",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] sell_helper off: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Mark duplicates when selling (off)",
+  "shows": "Start menu > Settings > Enhancements > Items and badges > Mark duplicates when selling turned off -> the sell list's three Mushrooms marked x3 (off: unmarked)"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] sell_helper on: "
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^sell_helper=1$"
+  ]
+ }
+}

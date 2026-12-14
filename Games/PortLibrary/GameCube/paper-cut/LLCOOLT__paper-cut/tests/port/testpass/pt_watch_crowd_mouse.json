@@ -1,0 +1,83 @@
+{
+ "desc": "Watchers in the crowd on (the default), on the local relay: a host's battle with four Goombas that a watcher watches; the watcher's click on the Cheer key, then the Rock key cheers from the watchers' Toad at the front of the crowd (player 1's game decides it and every game plays it), then asks for a rock",
+ "groups": [
+  "play_together",
+  "pt_watch_crowd",
+  "online",
+  "play_together_parity"
+ ],
+ "backend": "headless",
+ "settings": {
+  "watch_crowd": 1
+ },
+ "env": {
+  "TTYD_GSWF": "1805",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 300",
+     "give 148",
+     "battle 4",
+     "wait_seq 4 3000",
+     "wait_seq 2 7000",
+     "wait 600"
+    ],
+    "log_must": [
+     "^\\[crowd\\] W emote 0 0$"
+    ],
+    "log_must_not": []
+   },
+   {
+    "role": "watcher",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_WATCH": 1,
+     "TTYD_MAP": "hei_01",
+     "TTYD_WATCH_CLICK": "cheer>rock"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait_peer battle 8000",
+     "wait 240",
+     "wait 600",
+     "shot crowd",
+     "wait_peer !battle 8000",
+     "wait 300"
+    ],
+    "log_must": [
+     "watch: this game watches the host's",
+     "^\\[crowd\\] W seated ",
+     "^\\[crowd\\] W emote 0 0$",
+     "^\\[watch\\] a click on cheer \\(asked\\)$"
+    ],
+    "log_must_not": []
+   }
+  ],
+  "check": {
+   "battle_ended": true,
+   "progress": false
+  }
+ },
+ "timeout": 700,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

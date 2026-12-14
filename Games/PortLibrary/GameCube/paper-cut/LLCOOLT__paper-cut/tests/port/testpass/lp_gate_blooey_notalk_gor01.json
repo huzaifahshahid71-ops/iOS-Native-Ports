@@ -1,0 +1,51 @@
+{
+ "desc": "Luigi's partners joined and worn, playing as Luigi: in Rogueport's plaza (gor_01) Blooey is in Goombella's place; Luigi faces an NPC and presses X: Blooey's field ability is the Ink Squirt, an action, so he squirts and never talks (no field Tattle); Luigi is free again after",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LUIGI_JOINED": 2,
+  "TTYD_LUIGI_WORN": "1"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "hold right 70",
+  "hold down 70",
+  "wait 30",
+  "press x",
+  "wait 60",
+  "wait 90",
+  "wait 30",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Blooey in partner slot 1$",
+  "where: map 'gor_01', .*control 1, .*partner 1 ",
+  "^\\[superluigi\\] Blooey squirts "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "\\[host_jobs\\] tattle: ",
+  "Blooey's tattle"
+ ],
+ "timeout": 300,
+ "start": "gor_01.s405.p1-2-3-4-5-6-7",
+ "backend": "headless"
+}

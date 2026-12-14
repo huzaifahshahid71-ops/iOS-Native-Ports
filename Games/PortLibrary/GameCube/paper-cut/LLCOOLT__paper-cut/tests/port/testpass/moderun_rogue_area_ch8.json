@@ -1,0 +1,53 @@
+{
+ "desc": "Roguelike chapter area, chapter 8 (docs/ROGUELIKE.md, Chapter areas): a one-floor run (seed 38, Normal) from gor_01 on a finished file whose floor is the Palace of Shadow's stretch (TTYD_ROGUE_AREA=8): las_00, las_01 and las_04 read as the run's own maps (las_c0-las_c2; door rooms entered and left by the room's own way hits), Mario in by each room's west way and walked out by its east one, on to the next and then to Gloomtail's boss map. Each room's two field enemies (Dry Bones; a Swoopula and Dry Bones; Phantom Embers) made from their tribe and AI with battles of the palace's table, fought by walking into them (the auto-battler with god mode). Gloomtail won ends the run, won, and Mario is back in gor_01.",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ROGUE_TEST": "38,1,1",
+  "TTYD_ROGUE_AREA": "8",
+  "TTYD_ROGUE_EXIT": "60",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000
+ },
+ "input": "tests/port/input/rogue_area_ch8.txt",
+ "log_must": [
+  "\\[rogue\\] area on floor 1: chapter 8, the Palace of Shadow \\(3 rooms, then Gloomtail\\)",
+  "\\[rogue\\] floor 1 of 1: area \\(the Palace of Shadow, battle 14\\)",
+  "\\[rogue\\] area room 1 of 3: las_c0 \\(las_00\\), in by w_bero, walk across",
+  "\\[rogue\\] area enemy 0: c_karon_h, battle 21, ",
+  "\\[rogue\\] area room 2 of 3: las_c1 \\(las_01\\), in by w_bero, walk across",
+  "\\[rogue\\] area enemy 0: c_cyuru, battle 18, ",
+  "\\[rogue\\] area room 3 of 3: las_c2 \\(las_04\\), in by w_bero, walk across",
+  "\\[rogue\\] area enemy 0: c_phantom, battle 31, ",
+  "\\[input\\] .*fight enemy: beaten after",
+  "\\[rogue\\] floor 1: battle 14, ",
+  "\\[rogue\\] floor 1: battle over \\(1\\)",
+  "\\[rogue\\] run over: won on floor 1 of 1",
+  "\\[rogue\\] back at .* in gor_01",
+  "\\[rogue\\] test done"
+ ],
+ "log_must_not": [
+  "\\[rogue\\] test start refused",
+  "\\[rogue\\] run over: (lost|left)",
+  "\\[rogue\\] area .*left out",
+  "no such chapter area"
+ ],
+ "timeout": 900
+}

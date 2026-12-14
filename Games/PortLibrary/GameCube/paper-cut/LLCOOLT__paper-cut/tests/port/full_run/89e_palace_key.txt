@@ -1,0 +1,223 @@
+#start map=las_23,w_bero story=392 party=2,1,3,4,5,6 level=27 hp=50 fp=45 coins=200 maxsp=700 sp=700 stars=255 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch8_tower rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE
+#end story=394 map=las_20
+#env TTYD_GOD_POWER=3
+#env_hands TTYD_HANDS_HEAL=40 TTYD_HANDS_GUARD=1
+# Full run, segment 89e: las_23's bars to las_22, the Palace Key (393) and the west door's lock (394), out to las_20.
+# las_23 (after 390: A_be off; scratchpad geo7.py): the w_bero floor A_oti_01 (0, x -700..-600), spikes A_toge_01
+# (-165, x -600..-450), the pillar A_oti_02 (0, x -450..-400), spikes A_toge_02 (-165, x -400..-250), the platform
+# A_oti_03 (-100, x -250..-100) with n_bero_1 north of it (x -150, z < -89): las_22. Ceiling bars (attr 0x40000):
+# jav_01 (y 146, x -640..-430, z -42..-34) and jav_02 (y 141, x -430..-216, z 51..59). The Spring Jump (77c's
+# recipe: a jump with A held through the landing, three turns of the stick, A let go) grabs them; hanging, the stick
+# moves Mario 1 a frame and A lets go.
+# las_22, the gear room (the turntable still until 395): in from s_bero (535 -500 150) on the front floor (-500).
+# Front stairs (30 each, z -50..50) up west from x 490 to the east ledge (-290, x 200..300). The gap x 0..200 to the
+# gear pit (-290, x -300..0) is bridged by A_move_dai (x 50..150, top -290, 2.2 s; las.c move_dai), whose red switch
+# dai_switch (100 -409 -10) sits on pCube19 (top -410, x 0..200, z -50..20) right under it, in a trench walled at x
+# 0 and 200: no line for Koops's held shell (89c's way) that misses it going out. Bobbery's blast hits a red switch
+# within its radius + 28 (mobjdrv.c, MOBJ_HIT_PARTY_ACTION): thrown west off the east ledge's edge he flies 38 at
+# 1.9 a frame, keeps it as he falls 120 onto pCube19 (~x 140), walks west at 0.6 into the switch and goes off there
+# (fuse 3 s from the lift, 0.5 s left + 40 frames). The bridge slides out by the ledge Mario stands on.
+# The key (-25 -80 -100) is on a ledge (x -50..0, z -155..-50, top -80) 210 over the gear pit. The still turntable's
+# platforms: dai_03 (top 44, x -289..-244), dai_05 (-72, x -172..-128), all z -125..-75. From the west back row
+# (40, x -700..-300, reached up the gear pit's west stairs) a running jump off dai_03, the stick let go over dai_05,
+# lands on it; from there Koops's shell, thrown east at -72, passes 8 over the key and takes it (itemNearDistCheck,
+# 24), as his shell fetched the Castle Key in chapter 1. Down into the gear pit, up its west stairs (30 each) to the
+# w_bero landing (40) and the lock (-695 50 0).
+wait_seq 2 3000
+press_until_control a 3000
+where
+# 1. las_23: jav_01 to the pillar
+walk_to -615 -70 300
+walk_to -615 -28 60               # from the south: walk_to stops 10 short, z ~-38, right under jav_01 (z -42..-34);
+where                             # the last run stood at z -30, beside the bar, and the jump went up past it
+hold a 40                         # the Spring Jump: a jump with A held through the landing, the stick turned (5 turns: the charge counts only the turns made once he is a spring, and the bars need its third level), A let go
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+wait 70
+where                             # hanging from jav_01 (y ~146 - his height)
+stick 127 0 300                   # east along it (0.64 a frame, measured: 121 in 190), over the pillar (x -450..-400)
+where
+press a                           # let go: onto the pillar (0)
+wait 60
+where
+# 2. jav_02 to the platform
+walk_to -425 85 200
+walk_to -425 45 60                # from the north: stops ~10 short, z ~55, under jav_02 (z 51..59)
+where
+hold a 40                         # the Spring Jump again
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+wait 70
+where                             # hanging from jav_02
+stick 127 0 300                   # east (0.64 a frame), over the platform (x -250..-100; the bar ends at -216)
+where
+press a                           # let go: onto it (-100)
+wait 60
+where
+walk_to n_bero_1 600              # las_22
+press_until_control a 3000
+where
+where mobjs
+where items
+# 3. las_22: up the front stairs to the east ledge (-290)
+walk_to 500 0 300 run
+# up the 30-high steps west, a jump each (walk_to's stuck jumps are 3-frame A taps along the face, and they never
+# got up a 30 step in las_20): -470 (x 460..489), -440, -410, -380, -350, -320 (310..339), the ledge -290 (<= 300)
+jump_to 475 0
+jump_to 445 0
+jump_to 415 0
+jump_to 385 0
+jump_to 355 0
+jump_to 325 0
+jump_to 290 0
+where
+walk_to 260 -10 100
+party 3                           # Bobbery
+wait 40
+walk_to 222 -10 200               # at the ledge's west edge (x 200), facing west
+wait 10
+where
+press x                           # Bobbery lit and thrown west: off the edge onto pCube19, walking into the switch
+wait 230
+where
+where hits A_move_dai
+walk_to 290 -10 200 run           # a run-up east on the ledge
+wait_hit A_move_dai z >= -2 600   # the bridge slid out (its centre z -100 -> 0)
+where hits A_move_dai
+run_jump 205 55                   # over the gap (200..150) onto the bridge, over the next (50..0) into the gear pit
+wait 10
+where
+# 4. up to the west back row, dai_03, a jump onto dai_05
+party 2                           # Koops
+wait 40
+walk_to -294 0 300 run            # the gear pit's west end (-290 to x -300)
+jump_to -318 0                    # the west stairs, a jump each: -260 (x -330..-301)
+jump_to -350 0                    # -230
+jump_to -380 0                    # -200
+jump_to -410 0                    # -170
+jump_to -440 0                    # -140
+jump_to -470 0                    # -110
+jump_to -497 0                    # -80 (x -510..-485)
+jump_to -525 0                    # -50 (-535..-515)
+jump_to -552 0                    # -20 (-565..-540)
+jump_to -588 0                    # 10 (-600..-575)
+jump_to -630 0                    # the w_bero landing (40, x <= -605)
+where
+walk_to -650 0 100
+where
+walk_to -650 -100 300 run         # the back row (40, z -155..-50)
+walk_to -460 -100 300 run
+where
+run_jump -258>-150                # east at a run, over the 11 gap onto dai_03, off its end; the stick let go over dai_05
+wait 20
+where                             # on dai_05 (-72, x -172..-128)
+# 5. the key by Koops's shell
+press x                           # the shell east at -72: over the key ledge, the key taken
+wait 120
+where
+where have ITEM_PALACE_KEY_0x2F
+where items
+# 6. down, west and the lock
+walk_to -150 -20 300 run          # off dai_05 south into the gear pit
+walk_to -294 0 300 run
+jump_to -318 0                    # the west stairs, a jump each: -260 (x -330..-301)
+jump_to -350 0                    # -230
+jump_to -380 0                    # -200
+jump_to -410 0                    # -170
+jump_to -440 0                    # -140
+jump_to -470 0                    # -110
+jump_to -497 0                    # -80 (x -510..-485)
+jump_to -525 0                    # -50 (-535..-515)
+jump_to -552 0                    # -20 (-565..-540)
+jump_to -588 0                    # 10 (-600..-575)
+jump_to -630 0                    # the w_bero landing (40, x <= -605)
+where
+walk_to -650 0 100
+walk_to -670 0 60
+hold left 4                       # facing the lock
+wait 10
+press a                           # Palace Key 0x2F from the list: the lock opens (394)
+wait 30
+press_until_control a 3000
+where
+walk_to w_bero 600                # las_20 (e_bero)
+press_until_control a 3000
+where
+save
+end

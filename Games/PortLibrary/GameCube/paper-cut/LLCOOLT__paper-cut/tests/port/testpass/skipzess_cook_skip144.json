@@ -1,0 +1,55 @@
+{
+ "desc": "Skip any scene (Automatic) at 144 Hz (frames between the game's, interp_aurora.c) on Zess T. cooking a Mushroom (story 405, lens delivered, cookbook given; her whole stove scene, skip scenes off): every part skipped as it starts; the room after (skipzess_cook_play's last shot beside it) must look the same: textures steady, nothing swapped or garbled",
+ "groups": [
+  "skipzess",
+  "scene_skip"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "skip_any_scene": 2,
+  "zess_orders": 0,
+  "skip_scenes": 0,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "1188,5392",
+  "TTYD_ITEMS": "0x94,0x84",
+  "TTYD_STORY_KICK": "talk:rel_gor__nancy_talk",
+  "TTYD_FRAMERATE": 144,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "TTYD_STORY_KICK_ROUNDS": "1"
+ },
+ "input": [
+  "wait 1300",
+  "shot t1300",
+  "wait 700",
+  "shot t2000",
+  "wait 700",
+  "where",
+  "shot t2700",
+  "wait 600",
+  "shot t3300",
+  "wait 900",
+  "shot t4200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[sceneskip\\] skipping from map 'gor_01' \\(automatic\\)",
+  "^\\[sceneskip\\] done: control back"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 900
+}

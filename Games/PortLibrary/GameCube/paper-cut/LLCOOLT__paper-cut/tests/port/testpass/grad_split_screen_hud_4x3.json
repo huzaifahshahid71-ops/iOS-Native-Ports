@@ -1,0 +1,70 @@
+{
+ "groups": [
+  "labs_grad",
+  "grad_split_screen",
+  "review"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "split_screen": 1,
+  "widescreen": 0,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_P2_PRESS": "left+full@800+300",
+  "TTYD_LABS": "split_screen",
+  "TTYD_SPLIT_STATS": 1,
+  "TTYD_UI_OVERLAP": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 60",
+  "shot clip_start",
+  "wait 1000",
+  "wait 60",
+  "shot hud_split_closed",
+  "press z",
+  "wait 40",
+  "shot hud_field",
+  "wait 200",
+  "press z",
+  "wait 50",
+  "shot hud_field_closing",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 240",
+  "shot hud_battle",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "hud_field",
+  "hud_battle"
+ ],
+ "log_must": [
+  "player 2 takes their character",
+  "^\\[split\\] the screen splits: ",
+  "^\\[split\\] player 2's bar in their view: partner 1's face, HP \\d+/\\d+; Mario's under it, HP \\d+/\\d+"
+ ],
+ "log_must_not": [
+  "is back at Mario's side",
+  "held at the picture's edge",
+  "^\\[drawonce\\] FAIL",
+  "\\[flows\\] FAIL",
+  "^\\[ui-overlap\\] .* over "
+ ],
+ "timeout": 420,
+ "desc": "Split-screen co-op's two status bars side by side (4:3, 960 x 720 (top and bottom)): in Rogueport's plaza player 2 walks the partner far left until the screen splits; Mario's Z opens the HUD: player 1's view has the game's bar (Mario's face and HP, the partner's under it, FP, Star Points, coins), player 2's the same bar in theirs (the partner's face and HP on top, Mario's under it, the same FP, Star Points and coins), the same size, place and slide in each half; Z again: both slide out together. Then a battle: the views merge, one battle HUD with both. Shots: hud_split_closed (split, bars away), hud_field (both bars open), hud_field_closing, hud_battle",
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

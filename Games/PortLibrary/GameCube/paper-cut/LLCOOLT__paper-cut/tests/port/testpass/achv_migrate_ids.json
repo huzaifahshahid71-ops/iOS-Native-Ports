@@ -1,0 +1,50 @@
+{
+ "desc": "Achievements under their numbered ids (Recomp Achievements' model): a record from before, with name keys (chapter1, credits) and a counter, is read on load and written back under the numbers (2 and 10, the dates kept), the counter kept and no name-key line left",
+ "groups": [
+  "achievements"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/achv_old_record.py",
+   "dest": "Achievements/G8ME01/file1.txt"
+  }
+ ],
+ "settings": {
+  "achievements": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_EXIT_FRAMES": 400
+ },
+ "input": [
+  "wait 360",
+  "end"
+ ],
+ "log_must": [
+  "^\\[achievement\\] 2 earned from before the ids were numbers: kept under their numbers$"
+ ],
+ "log_must_not": [
+  "^\\[achievement\\] Castle Crasher \\(already done\\)",
+  "^\\[achievement\\] Happily Ever After \\(already done\\)"
+ ],
+ "file_must": {
+  "user/Achievements/G8ME01/file1.txt": [
+   "(?m)^2 2026-01-01$",
+   "(?m)^10 2026-01-02$",
+   "(?m)^c tower_floor 12$"
+  ]
+ },
+ "file_must_not": {
+  "user/Achievements/G8ME01/file1.txt": [
+   "(?m)^chapter1 ",
+   "(?m)^credits "
+  ]
+ },
+ "timeout": 120
+}

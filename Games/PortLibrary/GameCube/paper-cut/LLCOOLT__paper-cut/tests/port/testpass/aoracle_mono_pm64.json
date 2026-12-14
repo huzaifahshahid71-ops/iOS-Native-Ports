@@ -1,0 +1,80 @@
+{
+ "desc": "The game's Mono (Sound: Mono, game_sound_mode 0) with Paper Mario 64's sound effects: jumps, hammer swings and the Start menu in Rogueport's plaza; the PM64 bus is heard ($TTYD_BUS_BALANCE logs each bus's own left/right) and the whole mix has left and right the same: every '[bus-balance] mix' line and every audible quarter second of audio.wav within 0.5 dB",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_mono",
+  "monosweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_SFX_LOG": 1,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_BUS_BALANCE": 1
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "pm64_sfx": 1,
+  "pm64_sfx_general": 1,
+  "game_sound_mode": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "press b",
+  "wait 60",
+  "press b",
+  "wait 60",
+  "press b",
+  "wait 90",
+  "press start",
+  "wait 90",
+  "press right",
+  "wait 30",
+  "press right",
+  "wait 30",
+  "press left",
+  "wait 30",
+  "press b",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[audio\\] mono on",
+  "^\\[bus-balance\\] pm64#\\d+: left/right ",
+  "^\\[bus-balance\\] mix#\\d+: left/right [+-]0\\.[0-4] dB",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bus-balance\\] mix#\\d+: left/right [+-](0\\.[5-9]|[1-9]\\d*\\.\\d|nan|inf)",
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "balance": {
+   "max_db": 0.5,
+   "min_dbfs": -50
+  }
+ }
+}

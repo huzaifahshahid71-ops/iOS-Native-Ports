@@ -1,0 +1,60 @@
+{
+ "desc": "A US game with the player's European disc linked and European text fixes on: Koopie Koo's post-game line, the corrected numbers in Goombella's Tattles of Rawk Hawk and the Red Spike Top and Ice Candy's description come from the European text (port/include/port/eu_text.h)",
+ "groups": [
+  "eu_text"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "nok_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": 30,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_EU_DISC": "{eudisc}"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "talk sjis:836d8352838a8393 1800",
+  "wait 120",
+  "until control 1800",
+  "msg btl_hlp_champion",
+  "wait 60",
+  "until control 1800",
+  "msg menu_enemy_142",
+  "wait 60",
+  "until control 1800",
+  "msg btl_hlp_crimson_togemet",
+  "wait 60",
+  "until control 1800",
+  "msg menu_enemy_191",
+  "wait 60",
+  "until control 1800",
+  "msg msg_ice_candy",
+  "wait 60",
+  "until control 1800",
+  "msg list_ice_candy",
+  "wait 60",
+  "until control 1800",
+  "end"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] talk ",
+  "^\\[eu-text\\] European disc linked \\(TTYD_EU_DISC\\): 16 of 16 fixed lines read$",
+  "^\\[eu-text\\] stg1_nok_78_01: the European text",
+  "^\\[eu-text\\] btl_hlp_champion: the European text",
+  "^\\[eu-text\\] menu_enemy_142: the European text",
+  "^\\[eu-text\\] btl_hlp_crimson_togemet: the European text",
+  "^\\[eu-text\\] menu_enemy_191: the European text",
+  "^\\[eu-text\\] msg_ice_candy: the European text",
+  "^\\[eu-text\\] list_ice_candy: the European text"
+ ]
+}

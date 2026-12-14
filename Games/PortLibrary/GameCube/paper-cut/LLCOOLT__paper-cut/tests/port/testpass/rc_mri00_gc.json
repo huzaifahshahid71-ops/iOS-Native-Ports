@@ -1,0 +1,48 @@
+{
+ "desc": "Remake cameras A/B: the Great Tree's front (mri_00) at STG2_03_02..09 (story 80), GameCube camera road",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "mri_00",
+  "TTYD_STORY": "80",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_CAM": "0"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 240",
+  "shot stand",
+  "stick 270 0 60",
+  "wait 90",
+  "shot walk",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "stand",
+  "walk"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[remake-cam\\]"
+ ],
+ "timeout": 400,
+ "new": true
+}

@@ -1,0 +1,89 @@
+{
+ "desc": "Bros. Attacks picked by hand, touch alone (a phone's screen: taps on the ring, the list and the enemy): Brothers mode with Luigi as the partner, Bros. Attacks All at once; in a Petal Meadows battle Mario's command ring is turned to Bros., its list to Catapult Hammer, and A on it and on the target start it (no auto battle, no TTYD_AUTO_BROS); its beats are pressed on their cues and it plays to its end",
+ "groups": [
+  "bros_attacks",
+  "team_attacks",
+  "attacks_menu",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_FOE_HP": 20,
+  "TTYD_P1_PRESS": "a+touch@ac~-2,a+touch@acstart..zone,b+touch@ac~-2,b+touch@acstart..zone",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0,
+  "menu_mouse": 1,
+  "touch_move_hint": 1
+ },
+ "start": "hei_01@w_bero.s25.xc7a2e0",
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu mario 1500",
+  "wait 20",
+  "shot clip_start",
+  "until battle cursor=jump 300",
+  "dev wait 10",
+  "dev finger bact:bros",
+  "dev wait 40",
+  "until battle cursor=bros 300",
+  "wait 10",
+  "shot 01_ring",
+  "dev finger bact:bros",
+  "dev wait 30",
+  "dev finger brow:catapult",
+  "dev wait 20",
+  "until battle pick=catapult 300",
+  "wait 10",
+  "shot 02_list",
+  "dev finger brow:catapult",
+  "dev wait 30",
+  "shot 03_target",
+  "dev finger btgt:cur",
+  "wait_bros 1 3000",
+  "wait 4",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_ring",
+  "02_list",
+  "03_target"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 6000,
+  "step": 3,
+  "feature": "Bros. Attacks: Catapult Hammer picked from the Bros. list (touch)",
+  "shows": "Mario's ring turned to Bros., the Bros. list down to Catapult Hammer, its help, the target, then the attack to its end"
+ },
+ "log_must": [
+  "^\\[bros\\] catapult \\((Mario|Luigi)'s turn, one player\\)",
+  "^\\[bros\\] beat 1: (Mario|Luigi) \\w+ [012]",
+  "^\\[bros\\] hit: power [1-9]",
+  "^\\[bros\\] catapult ends: [0-9] of [1-9] beats good"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "^\\[versus\\] the computer",
+  "font: no glyph for",
+  "\\[battle\\] command error"
+ ],
+ "timeout": 700,
+ "new": true,
+ "build": "touch"
+}

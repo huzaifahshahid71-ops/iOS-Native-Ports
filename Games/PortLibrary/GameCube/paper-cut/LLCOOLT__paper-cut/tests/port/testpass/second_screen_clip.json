@@ -1,0 +1,79 @@
+{
+ "desc": "The second screen (TTYD_COMPANION_WINDOW: the desktop's stand-in for a dual-screen handheld's lower screen, drawn offscreen) in Rogueport's plaza, recorded on the game's screen: its Start menu's tab row walked by its own buttons (companion button right: Mario, Party, Items, each captured with companion shot), then the Items tab entered, the Mushroom picked and used on Mario there, and the game takes it (HP up on the top screen, as from its own menu). Checked: the second screen's window opened, its menu read the buttons, it closed for the item and the game used the item on Mario",
+ "groups": [
+  "menus",
+  "companion",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "menu",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_COMPANION_TAB": 0,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "wait 100",
+  "hp 3",
+  "give 148",
+  "join 2",
+  "join 3",
+  "wait 250",
+  "shot clip_start",
+  "companion shot s00_mario",
+  "wait 90",
+  "companion button right",
+  "wait 90",
+  "companion shot s01_party",
+  "wait 60",
+  "companion button right",
+  "wait 90",
+  "companion shot s02_items",
+  "wait 60",
+  "companion button a",
+  "wait 100",
+  "companion button a",
+  "wait 100",
+  "companion shot s03_item_list",
+  "wait 60",
+  "companion button a",
+  "wait 100",
+  "companion shot s04_target",
+  "wait 60",
+  "companion button a",
+  "wait 240",
+  "shot clip_end",
+  "wait 30",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Second screen",
+  "shows": "the second screen's tabs -> a Mushroom used on Mario from it"
+ },
+ "expect_shots": [
+  "s00_mario",
+  "s01_party",
+  "s02_items",
+  "s04_target"
+ ],
+ "log_must": [
+  "^\\[companion\\] window open \\(\\d+x\\d+\\)",
+  "\\[companion\\] menu input [0-9a-f]+: active",
+  "\\[companion\\] menu closed \\(-3\\)",
+  "\\[companion\\] item \\d+ \\(slot \\d+\\) used on Mario"
+ ],
+ "log_must_not": [
+  "\\[companion\\] tap refused",
+  "\\[companion\\] refused"
+ ],
+ "timeout": 300,
+ "new": true
+}

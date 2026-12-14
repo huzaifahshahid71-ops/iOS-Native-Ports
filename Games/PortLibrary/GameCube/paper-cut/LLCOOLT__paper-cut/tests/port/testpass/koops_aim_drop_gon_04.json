@@ -1,0 +1,64 @@
+{
+ "desc": "Koops's aim guides over a drop (0.7.0-playtest-3, kizuame: the guide followed Mario's floor height). Hooktail Castle's paper-stairs hall (gon_04, story 40): Mario on the walkway 150 high, right of its gap (the hall floor, 150 below, shows through between about x -47 and -108), faces left and throws the shell along the walkway so that it stops over the gap (the field shell only flies left or right on screen: toMovedir from displayDirectionTarget 0/180, so a throw toward the camera can't happen). The shell keeps its height over the drop (party_nokonoko.c ccwall: down onto a floor only within 6), so the partner aid's dashes sit on the walkway, then turn to the shell's shadow on the hall floor; the end ring and the remake ripple sit on the hall floor under where it stops, and a paper ring marks the stop at the shell's own height (what it would hit there) over that shadow. The path's points report the walkway (15x) first and the hall floor (shadow, 's') last; pictures of the shell out and held",
+ "groups": [
+  "vfx",
+  "field_remake"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "40",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "2",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "settings": {
+  "partner_aids": 1,
+  "remake_koops_aim": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 74 150 -130",
+  "wait 300",
+  "where",
+  "stick -60 0 2",
+  "wait 10",
+  "where",
+  "shot d0_before",
+  "press x",
+  "wait_vfx pc_koops_aim 120",
+  "wait 6",
+  "shot d1_out",
+  "wait 8",
+  "shot d2_out",
+  "wait 120",
+  "stick -60 0 2",
+  "wait 10",
+  "hold x 50",
+  "shot d3_held",
+  "wait 90",
+  "press_until_control a 3000",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "d1_out",
+  "d2_out",
+  "d3_held"
+ ],
+ "log_must": [
+  "\\[input\\] where: map 'gon_04', Mario at -?\\d+ 150 ",
+  "^\\[explore\\] Koops's shell path: \\d+ points from -?\\d+ 1[45]\\d -?\\d+, stop -?\\d+ 1[45]\\d -?\\d+ over the floor at -?\\d{1,2} \\(in the air: its shadow, and a mark at its height\\); floors: 1[45]\\d .* -?\\d{1,2}s$",
+  "^\\[koops-aim\\] stop at -?\\d+ 1[45]\\d -?\\d+, its ring on the floor at -?\\d{1,2}$",
+  "^\\[explore\\] floor marks drawn",
+  "^\\[vfx\\] pc_koops_aim drawn: type 0, 1 shown",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "wait_vfx .* not reached"
+ ],
+ "timeout": 300
+}

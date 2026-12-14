@@ -1,0 +1,51 @@
+{
+ "desc": "Paper Mario 64 bosses: list: Jr. Troopa on his own (TTYD_MODE_TEST=pm64:0, Mid-game loadout) with Beat their boss on and Goombella joined: scaled to Mario's level, then back where Mario stood in the plaza, the star given and Goombario joining with his notice",
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 120,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_MODE_TEST": "pm64:0:1",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 32000
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_boss_scale": 1
+ },
+ "input": [
+  "wait 60",
+  "shot before",
+  "wait 31000",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "after"
+ ],
+ "log_must": [
+  "\\[pm64\\] boss scaled: Mario level 15 against 3: 100%",
+  "\\[pm64\\] boss 0 beaten on this file",
+  "\\[modes\\] back at",
+  "\\[pm64\\] Goombario joins with partner 1, its boss beaten",
+  "\\[pm64\\] notice: Goombario joined too"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] Kooper joins"
+ ],
+ "timeout": 2600,
+ "groups": [
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ]
+}

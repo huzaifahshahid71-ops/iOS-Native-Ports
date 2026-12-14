@@ -1,0 +1,17 @@
+{
+ "desc": "UI style sweep: the level editor, its help window, and a custom level's timer and results in the game's look (port/settings/game_look.h: its window frame with the blue title tab, its font, keys as its small windows, the markers' names outlined), Rogueport's plaza at 16:9, through $TTYD_LEVEL_TEST's steps with $TTYD_LEVEL_TEST_SHOTS (the level played from the editor, so the results card has Edit too); stills (the _ui captures carry Dear ImGui's layer): level_editor, level_editor_end (the panel scrolled to its foot), level_editor_coins, level_help, level_help_end (the help at its foot), level_timer, level_results",
+ "groups": ["ui_style", "levels"],
+ "versions": ["us"],
+ "new": true,
+ "ui_shots": true,
+ "settings": {"widescreen": 1, "window_w": 1280, "window_h": 720},
+ "env": {"TTYD_MAP": "gor_01", "TTYD_LEVEL_TEST": "1", "TTYD_LEVEL_TEST_SHOTS": "1", "TTYD_EXIT_FRAMES": 2200},
+ "input": ["wait 20", "goto 300 0 160", "wait 880", "hold right 90", "wait 900", "end"],
+ "log_must": [
+  "\\[mapeditor\\] opened in gor_01 \\(a level\\)",
+  "\\[level test\\] editor play:",
+  "\\[level test\\] result 1 in \\d+ frames",
+  "\\[shot\\] wrote .*level_results\\.png"
+ ],
+ "timeout": 300
+}

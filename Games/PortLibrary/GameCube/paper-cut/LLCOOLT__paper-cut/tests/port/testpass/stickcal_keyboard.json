@@ -1,0 +1,82 @@
+{
+ "desc": "Stick calibration's page by keyboard alone (the keys the game's A, B and stick are on): down to GameCube controller preset and A's key sets it; up to Calibrate and A's key starts the measuring, B's key cancels it; down to Reset and A's key forgets it; B's key leaves the page",
+ "groups": [
+  "stickcal",
+  "controls"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PAUSE_ROW": "Controls/Controllers/Calibrate sticks...",
+  "TTYD_LABS": "stick_cal",
+  "TTYD_STICKCAL_LOG": 1,
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "dev pad 1 attach",
+  "dev wait 60",
+  "dev pad 1 gate=75 2",
+  "dev wait 20",
+  "press start",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot row",
+  "press a",
+  "wait 40",
+  "dev key down 4",
+  "dev wait 12",
+  "dev key a 4",
+  "dev wait 12",
+  "shot key_preset",
+  "dev key up 4",
+  "dev wait 12",
+  "dev key a 4",
+  "dev wait 12",
+  "shot key_measuring",
+  "dev key b 4",
+  "dev wait 12",
+  "dev key down 4",
+  "dev wait 12",
+  "dev key down 4",
+  "dev wait 12",
+  "dev key down 4",
+  "dev wait 12",
+  "dev key down 4",
+  "dev wait 12",
+  "dev key a 4",
+  "dev wait 12",
+  "shot key_reset",
+  "dev key b 4",
+  "dev wait 12",
+  "end"
+ ],
+ "log_must": [
+  "^\\[stickcal\\] page: GameCube controller preset$",
+  "^\\[stickcal\\] measuring port 1",
+  "^\\[stickcal\\] measuring cancelled$",
+  "^\\[stickcal\\] .*: reset \\(read as it is\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "STUCK"
+ ],
+ "timeout": 240,
+ "expect_shots": [
+  "key_preset",
+  "key_measuring",
+  "key_reset"
+ ],
+ "start": "gor_01.s150"
+}

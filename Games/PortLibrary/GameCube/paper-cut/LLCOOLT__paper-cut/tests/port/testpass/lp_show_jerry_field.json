@@ -1,0 +1,87 @@
+{
+ "desc": "Owner showcase (12-08, v5): Luigi walks up to tik_01's cracked wall, lifts Jerry over his head, carries him a step and throws him at it; Jerry lands fizzing and blasts the wall open; a 1280x720 clip with sound",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LUIGI_JOINED": 4,
+  "TTYD_LUIGI_WORN": "2"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto -380 75 70",
+  "wait 40",
+  "until still 120",
+  "shot clip_start",
+  "walk_to -490 55 300",
+  "hold left 4",
+  "wait 12",
+  "shot jerry_before",
+  "hold x 36",
+  "shot jerry_held",
+  "stick -70 -70 22 x",
+  "shot jerry_throw",
+  "wait 30",
+  "shot jerry_lit",
+  "wait 150",
+  "shot jerry_after",
+  "wait 30",
+  "shot clip_end",
+  "where flag GSWF_TIK01_WALL1_BOMBED",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Jerry in partner slot 3$",
+  "\\[input\\] where flag GSWF_TIK01_WALL1_BOMBED \\(\\d+\\) = 1",
+  "where: map 'tik_01', .*control 1, .*partner 3 "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "\\[tex\\] draw skipped",
+  "pose name not found",
+  "walk_to \\S+: not reached",
+  "\\[host_jobs\\] X prompt over Mario"
+ ],
+ "expect_shots": [
+  "jerry_before",
+  "jerry_held",
+  "jerry_throw",
+  "jerry_lit",
+  "jerry_after"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Jerry's field ability"
+ },
+ "start": "tik_01@dokan_2.s405.p3-1-2-4-5-6-7"
+}

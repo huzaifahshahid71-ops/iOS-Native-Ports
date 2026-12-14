@@ -1,0 +1,78 @@
+{
+ "desc": "Labs graduation, input parity (the touch screen alone, a phone (Start and B on the controls, taps on the tab and rows)): Labs graduation, play: 'Cues by shape' (shape_cues) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: Shape cues (shape_cues 1) with the Action Command cue (ac_cue 1): the cue held on screen at the moment to press (TTYD_AC_CUE_SHOW 0) in a Petal Meadows battle: the A button with a white star burst round it (without shape cues, a yellow ring)",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_shape_cues",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AC_CUE_SHOW": "0",
+  "TTYD_EXIT_FRAMES": 3900,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Accessibility/Seeing/Shape cues",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "ac_cue": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev touch start 4",
+  "dev until menu 120",
+  "dev wait 50",
+  "dev finger tab:settings",
+  "dev wait 80",
+  "dev finger tab:settings",
+  "dev wait 60",
+  "shot labs_off",
+  "dev finger row:Shape_cues",
+  "dev wait 20",
+  "dev wait 20",
+  "shot labs_on",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then touch b 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "battle 0",
+  "until battle menu 1800",
+  "dev wait 20",
+  "shot cue_now",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on",
+  "cue_now"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "\\[shape cues\\] (a shield for a guard|a star to press|the zone's sparkle)",
+  "\\[pause\\] row 'Accessibility/Seeing/Shape cues': the cursor on it",
+  "\\[pause\\] set Shape cues: .*\\(1\\)$",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "backend": "offscreen",
+ "build": "touch",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "hei_00.s405"
+}

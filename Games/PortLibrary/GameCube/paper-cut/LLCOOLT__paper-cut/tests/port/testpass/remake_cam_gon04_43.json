@@ -1,0 +1,51 @@
+{
+ "desc": "Remake rooms, Hooktail Castle's stairs room (gon_04) at 4:3 (widescreen off): the remake's camera, framed for 16:9, goes back until the 4:3 frame is as wide at Mario as the remake's 16:9, so the room's sides are not cut (a tester: the edges cut off unless widescreen was on). Set beside remake_cam_gon04_169",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_CAM_FRAMELOG": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "aspect_ratio": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto 150 0 -60",
+  "wait 60",
+  "shot floor",
+  "goto 330 75 -121",
+  "wait 60",
+  "shot stage",
+  "end"
+ ],
+ "expect_shots": [
+  "floor",
+  "stage"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake-cam\\] gon_04: on curve "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400
+}

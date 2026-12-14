@@ -1,0 +1,235 @@
+#start map=dou_07 story=247 party=3,1,2,5,4,6 level=13 hp=30 fp=25 coins=150 maxsp=500 sp=500 stars=31 items=ITEM_SUPER_BOOTS,ITEM_SUPER_HAMMER,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch2_sewers_cleared
+#end story=247 map=dou_03
+#env TTYD_GOD_POWER=4
+# RUN CHAINED from 67 (it ends by the black chest with Boat Mode; a generated start comes in at dou_07's door).
+# Full run, segment 67a: back from the black chest to dou_03's top walkway (68's start). The floodgate (dou_03's
+# s_bero, dou_09's water) is shut until 248, so the way back is 67's, reversed: dou_07 s_bero, dou_08 (its planks to
+# the west boat panel, by boat to the east one, up to the land) to e_bero, dou_13 (Bill Blasters) east to e_bero_1,
+# dou_09 west to east (mod_02 by the blown wall, down onto mod_04, the bridge, mod_03, the ship, the barrels
+# 160/255/350), e_bero_2: dou_10's walkway, in Tube Mode east under the spike slab (past each pillar from a
+# standstill as the slab retracts, as 67), n_bero: dou_06, w_bero: dou_05 by the lock; 66's rock stairs up (69's
+# lines), the water gap, w_bero_3: dou_03's top (e_bero_3).
+# Passed chained 66 -> 67 -> 67a -> 68 in round 23 (247, dou_03, frame 7606).
+wait_seq 2 3000
+press_until_control a 3000
+where
+where hits
+walk_to s_bero 1500              # dou_08
+press_until_control a 20000
+on_map dou_07 walk_to s_bero 1500
+press_until_map a dou_08 600
+press_until_control a 3000
+where
+where hits
+walk_to -250 95 600              # dou_08 (67's notes): south down the plank to mod_01
+walk_to -190 85 300              # the plank north-east
+walk_to -130 50 300
+walk_to -80 20 300               # the 15 platform
+walk_to 150 0 900                # east along it onto the boat panel (Ship_Change_01, 100..200): the east land is 40
+where                            # up from here, too high for a jump
+wait 20
+press y                          # Boat Mode
+wait 150                         # folded, set on the water
+where
+walk_to 230 70 600               # the boat south-east round the land's corner (the land is z -140..70 from x 265)
+walk_to 300 100 600
+walk_to 360 100 600              # short of the other panel (Ship_Change_02, 400..500, z 50..150)
+stick 127 0 3                    # facing it
+wait 20
+where
+press b                          # docked: off the boat onto the panel (y 15)
+wait 120
+where
+walk_to 485 100 300              # the panel's east end; the disc's floors: a 15 strip at x 510..540, the 30 step at
+stick 127 0 4                    # x 550..590 (z 70..130), the land (55) north of it from z 50: each by a jump
+stick 127 0 20 a                 # (one where no step is does no harm)
+wait 10
+where
+walk_to 545 100 200
+stick 127 0 4
+stick 127 0 14 a                 # onto the 30 step
+wait 10
+where
+walk_to 568 95 200
+stick 0 127 4
+stick 0 127 24 a                 # north up onto the land
+wait 10
+walk_to 550 20 300
+where
+walk_to e_bero 1500              # dou_13
+press_until_control a 20000
+on_map dou_08 walk_to e_bero 1500
+press_until_map a dou_13 600
+press_until_control a 3000
+where
+walk_to e_bero_1 3000            # east (the Bill Blasters' fights on the way): dou_09
+press_until_control a 20000
+on_map dou_13 walk_to e_bero_1 3000
+press_until_control a 20000
+on_map dou_13 walk_to e_bero_1 3000
+press_until_map a dou_09 600
+press_until_control a 3000
+where
+where hits
+where npcs
+walk_to -470 0 600               # off mod_02 (55) east, down onto mod_04 (25)   (67's notes: the room along z 0)
+where
+walk_to -300 0 900               # mod_04's east end (the Lava Bubble and the Ember, if they are back: battles)
+press_until_control a 20000
+walk_to -320 0 300               # mod_04's east part
+press_until_control a 20000
+on_map dou_09 walk_to -320 0 300
+where
+run_jump -255                    # along the bridge's planks (-285..-245), over its gap (-245..-205) onto mod_03
+where
+walk_to -90 0 900                # mod_03's east part
+press_until_control a 20000
+on_map dou_09 walk_to -90 0 600
+where
+run_jump -38                     # onto the ship's deck (15..95)
+where
+walk_to 40 0 300                 # (back west on the deck for a run-up)
+# round 22: the last jump, off the barrel at 357, met the land's 50 edge (x 412; the barrels ride at ~22) and fell
+# in (put back on mod_03). It now leaves from the barrel's east end (box 324..376).
+run_jump 85 172 267 371          # off its east end, the barrels at 160, 255, 350, onto the east land's tongue (50,
+where                            # from x 410; z -30..30)
+walk_to 480 0 300                # east along the tongue onto the land
+walk_to e_bero_2 1200            # dou_10's walkway (w_bero_2)
+press_until_map a dou_10 600
+press_until_control a 3000
+where
+walk_to -700 -70 300             # west of the slab (x -660..-175), at z -70
+where
+hold r 20                        # Tube Mode (R held, the stick round)
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r                  # two more turns (a held stick step adds no rub step since 7e2a9642b)
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+wait 90                          # (the fold into the tube takes the control a while)
+where
+walk_to -640 -70 150             # under the slab's west part, short of the west pillar (-548..-513)
+wait 50                          # (the tube coasts ~40 on)
+where
+wait_hit A_yari z >= -100        # out
+wait_hit A_yari z <= -150        # the retract under way: at z -70 the pillars are clear until the next thrust
+walk_to -490 -70 120             # past it; coasting on to ~-450, between the two (-503 .. -408)
+wait 50
+where
+wait_hit A_yari z >= -100
+wait_hit A_yari z <= -150
+walk_to -310 -70 120             # past the east pillar (-398..-363)
+where
+walk_to -150 -70 300             # out from under the slab
+wait 50
+press b                          # out of the tube
+wait 30
+where
+walk_to n_bero 900               # dou_06
+press_until_map a dou_06 600
+press_until_control a 3000
+where
+walk_to w_bero 1500              # dou_05, by the lock
+press_until_map a dou_05 600
+press_until_control a 3000
+where
+walk_to 0 -10 300                # 66's rock stairs, a jump a step
+stick 0 127 4
+stick 0 127 20 a
+wait 10
+walk_to -10 -75 100
+stick 127 0 4
+stick 127 0 16 a
+wait 10
+walk_to 45 -90 100
+stick 127 0 4
+stick 127 0 16 a
+wait 10
+walk_to 85 -125 100
+stick -90 90 4
+stick -90 90 16 a
+wait 10
+walk_to 15 -145 100
+stick -127 0 4
+stick -127 0 16 a
+wait 10
+walk_to 15 -145 100
+stick -127 0 2
+stick -127 0 2
+stick -127 0 20 a
+wait 10
+walk_to -40 -163 100
+stick 0 127 2
+stick 0 127 16 a
+wait 10
+walk_to -20 -185 100
+stick 127 0 2
+stick 127 0 16 a
+wait 10
+walk_to 60 -180 100
+stick 127 0 2
+stick 127 0 16 a
+wait 10
+walk_to 150 -180 100
+stick 127 0 2
+stick 127 0 16 a
+wait 10
+walk_to 180 -195 100
+stick 0 127 30                   # the top (280)
+where
+walk_to 160 -350 300
+walk_to 160 -555 300
+stick -127 0 2
+stick -127 0 20 a                # over the water onto mod_03
+wait 10
+walk_to 30 -570 200
+where
+walk_to w_bero_3 600             # dou_03's top walkway
+press_until_map a dou_03 600
+press_until_control a 3000
+where
+save
+end

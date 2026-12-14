@@ -1,0 +1,69 @@
+{
+ "desc": "Feature modesw_boss_rush, out of Experimental (Boss rush's on/off switch in Field > Modes (its entrance in the world with it)): its row in the Start menu's Settings tab, at 21:9, in English: the row (no Experimental tag beside its name) and after one press",
+ "groups": [
+  "presentation_matrix",
+  "sp_tag",
+  "tag_modesw_boss_rush"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PAUSE_ROW": "Modes/Shown/Boss rush"
+ },
+ "settings": {
+  "background_input": 1,
+  "aspect_ratio": 4,
+  "window_w": 1680,
+  "window_h": 720
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "goto -170 0 160",
+  "wait 30",
+  "setting menu_language 1",
+  "wait 10",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot en_row",
+  "press right",
+  "wait 40",
+  "shot en_changed",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "en_row",
+  "en_changed"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Modes/Shown/Boss rush': (the cursor on it|found on the [^']+ page)",
+  "\\[modes shown\\] Boss rush: (on|off)$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "STUCK"
+ ],
+ "timeout": 420
+}

@@ -1,0 +1,79 @@
+{
+ "desc": "Hub lobbies (0.6.0): three games join Rogueport's hub on the stand-in relay (no room session: TTYD_HUB_JOIN, each its own game) in the plaza (gor_01); each is told who's there by name, the guest walks and the others draw its ghost on their map, the host's emote and the third game's set phrase reach the others (each game runs 6000 frames, the emote and phrase at 3000 and 3200: the three boot up to a minute apart on a busy machine, and at 1500 frames the first had left before the last came)",
+ "groups": [
+  "online",
+  "hub"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_HUB_JOIN": "gor",
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 5900"
+    ],
+    "env": {
+     "TTYD_SYNC_HOST_ROOM": null,
+     "TTYD_HUB_EMOTE_AT": "3000:2"
+    },
+    "log_must": [
+     "\\[hub\\] joined gor1 as walker \\d+ \\(of 16\\)",
+     "\\[hub\\] walker \\d+ 'Test Guest' here",
+     "\\[hub\\] walker \\d+ 'Test Guest2' here",
+     "\\[hub\\] walker \\d+ 'Test Guest' drawn on gor_01",
+     "\\[hub\\] sent emote 2",
+     "\\[hub\\] walker \\d+ says phrase 12 word 0"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "hold right 55",
+     "wait 5600"
+    ],
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null
+    },
+    "log_must": [
+     "\\[hub\\] joined gor1",
+     "\\[hub\\] walker \\d+ 'Test Host' drawn on gor_01",
+     "\\[hub\\] walker \\d+ says emote 2",
+     "\\[hub\\] walker \\d+ says phrase 12 word 0"
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait 5900"
+    ],
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null,
+     "TTYD_HUB_SAY_AT": "3200:12:0"
+    },
+    "log_must": [
+     "\\[hub\\] joined gor1",
+     "\\[hub\\] sent phrase 12 word 0",
+     "\\[hub\\] walker \\d+ says emote 2"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 420
+}

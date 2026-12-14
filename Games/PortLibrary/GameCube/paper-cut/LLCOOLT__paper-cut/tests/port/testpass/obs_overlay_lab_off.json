@@ -1,0 +1,44 @@
+{
+ "desc": "OBS overlay with its Lab (obs_overlay) off, every other Lab on, and its setting left on in settings.txt (obs_overlay 1, as a player who had it before): the settings page open on Practice lists its rows (Speedrun timer among them) but none of the OBS overlay's (TTYD_SETTINGS_TABS_LOG), and no server starts, so $TTYD_OBS_TEST never asks it anything",
+ "groups": [
+  "tools",
+  "platform",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "obs_overlay": 1,
+  "speedrun_timer": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_OBS_TEST": 300,
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_LABS": "all,-pm64_integration,-obs_overlay"
+ },
+ "input": [
+  "wait 900",
+  "shot practice_rows",
+  "end"
+ ],
+ "expect_shots": [
+  "practice_rows"
+ ],
+ "log_must": [
+  "\\[settings\\] Tools rows: .*\\| Speedrun timer \\|"
+ ],
+ "log_must_not": [
+  "\\[settings\\] Tools rows: .*\\| OBS overlay",
+  "\\[obs\\] overlay at ",
+  "\\[obs\\] test: "
+ ],
+ "timeout": 150,
+ "new": true
+}

@@ -1,0 +1,100 @@
+{
+ "desc": "Settings > General > Online room in a relay room: the guest opens the settings page (F1) on General, sees 'Room' and the Leave the room button, and presses it: the guest leaves (net off; with no file of its own, it is asked where to go once the page is closed: \"You left the room. Your copy of the adventure is kept.\" and the title screen) and the host hears player 2 left the room and plays on; the page says Not in a room at once; the room's news still waiting under the page (\"Same rules as yours.\") is dropped, not shown after it. The players start where they come in from the harbor (gor_01 s_bero), clear of the gallows",
+ "groups": [
+  "online",
+  "review",
+  "settings"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "online": {
+  "link": "relay",
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer <here2 3000",
+     "wait 120",
+     "wait_peer !here 6000",
+     "wait 60",
+     "hold right 60",
+     "wait 300"
+    ],
+    "log_must": [
+     "net: connection lost \\(player 2 left the room\\)"
+    ],
+    "log_must_not": [
+     "DRIFT"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "ui_shots": true,
+    "settings": {
+     "background_input": 1
+    },
+    "env": {
+     "TTYD_SETTINGS_TAB": "General",
+     "TTYD_SETTINGS_SEARCH": "online room",
+     "TTYD_SETTINGS_PRESS": "settings_leave:90"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "dev key f1 4",
+     "dev wait 6",
+     "shot clip_start",
+     "dev wait 54",
+     "shot leave_row",
+     "dev wait 90",
+     "dev wait 60",
+     "shot not_in_a_room",
+     "shot clip_end",
+     "dev key f1 4",
+     "dev wait 60",
+     "hold left 60",
+     "wait 120",
+     "shot alone_after"
+    ],
+    "log_must": [
+     "^\\[test\\] settings button pressed: settings_leave$",
+     "^\\[online\\] Leave the room from Settings, General$",
+     "net: off \\(this player left\\)",
+     "co-op: left: this game's own Mario shown, his keys on",
+     "^\\[coop\\] notice dropped \\(this game left the room\\): "
+    ],
+    "log_must_not": [
+     "^\\[flows\\] FAIL",
+     "^\\[coop\\] Player [234] left"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Online room (General)",
+  "shows": "the settings page on General: Room and Leave the room, pressed, then Not in a room"
+ },
+ "timeout": 400,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

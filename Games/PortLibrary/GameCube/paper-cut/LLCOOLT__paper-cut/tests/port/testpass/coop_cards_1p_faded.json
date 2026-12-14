@@ -1,0 +1,54 @@
+{
+ "desc": "Unused co-op seats fade away: one player and a second controller there that hasn't joined, at 16:9; the players' bars come up fading in as a row, 1P's in Mario's colour and 2P to 4P nearly nothing, a faint \"{PADSTART} to join\" in the game's font. Shots: the row fading in, the row standing",
+ "groups": [
+  "together",
+  "coop",
+  "coop_bars",
+  "coop_cards",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_SCRIPT_PADS_JOIN": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_UI_OVERLAP": 1,
+  "TTYD_P2_PRESS": "x@5000"
+ },
+ "settings": {
+  "widescreen": 1
+ },
+ "input": [
+  "wait 150 # timed: TTYD_P2_PRESS count frames from the script's first step",
+  "shot clip_start",
+  "wait 130",
+  "shot faded",
+  "wait 60",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 400,
+  "step": 3,
+  "feature": "Unused co-op seats fade away",
+  "shows": "the field comes up -> the bars fade in, 2P to 4P nearly nothing with a faint join line"
+ },
+ "log_must": [
+  "\\[playermenu\\] bars up: 1 of 4 seats"
+ ],
+ "log_must_not": [
+  "\\[ui-overlap\\]",
+  "\\[playermenu\\] seat [234]'s bar fades in"
+ ],
+ "timeout": 300
+}

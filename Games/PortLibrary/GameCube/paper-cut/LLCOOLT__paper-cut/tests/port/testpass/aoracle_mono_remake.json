@@ -1,0 +1,81 @@
+{
+ "desc": "The game's Mono (game_sound_mode 0) with the Switch remake's sound effects (stereo waves among them, and their reverb): jumps, hammer swings and the Start menu in Rogueport's plaza; the remake bus is heard and the whole mix has left and right the same (every '[bus-balance] mix' line and audio.wav within 0.5 dB)",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_mono",
+  "monosweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": 1,
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_DUMP": "{out}",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_BUS_BALANCE": 1
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "remake_music": 1,
+  "game_sound_mode": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "press b",
+  "wait 60",
+  "press b",
+  "wait 60",
+  "press b",
+  "wait 90",
+  "press start",
+  "wait 90",
+  "press right",
+  "wait 30",
+  "press right",
+  "wait 30",
+  "press left",
+  "wait 30",
+  "press b",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[audio\\] mono on",
+  "^\\[bus-balance\\] remake#\\d+: left/right ",
+  "^\\[bus-balance\\] mix#\\d+: left/right [+-]0\\.[0-4] dB",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bus-balance\\] mix#\\d+: left/right [+-](0\\.[5-9]|[1-9]\\d*\\.\\d|nan|inf)",
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "balance": {
+   "max_db": 0.5,
+   "min_dbfs": -50
+  }
+ }
+}

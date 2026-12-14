@@ -1,0 +1,71 @@
+{
+ "desc": "Archipelago built in against a REAL server (Archipelago 0.6.8's MultiServer.py with the TTYD apworld 0.14.1: the ap-rig folder, tools/port/ap_real_server.py, seed ttyd_smoke: Mario's TTYD slot and Checker's ChecksFinder slot): a real peer's finds: Checker (ChecksFinder) checks all its places, and the real server sends Mario the TTYD items the multiworld put there; they are given in the field, each with its notice naming Checker",
+ "groups": [
+  "ap_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "needs_ap_rig": [
+  "ttyd_smoke"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "ttyd_smoke",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "300"
+   ],
+   "dest": "ap_server.log"
+  }
+ ],
+ "mid_gen": [
+  {
+   "script": "tools/port/ap_real_peer.py",
+   "args": [
+    "--slot",
+    "Checker",
+    "--game",
+    "ChecksFinder",
+    "--port",
+    "{aport}",
+    "--wait",
+    "2",
+    "--do",
+    "checks",
+    "--do",
+    "sleep:2"
+   ],
+   "dest": "ap_peer.jsonl",
+   "when": "archipelago: the server's seed: \\d+ placements"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": "tests/port/input/ap_real_peer.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: Received .* from Checker\\.",
+  "archipelago: gave item \\d+ \\(game item 0x[0-9A-F]+\\), \\d+ of \\d+",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 300
+}

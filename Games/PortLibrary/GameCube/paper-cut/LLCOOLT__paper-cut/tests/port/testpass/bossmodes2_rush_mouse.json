@@ -1,0 +1,89 @@
+{
+ "desc": "Lab boss_modes2, the boss rush by the mouse at 4:3: right click for the menu, the Settings tab, a click on Badge kit (Power), Start clicked twice; three bosses, the results",
+ "groups": [
+  "bossmodes2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_LABS": "boss_modes2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Modes/Battles/Start the boss rush",
+  "TTYD_MODE_LAST": "3"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "dev wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "dev until control 1800",
+  "dev wait 60",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev expect page=settings",
+  "shot 01_page",
+  "dev click row:Badge_kit",
+  "dev wait 30",
+  "dev click row:Badge_kit",
+  "dev wait 30",
+  "shot 02_kit_power",
+  "dev click row:Start_the_boss_rush",
+  "dev wait 30",
+  "dev click row:Start_the_boss_rush",
+  "dev wait 30",
+  "wait_seq 4 4000",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 03_crump_par",
+  "dev until map=gor_01 200000",
+  "dev until control 1800",
+  "dev until results 600",
+  "dev wait 30",
+  "shot 04_result",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page",
+  "02_kit_power",
+  "03_crump_par",
+  "04_result"
+ ],
+ "log_must": [
+  "\\[modes2\\] rush kit 1, rest 0, twists 0",
+  "\\[modes2\\] rest \\(half\\)",
+  "\\[modes2\\] results row 3",
+  "\\[results\\] shown: bm2\\.rush",
+  "\\[modes\\] back at .* in gor_01"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[moderun\\] control not back",
+  "fight refused"
+ ],
+ "timeout": 1500,
+ "start": "gor_01.s405"
+}

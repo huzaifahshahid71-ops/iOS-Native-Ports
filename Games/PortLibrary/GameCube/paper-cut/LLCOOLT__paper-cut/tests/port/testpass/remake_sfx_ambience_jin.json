@@ -1,0 +1,38 @@
+{
+ "desc": "Remake sound effects, from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR): Creepy Steeple's hall (jin_04) for ten seconds: its ambience is logged sound by sound, the remake's where the table has it, else the game's (the remake places its own ambience per room, SE_ENV_* and its SE_ENV_STRM loops: not mapped yet, so these are the game's for now)",
+ "groups": [
+  "remake_sfx",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_MAP": "jin_04",
+  "TTYD_STORY": "190",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_REMAKE_SFX_COVERAGE": "1"
+ },
+ "input": [
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] \\S+: the game's",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive"
+ ],
+ "timeout": 300
+}

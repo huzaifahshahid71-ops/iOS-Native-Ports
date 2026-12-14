@@ -1,0 +1,86 @@
+{
+ "desc": "Modes extra: the quiz party with 3 players on one computer: Party games > Start a quiz party; players 2-3 join with A on the join screen beside player 1, player 1 begins with Start; the first three questions answered by player 1 (A) and each other player with a button of their own (B, X, Y) a moment after, the rest left to their clocks; the results for all of them, closed by Leave",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Party/Start a quiz party",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_RESULTS_HOLD": "240",
+  "TTYD_SET_second_player": "1",
+  "TTYD_P2_PRESS": "a@120,a@1268,b@1408,b@1658,b@1908",
+  "TTYD_P3_PRESS": "a@130,a@1272,x@1414,x@1664,x@1914",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 700",
+  "shot 02_quiz",
+  "press a",
+  "wait 40",
+  "press start",
+  "wait 60",
+  "press a",
+  "wait 246",
+  "press a",
+  "wait 246",
+  "press a",
+  "wait 246",
+  "until results open 8000",
+  "wait 30",
+  "shot 03_result",
+  "until results closed 900",
+  "wait 90",
+  "shot clip_end",
+  "wait 900",
+  "wait 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[quiz\\] up",
+  "\\[quiz\\] 8: ",
+  "\\[quiz\\] result: 3 players",
+  "\\[quiz\\] over"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 12000,
+  "window": "640x480",
+  "feature": "Quiz party (3 players on one computer)",
+  "shows": "Start menu > Modes > Party games > Start a quiz party -> the join screen with 3 players, eight questions, the results"
+ }
+}

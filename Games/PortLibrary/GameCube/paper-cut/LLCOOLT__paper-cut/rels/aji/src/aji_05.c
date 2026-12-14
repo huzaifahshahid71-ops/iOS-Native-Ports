@@ -1,0 +1,470 @@
+// aji_05 (敵のアジト, X-Naut Fortress): an electrified floor-panel room (hikaru_yuka).
+#include "battle/battle_unit.h"
+#include "evt/evt_cmd.h"
+
+#include "stdio.h"
+#include "mario/mario.h"
+#include "party.h"
+#include "driver/hitdrv.h"
+#include "string.h"
+#include "pmario_sound.h"
+#include "eff/n64/eff_akari_charge_n64.h"
+#include "evt/evt_bero.h"
+#include "evt/evt_hit.h"
+#include "evt/evt_map.h"
+#include "evt/evt_mobj.h"
+#include "aji.h"
+#ifdef TARGET_PC /* declarations the GameCube code calls implicitly */
+#include "manager/evtmgr_cmd.h"
+#endif
+#include "manager/evtmgr_cmd.h"
+#include "evt/evt_item.h"
+#include "evt/evt_mario.h"
+#include "evt/evt_snd.h"
+#include "evt/evt_story.h"
+#include "driver/mapdrv.h"
+#ifdef TARGET_PC
+#include "port/puzzle_help.h" /* Puzzle help: the shocks, the safe panels shown and the "solve it" */
+
+/* frames the safe panels stay lit for Puzzle help's bigger hint (ride_chk lights them; 0: as the game) */
+static s32 portShowSafe;
+
+/* the panel shocks (its shock bit 0x800, on it or a part of it) */
+static s32 port_panel_shocks(HitEntry* hit) {
+    HitEntry* part;
+    if (hit == NULL) {
+        return 0;
+    }
+    if (hit->attributes & 0x800) {
+        return 1;
+    }
+    for (part = hit->child; part != NULL; part = part->sibling) {
+        if (port_panel_shocks(part)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+#endif
+
+static USER_FUNC(_hikaru_off);
+static USER_FUNC(_hikaru_on);
+static USER_FUNC(ride_chk);
+static USER_FUNC(thunder_main);
+static USER_FUNC(loop_onoff);
+
+static BeroEntry bero_entry_data[2];
+static EvtWord hikaru_off[4];
+static HitDamageReturn dmgReturnPt[2];
+static EvtWord hikaru_yuka_init[48];
+
+/**
+ * Door close animation step: moves the two door leaves S_door1_1
+ * and S_door1_2 in opposite directions along Z by the animation value in LW(0) times -0.25;
+ * the open and close scripts apply the same transform. The demo builds use -0.2217.
+ */
+static EVT_BEGIN(e_door_close)
+#if VERSION <= VERSION_DEMO_JP
+    MULTIPLY_FLOAT(LW(0), FLOAT(-0.22167969f))
+#else
+    MULTIPLY_FLOAT(LW(0), FLOAT(-0.25f))
+#endif
+    CALL(evt_mapobj_trans, 0, STRING("S_door1_1"), 0, 0, LW(0))
+    MULTIPLY_FLOAT(LW(0), FLOAT(-1.0f))
+    CALL(evt_mapobj_trans, 0, STRING("S_door1_2"), 0, 0, LW(0))
+    RETURN
+EVT_END()
+
+/**
+ * Door open animation step: moves the two door leaves S_door1_1
+ * and S_door1_2 in opposite directions along Z by the animation value in LW(0) times -0.25;
+ * the open and close scripts apply the same transform. The demo builds use -0.2217.
+ */
+static EVT_BEGIN(e_door_open)
+#if VERSION <= VERSION_DEMO_JP
+    MULTIPLY_FLOAT(LW(0), FLOAT(-0.22167969f))
+#else
+    MULTIPLY_FLOAT(LW(0), FLOAT(-0.25f))
+#endif
+    CALL(evt_mapobj_trans, 0, STRING("S_door1_1"), 0, 0, LW(0))
+    MULTIPLY_FLOAT(LW(0), FLOAT(-1.0f))
+    CALL(evt_mapobj_trans, 0, STRING("S_door1_2"), 0, 0, LW(0))
+    RETURN
+EVT_END()
+
+/** Exit of this room: the east door to aji_17. */
+static BeroEntry bero_entry_data[] = {
+    {
+        "e_bero", // hitName
+        1, // type
+        10, // sfxId
+        BERO_DIR_AUTO, // directionId
+        BERO_POS_AUTO, // centerPosition
+        0, 0, // centerPositionY..centerPositionZ
+        -1, // length
+        NULL, // enterEvent
+        -1, // caseType
+        NULL, // exitEvent
+        "aji_01", // nextMapName
+        "w_bero_3", // nextBeroName
+        5, // enterAnimeType
+        5, // exitAnimeType
+        e_door_close, // enterAnimeArg
+        e_door_open, // exitAnimeArg
+    },
+    {0},
+};
+
+/**
+ * Item-box script for the chest at "box": gives Mario the card key (ITEM_CARD_KEY_0x1D),
+ * sets GSWF_AJI05_CARD_KEY_TAKEN, clears the A_no1 hit flag 2048,
+ * switches off the floor lights and makes the floor visibly flash between two states five times
+ * while Mario turns to face east.
+ */
+static EVT_BEGIN(evt_box)
+    CALL(evt_mario_key_onoff, 0)
+    CALL(evt_mobj_get_position, STRING("box"), LW(0), LW(1), LW(2))
+    CALL(evt_item_entry, STRING("dummy"), ITEM_CARD_KEY_0x1D, LW(0), LW(1), LW(2), ITEM_ENTRY_FIXED_NO_TOUCH, -1, 0)
+    CALL(evt_mobj_wait_animation_end, STRING("box"))
+    CALL(evt_item_get_item, STRING("dummy"))
+    CALL(evt_hitobj_attr_onoff, 1, 0, STRING("A_no1"), 2048)
+    SET_VALUE(GSWF(GSWF_AJI05_CARD_KEY_TAKEN), 1)
+    WAIT_FRAMES(1)
+    CALL_CHILD(hikaru_off)
+    BEGIN_INLINE_EVENT
+        WAIT_MS(1000)
+        CALL(evt_mario_set_dir, 90, 300, 0)
+    END_INLINE_EVENT
+    LOOP(5)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("yukayu1"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("yukayu2"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("ato"), MAPOBJ_FLAG_HIDE)
+        WAIT_MS(150)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("yukayu1"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("yukayu2"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("ato"), MAPOBJ_FLAG_HIDE)
+        WAIT_MS(150)
+    END_LOOP
+    CALL(evt_mario_key_onoff, 1)
+    RETURN
+EVT_END()
+
+/** Turns the glowing floor panels on by calling the _hikaru_on script function. */
+static EVT_BEGIN(hikaru_on)
+    CALL(_hikaru_on)
+    RETURN
+EVT_END()
+
+/** Turns the glowing floor panels off by calling the _hikaru_off script function. */
+static EVT_BEGIN(hikaru_off)
+    CALL(_hikaru_off)
+    RETURN
+EVT_END()
+
+#ifdef TARGET_PC
+/* Puzzle help's bigger hint: the safe panels lit for about four seconds (ride_chk) */
+static USER_FUNC(port_show_safe_on) {
+    s32 i, safe = 0;
+    char name[32];
+    (void)event;
+    (void)isFirstCall;
+    for (i = 0; i < 24; i++) {
+        sprintf(name, "A_hikaru_%02d", i + 1);
+        safe += hitNameToPtr(name) != NULL && !port_panel_shocks(hitNameToPtr(name));
+    }
+    printf("[puzzle-help] aji_05: %d safe panels shown\n", (int)safe);
+    portShowSafe = 240;
+    return EVT_RETURN_DONE;
+}
+
+static EVT_BEGIN(port_puzzle_show)
+    CALL(port_show_safe_on)
+    WAIT_MS(3000)
+    RETURN
+EVT_END()
+
+/* Puzzle help's "solve it": no panel shocks any more (as taking the card key leaves the floor), the floor's power
+   going off as it does then, so the chest is Mario's to open */
+static USER_FUNC(port_floor_off) {
+    s32 i;
+    char name[32];
+    (void)event;
+    (void)isFirstCall;
+    for (i = 0; i < 24; i++) {
+        sprintf(name, "A_hikaru_%02d", i + 1);
+        hitGrpAttrOff(name, 0x800);
+    }
+    return EVT_RETURN_DONE;
+}
+
+static EVT_BEGIN(port_puzzle_solve)
+    CALL(evt_hitobj_attr_onoff, 1, 0, STRING("A_no1"), 2048)
+    CALL(port_floor_off)
+    LOOP(5)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("yukayu1"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("yukayu2"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("ato"), MAPOBJ_FLAG_HIDE)
+        WAIT_MS(150)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("yukayu1"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("yukayu2"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("ato"), MAPOBJ_FLAG_HIDE)
+        WAIT_MS(150)
+    END_LOOP
+    RETURN
+EVT_END()
+#endif
+
+/** Where Mario is put back after taking damage from the electrified floor: the map position named mod_01. */
+static HitDamageReturn dmgReturnPt[] = {
+    {"mod_01", {0.0f, -1000.0f, 0.0f}},
+    {0},
+};
+
+/**
+ * Setup script of the electrified floor room: resets the panels, places the treasure chest holding the card
+ * key and starts the panel and lightning scripts.
+ */
+static EvtWord hikaru_yuka_init[] = {
+    CALL_CHILD(hikaru_off)
+    CALL(evt_hitobj_attr_onoff, 1, 1, STRING("A_no1"), 2048)
+    CALL(evt_mobj_itembox, STRING("box"), -255, 10, -10, 2, 0, PTR(evt_box), GSWF(GSWF_AJI05_CARD_KEY_CHEST_OPENED))
+    CALL(evt_hit_damage_return_set, PTR(dmgReturnPt))
+    BEGIN_INLINE_EVENT
+        CALL(ride_chk)
+    END_INLINE_EVENT
+    BEGIN_INLINE_EVENT
+        CALL(thunder_main)
+    END_INLINE_EVENT
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("yukayu1"), MAPOBJ_FLAG_HIDE)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("yukayu2"), MAPOBJ_FLAG_HIDE)
+    CALL(evt_map_playanim, STRING("denyuka"), 1, 0)
+    OPCODE_END_SCRIPT,
+    RETURN
+};
+
+/**
+ * Init script of aji_05, a second glowing-floor room like aji_02:
+ * plays BGM_STG7_DUN2, sets up the exits and a Sleepy Sheep badge block,
+ * and keeps the floor panels reacting to Mario (hikaru_yuka_init)
+ * until the chest's card key has been taken (GSWF_AJI05_CARD_KEY_TAKEN);
+ * afterwards the panel lights are all off.
+ */
+EVT_BEGIN(aji_05_init_evt)
+    CALL(evt_snd_bgmon, PSND_FADE_OUT, STRING("BGM_STG7_DUN2"))
+    CALL(evt_snd_envon, PSND_FADE_RESTART | PSND_FADE_IN, STRING("ENV_STG7_AJI1"))
+#if VERSION >= VERSION_JP
+    CALL(evt_snd_set_rev_mode, 1)
+#endif
+    SET_VALUE(LW(0), PTR(bero_entry_data))
+    CALL(evt_bero_get_info)
+    CALL_CHILD(evt_bero_info_run)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("no1"), MAPOBJ_FLAG_HIDE)
+    IF_INT_EQUAL(GSWF(GSWF_AJI05_CARD_KEY_TAKEN), 0)
+        CALL_CHILD(hikaru_yuka_init)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("ato"), MAPOBJ_FLAG_HIDE)
+#ifdef TARGET_PC
+        CALL(portEvtPuzzleRoom, PORT_PUZZLE_AJI05, PTR(port_puzzle_solve), PTR(port_puzzle_show), 0)
+#endif
+    ELSE
+        CALL_CHILD(hikaru_off)
+        CALL(evt_hitobj_attr_onoff, 1, 0, STRING("A_no1"), 2048)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("yukayu1"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("yukayu2"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("ato"), MAPOBJ_FLAG_HIDE)
+    END_IF
+    CALL(evt_mobj_badgeblk, STRING("mobj00"), -75, 60, -125, ITEM_SLEEPY_SHEEP, 0, GSWF(GSWF_AJI05_SLEEPY_SHEEP_BLOCK_HIT), 0)
+    SPAWN_EVENT(evt_emergency)
+    RETURN
+EVT_END()
+
+/**
+ * Script function that runs while the floor puzzle is active:
+ * lights the panel hikaru_NN under Mario (or under Yoshi when he is ridden),
+ * keeping each lit for 30 frames after the last touch and showing the dark twin nashi_NN otherwise.
+ * Finishes once GSWF_AJI05_CARD_KEY_TAKEN is set.
+ */
+static USER_FUNC(ride_chk) {
+    static s32 onoff[24];
+    char hitName[64];
+    char name[64];
+#if VERSION >= VERSION_JP
+    MarioWork* mario = marioGetPtr();
+    PartyEntry* party = partyGetPtr(0);
+#endif
+#if VERSION >= VERSION_JP
+    HitEntry* hit;
+#endif
+    s32 i;
+
+    if (isFirstCall) {
+        memset(onoff, 0, sizeof(onoff));
+    }
+#if VERSION >= VERSION_JP
+    if (party != NULL && party->currentMemberId == PARTY_MEMBER_YOSHI && (party->flags & PARTY_FLAG_IS_BEING_USED)) {
+        hit = mario->hitobjStandOn;
+        if (hit == NULL) {
+            hit = mario->hitobjJumpFrom;
+        }
+    } else {
+        hit = (HitEntry*)mario->hitobjUnder;
+    }
+#endif
+    // panels stay lit for 30 frames after being touched
+    for (i = 0; i < 24; i++) {
+#if VERSION <= VERSION_DEMO_JP
+        MarioWork* mario = marioGetPtr();
+
+        if (mario->hitobjUnder != NULL) {
+#else
+        if (hit != NULL) {
+#endif
+            sprintf(hitName, "A_hikaru_%02d", i + 1);
+#if VERSION <= VERSION_DEMO_JP
+            if (strcmp(mario->hitobjUnder->joint->name, hitName) == 0) {
+#else
+            if (strcmp(hit->joint->name, hitName) == 0) {
+#endif
+                onoff[i] = 30;
+            }
+        }
+    }
+#ifdef TARGET_PC
+    if (portShowSafe > 0) {
+        /* Puzzle help's bigger hint: every panel that doesn't shock lit for a while, as if stood on */
+        portShowSafe--;
+        for (i = 0; i < 24; i++) {
+            sprintf(hitName, "A_hikaru_%02d", i + 1);
+            if (hitNameToPtr(hitName) != NULL && !port_panel_shocks(hitNameToPtr(hitName)) && onoff[i] < 2) {
+                onoff[i] = 2;
+            }
+        }
+    }
+#endif
+    for (i = 0; i < 24; i++) {
+        if (onoff[i] > 0) {
+            onoff[i]--;
+        }
+        if (onoff[i] != 0) {
+            sprintf(name, "hikaru_%02d", i + 1);
+            mapGrpFlagOff(name, 1);
+            sprintf(name, "nashi_%02d", i + 1);
+            mapGrpFlagOn(name, 1);
+        } else {
+            sprintf(name, "hikaru_%02d", i + 1);
+            mapGrpFlagOn(name, 1);
+            sprintf(name, "nashi_%02d", i + 1);
+            mapGrpFlagOff(name, 1);
+        }
+    }
+    if (evtGetValue(event, GSWF(GSWF_AJI05_CARD_KEY_TAKEN))) {
+        return EVT_RETURN_DONE;
+    }
+    return EVT_RETURN_BLOCK;
+}
+
+/**
+ * Script function that plays an electric shock when Mario is in the spike-damage motion
+ * (MARIO_MOTION_DAMAGE_TOGE): SFX_STG7_ELECTRIC_SHOCK1 and a blue-green spark effect at his position,
+ * once per hit.
+ */
+static USER_FUNC(thunder_main) {
+    MarioWork* mario = marioGetPtr();
+
+    if (isFirstCall) {
+        event->userdata[0] = 0;
+    }
+    if (event->userdata[0] == 0) {
+        if (mario->currMotionId == MARIO_MOTION_DAMAGE_TOGE) {
+            EffectEntry* eff;
+
+            event->userdata[0] = 1;
+#ifdef TARGET_PC
+            portPuzzleHelpTry(PORT_PUZZLE_AJI05); /* a shock: a try gone wrong */
+#endif
+            psndSFXOn_3D("SFX_STG7_ELECTRIC_SHOCK1", &mario->position);
+            eff = effAkariChargeN64Entry(0, 100, mario->position.x, 30.0f + mario->position.y, mario->position.z, 1.0f);
+            ((EffAkariChargeN64Work*)eff->userdata)->elem[0].r = 30;
+            ((EffAkariChargeN64Work*)eff->userdata)->elem[0].g = 231;
+            ((EffAkariChargeN64Work*)eff->userdata)->elem[0].b = 219;
+            ((EffAkariChargeN64Work*)eff->userdata)->elem[0].r2 = 0;
+            ((EffAkariChargeN64Work*)eff->userdata)->elem[0].g2 = 0;
+            ((EffAkariChargeN64Work*)eff->userdata)->elem[0].b2 = 0;
+        }
+    } else if (mario->currMotionId != MARIO_MOTION_DAMAGE_TOGE) {
+        event->userdata[0] = 0;
+    }
+    return EVT_RETURN_BLOCK;
+}
+
+/** Script function: hides all 24 panel lights (hikaru_NN and nashi_NN). */
+static USER_FUNC(_hikaru_off) {
+    char name[64];
+    s32 i;
+
+    for (i = 1; i < 25; i++) {
+        sprintf(name, "hikaru_%02d", i);
+        mapGrpFlagOn(name, 1);
+        sprintf(name, "nashi_%02d", i);
+        mapGrpFlagOn(name, 1);
+    }
+    return EVT_RETURN_DONE;
+}
+
+/**
+ * Script function: shows the dark panel objects nashi_01 to 24
+ * and hides the lit ones hikaru_01 to 24 (every panel in its unlit state).
+ */
+static USER_FUNC(_hikaru_on) {
+    char name[64];
+    s32 i;
+
+    for (i = 1; i < 25; i++) {
+        sprintf(name, "hikaru_%02d", i);
+        mapGrpFlagOn(name, 1);
+        sprintf(name, "nashi_%02d", i);
+        mapGrpFlagOff(name, 1);
+    }
+    return EVT_RETURN_DONE;
+}
+
+/**
+ * Script function that runs the panel light-up show:
+ * lights the panels one after another, twice, then finishes (timing in event->userdata).
+ */
+static USER_FUNC(loop_onoff) {
+    char name[64];
+    s32 i;
+
+    if (isFirstCall) {
+        event->userdata[0] = 0;
+        event->userdata[1] = 0;
+        event->userdata[2] = 0;
+    }
+    // light the panels up one after another, twice
+    event->userdata[0]++;
+    if (event->userdata[0] > 2) {
+        event->userdata[0] = 0;
+        event->userdata[1]++;
+        if (event->userdata[1] >= 25) {
+            event->userdata[1] = 0;
+            event->userdata[2]++;
+            if (event->userdata[2] > 1) {
+                return EVT_RETURN_DONE;
+            }
+        }
+    }
+    for (i = 1; i < 25; i++) {
+        if (i == event->userdata[1]) {
+            sprintf(name, "hikaru_%02d", i);
+            mapGrpFlagOff(name, 1);
+            sprintf(name, "nashi_%02d", i);
+            mapGrpFlagOn(name, 1);
+        } else {
+            sprintf(name, "hikaru_%02d", i);
+            mapGrpFlagOn(name, 1);
+            sprintf(name, "nashi_%02d", i);
+            mapGrpFlagOff(name, 1);
+        }
+    }
+    return EVT_RETURN_BLOCK;
+}

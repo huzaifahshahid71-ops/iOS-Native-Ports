@@ -1,0 +1,123 @@
+{
+ "desc": "Lab this_week, the boards fetched from a relay, by the keyboard (16:9): the relay worker run locally (tools/port/relay_http_standin.py, today's daily seed board filled with three others' times). Rogueport's plaza: Start, the Settings tab, A: This week on Everything and the boards (TTYD_PAUSE_ROW), Space: the page of them all; the boards fetched and shown (the raid's, the daily seed's with the three others' times, the daily run's). The real date (TTYD_CLOCK_DATE unpinned): the stand-in fills today's board.",
+ "groups": [
+  "cov_060",
+  "lab_this_week"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_CLOCK_DATE": null,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "this_week",
+  "TTYD_RELAY_HTTP": "http://127.0.0.1:38464",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_PAUSE_ROW": "Modes/Daily/Everything and the boards"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "dev wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "dev key start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev key a 4",
+  "dev wait 90",
+  "dev expect page=settings",
+  "dev wait 20",
+  "shot 01_row",
+  "dev key a 4",
+  "dev wait 240",
+  "shot 02_boards",
+  "dev key down 4",
+  "dev wait 20",
+  "dev key down 4",
+  "dev wait 20",
+  "dev key down 4",
+  "dev wait 20",
+  "shot 03_boards_more",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_boards"
+ ],
+ "log_must": [
+  "\\[thisweek\\] the page of them all: ",
+  "\\[thisweek\\] boards: fetching the raid's, the daily seed's and the daily run's",
+  "\\[thisweek\\] board \\d: fetched \\(\\d+ entries\\)",
+  "\\[daily\\] board \\d{8}: fetched, [1-9]\\d* finished",
+  "\\[thisweek\\] daily seed board: the Daily seed row.s answer, [1-9]\\d* finished",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[thisweek\\] boards: no relay"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "This week: the boards",
+  "shows": "the page of them all with the boards fetched from the relay"
+ },
+ "start": "gor_01.s405",
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/relay_http_standin.py",
+   "args": [
+    "--port",
+    "38464",
+    "--seconds",
+    "600",
+    "--fill-daily",
+    "3"
+   ],
+   "dest": "relay_standin.log"
+  }
+ ]
+}

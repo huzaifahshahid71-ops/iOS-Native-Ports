@@ -1,0 +1,89 @@
+{
+ "desc": "Special places v2 (#48) JP and EU smoke (headless). Mario's house, Riverside Station, Bowser's Castle and Peach's room go and come home with the file as before. The digest movie (row 20, dig_00) is refused as not listed: it is left-over content that no disc can play. dig.rel is on the JP and EU discs, but no disc has its map data or demo.thp, and its map change crashed in mapLoad here (spv2_jpeu1).",
+ "groups": [
+  "special",
+  "gh48",
+  "special_v2"
+ ],
+ "versions": [
+  "jp",
+  "eu"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "fast_travel": 1,
+  "special_bowser": 1,
+  "special_more": 1,
+  "special_peach": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "special_bowser,special_more,special_peach",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "where",
+  "special 0",
+  "wait_map aaa_00 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "special -1",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "special 5",
+  "wait_map hom_00 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "special -1",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "special 1",
+  "wait_map kpa_01 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "special -1",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "special 25",
+  "wait_map aji_16 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "special -1",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "special 20",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] trip: Mario's house ",
+  "^\\[special\\] trip: Riverside Station ",
+  "^\\[special\\] trip: Bowser's Castle ",
+  "^\\[special\\] trip: Peach's room ",
+  "^\\[special\\] file as before: words yes lsw \\S+ pouch yes dead yes",
+  "^\\[special\\] refused: The digest movie: Not seen in the story yet\\."
+ ],
+ "log_must_not": [
+  "file as before: .*NO",
+  "save words DIFFER",
+  "\\[input\\] FAIL",
+  "\\*\\*\\* crash",
+  "^\\[special\\] trip: The digest movie"
+ ],
+ "timeout": 1200
+}

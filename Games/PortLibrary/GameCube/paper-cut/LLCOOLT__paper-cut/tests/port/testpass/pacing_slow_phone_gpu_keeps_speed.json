@@ -1,0 +1,38 @@
+{
+ "desc": "Keep game speed on a GPU under 20 frames a second (a slow phone's): Rogueport's plaza at 60 with $TTYD_TEST_RENDER_DELAY_MS 45 (about 20 frames shown a second at most); real timing (no TTYD_FAST). Up to 3 game frames in a row run undrawn, so the game still runs its 60 frames a second of real time over 10 s. Before: 2 in a row at most, about 55 a second",
+ "groups": [
+  "gfx",
+  "pacing"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_WATCHDOG": 120,
+  "TTYD_TEST_RENDER_DELAY_MS": 45,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405
+ },
+ "settings": {
+  "framerate": "60"
+ },
+ "input": [
+  "wait 240",
+  "where",
+  "hold left 180",
+  "hold right 180",
+  "wait 900",
+  "where",
+  "end"
+ ],
+ "timeout": 180,
+ "log_must": [
+  "^\\[pacing\\] test: 45 ms more for every frame shown$",
+  "^\\[pacing\\] caught up \\d+ frames",
+  "^\\[pacing\\] game (5[89]|6[01])\\.\\d frames/s over 10 s, ",
+  "where: map 'gor_01'",
+  "^\\[input\\] end$"
+ ]
+}

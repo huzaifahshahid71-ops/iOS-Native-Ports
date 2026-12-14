@@ -1,0 +1,234 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:30:00 -0500
+Subject: [PATCH] gfx: pipeline sets for every device, the normal buffer asked for ahead
+
+A pipeline set row kept its render target formats as recorded, so a
+bundled seed's rows only matched a device with the same formats and
+anti-aliasing. A row of the scene's layout or its offscreen one now keeps
+that role and is warmed at this run's own layout; another layout's scene
+colour attachment takes this run's scene colour format, and the row is
+warmed when its formats are core ones every device draws and blends to (1
+or 4 samples) or a draw used that layout this run, never another device's
+feature format. Rows without the role (0109's) read as another layout's.
+
+AuroraRequestNormalBuffer: the scene's normal buffer from the next frame,
+as a pass resolve asking for normals turns it on one frame late. The first
+draw that read it changed the scene's layout, so the warmup and the first
+room's pipeline set had been built at the layout before it and every
+pipeline was built again in that room's fade in.
+
+AURORA_TEST_CACHE_DAMAGE=1 also queues one write at start (a set row
+named test/damage), so the faked damage happens in a run whose pipelines
+and sets the seed already holds.
+---
+diff --git a/include/dolphin/gx/GXAurora.h b/include/dolphin/gx/GXAurora.h
+index 239df6a..e0aad52 100644
+--- a/include/dolphin/gx/GXAurora.h
++++ b/include/dolphin/gx/GXAurora.h
+@@ -305,6 +305,12 @@ u32 AuroraLivePipelines(void);
+ u32 AuroraPipelineSetBegin(const char* name);
+ /** Waits up to MS for the pipelines the last AuroraPipelineSetBegin asked for to be built; returns the ones still not. */
+ u32 AuroraPipelineSetWait(u32 ms);
++/**
++ * The scene's normal buffer from the next frame on, as a pass resolve asking for normals turns it on (one frame
++ * late, and every pipeline is built again at the scene's new layout): asked for ahead, before the draws that use it,
++ * the warmup and the pipeline sets are built at the layout those draws use. Nothing with anti-aliasing on.
++ */
++void AuroraRequestNormalBuffer(void);
+ 
+ /**
+  * Room for at least this many bytes of vertices and indices in each frame from the next one on (the frame's buffers
+diff --git a/lib/dolphin/gx/GXAurora.cpp b/lib/dolphin/gx/GXAurora.cpp
+index b28e433..251a433 100644
+--- a/lib/dolphin/gx/GXAurora.cpp
++++ b/lib/dolphin/gx/GXAurora.cpp
+@@ -80,6 +80,8 @@ u32 AuroraPipelineSetBegin(const char* name) { return aurora::gfx::pipeline_set_
+ 
+ u32 AuroraPipelineSetWait(u32 ms) { return aurora::gfx::pipeline_set_wait(ms); }
+ 
++void AuroraRequestNormalBuffer(void) { aurora::gfx::request_normal_buffer(); }
++
+ void AuroraReserveFrameBuffers(u32 vertexBytes, u32 indexBytes) {
+   aurora::gfx::detail::reserve_frame_buffers(vertexBytes, indexBytes);
+ }
+diff --git a/lib/gfx/pipeline_cache.cpp b/lib/gfx/pipeline_cache.cpp
+index dd4a72d..afbd754 100644
+--- a/lib/gfx/pipeline_cache.cpp
++++ b/lib/gfx/pipeline_cache.cpp
+@@ -1525,11 +1525,27 @@ static void stop_pipeline_cache_writer() {
+   g_pipelineCacheWriteQueue.clear();
+ }
+ 
+-// a render target layout as the set rows keep it: the attachment count, each one's semantic and format, the depth
+-// format and the samples (the key is made again from them: finalize_render_target_layout)
++// a render target layout as the set rows keep it: its role (SetRoleMark | 1 the scene's, 2 the scene's offscreen
++// one, 0 another), then the attachment count, each one's semantic and format, the depth format and the samples (the
++// key is made again from them: finalize_render_target_layout). A row of the scene's or the offscreen layout is
++// warmed at this run's own (another device's formats, another anti-aliasing): a bundled seed's rows serve every
++// player; another layout's only once a draw has used it this run. (Rows without the role, 0109's: another's.)
++constexpr uint32_t SetRoleMark = 0xA0000000u;
++
++static RenderTargetLayout offscreen_layout_of(RenderTargetLayout scene) {
++  scene.colorAttachmentCount = 1;
++  scene.sampleCount = 1;
++  detail::finalize_render_target_layout(scene);
++  return scene;
++}
++
+ static std::vector<uint32_t> set_layout_words(const RenderTargetLayout& layout) {
+   std::vector<uint32_t> w;
+-  w.reserve(3 + 2 * layout.colorAttachmentCount);
++  w.reserve(4 + 2 * layout.colorAttachmentCount);
++  const uint64_t scene = g_pipelineLayoutKey.value_or(0);
++  w.push_back(SetRoleMark | (layout.key == scene && scene != 0         ? 1u
++                             : layout.key == g_offscreenLayoutKey && g_offscreenLayoutKey != 0 ? 2u
++                                                                                               : 0u));
+   w.push_back(layout.colorAttachmentCount);
+   for (uint32_t i = 0; i < layout.colorAttachmentCount && i < MaxColorAttachments; ++i) {
+     w.push_back(static_cast<uint32_t>(layout.colorAttachments[i].semantic));
+@@ -1540,7 +1556,18 @@ static std::vector<uint32_t> set_layout_words(const RenderTargetLayout& layout)
+   return w;
+ }
+ 
+-static bool set_layout_from_words(const std::vector<uint32_t>& w, RenderTargetLayout& layout) {
++static bool set_layout_from_words(const std::vector<uint32_t>& words, RenderTargetLayout& layout) {
++  uint32_t role = 0;
++  std::vector<uint32_t> w = words;
++  if (!w.empty() && (w[0] & 0xFFFFFF00u) == SetRoleMark) {
++    role = w[0] & 0xFFu;
++    w.erase(w.begin());
++  }
++  if (role == 1 || role == 2) {
++    const RenderTargetLayout scene = scene_render_target_layout();
++    layout = role == 1 ? scene : offscreen_layout_of(scene);
++    return true;
++  }
+   if (w.empty() || w[0] > MaxColorAttachments || w.size() != 3 + 2 * size_t(w[0])) {
+     return false;
+   }
+@@ -1552,10 +1579,55 @@ static bool set_layout_from_words(const std::vector<uint32_t>& w, RenderTargetLa
+   }
+   layout.depthStencilFormat = static_cast<wgpu::TextureFormat>(w[1 + 2 * size_t(w[0])]);
+   layout.sampleCount = w[2 + 2 * size_t(w[0])];
++  // (a scene colour attachment at this run's scene colour format: another device's swap chain format was recorded)
++  const RenderTargetLayout scene = scene_render_target_layout();
++  for (uint32_t i = 0; i < layout.colorAttachmentCount; ++i) {
++    if (layout.colorAttachments[i].semantic == ColorAttachmentSemantic::SceneColor && scene.colorAttachmentCount > 0) {
++      layout.colorAttachments[i].format = scene.colorAttachments[0].format;
++    }
++  }
+   detail::finalize_render_target_layout(layout);
+   return true;
+ }
+ 
++// a layout every WebGPU device can draw to and blend on (core formats renderable, blendable and multisampled, 1 or 4
++// samples): a set row of another layout (the remake's G-buffer, its shadow maps) is warmed with it before a draw
++// has used it this run; one of any other format only once one has (a seed's row from a device with a feature this
++// one lacks)
++static bool core_layout(const RenderTargetLayout& layout) {
++  using F = wgpu::TextureFormat;
++  if (layout.sampleCount != 1 && layout.sampleCount != 4) {
++    return false;
++  }
++  for (uint32_t i = 0; i < layout.colorAttachmentCount; ++i) {
++    switch (layout.colorAttachments[i].format) {
++    case F::R8Unorm:
++    case F::RG8Unorm:
++    case F::RGBA8Unorm:
++    case F::RGBA8UnormSrgb:
++    case F::BGRA8Unorm:
++    case F::BGRA8UnormSrgb:
++    case F::R16Float:
++    case F::RG16Float:
++    case F::RGBA16Float:
++    case F::RGB10A2Unorm:
++      break;
++    default:
++      return false;
++    }
++  }
++  switch (layout.depthStencilFormat) {
++  case F::Undefined:
++  case F::Depth16Unorm:
++  case F::Depth24Plus:
++  case F::Depth24PlusStencil8:
++  case F::Depth32Float:
++    return true;
++  default:
++    return false;
++  }
++}
++
+ // a draw's pipeline, new to the set being recorded: added to it and written
+ static void set_record(ShaderType type, HashType config, const RenderTargetLayout& layout, PipelineRef ref) {
+   if (!g_setRecording.load(std::memory_order_relaxed)) {
+@@ -1623,6 +1695,13 @@ uint32_t pipeline_set_begin(const char* name) {
+     std::optional<SavedPipelineConfig> config;
+     {
+       std::lock_guard lock{g_pipelineMutex};
++      // (another layout: one of core formats, or one a draw used this run; never another device's feature format)
++      const bool roleRow = !e.layout.empty() && (e.layout[0] & 0xFFFFFF00u) == SetRoleMark && (e.layout[0] & 0xFFu) != 0;
++      if (!roleRow && layout.key != g_pipelineLayoutKey.value_or(0) && layout.key != g_offscreenLayoutKey &&
++          !g_layoutLastUse.contains(layout.key) && !core_layout(layout)) {
++        ++unknown;
++        continue;
++      }
+       if (const auto it = g_knownPipelines.find(e.config); it != g_knownPipelines.end() && it->second.type == e.type) {
+         config = it->second.config;
+       }
+@@ -1654,7 +1733,8 @@ uint32_t pipeline_set_begin(const char* name) {
+     g_setWarm = std::move(asked);
+   }
+   if (!warm.empty()) {
+-    Log.info("Pipeline set {}: {} pipelines asked for ahead of its draws ({} configurations not in the cache)",
++    Log.info("Pipeline set {}: {} pipelines asked for ahead of its draws ({} skipped: a configuration not in the "
++             "cache, or a layout not drawn here)",
+              name != nullptr ? name : "", warm.size() - unknown, unknown);
+   }
+   return static_cast<uint32_t>(warm.size() - unknown);
+@@ -1765,6 +1845,14 @@ void initialize_pipeline_cache() {
+   }
+ 
+   const size_t loadedCount = load_pipeline_cache();
++  if (const char* e = SDL_getenv("AURORA_TEST_CACHE_DAMAGE"); e != nullptr && SDL_strcmp(e, "1") == 0) {
++    // (tests: one write queued at once, for the damage the writer fakes: a run whose pipelines and sets the seed
++    // already holds writes nothing; the row a set's, named outside the remake's, which a seed merge leaves out)
++    PipelineCacheWrite w{.type = ShaderType::GX, .hash = 0, .configVersion = 0, .config = {}};
++    w.setName = "test/damage";
++    w.setLayout = {0};
++    enqueue_pipeline_cache_write(std::move(w));
++  }
+   rebuild_pipeline_cache();
+   if (!g_pipelineCacheBroken && loadedCount > 0) {
+     g_gpuCachePrunePending = true;
+diff --git a/lib/gfx/recording.cpp b/lib/gfx/recording.cpp
+index dcfb887..cb6f418 100644
+--- a/lib/gfx/recording.cpp
++++ b/lib/gfx/recording.cpp
+@@ -734,6 +734,12 @@ void enqueue_pass(FramePacket& frame, uint32_t passIndex) {
+ }
+ } // namespace
+ 
++void request_normal_buffer() {
++  if (!webgpu::g_graphicsConfig.normalBuffer && webgpu::g_hasCoreFeatures && webgpu::g_graphicsConfig.msaaSamples == 1) {
++    g_recorder.normalRequested = true;
++  }
++}
++
+ namespace detail {
+ 
+ void begin_recording(FramePacket& packet, size_t frameSlot) {
+diff --git a/lib/gfx/recording.hpp b/lib/gfx/recording.hpp
+index a1327ab..2ee00d5 100644
+--- a/lib/gfx/recording.hpp
++++ b/lib/gfx/recording.hpp
+@@ -119,6 +119,8 @@ DrawData* get_last_draw_command();
+ template <typename PipelineConfig>
+ PipelineRef pipeline_ref(const PipelineConfig& config);
+ 
++// AuroraRequestNormalBuffer: the scene's normal buffer turned on at the next frame's start
++void request_normal_buffer();
+ void resolve_pass_into(TextureHandle texture, ClipRect rect, bool clearColor, bool clearAlpha, bool clearDepth,
+                        Vec4<float> clearColorValue, float clearDepthValue, GXTexFmt resolveFormat,
+                        GXPixelFmt sourceFormat);

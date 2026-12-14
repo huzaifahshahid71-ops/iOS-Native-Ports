@@ -1,0 +1,48 @@
+{
+ "desc": "The same wheel with nobody of Luigi's partners joined: X never reaches the Luigi's partners set (a set with nobody in it is skipped), and its hint never shows (Aurora: the device steps need its input layer.) (Wheel abilities off: X with a partner pointed at would ask for the ability, not the next set.)",
+ "groups": [
+  "luigi_partners",
+  "luigi_own_set",
+  "lpm_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_WHEEL_TEST": "1,700,0",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 4500
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "background_input": 1,
+  "wheel_abilities": 0
+ },
+ "input": [
+  "wait 160",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev pad 1 x 4",
+  "dev wait 40",
+  "dev wait 700",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[wheel\\] test: set 0, ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "OSPanic",
+  "^\\[wheel\\] set 3 shown",
+  "^\\[wheel\\] set 3 shown"
+ ],
+ "timeout": 300
+}

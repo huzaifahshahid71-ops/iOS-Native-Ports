@@ -1,0 +1,106 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Remake: boss coins turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Hooktail paying 50 coins (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Items and coins, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Items and coins"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_boss_coins": 0,
+  "full_bag_use": 0,
+  "coin_cap": 0,
+  "rules_sleepy_sheep": 0,
+  "rules_power_lift": 0,
+  "rules_sweet_treat": 0,
+  "rules_mystery_box": 0,
+  "rules_lottery": 0,
+  "rules_pit_shop": 0,
+  "rules_trouble_coins": 0,
+  "rules_flee_coins": 0,
+  "shop_plus": 0,
+  "coin_hints": 0,
+  "save_file_details": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "battle 20",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 03_battle",
+  "wait 600",
+  "shot 04_battle",
+  "shot clip_end",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 20",
+  "shot 05_after",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] rules_boss_coins on: a boss beaten: 50 coins"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: boss coins (on)",
+  "shows": "Start menu > Settings > Remake > Remake: boss coins turned on -> Hooktail paying 50 coins"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^rules_boss_coins=1$"
+  ]
+ }
+}

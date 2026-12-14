@@ -1,0 +1,336 @@
+// Enemy item use: decides which healing, support or attack item an enemy unit should use.
+#pragma optimize_for_size on
+// FAKE: inlining off for the whole file (FAKES.md); without it 1 function changes length, e.g. BattleEnemyUseItemCheck 82 -> 426 instructions
+#pragma dont_inline on
+#include "port_hook.h"
+#include "battle/battle.h"
+#include "battle/battle_unit.h"
+#include "data/item_data.h"
+#include "system.h"
+
+#include "battle/battle_detect.h"
+#ifdef PORT_MODS
+#include "port/hooks/src_battle_battle_enemy_item.h"
+#endif
+#ifdef TARGET_PC
+#include "port/smart_foes.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+/* PC port, tests only: $TTYD_TEST_ENEMY_ITEM=<item id> (0x8C the Stopwatch) makes the first enemy that checks for an
+ * item this run (its AI's btlevtcmd_EnemyItemUseCheck: most enemies, at the start of their move) hold and use that
+ * item, whatever it held and whether the item's own check would pass. Once per run; unset in play. For captures of
+ * an effect only an enemy's item use shows (an enemy's Stopwatch: its clocks on the party) */
+static void* testEnemyItem(BattleUnit* self) {
+    static int sItem = -1;
+    static int sUsed;
+    if (sItem < 0) {
+        const char* v = getenv("TTYD_TEST_ENEMY_ITEM");
+        sItem = v != NULL ? (int)strtol(v, NULL, 0) : 0;
+    }
+    if (sItem <= 0 || sUsed || self == NULL || self->alliance != 1 || sItem >= ITEM_MAX ||
+        itemDataTable[sItem].battle_params == NULL || itemDataTable[sItem].battle_params->attackEvtScript == NULL) {
+        return NULL;
+    }
+    sUsed = 1;
+    self->heldItem = sItem;
+    printf("[test] enemy unit %d uses item %#x ($TTYD_TEST_ENEMY_ITEM)\n", (int)self->unitId, (unsigned)sItem);
+    fflush(stdout);
+    return itemDataTable[sItem].battle_params->attackEvtScript;
+}
+#endif
+
+static void* _check_status_recover_item(BattleUnit* self);
+static void* _check_status_support_item(BattleUnit* self);
+static void* _check_status_attack_item(BattleUnit* self);
+static void* _check_attack_item(BattleUnit* self);
+static void* _check_fp_recover_item(BattleUnit* self);
+static void* _check_hp_recover_item(BattleUnit* self);
+
+#define SETUP()                                   \
+    BattleWork* wp;                               \
+    s32 itemId;                                   \
+    BattleWorkWeaponTargets* targets;             \
+    BattleWeapon* weapon;                         \
+    s32 i;                                        \
+    BattleUnit* unit;                             \
+    itemId = self->heldItem;                      \
+    wp = _battleWorkPointer;                      \
+    targets = &wp->weaponTargets;                 \
+    weapon = itemDataTable[itemId].battle_params; \
+    BattleSamplingEnemy(targets, weapon, self->unitId, BtlUnit_GetEnemyBelong(self), weapon->targetClassFlags, weapon->targetPropertyFlags, (s32)(s8)wp->alliances[self->alliance].attackDirection);
+
+#define GETUNIT() unit = BattleGetUnitPtr(wp, targets->targets[targets->targetIndices[i]].unitIdx)
+#define RET() return itemDataTable[itemId].battle_params->attackEvtScript
+#define NOFLAG (self->attributeFlags & UNIT_ATTR_INACTIVE)
+
+/**
+ * Decides whether an enemy should use its held item this turn;
+ * returns the item's attack script to run, or NULL to act normally.
+ * Called from the btlevtcmd command that enemy AI scripts use.
+ * Confused enemies only use items marked usable while confused.
+ * Damage items (Thunder Bolt, Fire Flower, POW Block, HP Drain ...) go to _check_attack_item,
+ * status items to the status checks, Slow Shroom and Gradual Syrup to the HP and FP checks,
+ * and any other item that restores HP or FP is used when a target is missing some.
+ */
+void* PORT_HOOKABLE(BattleEnemyUseItemCheck)(BattleUnit* self) {
+    s32 itemId = self->heldItem;
+    BattleWeapon* weapon;
+    void* r;
+#ifdef TARGET_PC
+    r = testEnemyItem(self);
+    if (r != NULL) {
+        return r;
+    }
+    /* Smarter enemies (port/smart_foes.h): the game's answer first, then a healing item kept for when it counts and an
+       attack item used at once when it could KO */
+    {
+        static int sAsked;
+        if (!sAsked && itemId != 0 && itemDataTable[itemId].battle_params != NULL && portSmartFoesOn()) {
+            sAsked = 1;
+            r = BattleEnemyUseItemCheck(self);
+            sAsked = 0;
+            return portSmartFoesItem(self, r, itemDataTable[itemId].battle_params->attackEvtScript);
+        }
+    }
+#endif
+    if (itemId == 0) {
+        return NULL;
+    }
+    weapon = itemDataTable[itemId].battle_params;
+    if (weapon == NULL) {
+        return NULL;
+    }
+    if ((self->tokenFlags & TOKEN_FLAG_CONFUSED_ACTION) && !(weapon->special & SPECIAL_USABLE_IF_CONFUSED)) {
+        return NULL;
+    }
+    switch (itemId) {
+        case 0x80:
+        case 0x81:
+        case 0x82:
+        case 0x83:
+        case 0x84:
+        case 0x85:
+        case 0x8B:
+        case 0x90:
+            return _check_attack_item(self);
+        case 0x89:
+        case 0x8A:
+        case 0x8C:
+        case 0x8D:
+        case 0x92:
+        case 0x93:
+            return _check_status_attack_item(self);
+        case 0x86:
+        case 0x87:
+        case 0x88:
+        case 0x8E:
+        case 0x8F:
+            return _check_status_support_item(self);
+        case 0x99:
+            return _check_status_recover_item(self);
+        case 0x9D:
+            return _check_hp_recover_item(self);
+        case 0x9E:
+            return _check_fp_recover_item(self);
+        default:
+            if (itemDataTable[itemId].hp_restored != 0) {
+                r = _check_hp_recover_item(self);
+                if (r != NULL) {
+                    return r;
+                }
+            }
+            if (itemDataTable[itemId].fp_restored != 0) {
+                r = _check_fp_recover_item(self);
+                if (r != NULL) {
+                    return r;
+                }
+            }
+            return NULL;
+    }
+}
+
+/**
+ * Returns the item's script when any unit the item can target has less than full HP.
+ * Like all checks here, the inactive test reads the user's own attribute flags, not the target's.
+ */
+static void* _check_hp_recover_item(BattleUnit* self) {
+    SETUP()
+    for (i = 0; i < targets->numTargets; i++) {
+        GETUNIT();
+        if (!NOFLAG) {
+            if (unit->currentHp < unit->maxHp) {
+                RET();
+            }
+        }
+    }
+    return NULL;
+}
+
+/** Returns the item's script when any unit the item can target has less than full FP. */
+static void* _check_fp_recover_item(BattleUnit* self) {
+    SETUP()
+    for (i = 0; i < targets->numTargets; i++) {
+        s32 max;
+        GETUNIT();
+        if (!NOFLAG) {
+            max = BtlUnit_GetMaxFp(unit);
+            if (BtlUnit_GetFp(unit) < max) {
+                RET();
+            }
+        }
+    }
+    return NULL;
+}
+
+/**
+ * Damage items: Earthquake and POW Block are used at once if Koops is among the targets and cannot act;
+ * otherwise the chance to use the item is 20% per elapsed turn (turnCount * 20 out of 100).
+ */
+static void* _check_attack_item(BattleUnit* self) {
+    SETUP()
+    if (targets->numTargets <= 0) {
+        return NULL;
+    }
+    if (itemId == ITEM_POW_BLOCK || itemId == ITEM_EARTH_QUAKE) {
+        for (i = 0; i < targets->numTargets; i++) {
+            GETUNIT();
+            if (unit->currentKind == UNIT_KOOPS && !NOFLAG && !BtlUnit_CanActStatus(unit)) {
+                RET();
+            }
+        }
+    }
+    if (irand(100) >= wp->turnCount * 20) {
+        return NULL;
+    }
+    RET();
+}
+
+/**
+ * Status attack items: Sleepy Sheep and Stopwatch are used when some target can still act;
+ * Mini Mr. Mini, Mr. Softener, Ruin Powder and Dizzy Dial when some target can act
+ * and does not already have that status.
+ */
+static void* _check_status_attack_item(BattleUnit* self) {
+    SETUP()
+    if (targets->numTargets <= 0) {
+        return NULL;
+    }
+    for (i = 0; i < targets->numTargets; i++) {
+        GETUNIT();
+        if (!NOFLAG) {
+            switch (itemId) {
+                case 0x8A:
+                case 0x8C:
+                    if (BtlUnit_CanActStatus(unit)) {
+                        RET();
+                    }
+                    break;
+                case 0x92:
+                    if (BtlUnit_CanActStatus(unit) && !BtlUnit_CheckStatus(unit, STATUS_TINY)) {
+                        RET();
+                    }
+                    break;
+                case 0x93:
+                    if (BtlUnit_CanActStatus(unit) && !BtlUnit_CheckStatus(unit, STATUS_DEFENSE_DOWN)) {
+                        RET();
+                    }
+                    break;
+                case 0x89:
+                    if (BtlUnit_CanActStatus(unit) && !BtlUnit_CheckStatus(unit, STATUS_CONFUSE)) {
+                        RET();
+                    }
+                    break;
+                case 0x8D:
+                    if (BtlUnit_CanActStatus(unit) && !BtlUnit_CheckStatus(unit, STATUS_DIZZY)) {
+                        RET();
+                    }
+                    break;
+            }
+        }
+    }
+    return NULL;
+}
+
+/**
+ * Support items: Power Punch, Courage Shell, Boo's Sheet,
+ * Volt Shroom and Repel Cape are used when some ally lacks the status they give (Power Punch also needs the ally
+ * able to act).
+ */
+static void* _check_status_support_item(BattleUnit* self) {
+    SETUP()
+    if (targets->numTargets <= 0) {
+        return NULL;
+    }
+    for (i = 0; i < targets->numTargets; i++) {
+        GETUNIT();
+        if (!NOFLAG) {
+            switch (itemId) {
+                case 0x8E:
+                    if (BtlUnit_CanActStatus(unit) && !BtlUnit_CheckStatus(unit, STATUS_HUGE)) {
+                        RET();
+                    }
+                    break;
+                case 0x8F:
+                    if (!BtlUnit_CheckStatus(unit, STATUS_DEFENSE_UP)) {
+                        RET();
+                    }
+                    break;
+                case 0x86:
+                    if (!BtlUnit_CheckStatus(unit, STATUS_INVISIBLE)) {
+                        RET();
+                    }
+                    break;
+                case 0x87:
+                    if (!BtlUnit_CheckStatus(unit, STATUS_ELECTRIC)) {
+                        RET();
+                    }
+                    break;
+                case 0x88:
+                    if (!BtlUnit_CheckStatus(unit, STATUS_DODGY)) {
+                        RET();
+                    }
+                    break;
+            }
+        }
+    }
+    return NULL;
+}
+
+/**
+ * Tasty Tonic: used when some ally has a status it cures (sleep, stop, dizzy, poison, confusion, electric, burn,
+ * freeze, tiny, defense down or slow).
+ */
+static void* _check_status_recover_item(BattleUnit* self) {
+    SETUP()
+    if (targets->numTargets <= 0) {
+        return NULL;
+    }
+    for (i = 0; i < targets->numTargets; i++) {
+        GETUNIT();
+        if (!NOFLAG) {
+            switch (itemId) {
+                case 0x99:
+                    if (BtlUnit_CheckStatus(unit, STATUS_SLEEP) ||
+                        BtlUnit_CheckStatus(unit, STATUS_STOP) ||
+                        BtlUnit_CheckStatus(unit, STATUS_DIZZY) ||
+                        BtlUnit_CheckStatus(unit, STATUS_POISON) ||
+                        BtlUnit_CheckStatus(unit, STATUS_CONFUSE) ||
+                        BtlUnit_CheckStatus(unit, STATUS_ELECTRIC) ||
+                        BtlUnit_CheckStatus(unit, STATUS_BURN) ||
+                        BtlUnit_CheckStatus(unit, STATUS_FREEZE) ||
+                        BtlUnit_CheckStatus(unit, STATUS_TINY) ||
+                        BtlUnit_CheckStatus(unit, STATUS_DEFENSE_DOWN) ||
+                        BtlUnit_CheckStatus(unit, STATUS_SLOW)) {
+                        RET();
+                    }
+                    break;
+            }
+        }
+    }
+    return NULL;
+}
+
+#ifdef PORT_MODS
+#include "port/hooks/src_battle_battle_enemy_item.inc"
+#endif

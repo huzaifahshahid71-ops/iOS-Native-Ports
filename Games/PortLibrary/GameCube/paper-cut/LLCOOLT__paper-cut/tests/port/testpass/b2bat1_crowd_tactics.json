@@ -1,0 +1,66 @@
+{
+ "desc": "Audience notes from Tactics: thirty fans in the stands (Star Powers given: no crowd comes without them), Tactics, The crowd (its last row: Up from the top), a page for each kind there, read through",
+ "groups": [
+  "battle_notes",
+  "audience_notes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SP": "200"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "audience_notes": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "audience 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "until battle menu mario 3000",
+  "wait 60",
+  "press_until_holds left battle cursor=tactics 300",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 20",
+  "shot crowd_row",
+  "press a",
+  "wait 40",
+  "shot crowd_page",
+  "wait 900",
+  "shot menu_back",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd notes\\] The crowd chosen in Tactics$",
+  "^\\[crowd notes\\] page: [A-Za-z -]+ x[0-9]+$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "crowd_row",
+  "crowd_page",
+  "menu_back"
+ ]
+}

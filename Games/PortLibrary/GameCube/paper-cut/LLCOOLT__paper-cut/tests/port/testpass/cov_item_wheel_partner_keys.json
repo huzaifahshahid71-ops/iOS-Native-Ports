@@ -1,0 +1,65 @@
+{
+ "desc": "Lab item_wheel, the keyboard: Mario at full HP, Goombella hurt (practice partner 1 hp 3, setup), a Mushroom and a Honey Syrup in the bag (TTYD_ITEMS, setup); R held (dev hold key r), Up on the Mushroom (the ring says it goes on the partner; shot ring_partner), R let go: the Mushroom is used on Goombella (shot partner_healed)",
+ "groups": [
+  "cov_060",
+  "lab_item_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "0x9A,0x94",
+  "TTYD_EXIT_FRAMES": 1800,
+  "TTYD_LABS": "item_wheel"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "practice partner 1 hp 3",
+  "wait 30",
+  "shot partner_hurt",
+  "dev hold key r 70",
+  "dev wait 24",
+  "dev key up 20",
+  "shot ring_partner",
+  "dev key up 6",
+  "dev wait 80",
+  "shot partner_healed",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "partner_hurt",
+  "ring_partner",
+  "partner_healed"
+ ],
+ "log_must": [
+  "\\[itemwheel\\] open: 2 items",
+  "\\[itemwheel\\] item 148 \\(bag place 0\\) chosen, on the partner",
+  "\\[companion\\] item 148 \\(slot 0\\) used on",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[itemwheel\\] item \\d+ \\(bag place \\d\\) chosen, on Mario",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 220,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "The item wheel: an item on the partner (Lab item_wheel)",
+  "shows": "Mario full, Goombella hurt: the Mushroom goes to her"
+ }
+}

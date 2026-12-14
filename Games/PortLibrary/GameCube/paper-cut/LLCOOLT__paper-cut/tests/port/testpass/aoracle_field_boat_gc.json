@@ -1,0 +1,70 @@
+{
+ "desc": "Audio oracle, Boat Mode from the sewers' boat panel (tik_02, as cosmetic_paper_boat): folded, sailed right, back left, turned, the game's own sound effects, music and ambience at 0: the baseline for aoracle_field_boat_remake",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_sfx",
+  "aoracle_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3100,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_SFX": "0"
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_sfx_on": 0
+ },
+ "input": [
+  "wait 60",
+  "give 0x5",
+  "practice warp tik_02 w_bero_1",
+  "wait_map tik_02 900",
+  "wait 90",
+  "goto ue_1",
+  "wait 30",
+  "press y",
+  "wait 8",
+  "wait 8",
+  "wait 8",
+  "wait 6",
+  "wait 30",
+  "stick 100 0 180",
+  "stick -100 0 60",
+  "stick 0 100 40",
+  "wait 30",
+  "wait 10",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "sfx": true,
+  "sfx_missing_share": 1.0
+ }
+}

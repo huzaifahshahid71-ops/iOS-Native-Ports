@@ -1,0 +1,218 @@
+{
+ "desc": "Party games online, Bingo with a square marked on both games (Labs online_party; a relay room in Rogueport's plaza): the host's controller opens Start > Multiplayer > Party..., steps the pictures to Bingo and picks it; both games get the same PARTY- card; then the host's file gains what the card's first tier asks (Koops joins, 100 coins, level 3, the Sun and Moon Stones, a Fire Flower, Honey Syrup, a Mystery: dev steps, as the card's seed is the clock's and differs every run: 8 of the 14 first-tier goals so any card has one), and a square is marked on both games (the guest's from the shared progress). Checked: the picture pick (15), the card on both, a square done on both. Shots: the pictures, the field before and after (the card's tracker is ImGui's: logged, maybe not in the stills).",
+ "groups": [
+  "cov_060",
+  "lab_online_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 10,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "online_party"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "dev pad 1 attach",
+     "dev wait 30",
+     "dev pad 1 start 4",
+     "dev until menu 600",
+     "dev wait 40",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev expect tab=online",
+     "dev pad 1 confirm 4",
+     "dev wait 60",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev expect orow=Party...",
+     "shot party_row",
+     "dev pad 1 confirm 4",
+     "dev wait 60",
+     "dev pad 1 right 4",
+     "dev wait 14",
+     "dev pad 1 right 4",
+     "dev wait 14",
+     "dev pad 1 right 4",
+     "dev wait 14",
+     "dev pad 1 right 4",
+     "dev wait 14",
+     "dev pad 1 right 4",
+     "dev wait 14",
+     "shot pictures_bingo",
+     "dev pad 1 confirm 4",
+     "dev wait 60",
+     "shot picked",
+     "dev pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev expect menu closed",
+     "dev until nomenu 600",
+     "wait 120",
+     "shot card_start",
+     "join 2",
+     "coins 100",
+     "level 3",
+     "give 62",
+     "give 61",
+     "give 132",
+     "give 154",
+     "give 163",
+     "wait 240",
+     "shot card_marked",
+     "shot clip_end",
+     "wait_peer field 3000",
+     "wait 300",
+     "where coop 300",
+     "wait 300"
+    ],
+    "log_must": [
+     "^\\[online\\] page: pictures",
+     "^\\[together\\] pick 15 \\(Bingo\\), arg -?\\d+, sent",
+     "^\\[bingo\\] card PARTY-",
+     "^\\[bingo\\] square \\d+ done: "
+    ],
+    "log_must_not": [
+     "labs: online_party off",
+     "couldn't start",
+     "mode is switched off",
+     "\\[flows\\] FAIL",
+     "TTYD_MODE_STOP"
+    ],
+    "allow_failures": [
+     "stuck"
+    ],
+    "expect_shots": [
+     "party_row",
+     "pictures_bingo",
+     "picked",
+     "card_start",
+     "card_marked"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "press_until_pick none 15 9000",
+     "wait 900",
+     "shot guest_card_marked",
+     "wait_peer field 3000",
+     "wait 300",
+     "where coop 300",
+     "wait 300"
+    ],
+    "log_must": [
+     "^\\[together\\] the host picked 15 \\(Bingo\\)",
+     "^\\[bingo\\] card PARTY-",
+     "^\\[bingo\\] square \\d+ done: "
+    ],
+    "log_must_not": [
+     "labs: online_party off"
+    ],
+    "allow_failures": [
+     "stuck"
+    ],
+    "expect_shots": [
+     "guest_card_marked"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 12000,
+  "step": 12,
+  "feature": "Party games online",
+  "shows": "Party... > Bingo picture > the card on both games > a square done"
+ },
+ "timeout": 2400
+}

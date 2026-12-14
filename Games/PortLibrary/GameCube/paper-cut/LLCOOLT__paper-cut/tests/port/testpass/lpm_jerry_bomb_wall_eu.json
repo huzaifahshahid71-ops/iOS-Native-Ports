@@ -1,0 +1,54 @@
+{
+ "desc": "Luigi's partners, Luigi & his partners (luigi_partners 2): in the Rogueport Sewers (tik_01) Jerry is in Bobbery's place; Luigi by the first cracked wall, X: Jerry's blast opens it through the game's own bomb-wall check (GSWF_TIK01_WALL1_BOMBED), as Bobbery's does; Luigi in control after, partner 3 out; shots before, during, after. The EU disc: the same map, wall flag and Jerry as the US row",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_alldiscs",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LUIGI_JOINED": 4,
+  "TTYD_LUIGI_WORN": "2"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto a_dom_kabe_1",
+  "wait 30",
+  "hold left 6",
+  "wait 20",
+  "shot jerry_before",
+  "press x",
+  "wait 60",
+  "shot jerry_lit",
+  "wait 200",
+  "shot jerry_after",
+  "where flag GSWF_TIK01_WALL1_BOMBED",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Jerry in partner slot 3$",
+  "\\[input\\] where flag GSWF_TIK01_WALL1_BOMBED \\(\\d+\\) = 1",
+  "where: map 'tik_01', .*control 1, .*partner 3 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 300,
+ "start": "tik_01@dokan_2.s405.p3-1-2-4-5-6-7",
+ "backend": "headless"
+}

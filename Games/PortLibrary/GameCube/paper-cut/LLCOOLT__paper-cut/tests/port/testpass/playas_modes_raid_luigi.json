@@ -1,0 +1,64 @@
+{
+ "desc": "Play as Luigi, raid: The week's raid boss, alone, with the pick on Mario's side (from moderun_raid; docs/PLAY_AS.md's modes table)",
+ "groups": [
+  "playas_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "duo_moves": 0,
+  "playable_luigi": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_RAID_TEST": "1",
+  "TTYD_RAID_SOLO": "1",
+  "TTYD_MODERUN_RAID_GUARD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 120000,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "log_must": [
+  "\\[raid\\] loadout lent: level 30",
+  "\\[raid\\] week \\d+: .*, 1 players, Showdown \\(2\\.0\\)",
+  "\\[moderun\\] Raid boss started",
+  "\\[raid\\] act 2 at turn",
+  "\\[raid\\] act 3 at turn",
+  "\\[raid\\] standing ovation \\d at turn",
+  "\\[raid\\] reviews: \\d star\\(s\\) in \\d+ turns",
+  "\\[raid\\] won: week \\d+,",
+  "\\[achievement\\] Raid Party$",
+  "\\[moderun\\] Raid boss over after",
+  "\\[moderun\\] control back after Raid boss: .*lending 0",
+  "\\[moderun\\] check after Raid boss: stats same, partners same, badges same, items same, key items same, coins \\d+ -> \\d+, star points (\\d+) -> \\1, story same",
+  "\\[moderun\\] done",
+  "^\\[play-as\\] battle: Mario \\S+ 1 [A-Za-z]"
+ ],
+ "log_must_not": [
+  "\\[raid\\] (test )?not started",
+  "\\[raid\\] over: week",
+  "\\[moderun\\] control not back",
+  "Another mode is running"
+ ],
+ "timeout": 1000,
+ "shots": [
+  1500,
+  3000,
+  6000
+ ],
+ "shots_partial": true
+}

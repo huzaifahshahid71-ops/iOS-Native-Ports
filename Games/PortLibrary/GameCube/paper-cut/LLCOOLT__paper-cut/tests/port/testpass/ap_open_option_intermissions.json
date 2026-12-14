@@ -1,0 +1,70 @@
+{
+ "desc": "Archipelago, chapters in any order, Disable Intermissions: chapter 1 at Koops's father's reunion (story 56, Hooktail beaten, gon_11), the map change to Peach's (aji_10, here a practice warp) is skipped on to Petalburg with chapter 1's story past the intermission (tools/port/ap_open_check.py)",
+ "groups": [
+  "archipelago",
+  "ap_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "",
+    "--slot-data",
+    "{\"goal\":1,\"disable_intermissions\":1,\"remote_items\":0,\"death_link\":0}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "gon_11",
+  "TTYD_OPEN_TRACKS": "1:56"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 300",
+  "practice warp aji_10",
+  "wait 600",
+  "press_until_control a 6000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] archipelago file: seed 'APWAYS'",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[qol\\] interlude 1 skipped"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 480
+}

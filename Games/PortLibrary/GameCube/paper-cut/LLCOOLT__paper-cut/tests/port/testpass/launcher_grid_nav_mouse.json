@@ -1,0 +1,45 @@
+{
+ "desc": "Your games' grid by mouse (16:9, house Labs: four cards): the pointer over each card's (i) or button lights that card, every card reached, a click on the remake's (i) opens its What it adds as a pop-up and a click outside it closes it",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_INPUT": "3:hover:pm64_more,3.4:hover:spm_pick,3.8:hover:ss_more,4.2:hover:remake_pick,4.4:shot:launcher_grid_nav_mouse_card,4.8:click:remake_more,5.4:shot:launcher_grid_nav_mouse_more,6:click:yg_info_outside",
+  "TTYD_LAUNCHER_SHOT": "7:launcher_grid_nav_mouse_end"
+ },
+ "expect_shots": [
+  "launcher_grid_nav_mouse_card",
+  "launcher_grid_nav_mouse_more"
+ ],
+ "log_must": [
+  "\\[launcher\\] your games card 1 \\(row 1, column 1\\) [a-zA-Z ]+ hovered: ",
+  "\\[launcher\\] your games card 2 \\(row 1, column 2\\) [a-zA-Z ]+ hovered: ",
+  "\\[launcher\\] your games card 3 \\(row 2, column 1\\) [a-zA-Z ]+ hovered: ",
+  "\\[launcher\\] your games card 4 \\(row 2, column 2\\) [a-zA-Z ]+ hovered: ",
+  "\\[launcher\\] test input: click remake_more at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 2 opened",
+  "\\[launcher\\] test input: click yg_info_outside at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 2 closed"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] your games grid: .*scrolls",
+  "^\\[launcher\\] clipped: ",
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

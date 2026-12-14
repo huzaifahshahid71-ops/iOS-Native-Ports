@@ -1,0 +1,11 @@
+# A Twitch channel's chat as Twitch's IRC over a WebSocket sends it to a guest (written from Twitch's
+# documented IRC format, no real channel): the welcome, the join's names list (366: joined), a PING
+# (answered with a PONG), then viewers' lines once a battle is on. Read by port/settings/features/
+# crowd_chat.cpp with $TTYD_CROWD_FAKE (the format is described there).
+ws :tmi.twitch.tv 001 justinfan12345 :Welcome, GLHF!\r\n:tmi.twitch.tv 002 justinfan12345 :Your host is tmi.twitch.tv\r\n:tmi.twitch.tv 376 justinfan12345 :>
+ws :justinfan12345!justinfan12345@justinfan12345.tmi.twitch.tv JOIN #papercuttest\r\n:justinfan12345.tmi.twitch.tv 353 justinfan12345 = #papercuttest :justinfan12345\r\n:justinfan12345.tmi.twitch.tv 366 justinfan12345 #papercuttest :End of /NAMES list
+ws PING :tmi.twitch.tv
+ws @battle :chatter!chatter@chatter.tmi.twitch.tv PRIVMSG #papercuttest :hello everyone
+ws @wait=300 :rockfan!rockfan@rockfan.tmi.twitch.tv PRIVMSG #papercuttest :!rock
+ws @wait=300 :twitchviewer!twitchviewer@twitchviewer.tmi.twitch.tv PRIVMSG #papercuttest :!gift please
+ws @wait=300 :starfan!starfan@starfan.tmi.twitch.tv PRIVMSG #papercuttest :!star

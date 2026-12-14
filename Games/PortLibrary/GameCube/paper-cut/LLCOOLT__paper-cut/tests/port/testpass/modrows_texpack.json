@@ -1,0 +1,167 @@
+{
+ "desc": "Mod browser in use, a Dolphin texture pack folder (our own: the field HUD's texture names from the dump, each a magenta picture): offered by the Downloads pickup as a texture pack, installed by keys (made a mod of its own); the HUD's bars and icons drawn magenta; turned off, the game's own",
+ "groups": [
+  "modbrowse",
+  "modrows",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "texpack",
+    "tex1_168x32_74d66d42680fcdc4_14",
+    "tex1_168x32_0a1117ab8cfcf0e1_14",
+    "tex1_204x32_fdc338744c0375c2_14",
+    "tex1_52x52_46f20225ab6738b3_5",
+    "tex1_44x44_5a4cdb9c11391f4c_5",
+    "tex1_40x40_370cdce0f168b812_5",
+    "tex1_40x40_73c2ab092a2e96e1_5"
+   ],
+   "dest": "fake_downloads"
+  }
+ ],
+ "input": [
+  "wait 1500",
+  "shot before",
+  "wait 300",
+  "shot notice",
+  "wait 1200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot offer_row",
+  "press a",
+  "wait 30",
+  "until mods idle 6000",
+  "wait 60",
+  "shot installed_row",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "wait 1500",
+  "shot tex_on",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press down",
+  "wait 20",
+  "shot off_row",
+  "press a",
+  "wait 60",
+  "shot off_done",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "practice mods",
+  "wait 10",
+  "wait 1500",
+  "shot tex_off",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered ModRows Texture Pack: ModRows Texture Pack \\(a texture pack\\) \\[\\d+\\]$",
+  "^\\[pickup\\] install ModRows Texture Pack$",
+  "^\\[mods\\] install done: Installed ModRows Texture Pack\\.",
+  "(?s)\\[pickup\\] install ModRows Texture Pack\\n.*\\[mods\\] page \\d+: local\\.textures\\.modrows-texture-pack off",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[lua\\].*[Ee]rror"
+ ],
+ "timeout": 600,
+ "new": true,
+ "expect_shots": [
+  "before",
+  "notice",
+  "offer_row",
+  "installed_row",
+  "tex_on",
+  "tex_off"
+ ],
+ "hue_check": {
+  "before": [
+   {
+    "hue": [
+     294,
+     306
+    ],
+    "sat": 0.8,
+    "light": [
+     0.35,
+     0.65
+    ],
+    "what": "magenta before the install",
+    "max": 0.002
+   }
+  ],
+  "tex_on": [
+   {
+    "hue": [
+     294,
+     306
+    ],
+    "sat": 0.8,
+    "light": [
+     0.35,
+     0.65
+    ],
+    "what": "the pack's magenta HUD bars drawn",
+    "min": 0.01
+   }
+  ],
+  "tex_off": [
+   {
+    "hue": [
+     294,
+     306
+    ],
+    "sat": 0.8,
+    "light": [
+     0.35,
+     0.65
+    ],
+    "what": "magenta gone with the pack off",
+    "max": 0.002
+   }
+  ]
+ }
+}

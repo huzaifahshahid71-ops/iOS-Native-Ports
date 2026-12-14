@@ -1,0 +1,100 @@
+{
+ "desc": "Room changes with Paper Mario 64's and the game's, by area: fast travel from the Journal's map as a player does it (map_music: the map's music headless): the glove rests on Petalburg (its music plays softly), the map closes and the trip there; back to Rogueport the same way; then each with the glove on another place than the one travelled to. The 48 kHz mix against each file's reference (tools/port/audio_oracle.py): never a track twice (two copies at once) or restarted over itself; the log never says TWICE",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "roomchg",
+  "roomchg_pm64area"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_GSW": "2026:1",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_SONG_DUMP": "{out}/pm64",
+  "TTYD_PM64_LOUDNESS": 150,
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_WATCHDOG": "300"
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "music_map_preview": 1,
+  "fast_travel": 1,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_music": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 300",
+  "map_music nok",
+  "wait 300",
+  "travel 1",
+  "map_music -",
+  "wait_map nok_00 1800",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 600",
+  "map_music gor",
+  "wait 300",
+  "travel 0",
+  "map_music -",
+  "wait_map gor_01 1800",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 600",
+  "map_music hei",
+  "wait 300",
+  "travel 1",
+  "map_music -",
+  "wait_map nok_00 1800",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 600",
+  "map_music nok",
+  "wait 300",
+  "travel 0",
+  "map_music -",
+  "wait_map gor_01 1800",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 1500,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "other_sounds": true,
+  "pm64_dump": "{out}/pm64",
+  "resume_s": 12
+ }
+}

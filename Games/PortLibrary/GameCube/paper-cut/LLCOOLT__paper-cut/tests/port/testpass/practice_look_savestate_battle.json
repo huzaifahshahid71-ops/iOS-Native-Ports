@@ -1,0 +1,68 @@
+{
+ "desc": "Save states in a battle: state 2 saved at Mario's turn (Petal Meadows, battle 4), a Jump played, state 2 loaded: the same turn again, the foe's HP as it was",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "wait 30",
+  "shot clip_start",
+  "shot turn",
+  "state save 2",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "shot jumped",
+  "state load 2",
+  "wait 40",
+  "shot loaded",
+  "wait_command mario 600",
+  "shot turn_again",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "dither": "light",
+  "feature": "Practice: save states (battle)",
+  "shows": "Mario's turn saved -> a Jump -> loaded: the same turn"
+ },
+ "expect_shots": [
+  "turn",
+  "jumped",
+  "loaded",
+  "turn_again"
+ ],
+ "log_must": [
+  "^\\[savestate\\] Saved state 2 ",
+  "^\\[savestate\\] Loaded state 2 ",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 420,
+ "new": true
+}

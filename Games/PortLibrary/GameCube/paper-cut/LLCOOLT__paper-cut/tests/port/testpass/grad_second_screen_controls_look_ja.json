@@ -1,0 +1,122 @@
+{
+ "desc": "The controller on the second screen (Lab second_screen_controls alone) by a controller (SDL's, as a player's: dev pad): the second screen is the desktop's stand-in for a dual-screen handheld's lower screen (TTYD_COMPANION_WINDOW, drawn offscreen). Start in the field leaves the top screen clear and hands the controller to the second screen's Start menu; there the Items tab, a Mushroom used on Mario (the controller back as the menu closes), Start again, the Party tab, the next partner chosen, then B on the tab row and Start give it back. Shots: both screens at each step. Menus in ja: every text measured (TTYD_TEXT_FIT).",
+ "groups": [
+  "labs_grad",
+  "grad_second_screen_controls",
+  "together",
+  "companion",
+  "review"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "menu_language": 6
+ },
+ "env": {
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "menu",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "second_screen_controls",
+  "TTYD_TEXT_FIT": "{out}/fit.txt"
+ },
+ "timeout": 300,
+ "input": [
+  "dev pad 1 attach",
+  "wait 30",
+  "wait 100",
+  "shot clip_start",
+  "hp 3",
+  "give 148",
+  "join 2",
+  "join 3",
+  "wait 250",
+  "companion shot c00_field",
+  "shot g00_field",
+  "wait 150",
+  "dev pad 1 start 4",
+  "wait 150",
+  "shot g01_top_clear",
+  "companion shot c01_handed_over",
+  "wait 150",
+  "dev pad 1 right 4",
+  "wait 30",
+  "dev pad 1 right 4",
+  "wait 30",
+  "dev pad 1 a 4",
+  "wait 40",
+  "dev pad 1 a 4",
+  "wait 150",
+  "companion shot c02_items",
+  "wait 150",
+  "dev pad 1 a 4",
+  "wait 150",
+  "companion shot c03_target",
+  "wait 150",
+  "dev pad 1 a 4",
+  "wait 200",
+  "shot g02_item_used",
+  "wait 100",
+  "dev pad 1 start 4",
+  "wait 60",
+  "dev pad 1 left 4",
+  "wait 30",
+  "dev pad 1 a 4",
+  "wait 60",
+  "dev pad 1 right 4",
+  "wait 150",
+  "companion shot c04_partner",
+  "wait 150",
+  "dev pad 1 a 4",
+  "wait 300",
+  "shot g03_partner_switched",
+  "wait 100",
+  "dev pad 1 start 4",
+  "wait 60",
+  "dev pad 1 cancel 4",
+  "wait 100",
+  "dev pad 1 start 4",
+  "wait 60",
+  "dev pad 1 start 4",
+  "wait 150",
+  "shot g04_back",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "g00_field",
+  "g01_top_clear",
+  "g02_item_used",
+  "g03_partner_switched",
+  "g04_back"
+ ],
+ "log_must": [
+  "^\\[companion\\] window open \\(\\d+x\\d+\\)",
+  "(?s)the controller on the second screen's menu \\(Start\\).*\\[companion\\] menu closed \\(-3\\).*\\[companion\\] item \\d+ \\(slot \\d+\\) used on Mario.*the controller back to the game \\(its menu gave it back\\)",
+  "(?s)\\[companion\\] menu closed \\(-2\\).*the controller back to the game \\(a partner chosen\\)",
+  "(?s)a partner chosen.*the controller on the second screen's menu \\(Start\\).*the controller back to the game \\(its menu gave it back\\).*the controller on the second screen's menu \\(Start\\).*the controller back to the game \\(Start\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "\\[companion\\] refused"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Controller on the second screen",
+  "shows": "Start hands the controller to the second screen's menu; an item used and a partner chosen there"
+ },
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t",
+   "^english\t.*(second screen|Second screen)"
+  ]
+ },
+ "start": "gor_01.s405"
+}

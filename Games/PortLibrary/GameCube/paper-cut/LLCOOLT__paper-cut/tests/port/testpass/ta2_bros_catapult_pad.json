@@ -1,0 +1,63 @@
+{
+ "desc": "Team attacks v2, Bros. Attacks: Catapult Hammer (the launcher's charged swing smacks his crouched brother spinning high over the enemy (hit-stop), the camera follows him up, the hang and the dive onto it (hit-stop), the punch-in on a run all good, the bounce with a Stylish flip beside his brother, the shared victory hop; one fling, about 4-5 s), one player by a controller (A on Mario's beats, B on Luigi's); the auto battle picks it ($TTYD_AUTO_BROS) in a Petal Meadows battle and the presses come on each beat's own cue; the first beat is judged good or just right and the hits land",
+ "groups": [
+  "brothers",
+  "bros_attacks",
+  "team_attacks",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BROS": "catapult",
+  "TTYD_FOE_HP": 20,
+  "TTYD_P1_PRESS": "a@ac,a@acstart..zone,b@ac,b@acstart..zone",
+  "TTYD_PAD_TYPE": "1:gc"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "shot clip_start",
+  "wait_command any 1500",
+  "wait 150",
+  "wait_bros 1 3000",
+  "wait 4",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 4800,
+  "step": 3,
+  "feature": "Bros. Attacks: Catapult Hammer (a controller)",
+  "shows": "the Bros. list -> Catapult Hammer: the launcher's charged swing smacks his crouched brother spinning high over the enemy (hit-stop), the camera follows him up, the hang and the dive onto it (hit-stop), the punch-in on a run all good, the bounce with a Stylish flip beside his brother, the shared victory hop; one fling, about 4-5 s; squash and stretch, the cue over each brother, Nice..Excellent"
+ },
+ "log_must": [
+  "^\\[bros\\] catapult \\((Mario|Luigi)'s turn, one player\\)",
+  "^\\[bros\\] beat 1: (Mario|Luigi) \\w+ [12]",
+  "^\\[bros\\] hit: power [1-9]",
+  "^\\[bros\\] catapult ends: [1-9] of [1-9] beats good"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01@w_bero.s25.xc7a2e0"
+}

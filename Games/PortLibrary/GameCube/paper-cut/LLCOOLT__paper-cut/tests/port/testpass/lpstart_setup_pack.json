@@ -1,0 +1,77 @@
+{
+ "desc": "The Start menu's setup page with ten packs: Tick all heads the packs' grid so the page is eight rows and Undo and What differs are in sight at 100 %. Luigi's partners ticked: in place at once (settings.txt has luigi_partners=1 straight away); B goes back keeping it. Judge: every tile in sight in page_open and pack_ticked, Undo grey in page_open and not in pack_ticked",
+ "groups": [
+  "menus",
+  "setups",
+  "luigi_partners"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "fresh_install": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Presets/Presets/Presets",
+  "TTYD_SETUP_BASELINE": null,
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "shot page_open",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press left",
+  "wait 12",
+  "press a",
+  "wait 30",
+  "shot pack_ticked",
+  "press b",
+  "wait 40",
+  "shot back",
+  "end"
+ ],
+ "ui_shots": true,
+ "expect_shots": [
+  "page_open",
+  "pack_ticked",
+  "back"
+ ],
+ "log_must": [
+  "\\[setup\\] page opened",
+  "\\[setup\\] page cursor: Luigi's partners",
+  "\\[setup\\] page: Luigi's partners on",
+  "\\[setup\\] put in place: .*packs 200",
+  "\\[setup\\] page closed: 1 settings changed here",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[setup\\] undo:"
+ ],
+ "timeout": 240,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^luigi_partners=1$"
+  ]
+ }
+}

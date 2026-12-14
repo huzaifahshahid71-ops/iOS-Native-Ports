@@ -1,0 +1,79 @@
+{
+ "desc": "A keyboard player's own keys in a battle (RecompLauncher report, 2026-12-12, German keyboard): the game's A on the A key, B on the B key (Battle status's default key, an action only for battles), the stick on the arrow keys alone (second keys cleared), as a rebinding leaves them (TTYD_TEST_KEYBIND); a Petal Meadows battle (hei_01, battle 0): the old keys (D, Space, E) move and choose nothing in the command ring; the arrows turn it both ways, A opens the target pick (its help's key picture the A key), E does nothing there, B backs out to the ring (and Battle status stays quiet: the game's key wins), A and A again choose Jump on the enemy, and the next turn's menu comes up",
+ "groups": [
+  "bindings",
+  "keybind"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEST_KEYBIND": "a=A,b=B,stick_up=Up,stick_down=Down,stick_left=Left,stick_right=Right,key2_stick_up=,key2_stick_down=,key2_stick_left=,key2_stick_right="
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "battle 0",
+  "until battle menu 1800",
+  "dev until battle cursor=jump 240",
+  "shot ring",
+  "dev key sc:D 4",
+  "dev wait 40",
+  "dev until battle cursor=jump 10",
+  "dev key sc:Space 4",
+  "dev wait 40",
+  "dev until battle cursor=jump 10",
+  "dev key arrowright 4",
+  "dev wait 40",
+  "dev until battle cursor=hammer 60",
+  "shot ring_turned",
+  "dev key arrowleft 4",
+  "dev wait 40",
+  "dev until battle cursor=jump 60",
+  "dev key a 4",
+  "dev wait 60",
+  "shot target",
+  "dev key sc:E 4",
+  "dev wait 40",
+  "shot target_still",
+  "dev key b 4",
+  "dev wait 60",
+  "dev until battle cursor=jump 120",
+  "shot ring_back",
+  "dev key a 4",
+  "dev wait 60",
+  "dev key a 4",
+  "dev until battle menu 2400",
+  "shot next_turn",
+  "end"
+ ],
+ "expect_shots": [
+  "ring",
+  "ring_turned",
+  "target",
+  "target_still",
+  "ring_back",
+  "next_turn"
+ ],
+ "timeout": 360,
+ "log_must": [
+  "^\\[bindings\\] test keys: a=A b=B ",
+  "^\\[battle\\] ring: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "^\\[flows\\] FAIL",
+  "^\\[battlestatus\\]"
+ ],
+ "transition_exempt": "device steps (dev): keys, then the battle's own menu",
+ "start": "hei_00.s405"
+}

@@ -1,0 +1,60 @@
+{
+ "desc": "GitHub #76: the Palace of Shadow's first room (las_00) gets a remake shortcut pipe back up to the hall before the throne rooms (las_27), there once Mario has come down that hall's pipe (save byte 2032; before, no pipe in las_00). Each pipe used from its top with the stick held down; arrival in las_27 by its east door; the story value stays 405",
+ "groups": [
+  "places_060",
+  "gh76",
+  "remake",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "remake_shortcut_pipes": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "practice warp las_00",
+  "wait_map las_00 1200",
+  "wait 120",
+  "where mobjs",
+  "practice warp las_27",
+  "wait_map las_27 1200",
+  "wait 120",
+  "goto 500 250 100",
+  "wait 60",
+  "where",
+  "shot p01_hall_pipe",
+  "stick 0 -127 90",
+  "wait_map las_00 1500",
+  "wait 120",
+  "where",
+  "where mobjs",
+  "shot p02_gate_pipe",
+  "goto -60 250 -130",
+  "wait 60",
+  "where",
+  "stick 0 -127 90",
+  "wait_map las_27 1500",
+  "wait 120",
+  "where",
+  "shot p03_back_up",
+  "end"
+ ],
+ "log_must": [
+  "\\[map edits\\] las_27: pipe to las_00",
+  "\\[map edits\\] las_00: pipe to las_27",
+  "^\\[input\\] where: map 'las_00', .*story 405, sequence 2, control 1",
+  "^\\[input\\] where: map 'las_27', .*story 405, sequence 2, control 1"
+ ],
+ "timeout": 400
+}

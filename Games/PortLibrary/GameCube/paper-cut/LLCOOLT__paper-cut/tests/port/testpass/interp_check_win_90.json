@@ -1,0 +1,57 @@
+{
+ "desc": "(a tester asked for a 90 Hz choice; 1.5 frames shown a game frame, 1 and 2 in turn; as the 144 Hz row) Effect blending at 90 Hz, Boggly Woods (a player's report, 12-05, SteamOS at the display's refresh: \"Boggly Woods glitches\"): win_00 walked about with Koops, then right into the Pale Piranha by the stump and its battle's start, every in-between frame checked ($TTYD_INTERP_CHECK: each effect's colours, flags and ids as one of the two game frames has them, only its f32s blended; as interp_check_win_00_120 at 120 Hz); stills in the field and in the battle",
+ "groups": [
+  "interp",
+  "interp_check",
+  "hz90",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_FRAMERATE": 90,
+  "TTYD_INTERP_CHECK": 1
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 200",
+  "shot field",
+  "stick -127 0 60",
+  "stick 0 127 60",
+  "stick 0 -127 60",
+  "hold right 300",
+  "wait_seq 4 1500",
+  "wait 200",
+  "shot battle",
+  "wait 300",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to win_00$",
+  "^\\[interp\\] 1\\.50 frames per game frame \\(90 Hz\\)$",
+  "^\\[input\\] end$",
+  "^\\[interp-check\\] \\d+ in-between frames: [1-9]\\d* effect regions, [1-9]\\d* f32 words, 0 fails$",
+  "^\\[music\\] battle music: BGM_ZAKO_BATTLE1"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "^\\[interp-check\\] FAIL",
+  "^\\[interp-check\\] .* [1-9]\\d* fails$"
+ ],
+ "timeout": 500
+}

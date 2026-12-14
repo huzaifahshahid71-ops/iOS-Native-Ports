@@ -1,0 +1,37 @@
+{
+ "desc": "The full settings page on Modes (settings merge 2): each mode one row, its panel closed until opened; a mode's options (Roguelike difficulty, Remix seed, Pit of 1000 seed...) are not rows of the tab",
+ "groups": [
+  "modes_panels",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Modes",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "shot modes_closed",
+  "end"
+ ],
+ "expect_shots": [
+  "modes_closed"
+ ],
+ "log_must": [
+  "\\[settings\\] Modes on the (launcher|game)'s page: 2\\d rows",
+  "\\[settings\\] Modes rows: .*\\| Roguelike \\|"
+ ],
+ "log_must_not": [
+  "\\[settings\\] panel opened: "
+ ],
+ "timeout": 150,
+ "new": true,
+ "start": "gor_01.s21",
+ "ui_shots": true
+}

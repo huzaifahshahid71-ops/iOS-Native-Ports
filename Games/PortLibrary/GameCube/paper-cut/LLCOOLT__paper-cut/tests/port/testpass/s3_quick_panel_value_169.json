@@ -1,0 +1,82 @@
+{
+ "desc": "Settings 3, a setting with options of its own (Difficulty and its two custom numbers): A on its row opens its panel as before, and the setting changes there too (left this time: Custom, 3). 16:9, the GameCube look. Stills: the page, the panel, the row changed",
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "difficulty": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot home",
+  "dev hover row:Adventure",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press r",
+  "wait 40",
+  "shot page",
+  "dev hover row:Difficulty",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot panel",
+  "dev hover row:Difficulty",
+  "wait 20",
+  "press left",
+  "wait 30",
+  "shot changed",
+  "end"
+ ],
+ "expect_shots": [
+  "home",
+  "page",
+  "panel",
+  "changed"
+ ],
+ "log_must": [
+  "^\\[pause\\] sub-tab Difficulty and battle rules \\(by pad\\)",
+  "^\\[pause\\] panel Difficulty(\\.\\.\\.)?: [0-9]+ rows$",
+  "^\\[pause\\] set Difficulty: .*\\(3\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "on another sub-tab or in a panel, turned to it",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for",
+  "font: no glyph for"
+ ],
+ "timeout": 420,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^difficulty=3$"
+  ]
+ },
+ "groups": [
+  "s3",
+  "s3_quick"
+ ],
+ "new": true
+}

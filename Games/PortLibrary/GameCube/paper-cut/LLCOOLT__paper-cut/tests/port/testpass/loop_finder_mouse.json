@@ -1,0 +1,68 @@
+{
+ "desc": "Loop finder by the mouse alone: the synthetic file picked (TTYD_LOOP_PICK), Find a loop clicked on the full settings page",
+ "groups": [
+  "audio",
+  "loop_finder"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0
+ },
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_PAUSE_ROW": "Full settings page",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SETTINGS_TAB": "Audio",
+  "TTYD_SETTINGS_FOCUS": "Loop finder",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_LOOP_PICK": "test_loop.wav"
+ },
+ "timeout": 300,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "dev until control 1800",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev click tab:settings",
+  "wait 40",
+  "dev click tab:settings",
+  "wait 60",
+  "dev click row:Full_settings_page",
+  "wait 90",
+  "dev click srow:Loop_finder/Find_a_loop",
+  "wait 40",
+  "shot after_click",
+  "end"
+ ],
+ "expect_shots": [
+  "after_click"
+ ],
+ "log_must": [
+  "^\\[loops\\] test_loop\\.wav: found",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "start": "hei_01.s25",
+ "user_gen": [
+  {
+   "script": "tools/port/make_loop_test_wav.py",
+   "args": [],
+   "dest": "music/test_loop.wav"
+  }
+ ]
+}

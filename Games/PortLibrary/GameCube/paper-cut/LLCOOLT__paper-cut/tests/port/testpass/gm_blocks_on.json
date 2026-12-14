@@ -1,0 +1,91 @@
+{
+ "desc": "Gameplay matrix, on: Remake > New Save and Heart Blocks turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the X-Naut Fortress's new Save and Heart Blocks (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Maps and places, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Maps and places"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_blocks": 0,
+  "remake_warp_pipes": 0,
+  "remake_shortcut_pipes": 0,
+  "remake_pipe_room": 0,
+  "remake_express_skip": 0,
+  "remake_chapter_shortcuts": 0,
+  "remake_keelhaul": 0,
+  "remake_steeple_stairs": 0,
+  "remake_twilight": 0,
+  "remake_ambushes": 0,
+  "remake_merchants": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "practice warp aji_18",
+  "wait_map aji_18 1200",
+  "wait 120",
+  "goto -90 10 60",
+  "wait 60",
+  "where",
+  "shot 03_blocks",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "\\[map edits\\] aji_18: save_block"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "New Save and Heart Blocks (on)",
+  "shows": "Start menu > Settings > Remake > New Save and Heart Blocks turned on -> the X-Naut Fortress's new Save and Heart Blocks"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^remake_blocks=1$"
+  ]
+ }
+}

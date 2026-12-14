@@ -1,0 +1,77 @@
+{
+ "desc": "Pit's last floor (jon_06) in the remake look before Bonetail, at 4:3: the room rests on its sub params C1 (fog 45..75) and the road camera stands 55 remake units from its look-at (the remake's own .cam distance; the remake builds its eye the same way, distance along the elevation), so Mario at about 55 is about a third fogged, not black (the old 30..55 block put the fog's end at the camera's distance)",
+ "groups": [
+  "remake_rooms",
+  "remake_jon"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "jon_06",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_CAM_FRAMELOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_scenes": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "wait 60",
+  "shot spawn43",
+  "end"
+ ],
+ "expect_shots": [
+  "spawn43"
+ ],
+ "hue_check": {
+  "spawn43": [
+   {
+    "what": "Mario's red cap and shirt (all black when the fog ended at the camera)",
+    "box": [
+     0.3,
+     0.3,
+     0.7,
+     0.85
+    ],
+    "hue": [
+     345,
+     15
+    ],
+    "sat": 0.35,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "min": 0.004
+   }
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] light jon_06: at rest C1 \\(set jon_06\\): .* fog on 45\\.0\\.\\.75\\.0 ",
+  "^\\[rcampose\\] .* dist 55\\.00 elev 16\\.00 .* fit 1$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

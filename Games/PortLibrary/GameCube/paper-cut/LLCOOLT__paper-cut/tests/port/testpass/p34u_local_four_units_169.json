@@ -1,0 +1,57 @@
+{
+ "groups": [
+  "coop",
+  "p34",
+  "p34_units"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "desc": "(16:9) Four fighters (T1): four players on one computer; players 3 and 4's companions enter the battle as their own units in the back row, each gets its own turn (its seat's controller), no partner relay; the battle is won and each one's HP goes to its partner's own. Auto-played",
+ "backend": "offscreen",
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_SET_four_fighters": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_P4_PRESS": "start@260",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 300",
+  "join 1",
+  "join 2",
+  "join 3",
+  "wait 150",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 8000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[extras\\] P3's .* in the battle \\(unit \\d+, HP \\d+/\\d+\\) at -1\\d\\d,-4\\d",
+  "^\\[extras\\] P4's .* in the battle \\(unit \\d+, HP \\d+/\\d+\\) at -1\\d\\d,-4\\d",
+  "^\\[extras\\] 2 extras fight; enemies' HP x170%",
+  "^\\[extras\\] P3's turn: .* acts",
+  "^\\[extras\\] P4's turn: .* acts",
+  "^\\[extras\\] after the battle: P3's .* HP \\d+/\\d+ to the pouch",
+  "^\\[extras\\] after the battle: P4's .* HP \\d+/\\d+ to the pouch",
+  "^\\[extras\\] formation: 4 allies:"
+ ],
+ "log_must_not": [
+  "\\[coop\\] relay: turn \\d+, the partner is"
+ ],
+ "timeout": 400
+}

@@ -1,0 +1,45 @@
+{
+ "desc": "Partner hint (#88) with the remake's place names on: the Sewers named as the banner and the Journal name them (Rogueport Underground)",
+ "groups": [
+  "qol",
+  "partner_hint",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_STORY": "11",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "partner_hint": 1,
+  "remake_place_names": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "key H 4",
+  "wait 90 # dwell: the hint typed out in her window",
+  "shot hint",
+  "press_until_control a 2000",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "hint"
+ ],
+ "log_must": [
+  "^\\[qol\\] partner hint: Where next: Rogueport Underground \\(3 Goomba Goons\\)"
+ ],
+ "log_must_not": [
+  "^\\[msg\\] missing '(Where next|Ensuite|The story)"
+ ],
+ "timeout": 300
+}

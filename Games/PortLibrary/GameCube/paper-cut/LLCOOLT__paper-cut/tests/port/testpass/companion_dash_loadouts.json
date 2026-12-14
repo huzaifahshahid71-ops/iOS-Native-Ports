@@ -1,0 +1,69 @@
+{
+ "desc": "The second screen's dashboard with badge loadouts on (TTYD_COMPANION_WINDOW, TTYD_COMPANION_VIEW=dash, TTYD_COMPANION_DASH_TAB=2): the Badges tab lists the file's four loadouts (each its name, its first badges' icons, how many) in place of the badges worn; a tap on one chooses it (an empty one sends nothing). Then the controller: down past the last loadout to the bottom row (the hand there, {A} on the button it is on), right to Settings and A: the Start menu on its Settings tab",
+ "groups": [
+  "menus",
+  "companion"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_BADGES": "0xF0,0xF1",
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "dash",
+  "TTYD_COMPANION_DASH_TAB": 2,
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "badge_loadouts": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 250",
+  "companion shot l00_loadouts",
+  "companion tap 0.748 0.609",
+  "wait 60",
+  "companion shot l01_second_chosen",
+  "companion button down",
+  "wait 10",
+  "companion button down",
+  "wait 10",
+  "companion button down",
+  "wait 30",
+  "companion shot l02_bottom_row",
+  "companion button right",
+  "wait 10",
+  "companion button right",
+  "wait 30",
+  "companion shot l03_settings_chosen",
+  "companion button a",
+  "wait 250",
+  "companion shot l04_settings",
+  "wait 20",
+  "end"
+ ],
+ "timeout": 1500,
+ "log_must": [
+  "\\[companion\\] dash: the field page",
+  "\\[companion\\] dash view: the Start menu",
+  "\\[companion\\] dash drew [1-9][0-9]* \\([1-9][0-9]* on the canvas\\): the field page"
+ ],
+ "log_must_not": [
+  "\\[companion\\] dash: loadout",
+  "\\[companion\\] dash drew [0-9]+ \\(0 on the canvas\\)"
+ ],
+ "expect_shots": [
+  "l00_loadouts",
+  "l02_bottom_row",
+  "l04_settings"
+ ],
+ "new": true,
+ "detail_shots": [
+  "l00_loadouts",
+  "l02_bottom_row"
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "desc": "GitHub #48: with \"Bowser's places in Special places\" off (the default), a trip to Bowser's Castle is refused (\"Not seen\": not on the list) and Mario stays in the plaza",
+ "groups": [
+  "travel",
+  "special",
+  "gh48",
+  "places_060"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "settings": {
+  "fast_travel": 1,
+  "special_bowser": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "special 1",
+  "wait 300",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] refused: Bowser's Castle",
+  "^\\[input\\] where: map 'gor_01'"
+ ],
+ "log_must_not": [
+  "\\[special\\] trip: Bowser"
+ ],
+ "timeout": 200,
+ "start": "gor_01.s405"
+}

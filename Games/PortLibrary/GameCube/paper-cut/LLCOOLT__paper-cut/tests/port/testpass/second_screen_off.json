@@ -1,0 +1,65 @@
+{
+ "desc": "The second screen off (the desktop's only switch: no TTYD_COMPANION_WINDOW; the Display row is Android's, on a dual-screen device): the same second-screen steps as second_screen_clip (its tab row's buttons, A into Items, its captures) do nothing: no second screen's window, its menu never runs or reads them, no item used from it; Start then opens the game's own Start menu as ever (captured). Checked: the script ran to its end and the game's own menu was captured, with no trace of the second screen in the log",
+ "groups": [
+  "menus",
+  "companion"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_COMPANION_WINDOW": null,
+  "TTYD_COMPANION_VIEW": "menu",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_COMPANION_TAB": 0,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "wait 100",
+  "hp 3",
+  "give 148",
+  "join 2",
+  "join 3",
+  "wait 250",
+  "companion shot s00_off",
+  "wait 60",
+  "companion button right",
+  "wait 60",
+  "companion button right",
+  "wait 60",
+  "companion button a",
+  "wait 60",
+  "companion button a",
+  "wait 60",
+  "companion button a",
+  "wait 60",
+  "companion button a",
+  "wait 200",
+  "press start",
+  "until menu 600",
+  "wait 30",
+  "shot g01_own_menu",
+  "press start",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "g01_own_menu"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[companion\\] window open",
+  "\\[companion\\] menu input ",
+  "\\[companion\\] menu closed",
+  "\\[companion\\] item \\d+ \\(slot \\d+\\) used",
+  "\\[companion\\] tap \\d+ ",
+  "\\[companion\\] the controller on the second screen's menu"
+ ],
+ "timeout": 300,
+ "new": true
+}

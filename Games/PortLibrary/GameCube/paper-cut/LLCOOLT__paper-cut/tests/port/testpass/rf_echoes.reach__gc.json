@@ -1,0 +1,118 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from paper_echoes_record_show: Paper echoes (the Lab echoes, the setting on) on the stand-in relay only: the recorder walks Mario right and back in Rogueport's west side, and once six seconds of the walk are kept its echo goes to the stand-in's /echoes (no name: the map, the pick, the samples). The viewer, in the same room and as",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LABS": "echoes,remake_maps",
+  "TTYD_SET_paper_echoes": 1,
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "hold right 160",
+     "hold left 160",
+     "wait 500"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 1200,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "log_must": [
+     "^\\[echoes\\] gor: 0 echoes",
+     "^\\[echoes\\] recorded gor_01: 24 samples, [0-9]+ units walked, hero 0",
+     "^\\[echoes\\] sent gor_01: 24 samples: 200 ok"
+    ],
+    "log_must_not": [
+     "^\\[echoes\\] off",
+     "^\\[echoes\\] .*has no echoes"
+    ],
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "input": [
+     "wait 3800",
+     "shot reach",
+     "end"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 4000,
+     "TTYD_ECHOES_TEST_POLL": "500",
+     "TTYD_ECHOES_TEST_SHOT": "60,180",
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "expect_shots": [
+     "echo_60",
+     "echo_180"
+    ],
+    "log_must": [
+     "^\\[echoes\\] gor: 1 echoes",
+     "^\\[echoes\\] gor_01: 1 of the room's 1 echoes to walk",
+     "^\\[echoes\\] gor_01: drawing echo 0 \\(hero 0, 24 samples, [0-9]+ frames\\) as a_mario",
+     "^\\[echoes\\] gor_01: capture echo_180, echo 0 at .* alpha 1\\.00",
+     "^\\[echoes\\] gor_01: echo 0 faded out"
+    ],
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 400,
+ "new": true,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "expect_shots": []
+}

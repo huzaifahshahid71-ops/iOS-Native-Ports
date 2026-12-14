@@ -1,0 +1,50 @@
+{
+ "desc": "PM64 reunions on (Paper Mario 64 linked, its partners from the start, TTYD_INN_CHAT=always): a rest at the Rogueport inn with Goombella and Koops: in the dark Goombario and Goombella talk first (reunion 0), each line under its speaker's own face and name, then the morning as ever",
+ "groups": [
+  "inn_chats",
+  "ideasm7_reunions",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/world/mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "120",
+  "TTYD_PARTY": "1,2",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_INN_CHAT": "always",
+  "TTYD_EXIT_FRAMES": 4400,
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "90",
+  "TTYD_SHOT": "2300,2500,2700,2900,3100,3300"
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_reunions": 1
+ },
+ "input": [
+  "wait 1300",
+  "shot clip_start",
+  "wait 2600",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "^\\[inn-chat\\] reunion 0: Paper Mario 64 partner 1 and partner 1$",
+  "^\\[inn-chat\\] line 4: "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ]
+}

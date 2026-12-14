@@ -1,0 +1,69 @@
+{
+ "desc": "Super Block's partner list (rank_blocks_aurora.c) with Kooper highlighted: his line reads \"He'll master Dizzy Shell...\" (a male partner's PM64 text is left as it is)",
+ "groups": [
+  "rankup_block",
+  "pronoun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "16,90"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 150",
+  "goto -160 0 130",
+  "wait 60",
+  "shot clip_start",
+  "shot 00_under_block",
+  "press a",
+  "wait 40",
+  "shot 01_hit",
+  "wait 40",
+  "shot 02_line",
+  "press_until_holds a list 900",
+  "wait 40",
+  "shot 03_list",
+  "press down",
+  "wait 12",
+  "wait 30",
+  "shot 04_picked",
+  "wait 30",
+  "shot 05_picked_b",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "00_under_block",
+  "03_list",
+  "04_picked"
+ ],
+ "log_must": [
+  "^\\[member\\] Super Block 0 hit$",
+  "^\\[member\\] Super Block 0: 8 partner\\(s\\) in the list$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

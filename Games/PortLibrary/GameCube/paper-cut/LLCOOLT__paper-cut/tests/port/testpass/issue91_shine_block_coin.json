@@ -1,0 +1,52 @@
+{
+ "desc": "Issue #91: a coin in a Shine Sprite block (a randomizer seed's; $TTYD_SHINE_BLOCK_ITEM=121 puts one in every block) hit in Rogueport Eastside: the coin pops out of the block, the coin count goes up by one, and the field runs again (system level 0, control back, a room change works); it stayed stopped for good, no pause, doors or partner swap",
+ "groups": [
+  "rando",
+  "issues",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_SHINE_BLOCK_ITEM": "121",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 300",
+  "press_until_control b 1500",
+  "coins 10",
+  "wait 30",
+  "where mobjs",
+  "mobj_hit pblk2",
+  "wait 4",
+  "where items",
+  "wait 300",
+  "where",
+  "press_until_control a 600",
+  "goto w_bero",
+  "stick -127 0 90",
+  "wait_map gor_01 900",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] mobj_hit: pblk2",
+  "^\\[input\\] where item \\d+: 'pwrblk1' \\(item 121,",
+  "^\\[mobj\\] Shine Sprite block pblk2: item 121 \\(no item get: the field started again\\)",
+  "^\\[input\\] where: map 'gor_02', .*control 1, coins 11,",
+  "^\\[input\\] where system level: 0x0$",
+  "^\\[input\\] where: map 'gor_01'",
+  "^\\[input\\] end"
+ ],
+ "timeout": 200
+}

@@ -1,0 +1,60 @@
+{
+ "desc": "UI style sweep (uis13): the Start menu's Multiplayer tab (the 7th: Mario, Party, Gear, Badges, Journal, Wardrobe, Multiplayer, Settings; win_root.c's tab list, six rights from Mario) and its help box at 16:9 in Rogueport's plaza: with co-op on (second_player, the default) 'Open seats: 2P, 3P, 4P. A controller joins with {START}.', then, the menu closed and second_player set to 0 for the run, opened again: 'A controller joins with {START}. Online brings in friends from other computers.' (pause_online_aurora.c's default help)",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 60",
+  "shot m00_menu",
+  "press_until_tab right online 600",
+  "wait 20",
+  "wait 20",
+  "shot m01_mp_tab_help",
+  "wait 30",
+  "shot m02_mp_tab_help_b",
+  "press a",
+  "wait 40",
+  "shot m03_mp_entered",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "setting second_player 0",
+  "wait 20",
+  "press start",
+  "wait 60",
+  "press_until_tab right online 600",
+  "wait 20",
+  "wait 20",
+  "shot m04_mp_tab_help_solo",
+  "wait 30",
+  "shot m05_mp_tab_help_solo_b",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "m01_mp_tab_help",
+  "m04_mp_tab_help_solo"
+ ],
+ "timeout": 300
+}

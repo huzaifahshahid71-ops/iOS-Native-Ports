@@ -1,0 +1,74 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "char_packs",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Use a character pack"
+ },
+ "settings": {},
+ "timeout": 500,
+ "user_files": [
+  "examples/character_packs/cutout>mods/cutout"
+ ],
+ "desc": "Labs B, char_packs: a character pack from the mods folder picked as the Play as look: its Settings row found and set, the menu closed, by the mouse alone, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_char_packs",
+  "labs_b_parity"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev click tab:settings",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 40",
+  "shot row",
+  "dev click row:Use_a_character_pack",
+  "dev wait 250",
+  "shot row_set",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Mods/Use a character pack': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set Use a character pack: .*Cut-out \\(1\\)$",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "^\\[flows\\] FAIL"
+ ],
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "hei_00.s405"
+}

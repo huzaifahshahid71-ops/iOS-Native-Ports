@@ -1,0 +1,41 @@
+{
+ "desc": "Play as Bowser, master_quest: Master Quest: a remixed Petal Meadows fight with the pick (from modes_master_quest; docs/PLAY_AS.md's modes table)",
+ "groups": [
+  "playas_modes"
+ ],
+ "settings": {
+  "master_quest": 1,
+  "pm64_enemies": 1,
+  "playable_luigi": 3
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_STORY": "25",
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "input": "tests/port/input/battle_jump.txt",
+ "expect_shots": [
+  "battle_0_menu",
+  "battle_2_attack"
+ ],
+ "log_must": [
+  "\\[master quest\\] hei_01 ",
+  "^\\[play-as\\] battle: Mario \\S+ 3 [A-Za-z]"
+ ],
+ "timeout": 180,
+ "log_must_not": [
+  "^\\[pm64\\] (enemies|part|anim|field anim|field|story|battle|tattle card|mario look|host model)\\b",
+  "battle: no enemy NPC"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "shots": [
+  1500,
+  3000,
+  6000
+ ],
+ "shots_partial": true
+}

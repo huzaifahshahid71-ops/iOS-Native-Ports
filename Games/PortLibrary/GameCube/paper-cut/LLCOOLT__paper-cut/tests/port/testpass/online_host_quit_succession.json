@@ -1,0 +1,78 @@
+{
+ "desc": "playing together on the relay with succession on, the host's app quits on purpose (the window closed; TTYD_SYNC_BACKGROUND_AT ...:quit): it leaves as by Leave, naming player 2, who hosts on at once (never the 15 s wait for an empty place); player 3 follows it",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "succession",
+  "TTYD_SET_lab_succession": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 1800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_BACKGROUND_AT": "1600:0:quit",
+     "TTYD_SET_lab_succession": "1"
+    },
+    "log_must": [
+     "quit: the app closes on purpose: this game leaves the room first \\(the others told at once, the room passed on\\)",
+     "succession: the host leaves: the room passes to player 2"
+    ],
+    "checked": false,
+    "exit": "any"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 5000"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 5200,
+     "TTYD_SET_lab_succession": "1"
+    },
+    "log_must": [
+     "succession: the host left and named this game: this game takes the room",
+     "handoff: the room's save loaded and the room hosted .*: on"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "WORLD MISMATCH",
+     "the host's place is empty"
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait 5000"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 5200,
+     "TTYD_SET_lab_succession": "1"
+    },
+    "log_must": [
+     "handoff: said: .* hosts the room now\\."
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "WORLD MISMATCH"
+    ]
+   }
+  ],
+  "check": {
+   "names": false,
+   "drift": true
+  }
+ },
+ "timeout": 360
+}

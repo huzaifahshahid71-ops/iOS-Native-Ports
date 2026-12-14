@@ -1,0 +1,61 @@
+{
+ "desc": "The remake's music as bright as its file (liarsden, #testers 11-23: 'the music is muffled'), with no game audio: a synthetic Switch Opus file (tools/port/make_nx_opus_test.py: random CELT packets, broadband) as Rogueport's track, headless, audio.wav at 48 kHz ($TTYD_AUDIO_RATE, as the default Output rate): the music mixed at 48 kHz past the 32 kHz mixer (hw_pc.c salPcMix48Hook), so it keeps its top to 20 kHz; tools/port/music_wav_check.py (mid_gen) compares audio.wav with the file band by band up to 19.5 kHz",
+ "groups": [
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "3",
+    "--loop",
+    "24000",
+    "96000"
+   ],
+   "dest": "remake_music/BGM_STG0_GOR1_opus.lopus"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "log_must": [
+  "^\\[music\\] BGM_STG0_GOR1: Remake: BGM_STG0_GOR1_opus \\(48000 Hz, its loop\\)",
+  "^\\[audio\\] music at 48000 Hz past the 32 kHz mixer: Remake: BGM_STG0_GOR1_opus \\(48000 Hz\\)"
+ ],
+ "log_must_not": [
+  "can't be played"
+ ],
+ "timeout": 180,
+ "new": true,
+ "mid_gen": [
+  {
+   "when": "^\\[music log\\] frame \\d+: stream \\d .* in 1200 game frames",
+   "script": "tools/port/music_wav_check.py",
+   "dest": "bright.txt",
+   "args": [
+    "{out}/audio.wav",
+    "bright",
+    "{user}/remake_music/BGM_STG0_GOR1_opus.lopus"
+   ]
+  }
+ ],
+ "file_must": {
+  "mid_gen.txt": [
+   "music_wav_check.py: exit 0 ",
+   "bright: reaches 19\\.5 kHz, .*: OK"
+  ]
+ }
+}

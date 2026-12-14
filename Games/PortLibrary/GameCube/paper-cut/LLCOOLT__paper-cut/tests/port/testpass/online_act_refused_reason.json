@@ -1,0 +1,70 @@
+{
+ "desc": "A guest's action the host truly can't do is refused with its reason on the guest's screen, never silently: as online_act_queued_busy, but the host's field stays busy for 10 seconds from the talk (TTYD_SYNC_BUSY_AT act:600), past the queue's 3 seconds. The host refuses the talk as a menu's, the guest's game takes its start back and shows 'The host has a menu open.'",
+ "groups": [
+  "online",
+  "together",
+  "netdelay",
+  "fieldact"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "online": {
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop1 4000",
+     "wait_peer room1 4000",
+     "wait 3000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_BUSY_AT": "act:600"
+    },
+    "log_must": [
+     "fieldact: player 2's talk #\\d+ '[^']+': queued",
+     "fieldact: player 2's queued talk #\\d+: refused \\(a test holds the host's field, 3000 ms waited\\)"
+    ],
+    "log_must_not": [
+     "fieldact: player 2's talk #\\d+ '[^']+': started here"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 4000",
+     "wait_peer room1 4000",
+     "wait 3300"
+    ],
+    "env": {
+     "TTYD_SYNC_OWN_SEEK": "1100:npc:b"
+    },
+    "log_must": [
+     "fieldact: the host's word on talk #\\d+: queued",
+     "fieldact: the host's word on talk #\\d+: refused \\(a test holds the host's field\\): taken back here",
+     "\\[coop\\] The host has a menu open\\."
+    ],
+    "log_must_not": [
+     "fieldact: the host's word on talk #\\d+: done"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  },
+  "faults": "delay:70-80"
+ },
+ "timeout": 360
+}

@@ -1,0 +1,86 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "stat_caps",
+  "TTYD_PAUSE_ROW": "Adventure/Difficulty and battle rules/Stat caps"
+ },
+ "settings": {
+  "stat_caps": 0
+ },
+ "timeout": 700,
+ "desc": "Labs B, stat_caps off by its own row: the Settings tab on Stat caps set Off (the still on it), the room plays as before",
+ "groups": [
+  "labs_b",
+  "labs_b_stat_caps",
+  "labs_b_off"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "level 1",
+  "maxhp 195",
+  "maxfp 195",
+  "maxbp 96",
+  "starpoints 99",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle",
+  "wait_seq 2 6000",
+  "stick 0 -100 4",
+  "through",
+  "wait 30",
+  "expect control 900",
+  "release",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 60",
+  "shot mario_tab",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "battle",
+  "mario_tab"
+ ],
+ "log_must": [
+  "\\[stat_caps\\] level 2: .*\\(caps 200, 200, 99\\)",
+  "\\[pause\\] row 'Adventure/Difficulty and battle rules/Stat caps': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\(caps (400|995)",
+  "\\[pause\\] set Stat caps: "
+ ],
+ "transition_exempt": "an OFF pass: the room as before, the Lab's own run plays it through",
+ "start": "hei_01@w_bero.s25"
+}

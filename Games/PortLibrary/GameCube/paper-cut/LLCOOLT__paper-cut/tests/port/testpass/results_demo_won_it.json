@@ -1,0 +1,66 @@
+{
+ "desc": "Results screen, won, Italian at 16:9: each page captured, Back to Modes opens the Start menu on the Modes hub",
+ "groups": [
+  "results"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RESULTS_DEMO": "won",
+  "TTYD_RESULTS_DEMO_FRAME": 200,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "widescreen": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720,
+  "menu_language": 5
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "until results 1800",
+  "wait 40",
+  "shot it_summary",
+  "press r",
+  "wait 20",
+  "shot it_rewards",
+  "press r",
+  "wait 20",
+  "shot it_splits",
+  "press right",
+  "wait 6",
+  "press a",
+  "wait 60",
+  "shot it_modes",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "it_summary",
+  "it_rewards",
+  "it_splits",
+  "it_modes",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[results\\] closed: modes"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "results screen",
+  "shows": "Results screen, won, Italian at 16"
+ },
+ "timeout": 240
+}

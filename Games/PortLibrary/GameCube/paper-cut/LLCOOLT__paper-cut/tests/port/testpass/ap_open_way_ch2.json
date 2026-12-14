@@ -1,0 +1,83 @@
+{
+ "desc": "Archipelago, chapters in any order: chapter 2's way in on a server's seed, chapters 5, 3, 6 done first; the server gives the apworld's smallest set of items for Boggly Woods (Paper Mode), and tik_03 from tik_04, along the secret passage Punio opens in the game, down the pipe at its end: chapter 2's title card, then Boggly Woods (win_06) (tools/port/ap_open_check.py)",
+ "groups": [
+  "archipelago",
+  "ap_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "77772132",
+    "--slot-data",
+    "{\"goal\":1,\"goal_stars\":7,\"palace_stars\":7,\"palace_skip\":0,\"westside\":0,\"remote_items\":0,\"death_link\":0,\"blue_pipe_toggle\":1}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "tik_03,s_bero_1",
+  "TTYD_OPEN_TRACKS": "5:268,3:172,6:346"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 360",
+  "where items",
+  "where",
+  "where flag GSWF_TIK03_SECRET_DOOR_OPEN",
+  "walk_to -100 -50 900",
+  "walk_to -20 -50 300",
+  "walk_to 55 -80 600",
+  "walk_to 55 -130 300",
+  "walk_to 425 -130 900",
+  "walk_to 425 -60 300",
+  "where",
+  "walk_to dokan 900",
+  "press_until_map a win_06 9000",
+  "press_until_control a 6000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] archipelago file: seed 'APWAYS'",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[open\\] chapter 2's way in: flag 1334 set \\(tik_03\\)",
+  "\\[input\\] where flag GSWF_TIK03_SECRET_DOOR_OPEN \\(1334\\) = 1",
+  "\\[input\\] where: map 'win_06'",
+  "archipelago: gave item \\d+ \\(game item 0x[0-9A-F]+\\), 1 of 1"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 480
+}

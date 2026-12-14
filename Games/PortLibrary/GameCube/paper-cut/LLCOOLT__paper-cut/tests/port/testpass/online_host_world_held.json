@@ -1,0 +1,63 @@
+{
+ "desc": "a co-op guest in the host's world loses the online service (its connection dropped, the relay no longer taking connections) and picks Try again, which can't rejoin: the session is over, but memory still holds the host's world, so a Save Block's save is refused (never the host's adventure over the guest's own file) until a file is loaded or the title (the relay goes away a second after the guest took the host's progress: relay_go, so a slow join under load never meets it first)",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 4200
+ },
+ "online": {
+  "link": "relay",
+  "pace": 120,
+  "relay_args": [
+   "--seconds",
+   "1"
+  ],
+  "relay_go": {
+   "role": "guest",
+   "log": "co-op: the host's whole progress taken here"
+  },
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "coins 150",
+     "wait 4000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 3700",
+     "save",
+     "wait 300"
+    ],
+    "env": {
+     "TTYD_SYNC_AT": 400,
+     "TTYD_SYNC_END_PICK": "retry",
+     "TTYD_SYNC_SERVICE_GRACE": 15
+    },
+    "log_must": [
+     "co-op: the host's whole progress taken here",
+     "end: chose \"Try again\"",
+     "co-op: a save refused: the host's world is still in memory"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

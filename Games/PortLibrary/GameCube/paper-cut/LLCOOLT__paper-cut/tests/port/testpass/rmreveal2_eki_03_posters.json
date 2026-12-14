@@ -1,0 +1,60 @@
+{
+ "desc": "Remake rooms: eki_03's torn posters (kami_12 etc.) hidden by the script: the remake's poster records follow their groups (were drawn for good)",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "eki_03",
+  "TTYD_STORY": "315",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_REMAKE_CAM": "0"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "wait 30",
+  "map_part goto kami_12",
+  "wait 70",
+  "shot before",
+  "map_part hide kami_12",
+  "wait 20",
+  "shot after",
+  "map_part hide kami_8",
+  "wait 20",
+  "shot after2",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "after",
+  "after2"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] map_part: kami_12 hidden",
+  "^\\[input\\] map_part: kami_8 hidden"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,63 @@
+{
+ "desc": "Paper notes' quick wheel by a note (TTYD_NOTES_TEST, no relay; Rogueport's harbour): Mario stands by a gold note (+4); L held about half a second puts up the quick wheel there too (the note does not open: a hold is never a tap), the stick up and L let go leave \"Thank you!\"; then a short tap of L by the same note opens it (the Spin Dash off)",
+ "groups": [
+  "notes",
+  "online_ui",
+  "notes_input"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "notes_read_a": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 8 5 4;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "300",
+  "TTYD_EXIT_FRAMES": 1100
+ },
+ "input": [
+  "wait 380  # timed: the test's notes are placed 300 field frames in (TTYD_NOTES_TEST_AFTER)",
+  "shot clip_start",
+  "through l",
+  "wait 40  # dwell: L held until the wheel is up (through: no let-go between the steps)",
+  "stick 0 72 12",
+  "shot wheel_up",
+  "release",
+  "stick 0 72 6",
+  "wait 40",
+  "hold l 4",
+  "wait 20",
+  "shot opened",
+  "press b",
+  "wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "wheel_up",
+  "opened"
+ ],
+ "timeout": 220,
+ "log_must": [
+  "^\\[notes\\] near t0: A Star Piece hidden here\\? \\(\\+4\\)",
+  "^\\[notes\\] wheel open$",
+  "^\\[notes\\] wheel: left \\\"Thank you!\\\" by the button's release$",
+  "^\\[notes\\] wheel open$(?:.*\\n)*?\\[notes\\] wheel closed \\(left one\\)$(?:.*\\n)*?\\[notes\\] read t0 by L$"
+ ],
+ "log_must_not": [
+  "^\\[notes\\] read t0 by L$(?:.*\\n)*?\\[notes\\] wheel open$"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "Paper notes: hold L for the quick wheel, a note nearby or not",
+  "shows": "the wheel up by a note, a note left, then a tap of L opening the note"
+ },
+ "new": true
+}

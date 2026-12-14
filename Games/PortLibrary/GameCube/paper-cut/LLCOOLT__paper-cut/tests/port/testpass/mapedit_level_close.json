@@ -1,0 +1,48 @@
+{
+ "desc": "The level editor's close when the level can't be saved ($TTYD_MAPEDIT_TEST=levelclose): a new level with its start taken away; Esc keeps it open and says why; Esc after 5 s (the window moved back by the test) is refused again; Esc twice within 5 s leaves without saving, and the level's file still has its start",
+ "groups": [
+  "mapedit",
+  "levels"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAPEDIT_TEST": "levelclose",
+  "TTYD_EXIT_FRAMES": 1400
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 700",
+  "end"
+ ],
+ "expect_shots": [
+  "levelclose_01_kept"
+ ],
+ "log_must": [
+  "\\[mapeditor\\] opened in gor_01 \\(a level\\)",
+  "\\[mapedit test\\] a level opened: on 1, test 0, room gor_01, things 1",
+  "\\[mapedit test\\] \\], Delete \\(the start taken away\\): on 1, test 0, room gor_01, things 0",
+  "\\[mapedit test\\] Esc \\(kept open: it can't be saved\\): on 1",
+  "\\[mapedit test\\]   level 1, dirty 1, said \"[^\"]+\\(close again to leave without saving\\)\"",
+  "\\[mapedit test\\] Esc after 5 s \\(kept open again\\): on 1",
+  "\\[mapedit test\\] Esc again within 5 s \\(left without saving\\): on 0",
+  "\\[mapedit test\\]   level 0, dirty 0",
+  "\\[mapedit test\\] levelclose: the file read 1, rooms 1, things 1"
+ ],
+ "log_must_not": [
+  "\\[levels\\] saved ",
+  "\\[mapedit test\\] levelclose: no Mario"
+ ],
+ "timeout": 200,
+ "ui_shots": true,
+ "start": "gor_01.s405"
+}

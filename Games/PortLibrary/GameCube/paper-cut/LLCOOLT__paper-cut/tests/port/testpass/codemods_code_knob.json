@@ -1,0 +1,73 @@
+{
+ "desc": "A modded main.dol's code (made up here: make_codemod_fixtures.py code), in GC Rebuilder's &&SystemData/Start.dol: HP Plus's addi immediate in pouchReviseMarioParam made 10 (both of its unrolled sites), a known code tweak, applied as portCodeKnobs.hpPlusHp = 10 (the C code reads the knob: code_knobs.h); and a nop in pouchAddCoin, code Paper Cut can't apply: listed by name in not_imported.txt and the log, not applied, never run. The card says it partly applies (1 change doesn't run). Mario wearing an HP Plus has 20 max HP (10 + 10)",
+ "groups": [
+  "codemods",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_PARTY": "1",
+  "TTYD_MOD_DISC": "{iso}",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_codemod_fixtures.py",
+   "dest": "incoming",
+   "args": [
+    "{iso}",
+    "code"
+   ]
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod drop incoming/CodeTweak",
+  "until mods idle 30000",
+  "practice mod settle",
+  "practice mods",
+  "practice mod peek portCodeKnobs.hpPlusHp",
+  "practice wear 0x116",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] code import: 5 bytes changed \\(0 data, 5 code, 0 outside\\): 0 data fields, 1 code tweaks applied; 1 not applied$",
+  "^\\[mods\\] code import: dol code not applied: pouchAddCoin \\(mario/mario_pouch\\.c\\)$",
+  "^\\[mods\\] code import: knob hpPlusHp = 10$",
+  "^\\[mods\\] install done: Installed CodeTweak\\..* From its code files: 0 data changes and 1 code tweaks apply\\. 1 changes don't run in Paper Cut",
+  "^\\[mods\\] page \\d+: local\\.disc\\.codetweak partly applies: 0 data changes, 1 code tweaks, 1 not running$",
+  "^\\[mods\\] peek portCodeKnobs\\.hpPlusHp = 10$",
+  "^\\[input\\] practice wear 0x116: max HP 20, max FP \\d+$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[flows\\] FAIL",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used",
+  "code_import\\.txt:\\d+:"
+ ],
+ "file_must": {
+  "user/mods/CodeTweak/patches/code_import.txt": [
+   "^portCodeKnobs\\.hpPlusHp = 10 "
+  ],
+  "user/mods/CodeTweak/not_imported.txt": [
+   "main\\.dol",
+   "pouchAddCoin \\(mario/mario_pouch\\.c\\)"
+  ]
+ },
+ "file_must_not": {
+  "user/mods/CodeTweak/patches/code_import.txt": [
+   "pouchAddCoin"
+  ]
+ },
+ "timeout": 300
+}

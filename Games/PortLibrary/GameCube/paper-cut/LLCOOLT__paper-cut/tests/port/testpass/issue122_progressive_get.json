@@ -1,0 +1,52 @@
+{
+ "desc": "Issue #122: a second progressive Hammer and a second progressive Boots in the open world show (icon, name) and give the Ultra tier, not the Super again: Super Boots and Super Hammer in hand, each dropped once more at Mario's feet (picked up as a field item, the important-item get sequence); the get shows 0xB / 0x8 and the pouch ends at hammer level 3, jump level 3",
+ "groups": [
+  "rando",
+  "issues",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_04",
+  "TTYD_STORY": "21",
+  "TTYD_OPEN_SEED": "FRL4H7CVXH",
+  "TTYD_OPEN_GOAL": "7",
+  "TTYD_OPEN_LOGIC": "2",
+  "TTYD_OPEN_POOLS": "27",
+  "TTYD_OPEN_ITEMS": "0x7,0xA",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait 300",
+  "press_until_control b 900",
+  "wait 120",
+  "press_until_control b 900",
+  "drop 0xA",
+  "wait 300",
+  "press_until_control a 900",
+  "wait 30",
+  "drop 0x7",
+  "wait 300",
+  "press_until_control a 900",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] test: item 0xA in hand",
+  "^\\[item\\] progressive: 0xA shows and gives 0xB",
+  "^\\[item\\] progressive: 0x7 shows and gives 0x8",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,81 @@
+{
+ "desc": "Instant replay of stylish turns (Lab stylish_replay alone): a turn saved in battle as in grad_e_turn_replay_en, then after the battle, in the field, the settings page (F1) found at its Turn replays list (the search typed): the saved turn's line and its Watch button; Watch closes the page and the turn plays again in the field's place, then the game is put back as it was. Variant de: German (EU disc), 4:3, the keyboard (Space A, E B, Enter Start, the arrows and WASD the stick)",
+ "groups": [
+  "grad_e",
+  "grad_stylish_replay",
+  "grad_e_de"
+ ],
+ "versions": [
+  "us",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TURN_REPLAY_LOG": "1",
+  "TTYD_TURN_REPLAY_MIN": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "stylish_replay",
+  "TTYD_LANGUAGE": "de",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt",
+  "TTYD_TURN_REPLAY_AUTO": "pad",
+  "TTYD_SETTINGS_SEARCH": "Turn replays"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0,
+  "menu_language": 2
+ },
+ "input": [
+  "wait 60",
+  "audience 100",
+  "stars 1",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_seq 2 4000",
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "key F1 4",
+  "wait 90",
+  "shot practice_list",
+  "ui_click Watch##turnreplay",
+  "wait 120",
+  "shot watching",
+  "wait 600",
+  "shot watched",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "practice_list",
+  "watching",
+  "watched"
+ ],
+ "log_must": [
+  "\\[turnreplay\\] saved as turn replay 1:",
+  "\\[turnreplay\\] watching a saved turn: digest before",
+  "\\[turnreplay\\] replay ends \\(played\\)"
+ ],
+ "log_must_not": [
+  "DIFFERENT",
+  "back FAILED",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ],
+  "tr_miss.txt": [
+   "^\\w+\t\\w+\t(Turn replays|Watch|Delete)$"
+  ]
+ },
+ "start": "hei_00.s0"
+}

@@ -1,0 +1,50 @@
+{
+ "desc": "Labs B, badge_builder alone (TTYD_LABS=badge_builder): A combined badge's two effects in battle: Power Jump and Charge combined (TTYD_BADGE_BUILD C, free) and worn (w:0, 2 BP: both badges' 1 + 1, nothing off under the dearer's), then a battle in the Rogueport Sewers (tik_01, battle 25); the Jump list has Power Jump, the Tactics list Charge. Shots: the battle's start, the Jump list, Tactics",
+ "groups": [
+  "labs_b",
+  "labs_b_badge_builder",
+  "labs_b_carry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "badge_builder": 1
+ },
+ "env": {
+  "TTYD_BADGE_BUILD": "$:0:0:20,C:0xF0:0x100,w:0",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "badge_builder"
+ },
+ "input": [
+  "until still 1200",
+  "wait 100 # timed: $TTYD_BADGE_BUILD's steps run on the field's 60th frame (badge_builder_pc.c envSteps); g1b's until still + wait 20 went to the battle first. The start: the pipe from Rogueport (dokan_2), where a player comes in; the catalog's old 0,0,0 showed the room's unbuilt black edges (no floor there)",
+  "wait 20",
+  "shot field",
+  "battle 25",
+  "wait 300",
+  "shot start",
+  "press a",
+  "wait 40",
+  "shot jumps",
+  "press b",
+  "wait 20",
+  "press up",
+  "wait 15",
+  "press a",
+  "wait 30",
+  "shot tactics",
+  "end"
+ ],
+ "expect_shots": [
+  "start",
+  "jumps"
+ ],
+ "log_must": [
+  "\\[badgebuild\\] combined 0xf0 \\(1 BP\\) \\+ 0x100 \\(1 BP\\): slot 0, item 0x1d0, 2 BP, paid 0 coins",
+  "\\[badgebuild\\] TTYD_BADGE_BUILD w 0x1d0: worn, 2 BP"
+ ],
+ "timeout": 200,
+ "start": "tik_01@dokan_2.s405.xc659f0"
+}

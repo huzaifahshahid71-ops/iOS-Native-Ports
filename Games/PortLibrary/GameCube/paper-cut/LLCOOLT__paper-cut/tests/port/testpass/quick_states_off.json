@@ -1,0 +1,66 @@
+{
+ "desc": "Quick states off (the default): the Start menu's Settings home has no Save state or Load state key. A enters the Settings tab (its home on its first tab); the pad walks up to the quick row and right along its keys, each logged as the cursor lands: neither key is ever under it, nothing is saved. Shot: the home",
+ "groups": [
+  "tools",
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "quick_states": 0
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "timeout": 300,
+ "ui_shots": true,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "dev until control 1800",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "shot home",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 15",
+  "press right",
+  "wait 15",
+  "press right",
+  "wait 15",
+  "press right",
+  "wait 15",
+  "press right",
+  "wait 15",
+  "press down",
+  "wait 15",
+  "press b",
+  "wait 25",
+  "press b",
+  "wait 25",
+  "dev until nomenu 300",
+  "end"
+ ],
+ "expect_shots": [
+  "home"
+ ],
+ "log_must": [
+  "\\[s3\\] home: shown",
+  "\\[s3\\] home cursor: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[s3\\] home( cursor)?: (Save|Load) state",
+  "\\[qstates\\]",
+  "\\[savestate\\] Saved state",
+  "\\[flows\\] FAIL"
+ ],
+ "start": "gor_01.s0"
+}

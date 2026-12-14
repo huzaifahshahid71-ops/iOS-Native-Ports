@@ -1,0 +1,72 @@
+{
+ "desc": "144 Hz, the battle menu's ring (a player's report, 0.6.0 on a 144 Hz handheld: the action wheel choppy): at 144 Hz four game frames in five run undrawn (#117), their in-between frames shown in their place, and the ring, which turns in its draw code, turned only in the drawn ones: a fifth of its speed, a step every 12 frames shown. The first in-between frame after an undrawn game frame now stands in for its draw (interp_aurora.c portInterpCommitNext). Every frame shown captured ($TTYD_TEST_GRID_UNDRAWN: as without $TTYD_FAST) while the ring is turned right twice and left twice: in the ring's box no more than 4 frames in a row unchanged while it turns (pace_check)",
+ "groups": [
+  "interp",
+  "hz144",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_FRAMERATE": 144,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_USER_SHOT": "@ring:300"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "wait 40",
+  "shot ring",
+  "press right",
+  "wait 25",
+  "press right",
+  "wait 25",
+  "press left",
+  "wait 25",
+  "press left",
+  "wait 40",
+  "end"
+ ],
+ "log_must": [
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[burst\\] done: 300 frames \\(0 failed\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400,
+ "shots_unchecked": true,
+ "pace_check": {
+  "dir": "burst",
+  "frames": 250,
+  "box": [
+   0.12,
+   0.27,
+   0.5,
+   0.52
+  ],
+  "max_run": 4,
+  "min_moving": 20
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "desc": "Easier First Strikes off: the same swing as _on from about 57 units, with the game's own reach (22): it misses, no First Strike for Mario's side",
+ "groups": [
+  "battle_aids",
+  "ballot2_battle",
+  "b2bat_easy_first_strike"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_EXIT_FRAMES": "1200",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "easy_first_strike": 0
+ },
+ "input": [
+  "wait 150",
+  "where npcs",
+  "goto -188 0 -11",
+  "wait 2",
+  "stick 60 0 2",
+  "where npcs",
+  "press b",
+  "wait 60",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] easy_first_strike off: a (field hit|stomp)'s reach",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[fbat\\] Mario's side struck first"
+ ],
+ "timeout": 400
+}

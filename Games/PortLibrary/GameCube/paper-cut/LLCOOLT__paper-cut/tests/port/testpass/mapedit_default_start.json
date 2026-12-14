@@ -1,0 +1,58 @@
+{
+ "desc": "Map editor on a first start (no $TTYD_LABS: an Experimental feature with no switch shows in its place): the Start menu's Modes > Just for fun has Map editor with its Experimental tag, and it opens the editor",
+ "groups": [
+  "mapedit",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Tools/Editors/Map editor",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": null
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "achievements": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 300",
+  "shot 02_editor",
+  "key Escape 4",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page",
+  "02_editor"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Tools/Editors/Map editor[^']*': ",
+  "\\[mapeditor\\] opened in gor_01"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row 'Tools/Editors/Map editor': not found"
+ ],
+ "timeout": 200,
+ "ui_shots": true,
+ "start": "gor_01.s405"
+}

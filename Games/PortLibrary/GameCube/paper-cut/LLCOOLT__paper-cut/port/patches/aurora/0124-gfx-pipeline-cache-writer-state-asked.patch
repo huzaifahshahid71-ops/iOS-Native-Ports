@@ -1,0 +1,73 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 22:00:00 -0500
+Subject: [PATCH] gfx: the pipeline cache writer's state asked
+
+AuroraPipelineCacheWriterState says how many batches the pipeline cache's
+writer thread writes now and a count stepped at each batch taken and
+done. The port's audit of frames drawn between the game's compares
+the executable's globals whole; the writer's own (its queue, a test's
+once-flag, sqlite's mutexes) were put down to such a frame when the
+thread wrote during it.
+diff --git a/include/dolphin/gx/GXAurora.h b/include/dolphin/gx/GXAurora.h
+--- a/include/dolphin/gx/GXAurora.h
++++ b/include/dolphin/gx/GXAurora.h
+@@ -353,6 +353,13 @@
+ u32 AuroraFrameBuffersGrowing(void);
+ 
+ /**
++ * The pipeline cache's writer thread, which stores new pipelines in the cache file off the game's thread: how many
++ * batches it writes now (*active) and a count stepped at each batch taken and done (*epoch). The port's audit
++ * of frames drawn between the game's leaves the globals out of its comparison while the thread ran (it writes its own).
++ */
++void AuroraPipelineCacheWriterState(int* active, u32* epoch);
++
++/**
+  * Texture packs' replacements drawn whole from their first draw (1): read and made on the drawing thread, no small
+  * mip tail first with the full picture streamed in after it (0, the default), which is a swap on screen.
+  */
+diff --git a/lib/gfx/pipeline_cache.cpp b/lib/gfx/pipeline_cache.cpp
+--- a/lib/gfx/pipeline_cache.cpp
++++ b/lib/gfx/pipeline_cache.cpp
+@@ -165,6 +165,10 @@
+ static std::mutex g_pipelineCacheWriterMutex;
+ static std::deque<PipelineCacheWrite> g_pipelineCacheWriteQueue;
+ static bool g_pipelineCacheWriterStop = false;
++// the writer thread: batches it writes now, and a count stepped at each batch taken and done
++// (AuroraPipelineCacheWriterState)
++static std::atomic<int> g_pipelineCacheWriterActive{0};
++static std::atomic<unsigned> g_pipelineCacheWriterEpoch{0};
+ static int g_sdlVfsRegisterResult = SQLITE_ERROR;
+ 
+ static SdlVfsSqliteFile* sdl_vfs_file(sqlite3_file* file) { return reinterpret_cast<SdlVfsSqliteFile*>(file); }
+@@ -1291,7 +1295,15 @@
+       }
+ #endif
+       batch.swap(g_pipelineCacheWriteQueue);
++      g_pipelineCacheWriterActive.fetch_add(1);
++      g_pipelineCacheWriterEpoch.fetch_add(1);
+     }
++    struct BatchDone {
++      ~BatchDone() {
++        g_pipelineCacheWriterActive.fetch_sub(1);
++        g_pipelineCacheWriterEpoch.fetch_add(1);
++      }
++    } batchDone;
+ 
+     bool writeFailed = false;
+     for (int attempt = 0; attempt < 2; ++attempt) {
+@@ -2026,3 +2038,12 @@
+ }
+ 
+ } // namespace aurora::gfx
++
++extern "C" void AuroraPipelineCacheWriterState(int* active, unsigned int* epoch) {
++  if (active != nullptr) {
++    *active = aurora::gfx::g_pipelineCacheWriterActive.load();
++  }
++  if (epoch != nullptr) {
++    *epoch = aurora::gfx::g_pipelineCacheWriterEpoch.load();
++  }
++}
+-- 
+2.40.0

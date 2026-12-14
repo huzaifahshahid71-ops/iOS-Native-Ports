@@ -1,0 +1,81 @@
+{
+ "desc": "Looks at 21:9 in en: Labs graduation, play: 'Battles that play themselves' (story_mode) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: Story mode, Battles play themselves (story_mode 1): a Petal Meadows battle (hei_01, battle 0) with no input: Mario's and Goombella's commands chosen for them, the action commands automatic (TTYD_AC_LOG), the fight won",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_story_mode",
+  "labs_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Accessibility/Ways to play/Battles that play themselves"
+ },
+ "settings": {
+  "background_input": 1,
+  "menu_language": 1,
+  "aspect_ratio": 4,
+  "window_w": 1680,
+  "window_h": 720
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press right",
+  "wait 20",
+  "wait 20",
+  "shot labs_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 0",
+  "until battle menu 2400",
+  "wait 20",
+  "shot battle",
+  "wait 2400",
+  "shot after",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on",
+  "battle"
+ ],
+ "log_must": [
+  "\\[story mode\\] a battle plays itself",
+  "\\[ac\\] command \\d+ of unit kind \\d+: result \\d+ \\(success\\), auto 1",
+  "\\[pause\\] row 'Accessibility/Ways to play/Battles that play themselves': the cursor on it",
+  "\\[pause\\] set Battles that play themselves: .*\\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 360
+}

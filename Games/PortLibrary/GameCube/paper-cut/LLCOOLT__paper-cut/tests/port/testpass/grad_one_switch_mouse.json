@@ -1,0 +1,66 @@
+{
+ "desc": "Labs graduation, input parity (the mouse alone: its left button the switch, a click a pick and held a second the Start menu or back): Labs graduation, play: 'One-switch play' (one_switch) saved on (its effect is set before the game starts), its rows looked at where they are (tagged Experimental), then played: One-switch play (one_switch 1, a 600 ms scan) in Rogueport (gor_01): a long hold of A (the switch) in the field opens the Start menu (Start); its tabs scan right on their own; a press enters the tab in focus and its page scans down; a long hold is back (B) to the tabs, another closes the menu",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_one_switch",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3900,
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_one_switch": "1",
+  "TTYD_PAUSE_ROW": "Accessibility/Ways to play/One-switch play"
+ },
+ "settings": {
+  "one_switch": 1,
+  "one_switch_scan_ms": 600,
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "dev click 0.5 0.5 left 60",
+  "wait 120",
+  "shot tabs",
+  "dev click 0.5 0.5 left 4",
+  "wait 120",
+  "shot page",
+  "dev click 0.5 0.5 left 60",
+  "wait 60",
+  "dev click 0.5 0.5 left 60",
+  "wait 60",
+  "shot closed",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "tabs",
+  "page",
+  "closed"
+ ],
+ "log_must": [
+  "\\[one switch\\] held: Start \\(field\\)",
+  "\\[one switch\\] Start menu tabs: scanning right every 36 frames",
+  "\\[one switch\\] step right \\(Start menu tabs\\)",
+  "\\[one switch\\] pick: A \\(Start menu tabs\\)",
+  "\\[one switch\\] Start menu page: scanning down every 36 frames",
+  "\\[one switch\\] step down \\(Start menu page\\)",
+  "\\[one switch\\] held: B \\(Start menu page\\)",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 270,
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "backend": "offscreen",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "gor_01.s405"
+}

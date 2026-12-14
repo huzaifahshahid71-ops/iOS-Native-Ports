@@ -1,0 +1,45 @@
+{
+ "desc": "Music carries on on: Rogueport's plaza's track plays 15 s, Mario goes to the underground (its own track) and back; the plaza's track picks up where it stopped",
+ "groups": [
+  "niceties",
+  "nice_music_carry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "music_carry_on": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 900",
+  "practice warp tik_01",
+  "wait 600",
+  "press_until_control b 1500",
+  "practice warp gor_01",
+  "wait 300",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[music\\] carries on: sound/stream/stg_gor\\S* at [1-9][0-9]*$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600
+}

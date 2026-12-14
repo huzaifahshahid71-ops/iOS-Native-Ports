@@ -1,0 +1,40 @@
+{
+ "desc": "Atomic Dark Boo waits for its story point (port/include/port/dark_boo.h): in Creepy Steeple's hall before the story is over (story 300, the Atomic Boo beaten) it is not there, and no notice or trip is ready; its trip asked then (TTYD_DARKBOO_TRIP) is refused with the reason",
+ "groups": [
+  "darkboo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "jin_00",
+  "TTYD_STORY": "300",
+  "TTYD_GSWF": "2226",
+  "TTYD_PARTY": "1",
+  "TTYD_DARKBOO_TRIP": "1",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 120",
+  "where npcs",
+  "end"
+ ],
+ "log_must": [
+  "^\\[darkboo\\] in jin_00: not yet \\(the story\\)$",
+  "^\\[darkboo\\] trip: refused \\(It waits once the story is over and the Atomic Boo is beaten\\.\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[darkboo\\] set in",
+  "OSPanic"
+ ],
+ "timeout": 200,
+ "settings": {
+  "pg_dark_boo": 1
+ }
+}

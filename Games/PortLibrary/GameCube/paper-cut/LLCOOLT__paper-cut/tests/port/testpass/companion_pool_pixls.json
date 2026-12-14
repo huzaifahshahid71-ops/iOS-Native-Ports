@@ -1,0 +1,61 @@
+{
+ "desc": "The second screen's Start menu on its Party tab with SPM Pixls in partners' places (the Pixl party, as cov_spm_pixl_party_switch sets it up): its Pixls are made in its own pose pool and kept in slots of its own, so each reopen (an item got: the pouch changed) frees them again; the pool is back to empty at every reopen, the Pixls drawn there each time, nothing fills, no crash. Stills of the second screen at the start and after the reopens",
+ "groups": [
+  "bugs",
+  "companion",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "menu",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_COMPANION_TAB": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "companion shot p00_party",
+  "give 0x8A",
+  "wait 120",
+  "give 0x8A",
+  "wait 120",
+  "give 0x8A",
+  "wait 120",
+  "give 0x8A",
+  "wait 120",
+  "give 0x8A",
+  "wait 120",
+  "companion shot p01_after",
+  "where",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[companion\\] window open",
+  "\\[spm\\] Pixl .*: in the Party menu in partner",
+  "\\[companion\\] menu reopened: poses in use 0 of 64",
+  "where: map 'gor_01'"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[companion\\] menu reopened: poses in use [1-9]",
+  "\\[anim\\] pool full",
+  "\\[companion\\] menu: its pose pool holds"
+ ]
+}

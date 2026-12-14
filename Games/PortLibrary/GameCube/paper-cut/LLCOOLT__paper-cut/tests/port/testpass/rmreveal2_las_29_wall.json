@@ -1,0 +1,55 @@
+{
+ "desc": "Remake rooms, a removal shows: las_29's wall (S_kabekesu) hidden: the remake's wall goes with it (was linked to another wall, one that stays)",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "las_29",
+  "TTYD_STORY": "400",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_REMAKE_CAM": "0"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "wait 30",
+  "map_part goto S_kabekesu",
+  "wait 70",
+  "shot before",
+  "map_part hide S_kabekesu",
+  "wait 20",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "after"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] map_part: S_kabekesu hidden"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

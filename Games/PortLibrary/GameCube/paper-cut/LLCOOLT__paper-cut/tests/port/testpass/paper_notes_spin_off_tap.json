@@ -1,0 +1,63 @@
+{
+ "desc": "Paper notes with Paper Mario's Spin Dash off (a ROM linked, the setting off; TTYD_NOTES_TEST, no relay; Rogueport's harbour): a tap of L by a note opens it as the notes' button (no spin), B closes it; away from any note, running with the stick held, a tap of L does nothing at all (no spin, no wheel: he runs on, the stick never let go)",
+ "groups": [
+  "notes",
+  "notes_input",
+  "pm64",
+  "pm64_spin"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "pm64_spin": 0,
+  "notes_read_a": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 8 5 4;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "300",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "input": [
+  "wait 380",
+  "# by the note: a tap of L opens it (the notes' button), no spin",
+  "hold l 4",
+  "wait 20",
+  "shot opened",
+  "press b",
+  "wait 20",
+  "# away from it, running on with the stick held: a tap of L is nothing (no spin, no wheel)",
+  "# (to the right: the left has a Bob-omb sailor two steps off, who stopped the run there; t0 passed, t2 still ahead)",
+  "stick 127 0 50",
+  "through",
+  "hold l 4",
+  "watch 20",
+  "expect control 10",
+  "expect motion run 20",
+  "release",
+  "wait 10",
+  "shot nothing",
+  "end"
+ ],
+ "expect_shots": [
+  "opened",
+  "nothing"
+ ],
+ "timeout": 220,
+ "log_must": [
+  "^\\[notes\\] read t0 by L$",
+  "^\\[notes\\] closed t0 \\(B\\)$"
+ ],
+ "log_must_not": [
+  "\\[spin\\] Mario spins at",
+  "^\\[notes\\] wheel open",
+  "^\\[notes\\] read t0 by L$(?:.*\\n)*?\\[notes\\] read ",
+  "\\[input\\] FAIL"
+ ],
+ "new": true
+}

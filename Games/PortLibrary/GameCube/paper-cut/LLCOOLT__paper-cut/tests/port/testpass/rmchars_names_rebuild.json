@@ -1,0 +1,58 @@
+{
+ "desc": "Remake characters On, rooms Off, the first launch after an update: the remake linked and prepared (remake2d_prepare's user folder) but its names cache (remake_names.tsv) from an older build (a v1 stamp, as every player had before the names builder went to 2), so the names are made again on the bridge's thread while the game already draws ($TTYD_REMAKE_NAMES_DELAY holds the scan 10 s, a slow device's first launch, so the first models are asked for before any name is known). Straight into Fahr Outpost (bom_01) with Goombella: models asked for before the names are ready miss; once the names finish, the misses are tried again and Goombella (c_pkr) is the remake's model for the rest of the session (audit REMAKE_CHARS_AUDIT_1127 D1: she stayed the GameCube's all session). Stills: a late one with Goombella beside Mario",
+ "groups": [
+  "rmchars1127"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "user_files": [
+  "tests/port/testpass/files/remake_names_stale/remake_names.tsv"
+ ],
+ "env": {
+  "TTYD_MAP": "bom_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_REMAKE_NAMES_DELAY": "10000"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 0,
+  "remake_rooms": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 3000 # dwell: the names land in this time (10 s held, then the scan)",
+  "stick 70 0 30",
+  "until still 600",
+  "where",
+  "shot goombella_late",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] missing: ",
+  "^\\[rmnames\\] \\d+ of \\d+ keys answered by your remake files",
+  "^\\[remake3d\\] names ready: the models and animations missed before them are tried again",
+  "^\\[remake3d\\] size c_pkr: k ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic"
+ ],
+ "timeout": 600
+}

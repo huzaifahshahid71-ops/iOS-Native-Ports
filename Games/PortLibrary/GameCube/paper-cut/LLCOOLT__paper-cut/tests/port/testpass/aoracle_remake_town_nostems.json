@@ -1,0 +1,67 @@
+{
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_remake",
+  "remake_music_stems"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": 1,
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "remake_music": 1
+ },
+ "input": [
+  "wait_map gor_01 1200",
+  "until still 900",
+  "wait 1500",
+  "practice warp gor_02",
+  "wait_map gor_02 1200",
+  "until still 900",
+  "wait 900",
+  "practice warp gor_01",
+  "wait_map gor_01 1200",
+  "until still 900",
+  "wait 1500",
+  "end"
+ ],
+ "timeout": 900,
+ "desc": "Rogueport's town when the user folder's remake sound tables have no stem rows (0.6.0 cached them so when the remake's names weren't made yet, and 0.7.0 read that cache back: a tester heard the town's lead line alone, 'instruments missing'): the street still plays the town's B stem with its A, the old cache is remade, and the audio oracle passes",
+ "user_from": "aoracle_remake_town_tables",
+ "user_gen": [
+  {
+   "script": "tools/port/remake_tables_no_stems.py",
+   "args": [],
+   "dest": "remake_sound_tables.txt"
+  }
+ ],
+ "log_must": [
+  "^\\[remake\\] music: #he03a73a4ee66f031 \\(volume [0-9.]+\\) with .*#he03a70a4ee66eb18",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "^\\[remake sound\\] tables from the cache: .* 0 stems"
+ ],
+ "audio_oracle": {
+  "music": true
+ }
+}

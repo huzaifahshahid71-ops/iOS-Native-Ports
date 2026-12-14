@@ -1,0 +1,43 @@
+{
+ "desc": "Legend rank: Koops at Legend rank ($TTYD_PARTY_RANK=3, rules_legend_rank on) has 35 max HP and its Legend move 'Ever Shell' at the end of its move list; the battle menu's own steps use it against the Rogueport Sewers' three Spinias (tik_01, battle 25), action commands Automatic; no crash, no skipped texture, animation or effect, back to the menu after it",
+ "groups": [
+  "legend_rank"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 3,
+  "TTYD_LEGEND_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_ONLY": "Ever Shell",
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999
+ },
+ "settings": {
+  "rules_legend_rank": 1
+ },
+ "input": "tests/port/input/legend_moves.txt",
+ "log_must": [
+  "^\\[legend\\] partner 2: rank 2, Legend 1 \\(flag 1\\), max HP 35$",
+  "^\\[movesweep\\] pc_legend_name_2 'Ever Shell' \\(row \\d+ of \\d+, rank 2\\): used$",
+  "^\\[legend\\] Ever Shell: 1 shell regrowing$"
+ ],
+ "log_must_not": [
+  "^\\[achelp\\] MISMATCH",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[movesweep\\] .*STUCK",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 900
+}

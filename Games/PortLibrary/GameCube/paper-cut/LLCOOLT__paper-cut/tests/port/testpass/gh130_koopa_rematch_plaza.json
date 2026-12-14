@@ -1,0 +1,78 @@
+{
+ "desc": "GitHub #130: the Koopa Bros.' rematch in Glitzville's plaza (tou_01, story 281) with Star Power (stars 255, so the battle has an audience). The plaza's fallback battle table once had no audience weights: the audience fill loop never ended on ARM (Android: the curtain and boss music, then closed). The battle must open past the curtain and the auto battler win (started by talking, A)",
+ "groups": [
+  "bugs",
+  "pm64",
+  "pm64_story",
+  "release"
+ ],
+ "versions": [
+  "us",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "tou_01",
+  "TTYD_STORY": 281,
+  "TTYD_PARTY": "1,2,3,4,5,6",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 60,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_LABS": "pm64_bosses",
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_bosses": 1,
+  "pm64_story_bosses": 1,
+  "pm64_boss_places": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 300",
+  "press_until_control a 3000",
+  "wait 60",
+  "stars 255",
+  "wait 30",
+  "goto -360 10 330",
+  "wait 30",
+  "until still 300",
+  "hold right 240",
+  "wait 20",
+  "press a",
+  "wait_seq 4 3000",
+  "wait 240",
+  "shot 01_battle_open",
+  "wait_seq 2 18000",
+  "until still 600",
+  "shot 02_back",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "01_battle_open",
+  "02_back"
+ ],
+ "log_must": [
+  "\\[pm64\\] story boss: Koopa Bros\\. \\(rematch\\) met \\(talk\\) in tou_01: an ordinary battle on its NPC \\(stage 0\\)",
+  "\\[pm64\\] boss: .* on tou's stage 0",
+  "\\[pm64\\] story boss: Koopa Bros\\. \\(rematch\\) won \\(battle result 1\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "no fight set",
+  "not fought \\(battle result 5\\)",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 1500
+}

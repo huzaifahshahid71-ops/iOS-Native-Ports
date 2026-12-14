@@ -1,0 +1,105 @@
+{
+ "desc": "Costumes on Peach in battle: a battle in the Rogueport Sewers (tik_01), each of the nine worn in turn at the command menu, then the Koopa shell through a Jump (TTYD_COSTUME_LOG: the battle model's slot and rig group in the log)",
+ "groups": [
+  "cosmetics_look",
+  "cosmetics"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "tik_01",
+  "TTYD_PARTY": "1",
+  "TTYD_COSTUMES_ALL": "1",
+  "TTYD_COSTUME_LOG": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "settings": {
+  "playable_luigi": 2
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "battle",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "wait 30",
+  "shot clip_start",
+  "setting costume 1",
+  "wait 40",
+  "shot c1_battle",
+  "setting costume 2",
+  "wait 40",
+  "shot c2_battle",
+  "setting costume 3",
+  "wait 40",
+  "shot c3_battle",
+  "setting costume 4",
+  "wait 40",
+  "shot c4_battle",
+  "setting costume 5",
+  "wait 40",
+  "shot c5_battle",
+  "setting costume 6",
+  "wait 40",
+  "shot c6_battle",
+  "setting costume 7",
+  "wait 40",
+  "shot c7_battle",
+  "setting costume 8",
+  "wait 40",
+  "shot c8_battle",
+  "setting costume 9",
+  "wait 40",
+  "shot c9_battle",
+  "setting costume 1",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot c1_attack",
+  "wait 60",
+  "shot c1_attack_late",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "dither": "light",
+  "feature": "Costumes in battle (Peach)",
+  "shows": "each costume at the command menu -> the shell through a Jump"
+ },
+ "expect_shots": [
+  "c1_battle",
+  "c2_battle",
+  "c3_battle",
+  "c4_battle",
+  "c5_battle",
+  "c6_battle",
+  "c7_battle",
+  "c8_battle",
+  "c9_battle",
+  "c1_attack"
+ ],
+ "log_must": [
+  "^\\[input\\] frame \\d+: wait_command mario",
+  "^\\[input\\] setting costume = 9",
+  "^\\[costume\\] \\S.* on \\S+: (hat|body|figure) ",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 420,
+ "new": true
+}

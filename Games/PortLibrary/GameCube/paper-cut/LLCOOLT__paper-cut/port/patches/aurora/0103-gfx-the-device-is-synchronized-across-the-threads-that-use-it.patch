@@ -1,0 +1,76 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 23:30:00 -0500
+Subject: [PATCH] gfx: the device is synchronized across the threads that use
+ it
+
+Aurora calls Dawn from several threads at once: the FIFO worker makes bind
+groups, samplers and textures and writes them; the render worker encodes,
+submits, releases the frame's objects and makes bind groups of its own (the
+copy conversions, the application's draws); the pipeline threads compile;
+and the application's thread makes resources too (Paper Cut's remake
+deferred path). Dawn makes a device safe to use from several threads only
+when the device asks for ImplicitDeviceSynchronization, which it didn't.
+Entering a room with the remake's deferred path on (4 in 80 runs), two
+threads in CreateBindGroup at once crashed inside Dawn (an access violation
+at the same instruction, from aurora::gfx::bind_group_ref on the FIFO worker
+and from tex_copy_conv on the render worker), and once the device was lost
+instead: "D3D12 closing pending command list failed", the pending command
+list written by one thread while another submitted it.
+
+The device now asks for the feature wherever the adapter offers it (Dawn
+then locks around its public calls, encoding excepted); the log says whether
+it is on. $AURORA_DEVICE_SYNC=0 (tests): off, to show the fault.
+---
+ lib/webgpu/gpu.cpp | 30 +++++++++++++++++++++++++++++-
+ 1 file changed, 29 insertions(+), 1 deletion(-)
+
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index da2a27a..659bc23 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -1887,12 +1887,40 @@ static bool initialize_backend(AuroraBackend auroraBackend, bool allowCpu, bool
+       if (feature == wgpu::FeatureName::TimestampQuery) {
+         requiredFeatures.push_back(feature);
+       }
++#endif
++#ifdef WEBGPU_DAWN
++      // The device is used from several threads at once: the FIFO worker makes bind groups, samplers and
++      // textures and writes them; the render worker encodes, submits and lets go of the frame's objects (the
++      // bind groups the cache expires, the textures a frame held); the pipeline threads compile; the game's
++      // thread makes its own resources (the remake's deferred path). Dawn makes a device safe to use from
++      // several threads only with this feature: without it two threads in CreateBindGroup at once (the FIFO
++      // worker's GX bind groups, the render worker's copy conversions) crashed inside Dawn, and the pending
++      // command list one thread wrote into while another submitted failed to close (the device lost).
++      // $AURORA_DEVICE_SYNC=0 (tests): off, to show the fault.
++      if (feature == wgpu::FeatureName::ImplicitDeviceSynchronization) {
++        const char* sync = SDL_getenv("AURORA_DEVICE_SYNC");
++        if (sync == nullptr || sync[0] != '0') {
++          requiredFeatures.push_back(feature);
++        }
++      }
+ #endif
+     }
++#ifdef WEBGPU_DAWN
++    if (std::ranges::find(requiredFeatures, wgpu::FeatureName::ImplicitDeviceSynchronization) ==
++        requiredFeatures.end()) {
++      Log.warn("Device synchronization: off ({})", SDL_getenv("AURORA_DEVICE_SYNC") != nullptr
++                                                     ? "$AURORA_DEVICE_SYNC=0"
++                                                     : "the adapter doesn't offer it");
++    } else {
++      Log.info("Device synchronization: on (ImplicitDeviceSynchronization)");
++    }
++#endif
+     std::string featureList;
+     for (auto featureName : requiredFeatures) {
+       featureList += "\n  ";
+-      featureList += magic_enum::enum_name(featureName);
++      const auto name = magic_enum::enum_name(featureName);
++      // (Dawn's own features are past magic_enum's range)
++      featureList += !name.empty() ? std::string{name} : fmt::format("{:#x}", static_cast<uint32_t>(featureName));
+     }
+     Log.info("Enabling features: {}", featureList);
+     {
+-- 
+2.53.0.windows.1
+

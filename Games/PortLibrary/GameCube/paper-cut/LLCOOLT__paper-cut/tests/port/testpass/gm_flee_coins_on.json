@@ -1,0 +1,105 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Remake: keep coins when fleeing turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then running away: no coins spilled (The fight is a field one, walked into: the coin drop on running away is the field battle's own path; a battle N started by a script never reached it. The fight is never won, so its step ends at its limit: input failures allowed.) (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Items and coins, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_PICK": "run,run,run,run,run,run",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Items and coins"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_flee_coins": 0,
+  "full_bag_use": 0,
+  "coin_cap": 0,
+  "rules_sleepy_sheep": 0,
+  "rules_power_lift": 0,
+  "rules_sweet_treat": 0,
+  "rules_mystery_box": 0,
+  "rules_lottery": 0,
+  "rules_pit_shop": 0,
+  "rules_trouble_coins": 0,
+  "rules_boss_coins": 0,
+  "shop_plus": 0,
+  "coin_hints": 0,
+  "save_file_details": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "coins 200",
+  "fight 900",
+  "wait 60",
+  "shot 04_fled",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] rules_flee_coins on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: keep coins when fleeing (on)",
+  "shows": "Start menu > Settings > Remake > Remake: keep coins when fleeing turned on -> running away: no coins spilled"
+ },
+ "allow_failures": [
+  "input"
+ ],
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] rules_flee_coins off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^rules_flee_coins=1$"
+  ]
+ }
+}

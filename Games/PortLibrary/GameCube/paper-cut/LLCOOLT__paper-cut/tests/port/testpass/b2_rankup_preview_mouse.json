@@ -1,0 +1,55 @@
+{
+ "desc": "Rank-up preview by the mouse: Merlon's partner list open (gor_02, Goombella and Koops at Normal rank, 3 Shine Sprites); the pointer moved over Koops' row (the list's own mouse rows) moves the hand there and the window beside the list shows his Super Rank move; over Goombella's row again, hers. Stills of each",
+ "groups": [
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_PARTY_RANK": 0,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_STORY_KICK": "rel_gor__powerupya_table_talk",
+  "TTYD_STORY_KICK_AFTER": "300"
+ },
+ "settings": {
+  "rankup_preview": 1,
+  "skip_scenes": 1
+ },
+ "input": [
+  "wait 200",
+  "practice stat shines 3",
+  "press_until_holds a list 1500",
+  "wait 30",
+  "shot 01_list",
+  "dev hover srow:1",
+  "wait 40",
+  "shot 02_koops_hover",
+  "dev hover srow:0",
+  "wait 40",
+  "shot 03_goombella_hover",
+  "press b",
+  "wait 200",
+  "end"
+ ],
+ "expect_shots": [
+  "02_koops_hover",
+  "03_goombella_hover"
+ ],
+ "log_must": [
+  "^\\[rankup\\] party 2 at Super Rank: \\S+, \\d+ FP$",
+  "party 2 at Super Rank[\\s\\S]*party 1 at Super Rank",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300
+}

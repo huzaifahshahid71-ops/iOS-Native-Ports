@@ -1,0 +1,35 @@
+{
+ "desc": "Skip the launcher off, the US disc on the command line (as a catalog app such as RecompLauncher starts it): the launcher shows with that disc chosen, and one Play plays it",
+ "groups": [
+  "general",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT": "1.5:skip_launcher_disc_off",
+  "TTYD_LAUNCHER_PLAY_AT": 3,
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "launcher_skip": 0
+ },
+ "expect_shots": [
+  "skip_launcher_disc_off"
+ ],
+ "log_must": [
+  "^\\[launcher\\] a disc given at start, Skip the launcher turned off: the launcher, that disc chosen",
+  "^\\[launcher\\] shown, the disc given chosen: G8ME01",
+  "^\\[launcher\\] TTYD_LAUNCHER_PLAY_AT: Play",
+  "aurora::card\\] CARD API Initialized"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] skipped"
+ ],
+ "exit": "any",
+ "timeout": 120
+}

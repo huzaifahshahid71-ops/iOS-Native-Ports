@@ -1,0 +1,60 @@
+{
+ "desc": "Modes extra: levels_build_play again with a review clip (from levels_build_play.json)",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LEVEL_TEST": "1",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "input": [
+  "shot clip_start",
+  "dev until level started 2400",
+  "wait 30",
+  "walk_to 30 160 600",
+  "wait 1400",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[levels\\] a new level, my-level, in gor_01",
+  "\\[mapeditor\\] opened in gor_01 \\(a level\\)",
+  "\\[levels\\] the hold: the file kept",
+  "\\[level test\\] editor coins: on 1, level 1, room gor_01, things 3, rooms 1",
+  "\\[levels\\] saved my-level \\(1 rooms\\)",
+  "\\[level test\\] saved my-level: read back, 1 rooms; its code \\d+ chars",
+  "\\[levels\\] imported as my-level-2 \\(1 rooms\\)",
+  "\\[level test\\] bad code refused: The level's code is damaged \\(it may be cut short\\)\\.",
+  "\\[level test\\] bad code refused: That isn't a level code\\.",
+  "\\[level test\\] bad code refused: The level is from a newer Paper Cut: update to play it\\.",
+  "\\[levels\\] the hold over: the file's own again",
+  "\\[level test\\] playing my-level-2",
+  "\\[levels\\] play: My level \\(goal 2, 2, timer 120 s",
+  "\\[levels\\] My level: at the start, the timer runs",
+  "\\[map edits\\] gor_01: coin taken",
+  "\\[levels\\] My level: won in \\d+ frames .*, a new best",
+  "\\[level test\\] result 1 in \\d+ frames",
+  "\\[level test\\] left: held 0, playing 0",
+  "\\[input\\] where: map 'gor_01', .*control 1,"
+ ],
+ "log_must_not": [
+  "\\[level test\\] bad code TAKEN",
+  "\\[levels\\] round trip: FAILED"
+ ],
+ "timeout": 300,
+ "start": "gor_01.s0",
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Your levels",
+  "shows": "a level built, saved, shared, added back, played, won, left",
+  "to": "@clip_end"
+ }
+}

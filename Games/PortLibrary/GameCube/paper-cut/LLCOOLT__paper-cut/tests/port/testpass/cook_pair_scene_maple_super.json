@@ -1,0 +1,56 @@
+{
+ "desc": "A double recipe at Zess T.'s with her whole cooking scene (the Cookbook given, nothing cooked before, skip scenes off): a Super Shroom and Maple Syrup, both chosen in her item lists, cook into a Maple Super. No crash; the item windows and the dish's name show, and the dish is handed over (#115: 0.4.1 crashed in the item window's name lookup cooking a Maple Super)",
+ "groups": [
+  "world",
+  "cooking",
+  "release"
+ ],
+ "versions": [
+  "us",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "1188,5392",
+  "TTYD_ITEMS": "0x95,0x9b",
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_STORY_KICK": "talk:rel_gor__nancy_talk",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TRACE": "3",
+  "TTYD_TRACE_CMD": "cooking_evt",
+  "TTYD_TRACE_BUDGET": "100000"
+ },
+ "settings": {
+  "skip_scenes": 0,
+  "zess_orders": 0
+ },
+ "input": [
+  "wait 560",
+  "shot pick",
+  "wait 260",
+  "shot scene",
+  "wait 1120",
+  "shot got",
+  "wait 1000",
+  "shot cooked",
+  "end"
+ ],
+ "expect_shots": [
+  "pick",
+  "scene",
+  "got",
+  "cooked"
+ ],
+ "log_must": [
+  "^\\[items\\] TTYD_ITEMS: ",
+  "^\\[cook\\] recipe \\d+: 0x(95 \\+ 0x9b|9b \\+ 0x95) -> 0xbb$",
+  "^\\[cook\\] Zess T\\. gave dish 0xbb$"
+ ],
+ "log_must_not": [
+  "^\\[msg\\] missing "
+ ],
+ "timeout": 300
+}

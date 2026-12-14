@@ -1,0 +1,38 @@
+{
+ "desc": "The one Remake look switch (remake_look=1) with no part set by the row: Rogueport's plaza drawn as the remake's room with the remake's models, every part held at the switch (none left at the GameCube's)",
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "remake_look": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "until still 600",
+  "wait 30",
+  "shot room",
+  "end"
+ ],
+ "expect_shots": [
+  "room"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "\\[remake3d\\] placement: gor_01, \\d+ objects",
+  "\\[remake3d\\] \\S+: \\d+ bones, \\d+ shapes"
+ ],
+ "timeout": 300
+}

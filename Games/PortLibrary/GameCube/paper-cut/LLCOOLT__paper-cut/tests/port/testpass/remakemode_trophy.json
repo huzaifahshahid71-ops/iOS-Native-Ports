@@ -1,0 +1,49 @@
+{
+ "desc": "Remake look in the trophy room (TTYD_TROPHY_TEST from gor_01, every partner, a finished file): tik_t0 on tik_05's files: its field room is the remake's room of the map it borrows (portRemakeMapLoad's portModsMapFiles fallback), not the GameCube's: the log's remake light names that room; the Door shut (tik_05's claimed door and pedestal stay the GameCube's), the bosses' cut-outs in it; a still",
+ "groups": [
+  "remake_look",
+  "remake_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_TROPHY_TEST": 1,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "input": [
+  "wait_map tik_t0 2000",
+  "wait 120",
+  "shot field",
+  "end"
+ ],
+ "expect_shots": [
+  "field"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] light tik_05: state",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

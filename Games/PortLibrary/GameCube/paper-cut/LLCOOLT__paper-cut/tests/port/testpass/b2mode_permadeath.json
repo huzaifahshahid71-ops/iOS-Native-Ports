@@ -1,0 +1,76 @@
+{
+ "desc": "Partner permadeath (ballot 2 #39): Challenges' Partner permadeath on, Goombella out at Petal Meadows (hei_00, battle 4); the test knocks her out (TTYD_RUNRULES_KO=1), the battle won: her Goodbye card in the field and she is gone for the file; she is quick-swapped out again in the field, and the next battle Mario fights alone, won, and his controls come back",
+ "groups": [
+  "b2mode",
+  "b2mode_permadeath"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_RUNRULES_KO": "1",
+  "TTYD_LABS": "partner_permadeath,more_rules",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "challenge_permadeath": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_command mario 3600",
+  "foe_hp 1",
+  "wait 30",
+  "shot knocked_out",
+  "wait_seq 2 6000",
+  "wait 60",
+  "shot goodbye",
+  "press_until_control b 1500",
+  "wait 200",
+  "swap_to 1 600",
+  "wait 60",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_command mario 3600",
+  "foe_hp 1",
+  "wait 20",
+  "shot alone",
+  "wait_seq 2 6000",
+  "press_until_control b 1500",
+  "expect control 90",
+  "wait 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 500,
+ "expect_shots": [
+  "goodbye",
+  "alone"
+ ],
+ "log_must": [
+  "^\\[runrules\\] record begun at story ",
+  "^\\[runrules\\] tests: partner 1 knocked out$",
+  "^\\[runrules\\] partner 1 gone \\(permadeath\\)$",
+  "^\\[runrules\\] notice: Goodbye: ",
+  "^\\[runrules\\] battle: partner 1 may not fight \\(gone 2,",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "font: no glyph for"
+ ]
+}

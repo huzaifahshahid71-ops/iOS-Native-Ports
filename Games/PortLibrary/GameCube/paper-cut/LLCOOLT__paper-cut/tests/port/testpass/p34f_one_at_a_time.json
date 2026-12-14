@@ -1,0 +1,48 @@
+{
+ "desc": "Player 2's X and player 3's X in one frame: one move runs, the other gets the buzzer; with the partner's move running, player 3's X also gets the buzzer",
+ "groups": [
+  "p34",
+  "p34_field",
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_GOD": 1,
+  "TTYD_STORY": "21",
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_P2_PRESS": "x@300+30",
+  "TTYD_P3_PRESS": "x@300+30"
+ },
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 1,
+  "coop_moves": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "\\[coop\\] (P3's X|the partner's X): another move runs"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

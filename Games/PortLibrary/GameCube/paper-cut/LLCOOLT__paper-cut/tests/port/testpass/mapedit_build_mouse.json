@@ -1,0 +1,58 @@
+{
+ "desc": "Map editor (Experimental), a small room built by the mouse ($TTYD_MAPEDIT_TEST=mouse): things placed, picked, moved, turned, taken away, undone and redone, test play and back, saved to the mod, closed and opened again with its things loaded back",
+ "groups": [
+  "mapedit",
+  "labs",
+  "mapedit_build"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAPEDIT_TEST": "mouse",
+  "TTYD_EXIT_FRAMES": 1400
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 700",
+  "end"
+ ],
+ "expect_shots": [
+  "mouse_01_open",
+  "mouse_02_built",
+  "mouse_03_test",
+  "mouse_04_room",
+  "mouse_06_reopened"
+ ],
+ "log_must": [
+  "\\[mapeditor\\] opened in gor_01 \\(a mod\\)",
+  "\\[mapedit test\\] opened: on 1, test 0, room gor_01",
+  "\\[mapedit test\\] mouse saved: [1-9]\\d* bytes, the store has [1-9]",
+  "\\[mapedit test\\] opened again \\(its things loaded back\\): on 1, test 0, room gor_01, things [1-9]",
+  "\\[mapedit test\\] closed at the end: on 0",
+  "\\[mapedit test\\] +a click on the room \\(a pipe\\): .*things 1, palette pipe",
+  "\\[mapedit test\\] +Place: Save Block, a click \\(a block\\): .*things 2, palette save_block, picked save_block",
+  "\\[mapedit test\\] +mouse drag: the block's height -?\\d+ before, -?\\d+ after \\(on the floor\\)",
+  "\\[mapedit test\\] +mouse wheel: eye moved",
+  "\\[mapedit test\\] +mouse right-drag: yaw turned, things 2",
+  "\\[mapedit test\\] +the panel's Test play: on 1, test 1",
+  "\\[mapedit test\\] +a click on test play's box \\(editing again\\): on 1, test 0",
+  "\\[mapedit test\\] +the panel's Close: on 0",
+  "\\[playbill\\] \\+\\d+ tickets \\(editor, goal room\\)"
+ ],
+ "log_must_not": [
+  "\\[mapedit test\\] .*(CLIMBED|SAME)",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 300,
+ "ui_shots": true,
+ "start": "gor_01.s405"
+}

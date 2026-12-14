@@ -1,0 +1,87 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "General/Language/Translation",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "timeout": 672,
+ "user_gen": [
+  {
+   "script": "tests/port/translation_gen.py",
+   "dest": "translations/papercut-test",
+   "args": [
+    "{tree}"
+   ]
+  }
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_before",
+  "press right",
+  "wait 30",
+  "wait 20",
+  "shot row_after",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'General/Language/Translation': the cursor on it",
+  "\\[pause\\] set Translation: Paper Cut test \\(capitals\\).*\\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "expect_shots": [
+  "row_before",
+  "row_after"
+ ],
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_translations: Experimental graduation, play (translations): a translation made at test time from the tester's own disc (tests/port/translation_gen.py: the old Toad's line in capitals) chosen in Language > Translation; from the next start its files lie over the disc and the old Toad speaks in capitals (this run: t",
+ "start": "gor_01.s405",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

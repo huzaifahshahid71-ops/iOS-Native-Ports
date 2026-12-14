@@ -1,0 +1,89 @@
+{
+ "desc": "Owner check (12-09): Blooey's field squirt at a foe on Luigi's RIGHT (the strike row's foe is on his left): he floats clear of Luigi toward it, tentacle fan at the foe, head away; the battle opens with his first strike",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LUIGI_JOINED": 2,
+  "TTYD_LUIGI_WORN": "1",
+  "TTYD_LUIGI_RANK": "1:2"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "ac_attack_assist": 2,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "where npcs",
+  "npc_pin 1 -190 0 -52",
+  "npc_pin 0 250 125 -94",
+  "goto -390 0 -52",
+  "wait 30",
+  "shot clip_start",
+  "walk_to -250 -52 300",
+  "wait 2",
+  "stick 60 0 2",
+  "wait 20",
+  "stars 0x3",
+  "press x",
+  "wait 60",
+  "wait_seq 4 900",
+  "wait 30",
+  "shot battle_open",
+  "wait_command mario 3600",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Blooey in partner slot 1$",
+  "^\\[luigi_partners\\] first strike on '"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "pose name not found",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[host_jobs\\] X prompt over Mario"
+ ],
+ "expect_shots": [
+  "battle_open"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Blooey's field squirt to the right"
+ }
+}

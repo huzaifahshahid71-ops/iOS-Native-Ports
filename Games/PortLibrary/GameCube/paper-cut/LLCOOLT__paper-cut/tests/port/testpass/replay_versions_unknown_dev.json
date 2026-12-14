@@ -1,0 +1,37 @@
+{
+ "desc": "replays across versions: an unknown dev build's file from before the VERS trailer (dev+0000000, no trailer): it plays with the word that it may go out of step (here it stays in step: the same code)",
+ "groups": [
+  "replay",
+  "replay_versions"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_dir_slash": true,
+ "user_from": "replay_slash_record",
+ "user_gen": [
+  {
+   "script": "tools/port/replay_tool.py",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/replay_slash_record/{version}/slash.replay",
+    "--version",
+    "dev+0000000",
+    "--strip-vers"
+   ],
+   "dest": "replays/replay_versions_unknown_dev.pcreplay"
+  }
+ ],
+ "env": {
+  "TTYD_REPLAY_PLAY": "{out}/user/replays/replay_versions_unknown_dev.pcreplay",
+  "TTYD_REPLAY_EXIT": "1"
+ },
+ "log_must": [
+  "^\\[replay\\] made with Paper Cut dev\\+0000000, this is .*: it may go out of step",
+  "^\\[replay\\] test: done"
+ ],
+ "log_must_not": [
+  "refused",
+  "didn't begin"
+ ],
+ "timeout": 240
+}

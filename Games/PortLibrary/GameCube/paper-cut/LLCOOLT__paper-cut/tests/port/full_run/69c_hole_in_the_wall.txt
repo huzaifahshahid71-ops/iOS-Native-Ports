@@ -1,0 +1,85 @@
+#start map=muj_10,A_b_bero03 story=254 party=4,3,1,2,5,6 level=14 hp=30 fp=25 coins=150 maxsp=500 sp=500 stars=31 items=ITEM_SUPER_BOOTS,ITEM_SUPER_HAMMER,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch2_sewers_cleared,GSWF_DOU11_SAILORS_CROSSED,GSWF_DOU11_ISLAND_SWITCH_A_PRESSED,GSWF_DOU11_ISLAND_SWITCH_B_PRESSED
+#end story=257 map=muj_00
+#env TTYD_GOD_POWER=4
+# RUN CHAINED from 69b (it ends on the dock; a generated start comes in at the cabin door, on the ship).
+# Full run, segment 69c: the escape route (255), the hole in the wall (256) and the X-Naut ship (257). muj_10 from
+# the dock Cortez threw Mario onto (A_yuka02, y 50, x 160..300, z -280..-200): over the water's stepping stones
+# (A_yuka03, 180..280 z -140..0; A_yuka04, 65..130 z -80..7; both 25) by jumps, a Yoshi flutter onto the gangway plank
+# (east end -12) and west out by w_bero: dou_11 (escapeway_event, 255). Bobbery's bomb at the cracked wall n_bero
+# (745..820, z -150, on mod_01's raised back at 100): 256, through it: muj_00's cave mouth n_bero_02 (1033, z -1007);
+# south along the beach (A_yuka01) past z -125: the X-Naut ship arrives (dai3_shurai_sub, 257).
+wait_seq 2 3000
+press_until_control a 3000
+party 4                          # Yoshi out: chained from 69b, Bobbery is (round 29: press x did nothing, the flutter
+wait 40                          # was a plain jump into the water)
+where
+where hits
+walk_to 243 -215 300             # the dock (A_yuka02: x 155..305, z -295..-195, top 50): near its south edge
+where
+stick 0 -127 4                   # on foot: a running jump south over the 50 gap, down onto A_yuka03 (25: x 170..290,
+stick 0 -127 30 a                # z -145..14). Round 12, on Yoshi, a 40-frame run-up ran him off the edge into the
+wait 30                          # water (the edge does not stop a runner); a jump on foot carries ~80-100
+where
+walk_to 186 -40 300              # A_yuka03's west edge (170), level with A_yuka04 (x 65..131, z -80..7)
+where
+stick -127 0 4
+stick -127 0 30 a                # on foot over the 39 gap onto A_yuka04
+wait 30
+where
+walk_to 120 -30 200              # A_yuka04's east part: room for a short run-up
+where
+stick -127 0 2                   # facing west
+press x                          # on Yoshi (walk_to on his back stops at once: marioChkKey is off while ridden)
+wait 60
+stick -127 0 12                  # a short run-up (ridden he makes ~2.8 a frame), short of the west edge (65)
+stick -127 0 70 a                # the flutter west over the 77 gap onto the plank A_hasi_ita (25: east end -12,
+wait 30                          # z -67..33)
+where
+swap                             # off his back
+wait 40
+where
+walk_to w_bero 1500              # dou_11: the sailors on the escape route (255)
+press_until_map a dou_11 900
+press_until_story a 255 3000
+press_until_control a 3000
+where
+party 3                          # Bobbery out
+wait 40
+walk_to 660 -80 300              # mod_01 (50). Its back is raised: a 70 step (x 640..700, z -140..-100), then 100
+stick 0 127 4                    # (x 700..840, z -160..-100) before the cracked wall (n_bero, z -150); round 14
+stick 0 127 16 a                 # walked into the 100 step from the 50 floor and never got up
+wait 10
+walk_to 675 -120 120             # on the 70 step
+where
+stick 127 0 4
+stick 127 0 16 a                 # east up onto 100
+wait 10
+where
+walk_to 782 -128 300
+where
+stick 0 127 4                    # facing it
+hold x 30                        # his bomb: the wall blown (256)
+wait 240
+press_until_story a 256 3000
+press_until_control a 3000
+where
+walk_to n_bero 900               # muj_00
+press_until_map a muj_00 900
+press_until_control a 3000
+where
+walk_to 1100 -600 900            # south along the beach (A_yuka01)
+where npcs
+# The scene wants him ON A_yuka01 (the 35 ground) at z >= -125. The sailors stand in a row across the beach (round
+# 17: Monie 1180 -275, Peeton 1235 -275, sailors at 1250 -190, 1295 -225, 1330 -200): rounds 16 and 17 walked into
+# them. Round 15's straight line by the west (x ~1158 at z -275) was clear but ended on the y 10 step (x 1200).
+# So: west of Monie, then north-east on the 35 ground's west edge (it starts at x 1175 at z -250, 1225 from -200).
+walk_to 1150 -320 900
+walk_to 1200 -235 300
+walk_to 1228 -160 300
+walk_to 1268 -98 300
+where
+press_until_story a 257 6000
+press_until_control a 6000
+where
+save
+end

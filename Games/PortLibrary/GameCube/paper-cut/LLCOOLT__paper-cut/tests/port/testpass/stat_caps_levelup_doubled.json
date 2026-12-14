@@ -1,0 +1,41 @@
+{
+ "desc": "Stat caps Doubled: Mario at level 1 with 200 HP, 200 FP and 99 BP (the original caps) and 99 Star Points wins a Petal Meadows battle (the computer plays it); the level-up raises the stat the cursor is on (FP first) past the original cap, to the doubled ones (400, 400, 198)",
+ "groups": [
+  "stat_caps"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "stat_caps": 1
+ },
+ "input": [
+  "level 1",
+  "maxhp 200",
+  "maxfp 200",
+  "maxbp 99",
+  "starpoints 99",
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "wait_seq 2 7000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "\\[stat_caps\\] level 2: HP 20[05], FP 20[05], BP (99|102) \\(caps 400, 400, 198\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[stat_caps\\] level 2: HP 200, FP 200, BP 99 "
+ ],
+ "timeout": 600,
+ "start": "hei_01@w_bero.s25"
+}

@@ -1,0 +1,37 @@
+{
+ "desc": "Headless, no captures: the game's side of Zess T.'s double recipe with her whole cooking scene (the Cookbook given, skip scenes off): another double recipe, the pair of the special row. The recipe is found, the dish is handed over and the game runs on to the end with no crash.",
+ "groups": [
+  "world",
+  "cooking"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "1188,5392",
+  "TTYD_ITEMS": "0x96,0x84",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_STORY_KICK": "talk:rel_gor__nancy_talk",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "skip_scenes": 0,
+  "zess_orders": 0
+ },
+ "input": [
+  "wait 4000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[items\\] TTYD_ITEMS: ",
+  "^\\[cook\\] recipe \\d+: 0x(84 \\+ 0x96|96 \\+ 0x84) -> 0xc2$",
+  "^\\[cook\\] Zess T\\. gave dish 0xc2$"
+ ],
+ "log_must_not": [],
+ "timeout": 300
+}

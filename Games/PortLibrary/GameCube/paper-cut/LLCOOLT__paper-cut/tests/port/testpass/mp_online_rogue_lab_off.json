@@ -1,0 +1,88 @@
+{
+ "desc": "Roguelike online runs with their Lab off (every other Lab on, both games): two games in a relay room playing together on the full run's segment 3 checkpoint, the guest walking its own character; the host's game is asked for a race ($TTYD_ROGUE_NET=race, as the section's start would) but never asks (the Lab off: no test start, no hello). Checked: the co-op link works, and neither game logs a roguelike hello, a start, a refusal, a run or a floor",
+ "groups": [
+  "online",
+  "mpparty",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/mp_card.py",
+   "dest": "start.gci",
+   "args": [
+    "tests/port/full_run/checkpoints/{version}/03_sewers.sav",
+    "--region",
+    "{version}",
+    "--card"
+   ]
+  }
+ ],
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ROGUE_PICK": "60",
+  "TTYD_LABS": "all,-pm64_integration,-rogue"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop 6000",
+     "wait 1800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ROGUE_NET": "race,779,3,0"
+    },
+    "log_must": [
+     "co-op: seat 2's character walked by player 2's own game"
+    ],
+    "log_must_not": [
+     "\\[roguenet\\]",
+     "\\[rogue\\] run ",
+     "\\[rogue\\] floor ",
+     "\\[rogue\\] test start refused"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "wait_peer here 6000",
+     "wait 300",
+     "stick 60 60 120",
+     "wait 1400"
+    ],
+    "env": {
+     "TTYD_SYNC_AT": 400
+    },
+    "log_must": [
+     "co-op: this guest walks its own character \\(seat 2\\)"
+    ],
+    "log_must_not": [
+     "\\[roguenet\\]",
+     "\\[rogue\\] run ",
+     "\\[rogue\\] floor "
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 600
+}

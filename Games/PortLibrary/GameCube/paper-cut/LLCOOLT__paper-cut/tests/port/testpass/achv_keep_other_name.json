@@ -1,0 +1,57 @@
+{
+ "desc": "Player report (0.6.0 EU Android: achievements reset every so often, lost): a record under another player name (a new game begun in the slot, a save put there by a warp, a replay or a library swap) was started over and written over at the first check. Now kept as the file's: a record for \"Luigi\" loaded for this file keeps Castle Crasher (2), Happily Ever After (10, not reachable at story 405) and its counter, written back under the file's name, and its backup written beside it",
+ "groups": [
+  "achievements",
+  "player_reports"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [
+    "name=Luigi",
+    "2 2026-01-01",
+    "10 2026-01-02",
+    "c tower_floor 12"
+   ],
+   "dest": "Achievements/G8ME01/file1.txt"
+  }
+ ],
+ "settings": {
+  "achievements": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_EXIT_FRAMES": 400
+ },
+ "input": [
+  "wait 360",
+  "end"
+ ],
+ "log_must": [
+  "^\\[achievement\\] .*file1\\.txt was \"Luigi\"'s: kept, now \".*\"'s \\(2 earned\\)$"
+ ],
+ "log_must_not": [
+  "^\\[achievement\\] Castle Crasher \\(already done\\)",
+  "^\\[achievement\\] Happily Ever After( \\(already done\\))?$"
+ ],
+ "file_must": {
+  "user/Achievements/G8ME01/file1.txt": [
+   "(?m)^2 2026-01-01$",
+   "(?m)^10 2026-01-02$",
+   "(?m)^c tower_floor 12$"
+  ],
+  "user/Achievements/G8ME01/file1.txt.prev": [
+   "(?m)^2 2026-01-01$",
+   "(?m)^10 2026-01-02$",
+   "(?m)^c tower_floor 12$"
+  ]
+ },
+ "timeout": 120
+}

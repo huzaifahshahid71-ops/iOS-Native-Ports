@@ -1,0 +1,56 @@
+{
+ "desc": "Remake title as a player gets it (remaketitle_player's start: no test waits, no forced furthest file) on a phone-shaped window (2.17:1) with 16:9 chosen, as a phone's default is: the title takes the window's whole width, no bars at the sides, the remake's scene filling it under the curtain's valance; the logo, its credit line, and the credit moved down under Paper Cut's title menu; the file select back at 16:9",
+ "groups": [
+  "remake_2d",
+  "remake_title"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1562,
+  "window_h": 720,
+  "aspect_ratio": 2
+ },
+ "input": [
+  "wait 2",
+  "wait_seq 1 2000",
+  "wait 300",
+  "shot title",
+  "press start",
+  "wait 120",
+  "shot title_menu",
+  "press a",
+  "wait_seq 6 900",
+  "wait 60",
+  "dev until message none 1200",
+  "wait 30",
+  "shot file_select",
+  "end"
+ ],
+ "expect_shots": [
+  "title",
+  "title_menu",
+  "file_select"
+ ],
+ "log_must": [
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake layout\\] ui/demo/#hdbf7db944c2ea8c5.bfres.zst: read",
+  "^\\[remake title\\] the pillars' sways from the title script: read",
+  "^\\[remake title\\] on the stage: [1-9][0-9]* of [0-9]+ characters",
+  "^\\[wide\\] aspect 2\\.16",
+  "^\\[wide\\] aspect 1\\.778"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

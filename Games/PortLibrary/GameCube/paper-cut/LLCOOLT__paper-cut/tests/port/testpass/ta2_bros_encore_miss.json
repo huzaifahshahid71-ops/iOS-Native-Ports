@@ -1,0 +1,62 @@
+{
+ "desc": "Team attacks v2, Bros. Attacks: Spotlight Encore with every beat missed (no press): each beat's failure shows (the brother stumbles, the combo stops, the hit lands without its bonus) and the attack still ends",
+ "groups": [
+  "brothers",
+  "bros_attacks",
+  "team_attacks",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BROS": "encore",
+  "TTYD_FOE_HP": 20,
+  "TTYD_PAD_TYPE": "1:gc"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "shot clip_start",
+  "wait_command any 1500",
+  "wait 150",
+  "wait_bros 1 3000",
+  "wait 4",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 4800,
+  "step": 3,
+  "feature": "Bros. Attacks: Spotlight Encore, every beat missed",
+  "shows": "Spotlight Encore failing: the miss on each beat, the stumble, the attack cut short"
+ },
+ "log_must": [
+  "^\\[bros\\] encore \\((Mario|Luigi)'s turn, one player\\)",
+  "^\\[bros\\] beat 1: (Mario|Luigi) \\w+ 0",
+  "^\\[bros\\] encore ends: 0 of [1-9] beats good"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "^\\[bros\\] beat \\d+: \\w+ \\w+ [12]"
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01@w_bero.s25.xc7a2e0"
+}

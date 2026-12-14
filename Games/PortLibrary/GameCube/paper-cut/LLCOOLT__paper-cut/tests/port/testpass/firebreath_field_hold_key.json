@@ -1,0 +1,43 @@
+{
+ "desc": "Play as Bowser (#pt2 cliffordlonghead 11-24): the held breath by the keyboard (E, B's default key, held 100 frames) in Rogueport's plaza, then he walks again",
+ "groups": [
+  "firebreath"
+ ],
+ "settings": {
+  "playable_luigi": 3
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 60",
+  "where",
+  "stick 60 0 3",
+  "wait 10",
+  "shot k0_before",
+  "key E 100",
+  "wait 40",
+  "shot k1_held",
+  "wait 70",
+  "shot k2_faded",
+  "expect control 60",
+  "through stick 80 0",
+  "expect motion move 20",
+  "release",
+  "end"
+ ],
+ "expect_shots": [
+  "k1_held",
+  "k2_faded"
+ ],
+ "log_must_not": [
+  "has no KPA_A",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 150,
+ "log_must": [
+  "\\[firebreath\\] field: held breath \\(flame \\d+, B held\\)",
+  "\\[firebreath\\] field: held breath ends after (7\\d|8\\d|9\\d) frames"
+ ]
+}

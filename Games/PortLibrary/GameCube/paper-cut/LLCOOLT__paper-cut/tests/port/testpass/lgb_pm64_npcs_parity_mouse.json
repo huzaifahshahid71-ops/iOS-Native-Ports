@@ -1,0 +1,78 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "pm64_npcs",
+  "TTYD_PAUSE_ROW": "Games and mods/Paper Mario 64: link and partners/Paper Mario 64 partners"
+ },
+ "settings": {
+  "pm64_join": 1,
+  "pm64_partners": 1,
+  "pm64_met_all": 0
+ },
+ "timeout": 700,
+ "desc": "Labs B, pm64_npcs: Paper Mario 64 partners not in the party waiting in places that suit them: its Settings row found and set, the menu closed, by the mouse alone, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_pm64_npcs",
+  "labs_b_parity"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev click tab:settings",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 40",
+  "shot row",
+  "dev click row:Paper_Mario_64_partners",
+  "dev wait 250",
+  "dev click row:Paper_Mario_64_partners",
+  "dev wait 250",
+  "shot row_set",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Paper Mario 64: link and partners/Paper Mario 64 partners': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set Paper Mario 64 partners: .*All from the start \\(3\\)$",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "^\\[flows\\] FAIL"
+ ],
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "nok_00.s405.p2-1-3-4-5-6-7"
+}

@@ -1,0 +1,58 @@
+{
+ "desc": "Remake characters swaps characters only (not projectiles or effects): Remake characters On with the tester's remake, the boss rush's Paper Mario 64 Crystal King playing his Ice Bolt (cold breath, a white and ice-blue bolt, ice on Mario). Mario is the remake's model (MAR), and no effect of the move is drawn as a remake effect set: Effects stays off under the level, said once, and no [remakefx] set is started for any N64 effect",
+ "groups": [
+  "pm64",
+  "pm64_bosses",
+  "rmcharsonly"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_MODE_STEP": 24,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_FX_LOG": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PM64_FORCE": "Crystal King:3,Crystal King:4"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_bosses": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 0,
+  "remake_rooms": 0
+ },
+ "input": "tests/port/input/pm64_bossfx.txt",
+ "expect_shots": [
+  "fx_start"
+ ],
+ "log_must": [
+  "\\[pm64\\] boss: Crystal King",
+  "\\[pm64\\] fx: Crystal King move 3: ice_bolt \\((wind-up|release|post)\\) starts",
+  "^\\[remake3d\\] MAR\\.bfres\\.zst: \\d+ bones, \\d+ shapes",
+  "^\\[remakefx\\] off: Remake characters swaps characters only \\(Effects not picked\\)$"
+ ],
+ "log_must_not": [
+  "^\\[remakefx\\] eff\\w+Entry",
+  "^\\[remake3d\\] c_koburon ",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 1800
+}

@@ -1,0 +1,105 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "pm64_save,remake_maps",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Your Paper Mario save",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "achievements": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "timeout": 640,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_save.py",
+   "args": [
+    "--order",
+    "z64",
+    "--kind",
+    "fla"
+   ],
+   "dest": "pm64/test.fla"
+  }
+ ],
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from lgb_pm64_save_play: Labs B, pm64_save: the Star Rod Veteran plaque from a Paper Mario 64 save, played with only its Lab on: Start > Settings > Enhancements > Paper Mario 64 > Your Paper Mario save changed by the player's presses, the menu closed with the stick held through it, then the feature as a player plays it",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "shot row_set",
+  "press a",
+  "wait 40",
+  "shot form",
+  "press down",
+  "wait 15",
+  "press down",
+  "wait 15",
+  "shot form_file",
+  "press a",
+  "wait 60",
+  "shot checked",
+  "press b",
+  "wait 30",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "shot field",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set",
+  "form",
+  "form_file",
+  "checked",
+  "field"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Your Paper Mario save': (the cursor on it|found on the [^']+ page)",
+  "^\\[pm64\\] save: a Paper Mario save found \\(3 save blocks, 131072 bytes\\)",
+  "^\\[achievement\\] Star Rod Veteran( \\(already done\\))?$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "start": "gor_01.s405",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

@@ -1,0 +1,69 @@
+{
+ "desc": "The Paper Tower playbill's review clip: Start menu > Modes > After the story > Climb the Paper Tower -> Act I: paper flats, wind machines, the curtain and its blue switch",
+ "groups": [
+  "tower2",
+  "tower2_clip"
+ ],
+ "env": {
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_TOWER_AUTO": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "100",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4600,
+  "TTYD_PAUSE_ROW": "Modes/Runs/Climb the Paper Tower"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "paper_tower_seed": 4242
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "dev ifnot menu closed then back",
+  "wait 2400",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[tower\\] climb from gor_01, seed 4242 \\(the playbill\\)"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3000,
+  "window": "640x480",
+  "feature": "The Paper Tower playbill",
+  "shows": "Start menu > Modes > After the story > Climb the Paper Tower -> Act I: paper flats, wind machines, the curtain and its blue switch"
+ },
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "start": "gor_01.s405.x56cac5"
+}

@@ -1,0 +1,64 @@
+{
+ "desc": "Team attacks v2, Bros. Attacks: Leapfrog Stomp on the Spiky Goomba: the spikes hurt the brother who lands on it, the attack ends there (logged), both brothers walk home and the battle goes on",
+ "groups": [
+  "brothers",
+  "bros_attacks",
+  "team_attacks",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BROS": "leapfrog",
+  "TTYD_FOE_HP": 20,
+  "TTYD_PAD_TYPE": "1:gc",
+  "TTYD_AUTO_BROS_COUNTERED": 1,
+  "TTYD_P1_PRESS": "a@ac,b@ac"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "shot clip_start",
+  "wait_command any 1500",
+  "wait 150",
+  "wait_bros 1 3000",
+  "wait 4",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 4800,
+  "step": 3,
+  "feature": "Bros. Attacks: Leapfrog Stomp on spikes",
+  "shows": "the brother hurt by the spikes, the attack over, both home"
+ },
+ "log_must": [
+  "^\\[bros\\] leapfrog \\(Mario's turn, one player\\)",
+  "^\\[versus\\] the computer's target: kind 3",
+  "^\\[bros\\] beat \\d+ countered: (Mario|Luigi)",
+  "^\\[bros\\] leapfrog ends: \\d+ of \\d+ beats good \\(countered\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01@w_bero.s25.xc7a2e0"
+}

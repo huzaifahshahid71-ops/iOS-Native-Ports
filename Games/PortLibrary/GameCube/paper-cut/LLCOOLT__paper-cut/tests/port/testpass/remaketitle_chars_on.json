@@ -1,0 +1,91 @@
+{
+ "desc": "Remake title ON with characters: the furthest file past the end (every partner, Luigi's stories begun), so every character the remake's title script lists stands on the stage, each sliding in and settling as the script has it, the logo over them; Play and the curtain onto the file select",
+ "groups": [
+  "remake_2d",
+  "remake_title"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_TITLE_FURTHEST": "999,fe,1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_music": 1
+ },
+ "input": [
+  "wait 2",
+  "shot clip_start",
+  "dev until remake scripts 12000",
+  "wait_seq 1 2000",
+  "wait 150",
+  "shot title_entering",
+  "wait 300",
+  "shot title",
+  "wait 300",
+  "shot title_settled",
+  "press start",
+  "wait 120",
+  "shot title_menu",
+  "press a",
+  "wait 30",
+  "shot curtain",
+  "wait_seq 6 900",
+  "wait 60",
+  "dev until message none 1200",
+  "wait 60",
+  "shot file_select",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "title_entering",
+  "title",
+  "title_settled",
+  "title_menu",
+  "curtain",
+  "file_select"
+ ],
+ "log_must": [
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake layout\\] ui/demo/#hdbf7db944c2ea8c5.bfres.zst: read",
+  "^\\[remake title\\] the pillars' sways from the title script: read",
+  "^\\[music\\] BGM_TITLE1: Remake: .*after its intro",
+  "^\\[remake title\\] the stage's characters from the title script: [0-9]+ \\(an entrance of [0-9]+ frames, [1-9][0-9]* hops, a title clip read\\)",
+  "^\\[remake title\\] on the stage: 12 of [0-9]+ characters"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[remake3d\\] missing: character/"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 1280,
+  "max_mb": 60,
+  "audio": true,
+  "feature": "Remake title",
+  "shows": "boot -> title with every character -> Play -> file select"
+ },
+ "black_ok": [
+  "clip_start"
+ ]
+}

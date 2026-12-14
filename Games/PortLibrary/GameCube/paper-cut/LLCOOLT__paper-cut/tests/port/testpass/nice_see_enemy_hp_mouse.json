@@ -1,0 +1,86 @@
+{
+ "desc": "See enemy HP, the mouse alone: turned on with a click on its row (Display, HUD and pop-ups; $TTYD_PAUSE_ROW), tagged Experimental, the menu closed by right clicks; then the fight shows the gauges",
+ "groups": [
+  "niceties",
+  "nice_enemy_hp",
+  "niceties_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Display/HUD and pop-ups/See enemy HP",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "see_enemy_hp": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot row_before",
+  "dev click row:See_enemy_HP",
+  "dev wait 120",
+  "shot row_after",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot targets",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] set See enemy HP: .*\\(1\\)$",
+  "^\\[rule\\] see_enemy_hp on: ",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 600,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^see_enemy_hp=1$"
+  ]
+ },
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

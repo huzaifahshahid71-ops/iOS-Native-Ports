@@ -1,0 +1,29 @@
+{
+ "desc": "Super Paper Mario's models through the game's own animation driver (a Lab) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it): $TTYD_SPM_MODEL=p_mario hands its Mario (a/p_mario and its texture, read from the disc, checked) to the game as a/spm_p_mario, and it stands beside Mario in Rogueport's plaza playing its first animation",
+ "groups": [
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_MODEL": "p_mario",
+  "TTYD_EXIT_FRAMES": 1300
+ },
+ "shots": [
+  1100
+ ],
+ "log_must": [
+  "^\\[spm\\] model a/p_mario: \\d+ animations \\(first \\S+\\), texture p_mario \\(\\d+ bytes\\): given to the game as a/spm_p_mario",
+  "^\\[spm\\] model spm_p_mario: drawn beside Mario in gor_01 \\(anim \\S+, \\d+ animations\\)"
+ ],
+ "log_must_not": [
+  "^\\[spm\\] model a/\\S+: not given to the game"
+ ],
+ "timeout": 180,
+ "new": true
+}

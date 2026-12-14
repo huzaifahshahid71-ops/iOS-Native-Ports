@@ -1,0 +1,60 @@
+{
+ "desc": "PM64 partner buffs on Mario are never guarded (the Dashell Speed Up class, playtest2): Sushie's moves at Ultra rank (tik_01 battle 25), A and B mashed through every command; Water Block (Defense up on Mario) comes after the foes' guarded attacks and must land with no Guard or Superguard by anyone on Mario's side.",
+ "groups": [
+  "pixl_v2",
+  "pixl_guard"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P1_PRESS": "a+b+mash@acstart+90",
+  "TTYD_WHEEL_TEST": "14,90",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MOVE_SWEEP_IMMUNE": 1
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 25",
+  "wait_seq 4 2500",
+  "wait_battle 7000",
+  "wait_seq 2 3000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ac\\] guard by unit kind \\d+: result [45]",
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "^\\[movesweep\\] \\S+ 'Water Block' \\(row \\d+ of \\d+, rank 2\\): used$",
+  "\\[pm64\\] Water Block: [1-9] turns"
+ ],
+ "log_must_not": [
+  "^\\[ac\\] hit (Superguarded|Guarded): attacker kind \\d+ \\(alliance 0\\)",
+  "\\[story\\] STUCK",
+  "after the move: NOT BACK"
+ ],
+ "timeout": 900
+}

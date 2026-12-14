@@ -1,0 +1,89 @@
+{
+ "desc": "The Start menu's Settings tab, Controls, Bindings..., keyboard alone: A's key asked for four times (A), answered with Escape pressed and let go (kept), K (becomes it), Escape held 1.3 s (Escape the key) and E, the game's B (an ordinary answer: the help once named it as the way out); then B goes back to the settings list, and the page's new last row, Back, does too (the page's Menu confirm and Menu back rows in sight) (TTYD_REBIND_TEST menu)",
+ "groups": [
+  "menus",
+  "bindings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_PAUSE_ROW": "Controls/Controllers/Bindings...",
+  "TTYD_REBIND_TEST": "menu",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot menu_row",
+  "press a",
+  "wait 40",
+  "shot menu_page",
+  "press a",
+  "wait 10",
+  "shot menu_question",
+  "wait_bindings 3000",
+  "wait 30",
+  "shot menu_kept",
+  "press a",
+  "wait_bindings 3000",
+  "wait 30",
+  "shot menu_k",
+  "press a",
+  "wait_bindings 3000",
+  "wait 30",
+  "shot menu_escape",
+  "press a",
+  "wait_bindings 3000",
+  "wait 30",
+  "shot menu_e",
+  "press b",
+  "wait 40",
+  "shot menu_backed",
+  "press a",
+  "wait 40",
+  "press up",
+  "wait 20",
+  "shot menu_back_row",
+  "press a",
+  "wait 40",
+  "shot menu_back_row_closed",
+  "end"
+ ],
+ "expect_shots": [
+  "menu_page",
+  "menu_question",
+  "menu_kept",
+  "menu_k",
+  "menu_escape",
+  "menu_e",
+  "menu_backed",
+  "menu_back_row",
+  "menu_back_row_closed"
+ ],
+ "log_must": [
+  "^\\[rebind\\] menu: A's key Space \\(the question up\\)",
+  "^\\[rebind\\] menu: asking 1, the hint for a key: Escape alone",
+  "^\\[rebind\\] menu: Escape pressed and let go: A's key Space \\(was Space\\)$",
+  "^\\[rebind\\] menu: K pressed: A's key K \\(was Space\\)$",
+  "^\\[rebind\\] menu: Escape held 1.3 s: halfway, asking 1",
+  "^\\[rebind\\] menu: Escape held 1.3 s: A's key Escape \\(was Space\\)$",
+  "^\\[rebind\\] menu: E \\(the game's B\\) pressed: A's key E \\(was Space\\)$",
+  "^\\[rebind\\] menu: A's key put back: Space; done",
+  "^\\[rebind\\] menu: back \\(B\\)",
+  "^\\[rebind\\] menu: back \\(the Back row\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[rebind\\].*STILL"
+ ],
+ "timeout": 240
+}

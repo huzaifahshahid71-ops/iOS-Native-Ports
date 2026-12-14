@@ -1,0 +1,57 @@
+{
+ "desc": "Remake rooms: tou_07's portrait over the bed when Mario is champion (e_2 shown, e_1 hidden): the remake's painting plays C2 (was C1, Rawk Hawk's, for good)",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tou_07",
+  "TTYD_STORY": "158",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_REMAKE_CAM": "0"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "wait 30",
+  "map_part goto e_1",
+  "wait 70",
+  "shot before",
+  "map_part hide e_1",
+  "map_part show e_2",
+  "wait 20",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "after"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] map_part: e_1 hidden",
+  "^\\[input\\] map_part: e_2 shown"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

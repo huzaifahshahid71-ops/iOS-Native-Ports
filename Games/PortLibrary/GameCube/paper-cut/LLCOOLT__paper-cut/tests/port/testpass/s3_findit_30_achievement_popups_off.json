@@ -1,0 +1,61 @@
+{
+ "desc": "Find-it task 30 (turn off achievement pop-ups), NOW = 3 choices, on the pop-up itself (practice.cpp drawToast): an achievement earned in the field shows its pop-up, 1 Y, its Options prompt, opens the Options window, 2 its one row, Achievements (the hand is on it), 3 A turns it Off: achievements no longer 1 in settings.txt, the Settings row's own key (the switch is the whole feature's: there is no pop-ups-only one). 16:9 (1280x720); inputs as s3_options_toast. Stills: the pop-up, the window, after",
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "level 20",
+  "wait 60",
+  "shot toast_prompt",
+  "press y",
+  "wait 60",
+  "shot options",
+  "press a",
+  "wait 30",
+  "shot achievements_off",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "toast_prompt",
+  "options",
+  "achievements_off"
+ ],
+ "log_must": [
+  "^\\[achievement\\] toast shown: Seasoned$",
+  "^\\[s3\\] options: Achievements opened \\(1 rows\\)$",
+  "^\\[s3\\] options: Achievements -> Off$",
+  "^\\[s3\\] options: Achievements closed \\(by B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300,
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^achievements=1$"
+  ]
+ }
+}

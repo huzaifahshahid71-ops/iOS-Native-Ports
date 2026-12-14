@@ -1,0 +1,70 @@
+{
+ "desc": "Remake 2D art ON: The Stylish! word (eff_nice.c type 7, as a Stylish move's caller spawns it), spawned by the input script's fx in Rogueport (gor_01) as the game's callers spawn it",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "fx nice 7",
+  "wait 10",
+  "shot sty_in",
+  "wait 20",
+  "shot sty_pop",
+  "wait 60",
+  "shot sty",
+  "wait 45",
+  "shot sty_out",
+  "wait 15",
+  "shot sty_gone",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "sty_in",
+  "sty_pop",
+  "sty",
+  "sty_out",
+  "sty_gone"
+ ],
+ "clip": {
+  "from": "@sty_in",
+  "to": "@sty_gone",
+  "step": 2
+ },
+ "log_must": [
+  "^\\[input\\] fx \\S+ \\d+: spawned$",
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake icons\\] set registered: .*hud$",
+  "^\\[remake icons\\] set registered: .*battle$",
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake fx\\] stylish: ",
+  "^\\[remake fx\\] stylish: drawn \\(scale \\d\\.\\d\\d x \\d\\.\\d\\d\\)$"
+ ],
+ "timeout": 600,
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ]
+}

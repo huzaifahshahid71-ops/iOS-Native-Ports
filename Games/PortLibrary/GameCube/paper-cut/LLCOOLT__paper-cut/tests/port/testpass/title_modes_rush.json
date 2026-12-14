@@ -1,0 +1,67 @@
+{
+ "desc": "Boss rush from the title, no file (GitHub #47): Modes opens the hub over the title on the Battles page's Start the boss rush (TTYD_PAUSE_ROW); A twice keeps the start, the menu closes, the curtain closes and the temporary file goes to the hold room hidden (never shown or heard), the rush starts there and its own map change gives the first picture; left 600 frames in (TTYD_MODERUN_LEAVE), it comes back to the hidden hold room and straight to the title, the Modes hub open again on its Battles page; nothing is saved (no autosave, no quick resume)",
+ "groups": [
+  "modes",
+  "title_modes",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PAUSE_ROW": "Modes/Battles/Start the boss rush",
+  "TTYD_MODERUN": 1,
+  "TTYD_MODERUN_LEAVE": 1200,
+  "TTYD_EXIT_FRAMES": 7000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "press start",
+  "wait 40",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 150",
+  "shot 01_hub_on_the_rush",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_seq 4 3000",
+  "until battle menu 3000",
+  "wait 20",
+  "shot 02_the_rush",
+  "dev until menu 4000",
+  "dev wait 120",
+  "shot 03_back_on_the_list",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_hub_on_the_rush",
+  "02_the_rush",
+  "03_back_on_the_list"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "(?s)^\\[title\\] chosen: Modes \\(of 4 buttons\\).*^\\[title\\] Modes: the hub over the title.*^\\[title\\] Modes: Boss rush picked: into it from the hold room.*^\\[title\\] temporary file: to gor_02 \\(hidden\\).*^\\[title\\] the hold room hidden.*^\\[title\\] Modes: Boss rush: The boss rush starts once the menu is closed\\..*^\\[title\\] Modes: Boss rush on.*^\\[moderun\\] leave asked.*^\\[title\\] Modes: back to the title.*^\\[title\\] Modes: back on the list.*^\\[title\\] Modes: the hub over the title",
+  "\\[modes\\] boss rush started \\(from gor_02"
+ ],
+ "log_must_not": [
+  "the hold room shown",
+  "hidden too long",
+  "didn't start",
+  "Mario never free",
+  "^\\[title\\] the Modes hub$",
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "STUCK"
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "desc": "Graphics > Remaster > Depth of field in photo mode (strong): TTYD_PHOTO_TEST turns the camera round Mario in Rogueport's plaza with photo mode's own depth of field set; Remaster draws it from the scene's depth (Mario sharp, the plaza behind blurred by distance) in place of the radial blur (photo mode drawing its held frame again trips the draw-once check with Remaster off too: allowed here)",
+ "groups": [
+  "remaster",
+  "looks"
+ ],
+ "new": true,
+ "settings": {
+  "remaster_shadows": 0,
+  "remaster_ssao": 0,
+  "remaster_dof": 1,
+  "remaster_grading": 0,
+  "remaster_rim": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_PHOTO_TEST": "1100:0.6:0.3:0.8:0:0:2"
+ },
+ "input": [
+  "wait 1500",
+  "shot photo",
+  "end"
+ ],
+ "expect_shots": [
+  "photo"
+ ],
+ "log_must": [
+  "^\\[photo\\] test: on",
+  "depth of field 1,",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "remaster: the screen-space upgrades aren't supported",
+  "remaster: the device refused",
+  "(?i)validation error",
+  "(?i)WGSL",
+  "(?i)shader.*(error|failed)",
+  "(?i)device lost",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 200,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "allow_failures": [
+  "drawonce"
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "desc": "Remake 2D art ON: The Journal's world map (gor_01, story 200): chapter 4, three Crystal Stars: their chapters in colour, the stars on the map; the map as it opens, then the cursor on gor, mri, hou, tou, usu, jin (off: the GameCube's map and dots; on: the remake's map and discs)",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "200",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "press_until_menu start 600",
+  "press_until_tab right 4 600",
+  "press_until_journal_map a 600",
+  "wait_journal_map - 600",
+  "shot map_open",
+  "wait_journal_map gor 600",
+  "shot map_gor",
+  "wait_journal_map mri 600",
+  "shot map_mri",
+  "wait_journal_map hou 600",
+  "shot map_hou",
+  "wait_journal_map tou 600",
+  "shot map_tou",
+  "wait_journal_map usu 600",
+  "shot map_usu",
+  "wait_journal_map jin 600",
+  "shot map_jin",
+  "wait_journal_map tou2 600",
+  "shot map_tou2",
+  "where windows",
+  "end"
+ ],
+ "expect_shots": [
+  "map_open",
+  "map_gor",
+  "map_mri",
+  "map_hou",
+  "map_tou",
+  "map_usu",
+  "map_jin",
+  "map_tou2"
+ ],
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "log_must": [
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake icons\\] set registered: .*hud$",
+  "^\\[remake icons\\] set registered: .*battle$",
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake ui\\] world map: (\\d+) of \\1 pictures read$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,38 @@
+{
+ "desc": "Title follows your file (on by default): the last saved file in the prologue with Goombella (TTYD_TITLE_FILE=5,2): the title picture in the prologue's dawn, Mario and Goombella on the left of the grass, the Shadow Sirens (Beldam, Marilyn, Vivian) on the right",
+ "groups": [
+  "idease",
+  "idease_title"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_LABS": "title_follows",
+  "TTYD_TITLE_FILE": "5,2"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "shot title_cast",
+  "wait 60",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "title_cast"
+ ],
+ "log_must": [
+  "^\\[title\\] cast: latest file's chapter 0, partners 2$",
+  "^\\[title\\] cast: 5 on the stage \\(1 partners, the Shadow Sirens\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ]
+}

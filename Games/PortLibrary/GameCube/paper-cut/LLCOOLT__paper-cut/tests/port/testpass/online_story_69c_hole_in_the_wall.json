@@ -1,0 +1,183 @@
+{
+ "desc": "Online story playthrough, chapter 5: the host plays the full run's 69c_hole_in_the_wall with 1 guest who joined at its start and follow; every room, house door, scene and battle of the host's is checked on each guest's game (tools/port/online_follow.py), on the real relay's code here (wrangler dev) through the shipped client path",
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_LABS": "none",
+  "TTYD_SYNC_DIRECT": "off",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_STORY_WATCH": 300,
+  "TTYD_GOD_POWER": "4",
+  "TTYD_ONLINE_FOLLOW": 1
+ },
+ "timeout": 1500,
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop1 12000",
+     "wait 120",
+     "press_until_control a 3000",
+     "party 4",
+     "wait 40",
+     "where",
+     "where hits",
+     "walk_to 243 -215 300",
+     "where",
+     "stick 0 -127 4",
+     "stick 0 -127 30 a",
+     "wait 30",
+     "where",
+     "walk_to 186 -40 300",
+     "where",
+     "stick -127 0 4",
+     "stick -127 0 30 a",
+     "wait 30",
+     "where",
+     "walk_to 120 -30 200",
+     "where",
+     "stick -127 0 2",
+     "press x",
+     "wait 60",
+     "stick -127 0 12",
+     "stick -127 0 70 a",
+     "wait 30",
+     "where",
+     "swap",
+     "wait 40",
+     "where",
+     "walk_to w_bero 1500",
+     "press_until_map a dou_11 900",
+     "press_until_story a 255 3000",
+     "press_until_control a 3000",
+     "where",
+     "party 3",
+     "wait 40",
+     "walk_to 660 -80 300",
+     "stick 0 127 4",
+     "stick 0 127 16 a",
+     "wait 10",
+     "walk_to 675 -120 120",
+     "where",
+     "stick 127 0 4",
+     "stick 127 0 16 a",
+     "wait 10",
+     "where",
+     "walk_to 782 -128 300",
+     "where",
+     "stick 0 127 4",
+     "hold x 30",
+     "wait 240",
+     "press_until_story a 256 3000",
+     "press_until_control a 3000",
+     "where",
+     "walk_to n_bero 900",
+     "press_until_map a muj_00 900",
+     "press_until_control a 3000",
+     "where",
+     "walk_to 1100 -600 900",
+     "where npcs",
+     "walk_to 1150 -320 900",
+     "walk_to 1200 -235 300",
+     "walk_to 1228 -160 300",
+     "walk_to 1268 -98 300",
+     "where",
+     "press_until_story a 257 6000",
+     "press_until_control a 6000",
+     "where",
+     "save",
+     "wait_peer here1 60000",
+     "wait 300",
+     "wait_seq 2 30000",
+     "press_until_control a 30000",
+     "where coop 900",
+     "wait_seq 2 30000",
+     "wait 300",
+     "press_until_control b 3000",
+     "online last_pause",
+     "press start",
+     "wait 400",
+     "wait 240",
+     "wait_peer here1 60000",
+     "wait 1200",
+     "press b",
+     "press_until_control b 600",
+     "wait 120",
+     "wait_peer here1 60000",
+     "wait_peer !last_seen 60000",
+     "wait 600",
+     "end"
+    ],
+    "log_must": [
+     "^\\[input\\] save: slot \\d+, map 'muj_00'.*, story 257\\b"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   },
+   {
+    "role": "guest",
+    "env": {
+     "TTYD_SYNC_END_PICK": "own",
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 12000",
+     "wait_peer map=muj_00 60000",
+     "wait_peer paused_last 60000",
+     "wait 120",
+     "where coop 2400",
+     "wait_peer !paused 60000",
+     "wait_peer host 60000",
+     "wait_peer !paused 60000",
+     "wait 300",
+     "end"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   }
+  ],
+  "link": "local",
+  "check": {
+   "linked": true,
+   "drift": true,
+   "names": true,
+   "progress": false,
+   "same_where": true,
+   "battle_ended": false,
+   "follow": true
+  },
+  "seed": 681909884,
+  "pace": 240
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "69c_hole_in_the_wall"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "groups": [
+  "online_story"
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "desc": "the launcher's Settings tab (Controls > Bindings) with an Xbox controller's left stick alone: three pushes down, then three up, each let go between, move the cursor one row each, and the rows going up are the rows going down (TTYD_PADBIND_TEST=xbox:steps)",
+ "groups": [
+  "menus",
+  "padbind"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Settings",
+  "TTYD_SETTINGS_TAB": "Controls",
+  "TTYD_PADBIND_TEST": "xbox:steps",
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_SHOT": "9999:never",
+  "TTYD_WATCHDOG": "600"
+ },
+ "log_must": [
+  "\\[padbind\\] steps: push 3 down: 1 move ",
+  "\\[padbind\\] steps: push 6 up: 1 move ",
+  "\\[padbind\\] steps: one row per push, down and up",
+  "\\[padbind\\] done"
+ ],
+ "log_must_not": [
+  "\\[padbind\\].*(NOT|: (0|[2-9]|\\d\\d+) moves|no virtual controller)"
+ ],
+ "exit": "any",
+ "timeout": 240,
+ "disc": false,
+ "settings": {
+  "background_input": 1
+ }
+}

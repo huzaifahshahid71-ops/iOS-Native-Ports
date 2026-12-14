@@ -1,0 +1,42 @@
+{
+ "desc": "Graduation 0.7.0 off row for landing_marker: ideas2_landing_marker with landing_marker=0; the input as there, the feature's own lines absent. (Was: Ideas 2, A landing marker (landing_marker, on by default): in Rogueport's plaza Mario jumps in place and then jumps while walking right, held through the landing; the paper dot is shown under him while he is in the air and gone once he lands (down from his jump's height), and he has control after)",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "through right",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "release",
+  "wait 30",
+  "expect control",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "timeout": 200,
+ "settings": {
+  "landing_marker": 0
+ },
+ "log_must_not": [
+  "^\\[explore\\] landing marker: shown"
+ ]
+}

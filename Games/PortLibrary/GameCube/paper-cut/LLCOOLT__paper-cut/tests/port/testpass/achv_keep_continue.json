@@ -1,0 +1,73 @@
+{
+ "desc": "Achievements kept through Continue of a quick resume snapshot (the launcher's, loaded as file 1): the file's record, even under another name, keeps Happily Ever After (10), Castle Crasher (2) and its counter after the load and the first check",
+ "groups": [
+  "achievements",
+  "player_reports"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "resume_ach.gci"
+  },
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [
+    "name=Luigi",
+    "2 2026-01-01",
+    "10 2026-01-02",
+    "c tower_floor 12"
+   ],
+   "dest": "Achievements/G8ME01/file1.txt"
+  }
+ ],
+ "settings": {
+  "achievements": 1
+ },
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/resume_ach.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait_seq 2 2400",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warp\\] save resume_ach\\.gci .*as file 1$",
+  "^\\[achievement\\] .*file1\\.txt was \"Luigi\"'s: kept, now \".*\"'s \\(2 earned\\)$"
+ ],
+ "log_must_not": [
+  "^\\[achievement\\] Castle Crasher \\(already done\\)",
+  "^\\[achievement\\] Happily Ever After( \\(already done\\))?$"
+ ],
+ "file_must": {
+  "user/Achievements/G8ME01/file1.txt": [
+   "(?m)^2 2026-01-01$",
+   "(?m)^10 2026-01-02$",
+   "(?m)^c tower_floor 12$"
+  ],
+  "user/Achievements/G8ME01/file1.txt.prev": [
+   "(?m)^2 2026-01-01$",
+   "(?m)^10 2026-01-02$",
+   "(?m)^c tower_floor 12$"
+  ]
+ },
+ "timeout": 180
+}

@@ -1,0 +1,50 @@
+{
+ "desc": "Paper Mario 64 enemies in the modes, every fight (pm64_enemies_mix 3): the Pit of 100 Trials on floor 25 (depth 2: 1 + 25 x 7 / 100), the floor's fight picked as it is set up and its cousins armed at depth 2 (their HP and attack in the log), or one with no cousin joining beside them with its own moves (Forest Fuzzy, Hyper Goomba, Hyper Paragoomba or Clubba: home chapter at most 4); the battle drawn with them, played by the auto-battler",
+ "groups": [
+  "pm64",
+  "pm64modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "jon_00",
+  "TTYD_STORY": 405,
+  "TTYD_GSW": "1321:24",
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "pm64_enemies": 1,
+  "pm64_enemies_mix": 3
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot field",
+  "wait 300",
+  "shot battle",
+  "wait 900",
+  "shot battle_later",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] modes: pit fight \\(depth 2\\) picked, \\d+ cousins armed",
+  "\\[pm64\\] (enemies: .* depth 2, HP \\d+|modes: pit .* joins \\(\\d enemies\\), depth 2)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "not picked"
+ ],
+ "timeout": 240
+}

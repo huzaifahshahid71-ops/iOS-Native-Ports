@@ -1,0 +1,165 @@
+#start map=las_21,n_bero story=392 party=4,1,2,3,5,6 level=27 hp=50 fp=45 coins=200 maxsp=700 sp=700 stars=255 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch8_tower rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE
+#end story=392 map=las_23
+#env TTYD_GOD_POWER=3
+#env_hands TTYD_HANDS_HEAL=40 TTYD_HANDS_GUARD=1
+# Full run, segment 89d: las_21, the room of floating blocks, from las_20's s_bero_2 (n_bero, the arrival shelf
+# y -120, x -480..-400) to e_bero_2 (y -390, x 695): las_23. Since the planets moved (390) its hall floor (A_be) is
+# off; collision (scratchpad geo7.py, A_be left out):
+# - West: the arrival shelf -120 (x -480..-400), stairs up west in 30s to the w_bero floor (0, x -600..-700): no gap.
+#   las_21's w_bero goes to las_19's e_bero_2 (after 390), and from that door's -440 landing (x 600..700) stairs
+#   in 30s go up west to las_19's -320 roof (x <= 510), where its two float switches are (switch1 375 -320 -45,
+#   switch2 450 -320 -45: GSWF_LAS19_SWITCH1/2_ON). They place las_21's 19blk1 (x -400..-300) and 19blk2
+#   (x -300..-200): switch2 off, 19blk2 sits on 19blk1's level (bottom -120, top -20), a 100 wall; on, it is down
+#   (top -480) and leaves a 100 gap at -120 from 19blk1 (top -120) to the stairs (polySurface92: -120 at x -200..
+#   -130, -90, -60, -30 from x -70 to 0). Yoshi's flutter crosses that (A from the ground, held: party_yoshi.c
+#   case 20..22 holds his take-off height up to 68 frames, keeping his run speed).
+# - Pit 2 (x 0..200): 21blk1 (x 0..100) and 21blk2 (x 100..200), both down (top -480, level with the north ledge
+#   x 0..350 z -90..-50); 21switch1 (175 -480 -67, on the ledge) moves 21blk1, 21switch2 (300 -30 15, on the east
+#   top) 21blk2, between top -480 and top -30 (500 ms, then up to 2 a frame), carrying whoever stands on them.
+# - East: the east top -30 (x 200..400; under it a solid to -130 at x 200..300, to -290 at x 300..500), the
+#   pillar top 70 (x 400..500). Under them shelf 96 (top -330, x 200..400): open above to -130 at x 200..300 (to
+#   pit 2's column, x 100..200), a 40-high tunnel (ceiling -290) from x 300 east. At x 400..450 the tunnel has no
+#   floor (a shaft to -580), then polySurface97: -330 (x 450..530), -360, -390 (x 560..700: e_bero_2).
+# The way through: 19blk2 down from las_19, Yoshi over the 100 gap, the stairs, 21switch1 from the ledge (ride
+# 21blk1 up), Yoshi over 21blk2's hole to the east top, 21switch2 (21blk2 up), then 21switch2 again and ride 21blk2
+# down: once its top is under ~-170 Mario walks off it east under the solid onto shelf 96. On Yoshi through the
+# tunnel (Mario is 37 tall: he fits) and his flutter over the shaft (his flutter's height is set from his
+# take-off, not checked against a ceiling) onto 97, and down to e_bero_2.
+wait_seq 2 3000
+press_until_control a 3000
+where
+where mobjs
+# 1. las_19's switch2: west up the stairs to w_bero
+walk_to -440 0 200 run
+walk_to w_bero 900
+press_until_control a 3000
+where                             # las_19 by e_bero_2: its -440 landing
+walk_to 630 -45 300 run
+# the stairs up west are only z -95..5 wide, the pit (-540) south of them: the last run's walk_to (stuck jumps of
+# 3-frame A taps, then along the face) ended down in the pit at 505 -540 64. A jump each, the stick held west:
+walk_to 606 -45 100               # the landing's west end, at the first riser (x 598)
+jump_to 586 -45                   # -410 (x 575..597)
+jump_to 556 -45                   # -380 (540..572)
+jump_to 525 -45                   # -350 (513..537)
+jump_to 490 -45                   # the -320 roof (<= 512)
+where
+walk_to 478 -45 100
+hold left 4
+wait 10
+press b                           # the hammer on switch2 (450 -320 -45): GSWF_LAS19_SWITCH2_ON
+wait 60
+press_until_control a 600
+where
+where mobjs
+walk_to 630 -45 900 run           # back down east
+walk_to e_bero_2 600              # las_21's w_bero
+press_until_control a 3000
+where
+where mobjs                       # 19blk2 down: box -300..-200 -580..-480
+# 2. Yoshi over the 100 gap (x -300..-200, at -120)
+walk_to -560 0 300 run            # down the west stairs
+walk_to -440 0 300 run
+party 4                           # Yoshi
+wait 40
+press x                           # ride
+wait 40
+walk_to -390 0 200 run            # 19blk1's west end (top -120)
+where
+# the flutter goes at most ~1.6 a frame (0.1 of his ride velocity, built up over ~22 frames of stick: inertia)
+# for 68 frames: ~109, so A at the very edge (19blk1 ends at -300), after a run-up
+run_jump -305                     # A from the ground at -305, held 66 frames: over the gap onto the stairs (-200)
+where
+wait 10
+where
+press b                           # off Yoshi: the 30-high steps are Mario's jumps
+wait 60
+walk_to -145 -50 200               # up the stairs (polySurface92), a jump each: on -120 (x -200..-131) by its riser
+jump_to -115 -50                  # -90 (x -130..-101)
+jump_to -85 -50                   # -60 (-100..-71)
+jump_to -50 -50                   # -30 (-70..0)
+walk_to -20 -70 200 run           # along the north side
+where
+# 3. 21switch1 from the ledge: ride 21blk1 up
+walk_to 20 -70 200                # off the stairs' east end: down onto the north ledge (-480)
+wait 30
+where
+walk_to 92 -64 300 run            # on the ledge beside 21blk1's north-east corner (x 0..100, z -50..50)
+party 2                           # Koops
+wait 40
+hold right 4
+wait 10
+where
+press x                           # his shell east along z -64 hits 21switch1 (box x 162..188, z -80..-54): 21blk1
+wait 25                           # rises 500 ms later (a hammer from beside the switch leaves Mario 70 to run)
+walk_to 88 -30 60 run             # onto 21blk1 while it is still at the ledge's level
+where
+wait 150
+where
+wait 150
+where                             # on 21blk1 at -30?
+where mobjs
+# 4. Yoshi over 21blk2's hole (x 100..200) to the east top (-30)
+party 4
+wait 40
+press x                           # ride
+wait 40
+walk_to 10 -40 200 run            # 21blk1's west end (z -40: wide of 21switch2, z 2..28)
+where
+run_jump 95                       # the run-up east and the flutter from 21blk1's east edge (100) to the east top (200)
+where
+wait 10
+where
+press b                           # off Yoshi
+wait 60
+walk_to 272 15 200                # west of 21switch2 (box x 288..312, z 2..28)
+hold right 4
+wait 10
+where
+press b                           # the hammer: 21blk2 rises to top -30
+wait 150
+where mobjs
+wait 150
+where mobjs                       # 21blk2's box 100..200 -130..-30?
+# 5. 21switch2 again: ride 21blk2 down, off it east onto shelf 96 (-330). ch7c10/probe: a hammer from beside the
+# switch, then a run west onto the block, came too late: the block was already down and Mario stayed on the east
+# top's edge (194 -30). So Mario stands on the block first and Koops's shell, thrown east along z 15, hits the switch
+# (box x 288..312) from there: the block goes down with him on it.
+walk_to 160 15 200                # onto 21blk2 (x 100..200, top -30)
+party 2                           # Koops
+wait 40
+hold right 4
+wait 10
+where
+press x                           # the shell east along z 15 into 21switch2: 21blk2 down after 500 ms
+wait_hit MOBJ_21blk2 y <= -230    # (the hit's centre: its top 50 over it) the top at -180, under the solid
+where
+where mobjs
+stick 100 0 40                    # east (a walk): against the solid's face (x 200, -130..-30) until the block is
+where                             # under it, then off the block over shelf 96 (top -330)
+stick 100 0 40
+where
+stick 100 0 44
+where
+wait 30
+where                             # on shelf 96 (-330), x ~250?
+# 6. Yoshi through the 40-high tunnel and over the shaft (x 400..450) onto polySurface97 (-330 from x 450)
+party 4
+wait 40
+press x                           # ride
+wait 40
+walk_to 230 0 200 run
+where
+run_jump 395>470                  # east into the tunnel, the flutter from shelf 96's edge (400) over the shaft, the
+where                             # stick let go over 97 (x 450..530, -330)
+wait 30
+where                             # on 97?
+press b                           # off Yoshi
+wait 60
+walk_to e_bero_2 600              # down the steps east: las_23
+press_until_control a 3000
+where
+where hits
+where mobjs
+where npcs
+save
+end

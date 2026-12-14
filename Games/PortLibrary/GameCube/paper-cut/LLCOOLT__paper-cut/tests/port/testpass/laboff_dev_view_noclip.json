@@ -1,0 +1,52 @@
+{
+ "desc": "The Lab dev_tools OFF (every other Lab on): dev_view_noclip played again with it switched off: no developer view drawn, and the Practice tab's noclip call does nothing. The ON run: Developer view and noclip (0.6.0): Rogueport's plaza with the developer view on (collision, triggers, loading zones and hitboxes drawn as lines through the walls); then noclip by the Practice tab's call: Mario flies up (A) and forward through the fountain and the plaza's walls (the stick), and lands again with noclip off. Shots: the view, Mario up in the air past a wall",
+ "groups": [
+  "labs_off",
+  "lab_dev_tools"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "dev_view": 1,
+  "dev_view_parts": 15
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_LABS": "all,-dev_tools"
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "where",
+  "shot v1_view",
+  "practice noclip on",
+  "hold a 40",
+  "hold up 90",
+  "where",
+  "shot v2_noclip",
+  "practice noclip off",
+  "wait 120",
+  "where",
+  "shot v3_landed",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 200,
+ "expect_shots": [
+  "clip_start",
+  "v1_view",
+  "v2_noclip",
+  "v3_landed",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[devview\\] noclip on"
+ ]
+}

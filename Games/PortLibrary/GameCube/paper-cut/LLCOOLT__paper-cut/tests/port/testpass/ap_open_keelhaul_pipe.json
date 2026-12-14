@@ -1,0 +1,75 @@
+{
+ "desc": "Archipelago, chapters in any order, Keelhaul Key by the sewers' pipe (tik_17, its block broken and its tornado switch pressed: GSWF_TIK17_BIG_BLOCK_BROKEN, GSWF_TIK17_PIPE_MUJ_OPEN): chapter 5 not begun, Mario lands on the island's story as the ship leaves him there (232) (tools/port/ap_open_check.py)",
+ "groups": [
+  "archipelago",
+  "ap_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "77772190,77772190,77772202",
+    "--slot-data",
+    "{\"goal\":1,\"blue_pipe_toggle\":1,\"remote_items\":0,\"death_link\":0}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "tik_17",
+  "TTYD_OPEN_FLAGS": "1349,1350"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 500",
+  "where",
+  "goto dokan_2",
+  "wait 30",
+  "hold down 40",
+  "press_until_map a muj_02 6000",
+  "press_until_control a 6000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] archipelago file: seed 'APWAYS'",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[open\\] archipelago: chapter 5: story \\d+ -> 232 \\(landed by the sewers' pipe\\)",
+  "\\[input\\] where: map 'muj_02'",
+  "archipelago: gave item \\d+ \\(game item 0x[0-9A-F]+\\), 3 of 3"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 480
+}

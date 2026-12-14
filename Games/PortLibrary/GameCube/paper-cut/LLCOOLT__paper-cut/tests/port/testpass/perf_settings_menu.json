@@ -1,0 +1,83 @@
+{
+ "desc": "Frame cost of the Start menu's Settings (an iPhone 17 Pro in a playtest: 9 fps on the Settings pages, 120 elsewhere): Rogueport's plaza in play, then the Settings home, then the Modes tab with Boss rush's page previewed on the book's right page; each held 360 frames at real timing (no TTYD_FAST), a [fps] line a second. Fails when either screen's mean frame work is over play's by more than 2 ms and half again",
+ "groups": [
+  "perf",
+  "s3_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_GFX_STATS": 60,
+  "TTYD_WATCHDOG": 200,
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "shot game_a",
+  "wait 360",
+  "shot game_b",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot home_a",
+  "wait 360",
+  "shot home_b",
+  "press b",
+  "wait 40",
+  "press_until_tab right 6 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "dev hover row:sub:Battles",
+  "wait 40",
+  "dev hover row:Boss rush",
+  "wait 30",
+  "shot modes_preview_a",
+  "wait 360",
+  "shot modes_preview_b",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "frame_budget": {
+  "base": "game",
+  "screens": [
+   "home",
+   "modes_preview"
+  ],
+  "max_extra_ms": 2.0,
+  "max_ratio": 1.5
+ },
+ "log_must": [
+  "^\\[fps\\] present \\d+: ",
+  "^\\[book\\] right page: Boss\\ rush \\(\\d+ rows\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 900
+}

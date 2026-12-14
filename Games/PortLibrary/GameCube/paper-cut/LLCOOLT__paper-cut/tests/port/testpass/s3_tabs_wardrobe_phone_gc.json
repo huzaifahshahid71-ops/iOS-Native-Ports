@@ -1,0 +1,66 @@
+{
+ "desc": "Settings redesign, the tab row (W4): the Wardrobe is no longer a tab but the same page, opened over the Mario tab's page at a section (portMenu3OpenWardrobe; here by the test hook TTYD_S3_WARDROBE until the Mario tab's Wardrobe... row is pressed instead), the GameCube menu look, a phone held sideways (touch build, 2532x1170): the Wardrobe on its Status bar section (wardrobe_statusbar: that heading in view, the cursor on Theme), a row changed (wardrobe_changed), its Back button by a finger back to the Mario page with its hand and help as they were (mario_back), B to the tab row (row_mario)",
+ "groups": [
+  "s3",
+  "s3_tabs",
+  "s3_tabs_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_S3_WARDROBE": "Status bar"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 0 600",
+  "wait 40",
+  "press a",
+  "wait 80",
+  "shot wardrobe_statusbar",
+  "press down",
+  "wait 20",
+  "press right",
+  "wait 30",
+  "shot wardrobe_changed",
+  "dev finger wrow:Back",
+  "dev wait 40",
+  "shot mario_back",
+  "press b",
+  "wait 40",
+  "shot row_mario",
+  "end"
+ ],
+ "expect_shots": [
+  "wardrobe_statusbar",
+  "wardrobe_changed",
+  "mario_back",
+  "row_mario"
+ ],
+ "log_must": [
+  "^.s3. wardrobe opened from Mario at Status bar$",
+  "^.s3. wardrobe closed: back to Mario$",
+  "^.input. end$"
+ ],
+ "log_must_not": [
+  "^.s3. modes not opened",
+  "^.s3. wardrobe not opened"
+ ],
+ "timeout": 360
+}

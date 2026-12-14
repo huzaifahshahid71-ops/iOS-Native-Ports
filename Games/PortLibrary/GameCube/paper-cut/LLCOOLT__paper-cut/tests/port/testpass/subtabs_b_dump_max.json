@@ -1,0 +1,42 @@
+{
+ "desc": "Layout B's design check, everything shown ($TTYD_SUBTABS_DUMP with settings_subtabs 1, every Lab on): every Start menu Settings page's sub-tabs and their rows, with each sub-tab's room ('OVER' past it); no sub-tab past its room at 100 % (OVER fails the row; a page's room is counted in lines, a long name takes two; the Wardrobe's pages are lists of their own, opened from the Mario and Party tabs, and may be longer)",
+ "groups": [
+  "subtabs_b"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SUBTABS_DUMP": "1",
+  "TTYD_LABS": "all"
+ },
+ "settings": {
+  "background_input": 1,
+  "settings_subtabs": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "press a",
+  "wait 30",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[subtabs-dump\\] done$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 240,
+ "log_must_not": [
+  "^\\[subtabs-dump\\] room (?!Wardrobe/).* OVER$"
+ ]
+}

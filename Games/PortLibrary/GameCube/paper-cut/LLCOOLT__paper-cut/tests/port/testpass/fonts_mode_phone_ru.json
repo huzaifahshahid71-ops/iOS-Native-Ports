@@ -1,0 +1,76 @@
+{
+ "desc": "Fonts 0.6.0: a mode's boxes, Raid boss (one player, as mm_raid starts it): its page in the Start menu, then the fight with its box and the battle's status bar, with the menus in Russian, on a phone held sideways (the touch build). The row is found with the menus in English (the Modes hub's group names are looked for in English), then the language is set. The built-in translation drafts (port/assets/lang/<code>/), the real text. Judge: every letter drawn (no gaps, no boxes), the bundled Noto letters sized, coloured and outlined as the game's own, lines fitting their boxes.",
+ "groups": [
+  "fonts_060",
+  "fonts_060_mode",
+  "fonts_060_ru"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Party/Play here",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_RAID_SOLO": "1",
+  "TTYD_MODERUN_RAID_GUARD": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "duo_moves": 0
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "setting menu_language 1",
+  "wait 10",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "setting menu_language 8",
+  "wait 40",
+  "shot ru_page",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_seq 4 4000",
+  "until battle menu 3600",
+  "wait 20",
+  "shot ru_raid",
+  "wait 600",
+  "shot ru_raid2",
+  "end"
+ ],
+ "expect_shots": [
+  "ru_page",
+  "ru_raid",
+  "ru_raid2"
+ ],
+ "log_must": [
+  "\\[moderun\\] Raid boss started"
+ ],
+ "timeout": 900,
+ "build": "touch",
+ "log_must_not": [
+  "font: no glyph for",
+  "font ext: a bundled font didn't load"
+ ]
+}

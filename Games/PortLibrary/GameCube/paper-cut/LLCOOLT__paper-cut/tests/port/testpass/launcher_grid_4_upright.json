@@ -1,0 +1,42 @@
+{
+ "desc": "The launcher's Your games as a grid of cards on a phone held upright (540x1170, touch sizes; the page scrolled to Your games): the four games (house Labs, nothing linked) two by two where two cards' buttons fit across, else one above another at the touch sizes (the page scrolls upright), all in view in their part; nothing clipped",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 540,
+  "window_h": 1170,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_TOUCH": 1,
+  "TTYD_LAUNCHER_CLIPCHECK": "5",
+  "TTYD_LAUNCHER_YG_SHOW": 1,
+  "TTYD_LAUNCHER_SHOT": "6:launcher_grid_4_upright"
+ },
+ "expect_shots": [
+  "launcher_grid_4_upright"
+ ],
+ "log_must": [
+  "^\\[launcher\\] your games grid: 4 cards, (?:2 columns, 2 rows|1 columns, 4 rows), card \\d+x\\d+, all in view",
+  "^\\[launcher\\] clip check: \\d+ controls, 0 clipped$"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] your games grid: .*scrolls",
+  "^\\[launcher\\] clipped: ",
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

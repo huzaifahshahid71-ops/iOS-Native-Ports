@@ -1,0 +1,41 @@
+{
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "backend": "offscreen",
+ "ui_shots": true,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "desc": "The makers' shelf off (lab_makers_shelf=0): no Made by line on the Mods tab",
+ "groups": [
+  "menus",
+  "mods",
+  "makers_shelf"
+ ],
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_SET_lab_makers_shelf": "0",
+  "TTYD_LABS": "all,-pm64_integration,-badge_stall,-cards_stage,-paper_tower2,-progress_hub,-makers_shelf",
+  "TTYD_LAUNCHER_SHOT": "4:makers_shelf_off"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "text_zip"
+   ],
+   "dest": "mods"
+  }
+ ],
+ "expect_shots": [
+  "makers_shelf_off"
+ ],
+ "log_must_not": [
+  "\\[modshelf\\]"
+ ]
+}

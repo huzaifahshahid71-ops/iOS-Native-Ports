@@ -1,0 +1,21 @@
+{
+ "desc": "A player stuck by 0.5.1 (its gpu_start.txt: skip=d3d12 and no version line, as a no-disc start or a non-driver crash left it): a new version's start empties the list, Direct3D 12 is tried first and draws",
+ "groups": ["gpu", "platform", "recovery"],
+ "versions": ["us"],
+ "user_files": ["tests/port/testpass/files/gpu_start/gpu_start_051.txt>gpu_start.txt"],
+ "env": {"TTYD_EXIT_FRAMES": 120},
+ "log_must": [
+  "\\[gpu\\] the list was written by an older version, this is .*: every graphics API is tried again",
+  "\\[gpu\\] starting Direct3D 12",
+  "\\[gpu\\] Direct3D 12 drew the first frame"
+ ],
+ "log_must_not": [
+  "passed over this start",
+  "\\[gpu\\] starting Vulkan"
+ ],
+ "file_must_not": {
+  "user/gpu_start.txt": ["skip="]
+ },
+ "timeout": 120,
+ "new": true
+}

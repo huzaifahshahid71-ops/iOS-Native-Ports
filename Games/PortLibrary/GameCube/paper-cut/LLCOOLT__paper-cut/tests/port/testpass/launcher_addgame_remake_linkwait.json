@@ -1,0 +1,52 @@
+{
+ "desc": "Add a game with the remake's folder names (an empty fixture) runs behind the link's stage (port/include/port/link_wait.h): the folder looked at and linked on a thread of its own at the next frame, the window drawing all along (12-10: the AYN Thor's screen stayed black while a picked tree was listed); the log's link lines in order, its count, then what Add found",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "2:{out}/user/fixtures/switch_dump",
+  "TTYD_PM64_ASK_ANSWER": "no",
+  "TTYD_LAUNCHER_SHOT": "5:addgame_remake_linkwait"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_game_fixtures.py",
+   "args": [
+    "remake"
+   ],
+   "dest": "fixtures/switch_dump"
+  }
+ ],
+ "expect_shots": [
+  "addgame_remake_linkwait"
+ ],
+ "log_must": [
+  "^\\[add a game\\] said: Looking at the folder\\.\\.\\.$",
+  "^\\[link\\] Looking at the folder: started$",
+  "^\\[link\\] now: Linking the remake's files$",
+  "^\\[link\\] Linking the remake's files: done in \\d+ ms \\(\\d+ files",
+  "^\\[add a game\\] .*switch_dump: the remake's folder$",
+  "^\\[add a game\\] said: Found the remake's files\\. Linked\\.$"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] disc picture",
+  "^\\[link\\] .*: cancelled"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

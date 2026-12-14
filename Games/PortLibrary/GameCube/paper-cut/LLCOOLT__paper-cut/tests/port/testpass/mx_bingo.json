@@ -1,0 +1,73 @@
+{
+ "desc": "Modes extra: moderun_bingo again with a review clip (from moderun_bingo.json)",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_BINGO": "MODERUN17",
+  "TTYD_MODERUN_EXIT": "600",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "where",
+  "give 0x84",
+  "wait 60",
+  "level 6",
+  "wait 60",
+  "give 0xCE",
+  "wait 60",
+  "give 0x46",
+  "wait 60",
+  "give 0xC6",
+  "wait 300",
+  "shot clip_end",
+  "where",
+  "wait 900",
+  "end"
+ ],
+ "log_must": [
+  "\\[bingo\\] card MODERUN17$",
+  "\\[moderun\\] Bingo started",
+  "\\[bingo\\] square 1 done",
+  "\\[bingo\\] square 2 done",
+  "\\[bingo\\] square 3 done",
+  "\\[bingo\\] square 4 done",
+  "\\[bingo\\] square 5 done",
+  "\\[moderun\\] Bingo: 1 line\\(s\\)",
+  "\\[achievement\\] Bingo!$",
+  "\\[moderun\\] Bingo: the card cleared",
+  "\\[moderun\\] Bingo over after",
+  "\\[moderun\\] control back after Bingo: \\d+ frames, no menu",
+  "\\[moderun\\] check after Bingo: stats changed, partners same, badges same, items changed, key items changed, .*story same",
+  "\\[moderun\\] done"
+ ],
+ "log_must_not": [
+  "\\[moderun\\] control not back"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Bingo",
+  "shows": "a new card, its top row met square by square, the line called",
+  "to": "@clip_end"
+ }
+}

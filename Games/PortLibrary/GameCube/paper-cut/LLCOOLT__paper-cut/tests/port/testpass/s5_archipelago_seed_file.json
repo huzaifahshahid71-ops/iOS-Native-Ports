@@ -1,0 +1,59 @@
+{
+ "desc": "Adventure setup step 2, Archipelago's half: file 1 was started with an Archipelago seed file (its block: run.ap=<user>/test.apttyd, no built-in randomizer), the player's archipelago.json names no seed. File 1 from the file select: its run is not this start's, so the game starts again for it (TTYD_RESTART_WAIT); the second program loads that seed file instead of the settings' (archipelago.json untouched) and loads file 1 by itself, whose run then matches",
+ "groups": [
+  "saves",
+  "settings3"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tests/port/ap_test_seed.py",
+   "args": [],
+   "dest": "test.apttyd"
+  },
+  {
+   "script": "tools/port/s5_card.py",
+   "args": [
+    "02_frankly",
+    "--file",
+    "id=00000000a5a50101|char=mario|s.playable_luigi=0|run.rando=-|run.ap={user}/test.apttyd"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "settings": {
+  "settings_per_file": 1
+ },
+ "env": {
+  "TTYD_NO_MODS": "1",
+  "TTYD_RESTART_WAIT": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "press_until_seq a 2 3000",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[s5\\] file 1 plays in its own run \\(randomizer -, seed file \\S+/test\\.apttyd\\), this start's is -, -: starting again",
+  "^\\[restart\\] .* \\(for a save file\\)",
+  "^\\[s5\\] this start is file 1's \\(randomizer -, seed file \\S+/test\\.apttyd\\)",
+  "archipelago: seed ",
+  "^\\[s5\\] file 1: its run is this start's \\(randomizer -, seed file \\S+/test\\.apttyd\\)"
+ ],
+ "log_must_not": [
+  "could not be made at this start"
+ ],
+ "file_must_not": {
+  "user/archipelago.json": [
+   "test\\.apttyd"
+  ]
+ },
+ "timeout": 300
+}

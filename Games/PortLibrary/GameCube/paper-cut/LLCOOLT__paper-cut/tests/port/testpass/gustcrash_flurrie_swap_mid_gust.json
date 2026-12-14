@@ -1,0 +1,43 @@
+{
+ "desc": "Playtest 3 crash class: Flurrie out in Boggly Woods (win_00) with its field foes about, X held through (Gale Force blowing, her gust work live), then Flurrie's entry replaced outright (party 1) while X is still held: her work freed by cloud_exit mid-gust; the foes' blow checks keep running; no crash, Mario in control after",
+ "groups": [
+  "gustcrash",
+  "partner_field"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "5,1,2,3,4,6,7"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "through x",
+  "wait 60",
+  "wait 20",
+  "party 1",
+  "wait 30",
+  "release",
+  "wait 200",
+  "press_until_control b 600",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "where: map 'win_00', .*control 1, .*partner 1 "
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 250,
+ "backend": "headless"
+}

@@ -1,0 +1,61 @@
+{
+ "desc": "Remake rooms without its characters (Remake characters Custom, Characters and Enemies off): the remake's plaza and its objects with the GameCube's Mario, partner and townsfolk",
+ "groups": [
+  "remake_split"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 4,
+  "remake_c_people": 0,
+  "remake_c_enemies": 0,
+  "remake_menus": 1,
+  "remake_rooms": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 30",
+  "shot field",
+  "press_until_menu start 600",
+  "wait 60",
+  "shot menu",
+  "press b",
+  "wait 40",
+  "press_until_control b 900",
+  "wait 40",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "menu"
+ ],
+ "log_must": [
+  "\\[remake3d\\] placement: gor_01, \\d+ objects",
+  "^\\[remake3d\\] character/pera/MAR: the GameCube's \\(Remake characters: Characters off\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remake3d\\] MAR\\.bfres\\.zst: \\d+ bones",
+  "\\*\\*\\* crash",
+  "texture_replacement: (failed to load|could not)"
+ ],
+ "timeout": 420
+}

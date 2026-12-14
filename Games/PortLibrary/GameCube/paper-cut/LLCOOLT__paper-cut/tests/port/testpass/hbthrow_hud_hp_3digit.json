@@ -1,0 +1,56 @@
+{
+ "desc": "HUD, Mario's HP of 100 or more (playtest 3: a shot read '  /200' with no HP and no face): max HP 200, HP set to 150 and later 177, the remake look's bar. Each change blinks Mario's face and HP for two seconds (the game's own change blink: the face and the number hide together, logged once a blink); shots after it ends show the face and 150/200, then 177/200, three digits drawn",
+ "groups": [
+  "hbthrow",
+  "hud"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_07",
+  "TTYD_STORY": 270,
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_look": 2,
+  "remake_rooms": 0
+ },
+ "input": [
+  "until still 900",
+  "maxhp 200",
+  "wait 200",
+  "hp 150",
+  "wait 30",
+  "shot blink",
+  "wait 200",
+  "shot hp_150",
+  "hp 177",
+  "wait 200",
+  "shot hp_177",
+  "end"
+ ],
+ "expect_shots": [
+  "hp_150",
+  "hp_177"
+ ],
+ "log_must": [
+  "^\\[hud\\] Mario's HP blinks \\(HP 150/200\\)$",
+  "^\\[hud\\] Mario's HP blinks \\(HP 177/200\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300
+}

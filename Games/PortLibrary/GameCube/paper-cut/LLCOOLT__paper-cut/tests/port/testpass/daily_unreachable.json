@@ -1,0 +1,66 @@
+{
+ "desc": "The daily seed's board when the relay can't be reached ($TTYD_RELAY_HTTP at a local port nothing listens on): the settings page's Daily seed, Show the board fails at once and the page says why (pictured); This week's page says each of its boards wasn't fetched and shows the rest. Checked: both failures logged, nothing hangs",
+ "groups": [
+  "modes",
+  "daily",
+  "settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_RELAY_HTTP": "http://127.0.0.1:38468",
+  "TTYD_SETTINGS_TAB": "Modes",
+  "TTYD_SETTINGS_SEARCH": "daily seed",
+  "TTYD_SETTINGS_PRESS": "daily_board:60",
+  "TTYD_PAUSE_ROW": "Modes/Daily/Everything and the boards",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "press_until_control b 600",
+  "dev key f1 4",
+  "dev wait 240",
+  "shot daily_unreachable",
+  "dev key f1 4",
+  "dev wait 60",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 300",
+  "shot this_week_unreachable",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "daily_unreachable",
+  "this_week_unreachable"
+ ],
+ "log_must": [
+  "^\\[test\\] settings button pressed: daily_board$",
+  "^\\[daily\\] board \\d{8}: not fetched \\(\\S",
+  "\\[thisweek\\] board \\d+: not fetched",
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Modes/Daily/Everything and the boards': the cursor on it"
+ ],
+ "log_must_not": [
+  "^\\[flows\\] FAIL",
+  "^\\[daily\\] board \\d{8}: fetched"
+ ],
+ "timeout": 300,
+ "new": true
+}

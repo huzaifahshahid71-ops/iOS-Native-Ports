@@ -1,0 +1,17 @@
+{
+ "desc": "The level editor's new kinds read from a mod in Petal Meadows: a coin, a field enemy fighting one of the area's own battles (its look by its first enemy), the room's music and light; music the game doesn't have and a light out of range refused with their reasons",
+ "groups": ["modes", "mapedit", "levels"],
+ "versions": ["us"],
+ "new": true,
+ "user_files": ["tests/port/testpass/modes/leveledit/mods"],
+ "env": {"TTYD_MAP": "hei_01", "TTYD_EXIT_FRAMES": 900},
+ "input": ["wait 300", "shot kinds", "end"],
+ "expect_shots": ["kinds"],
+ "log_must": [
+  "\\[map edits\\] hei_01: coin",
+  "\\[map edits\\] hei_01: enemy, battle \\d+ \\(c_\\w+\\)",
+  "maps/hei_01.json: thing 6: needs .target.: the name of one of the game's music",
+  "maps/hei_01.json: thing 7: .light. out of range"
+ ],
+ "timeout": 180
+}

@@ -1,0 +1,112 @@
+{
+ "desc": "Frame time while typing in the search of Paper Cut's settings page in the game (playtest2, #testers 11-24: typing in a search lagged the game): Rogueport's plaza in play; F1, the search field taken for typing (TTYD_SETTINGS_FOCUS=Search, as a click on it), 'controller' typed a letter every 20 frames (each letter's results drawn), then Backspace back to 'c' (most settings match: the results at their biggest) held 300 frames; then the pointer on a row far down the results (Discord status, scrolled to as the wheel brings it: the rows out of view are not drawn). Real timing, a [fps] line a second, the time between presents (the page's Dear ImGui frame is outside the game's work). Fails when the typing's or the results' mean frame time is over play's by more than 2 ms and half again: about 100 ms (9-10 fps) before, every matching row drawn each frame",
+ "groups": [
+  "perf",
+  "menu_perf",
+  "search_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_WATCHDOG": 200,
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_SETTINGS_FOCUS": "Search"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "shot game_a",
+  "wait 300",
+  "shot game_b",
+  "dev key f1 4",
+  "dev wait 60",
+  "dev wait 20",
+  "shot typing_a",
+  "dev text c",
+  "wait 20",
+  "dev text o",
+  "wait 20",
+  "dev text n",
+  "wait 20",
+  "dev text t",
+  "wait 20",
+  "dev text r",
+  "wait 20",
+  "dev text o",
+  "wait 20",
+  "dev text l",
+  "wait 20",
+  "dev text l",
+  "wait 20",
+  "dev text e",
+  "wait 20",
+  "dev text r",
+  "wait 20",
+  "shot typing_b",
+  "dev key backspace 4",
+  "dev wait 6",
+  "dev key backspace 4",
+  "dev wait 6",
+  "dev key backspace 4",
+  "dev wait 6",
+  "dev key backspace 4",
+  "dev wait 6",
+  "dev key backspace 4",
+  "dev wait 6",
+  "dev key backspace 4",
+  "dev wait 6",
+  "dev key backspace 4",
+  "dev wait 6",
+  "dev key backspace 4",
+  "dev wait 30",
+  "shot results_a",
+  "wait 300",
+  "shot results_b",
+  "dev hover srow:Discord status",
+  "dev wait 30",
+  "shot results_far",
+  "dev key f1 4",
+  "wait 40",
+  "end"
+ ],
+ "frame_budget": {
+  "base": "game",
+  "metric": "interval",
+  "screens": [
+   "typing",
+   "results"
+  ],
+  "max_extra_ms": 2.0,
+  "max_ratio": 1.5
+ },
+ "log_must": [
+  "^\\[fps\\] present \\d+: ",
+  "\\[settings\\] search \"c\" on the game's page: [1-9]\\d* found",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 900,
+ "expect_shots": [
+  "typing_b",
+  "results_b",
+  "results_far"
+ ]
+}

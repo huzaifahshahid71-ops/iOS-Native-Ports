@@ -1,0 +1,42 @@
+{
+ "desc": "No messages sweep: Bonetail's room entered as the story reaches it (jon_06, story 300), its scene, the fight (Goombella Tattles it) and after; no tag may be missing",
+ "groups": [
+  "nomsg"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "jon_06",
+  "TTYD_STORY": "300",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "4",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GSW": "1321:99"
+ },
+ "input": [
+  "wait_seq 4 20000",
+  "until battle menu 1800",
+  "wait 20",
+  "shot fight",
+  "wait_seq 2 40000",
+  "until still 2400",
+  "wait 20",
+  "shot after",
+  "end"
+ ],
+ "timeout": 1200,
+ "log_must_not": [
+  "\\[msg\\] missing"
+ ],
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to jon_06\\b",
+  "^\\[story\\] tattle: kind \\d+ \\('btl_hlp_\\w+'\\)",
+  "^\\[story\\] battle \\(story \\d+, map '",
+  "^\\[input\\] end$"
+ ]
+}

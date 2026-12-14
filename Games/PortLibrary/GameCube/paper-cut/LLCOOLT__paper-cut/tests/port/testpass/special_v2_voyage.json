@@ -1,0 +1,50 @@
+{
+ "desc": "Special places v2 (#48): the voyage to Keelhaul Key (row 9) plays its scene with no button pressed: the ship at sea by day (v01, 3 s after the map is ready), the night (v02, 6 s in: hiru_yoru starts at 3.5 s and yoru_hiru at about 8 s), day again with the ship still crossing (v03, 10 s in; the crossing is 15 s), then the scene's own map change to muj_00 brings Mario home (v04)",
+ "groups": [
+  "special",
+  "gh48",
+  "special_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "fast_travel": 1,
+  "special_more": 1
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "special_more"
+ },
+ "input": [
+  "wait 240",
+  "special 9",
+  "wait_map muj_20 1200",
+  "until map ready 600",
+  "wait 180",
+  "shot v01_sea",
+  "wait 180",
+  "shot v02_night",
+  "wait 240",
+  "shot v03_day",
+  "wait_map gor_01 3000",
+  "press_until_control b 900",
+  "where",
+  "shot v04_home",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] arrive The voyage to Keelhaul Key",
+  "^\\[special\\] muj_20's way out \\(muj_00\\) goes back",
+  "^\\[special\\] file as before: words yes lsw \\S+ pouch yes dead yes",
+  "^\\[input\\] where: map 'gor_01'"
+ ],
+ "log_must_not": [
+  "file as before: .*NO",
+  "\\[special\\] refused"
+ ],
+ "timeout": 300,
+ "start": "gor_01.s405"
+}

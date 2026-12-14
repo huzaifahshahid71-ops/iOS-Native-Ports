@@ -1,0 +1,39 @@
+{
+ "desc": "Continue with several files, 1 of 3: file 1 played (the 0.4.1 card's), quick resume on; the window's close ($TTYD_QUIT_AT) writes its snapshot, file 1's",
+ "groups": [
+  "saves",
+  "resume",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci"
+ ],
+ "settings": {
+  "quick_resume": 1
+ },
+ "env": {
+  "TTYD_LOAD_SAVE": "{repo}/tests/port/upgrade/0.4.1/card1.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_QUIT_AT": "1300"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 120",
+  "where",
+  "wait 3000"
+ ],
+ "log_must": [
+  "^\\[warp\\] save card1\\.gci .*as file 1",
+  "^\\[resume\\] written: .*, file 1 \\(synced\\)",
+  "^\\[quit\\] test: the window"
+ ],
+ "exit": "any",
+ "timeout": 300
+}

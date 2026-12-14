@@ -1,0 +1,80 @@
+{
+ "desc": "Card players across the journey with the Tattle cards mode switch off (mode_on_cards 0): the harbour deckhand is not offered (his talk is his own), and the Journal has no Card players entry",
+ "groups": [
+  "cards3",
+  "cards3_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_TATTLES": "all",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_CARDS_AUTO": "1",
+  "TTYD_CARDS3_FORCE_WIN": "1",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_MAP": "gor_00",
+  "TTYD_CARDS3_TALK": "deckhand",
+  "TTYD_SET_mode_on_cards": "0"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "mode_on_cards": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "wait 400",
+  "shot room",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot journal_list",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "room",
+  "journal_list"
+ ],
+ "log_must": [
+  "\\[cards3\\] test: Harbour deckhand not offered here",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "didn't load",
+  "Assertion",
+  "No messages",
+  "font: no glyph for",
+  "\\[cards2\\] in gor_td with no duel",
+  "\\[cards3\\] .*offers cards",
+  "\\[cards3\\] Card players book"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

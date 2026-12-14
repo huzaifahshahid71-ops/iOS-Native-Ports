@@ -1,0 +1,40 @@
+{
+ "desc": "The remake music folder check (docs/REMAKE_MUSIC.md): a .lopus file with a Switch Opus header and no data chunk (tools/port/make_nx_opus_test.py --broken) and a text file under a .opus name, nothing else: the check says neither is music it can read, and Rogueport's own track plays (no remake file in its place, no crash)",
+ "groups": [
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--broken"
+   ],
+   "dest": "remake_music/BGM_STG0_GOR1.lopus"
+  }
+ ],
+ "user_files": [
+  "tests/port/testpass/files/remake_music/remake_tracks.txt>remake_music/not_music.opus"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "log_must": [
+  "^\\[remake\\] folder: 2 music files, 0 playable, 0 of the game's tracks matched",
+  "^\\[remake\\]   not_music: not the remake's Opus format$",
+  "^\\[remake\\]   BGM_STG0_GOR1: not the remake's Opus format$"
+ ],
+ "log_must_not": [
+  "^\\[music\\] BGM_STG0_GOR1: Remake: "
+ ],
+ "timeout": 120,
+ "new": true
+}

@@ -1,0 +1,45 @@
+{
+ "desc": "the Start menu's Settings tab in Everything: Presets the first choice of its home (the game's column, the hand on it as the tab opens), and A opens the setup page straight away (quick picks, base, rules, packs, Use this setup); B back to the home",
+ "groups": [
+  "setups",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PRESETS_TEST": "show",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_SETUP_USE": "Everything"
+ },
+ "log_must": [
+  "\\[setup\\] shown: Classic\\+, Original, \\d+ packs \\(0 differ",
+  "\\[s3\\] home: Presets opened, the setup page \\(by pad\\)",
+  "\\[setup\\] page opened"
+ ],
+ "timeout": 120,
+ "input": [
+  "wait 200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 10",
+  "press a",
+  "wait 60",
+  "shot settings_presets_everything_home",
+  "press a",
+  "wait 60",
+  "shot settings_presets_everything_page",
+  "press b",
+  "wait 40",
+  "shot settings_presets_everything_back",
+  "end"
+ ],
+ "expect_shots": [
+  "settings_presets_everything_home",
+  "settings_presets_everything_page",
+  "settings_presets_everything_back"
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "groups": [
+  "coop",
+  "p34",
+  "p34_units"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1
+ },
+ "desc": "Four fighters (T4, T5): Quick Change worn, four partners joined, player 3's own fighter in the battle and its turn reached (its menu, pad 3's). By hand from there: Tactics > Change Partner greys Mario's partner and player 4's (never two of one); the change keeps the turn ('[extras] P3 changes partner'), and after the battle player 3's companion is the partner they ended with ('[extras] P3's companion is now partner N'). On its turn the menu's change of position (Y) is off. Auto-played to the battle's end",
+ "backend": "offscreen",
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_SET_four_fighters": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_EXTRA_CHANGE": 1
+ },
+ "input": [
+  "wait 300",
+  "join 1",
+  "join 2",
+  "join 3",
+  "join 4",
+  "give 0x134",
+  "wait 150",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 8000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[extras\\] P3's .* in the battle",
+  "^\\[extras\\] P3's turn: .* acts",
+  "^\\[extras\\] after the battle: P3's",
+  "\\[story\\] test: P3's extra changes partner to \\d",
+  "\\[coop\\] player 3's companion is \\d+ now, as their fighter ended the battle",
+  "\\[extras\\] P3's turn: .* acts(?s:.*)\\[story\\] test: P3's extra changes partner(?s:.*)\\[extras\\] P3's turn: .* acts"
+ ],
+ "timeout": 400
+}

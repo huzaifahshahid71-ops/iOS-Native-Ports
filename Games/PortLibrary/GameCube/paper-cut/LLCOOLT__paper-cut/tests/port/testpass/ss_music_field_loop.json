@@ -1,0 +1,49 @@
+{
+ "desc": "Sticker Star's soundtrack (Experimental, Lab ss_link) with the tester's own Sticker Star linked ({ssgame}; skipped without it): Petal Meadows (hei_01, story 405), headless, the soundtrack set to Sticker Star's (ss_music): the field's track, BGM_STG1_HEI1, plays Sticker Star's Grasslands stream from the linked game, read in place; it runs past its loop end and goes back to its loop start, the stream's own loop points ($TTYD_MUSIC_LOG: 'loop 1 of ss:'), with sound in audio.wav",
+ "groups": [
+  "sticker_star",
+  "ss_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "ss_link",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "ss_music": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 11000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ss\\] TTYD_SS_SOURCE: linked$",
+  "^\\[ss\\] linked: 3DS file CTR-P-AG5E \\S+ US v\\d+, \\d+ files, \\d+ music tracks",
+  "^\\[music\\] BGM_STG1_HEI1: Sticker Star: \\S*GRASS",
+  "^\\[music log\\]   its loop: \\d+ to \\d+",
+  "^\\[music log\\] loop 1 of STRM_BGM_MAP_FIELD_GRASS: frame (\\d+) \\(its loop end \\1, ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "can't be played",
+  "\\[music\\] BGM_STG1_HEI1: (Remake|Super Paper Mario|Paper Mario 64)"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,101 @@
+{
+ "desc": "Regression for Patty's ride: Luigi's partners off, the same las_21 gap (the full run's segment 89d, las_19's switch2 first) crossed on Yoshi himself: X by the arrival shelf, the run-up and the flutter from 19blk1's edge onto the stairs; nothing of Patty's runs",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_patty",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "89d_floating_blocks"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "89d_floating_blocks"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 3,
+  "TTYD_AUTO_CHOICE": "pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "where",
+  "where mobjs",
+  "walk_to -440 0 200 run",
+  "walk_to w_bero 900",
+  "press_until_control a 3000",
+  "where",
+  "walk_to 630 -45 300 run",
+  "walk_to 606 -45 100",
+  "jump_to 586 -45",
+  "jump_to 556 -45",
+  "jump_to 525 -45",
+  "jump_to 490 -45",
+  "where",
+  "walk_to 478 -45 100",
+  "hold left 4",
+  "wait 10",
+  "press b",
+  "wait 60",
+  "press_until_control a 600",
+  "where",
+  "where mobjs",
+  "walk_to 630 -45 900 run",
+  "walk_to e_bero_2 600",
+  "press_until_control a 3000",
+  "where",
+  "where mobjs",
+  "walk_to -560 0 300 run",
+  "walk_to -440 0 300 run",
+  "party 4",
+  "wait 40",
+  "press x",
+  "wait 40",
+  "walk_to -390 0 200 run",
+  "where",
+  "run_jump -305",
+  "where",
+  "wait 10",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'las_21', Mario at (-200|-1\\d\\d) -1[0-2]\\d "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "^\\[patty\\] ",
+  "^\\[host_jobs\\] ride on the wearer's entry"
+ ],
+ "allow_failures": [
+  "input"
+ ],
+ "timeout": 900
+}

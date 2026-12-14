@@ -1,0 +1,32 @@
+{
+ "desc": "Legend rank and Console-accurate both on, every partner made Legend ($TTYD_PARTY_RANK=3): Console-accurate puts the rule's setting back off (a setting that changes play, kept for turning it off again), so the partners have the game's Ultra HP and no Legend move (the flags stay in the save)",
+ "groups": [
+  "legend_rank"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 3,
+  "TTYD_LEGEND_LOG": 1,
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "rules_legend_rank": 1,
+  "console_accurate": 1
+ },
+ "input": [
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[console\\] put back rules_legend_rank=0 \\(was 1\\)$",
+  "^\\[legend\\] setting 0, on 0$",
+  "^\\[legend\\] partner 1: rank 2, Legend 0 \\(flag 1\\), max HP 30$"
+ ],
+ "timeout": 200
+}

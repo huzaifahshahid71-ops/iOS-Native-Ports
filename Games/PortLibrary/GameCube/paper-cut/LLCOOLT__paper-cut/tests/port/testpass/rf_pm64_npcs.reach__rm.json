@@ -1,0 +1,101 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from pm64_npcs_bow: GitHub #82, the Lab pm64_npcs: Bow not in the party stands in Creepy Steeple (jin_00) as himself (his PM64 sprite, idling on his own rows); Mario walks up and talks to him (his line, then Come along), and he joins in his TTYD partner's place and leaves the room's NPCs (never in the party and standin",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_npcs": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_npcs,remake_maps",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_PM64_NPC_TEST": "1",
+  "TTYD_MAP": "jin_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_GSWF": "2226",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "input": [
+  "# (jin_00 after the Atomic Boo: its Boos are enemies again; the auto battler fights any that bump Mario first)",
+  "wait 300",
+  "press_until_control a 8000",
+  "wait 240",
+  "press_until_control a 8000",
+  "wait 240",
+  "press_until_control a 8000",
+  "wait 120",
+  "shot room",
+  "walk_to npc pc_pm64_np8 120",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "until message typed 600",
+  "shot talk",
+  "press a",
+  "wait 15",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 20",
+  "until message typed 600",
+  "shot ask",
+  "press a",
+  "wait 20",
+  "until message typed 600",
+  "shot chosen",
+  "press a",
+  "wait 15",
+  "press a",
+  "wait 120",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "room",
+  "talk",
+  "ask",
+  "chosen",
+  "after"
+ ],
+ "log_must": [
+  "\\[pm64\\] npcs: Bow waits in jin_00",
+  "\\[pm64\\] npcs placement: Bow in jin_00",
+  "\\[pm64\\] npcs test: Mario beside pc_pm64_np8",
+  "\\[pm64\\] npcs: talking to Bow",
+  "\\[pm64\\] npcs: Bow comes along",
+  "\\[pm64\\] npcs: Bow leaves jin_00 \\(in the party now\\)"
+ ],
+ "log_must_not": [
+  "no floor at",
+  "pose name not found: 'KNP_",
+  "^\\[pm64\\] field facing: "
+ ],
+ "new": true,
+ "timeout": 1440,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

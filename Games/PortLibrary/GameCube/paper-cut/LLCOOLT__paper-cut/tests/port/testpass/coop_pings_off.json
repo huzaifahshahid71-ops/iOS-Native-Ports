@@ -1,0 +1,37 @@
+{
+ "desc": "Co-op pings off (coop_pings 0): the Ping key (keyboard G) and the same steps as coop_pings_local send nothing and draw nothing (no [ping] line)",
+ "groups": [
+  "coop",
+  "pings"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_SET_second_player": "1"
+ },
+ "settings": {
+  "coop_pings": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "key G 4",
+  "wait 360",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] key G down: sent",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[ping\\]"
+ ],
+ "timeout": 300,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

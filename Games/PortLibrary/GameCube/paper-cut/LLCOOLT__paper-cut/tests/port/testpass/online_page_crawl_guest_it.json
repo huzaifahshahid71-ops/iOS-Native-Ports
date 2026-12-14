@@ -1,0 +1,87 @@
+{
+ "desc": "The Multiplayer page (the guest's card > Multiplayer...) as the guest sees it in a linked relay room, in it: opened from its card's Multiplayer... by the pad, then every row walked down and pictured by TTYD_MENU_CRAWL=online, each text measured (TTYD_TEXT_FIT)",
+ "groups": [
+  "online",
+  "menus",
+  "textfit",
+  "review"
+ ],
+ "backend": "headless",
+ "settings": {
+  "menu_language": 5
+ },
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer !here 900000"
+    ],
+    "checked": false,
+    "exit": "any"
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_MENU_CRAWL": "online",
+     "TTYD_TEXT_FIT": "{out}/fit.txt"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 50",
+     "wait 40",
+     "shot page_open",
+     "wait 6000"
+    ],
+    "log_must": [
+     "^\\[playermenu\\] the Start menu opened on the Multiplayer page",
+     "^\\[crawl\\] done"
+    ],
+    "expect_shots": [
+     "page_open"
+    ],
+    "exit": "any"
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false,
+   "names": false
+  }
+ },
+ "timeout": 500,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

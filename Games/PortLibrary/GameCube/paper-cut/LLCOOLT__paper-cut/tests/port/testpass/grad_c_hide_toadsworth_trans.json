@@ -1,0 +1,96 @@
+{
+ "desc": "Hide Toadsworth after the ending (Experimental hide_toadsworth, on) through its transitions: story 405, Mario up to the inn, Toadsworth put away; the Start menu opened and closed; out of the plaza's map to gor_00 and back (a room made again: put away again); the file saved and loaded again (quick resume's Continue): still put away; the setting turned off in the room: he stands where he stood, on again: put away. Stills: the inn at each step.",
+ "groups": [
+  "t_postgame",
+  "hide_toadsworth",
+  "grad_c",
+  "grad_c_trans"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": [
+  "wait 60",
+  "where npcs",
+  "walk_to A_ie_03_f1_doa01 stop 1500",
+  "hold up 8",
+  "press a",
+  "wait 240",
+  "walk_to 160 -190 300",
+  "walk_to 60 -195 300",
+  "walk_to 60 -315 400",
+  "walk_to 145 -315 300",
+  "walk_to 234 -222 400",
+  "wait 60",
+  "shot inn",
+  "where npcs",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 30",
+  "shot menu_inn",
+  "press b",
+  "wait 30",
+  "dev expect menu closed",
+  "practice warp gor_00",
+  "wait_map gor_00 900",
+  "wait 120",
+  "practice warp gor_01",
+  "wait_map gor_01 900",
+  "until still 900",
+  "wait 60",
+  "where npcs",
+  "shot back_in_plaza",
+  "save",
+  "wait 60",
+  "resume_continue",
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 60",
+  "until still 900",
+  "where",
+  "where npcs",
+  "shot reloaded",
+  "setting pg_hide_toadsworth 0",
+  "wait 60",
+  "where npcs",
+  "shot toadsworth_back",
+  "setting pg_hide_toadsworth 1",
+  "wait 60",
+  "where npcs",
+  "shot put_away_again",
+  "end"
+ ],
+ "timeout": 900,
+ "log_must": [
+  "^\\[postgame\\] Toadsworth hidden from the inn \\(gor_01, story 405\\)",
+  "^\\[postgame\\] Toadsworth put away \\(stood at ",
+  "^\\[postgame\\] Toadsworth stays at the inn \\(gor_01, story 405\\)",
+  "^\\[flows\\] ok: menu open",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "walk_to .*: not reached",
+  "\\[input\\] FAIL"
+ ],
+ "settings": {
+  "pg_hide_toadsworth": 1,
+  "quick_resume": 1
+ },
+ "expect_shots": [
+  "inn",
+  "menu_inn",
+  "back_in_plaza",
+  "reloaded",
+  "toadsworth_back",
+  "put_away_again"
+ ]
+}

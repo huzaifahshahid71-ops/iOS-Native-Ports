@@ -1,0 +1,77 @@
+{
+ "desc": "Twilight Town usu_00 in the remake look: the Start menu's Mario takes no light from the dusk room behind the menu (no pink cast, not dimmed) and stays out of the room's G-buffer; drawn at his own colours as the GameCube's menu draws him",
+ "groups": [
+  "remake_rooms",
+  "remake_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_MAP": "usu_00"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_scenes": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "wait 60",
+  "shot field",
+  "press start",
+  "wait 60",
+  "shot menu",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "menu"
+ ],
+ "hue_check": {
+  "menu": [
+   {
+    "what": "Mario's red cap and shirt in the menu",
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     1.0
+    ],
+    "hue": [
+     345,
+     15
+    ],
+    "sat": 0.35,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "min": 0.002
+   }
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,67 @@
+{
+ "desc": "Labs graduation, OFF: 'Taps for held buttons' (tap_hold) with every Lab off (TTYD_LABS=none) and its settings saved as if chosen before: a tap of X is a tap: Koops's shell comes back at once. The play: Tap instead of holding (hold_toggle 1): in Petal Meadows (hei_01) with Koops out, a tap of X sends his shell and keeps it out (X held for the player) until a second tap brings it back; the log says each",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_tap_hold",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_LABS": "none",
+  "TTYD_PAUSE_ROW": "Accessibility/Mashing and speed/Tap instead of holding"
+ },
+ "settings": {
+  "hold_toggle": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "until still 1200",
+  "wait 20",
+  "press x",
+  "wait 90",
+  "shot shell_out",
+  "wait 60",
+  "press x",
+  "wait 90",
+  "shot shell_back",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "shell_out",
+  "shell_back"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Accessibility/Mashing and speed/Tap instead of holding': not found"
+ ],
+ "timeout": 270,
+ "log_must_not": [
+  "\\[hold toggle\\]",
+  "STUCK"
+ ],
+ "start": "hei_01.s25.p2-1"
+}

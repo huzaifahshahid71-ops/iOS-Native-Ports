@@ -1,0 +1,50 @@
+{
+ "desc": "The item wheel by a controller (0.6.0): the game's R held in the field with the stick up, then let go: the Mushroom (slot 0) goes to Mario at 3 HP; Mario doesn't walk while the ring is open (the stick is the wheel's). Shot: the ring open",
+ "groups": [
+  "menus",
+  "qol",
+  "input"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "0x9A,0x94",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "hp 3",
+  "wait 30",
+  "stick 0 127 30 r",
+  "shot ring",
+  "wait 10  # R let go (the shot's frame): the wheel's pick taken; R held again would open the ring over it",
+  "wait 120",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "ring"
+ ],
+ "log_must": [
+  "\\[itemwheel\\] open: 2 items",
+  "\\[itemwheel\\] item 148 \\(bag place 0\\) chosen, on Mario",
+  "\\[companion\\] item 148 \\(slot 0\\) used on Mario",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "The item wheel by a controller",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "desc": "Continue with several files, 3 of 3: the launcher's Continue (a controller's Start) loads quick resume's save as file 2, the file last played, at the place it was left (walked on after its save), never file 1",
+ "groups": [
+  "saves",
+  "resume",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "continue_files_b",
+ "library": [
+  "us"
+ ],
+ "disc": false,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_INPUT": "3:pad_start",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warp\\] save resume_G8ME01\\.gci .*as file 2",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[warp\\] save resume_G8ME01\\.gci .*as file 1"
+ ],
+ "exit": "any",
+ "timeout": 300
+}

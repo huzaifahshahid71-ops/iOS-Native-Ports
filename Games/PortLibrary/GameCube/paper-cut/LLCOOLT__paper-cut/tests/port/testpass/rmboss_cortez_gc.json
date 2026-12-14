@@ -1,0 +1,60 @@
+{
+ "desc": "Remake characters boss size (cortez: muj_01 battle 4, c_korutesu1), rooms Off, 16:9: the battle menu and after Mario's Jump, GameCube look (Remake characters Off), the pair's reference stills",
+ "groups": [
+  "remake_boss_size"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "muj_01",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "widescreen": 1,
+  "remake_look": 0,
+  "remake_menus": 1,
+  "remake_rooms": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "battle 4",
+  "until battle menu mario 2400",
+  "wait 60",
+  "shot menu",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 120",
+  "shot attack",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "menu",
+  "attack"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

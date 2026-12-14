@@ -1,0 +1,53 @@
+{
+ "desc": "Parlor league on: the Pianta Parlor's ranking board (its case event), its menu left by its last row, then the league's card: four games' medals, this week's target. Still: the card",
+ "groups": [
+  "side_jobs",
+  "sj_parlor"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_STORY_KICK": "case:A_gb_a",
+  "TTYD_STORY_KICK_AFTER": "1100",
+  "TTYD_AUTO_CHOICE": "ranking_mess_01:p"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "parlor_league": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "wait_choice 1500",
+  "wait 20",
+  "press b",
+  "wait 200",
+  "shot card",
+  "wait 600",
+  "press_until_control b 1500",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[parlor league\\] card: 0 medals, week target ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "card"
+ ]
+}

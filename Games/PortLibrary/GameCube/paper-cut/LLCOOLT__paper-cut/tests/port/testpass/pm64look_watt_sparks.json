@@ -1,0 +1,61 @@
+{
+ "desc": "TTYD look ($TTYD_PM64_POSES): Watt as her community-made TTYD model with her sparks (her model's A_2, PB16's bolts alone) drawn as a second copy of the model on its own clock, in place of the electrified-status sparks, in the field and in battle (tik_01, three Spinias)",
+ "groups": [
+  "pm64",
+  "pm64_integration",
+  "pm64poses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_POSES": "1",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "tik_01",
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_WHEEL_TEST": "13,40"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot field_00",
+  "wait 15",
+  "shot field_15",
+  "battle 25",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "shot battle_00",
+  "wait 15",
+  "shot battle_15",
+  "wait 15",
+  "shot battle_30",
+  "end"
+ ],
+ "expect_shots": [
+  "field_00",
+  "field_15",
+  "battle_00",
+  "battle_30"
+ ],
+ "log_must": [
+  "\\[pm64\\] Watt in 7's place",
+  "\\[pm64\\] TTYD look: Watt's sparks \\(A_2\\) drawn as a second model"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[pm64\\] models: .*fails its check",
+  "\\[pm64\\] faces: "
+ ],
+ "timeout": 600,
+ "new": true
+}

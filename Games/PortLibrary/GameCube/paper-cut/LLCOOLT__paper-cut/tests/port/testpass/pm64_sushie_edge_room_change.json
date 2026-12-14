@@ -1,0 +1,54 @@
+{
+ "desc": "Paper Mario 64 partners: Sushie's X where a player would try it: after a room change: Sushie chosen in Rogueport's square (gor_01), Mario walks east into the east harbour (gor_02), is set on its boat panel and presses X without another step: he hops onto her back",
+ "groups": [
+  "pm64",
+  "pm64_field",
+  "pm64_sushie_edges"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "14,40",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_MAP": "gor_01"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "until still 600",
+  "wait 100",
+  "walk_to e_bero 1800",
+  "wait_map gor_02 600",
+  "expect control 900",
+  "wait 30",
+  "goto 0 -60 385",
+  "wait 30",
+  "where edge",
+  "shot edge",
+  "press x",
+  "wait 60",
+  "where boarded",
+  "shot boarded",
+  "end"
+ ],
+ "expect_shots": [
+  "edge",
+  "boarded"
+ ],
+ "log_must": [
+  "\\[pm64\\] Sushie in 6's place",
+  "\\[pm64\\] Sushie: Mario hops onto her back from",
+  "\\[pm64\\] Sushie: swimming"
+ ],
+ "log_must_not": [],
+ "timeout": 240
+}

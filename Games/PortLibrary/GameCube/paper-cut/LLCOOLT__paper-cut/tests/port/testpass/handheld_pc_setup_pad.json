@@ -1,0 +1,51 @@
+{
+ "desc": "Handheld setup on a ROG Ally (TTYD_HANDHELD_PC): Display > Screen has the row, Use its settings by A twice puts its first start's settings back (full screen, 16:9, larger text, Xbox buttons, Battery saver on battery)",
+ "groups": [
+  "handheld_pc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_PAUSE_ROW": "Display/Screen/Handheld setup",
+  "TTYD_HANDHELD_PC": "ROG Ally"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "shot row",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 60",
+  "shot done",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "done"
+ ],
+ "log_must": [
+  "^\\[handheld\\] ROG Ally: its settings put back$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

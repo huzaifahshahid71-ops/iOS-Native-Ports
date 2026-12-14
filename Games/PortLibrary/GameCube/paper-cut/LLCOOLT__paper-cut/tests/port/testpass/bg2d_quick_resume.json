@@ -1,0 +1,96 @@
+{
+ "desc": "Playtest (loading a save from a background scene loads the wrong state): hei_01's back strip, walked in 2D (Mario in the background, BERO_TYPE_FLAG_BG, by the pipe out of the bush), with quick resume on: the snapshot is made there and keeps the state (cardmgr.c's PORT_GSW_LOAD_MODES), so Continue (the launcher's) loads Mario back on the back strip in the background, partners away, never normal 3D Mario put at the back strip's place in the scenery",
+ "groups": [
+  "saves",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "06_petalburg"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "06_petalburg"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "settings": {
+  "quick_resume": 1
+ },
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 6000",
+  "walk_to 0 60 900",
+  "press_until_control a 6000",
+  "walk_to e_bero 2400",
+  "press_until_control a 6000",
+  "walk_to e_bero 3000",
+  "press_until_control a 6000",
+  "walk_to -214 -20 900",
+  "hold up 6",
+  "press a",
+  "wait 120",
+  "press_until_control a 3000",
+  "walk_to -210 -100 300",
+  "press_until_control a 3000",
+  "walk_to -210 -68 300",
+  "stick 0 127 10 a",
+  "stick 0 127 4",
+  "wait 20",
+  "walk_to -210 -100 60",
+  "wait 90",
+  "where",
+  "hold down 40",
+  "press_until_control a 3000",
+  "wait 30",
+  "walk_to -100 -450 600",
+  "wait 120",
+  "where",
+  "shot bg_before",
+  "resume_continue",
+  "wait 600",
+  "press_until_control b 1500",
+  "wait 90",
+  "where",
+  "shot bg_resumed",
+  "end"
+ ],
+ "expect_shots": [
+  "bg_before",
+  "bg_resumed"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'hei_01'",
+  "(?s)\\[input\\] where mario: background 1.*\\[resume\\] continue: file 1",
+  "\\[resume\\] continue: file 1",
+  "(?s)\\[resume\\] continue: file 1.*\\[snapshot\\] loaded with Mario's state: background",
+  "(?s)\\[resume\\] continue: file 1.*\\[input\\] where: map 'hei_01'",
+  "(?s)\\[resume\\] continue: file 1.*\\[input\\] where mario: background 1",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[snapshot\\] none while: Mario in the background",
+  "(?s)\\[resume\\] continue: file 1.*\\[input\\] where mario: background 0",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,99 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Remake: lottery prizes turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the lottery board on a jackpot day: Lucky's prize, Lucky Day (off: the game's Power Plus) (first run: the kick must find the board's case from where a warp into gor_03 leaves Mario (he doesn't walk to it), and the jackpot's scene must end with control back) (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Items and coins, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_STORY_KICK": "case:A_kuzi",
+  "TTYD_STORY_KICK_AFTER": "1100",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Items and coins"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_lottery": 0,
+  "full_bag_use": 0,
+  "coin_cap": 0,
+  "rules_sleepy_sheep": 0,
+  "rules_power_lift": 0,
+  "rules_sweet_treat": 0,
+  "rules_mystery_box": 0,
+  "rules_pit_shop": 0,
+  "rules_trouble_coins": 0,
+  "rules_boss_coins": 0,
+  "rules_flee_coins": 0,
+  "shop_plus": 0,
+  "coin_hints": 0,
+  "save_file_details": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "lottery_day 0",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "wait 900",
+  "shot 03_prize",
+  "press_until_control a 3000",
+  "wait 30",
+  "shot 04_after",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[input\\] lottery_day 0: number 1234 held",
+  "^\\[rule\\] rules_lottery on: rank 0's prize item 303"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: lottery prizes (on)",
+  "shows": "Start menu > Settings > Remake > Remake: lottery prizes turned on -> the lottery board on a jackpot day: Lucky's prize, Lucky Day (off: the game's Power Plus)"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^rules_lottery=1$"
+  ]
+ }
+}

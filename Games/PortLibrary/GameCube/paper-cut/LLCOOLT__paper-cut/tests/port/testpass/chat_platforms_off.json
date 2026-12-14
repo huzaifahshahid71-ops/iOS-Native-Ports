@@ -1,0 +1,47 @@
+{
+ "desc": "Experimental OFF: 'chat_platforms' with every Lab off (TTYD_LABS=none) and Kick saved as the chat's site (crowd_platform 1): Crowd control reads Twitch, the one site without the Lab; no Kick lookup",
+ "groups": [
+  "streaming",
+  "labs_off",
+  "lab_chat_platforms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 1,
+  "lab_chat_platforms": 0,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500
+ },
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_CROWD_FAKE": "{repo}/tests/port/chat/kick.txt",
+  "TTYD_CROWD_CHANNEL": "https://kick.com/PaperCutTest/",
+  "TTYD_LABS": "none"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 10000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] chat from twitch \\(a recording\\)"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] chat from kick",
+  "^\\[crowd\\] kick: "
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01.s70"
+}

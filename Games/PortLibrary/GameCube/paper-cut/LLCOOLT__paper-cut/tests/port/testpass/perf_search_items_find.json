@@ -1,0 +1,94 @@
+{
+ "desc": "Frame time while typing in Find on the Start menu's Items list (playtest2, #testers 11-24: typing in a search lagged the game): Rogueport's plaza in play (the start save's bag); Start, Items, Y opens Find, A its keyboard, 'mushroom' typed a letter every 24 frames on the keyboard, Enter: the matches held 300 frames. Real timing, a [fps] line a second. Fails when the typing's or the matches' mean frame work is over play's by more than 2 ms and half again (it finds on Done, not per letter: a guard)",
+ "groups": [
+  "perf",
+  "menu_perf",
+  "search_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "start": "gor_01.s405.xa7e6cf",
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_WATCHDOG": 200,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SET_lab_menu_search": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "shot game_a",
+  "wait 300",
+  "shot game_b",
+  "dev key start 4",
+  "dev wait 60",
+  "dev until menu 120",
+  "dev wait 30",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 40",
+  "dev key y 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "shot typing_a",
+  "dev text m",
+  "wait 24",
+  "dev text u",
+  "wait 24",
+  "dev text s",
+  "wait 24",
+  "dev text h",
+  "wait 24",
+  "dev text r",
+  "wait 24",
+  "dev text o",
+  "wait 24",
+  "dev text o",
+  "wait 24",
+  "dev text m",
+  "wait 24",
+  "shot typing_b",
+  "dev key enter 4",
+  "dev wait 40",
+  "shot matches_a",
+  "wait 300",
+  "shot matches_b",
+  "end"
+ ],
+ "frame_budget": {
+  "base": "game",
+  "screens": [
+   "typing",
+   "matches"
+  ],
+  "max_extra_ms": 2.0,
+  "max_ratio": 1.5
+ },
+ "log_must": [
+  "^\\[fps\\] present \\d+: ",
+  "(?i)\\[search\\] find \"mushroom\": 1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 900
+}

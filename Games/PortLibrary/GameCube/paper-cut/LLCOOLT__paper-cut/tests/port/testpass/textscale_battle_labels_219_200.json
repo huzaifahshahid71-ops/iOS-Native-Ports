@@ -1,0 +1,57 @@
+{
+ "desc": "Text scale (0.6.0, port/include/port/text_scale.h): a Petal Meadows battle with Turn order (battle_order 2: the strip and each foe's tag), the timing verdict box (dojo_feedback) and the Simulated lag note (Lab practice_lag, 50 ms) on a 21:9 window (2520x1080) at Large text 200%. Judge: every label readable and inside its box, each box grown with its text, no line over another, nothing past the screen's edges.",
+ "groups": [
+  "menus",
+  "access",
+  "textscale"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "battle_order": 2,
+  "dojo_feedback": 1,
+  "practice_lag": 1,
+  "widescreen": 1,
+  "window_w": 2520,
+  "window_h": 1080,
+  "window_max": 0,
+  "large_text": 4
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": 1,
+  "TTYD_LABS": "practice_lag,turn_order",
+  "TTYD_BATTLE_ORDER_LOG": 1,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "press_until_control b 600",
+  "battle 4",
+  "wait_command mario 1800",
+  "wait 30",
+  "shot order",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 70",
+  "press a",
+  "wait 60",
+  "shot verdict",
+  "end"
+ ],
+ "ui_shots": true,
+ "expect_shots": [
+  "order",
+  "verdict"
+ ],
+ "timeout": 420,
+ "log_must": [
+  "\\[battle order\\] turn 1: Mario",
+  "\\[dojo\\] \\w+: "
+ ]
+}

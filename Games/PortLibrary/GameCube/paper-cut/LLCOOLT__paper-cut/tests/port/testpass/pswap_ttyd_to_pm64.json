@@ -1,0 +1,56 @@
+{
+ "desc": "Partner switch, Goombella out, Goombario picked on the wheel: Goombella goes, Goombario comes in (playtest 1: a switch between a Paper Mario 64 partner and its TTYD host only swapped the sprite)",
+ "groups": [
+  "pswap",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_WHEEL_TEST": "9,90"
+ },
+ "input": [
+  "wait 30",
+  "shot clip_start",
+  "wait 150",
+  "shot swapped",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "swapped"
+ ],
+ "log_must": [
+  "^\\[pswap\\] partner 1's look 0 -> 1 while out",
+  "^\\[pswap\\] partner 1 out and in again",
+  "^\\[pswap\\] partner 1: comes back in its new look"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 480,
+  "feature": "Partner switch choreography",
+  "shows": "the partner out going and the picked one coming in"
+ }
+}

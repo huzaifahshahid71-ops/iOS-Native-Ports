@@ -1,0 +1,51 @@
+{
+ "desc": "PM64 dojo (US, 16:9): with its setting off, Star Haven (reached by the test warp, a Paper Mario 64 ROM linked) has no dojo: Chan, Lee and The Master never stand there",
+ "groups": [
+  "pm64",
+  "pm64_dojo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_dojo": 0
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration,pm64_dojo",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PM64_HAVEN_TEST": 1,
+  "TTYD_GSW": "2026:1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1"
+ },
+ "input": [
+  "wait_map tik_hv 1800",
+  "until still 900",
+  "wait 120",
+  "shot room",
+  "where npcs",
+  "end"
+ ],
+ "expect_shots": [
+  "room"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] dojo: .* waits in",
+  "pc_pm64_dj_",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400
+}

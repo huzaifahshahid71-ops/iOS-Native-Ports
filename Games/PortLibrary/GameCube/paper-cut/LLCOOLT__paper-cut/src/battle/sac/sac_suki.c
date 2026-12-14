@@ -1,0 +1,1332 @@
+// Star-power special move Showstopper (sac_suki): the button-sequence game that can defeat enemies outright.
+#pragma optimize_for_size on
+#include <dolphin/pad.h>
+#ifdef TARGET_PC
+#include "battle/battle_ac.h" /* portBattleAcHold */
+#include "port/remake_icons.h" /* portRemakeSpKeyRowDisp */
+#endif
+#include "eff/n64/eff_crystal_n64.h"
+#include "eff/eff_starstone.h"
+#include "battle/battle.h"
+#include "battle/battle_audience.h"
+#include "battle/battle_event_cmd.h"
+#include "battle/battle_unit.h"
+#include "driver/camdrv.h"
+#include "driver/dispdrv.h"
+#include "driver/effdrv.h"
+#include "driver/icondrv.h"
+#include "driver/mapdrv.h"
+#include "evt/evt_cmd.h"
+#include "manager/evtmgr.h"
+#include "manager/evtmgr_cmd.h"
+#include "mario/mariost.h"
+#include "memory.h"
+#include "system.h"
+#include <dolphin/gx.h>
+#include <dolphin/mtx.h>
+#include <string.h>
+#include "icon_ids.h"
+#include "battle/sac/sac_common.h"
+#include "battle/sac/sac_suki.h"
+#include "battle/battle_database_common.h"
+#include "pmario_sound.h"
+#include "battle/battle_sub.h"
+#include "battle/battle_disp.h"
+#include "eff/n64/eff_stardust_n64.h"
+#include "evt/evt_batstage.h"
+#include "evt/evt_eff.h"
+#include "evt/evt_img.h"
+#include "evt/evt_map.h"
+#include "evt/evt_paper.h"
+#include "evt/evt_snd.h"
+#include "version.h"
+#ifdef TARGET_PC
+#include "port/view.h"
+#endif
+
+typedef struct SukiBtn {
+    s32 state;  // 0x0
+    s32 timer;  // 0x4, never used
+    s32 button; // 0x8
+    Vec pos;    // 0xC
+} SukiBtn;
+
+typedef struct SukiWork {
+    s32 state;                      // 0x0
+    s32 timer;                      // 0x4
+    s32 unitId;                     // 0x8
+    s32 round;                      // 0xC
+    s32 cur;                        // 0x10
+    s32 prev;                       // 0x14
+    s32 need;                       // 0x18
+    s32 time;                       // 0x1C
+    u8 flash;                       // 0x20
+    f32 offsetY;                    // 0x24
+    Vec starPos[6];                 // 0x28
+    char names[6][16];              // 0x70
+    Vec pos;                        // 0xD0
+    SukiBtn btn[7];                 // 0xDC
+    SukiBtn btn2[7];                // 0x184
+    s32 starState;                  // 0x22C
+    s32 starTimer;                  // 0x230
+    Vec spos;                       // 0x234
+    Vec from;                       // 0x240
+    Vec to;                         // 0x24C
+    u8 reserved_258[0xC];           // 0x258, never accessed
+    Vec scale;                      // 0x264
+    Vec rot;                        // 0x270
+    EffectEntry* eff;               // 0x27C
+    s32 effMode;                    // 0x280
+    BattleWeapon weapon;            // 0x284, copy of the attack with the per-level OHKO rate
+    u8 reserved_344[0x4C8 - 0x344]; // 0x344, never accessed (only cleared)
+} SukiWork;
+
+#ifdef TARGET_PC /* a texture callback (WebAssembly: a function is never data) */
+void tou_gamen_screen_tev(struct MapTevCallbackInfo* info);
+#else
+extern s32 tou_gamen_screen_tev[];
+#endif
+
+static USER_FUNC(main_suki);
+static void set_tev(MapTevCallbackInfo* info);
+static USER_FUNC(set_weapon);
+static USER_FUNC(star_stone_attack);
+static USER_FUNC(star_stone_appear);
+static USER_FUNC(wait_game_end);
+static USER_FUNC(start_game);
+static void disp_3D_alpha(CameraId cam, void* param);
+static void disp_3D(CameraId cam, void* param);
+static void disp_2D(CameraId cam, void* param);
+static SukiWork* get_ptr(void);
+static void main_star(void);
+static void main_base(void);
+static void main_button(s32 idx);
+void N__disp_2D(s32 side, s32 idx);
+
+/**
+ * Showstopper's weapon template (2 SP): picks the targets, and set_weapon copies it with the
+ * instant-KO chance the stars earned (the template's own chance, 100%, is 0 in the demos).
+ */
+static BattleWeapon weapon = {
+    "btl_wn_sac_sukkari_sukkiri", // name
+    ICON_199, // icon
+    {0}, // pad_06
+    0, // itemId
+    "msg_sukkari_sukkiri", // description
+    100, // baseAccuracy
+    0, // baseFpCost
+    2, // baseSpCost
+    0, // superguardsAllowed
+    1.0f, // reserved_14
+    1, // stylishCommandMultiplier
+    5, // reserved_19
+    100, // bingoSlotChance
+    50, // reserved_1B
+    NULL, // hpDamageFn
+    {0}, // hpDamageWork
+    NULL, // fpDamageFn
+    {0}, // fpDamageWork
+    TARGET_CLASS_NO_TREE_OR_SWITCH | TARGET_CLASS_NO_SYSTEM_UNIT | TARGET_CLASS_NO_OWN_ALLIANCE | TARGET_CLASS_NO_SELF | TARGET_CLASS_MAIN_PARTS | TARGET_CLASS_MULTIPLE, // targetClassFlags
+    TARGET_PROP_START_OPPOSING_SIDE, // targetPropertyFlags
+    ELEMENT_NORMAL, 0, // element..damagePattern
+    3, // acLevel
+    2, // reserved_6F
+    "msg_sac_7", // acHelpMsg
+    SPECIAL_ALWAYS_HITS | SPECIAL_UNGUARDABLE, // special
+    COUNTER_RESIST_ALL, // counterResistFlags
+    0, 0, 0, 0, 0, 0, 0, 0, // targetWeightFlags..poisonChance
+    0, 0, 0, 0, 0, 0, 0, 0, // poisonTime..dodgyTime
+    0, 0, 0, 0, 0, 0, 0, 0, // burnChance..atkChangeChance
+    0, 0, 0, 0, 0, 0, 0, // atkChangeTime..allergicTime
+#if VERSION <= VERSION_DEMO_JP
+    0, // ohkoChance
+#else
+    100, // ohkoChance
+#endif
+    0, 0, 0, 0, 0, 0, 0, 0, // chargeStrength..paybackTime
+    0, 0, 0, 0, 0, 0, 0, // holdFastTime..fpRegenStrength
+    {0}, // pad_AE
+    marioAttackEvent_Suki, // attackEvtScript
+    {0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0}, // stageEffectRates
+};
+
+/**
+ * Shows the action command rating sign for a cleared Showstopper round (LW(0) = round + 1, capped at 6,
+ * so later rounds give the higher signs) at screen position (-120, 120).
+ */
+static EVT_BEGIN(nice_event)
+    CALL(btlevtcmd_ACSuccessEffect, LW(0), -120, 120, 0)
+    RETURN
+EVT_END()
+
+/**
+ * Runs the Showstopper minigame every frame for the length of the move (started as a sibling script;
+ * args[0] is the partner's unit id).
+ * The first call clears the work and sets the six star positions and capture image names;
+ * every call updates the panel, buttons and star and queues the draw callbacks. Never finishes on its own.
+ */
+static USER_FUNC(main_suki) {
+    SukiWork* w = get_ptr();
+    EvtWord* args = event->args;
+    f32 posTbl[18] = {
+        95.0f,
+        35.0f,
+        -150.0f,
+        180.0f,
+        80.0f,
+        -150.0f,
+        95.0f,
+        110.0f,
+        -150.0f,
+        10.0f,
+        80.0f,
+        -150.0f,
+        30.0f,
+        -10.0f,
+        -150.0f,
+        160.0f,
+        -10.0f,
+        -150.0f,
+    };
+    s32 i;
+
+    if (isFirstCall) {
+        memset(w, 0, sizeof(SukiWork));
+        w->unitId = evtGetValue(event, args[0]);
+        memcpy(w->starPos, posTbl, sizeof(posTbl));
+        strcpy(w->names[0], "sac_suki_img0");
+        strcpy(w->names[1], "sac_suki_img1");
+        strcpy(w->names[2], "sac_suki_img2");
+        strcpy(w->names[3], "sac_suki_img3");
+        strcpy(w->names[4], "sac_suki_img4");
+        strcpy(w->names[5], "sac_suki_img5");
+        w->pos = (Vec){0.0f, -1000.0f, 0.0f};
+    }
+    main_base();
+    for (i = 0; i < 7; i++) {
+        main_button(i);
+    }
+    main_star();
+    dispEntry(CAMERA_2D, 901.0f, 1, disp_2D, 0);
+    dispEntry(CAMERA_3D, 0.0f, 1, disp_3D, 0);
+    dispEntry(CAMERA_3D, 0.0f, 2, disp_3D_alpha, 0);
+    return 0;
+}
+
+/**
+ * The button panel's state machine: slides it in,
+ * deals each round's buttons (round + 3 buttons in 180 + 10 * round frames, five rounds),
+ * checks the A/B/X/Y presses, cheers the audience by its size after a cleared round,
+ * and ends the game on a wrong press, a timeout or the fifth round.
+ */
+static void main_base(void) {
+    SukiWork* w = get_ptr();
+    s32 num = BattleAudience_GetAudienceNum();
+    s32 i;
+
+    switch (w->state) {
+        case 1:
+            w->state = 2;
+            w->timer = 0;
+        case 2:
+            if (w->round == 0) {
+                Vec v = {0.0f, -45.0f, 0.0f};
+                v.x = intplGetValue(4, -1000.0f, 0.0f, w->timer, 15);
+                w->pos = v;
+            }
+            if (w->timer == 0) {
+                if (w->starState != 4) {
+                    break;
+                }
+                memcpy(w->btn2, w->btn, sizeof(w->btn));
+                w->prev = w->cur;
+                if (w->round < 5) {
+                    w->cur = 0;
+                    w->need = w->round + 3;
+                    w->time = w->round * 10 + 180;
+                    for (i = 0; i < 7; i++) {
+                        SukiBtn* bt = &w->btn[i];
+                        if (i < w->need) {
+                            bt->state = 1;
+                        } else {
+                            bt->state = 0;
+                        }
+                    }
+                } else {
+                    for (i = 0; i < 7; i++) {
+                        w->btn[i].state = 0;
+                    }
+                }
+            }
+            w->offsetY = intplGetValue(0, -80.0f, 0.0f, w->timer, 15);
+            w->timer++;
+            if (w->timer >= 15) {
+                if (w->round >= 5) {
+                    w->state = 5;
+                    w->timer = 0;
+                    w->starState = 8;
+                } else {
+                    w->state = 4;
+                }
+                w->pos = (Vec){0.0f, -45.0f, 0.0f};
+            }
+            break;
+        case 3:
+            if (w->timer == 0) {
+                if (w->starState != 4) {
+                    break;
+                }
+                psndSFXOn("SFX_BTL_SAC_SUKKIRI2");
+                memcpy(w->btn2, w->btn, sizeof(w->btn));
+                w->prev = w->cur;
+                for (i = 0; i < 7; i++) {
+                    w->btn[i].state = 0;
+                }
+            }
+            w->offsetY = intplGetValue(0, -60.0f, 0.0f, w->timer, 15);
+            w->timer++;
+            if (w->timer >= 15) {
+                w->state = 5;
+                w->timer = 0;
+                w->starState = 8;
+            }
+            break;
+        case 4:
+            w->time--;
+            if (w->time <= 0) {
+                w->state = 3;
+                w->timer = 0;
+                break;
+            }
+            if (keyGetButtonTrg(0) & (PAD_BUTTON_A | PAD_BUTTON_B | PAD_BUTTON_X | PAD_BUTTON_Y)) {
+                u32 trg = keyGetButtonTrg(0);
+                if (w->btn[w->cur].button & trg) {
+                    EventEntry* e;
+                    s32 n;
+                    w->cur++;
+                    psndSFXOn("SFX_BTL_SAC_SUKKIRI1");
+                    if (w->cur < w->need) {
+                        break;
+                    }
+                    w->state = 2;
+                    w->timer = 0;
+                    w->round++;
+                    w->starState = 5;
+                    e = evtEntry(nice_event, 0, EVENT_START_NOW);
+                    n = w->round + 1;
+                    e->lwData[0] = n < 6 ? n : 6;
+                    if (num >= 1 && num <= 49) {
+                        BattleAudienceSoundCallKind(1);
+                    }
+                    if (num >= 50 && num <= 99) {
+                        BattleAudienceSoundCallKind(1);
+                        BattleAudienceSoundWhistleKind(1);
+                    }
+                    if (num >= 100 && num <= 149) {
+                        BattleAudienceSoundCallKind(2);
+                        BattleAudienceSoundWhistleKind(2);
+                    }
+                    if (num >= 150) {
+                        BattleAudienceSoundCallKind(2);
+                        BattleAudienceSoundWhistleKind(3);
+                    }
+                } else {
+                    w->state = 3;
+                    w->timer = 0;
+                }
+            }
+            break;
+        case 5:
+            w->timer++;
+            if (w->timer <= 30) {
+                Vec v = {0.0f, -45.0f, 0.0f};
+                v.x = intplGetValue(4, 0.0f, -1000.0f, w->timer, 30);
+                w->pos = v;
+            }
+            break;
+    }
+}
+
+// FAKE: inlining off (FAKES.md); without it main_button is inlined into main_suki (93 -> 147 instructions)
+#pragma dont_inline on
+/** Deals button idx of a new round: places it in the row and picks A, B, X or Y at random. */
+static void main_button(s32 idx) {
+    SukiWork* w = get_ptr();
+    SukiBtn* b = &w->btn[idx];
+    s32 tbl[4] = {0x100, 0x200, 0x400, 0x800};
+
+    switch (b->state) {
+        case 0:
+            break;
+        case 2:
+            break;
+        case 1:
+            b->state = 2;
+            {
+                Vec v = {0.0f, -40.0f, 0.0f};
+                v.x = 60.0f * (f32)idx - 30.0f * (f32)(w->need - 1);
+                b->pos = v;
+            }
+            b->button = tbl[irand(4)];
+            break;
+    }
+}
+#pragma dont_inline reset
+
+/**
+ * Moves the star (star stone effect type 5): rises from Mario and spins up to the top of the screen,
+ * spins with stardust after each cleared round, and flies from a star position towards the camera for each hit;
+ * also feeds its position, rotation and scale to the effect.
+ */
+static void main_star(void) {
+    SukiWork* w = get_ptr();
+    BattleUnit* mario = BattleGetMarioPtr(_battleWorkPointer);
+
+    switch (w->starState) {
+        case 1:
+            w->starState = 2;
+            w->starTimer = 0;
+            w->eff = effStarStoneEntry(5, 0.0f, -1000.0f, 0.0f, 1.0f);
+            BtlUnit_GetPos(mario, &w->spos.x, &w->spos.y, &w->spos.z);
+            w->spos.y += mario->sizeMultiplier * (f32)mario->height + 37.0f;
+            w->from = w->spos;
+            w->to = w->spos;
+            w->to.y += 50.0f;
+            w->to.z += -1.0f;
+            w->scale = (Vec){0.0f, 0.0f, 0.0f};
+            w->rot = (Vec){0.0f, 0.0f, 0.0f};
+            w->effMode = 4;
+        case 2:
+            w->starTimer++;
+            if (w->starTimer <= 100) {
+                w->spos.x = intplGetValue(0, w->from.x, w->to.x, w->starTimer, 100);
+                w->spos.y = intplGetValue(0, w->from.y, w->to.y, w->starTimer, 100);
+                w->spos.z = intplGetValue(0, w->from.z, w->to.z, w->starTimer, 100);
+                w->scale.x = w->scale.y = w->scale.z = intplGetValue(0, 0.0f, 2.0f, w->starTimer, 100);
+            } else {
+                w->spos.x = w->to.x;
+                w->spos.y = w->to.y;
+                w->spos.z = w->to.z;
+                w->scale.x = w->scale.y = w->scale.z = 2.0f;
+            }
+            w->rot.y = intplGetValue(4, 0.0f, 2160.0f, w->starTimer, 120);
+            if (w->starTimer >= 120) {
+                w->starState = 3;
+                w->starTimer = 0;
+                w->from = w->spos;
+                w->to.y = 300.0f;
+            }
+            break;
+        case 3:
+            w->starTimer++;
+            w->spos.y = intplGetValue(1, w->from.y, w->to.y, w->starTimer, 60);
+            if (w->starTimer >= 60) {
+                w->starState = 4;
+                w->starTimer = 0;
+                w->spos = (Vec){0.0f, 300.0f, 0.0f};
+                w->scale = (Vec){2.0f, 2.0f, 2.0f};
+                w->rot = (Vec){0.0f, 0.0f, 0.0f};
+            }
+            break;
+        case 5:
+            w->starState = 6;
+            w->starTimer = 0;
+            BtlUnit_GetPos(mario, &w->spos.x, &w->spos.y, &w->spos.z);
+            w->spos.y += 100.0f;
+            w->scale = (Vec){1.5f, 1.5f, 1.5f};
+            w->rot = (Vec){0.0f, 0.0f, 0.0f};
+            w->from.y = w->spos.y;
+            w->to.y = 300.0f;
+            effStardustN64Entry(0, w->spos.x, w->spos.y, w->spos.z, 32.0f);
+            break;
+        case 6:
+            w->starTimer++;
+            w->rot.y = intplGetValue(0, 0.0f, 1440.0f, w->starTimer, 40);
+            if (w->starTimer >= 40) {
+                w->starState = 7;
+                w->starTimer = 0;
+                effStardustN64Entry(4, w->spos.x, w->spos.y - 5.0f, w->spos.z, 40.0f);
+                effStardustN64Entry(4, 30.0f + w->spos.x, w->spos.y, w->spos.z, 40.0f);
+                effStardustN64Entry(4, w->spos.x - 30.0f, w->spos.y, w->spos.z, 40.0f);
+                psndSFXOn("SFX_BTL_SAC_SUKKIRI3");
+            }
+            break;
+        case 7:
+            w->starTimer++;
+            w->spos.y = intplGetValue(4, w->from.y, w->to.y, w->starTimer, 30);
+            if (w->starTimer >= 30) {
+                w->starState = 4;
+                w->starTimer = 0;
+                w->spos = (Vec){0.0f, 300.0f, 0.0f};
+                w->scale = (Vec){2.0f, 2.0f, 2.0f};
+                w->rot = (Vec){0.0f, 0.0f, 0.0f};
+            }
+            break;
+        case 8:
+            w->effMode = 4;
+            break;
+        case 9:
+            w->starTimer++;
+            w->spos.x = intplGetValue(0, w->from.x, w->to.x, w->starTimer, 20);
+            w->spos.y = intplGetValue(1, w->from.y, w->to.y, w->starTimer, 20);
+            w->spos.z = intplGetValue(0, w->from.z, w->to.z, w->starTimer, 20);
+            w->effMode = 7;
+            if (w->starTimer >= 20) {
+                w->starState = 8;
+                w->starTimer = 0;
+            }
+            break;
+        case 0:
+        case 10:
+            break;
+    }
+    if (w->eff) {
+        EffStarStoneWork* e = w->eff->userdata;
+        e->position.x = w->spos.x;
+        e->position.y = w->spos.y;
+        e->position.z = w->spos.z;
+        e->spinY = w->rot.x;
+        e->rotY = w->rot.y;
+        e->tiltZ = w->rot.z;
+        e->scale = 1.5f * w->scale.x;
+        e->cam = w->effMode;
+    }
+}
+
+/** Deletes the star effect and its stardust at the end of the move. */
+static USER_FUNC(end_suki) {
+    SukiWork* w = get_ptr();
+    effDelete(((EffStarStoneWork*)w->eff->userdata)->dust);
+    effDelete(w->eff);
+    return 2;
+}
+
+/**
+ * Draws the 2D panel: the frame, the remaining-time bar
+ * and the button row (the last round's buttons sliding out above the current ones),
+ * clipped to the panel's strip of screen. The JP and later releases draw the buttons through N__disp_2D.
+ */
+static void disp_2D(CameraId cam, void* param) {
+#ifdef TARGET_PC
+    portBattleAcHold(_battleWorkPointer); /* as the game frame shown (frame rates above 60) */
+#endif
+    Mtx m;
+    SukiWork* w = get_ptr();
+    s32 i;
+#ifdef TARGET_PC
+    /* remake set on: the remake's row of button holes stands in for the game's long panel (below) */
+    const s32 remakeRows = portRemakeSpKeyRowDisp(0, 0.0f, 0.0f, 0.0f, 0);
+
+    if (!remakeRows) {
+#endif
+    PSMTXScale(m, 26.0f, 1.0f, 1.0f);
+    PSMTXTransApply(m, m, w->pos.x, 60.0f + w->pos.y, w->pos.z);
+    iconDispGx2(m, ICON_DISP_2D, ICON_08E);
+    {
+        Vec a = {0.0f, 0.0f, 0.0f};
+        a.x = 215.0f + w->pos.x;
+        a.y = 60.0f + w->pos.y;
+        a.z = w->pos.z;
+        iconDispGx(&a, ICON_DISP_2D, ICON_090, 1.0f);
+    }
+    {
+        Vec b = {0.0f, 0.0f, 0.0f};
+        b.x = w->pos.x - 215.0f;
+        b.y = 60.0f + w->pos.y;
+        b.z = w->pos.z;
+        iconDispGx(&b, ICON_DISP_2D, ICON_08F, 1.0f);
+    }
+#ifdef TARGET_PC
+    }
+#endif
+    GXSetScissor(0, 0x91, gp->fbWidth, 0x50);
+#ifdef TARGET_PC
+    /* the rows' holes behind their buttons: the buttons stand on their y (anchored at their foot, 40 high) 60
+     * apart round x 0, the last round's row 80 higher; a row slides in with the game's panel (pos.x) */
+    if (remakeRows) {
+        s32 prevCount = 0;
+        s32 curShown = 0;
+        for (i = 0; i < 7; i++) {
+            if (w->btn2[i].state != 0) {
+                prevCount++;
+            }
+            if (w->btn[i].state != 0) {
+                curShown = 1;
+            }
+        }
+        if (prevCount >= 3) {
+            portRemakeSpKeyRowDisp(prevCount, w->pos.x, 60.0f + w->offsetY + w->btn2[0].pos.y + 80.0f + 20.0f,
+                                   60.0f, 0xFF);
+        }
+        if (curShown) {
+            portRemakeSpKeyRowDisp(w->need, w->pos.x, 60.0f + w->offsetY - 40.0f + 20.0f, 60.0f, 0xFF);
+        }
+    }
+#endif
+#if VERSION <= VERSION_DEMO_JP
+    for (i = 0; i < 7; i++) {
+        u16 icon;
+        if (w->btn2[i].state != 0) {
+            if (i < w->prev) {
+                switch (w->btn2[i].button) {
+                    case 0x100:
+                        icon = ICON_065;
+                        break;
+                    case 0x200:
+                        icon = ICON_067;
+                        break;
+                    case 0x400:
+                        icon = ICON_069;
+                        break;
+                    case 0x800:
+                        icon = ICON_06B;
+                        break;
+                    case 0x40:
+                        icon = ICON_07F;
+                        break;
+                    case 0x20:
+                        icon = ICON_081;
+                        break;
+                    case 0x10:
+                        icon = ICON_083;
+                        break;
+                    default:
+                        icon = 0;
+                        break;
+                }
+            } else {
+                switch (w->btn2[i].button) {
+                    case 0x100:
+                        icon = ICON_064;
+                        break;
+                    case 0x200:
+                        icon = ICON_066;
+                        break;
+                    case 0x400:
+                        icon = ICON_068;
+                        break;
+                    case 0x800:
+                        icon = ICON_06A;
+                        break;
+                    case 0x40:
+                        icon = ICON_07E;
+                        break;
+                    case 0x20:
+                        icon = ICON_080;
+                        break;
+                    case 0x10:
+                        icon = ICON_082;
+                        break;
+                    default:
+                        icon = 0;
+                        break;
+                }
+            }
+            if (icon) {
+                Vec pos = {0.0f, 0.0f, 0.0f};
+                pos.x = w->btn2[i].pos.x;
+                pos.y = 60.0f + ((80.0f + w->btn2[i].pos.y) + w->offsetY);
+                pos.z = w->btn2[i].pos.z;
+                iconDispGx(&pos, ICON_DISP_2D, icon, 1.0f);
+            }
+        }
+        if (w->btn[i].state == 2) {
+            if (i < w->cur) {
+                switch (w->btn[i].button) {
+                    case 0x100:
+                        icon = ICON_065;
+                        break;
+                    case 0x200:
+                        icon = ICON_067;
+                        break;
+                    case 0x400:
+                        icon = ICON_069;
+                        break;
+                    case 0x800:
+                        icon = ICON_06B;
+                        break;
+                    case 0x40:
+                        icon = ICON_07F;
+                        break;
+                    case 0x20:
+                        icon = ICON_081;
+                        break;
+                    case 0x10:
+                        icon = ICON_083;
+                        break;
+                    default:
+                        icon = 0;
+                        break;
+                }
+            } else {
+                switch (w->btn[i].button) {
+                    case 0x100:
+                        icon = ICON_064;
+                        break;
+                    case 0x200:
+                        icon = ICON_066;
+                        break;
+                    case 0x400:
+                        icon = ICON_068;
+                        break;
+                    case 0x800:
+                        icon = ICON_06A;
+                        break;
+                    case 0x40:
+                        icon = ICON_07E;
+                        break;
+                    case 0x20:
+                        icon = ICON_080;
+                        break;
+                    case 0x10:
+                        icon = ICON_082;
+                        break;
+                    default:
+                        icon = 0;
+                        break;
+                }
+            }
+            if (icon) {
+                Vec pos = {0.0f, 0.0f, 0.0f};
+                pos.x = w->btn[i].pos.x;
+                pos.y = 60.0f + (w->btn[i].pos.y + w->offsetY);
+                pos.z = w->btn[i].pos.z;
+                iconDispGx(&pos, ICON_DISP_2D, icon, 1.0f);
+            }
+        }
+    }
+#else
+    for (i = 0; i < 7; i++) {
+        N__disp_2D(0, i);
+        N__disp_2D(1, i);
+    }
+#endif
+    GXSetScissor(0, 0, gp->fbWidth, gp->efbHeight);
+}
+
+#if VERSION >= VERSION_JP
+/**
+ * Draws button idx of the previous round's row (side 0, 80 pixels higher) or the current row (side 1),
+ * with the pressed icon for buttons already entered.
+ */
+void N__disp_2D(s32 side, s32 idx) {
+    SukiWork* w = get_ptr();
+    SukiBtn* b;
+    s32 cur;
+    f32 yoff;
+    u16 icon;
+    s32 t;
+
+    if (side == 0) {
+        cur = w->prev;
+        yoff = 80.0f;
+        b = &w->btn2[idx];
+    } else {
+        cur = w->cur;
+        yoff = 0.0f;
+        b = &w->btn[idx];
+    }
+    if (side == 0 && b->state == 0) {
+        return;
+    }
+    if (side == 1 && b->state != 2) {
+        return;
+    }
+    switch (b->button) {
+        case 0x100:
+            t = ICON_064;
+            if (idx < cur) {
+                t = ICON_065;
+            }
+            icon = t;
+            break;
+        case 0x200:
+            t = ICON_066;
+            if (idx < cur) {
+                t = ICON_067;
+            }
+            icon = t;
+            break;
+        case 0x400:
+            t = ICON_068;
+            if (idx < cur) {
+                t = ICON_069;
+            }
+            icon = t;
+            break;
+        case 0x800:
+            t = ICON_06A;
+            if (idx < cur) {
+                t = ICON_06B;
+            }
+            icon = t;
+            break;
+        case 0x40:
+            t = ICON_07E;
+            if (idx < cur) {
+                t = ICON_07F;
+            }
+            icon = t;
+            break;
+        case 0x20:
+            t = ICON_080;
+            if (idx < cur) {
+                t = ICON_081;
+            }
+            icon = t;
+            break;
+        case 0x10:
+            t = ICON_082;
+            if (idx < cur) {
+                t = ICON_083;
+            }
+            icon = t;
+            break;
+    }
+    if (icon) {
+        Vec pos = {0.0f, 0.0f, 0.0f};
+        pos.x = b->pos.x;
+        pos.y = 60.0f + (w->offsetY + (b->pos.y + yoff));
+        pos.z = b->pos.z;
+        iconDispGx(&pos, ICON_DISP_2D, icon, 1.0f);
+    }
+}
+#endif
+
+/** 3D draw callback; draws nothing (the demo only fetches the work). */
+static void disp_3D(CameraId cam, void* param) {
+#ifdef TARGET_PC
+    portBattleAcHold(_battleWorkPointer); /* as the game frame shown (frame rates above 60) */
+#endif
+#if VERSION <= VERSION_DEMO_JP
+    get_ptr();
+#endif
+}
+
+/** Translucent 3D draw callback; draws nothing. */
+static void disp_3D_alpha(CameraId cam, void* param) {
+#ifdef TARGET_PC
+    portBattleAcHold(_battleWorkPointer); /* as the game frame shown (frame rates above 60) */
+#endif
+}
+
+#ifdef TARGET_PC
+BATTLE_AC_WORK_FITS(SukiWork);
+#endif
+// FAKE: inlining off (FAKES.md); without it get_ptr is inlined into its callers (16 shrink, e.g. star_stone_appear 11 -> 5 instructions)
+#pragma dont_inline on
+/** Returns the Showstopper work, which lives in the battle's action command work area. */
+static SukiWork* get_ptr(void) {
+    return (SukiWork*)_battleWorkPointer->actionCommands.work;
+}
+#pragma dont_inline reset
+
+#ifdef TARGET_PC
+/* A versus computer playing Showstopper (port/src/aurora/versus_cpu_aurora.c,
+ * which knows it is running): the button the game waits for now, the
+ * button's place in the row and the round; 0 while none is wanted. */
+int portShowstopperWants(s32* button, s32* cur, s32* round) {
+    SukiWork* w;
+    if (_battleWorkPointer == NULL) {
+        return 0;
+    }
+    w = get_ptr();
+    if (w->state != 4 || w->cur < 0 || w->cur >= w->need || w->cur >= 7) {
+        return 0;
+    }
+    *button = w->btn[w->cur].button;
+    *cur = w->cur;
+    *round = w->round;
+    return 1;
+}
+
+int portVersusShowstopperSoft(void); /* port/include/port/versus.h */
+
+/* Versus with the Showstopper rule off (docs/VERSUS.md): its hit takes a
+ * share of each foe's max HP (hpDamageWork[0]: the knock-out chance the stars
+ * earned, 50..100%, over 3: a sixth to a third), rounded up. */
+static s32 portShowstopperDamage(struct BattleUnit* attacker, struct BattleWeapon* weapon, struct BattleUnit* target,
+                                 struct BattleUnitPart* part) {
+    (void)attacker;
+    (void)part;
+    return (s32)((target->maxHp * (s32)weapon->hpDamageWork[0] + 299) / 300);
+}
+#endif
+
+/** Starts the button game once the star is in place. */
+static USER_FUNC(start_game) {
+    SukiWork* w = get_ptr();
+    w->state = 1;
+    return 2;
+}
+
+/**
+ * Waits until the button game ends, then returns in args[0] how many stars were earned:
+ * cleared rounds plus one (1..6).
+ */
+static USER_FUNC(wait_game_end) {
+    SukiWork* w = get_ptr();
+    EvtWord* args = event->args;
+    if (w->state == 5) {
+        evtSetValue(event, args[0], w->round + 1);
+        return 2;
+    }
+    return 0;
+}
+
+/** Starts the star's appearance over Mario. */
+static USER_FUNC(star_stone_appear) {
+    SukiWork* w = get_ptr();
+    w->starState = 1;
+    return 2;
+}
+
+/** Waits until the star has reached its place at the top of the screen. */
+static USER_FUNC(wait_star_stone_up_end) {
+    return get_ptr()->starState == 4 ? 2 : 0;
+}
+
+/** Returns in args[1..3] the battle-space position of star args[0] (0..5), where its shot starts. */
+static USER_FUNC(star_stone_get_attack_point) {
+    SukiWork* w = get_ptr();
+    EvtWord* args = event->args;
+    s32 i = evtGetValue(event, args[0]);
+    evtSetFloat(event, args[1], w->starPos[i].x);
+    evtSetFloat(event, args[2], w->starPos[i].y);
+    evtSetFloat(event, args[3], w->starPos[i].z);
+    return 2;
+}
+
+/** Sends the star from position args[0] flying towards the camera (a 20-frame shot). */
+static USER_FUNC(star_stone_attack) {
+    SukiWork* w = get_ptr();
+    s32 i = evtGetValue(event, event->args[0]);
+    u8* cam;
+    w->starState = 9;
+    w->starTimer = 0;
+    w->from = w->starPos[i];
+    w->spos = w->from;
+    cam = (u8*)camGetPtr(CAMERA_3D);
+    w->to = *(Vec*)(cam + 0xC);
+    w->to.y += 20.0f;
+    w->to.z += 10.0f;
+    return 2;
+}
+
+/** Waits until the current star shot has finished. */
+static USER_FUNC(wait_star_stone_attack_end) {
+    return get_ptr()->starState == 8 ? 2 : 0;
+}
+
+typedef struct OhkoRateTbl {
+    u8 rate[6];
+} OhkoRateTbl;
+
+/** Showstopper's instant-KO chance (%) for 1 to 6 stars earned, read by set_weapon. */
+const OhkoRateTbl N_ohko_rate_tbl = {{50, 60, 70, 80, 90, 100}};
+
+/**
+ * Returns in args[1] a copy of Showstopper's weapon whose instant-KO chance depends on the stars earned in
+ * args[0]: 50, 60, 70, 80, 90 or 100%.
+ */
+static USER_FUNC(set_weapon) {
+    EvtWord* args = event->args;
+    s32 idx = evtGetValue(event, args[0]);
+    SukiWork* w = get_ptr();
+    OhkoRateTbl tbl = N_ohko_rate_tbl;
+    memcpy(&w->weapon, &weapon, sizeof(BattleWeapon));
+    w->weapon.ohkoChance = tbl.rate[idx - 1];
+#ifdef TARGET_PC
+    if (portVersusShowstopperSoft()) {
+        w->weapon.hpDamageWork[0] = w->weapon.ohkoChance;
+        w->weapon.hpDamageFn = portShowstopperDamage;
+        w->weapon.special |= SPECIAL_PIERCES_DEFENSE;
+        w->weapon.ohkoChance = 0;
+    }
+#endif
+    evtSetValue(event, args[1], (EvtWord)&w->weapon);
+    return 2;
+}
+
+/** Hides (args[0] 0) or shows the audience. */
+static USER_FUNC(aud_set_draw) {
+    EvtWord* args = event->args;
+    BattleAudience* a = BattleAudienceBaseGetPtr();
+    if (evtGetValue(event, args[0]) == 0) {
+        a->flags |= AUDIENCE_FLAG_HIDDEN;
+    } else {
+        a->flags &= ~AUDIENCE_FLAG_HIDDEN;
+    }
+    return 2;
+}
+
+/** Sets the brightness (0..255) the flash TEV callback draws the stage with, from args[0]. */
+static USER_FUNC(flash_update) {
+    u8 v = evtGetValue(event, event->args[0]);
+    get_ptr()->flash = v;
+    return 2;
+}
+
+/** Returns in args[1] 1 if the stage has a map object named args[0], else 0. */
+static USER_FUNC(exist_map) {
+    EvtWord* args = event->args;
+    if (mapGetMapObj((char*)evtGetValue(event, args[0]))) {
+        evtSetValue(event, args[1], 1);
+    } else {
+        evtSetValue(event, args[1], 0);
+    }
+    return 2;
+}
+
+/** Projects world position args[0..2] to the battle screen and returns x and y in args[3] and args[4]. */
+static USER_FUNC(get_screen_point) {
+    EvtWord* args = event->args;
+    Vec v;
+    v.x = evtGetFloat(event, args[0]);
+    v.y = evtGetFloat(event, args[1]);
+    v.z = evtGetFloat(event, args[2]);
+    btlGetScreenPoint(&v, &v);
+#ifdef TARGET_PC
+    if (portViewMirrored()) {
+        v.x = -v.x; /* the game's own picture: the rect of a copy (imgdrv.c finds it in the flipped frame) */
+    }
+#endif
+    evtSetFloat(event, args[3], v.x);
+    evtSetFloat(event, args[4], v.y);
+    return 2;
+}
+
+/** Spawns the crystal shine effect at the star position args[0], args[1] (z 30), drawn on the 3D effect camera. */
+static USER_FUNC(eff_crystal) {
+    EvtWord* args = event->args;
+    f32 x = evtGetFloat(event, args[0]);
+    f32 y = evtGetFloat(event, args[1]);
+    EffectEntry* e = effCrystalN64Entry(6, 60, x, y, 30.0f, 1.0f);
+    ((EffCrystalN64Work*)e->userdata)->camera = 7;
+    return 2;
+}
+
+/** Returns in args[1] the capture image name of star args[0] ("sac_suki_img0".."5"). */
+static USER_FUNC(get_img_name) {
+    EvtWord* args = event->args;
+    s8 idx = evtGetValue(event, args[0]);
+    SukiWork* w = get_ptr();
+    evtSetValue(event, args[1], (EvtWord)w->names[idx]);
+    return 2;
+}
+
+/** A grey colour of brightness v, fully opaque. */
+static inline GXColor mk_suki(u8 v) {
+    GXColor c = {0, 0, 0, 255};
+    c.r = v;
+    c.g = v;
+    c.b = v;
+    return c;
+}
+/** Map TEV callback for the flash: draws the stage as a flat grey of the current flash brightness. */
+static void set_tev(MapTevCallbackInfo* info) {
+    u8 v = get_ptr()->flash;
+    GXSetTevOrder(0, 0xFF, 0xFF, 4);
+    GXSetTevColorOp(0, 0, 0, 0, 1, 0);
+    GXSetTevAlphaOp(0, 0, 0, 0, 1, 0);
+    GXSetTevColorIn(0, 15, 15, 15, 2);
+    GXSetTevAlphaIn(0, 7, 7, 7, 1);
+    GXSetTevColor(1, mk_suki(v));
+    info->tevStage = 1;
+    info->texMap = 0;
+    info->texCoord = 0;
+}
+
+/**
+ * Showstopper, the Garnet Star's special move (star stone effect type 5):
+ * Mario raises the star, the player presses the shown buttons over up to five rounds,
+ * then each earned star flies out with a paper flourish and a crystal shine,
+ * the stage flashes and every enemy not evasive is checked against the instant-KO chance the stars bought.
+ */
+EVT_BEGIN(marioAttackEvent_Suki)
+    // A knocked-out partner is left out; with no enemy to target the move ends at once.
+    CALL(btlevtcmd_GetUnitId, BTL_UNIT_PARTNER, LW(14))
+    CALL(btlevtcmd_GetBodyId, LW(14), LW(15))
+    CALL(btlevtcmd_CheckStatus, LW(14), STATUS_INSTANT_KILL, LW(0))
+    IF_INT_NOT_EQUAL(LW(0), 0)
+        SET_VALUE(LW(14), -1)
+    END_IF
+    CALL(btlevtcmd_ChoiceSamplingEnemy, PTR(&weapon), LW(3), LW(4))
+    CALL(btlevtcmd_GetSelectEnemy, LW(3), LW(4))
+    IF_INT_EQUAL(LW(3), -1)
+        GOTO(99)
+    END_IF
+    // Mario declares the attack, pays the Star Power and Showstopper's work starts.
+    CALL(btlevtcmd_AttackDeclare, BTL_UNIT_SELF, LW(3), LW(4))
+    CALL(btlevtcmd_WaitGuardMove)
+    CALL(btlevtcmd_CommandPayWeaponCost, BTL_UNIT_SELF)
+    CALL(btlevtcmd_CommandGetWeaponAddress, BTL_UNIT_SELF, LW(0))
+    CALL(btlevtcmd_WeaponAftereffect, LW(0))
+    CALL(btlevtcmd_reset_move_color_lv_all)
+    BEGIN_SIBLING_EVENT
+        CALL(main_suki, LW(14))
+    END_SIBLING_EVENT
+    // Crystal Star opening: Mario holds up the star item and the Crystal Star appears in stardust.
+    CALL_CHILD(sac_start_camera_evt)
+    WAIT_MS(500)
+    CALL(btlevtcmd_snd_se, BTL_UNIT_SELF, STRING("SFX_BTL_SAC_START1"), EVT_NULLPTR, 0, EVT_NULLPTR)
+    CALL_CHILD(sac_mario_item_on_evt)
+    WAIT_MS(500)
+    CALL(btlevtcmd_snd_se, BTL_UNIT_SELF, STRING("SFX_BTL_SAC_START2"), EVT_NULLPTR, 0, LW(11))
+    CALL(star_stone_appear)
+    BEGIN_SIBLING_EVENT
+        CALL_CHILD(sac_start_stardust)
+    END_SIBLING_EVENT
+    WAIT_FRAMES(100)
+    CALL(btlevtcmd_snd_se, BTL_UNIT_SELF, STRING("SFX_BTL_SAC_START3"), EVT_NULLPTR, 0, EVT_NULLPTR)
+    CALL(evt_snd_sfxoff, LW(11))
+    WAIT_FRAMES(40)
+    // Mario puts the item away, returns home and waits for the star to rise.
+    CALL_CHILD(sac_mario_item_on_end_evt)
+    CALL_CHILD(sac_mario_back_home)
+    CALL(btlevtcmd_AnimeChangePose, BTL_UNIT_SELF, 1, STRING("M_I_Y"))
+    CALL(wait_star_stone_up_end)
+    WAIT_MS(100)
+    // The button game runs with the help shown and the crowd cheering; the stars earned set the KO chance.
+    BEGIN_SIBLING_EVENT
+        CALL(sac_cheer, 0)
+    END_SIBLING_EVENT
+    CALL(sac_ac_help_on)
+    CALL(start_game)
+    CALL(wait_game_end, LW(0))
+    CALL(sac_ac_help_off)
+    CALL(sac_cheer_end)
+    CALL(set_weapon, LW(0), LW(9))
+    WAIT_MS(500)
+    // The camera pulls back to show the whole stage.
+    CALL(evt_btl_camera_set_mode, 0, 0)
+    CALL(evt_btl_camera_set_moveSpeedLv, 0, 2)
+    WAIT_MS(1000)
+    // Each star earned flies out with a paper flourish, a crystal shine and a screen shake.
+    SET_VALUE(LW(10), 0)
+    SET_VALUE(LW(11), LW(0))
+    CALL(evt_paper_entry, STRING("OFF_d_yabu_small"))
+    LOOP(LW(11))
+        CALL(star_stone_get_attack_point, LW(10), LW(1), LW(2), LW(3))
+        CALL(get_img_name, LW(10), LW(13))
+        CALL(evt_img_entry, LW(13))
+        CALL(evt_img_set_paper, LW(13), STRING("OFF_d_yabu_small"))
+        CALL(get_screen_point, LW(1), LW(2), LW(3), LW(4), LW(5))
+        ADD(LW(4), 256)
+        MULTIPLY(LW(5), -1)
+        ADD(LW(5), 204)
+        CALL(evt_img_alloc_capture, LW(13), 0, 0, 0, LW(4), LW(5), 96, 72)
+        CALL(evt_img_clear_virtual_point, LW(13))
+        CALL(evt_img_onoff, LW(13), 1)
+        CALL(evt_img_set_paper_anim, LW(13), STRING("A_1"))
+        BEGIN_SIBLING_EVENT
+            CALL(star_stone_attack, LW(10))
+            CALL(evt_btl_camera_shake_h, 0, 8, 0, 10, 0)
+        END_SIBLING_EVENT
+        CALL(eff_crystal, LW(1), LW(2))
+        CALL(evt_eff, STRING(""), STRING("indirect"), 0, LW(1), LW(2), 30, 60, 0, 0, 0, 0, 0, 0, 0)
+        CALL(evt_snd_sfxon, STRING("SFX_BTL_SAC_SUKKIRI4"), 0)
+        CALL(evt_snd_sfxon, STRING("SFX_BTL_SAC_SUKKIRI4_2"), 0)
+        IF_INT_EQUAL(LW(10), 0)
+            // With the first star, every enemy that can be hurt flinches.
+            CALL(btlevtcmd_GetEnemyBelong, BTL_UNIT_SELF, LW(1))
+            CALL(btlevtcmd_SamplingEnemy, BTL_UNIT_SELF, LW(1), PTR(&weapon))
+            CALL(btlevtcmd_ChoiceSamplingEnemy, PTR(&weapon), LW(3), LW(4))
+            CALL(btlevtcmd_GetSelectEnemy, LW(3), LW(4))
+            LABEL(5)
+            IF_INT_EQUAL(LW(3), -1)
+                GOTO(8)
+            END_IF
+            CALL(btlevtcmd_CheckPartsAttribute, LW(3), LW(4), PART_ATTR_IMMUNE_TO_DAMAGE_OR_STATUS, LW(1))
+            IF_INT_EQUAL(LW(1), 0)
+                CALL(btlevtcmd_AnimeChangePoseType, LW(3), LW(4), BTL_POSE_DAMAGE)
+            END_IF
+            CALL(btlevtcmd_GetSelectNextEnemy, LW(3), LW(4))
+            GOTO(5)
+        END_IF
+        LABEL(8)
+        WAIT_FRAMES(30)
+        CALL(wait_star_stone_attack_end)
+        ADD(LW(10), 1)
+    END_LOOP
+    // The paper flourishes are cleared away.
+    CALL(evt_paper_delete, STRING("OFF_d_yabu_small"))
+    SET_VALUE(LW(10), 0)
+    SET_VALUE(LW(11), LW(0))
+    LOOP(LW(11))
+        CALL(get_img_name, LW(10), LW(13))
+        CALL(evt_img_release, LW(13))
+        ADD(LW(10), 1)
+    END_LOOP
+    // The stage flashes white four times.
+    CALL_CHILD(flash_evt)
+    SET_VALUE(LW(10), 3)
+    LOOP(4)
+        CALL(evt_snd_sfxon, STRING("SFX_BTL_SAC_SUKKIRI5"), 0)
+        LOOP(4)
+            ADD(LW(10), 63)
+            CALL(flash_update, LW(10))
+            CALL_CHILD(flash_main_evt)
+            WAIT_FRAMES(1)
+        END_LOOP
+        LOOP(4)
+            SUBTRACT(LW(10), 63)
+            CALL(flash_update, LW(10))
+            CALL_CHILD(flash_main_evt)
+            WAIT_FRAMES(1)
+        END_LOOP
+    END_LOOP
+    CALL_CHILD(flash_cancel_evt)
+    // Every enemy that is not evasive is checked against the instant-KO chance.
+    CALL(btlevtcmd_GetEnemyBelong, BTL_UNIT_SELF, LW(0))
+    CALL(btlevtcmd_SamplingEnemy, BTL_UNIT_SELF, LW(0), PTR(&weapon))
+    CALL(btlevtcmd_ChoiceSamplingEnemy, PTR(&weapon), LW(3), LW(4))
+    CALL(btlevtcmd_GetSelectEnemy, LW(3), LW(4))
+    LABEL(10)
+    IF_INT_EQUAL(LW(3), -1)
+        GOTO(20)
+    END_IF
+    CALL(btlevtcmd_CheckPartsAttribute, LW(3), LW(4), PART_ATTR_EVASIVE, LW(0))
+    IF_INT_EQUAL(LW(0), 0)
+        CALL(btlevtcmd_CheckDamage, BTL_UNIT_SELF, LW(3), LW(4), LW(9), DAMAGE_FLAG_LAST_HIT, LW(5))
+    END_IF
+    CALL(btlevtcmd_GetSelectNextEnemy, LW(3), LW(4))
+    GOTO(10)
+    LABEL(20)
+    // The camera resets and the move's work is freed.
+    WAIT_FRAMES(30)
+    CALL(evt_btl_camera_set_mode, 0, 0)
+    CALL(end_suki)
+    CALL(btlevtcmd_StartWaitEvent, BTL_UNIT_SELF)
+    RETURN
+EVT_END()
+
+/**
+ * Darkens the battle for the finishing flash: hooks the flash TEV callback onto the stage objects, hides Mario,
+ * the partner and the audience, blacks out the enemies and darkens the stage.
+ */
+EVT_BEGIN(flash_evt)
+    CALL(evt_map_set_tevcallback, 1, PTR(set_tev))
+    CALL(evt_mapobj_flag_onoff, 1, 1, STRING("bti_S"), 16777216)
+    CALL(evt_mapobj_flag_onoff, 1, 0, STRING("bti_S"), 256)
+    CALL(exist_map, STRING("A1"), LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_mapobj_flag_onoff, 1, 0, STRING("A1"), 251658240)
+        CALL(evt_mapobj_flag_onoff, 1, 1, STRING("A1"), 16777216)
+        CALL(evt_mapobj_flag_onoff, 1, 0, STRING("A1"), 256)
+    END_IF
+    CALL(exist_map, STRING("A2"), LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_mapobj_flag_onoff, 1, 1, STRING("A2"), 16777216)
+        CALL(evt_mapobj_flag_onoff, 1, 0, STRING("A2"), 256)
+    END_IF
+    CALL(exist_map, STRING("B"), LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_mapobj_flag_onoff, 1, 1, STRING("B"), 16777216)
+        CALL(evt_mapobj_flag_onoff, 1, 0, STRING("B"), 256)
+    END_IF
+    CALL(exist_map, STRING("C"), LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_mapobj_flag_onoff, 1, 1, STRING("C"), 16777216)
+        CALL(evt_mapobj_flag_onoff, 1, 0, STRING("C"), 256)
+    END_IF
+    CALL(btlevtcmd_SetAlpha, BTL_UNIT_SELF, 1, 0)
+    CALL(btlevtcmd_OnPartsAttribute, BTL_UNIT_SELF, 1, PART_ATTR_NO_SHADOW)
+    IF_INT_NOT_EQUAL(LW(14), -1)
+        CALL(btlevtcmd_SetAlpha, LW(14), LW(15), 0)
+        CALL(btlevtcmd_OnPartsAttribute, LW(14), LW(15), PART_ATTR_NO_SHADOW)
+    END_IF
+    CALL(btlevtcmd_GetEnemyBelong, BTL_UNIT_SELF, LW(0))
+    CALL(btlevtcmd_SamplingEnemy, BTL_UNIT_SELF, LW(0), PTR(&weapon))
+    CALL(btlevtcmd_ChoiceSamplingEnemy, PTR(&weapon), LW(3), LW(4))
+    CALL(btlevtcmd_GetSelectEnemy, LW(3), LW(4))
+    LABEL(5)
+    IF_INT_EQUAL(LW(3), -1)
+        GOTO(8)
+    END_IF
+    CALL(btlevtcmd_SetRGB, LW(3), LW(4), 0, 0, 0)
+    CALL(btlevtcmd_GetSelectNextEnemy, LW(3), LW(4))
+    GOTO(5)
+    LABEL(8)
+    CALL(aud_set_draw, 0)
+    CALL(evt_batstage_set_stg_dark, 0, 0, 0)
+    CALL(evt_batstage_set_aud_dark, 0, 0, 0)
+    RETURN
+EVT_END()
+
+/** One step of the flash: sets the stage brightness to LW(10) and tints every enemy the opposite way (255 - LW(10)). */
+EVT_BEGIN(flash_main_evt)
+    SET_VALUE(LW(11), 255)
+    SUBTRACT(LW(11), LW(10))
+    CALL(flash_update, LW(10))
+    CALL(btlevtcmd_GetEnemyBelong, BTL_UNIT_SELF, LW(0))
+    CALL(btlevtcmd_SamplingEnemy, BTL_UNIT_SELF, LW(0), PTR(&weapon))
+    CALL(btlevtcmd_ChoiceSamplingEnemy, PTR(&weapon), LW(3), LW(4))
+    CALL(btlevtcmd_GetSelectEnemy, LW(3), LW(4))
+    LABEL(5)
+    IF_INT_EQUAL(LW(3), -1)
+        GOTO(8)
+    END_IF
+    CALL(btlevtcmd_SetRGB, LW(3), LW(4), LW(11), LW(11), LW(11))
+    CALL(btlevtcmd_GetSelectNextEnemy, LW(3), LW(4))
+    GOTO(5)
+    LABEL(8)
+    RETURN
+EVT_END()
+
+/**
+ * Undoes flash_evt: restores the stage objects (and the "gamen" screen's TEV callback where the stage has one),
+ * shows Mario, the partner and the audience again, resets the enemies' colour and the stage darkness.
+ */
+EVT_BEGIN(flash_cancel_evt)
+    CALL(evt_mapobj_flag_onoff, 1, 0, STRING("bti_S"), 251658240)
+    CALL(evt_mapobj_flag_onoff, 1, 1, STRING("bti_S"), 256)
+    CALL(exist_map, STRING("A1"), LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_mapobj_flag_onoff, 1, 0, STRING("A1"), 251658240)
+        CALL(evt_mapobj_flag_onoff, 1, 1, STRING("A1"), 256)
+    END_IF
+    CALL(exist_map, STRING("A2"), LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_mapobj_flag_onoff, 1, 0, STRING("A2"), 251658240)
+        CALL(evt_mapobj_flag_onoff, 1, 1, STRING("A2"), 256)
+    END_IF
+    CALL(exist_map, STRING("B"), LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_mapobj_flag_onoff, 1, 0, STRING("B"), 251658240)
+        CALL(evt_mapobj_flag_onoff, 1, 1, STRING("B"), 256)
+    END_IF
+    CALL(exist_map, STRING("C"), LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_mapobj_flag_onoff, 1, 0, STRING("C"), 251658240)
+        CALL(evt_mapobj_flag_onoff, 1, 1, STRING("C"), 256)
+    END_IF
+    CALL(exist_map, STRING("gamen"), LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_map_set_tevcallback, 8, PTR(tou_gamen_screen_tev))
+        CALL(evt_mapobj_flag_onoff, 1, 1, STRING("gamen"), 134217728)
+        CALL(evt_mapobj_flag_onoff, 1, 0, STRING("gamen"), 256)
+    END_IF
+    CALL(btlevtcmd_SetAlpha, BTL_UNIT_SELF, 1, 255)
+    CALL(btlevtcmd_OffPartsAttribute, BTL_UNIT_SELF, 1, PART_ATTR_NO_SHADOW)
+    IF_INT_NOT_EQUAL(LW(14), -1)
+        CALL(btlevtcmd_SetAlpha, LW(14), LW(15), 255)
+        CALL(btlevtcmd_OffPartsAttribute, LW(14), LW(15), PART_ATTR_NO_SHADOW)
+    END_IF
+    CALL(btlevtcmd_GetEnemyBelong, BTL_UNIT_SELF, LW(0))
+    CALL(btlevtcmd_SamplingEnemy, BTL_UNIT_SELF, LW(0), PTR(&weapon))
+    CALL(btlevtcmd_ChoiceSamplingEnemy, PTR(&weapon), LW(3), LW(4))
+    CALL(btlevtcmd_GetSelectEnemy, LW(3), LW(4))
+    LABEL(5)
+    IF_INT_EQUAL(LW(3), -1)
+        GOTO(8)
+    END_IF
+    CALL(btlevtcmd_SetRGB, LW(3), LW(4), 255, 255, 255)
+    CALL(btlevtcmd_GetSelectNextEnemy, LW(3), LW(4))
+    GOTO(5)
+    LABEL(8)
+    CALL(aud_set_draw, 1)
+    CALL(evt_batstage_return_stg_dark_base, 0, 0)
+    CALL(evt_batstage_return_aud_dark_base, 0, 0)
+    RETURN
+EVT_END()

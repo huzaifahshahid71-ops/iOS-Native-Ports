@@ -1,0 +1,38 @@
+{
+ "desc": "Title follows your file after the ending (TTYD_TITLE_FILE=405,fe: every partner): Mario and the seven partners on the grass, the seven Crystal Stars over them",
+ "groups": [
+  "idease",
+  "idease_title"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_LABS": "title_follows",
+  "TTYD_TITLE_FILE": "405,fe"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "shot title_cast",
+  "wait 60",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "title_cast"
+ ],
+ "log_must": [
+  "^\\[title\\] cast: latest file's chapter 9, partners fe$",
+  "^\\[title\\] cast: 8 on the stage \\(7 partners, the Crystal Stars\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ]
+}

@@ -1,0 +1,198 @@
+#start map=kpa_03 story=216 party=6,1,2,5,4 level=12 hp=30 fp=25 maxsp=400 sp=400 stars=15 items=ITEM_SUPER_BOOTS,ITEM_SUPER_HAMMER,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE flags=@rogueport_open,@ch2_sewers_cleared,GSWF_TIK04_SWITCH_PRESSED
+#end story=222 map=gor_02
+#env TTYD_GOD_POWER=2 TTYD_AUTO_BATTLE_ITEMS=1
+# RENUMBER at stitch: belongs after 59d, before 60 (59e sorts there already).
+# Full run, segment 59e: Bowser's sea stage, then back to Mario and Frankly's. kpa_03 is a side view under water
+# (x across, y up; the surface at 370): Bowser swims (A a stroke, ~45 up; he sinks between; 2 a frame across), so
+# `swim_to X Y` holds him between Y and Y+45: under the brick at -1100 (y 200), over the columns at -925/-725 (to
+# 150), through the gaps at -225/-75 (100..250, the current at -175..-100 pushes west) and the tunnel 525..875
+# (125..250), then down onto the red jump stand (1150 0): kpa_04 (the goal pole at 262, up the brick stairs) (217),
+# Rogueport's dock (gor_00, 218), Twilight Town's Mayor (usu_00, 219), his pipe to the sewers (tik_08), Peach's
+# mail (tik_07, 220), up to Rogueport (gor_03, gor_01, gor_02: 69f's way) and Frankly's pipe to tik_01, 03's way to tik_15 and tik_04, 04's plane panel to tik_05: the Ruby Star
+# on the pedestal (221) and Frankly's reading (gor_02, 222).
+wait_seq 2 3000
+press_until_control a 3000
+where
+where npcs
+# fire: over the first Blooper and down onto it (a stomp). Swum into, it made him small Bowser, whose breath
+# reaches about 20, and the second Blooper ended him at about 210 130 (online 59e, every run 12-09..12-12).
+swim_to -1040 40 900 fire        # along the bottom, under the brick at -1100 (200..250)
+where
+swim_to -620 165 900 fire        # up over the columns (-925, -725: up to 150)
+where
+swim_to 1080 128 2400 fire        # 128..173: the -375 brick (250..), the gaps at -225/-75, the tunnel (125..250)
+where
+# A Blooper's touch sends him back to the start (-1400): the room reloads and its start scene plays (online
+# rel1210f/os1210b: hit at 183 115 by the second Blooper, the next swim's 300 frames spent in that scene). The
+# swim again from there, a while later past the columns so the Bloopers are elsewhere when he comes (the room's
+# reload puts them back where they started: the same swim met the same Blooper, fix1210c). Passed over once he is
+# across the middle (x 0).
+unless mario x>0; press_until_control a 3000
+unless mario x>0; swim_to -1040 40 900 fire
+unless mario x>0; swim_to -620 165 900 fire
+unless mario x>0; wait 150
+unless mario x>0; swim_to 1080 128 2400 fire
+unless mario x>0; where
+swim_to 1150 -100 300            # no strokes: across, stopped over the jump stand
+wait 240                         # he sinks onto it: kpa_04
+where
+wait_map kpa_04 1200
+where
+wait 120
+walk_to -330 -5 300              # kpa_04: on the ground well short of the pipe (-225). The Goomba (the disc's own,
+where                            # m/kpa_04/s) runs from Bowser when he is within 75, so he waits here, far off,
+where npcs                       # until it has walked down the stairs onto the -175 brick (top 50, the pipe top's
+where mobjs                      # height), where the -125 step boxes it in (round 7: there after ~400 frames)
+wait_npc any y <= 55
+where npcs
+walk_to -262 -5 200              # against the pipe
+stick 127 0 18 a                 # a short jump onto the pipe's west half (30 frames landed at -204, its east edge,
+stick 0 0 16 a                   # 19 from the Goomba)
+stick 0 0 10
+where
+where npcs
+hold right 2                     # facing east on the pipe top: the Goomba is ahead at his height
+breathe 1200                     # B held while it is in reach, until it burns
+where npcs
+walk_to -190 -5 120              # along the pipe top onto the -175 brick
+where
+stick 127 0 30 a                 # up the brick stairs (steps of 50: -175 .. 75, to 250), a jump each
+stick 127 0 10
+stick 127 0 30 a
+stick 127 0 10
+where
+stick 127 0 30 a
+stick 127 0 10
+stick 127 0 30 a
+stick 127 0 10
+where
+stick 127 0 30 a
+stick 127 0 10
+stick 127 0 30 a
+stick 127 0 10
+where
+walk_to 400 -5 1200              # off the top to the goal pole (262; 217): gor_00
+where
+wait_map gor_00 3000
+wait_map usu_00 20000            # Bowser on the dock (218), then Twilight Town
+press_until_story a 219 6000     # the Mayor's thanks (219)
+press_until_control a 6000
+where
+where hits dokan
+walk_to -252 84 1200             # north of the pipe down to the sewers (dokan_1: -268..-237, z 114..141, top 30;
+stick 0 -100 12 a                # open floor all round): a jump south onto it (round 13: `walk_to dokan_1 stop`
+stick 0 0 4                      # ended beside it, on the ground)
+wait 15
+walk_to -252 128 60              # its middle
+where
+hold down 40
+press_until_map a tik_08 900
+press_until_control a 3000
+where
+walk_to s_bero 1200              # tik_07: Peach's mail (220)
+press_until_map a tik_07 900
+press_until_story a 220 6000
+press_until_control a 3000
+where
+walk_to e_bero 1800              # east: on the way the walker climbs the pipe to Rogueport's west side (dokan_4)
+wait_map gor_03 900              # and goes down it (round 14: "reached (map gor_03)"); the town's way is 69f's
+press_until_control a 3000
+where
+walk_to e_bero 1800              # gor_01, the plaza (its w_bero)
+press_until_map a gor_01 900
+press_until_control a 3000
+where
+walk_to 0 50 900
+walk_to e_bero 1800              # gor_02, the west side
+press_until_map a gor_02 900
+press_until_control a 3000
+where
+walk_to -250 200 900             # to the gap where the fence was (x -300..-200)
+walk_to -250 345 600             # through it, south of Frankly's
+walk_to -232 340 300
+hold a+right 6                   # jump east onto the pipe (-190 329; 30 high)
+stick 100 26 14
+wait 20
+where
+walk_to -190 329 120
+hold down 30                     # down the pipe: tik_01
+press_until_map a tik_01 900
+press_until_control a 3000
+where
+walk_to 0 0 900                  # the pit, then 03's way: its east ramp
+walk_to 20 0 600
+walk_to 60 0 300                 # the east floor (y 75)
+walk_to 210 -20 600              # east, to the gap in the railing (x 200..220)
+walk_to 210 -90 300              # through it, onto the north walkway
+walk_to 15 -100 600              # west along it, to its end
+wait_hit a_ugo_yuka_1 x >= -45   # the moving platform (x -160..-42, top y 75) come alongside
+walk_to -45 -100 60              # onto it
+wait_hit a_ugo_yuka_1 x <= -158  # ridden west, beside the walkway below the pipe
+walk_to -240 -100 300            # off it, onto the walkway below the pipe to tik_15
+walk_to -250 -100 120            # close to the pipe (dokan_1, -280 -100, top at y 105)
+stick -100 0 10 a                # jump west onto it (30 up, 30 across)
+stick -100 0 4
+wait 15
+walk_to -280 -100 120            # its middle
+where
+hold down 30                     # down the pipe
+press_until_map a tik_15 900
+press_until_control a 3000
+where
+walk_to 0 -110 900               # east along the high walkway (y 125)
+walk_to 300 -110 900
+walk_to 300 40 600               # down the ramp at its east end, to the floor
+walk_to -370 30 900              # west along the floor
+walk_to -330 -20 200             # east of the big block (block00, -370 -25; it is back on every visit)
+hold left 4                      # facing it
+wait 10
+press b                          # the hammer: it breaks
+wait 40
+walk_to -395 -40 300             # in, under the walkway, before the pipe (dokan_1, -395 -100, top at y 30)
+walk_to -395 -55 120             # close to it
+stick 0 100 12 a                 # a jump north onto it
+stick 0 0 4
+wait 15
+walk_to -395 -100 60             # its middle
+where
+hold down 30                     # down the pipe
+press_until_map a tik_04 900
+press_until_control a 3000
+where
+walk_to -200 0 600               # tik_04: down to the floor
+walk_to 540 70 900               # east to the foot of the stairs
+walk_to 540 35 200
+walk_to 390 34 300               # up them
+walk_to 381 -11 200
+walk_to 415 -40 200
+walk_to 300 -74 300              # the top (y 250)
+walk_to 248 -74 300
+walk_to 240 0 300
+walk_to 75 0 300                 # the plane panel (75 250 0)
+wait 20
+press y                          # Plane Mode
+wait 60
+hold right 30                    # five nose-up pulses carry the glide to the west ledge
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+wait 90
+where
+walk_to w_bero 600               # tik_05
+press_until_map a tik_05 600
+press_until_control a 3000
+where
+walk_to a_dai stop 1800          # the pedestal: the Ruby Star (221), then Frankly's (gor_02, 222)
+press_until_story a 221 9000
+press_until_map a gor_02 9000
+press_until_story a 222 6000
+press_until_control a 9000
+where
+save
+end

@@ -1,0 +1,43 @@
+{
+ "desc": "As koops_toss_walkway_edge_gon_04, but the stick held DOWN (toward the camera) through the whole toss, angel_150's exact repro (0.7.0 playtest, 12-10): the shell left the walkway's front edge and Koops fell to the hall floor for good. The toss must still end with Koops on the walkway beside Mario.",
+ "groups": [
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "40",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "2",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 60",
+  "goto -15 150 -100",
+  "wait 300",
+  "where",
+  "hold left 4",
+  "wait 10",
+  "stick 0 0 6 x",
+  "stick 0 -127 34 x",
+  "wait 90",
+  "press_until_control a 3000",
+  "wait 300",
+  "where",
+  "where partner",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[input\\] where: map 'gon_04', Mario at -?\\d+ 150 ",
+  "\\[party\\] stranded",
+  "\\[input\\] where partner: at -?\\d+ 1[45]\\d -?\\d+"
+ ],
+ "log_must_not": [
+  "\\[input\\] where: map 'gon_04', Mario at -?\\d+ -?\\d{1,2} "
+ ]
+}

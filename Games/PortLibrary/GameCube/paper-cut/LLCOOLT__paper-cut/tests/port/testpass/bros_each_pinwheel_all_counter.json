@@ -1,0 +1,78 @@
+{
+ "desc": "Bros. Attacks, Pinwheel Line with nothing to land on (#support 12-09, 0.6.0: it took the FP and the attack never happened): the Sewers' two Spiky Goombas (tik_01, story 405, partners), Luigi as the second hero, every move unlocked; Mario's ring right twice to Bros., down twice to Pinwheel Line, A. Every foe in the line would counter the spin, so the list greys it out with the game's own no-jump-target message; it never starts and no FP goes. By hand on the menu, offscreen (Aurora) only: a headless battle has no Luigi",
+ "groups": [
+  "brothers",
+  "bros_attacks",
+  "bros_each"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_FP_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 0,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "start": "tik_01@dokan_2.s405.p3-1-2-4-5-6-7",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "battle",
+  "wait_seq 4 1500",
+  "dev until battle menu mario 1500",
+  "dev wait 30",
+  "shot 01_ring",
+  "dev pad 1 right 4",
+  "dev wait 45",
+  "dev pad 1 right 4",
+  "dev wait 25",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "shot 02_bros_list",
+  "dev pad 1 down 4",
+  "dev wait 15",
+  "dev pad 1 down 4",
+  "dev wait 15",
+  "shot 03_pinwheel_grey",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot 04_refused",
+  "dev wait 240",
+  "end"
+ ],
+ "expect_shots": [
+  "01_ring",
+  "02_bros_list",
+  "03_pinwheel_grey",
+  "04_refused"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi in the battle",
+  "^\\[battle\\] ring: Bros\\. \\(3 of \\d+\\)$",
+  "^\\[battle\\] command error btl_msg_cmderror_no_jump_target \\(reason 4,",
+  "^\\[input\\] frame \\d+: end"
+ ],
+ "log_must_not": [
+  "^\\[bros\\] pinwheel \\(",
+  "^\\[fp\\] paid [1-9]\\d* FP for item 0x0 \\(pc_bros_name_",
+  "^\\[bros\\] \\w+: paid",
+  "OSPanic"
+ ],
+ "timeout": 600
+}

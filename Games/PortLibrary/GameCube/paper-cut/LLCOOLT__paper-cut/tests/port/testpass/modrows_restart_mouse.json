@@ -1,0 +1,48 @@
+{
+ "desc": "The same by the mouse: Paper Cut's settings page open over the game on Games and mods > Mods, the mod's tick box clicked (a test click, mod_on_<id>): off, its file read only at the start changes after a restart (the log); the page after it (shot)",
+ "groups": [
+  "modrows",
+  "mods",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_SETTINGS_TAB": "Games and mods/Mods",
+  "TTYD_UI_CLICK": "mod_on_test.modrows.restart",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "restart"
+   ],
+   "dest": "mods"
+  }
+ ],
+ "input": [
+  "until still 1200",
+  "wait 30",
+  "practice mods",
+  "shot card",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ui\\] click mod_on_test\\.modrows\\.restart",
+  "^\\[mods\\] test\\.modrows\\.restart off: 1 files change after a restart$",
+  "^\\[mods\\] page \\d+: test\\.modrows\\.restart off$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "expect_shots": [
+  "card"
+ ],
+ "timeout": 120,
+ "new": true
+}

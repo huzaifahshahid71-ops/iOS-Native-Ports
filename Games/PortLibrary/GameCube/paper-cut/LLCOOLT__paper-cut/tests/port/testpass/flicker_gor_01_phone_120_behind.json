@@ -1,0 +1,56 @@
+{
+ "desc": "Flicker at 120 fps with the GPU behind (an iPhone 17 Pro saw the remake rooms flicker at 120, 11-30): gor_01 with the remake rooms on, the phone's caps (TTYD_REMAKE_PHONE=1, every texture RGBA8) and the frame rate 120, and TTYD_TEST_BEHIND=3: every 3rd drawn frame is late, its in-between frames left out and the next game frame run undrawn, as keep game speed meets a phone's GPU behind (TTYD_FAST turns that off otherwise). Each picture shown captured, Mario standing still: no cell pops and comes back (flicker_check). Before the fix the room light ran on the undrawn frames and every picture after one came out darker (luma 132 to 100-115)",
+ "groups": [
+  "remake_flicker",
+  "interp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "320x240",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_FRAMERATE": 120,
+  "TTYD_USER_SHOT": "@flk:240",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_TEST_BEHIND": 3
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "shot flk",
+  "wait 180",
+  "end"
+ ],
+ "flicker_check": {
+  "dir": "burst",
+  "frames": 220
+ },
+ "log_must": [
+  "^\\[burst\\] done: 240 frames \\(0 failed\\)",
+  "^\\[input\\] end$",
+  "^\\[pacing\\] test: behind every 3 drawn frames"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

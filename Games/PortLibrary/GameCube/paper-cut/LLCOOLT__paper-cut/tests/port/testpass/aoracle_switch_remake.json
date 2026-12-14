@@ -1,0 +1,59 @@
+{
+ "desc": "Audio oracle, the Switch remake's soundtrack (the tester's extracted files) switched mid-track: Rogueport's plaza plays it, the setting off (the game's own stream back), on again, off and on once more; each start the right file, none twice, none from its top over itself",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_scene",
+  "aoracle_remake",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "remake_music": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 600",
+  "setting remake_music 0",
+  "wait 420",
+  "setting remake_music 1",
+  "wait 600",
+  "setting remake_music 0",
+  "wait 300",
+  "setting remake_music 1",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 900,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "other_sounds": true,
+  "restart_ok": true
+ }
+}

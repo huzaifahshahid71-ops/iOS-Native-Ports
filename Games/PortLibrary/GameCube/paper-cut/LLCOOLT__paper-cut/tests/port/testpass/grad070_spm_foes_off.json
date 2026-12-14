@@ -1,0 +1,55 @@
+{
+ "desc": "Graduation 0.7.0 off row for spm_foes: spm_foes_pit_own with spm_foes=0; the input as there, the feature's own lines absent. (Was: Super Paper Mario's enemies in the modes (ballot 2 #78) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it): the Pit's first floor, every fight picked, its own foes forced ($TTYD_SPM_FOES_OWN=1): a kind one of Super Paper Mario's own stands on (a Gloomba: a Squog) is armed as it, with that kind's moves and its own small twist, its name and Tippi's Tattle from the disc, drawn with the)",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_FOES_ALL": "1",
+  "TTYD_MAP": "jon_00",
+  "TTYD_STORY": 405,
+  "TTYD_GSW": "1321:0",
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LUIGI_TRACE": 1,
+  "TTYD_SHOT_FINAL": 1,
+  "TTYD_SPM_FOES_OWN": "1"
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot field",
+  "wait 300",
+  "shot battle",
+  "wait 600",
+  "shot battle_later",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "not picked",
+  "^\\[spm-foes\\] .*not made",
+  "\\[tex\\] draw skipped",
+  "^\\[spm-foes\\] pit fight: picked"
+ ],
+ "timeout": 240,
+ "settings": {
+  "spm_foes": 0
+ }
+}

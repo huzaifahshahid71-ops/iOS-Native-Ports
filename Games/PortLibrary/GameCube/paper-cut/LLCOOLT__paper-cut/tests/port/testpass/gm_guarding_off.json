@@ -1,0 +1,99 @@
+{
+ "desc": "Gameplay matrix, off: Challenges > Guarding turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then every Guard and Superguard refused (the full settings page's row, the controller's focus put on it by name) [OPEN: staging not settled]",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off",
+  "gm_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_SETTINGS_SEARCH": "Guarding",
+  "TTYD_SETTINGS_FOCUS": "Guarding",
+  "TTYD_SETTINGS_TABS_LOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "challenge_guard": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "dev pad 1 attach",
+  "dev wait 60",
+  "key F1 4",
+  "wait 90",
+  "shot 01_row",
+  "dev pad 1 south 2",
+  "dev wait 20",
+  "dev pad 1 dup 2",
+  "dev wait 12",
+  "dev pad 1 dup 2",
+  "dev wait 12",
+  "dev pad 1 south 2",
+  "dev wait 20",
+  "wait 30",
+  "shot 02_set",
+  "key Escape 4",
+  "wait 90",
+  "where",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "foe_hp 30",
+  "wait 220",
+  "shot 03_battle",
+  "wait 600",
+  "shot 04_battle",
+  "shot clip_end",
+  "wait_battle 2400",
+  "foe_hp 1",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 20",
+  "shot 05_after",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[settings\\] focus: Guarding$",
+  "^\\[rule\\] challenge_guard off: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Guarding (off)",
+  "shows": "Start menu > Settings > Challenges > Guarding turned off -> every Guard and Superguard refused"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] challenge_guard on: "
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^challenge_guard=2$"
+  ]
+ }
+}

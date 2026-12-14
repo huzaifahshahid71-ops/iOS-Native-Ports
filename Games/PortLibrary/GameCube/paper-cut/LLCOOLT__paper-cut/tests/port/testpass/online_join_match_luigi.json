@@ -1,0 +1,67 @@
+{
+ "desc": "protocol 13, a guest's settings matched to the host's: the guest has Luigi's partners off, the host on; the guest gets in (no refusal), plays the session with them on (taken from the host's hello: its mods list carries \"luigip\" after), says 'Using the host's settings' once, and has its own (off) back after it leaves.",
+ "groups": [
+  "online",
+  "luigi_partners",
+  "joinmatch"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 1800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "settings": {
+     "luigi_partners": 1
+    },
+    "log_must": [
+     "net: the guest's switches differ \\(theirs \"\", this game's \"luigip\"\\)"
+    ],
+    "log_must_not": [
+     "Luigi's partners are on in one game only",
+     "net: refused:"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 900",
+     "online leave",
+     "wait 400"
+    ],
+    "settings": {
+     "luigi_partners": 0
+    },
+    "log_must": [
+     "settings: luigi_partners=1, the host's, for the session \\(this player's own: 0\\)",
+     "net: the host's settings taken for the session \\(1\\): their mods \"luigip\", this game's now \"luigip\"",
+     "net: session with player 1",
+     "settings: this game's own 1 switches back from the host's \\(left the session\\)"
+    ],
+    "log_must_not": [
+     "Luigi's partners are on in one game only",
+     "net: refused:"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

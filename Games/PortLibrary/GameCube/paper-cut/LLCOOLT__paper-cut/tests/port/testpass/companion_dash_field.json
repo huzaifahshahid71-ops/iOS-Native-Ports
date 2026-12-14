@@ -1,0 +1,91 @@
+{
+ "desc": "The second screen's dashboard in the field (TTYD_COMPANION_WINDOW, TTYD_COMPANION_VIEW=dash): drawn with the game's own art (the Start menu's boxes, plates, font and hand; the HUD's banners, faces, numbers and Star Power gauge; the item and badge icons; the area's map in the Journal map's dots and lines, the Journal's world map). Shots of each part: the Party tab, the Items tab, an item picked and its target row (used on Mario: the game uses it), the world map, the Badges tab, the Menu button to the Start menu (with its way back), B back to the dashboard, a partner tapped (the game switches), and the Tattle log button (the Journal opens on its Tattle Log). The page fills the window at its own shape (1.15:1, the Thor's lower screen), no buttons under it",
+ "groups": [
+  "menus",
+  "companion"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,5",
+  "TTYD_BADGES": "0xF0,0xF1",
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "dash",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "give 148",
+  "give 154",
+  "give 148",
+  "hp 3",
+  "wait 250",
+  "companion shot d00_field_party",
+  "companion tap 0.745 0.444",
+  "wait 150",
+  "companion shot d01_items",
+  "companion tap 0.613 0.574",
+  "wait 150",
+  "companion shot d02_item_target",
+  "companion tap 0.716 0.811",
+  "wait 150",
+  "companion shot d03_item_used",
+  "companion tap 0.376 0.828",
+  "wait 150",
+  "companion shot d04_world",
+  "companion tap 0.881 0.444",
+  "wait 150",
+  "companion shot d05_badges",
+  "companion button x",
+  "wait 250",
+  "companion shot d06_menu_view",
+  "companion button b",
+  "wait 150",
+  "companion shot d07_back",
+  "companion tap 0.610 0.444",
+  "wait 60",
+  "companion tap 0.748 0.574",
+  "wait 300",
+  "companion shot d08_partner",
+  "shot g00_partner_switched",
+  "companion tap 0.376 0.935",
+  "wait 400",
+  "companion shot d09_tattle_log",
+  "end"
+ ],
+ "timeout": 1500,
+ "log_must": [
+  "\\[companion\\] dash: the field page",
+  "\\[companion\\] dash tap at ",
+  "\\[companion\\] dash: item 0 used on member 0",
+  "\\[companion\\] item 148 \\(slot 0\\) used on Mario",
+  "\\[companion\\] dash view: the Start menu",
+  "\\[companion\\] dash view: the dashboard",
+  "\\[companion\\] dash: partner 2 \\(member 2\\) asked for",
+  "\\[companion\\] the Journal's Tattle Log asked for",
+  "\\[companion\\] dash drew [1-9][0-9]* \\([1-9][0-9]* on the canvas\\): the field page"
+ ],
+ "log_must_not": [
+  "\\[companion\\] tap refused",
+  "\\[companion\\] dash drew [0-9]+ \\(0 on the canvas\\)"
+ ],
+ "expect_shots": [
+  "d00_field_party",
+  "d01_items",
+  "d04_world",
+  "d05_badges"
+ ],
+ "new": true,
+ "detail_shots": [
+  "d00_field_party",
+  "d01_items",
+  "d04_world",
+  "d05_badges",
+  "d09_tattle_log"
+ ]
+}

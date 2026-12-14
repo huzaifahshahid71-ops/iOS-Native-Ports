@@ -1,0 +1,48 @@
+{
+ "desc": "The Lab second_text OFF (every other Lab on): qol060_dual_text_ja played again with it switched off: no second language under the windows. The ON run: Two languages at once (0.6.0): the US game with Japanese as the second language, the Japanese disc in the library: its texts read at start; the old Toad in Rogueport's plaza (his line is the disc's, gor_01_019_08; Charlieton's lines are Paper Cut's own, no disc has them in another language) shows the Japanese under the window (walked up to, A pressed, the window pictured while it is up). Shot: the window with the Japanese under it",
+ "groups": [
+  "labs_off",
+  "lab_second_text"
+ ],
+ "versions": [
+  "us"
+ ],
+ "library": [
+  "jp"
+ ],
+ "new": true,
+ "settings": {
+  "second_text": 2,
+  "mode_on_cards": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_LABS": "all,-second_text"
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "talk キノじい 40  # his own (the disc's) line: he stands up on the plaza's ledge (310 154 -190), walk_to never reached him",
+  "wait 90",
+  "shot window",
+  "press_until_control b 600",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 220,
+ "expect_shots": [
+  "clip_start",
+  "window",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[dualtext\\] (Japanese|a window)"
+ ]
+}

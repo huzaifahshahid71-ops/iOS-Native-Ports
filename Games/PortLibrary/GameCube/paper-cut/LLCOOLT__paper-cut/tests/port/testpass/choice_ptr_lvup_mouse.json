@@ -1,0 +1,60 @@
+{
+ "desc": "Level-up by the pointer (mouse): a won fight's level-up (the auto battler leaves it alone: TTYD_AUTO_LVUP_OFF); the curtain's push by the keyboard, then the BP block clicked (Mario goes to it) and again (chosen, as A): BP raised. Shots: the blocks, the cursor on BP",
+ "groups": [
+  "choice_ptr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_LVUP_OFF": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "starpoints 99",
+  "battle 0",
+  "wait_seq 4 1500",
+  "dev until lvend 30000",
+  "dev wait 60",
+  "dev mash key right lvup 900",
+  "dev wait 30",
+  "shot blocks",
+  "dev click lvup:2",
+  "dev wait 120",
+  "dev expect lvup",
+  "shot on_bp",
+  "dev click lvup:2",
+  "dev wait 60",
+  "dev wait 120",
+  "end"
+ ],
+ "timeout": 900,
+ "expect_shots": [
+  "blocks",
+  "on_bp"
+ ],
+ "log_must": [
+  "^\\[menu\\] level-up: tap on block 2 \\(selected: [01]\\)$",
+  "^\\[menu\\] level-up: tap on block 2 \\(selected: 2\\)$"
+ ],
+ "log_must_not": [
+  "STUCK"
+ ]
+}

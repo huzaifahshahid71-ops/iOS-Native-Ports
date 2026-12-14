@@ -1,0 +1,38 @@
+{
+ "desc": "A new install (no settings.txt): card duels are on the stage, Classic duels off, and nothing is carried over (settings merge 5)",
+ "groups": [
+  "cards_merge"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "(?m)^extra\\tcards_classic\\t0\\t"
+  ]
+ },
+ "timeout": 240,
+ "log_must_not": [
+  "^\\[cards\\] from the settings before the stage"
+ ],
+ "fresh_install": true
+}

@@ -1,0 +1,57 @@
+{
+ "desc": "the relay's day is used up (its 429, the stand-in's --full-today): the host's room-ended window and the guest's join window say 'The online service is full for today.' and when it opens again in this computer's time; the host's on Aurora, captured",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "online": {
+  "link": "relay",
+  "relay_args": [
+   "--full-today"
+  ],
+  "players": [
+   {
+    "role": "host",
+    "backend": "aurora",
+    "input": [
+     "wait 1100"
+    ],
+    "shots": [
+     900,
+     1150
+    ],
+    "log_must": [
+     "fail: shown busy \\(end\\): The online service is full for today\\. \\| It opens again at \\d\\d:\\d\\d your time\\. Playing by address still works\\."
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 1100"
+    ],
+    "env": {
+     "TTYD_JOIN_PICK": "retry"
+    },
+    "log_must": [
+     "fail: shown busy \\(join\\): The online service is full for today\\. \\|",
+     "join: chose \"Try again\""
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

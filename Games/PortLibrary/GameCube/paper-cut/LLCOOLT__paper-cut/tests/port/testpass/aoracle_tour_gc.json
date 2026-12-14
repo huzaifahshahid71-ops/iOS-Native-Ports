@@ -1,0 +1,47 @@
+{
+ "desc": "Audio oracle, the loudness anchor: the GameCube soundtrack's every track played in turn through the Jukebox, its level measured (LUFS over each track's hold, its first 1.5 s left out) and written as the anchor the other soundtracks' tours compare with (<refs>/gc_anchor.json; audio_oracle.py anchor)",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_tour",
+  "aoracle_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MUSIC_TOUR": "900,480,1,261,1",
+  "TTYD_EXIT_FRAMES": 129980
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 126780",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 5400,
+ "audio_oracle": {
+  "music": false,
+  "write_anchor": true
+ }
+}

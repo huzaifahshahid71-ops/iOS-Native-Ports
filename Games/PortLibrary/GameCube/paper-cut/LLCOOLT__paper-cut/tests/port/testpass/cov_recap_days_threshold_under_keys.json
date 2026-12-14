@@ -1,0 +1,64 @@
+{
+ "desc": "Lab recap, Story recap set to After 7 days (settings recap_days 7, setup): a chapter 3 save (42_egg) loaded as 4 days away (TTYD_RECAP_AGE_DAYS, the clock's stand-in): under the threshold, no recap: the field comes as usual (shot no_recap_field)",
+ "groups": [
+  "cov_060",
+  "lab_recap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "42_egg"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_LABS": "recap",
+  "TTYD_RECAP_AGE_DAYS": "4",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "recap_days": 7,
+  "recap_on": 1
+ },
+ "timeout": 260,
+ "input": [
+  "wait_seq 2 3000",
+  "dev wait 30",
+  "shot clip_start",
+  "dev wait 330",
+  "until still 900",
+  "shot no_recap_field",
+  "dev key right 30",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "no_recap_field"
+ ],
+ "log_must": [
+  "^\\[recap\\] file loaded \\(slot \\d+, story \\d+\\): away 345600 s, recap after 7 days$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[recap\\] (shown|built)"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Story recap: After 7 days, a save 4 days old (Lab recap)",
+  "shows": "no recap: the field"
+ }
+}

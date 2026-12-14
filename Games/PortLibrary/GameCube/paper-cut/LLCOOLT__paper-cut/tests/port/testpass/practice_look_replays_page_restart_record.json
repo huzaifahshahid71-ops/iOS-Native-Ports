@@ -1,0 +1,35 @@
+{
+ "desc": "Practice > Replays' Restart and record, from the title: the game starts again recording, and the recording is saved in the replays folder (300 frames)",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_RESTART_WAIT": 1,
+  "TTYD_REPLAY_FRAMES": "300",
+  "TTYD_REPLAY_EXIT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": [
+  "wait 200",
+  "practice replay record title",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[restart\\] .* \\(replay\\)",
+  "^\\[replay\\] saved .*[/\\\\]replays[/\\\\]Replay [^/\\\\]*\\.pcreplay \\(300 frames\\)",
+  "^\\[restart\\] the program started ended \\(0\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 300,
+ "new": true
+}

@@ -1,0 +1,237 @@
+{
+ "desc": "Wardrobe colours online, each player in their own game (a Lab): two Marios and two Goombellas in one picture. The host's own Mario is purple and yellow with a blue-haired Goombella; the guest's is green and orange with a pink-haired one. Each screen shows its own pair and the other player's ghosts in THEIR colours (copies of the textures recoloured for them); when the guest leaves, the host's game lets the copies go",
+ "groups": [
+  "online",
+  "review",
+  "colour_sync",
+  "cosmetics"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "settings": {
+     "cosmetic_cap": 4,
+     "cosmetic_overalls": 3,
+     "cosmetic_partner": 6,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait_peer look=2,1 9000",
+     "wait 100",
+     "stick -127 0 40",
+     "wait 300",
+     "setting cosmetic_bobbery_body 3",
+     "wait 30",
+     "wait_peer look=2,2 9000",
+     "wait 200",
+     "stick -60 0 4",
+     "wait 10",
+     "setting cosmetic_bobbery_fuse 3",
+     "wait 30",
+     "wait_peer look=2,3 9000",
+     "shot clip_start",
+     "shot two",
+     "wait 120",
+     "stick -60 0 4",
+     "wait 10",
+     "wait 110",
+     "shot clip_end",
+     "setting cosmetic_mowz_mask 3",
+     "wait 30",
+     "wait_peer look=2,4 9000",
+     "wait 60",
+     "wait_peer !here 4000",
+     "wait 300"
+    ],
+    "log_must": [
+     "look: this player's colours said \\(\\d+\\)",
+     "^\\[cosmetics\\] others: player 2's look heard: 4 colours",
+     "^\\[cosmetics\\] others: player 2's a_a_mario_: \\d+ textures in their colours",
+     "^\\[cosmetics\\] others: a_a_mario_'s copies \\(\\d+ KB\\) let go"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "hue_check": {
+     "two": [
+      {
+       "what": "a purple cap (this player's own Mario)",
+       "box": [
+        0.0,
+        0.45,
+        1.0,
+        0.85
+       ],
+       "hue": [
+        262,
+        300
+       ],
+       "min": 0.002
+      },
+      {
+       "what": "a green cap (the guest's Mario, in the guest's colours)",
+       "box": [
+        0.0,
+        0.45,
+        1.0,
+        0.85
+       ],
+       "hue": [
+        105,
+        140
+       ],
+       "min": 0.002
+      },
+      {
+       "what": "blue hair (this player's own Goombella)",
+       "box": [
+        0.0,
+        0.45,
+        1.0,
+        0.85
+       ],
+       "hue": [
+        215,
+        245
+       ],
+       "min": 0.002
+      },
+      {
+       "what": "pink hair (the guest's Goombella, in the guest's colours)",
+       "box": [
+        0.0,
+        0.45,
+        1.0,
+        0.85
+       ],
+       "hue": [
+        310,
+        345
+       ],
+       "min": 0.0004
+      }
+     ]
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "settings": {
+     "cosmetic_cap": 2,
+     "cosmetic_overalls": 10,
+     "cosmetic_partner": 9,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait_peer look=1,1 9000",
+     "wait 100",
+     "stick 127 0 40",
+     "wait 300",
+     "setting cosmetic_bobbery_body 3",
+     "wait 30",
+     "wait_peer look=1,2 9000",
+     "wait 200",
+     "stick 0 -60 4",
+     "wait 10",
+     "wait_peer look=1,3 9000",
+     "setting cosmetic_bobbery_fuse 3",
+     "wait 30",
+     "shot clip_start",
+     "shot two",
+     "wait 120",
+     "stick 0 -60 4",
+     "wait 10",
+     "wait 110",
+     "shot clip_end",
+     "setting cosmetic_mowz_mask 3",
+     "wait 30",
+     "wait_peer look=1,4 9000",
+     "wait 60"
+    ],
+    "log_must": [
+     "look: this player's colours said \\(\\d+\\)",
+     "^\\[cosmetics\\] others: player 1's look heard: 4 colours"
+    ],
+    "hue_check": {
+     "two": [
+      {
+       "what": "a green cap (this player's own Mario)",
+       "box": [
+        0.0,
+        0.45,
+        1.0,
+        0.85
+       ],
+       "hue": [
+        105,
+        140
+       ],
+       "min": 0.002
+      },
+      {
+       "what": "a purple cap (the host's Mario, in the host's colours)",
+       "box": [
+        0.0,
+        0.45,
+        1.0,
+        0.85
+       ],
+       "hue": [
+        262,
+        300
+       ],
+       "min": 0.002
+      },
+      {
+       "what": "blue hair (the host's Goombella, in the host's colours)",
+       "box": [
+        0.0,
+        0.45,
+        1.0,
+        0.85
+       ],
+       "hue": [
+        215,
+        245
+       ],
+       "min": 0.0004
+      }
+     ]
+    }
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 400,
+  "step": 3,
+  "feature": "Wardrobe colours online (two Marios)",
+  "shows": "each screen: its own Mario and Goombella, and the other player's ghosts in that player's colours"
+ }
+}

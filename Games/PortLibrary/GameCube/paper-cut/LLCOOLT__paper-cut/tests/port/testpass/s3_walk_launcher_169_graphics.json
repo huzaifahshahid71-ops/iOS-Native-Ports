@@ -1,0 +1,43 @@
+{
+ "desc": "Close-out walk (0.6.0 settings regroup): the launcher's Settings tab on Graphics, no game, 16:9 (1280x720). Judge: the same tabs, page strip and row names as the Start menu; nothing cut off.",
+ "groups": [
+  "s3",
+  "s3_walk",
+  "s3_walk_launcher",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "disc": false,
+ "exit": "any",
+ "timeout": 90,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Settings",
+  "TTYD_SETTINGS_TAB": "Graphics",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_LAUNCHER_SHOT": "6:launcher_169_graphics",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_LABS": "all"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "expect_shots": [
+  "launcher_169_graphics"
+ ],
+ "log_must": [
+  "\\[launcher\\] the captures made",
+  "\\[settings\\] Graphics on the launcher's page: \\d+ rows"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[settings\\] Graphics on the launcher's page: not there"
+ ]
+}

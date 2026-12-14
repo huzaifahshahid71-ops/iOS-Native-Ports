@@ -1,0 +1,88 @@
+{
+ "desc": "Friends and letters with their Lab off (every other Lab on): two games linked in a relay room play together; the host opens Start > Multiplayer with the cursor asked for 'Friends...': the page opens but the row isn't there (no cursor line). The host's test letter (TTYD_LETTER_SEND) and the guest's box checks (TTYD_LETTERS_CHECK_AT) never run. Neither game logs a friend remembered, a letters address made or heard, a letter sent or a box looked at",
+ "groups": [
+  "online",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_LABS": "all,-pm64_integration,-friends"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Friends...",
+     "TTYD_LETTER_SEND": "900:12:0"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 120",
+     "shot friends_row_absent",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 600"
+    ],
+    "log_must": [
+     "^\\[online\\] page: front"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Friends",
+     "^\\[friends\\]",
+     "^\\[letters\\]",
+     "^\\[online\\] a letter to friend"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "headless",
+    "env": {
+     "TTYD_LETTERS_CHECK_AT": "900,1200,1500",
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer !here 900000"
+    ],
+    "log_must_not": [
+     "^\\[friends\\]",
+     "^\\[letters\\]"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 300
+}

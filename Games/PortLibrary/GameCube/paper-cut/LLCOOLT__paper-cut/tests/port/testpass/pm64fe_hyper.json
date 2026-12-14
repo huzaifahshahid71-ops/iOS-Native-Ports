@@ -1,0 +1,45 @@
+{
+ "desc": "Paper Mario 64 enemies in the field (gra_01): Hyper Goomba plays its PM64 animations as its TTYD host moves - idle, walk while it wanders, run once it chases Mario, its attack where the host has one, hurt - each change logged with the TTYD animation and the PM64 row; a full-size clip from wandering to contact",
+ "groups": [
+  "pm64",
+  "pm64_foes",
+  "pm64_field_anims"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gra_01",
+  "TTYD_STORY": 170,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_PM64_LOG": 1
+ },
+ "settings": {
+  "pm64_story_enemies": 2,
+  "pm64_foes_fit": 0
+ },
+ "input": "tests/port/input/pm64_field_anims_wander.txt",
+ "expect_shots": [
+  "wander",
+  "end"
+ ],
+ "clip": {
+  "from": "@wander",
+  "to": "@end",
+  "step": 2,
+  "width": 640,
+  "max_mb": 12,
+  "feature": "PM64 field enemy animations",
+  "shows": "wander"
+ },
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] field anim: Hyper Paragoomba (walk|run) \\(PTK_[WR]_1\\): row [34]"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] field anim: .* knocked out"
+ ],
+ "new": true,
+ "timeout": 240
+}

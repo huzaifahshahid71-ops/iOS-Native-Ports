@@ -1,0 +1,52 @@
+{
+ "groups": [
+  "remake_music",
+  "audio",
+  "rmmusic_sweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "desc": "The remake's soundtrack loops at its own markers (sound.bfsar's loop start and end, 48 kHz samples after the Opus pre-skip) with no gap, click or double start: the Underground's theme (tik_01, story 405; #h6c344810aa3acbff, loop 380643-3808080) played past its loop end, its output around the seam written ($TTYD_REMAKE_MUSIC_DUMP) for tools/port/remake_music_check.py --dumps to compare with the ideal splice of the file, and the whole mix to a 48 kHz WAV for tools/port/remake_music_instances.py (one copy, the place back by the loop's length at the seam); headless, other sounds at 0",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 6200,
+  "TTYD_REMAKE_MUSIC_DUMP": "{out}/music_dump"
+ },
+ "settings": {
+  "remake_music": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 5200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[music\\] BGM_STG0_TIK1: Remake: ",
+  "^\\[music log\\]   its loop: 380643 to 3808080",
+  "^\\[music log\\] loop 1 of Remake: #h6dcf5d1ab7c633cf: frame 3808080 \\(its loop end 3808080, its length \\d+\\) back to 380643$",
+  "^\\[music log\\] seam 1 of Remake: #h6dcf5d1ab7c633cf written: ",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "music_dump": []
+ },
+ "log_must_not": [
+  "TWICE: ",
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "can't be played"
+ ],
+ "timeout": 600
+}

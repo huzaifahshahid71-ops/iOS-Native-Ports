@@ -1,0 +1,100 @@
+{
+ "desc": "Gameplay matrix, off: Enhancements > Battle > Level up with the D-pad turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the level-up screen's pick moved by the D-pad (off: the D-pad does nothing there) (the auto battler fights, the level-up left to the row: $TTYD_AUTO_LVUP_OFF; the curtain passed, the D-pad's Right on the blocks, then A)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_LVUP_OFF": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Helpers/Partners and badges/Level up with the D-pad"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "levelup_dpad": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "starpoints 99",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "battle 0",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 03_battle",
+  "dev until lvend 30000",
+  "dev wait 60",
+  "dev mash key right lvup 900",
+  "dev wait 30",
+  "press dright",
+  "wait 30",
+  "shot 04_after",
+  "shot clip_end",
+  "dev key a 4",
+  "dev wait 60",
+  "press_until_control a 3000",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] levelup_dpad off: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Level up with the D-pad (off)",
+  "shows": "Start menu > Settings > Enhancements > Battle > Level up with the D-pad turned off -> the level-up screen's pick moved by the D-pad (off: the D-pad does nothing there)"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] levelup_dpad on: "
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^levelup_dpad=1$"
+  ]
+ }
+}

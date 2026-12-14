@@ -1,0 +1,96 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from bv2_preset_row: Badges v2: the Badge presets row (Enhancements > Items and badges > Badges, first row), from Original: A to New badges, A to New and balanced, A back to Original, left to New and balanced; settings.txt keeps the last. Shots: each value",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "0xF0,0x100",
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_PAUSE_ROW": "Helpers/Partners and badges/Badge presets",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "badge_builder": 0,
+  "pc_badges": 0,
+  "balanced_badges": 0,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "press a",
+  "wait 30",
+  "shot new",
+  "press a",
+  "wait 30",
+  "shot balanced",
+  "press a",
+  "wait 30",
+  "shot original",
+  "press left",
+  "wait 30",
+  "shot back_balanced",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "new",
+  "balanced",
+  "original",
+  "back_balanced"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Helpers/Partners and badges/Badge presets': (the cursor on it|found on the [^']+ page)",
+  "\\[badges\\] preset New badges: \\d+ settings",
+  "\\[badges\\] preset New and balanced: \\d+ settings",
+  "\\[badges\\] preset Original: \\d+ settings",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[badges\\] stall: the fold request lapsed"
+ ],
+ "timeout": 1120,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

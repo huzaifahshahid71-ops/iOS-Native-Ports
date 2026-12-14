@@ -1,0 +1,37 @@
+{
+ "desc": "Skip the launcher off, the US disc the last played, a plain start (no disc given): the launcher shows, as with the setting never changed",
+ "groups": [
+  "general",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT": "4:skip_launcher_off_chosen",
+  "TTYD_LAUNCHER_SHOT_EXIT": 1
+ },
+ "settings": {
+  "launcher_skip": 0
+ },
+ "expect_shots": [
+  "skip_launcher_off_chosen"
+ ],
+ "log_must": [
+  "\\[launcher\\] the captures made"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] skipped",
+  "^\\[launcher\\] a disc given at start"
+ ],
+ "exit": "any",
+ "timeout": 150,
+ "disc": false,
+ "library_last": true
+}

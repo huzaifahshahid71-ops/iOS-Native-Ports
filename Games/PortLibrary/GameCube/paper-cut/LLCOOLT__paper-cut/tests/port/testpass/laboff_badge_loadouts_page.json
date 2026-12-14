@@ -1,0 +1,96 @@
+{
+ "desc": "The Lab wardrobe_looks OFF (every other Lab on): badge_loadouts_page played again with it switched off: the Badges page has no Loadouts button (nor X): no loadouts page. The ON run: Badge loadouts from the Badges page (#29): Badge loadouts on; the Start menu's Badges tab, up puts the hand on the page's own Loadouts button (above the list, right), A opens the loadouts page over the list; down to Store worn, A stores the badges worn now in Loadout 1; B back (the hand still on the button), down to All Badges, A into the list, A takes the first badge off; B, up to the button, A, down to Wear, A wears Loadout 1 at once (BP checked: the badge is back on); B back to the page. Shots: the page with its button, the button chosen, the loadouts page, stored, one badge off, after Wear, back",
+ "groups": [
+  "labs_off",
+  "lab_wardrobe_looks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "badge_loadouts": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_BADGES": "0xF0,0xF7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1600,
+  "TTYD_LABS": "all,-wardrobe_looks"
+ },
+ "input": [
+  "wait 300",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot badges_button",
+  "press up",
+  "wait 15",
+  "shot button_chosen",
+  "press a",
+  "wait 30",
+  "shot page",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "shot stored",
+  "press b",
+  "wait 60",
+  "shot back_on_button",
+  "press down",
+  "wait 15",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot one_off",
+  "press b",
+  "wait 30",
+  "press up",
+  "wait 15",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "shot worn",
+  "press b",
+  "wait 30",
+  "shot list",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 240,
+ "expect_shots": [
+  "clip_start",
+  "badges_button",
+  "button_chosen",
+  "page",
+  "stored",
+  "back_on_button",
+  "one_off",
+  "worn",
+  "list",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[gameplus\\] loadout \\d+ stored"
+ ]
+}

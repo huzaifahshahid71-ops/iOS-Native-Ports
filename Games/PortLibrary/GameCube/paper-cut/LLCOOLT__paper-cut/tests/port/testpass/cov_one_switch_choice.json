@@ -1,0 +1,97 @@
+{
+ "desc": "Coverage 0.6.0, one_switch: the next start after cov_one_switch_turn_on_keys (One-switch play on, 660 ms), Rogueport's inn keeper talked to (TTYD_STORY_KICK: setup), Space as the one switch only: the talk's messages paged by presses, the stay-the-night yes/no choice scanned down on its own, a press picks",
+ "groups": [
+  "cov_060",
+  "lab_one_switch"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_PARTY": "1",
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_one_switch": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 30",
+  "shot clip_start",
+  "wait 60",
+  "dev ifnot choice then key enter 4",
+  "dev wait 60",
+  "dev ifnot choice then key enter 4",
+  "dev wait 60",
+  "dev ifnot choice then key enter 4",
+  "dev wait 60",
+  "dev ifnot choice then key enter 4",
+  "dev wait 60",
+  "dev ifnot choice then key enter 4",
+  "dev wait 60",
+  "dev ifnot choice then key enter 4",
+  "dev wait 60",
+  "dev ifnot choice then key enter 4",
+  "dev wait 60",
+  "dev ifnot choice then key enter 4",
+  "dev wait 60",
+  "dev ifnot choice then key enter 4",
+  "dev wait 60",
+  "dev ifnot choice then key enter 4",
+  "dev wait 60",
+  "dev expect choice open",
+  "wait 60",
+  "shot choice_scan",
+  "wait 40",
+  "shot choice_scan2",
+  "key space 4",
+  "wait 90",
+  "shot choice_picked",
+  "key space 4",
+  "wait 60",
+  "key space 4",
+  "wait 60",
+  "key space 4",
+  "wait 120",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "choice_scan",
+  "choice_scan2",
+  "choice_picked"
+ ],
+ "log_must": [
+  "\\[one switch\\] choice: scanning down every 39 frames",
+  "\\[one switch\\] step down \\(choice\\)",
+  "\\[one switch\\] pick: A \\(choice\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3000,
+  "window": "640x480",
+  "feature": "Accessibility: One-switch play",
+  "shows": "a talk's yes/no choice scanned and picked with one button"
+ },
+ "user_from": "cov_one_switch_turn_on_keys"
+}

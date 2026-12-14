@@ -1,0 +1,52 @@
+{
+ "desc": "See enemy HP on: a fight on a file with nothing Tattled; Mario's Jump picked, its targets show the enemies' HP gauges as Tattled ones' would. Still: targets, gauges under the enemies",
+ "groups": [
+  "niceties",
+  "nice_enemy_hp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "see_enemy_hp": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot targets",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] see_enemy_hp on: enemy 0x[0-9a-f]+'s HP shown, not tattled",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "targets"
+ ]
+}

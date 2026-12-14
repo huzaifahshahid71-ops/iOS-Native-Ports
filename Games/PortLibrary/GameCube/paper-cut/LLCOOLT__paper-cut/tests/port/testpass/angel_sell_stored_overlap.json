@@ -1,0 +1,86 @@
+{
+ "desc": "Player report (Discord #support, 0.6.0 EU Android: 'overlapping dialogue'): selling from storage at a shop's counter (Shop improvements on: Sell > From storage) left one message box over another until the room changed; two Mushrooms and a Sleepy Sheep stored, none in the bag; Sell > From storage, one sold (Yes), the storage list back, a second offer answered No, B to leave the list, the talk ended: no message window left open in the field (before: the first price's window stayed on screen)",
+ "groups": [
+  "player_reports"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GSWF": "0",
+  "TTYD_STORY_KICK": "talk:shopper_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "1100",
+  "TTYD_AUTO_CHOICE": "*:p"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "shop_plus": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "keep 0x94",
+  "keep 0x94",
+  "keep 0x8A",
+  "press_until_choice a 2500",
+  "wait 20",
+  "shot 01_menu",
+  "press down",
+  "wait 10",
+  "press a",
+  "press_until_choice a 600",
+  "wait 20",
+  "shot 02_from",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 240",
+  "shot 03_list",
+  "press a",
+  "press_until_choice a 600",
+  "wait 20",
+  "shot 04_confirm",
+  "press a",
+  "wait 240",
+  "shot 05_list_again",
+  "press a",
+  "wait 120",
+  "shot 06_second_offer",
+  "press_until_choice a 600",
+  "wait 20",
+  "shot 07_second_confirm",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 240",
+  "shot 08_after_no",
+  "press b",
+  "wait 200",
+  "shot 09_left_list",
+  "press_until_control a 1500",
+  "wait 60",
+  "shot 10_field",
+  "where windows",
+  "where have 0x94",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "03_list",
+  "05_list_again",
+  "10_field"
+ ],
+ "log_must": [
+  "^\\[input\\] keep 0x94: 1",
+  "^\\[input\\] where windows: 0 open"
+ ],
+ "timeout": 600
+}

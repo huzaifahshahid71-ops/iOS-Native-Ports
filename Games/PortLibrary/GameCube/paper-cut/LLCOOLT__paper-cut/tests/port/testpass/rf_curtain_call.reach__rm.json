@@ -1,0 +1,71 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from curtain_call_replay: The curtain call played again from Rogueport (TTYD_CURTAIN_TEST=replay, a finished file): the battle stage with its audience, no enemies and no command menu; Mario bows, each partner steps out and bows (the one on stage where it stands), then each boss beaten, then everyone bows together; the battle",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_CURTAIN_TEST": "replay",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_SET_lab_curtain_call": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "input": [
+  "wait_seq 4 1500",
+  "wait 400",
+  "shot cc_intro",
+  "wait 300",
+  "shot cc_partner",
+  "wait 1500",
+  "shot cc_boss",
+  "wait_map gor_01 20000",
+  "wait 100",
+  "shot cc_back",
+  "end"
+ ],
+ "expect_shots": [
+  "cc_intro",
+  "cc_partner",
+  "cc_boss",
+  "cc_back"
+ ],
+ "log_must": [
+  "^\\[curtain\\] start \\(again\\) from gor_01",
+  "^\\[curtain\\] (1[0-9]|2[0-9]) performers \\(6 partners in the finale\\)",
+  "^\\[curtain\\] bow: ",
+  "^\\[curtain\\] the finale: everyone bows",
+  "^\\[curtain\\] done"
+ ],
+ "log_must_not": [
+  "\\[curtain\\] test refused",
+  "\\[curtain\\] .* didn't load",
+  "\\[curtain\\] no room for",
+  "\\[curtain\\] in gor_cc with no curtain call",
+  "OSPanic"
+ ],
+ "timeout": 1760,
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

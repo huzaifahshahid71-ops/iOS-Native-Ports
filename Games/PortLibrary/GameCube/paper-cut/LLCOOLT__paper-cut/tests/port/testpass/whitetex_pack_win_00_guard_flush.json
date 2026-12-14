@@ -1,0 +1,54 @@
+{
+ "desc": "White/see-through textures with a pack after the graphics guard lets the decoded textures go (TTYD_GFX_GUARD_TEXTURE_MB=1, as an iGPU's 768 MB ceiling with an HD pack): the pack's pictures come back",
+ "groups": [
+  "whitetex",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_GFX_GUARD_TEXTURE_MB": "1",
+  "TTYD_STORY": 405
+ },
+ "texpack_from": "whitetex_texdump_win_00",
+ "texpack_scale": 1,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_texpack_real.py",
+   "dest": "textures",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/whitetex_texdump_win_00/{version}/cache/texture_dumps",
+    "rgba",
+    "4"
+   ]
+  }
+ ],
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot before",
+  "wait 400",
+  "shot flushed1",
+  "hold right 90",
+  "wait 300",
+  "shot flushed2",
+  "hold left 180",
+  "wait 300",
+  "shot flushed3",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "flushed1",
+  "flushed2",
+  "flushed3"
+ ],
+ "log_must": [
+  "^\\[gfx\\] guard: MB of textures alive"
+ ],
+ "timeout": 300,
+ "new": true
+}

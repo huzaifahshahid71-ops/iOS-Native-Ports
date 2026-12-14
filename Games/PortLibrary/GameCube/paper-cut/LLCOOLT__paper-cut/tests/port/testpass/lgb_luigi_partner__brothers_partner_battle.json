@@ -1,0 +1,43 @@
+{
+ "desc": "Labs B, luigi_partner alone (TTYD_LABS=luigi_partner): Brothers mode, Luigi as the partner: a Petal Meadows battle (the computer plays it) leaves Goombella out and Luigi stands in her place with a partner's 10 HP and Mario's FP; after the battle Goombella is still the field's partner (before, a battle with no partner unit put the field's partner away): the partner swap goes from her (1) to Koops (2)",
+ "groups": [
+  "labs_b",
+  "labs_b_luigi_partner",
+  "labs_b_carry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LABS": "luigi_partner"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait 2400",
+  "swap",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi fights in the partner's place \\(partner kind \\d+ stays out\\)",
+  "\\[brothers\\] Luigi in the battle \\(unit \\d+, HP \\d+/10, FP",
+  "\\[brothers\\] after the battle: Luigi HP",
+  "\\[gameplus\\] quick-swap: partner 1 to 2"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 300,
+ "new": true,
+ "start": "hei_01@w_bero.s25.p1-2"
+}

@@ -1,0 +1,56 @@
+{
+ "desc": "Changed settings by the mouse at 4:3: right click for the menu, the Settings tab, a click on Changed settings, then Text speed clicked twice puts it back",
+ "groups": [
+  "changed_settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720,
+  "text_speed": 3
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_PAUSE_ROW": "General/Your settings/Changed settings"
+ },
+ "input": [
+  "dev wait 240",
+  "dev until control 1800",
+  "dev wait 60",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev expect page=settings",
+  "dev click row:Changed_settings",
+  "dev wait 40",
+  "shot list",
+  "dev click row:Text_speed",
+  "dev wait 30",
+  "dev click row:Text_speed",
+  "dev wait 40",
+  "shot reset",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "reset"
+ ],
+ "log_must": [
+  "^\\[changed\\] reset text_speed: 3 -> 0$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

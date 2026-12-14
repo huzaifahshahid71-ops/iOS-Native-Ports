@@ -1,0 +1,115 @@
+{
+ "desc": "Online core (Experimental tag online_core), its own screens by touch alone on a phone (the on-screen Start, fingers on the Multiplayer tab, Players..., Back and Leave the room): in a relay room with the host, the guest opens Start > Multiplayer, its Players... page, back, and leaves the room; the host's game sees the guest go and plays on alone. A co-op guest playing the partner: its Start (or click, or touch) opens its player card, whose Multiplayer... opens the Start menu on the Multiplayer page",
+ "groups": [
+  "online",
+  "tag_online_core",
+  "input_parity",
+  "review"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer !here 12000",
+     "wait 60",
+     "shot host_alone",
+     "wait 300"
+    ],
+    "expect_shots": [
+     "host_alone"
+    ],
+    "exit": "any"
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_TOUCH_DEVICE": "1170x2532@460,0,141,0,102"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "dev touch start 4",
+     "dev until card 120",
+     "dev wait 30",
+     "dev finger pcard:Multiplayer... 4",
+     "dev wait 14",
+     "dev finger pcard:Multiplayer... 4",
+     "dev until menu 120",
+     "dev wait 40",
+     "dev expect page=online",
+     "shot page",
+     "dev finger orow:Players... 4",
+     "dev wait 14",
+     "dev finger orow:Players... 4",
+     "dev wait 60",
+     "shot players",
+     "dev finger orow:Back 4",
+     "dev wait 20",
+     "dev finger orow:Leave_the_room 4",
+     "dev wait 14",
+     "dev finger orow:Leave_the_room 4",
+     "dev wait 30",
+     "dev finger orow:Leave_the_room 4",
+     "dev wait 120",
+     "shot left",
+     "dev wait 60",
+     "shot field",
+     "shot clip_end",
+     "wait 300"
+    ],
+    "expect_shots": [
+     "page",
+     "players",
+     "left",
+     "field"
+    ],
+    "log_must": [
+     "^\\[sync\\] after the leave: ",
+     "^\\[flows\\] ok: page=online",
+     "\\[flows\\] finger orow:Players\\.\\.\\.: at ",
+     "\\[flows\\] finger orow:Leave_the_room: at ",
+     "^\\[playermenu\\] the Start menu opened on the Multiplayer page"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ],
+    "exit": "any",
+    "build": "touch"
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Online core",
+  "shows": "the Multiplayer page by touch"
+ },
+ "timeout": 600,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

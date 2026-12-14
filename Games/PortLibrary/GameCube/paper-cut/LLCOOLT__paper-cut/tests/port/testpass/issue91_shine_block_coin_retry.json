@@ -1,0 +1,45 @@
+{
+ "desc": "Issue #91, part 2: Retry on Game Over after a coin from a Shine Sprite block ($TTYD_SHINE_BLOCK_ITEM=121): the block hit in Rogueport Eastside, then a Game Over (HP 0), then Y: the room's retry state loads and the field plays on (save states: not on headless; the reporter's game closed at this Y, from the stopped field)",
+ "groups": [
+  "rando",
+  "issues",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_SHINE_BLOCK_ITEM": "121",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "gameover_retry": 1
+ },
+ "input": [
+  "wait 300",
+  "press_until_control b 1500",
+  "mobj_hit pblk2",
+  "wait 300",
+  "where",
+  "hp 0",
+  "wait_seq 5 1200",
+  "press_until_seq y 2 1200",
+  "wait 120",
+  "press_until_control a 1500",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mobj\\] Shine Sprite block pblk2: item 121 \\(no item get: the field started again\\)",
+  "^\\[input\\] where system level: 0x0$",
+  "^\\[savestate\\] (Loaded state|retry state loaded)",
+  "^\\[input\\] where: map 'gor_02', .*sequence 2, control 1,",
+  "^\\[input\\] end"
+ ],
+ "timeout": 300
+}

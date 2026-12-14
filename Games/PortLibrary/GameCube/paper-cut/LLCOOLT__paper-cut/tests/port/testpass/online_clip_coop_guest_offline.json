@@ -1,0 +1,72 @@
+{
+ "desc": "Online co-op, the guest's connection gone 4 seconds (offline_ms on the guest), both screens side by side: Reconnecting... on the guest's screen while its link is down, the host's game going on with the guest's character standing; the link back, the guest's screen catches up without a jump",
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 4500
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "hold left 300",
+     "wait 900",
+     "hold right 300",
+     "wait 300",
+     "shot clip_end",
+     "wait 600"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "faults": "offline_ms:1200-4000",
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "wait 1800",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "log_must": [
+     "quality: reconnecting \\(the link to the host is down\\)",
+     "quality: the link is back after"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 3000,
+  "step": 4,
+  "feature": "Online co-op: a guest's connection drops and comes back",
+  "shows": "linked -> the guest offline 4 s (Reconnecting...) -> back, caught up"
+ },
+ "timeout": 600,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "online",
+  "review"
+ ]
+}

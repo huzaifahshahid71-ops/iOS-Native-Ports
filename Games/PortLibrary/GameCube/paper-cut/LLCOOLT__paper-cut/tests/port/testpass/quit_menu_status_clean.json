@@ -1,0 +1,51 @@
+{
+ "desc": "A quit from the Start menu's Quit tab under RecompLauncher ($RECOMPLAUNCHER=1), which reads any status but 0 as a crash (a player: every quit counted as one): status 0, no crash report, the flight record ended clean. Paper Cut.exe's side (its clean-quit event, waiting through a handover) is not run here: the runner starts the game itself",
+ "groups": [
+  "quit",
+  "platform"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "RECOMPLAUNCHER": "1"
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press_until_tab right 8 600",
+  "wait 30",
+  "press a",
+  "wait_tab 8",
+  "wait 20",
+  "press up",
+  "wait 30",
+  "press a",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "\\[quit\\] confirmed \\(the Start menu\\)",
+  "\\[quit\\] the window closed: a clean exit"
+ ],
+ "log_must_not": [
+  "\\[quit\\] the teardown didn't end",
+  "\\*\\*\\* crash"
+ ],
+ "file_must_not": {
+  "user/crash_report.txt": [
+   "[\\s\\S]"
+  ],
+  "user/last_crash.txt": [
+   "[\\s\\S]"
+  ]
+ },
+ "exit": [
+  0
+ ],
+ "new": true,
+ "timeout": 200
+}

@@ -1,0 +1,52 @@
+{
+ "desc": "Multiplayer > Split screen on, a 4:3 picture: player 2 walks the partner far left (the screen splits top and bottom), then back right past Mario; as they come close the second view slides back onto the shared picture, the line fades and the screen is one again, the camera fitting both as before. Shots: split, merging (on the way back), merged",
+ "groups": [
+  "coop",
+  "split_screen"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "widescreen": 0,
+  "split_screen": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_P2_PRESS": "left+full@320+220,right+full@760+200"
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 640",
+  "shot split",
+  "wait 260",
+  "shot merging",
+  "wait 300",
+  "shot merged",
+  "end"
+ ],
+ "expect_shots": [
+  "split",
+  "merging",
+  "merged"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "player 2 takes their character",
+  "^\\[split\\] the screen splits: top and bottom",
+  "^\\[split\\] together again",
+  "^\\[split\\] the views merge$"
+ ],
+ "log_must_not": [
+  "is back at Mario's side",
+  "^\\[drawonce\\] FAIL"
+ ]
+}

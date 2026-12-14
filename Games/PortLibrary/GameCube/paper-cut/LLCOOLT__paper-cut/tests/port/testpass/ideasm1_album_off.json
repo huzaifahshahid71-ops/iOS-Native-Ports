@@ -1,0 +1,100 @@
+{
+ "desc": "Album OFF (TTYD_LABS=none and its switch off): the same steps show no Album tab and log no album count",
+ "groups": [
+  "ideasm1",
+  "ideasm1_album"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "none"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "album": 0
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "coins 99",
+  "give 114",
+  "wait 30",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot hub",
+  "press x",
+  "wait 40",
+  "press x",
+  "wait 40",
+  "press x",
+  "wait 40",
+  "press x",
+  "wait 40",
+  "shot album_tab",
+  "press right",
+  "wait 20",
+  "shot album_pick",
+  "press a",
+  "wait 40",
+  "shot album_hint",
+  "press r",
+  "wait 30",
+  "shot album_items",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "press_until_control b 1500",
+  "expect control 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 360,
+ "expect_shots": [
+  "hub",
+  "album_tab",
+  "album_pick",
+  "album_hint",
+  "clip_end"
+ ],
+ "start": "gor_01.s405.p1-2",
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[album\\] Badges",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

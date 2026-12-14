@@ -1,0 +1,48 @@
+{
+ "groups": [
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 0
+ },
+ "desc": "Three players on one computer (players 2 and 3 seated by scripted controllers): a battle passes the partner's turns round players 2 and 3 (the partner relay, locally): turn 1 player 2's, turn 2 player 3's, whose companion comes in free (Quick Change's way, the turn kept, the battle record's partner changes untouched), and after the battle Mario's own partner is his again. Auto-played; the relay's notices said (Four fighters off: the relay is the battle rule then)",
+ "backend": "offscreen",
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_four_fighters": "0",
+  "TTYD_SET_second_player": "1"
+ },
+ "input": [
+  "pad 2 none",
+  "wait 300",
+  "join 1",
+  "join 2",
+  "wait 100",
+  "battle 0",
+  "wait 6000",
+  "end"
+ ],
+ "log_must": [
+  "\\[coop\\] relay: turn 1, the partner is player 2's, next player 3's",
+  "\\[coop\\] relay: turn 2, the partner is player 3's, next player 2's",
+  "\\[coop\\] relay: player 3's turn: their companion \\(partner \\d\\) comes in, free",
+  "\\[coop\\] relay: the free switch is made",
+  "\\[coop\\] relay: the battle is over: Mario's partner \\d is his again"
+ ],
+ "log_must_not": [
+  "\\[coop\\] own partners"
+ ],
+ "timeout": 300
+}

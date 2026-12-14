@@ -1,0 +1,43 @@
+{
+ "desc": "Add a game with the tester's Paper Mario ROM (linked), then a changed Paper Mario header (NMQE, no release's SHA-1): the second is said not to have linked, never 'Linked' from the first link still there",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "2:{pm64rom}|4:{out}/user/fixtures/rom.bin",
+  "TTYD_PM64_ASK_ANSWER": "no",
+  "TTYD_LAUNCHER_SHOT": "7:addgame_pm64_after_linked"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_game_fixtures.py",
+   "args": [
+    "pm64_v64"
+   ],
+   "dest": "fixtures/rom.bin"
+  }
+ ],
+ "expect_shots": [
+  "addgame_pm64_after_linked"
+ ],
+ "log_must": [
+  "^\\[add a game\\] said: Found Paper Mario 64 \\(US\\)\\. Linked\\.\\n(?:.*\\n)*?\\[add a game\\] .*rom\\.bin: Paper Mario 64 NMQE\\n(?:.*\\n)*?\\[add a game\\] said: Found Paper Mario 64 \\(US\\), but it didn't link: "
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

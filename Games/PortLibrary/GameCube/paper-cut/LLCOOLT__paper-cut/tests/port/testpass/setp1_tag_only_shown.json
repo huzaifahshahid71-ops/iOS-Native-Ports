@@ -1,0 +1,36 @@
+{
+ "desc": "Tag-only Experimental features (TAG lines in settings_layout.cpp) are never hidden: with $TTYD_LABS naming one other Lab only, the Multiplayer page still lists Co-op, Players and Show other players' colours",
+ "groups": [
+  "setp1",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Multiplayer",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "hub"
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "shot mp_rows",
+  "end"
+ ],
+ "expect_shots": [
+  "mp_rows"
+ ],
+ "log_must": [
+  "\\[settings\\] Multiplayer rows: .*\\| Co-op \\|",
+  "\\[settings\\] Multiplayer rows: .*\\| Players \\|",
+  "\\[settings\\] Multiplayer rows: .*\\| Show other players' colours \\|"
+ ],
+ "timeout": 150
+}

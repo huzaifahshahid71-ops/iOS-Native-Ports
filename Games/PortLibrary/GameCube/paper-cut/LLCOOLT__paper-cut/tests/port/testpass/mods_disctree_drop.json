@@ -1,0 +1,77 @@
+{
+ "desc": "Mods made for Dolphin, dropped on the window over the game (a GameBanana-style extracted disc tree, no mod.json): a folder in GC Rebuilder's layout (root/ with &&SystemData and a readme beside it) and a zip in Dolphin's (Wrapper/DATA/files/ and sys/) each installed as a disc-file mod: the line says so, its files served through the overlay as the game reads them, the system files and readme left out, mod.json written with the US release from msg/US, the files not on the disc listed; then Remove (synthetic files from tools/port/make_disctree_mods.py, no game data)",
+ "groups": [
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_disctree_mods.py",
+   "dest": "incoming"
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod recognise incoming/DiscTreeDrop",
+  "practice mod recognise incoming/disctree_zip.zip",
+  "practice mod drop incoming/DiscTreeDrop",
+  "wait 240",
+  "practice mod settle",
+  "practice mod read /msg/US/zz_disctree.txt",
+  "practice mod read /a/zz_disctree_a.bin",
+  "practice mod drop incoming/disctree_zip.zip",
+  "wait 240",
+  "practice mod settle",
+  "practice mod read /msg/US/zz_zip.txt",
+  "practice mod remove local.disc.disctreedrop",
+  "practice mod remove local.disc.disctree-zip",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] recognise incoming/DiscTreeDrop: yes kind 7 name \"DiscTreeDrop\" id \"local\\.disc\\.disctreedrop\"",
+  "^\\[mods\\] recognise incoming/disctree_zip\\.zip: yes kind 7 name \"disctree_zip\" id \"local\\.disc\\.disctree-zip\"",
+  "^\\[mods\\] install done: Installed DiscTreeDrop\\. Installed as a disc-file mod \\(2 files\\)\\. 2 of them aren't on your disc",
+  "^\\[mods\\] install done: Installed disctree_zip\\. Installed as a disc-file mod \\(1 files\\)\\. 1 of them aren't on your disc",
+  "^\\[mods\\] page \\d+: local\\.disc\\.disctreedrop on$",
+  "^\\[mods\\] page \\d+: local\\.disc\\.disctree-zip on$",
+  "^\\[mods\\] read /msg/US/zz_disctree\\.txt: \\d+ bytes: synthetic msg/US file from a dropped disc tree",
+  "^\\[mods\\] read /a/zz_disctree_a\\.bin: \\d+ bytes: synthetic a/ file from a dropped disc tree",
+  "^\\[mods\\] read /msg/US/zz_zip\\.txt: \\d+ bytes: synthetic msg/US file from a dropped disc-tree zip",
+  "^\\[input\\] practice mod remove local\\.disc\\.disctree-zip: done$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used"
+ ],
+ "file_must": {
+  "user/mods_old/DiscTreeDrop/mod.json": [
+   "\"id\": \"local\\.disc\\.disctreedrop\"",
+   "\"games\": \\[\"G8ME01\"\\]",
+   "/msg/US/zz_disctree\\.txt",
+   "/a/zz_disctree_a\\.bin"
+  ],
+  "user/mods_old/DiscTreeDrop/overlay/msg/US/zz_disctree.txt": [],
+  "user/mods_old/disctree_zip/mod.json": [
+   "\"games\": \\[\"G8ME01\"\\]"
+  ],
+  "user/mods_old/disctree_zip/overlay/msg/US/zz_zip.txt": []
+ },
+ "file_must_not": {
+  "user/mods_old/DiscTreeDrop/overlay/readme.txt": [""],
+  "user/mods_old/DiscTreeDrop/overlay/&&SystemData/ISO.hdr": [""],
+  "user/mods_old/disctree_zip/overlay/readme.txt": [""],
+  "user/mods/DiscTreeDrop/mod.json": [""]
+ },
+ "timeout": 240,
+ "new": true
+}

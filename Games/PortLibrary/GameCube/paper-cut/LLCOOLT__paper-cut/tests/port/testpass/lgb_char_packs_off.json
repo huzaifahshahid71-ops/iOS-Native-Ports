@@ -1,0 +1,81 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "none",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Use a character pack"
+ },
+ "settings": {},
+ "timeout": 500,
+ "user_files": [
+  "examples/character_packs/cutout>mods/cutout",
+  "tests/port/charpack/choose_cutout.txt>character_pack.txt"
+ ],
+ "desc": "Labs B, char_packs off (TTYD_LABS=none, a player's first start) with its own setting saved on: nothing of it shows (its row not in the Settings tab), the room plays as before",
+ "groups": [
+  "labs_b",
+  "labs_b_char_packs",
+  "labs_b_off"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "stick 0 -127 6",
+  "wait 30",
+  "shot stand",
+  "hold right 30",
+  "shot walk",
+  "stick 127 0 30",
+  "shot run",
+  "press a",
+  "wait 14",
+  "shot jump",
+  "wait 40",
+  "stick 0 -127 10",
+  "through",
+  "press a",
+  "wait 40",
+  "expect control 90",
+  "release",
+  "wait 20",
+  "shot front",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "stand",
+  "walk",
+  "run",
+  "jump",
+  "front"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Mods/Use a character pack': not found",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[play-as\\] field: Mario \\S+ 4 ",
+  "\\[pause\\] set Use a character pack: "
+ ],
+ "transition_exempt": "an OFF pass: the room as before, the Lab's own run plays it through",
+ "start": "hei_00.s405"
+}

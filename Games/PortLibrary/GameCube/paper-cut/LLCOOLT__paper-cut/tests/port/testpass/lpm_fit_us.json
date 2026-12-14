@@ -1,0 +1,49 @@
+{
+ "desc": "Luigi's partners on the US disc: every disc file their packs fit (size and CRC32 against the fit table in luigi_model_pc.c) is checked at startup and logged per entry with the releases it was measured on; the release is named, the summary says every entry fits, the setting is not greyed. Headless",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_alldiscs",
+  "luigi_partners_fit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 400
+ },
+ "settings": {
+  "luigi_partners": 2
+ },
+ "input": [
+  "wait 360",
+  "end"
+ ],
+ "log_must": [
+  "^luigi: c_lp_gesso fits \\(US/JP/EU\\), release US$",
+  "^luigi: c_lp_gesso- fits \\(US/JP/EU\\), release US$",
+  "^luigi: c_lp_bom fits \\(US/JP/EU\\), release US$",
+  "^luigi: c_lp_met fits \\(US/JP/EU\\), release US$",
+  "^luigi: c_lp_pansy fits \\(US/JP/EU\\), release US$",
+  "^luigi: c_lp_moa fits \\(US/JP/EU\\), release US$",
+  "^luigi: fit US: every entry fits \\(\\d+ entries\\)$",
+  "^luigi: Luigi's partners' models fit this disc$"
+ ],
+ "log_must_not": [
+  "not in the fit table",
+  "isn't the model its animations fit",
+  "isn't the texture file its recipe fits",
+  "don't fit this disc",
+  "an entry does not fit",
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "\\[input\\] FAIL",
+  "OSPanic"
+ ],
+ "timeout": 120
+}

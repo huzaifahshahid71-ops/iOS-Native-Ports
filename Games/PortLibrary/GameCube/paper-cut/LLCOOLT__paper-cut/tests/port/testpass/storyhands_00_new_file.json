@@ -1,0 +1,37 @@
+{
+ "desc": "The full run with its battles fought for real (TTYD_HANDS: no god mode, no auto-battle), segment 00_new_file (tests/port/full_run/00_new_file.txt), from its checkpoint: its script played to its end and its save at story 3 map gor_00; written by tools/port/gen_fullrun_scenarios.py",
+ "groups": [
+  "storyhands"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_HANDS": 1,
+  "TTYD_P1_PRESS": "a@ac,left+full@acstart..zone",
+  "TTYD_AUTO_TEXT": 0,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_AUTO_BATTLE_TURNS": 120,
+  "TTYD_AUTO_BATTLE_FRAMES": 7200,
+  "TTYD_HANDS_GUARD": 1,
+  "TTYD_HANDS_GUARD_PCT": 70,
+  "TTYD_HANDS_HEAL": 35,
+  "TTYD_AUTO_CHOICE": "pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60
+ },
+ "input": "tests/port/full_run/00_new_file.txt",
+ "log_must": [
+  "^\\[story\\] test hooks: hands",
+  "^\\[input\\] save: slot \\d+, map 'gor_00'.*, story 3\\b",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[hands\\] .*the computer enters it"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 2400
+}

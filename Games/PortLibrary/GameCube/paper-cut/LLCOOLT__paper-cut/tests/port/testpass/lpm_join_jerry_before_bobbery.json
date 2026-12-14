@@ -1,0 +1,61 @@
+{
+ "desc": "Luigi's partners join (M3): story 3_32 (164), Bobbery not joined (Goombella, Koops, Yoshi), Rogueport's west side (gor_03): the game's Jerry (チェリー) beside Luigi. Join regardless: talk, the game's line, then his offer (no not-yet line), Come along: he joins before his host. Shots: line, ask, go, joined, after. Needs portLuigiJoinRegister() called from portLuigiPartnerRegister (M1's luigi_partners_pc.c) and the friends' setting headless (M1); if headless can't run the talk yet, the row waits for headless.",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "lpm_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "164",
+  "TTYD_PARTY": "1,2,4"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot room",
+  "walk_to npc sjis:83608346838a815b 600",
+  "wait 20",
+  "press_until_choice a 1800",
+  "wait 20",
+  "shot ask",
+  "press a",
+  "until choice closed 300",
+  "wait 30",
+  "shot go",
+  "press_until_control a 1800",
+  "wait 120",
+  "where after",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] join: Jerry's talk in gor_03 wrapped$",
+  "^\\[luigi\\] join: talking to Jerry \\(gor_03, the game's NPC\\): the offer$",
+  "^\\[luigi\\] join: Jerry: Come along$",
+  "^\\[luigi\\] Jerry joined \\(talk\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "no floor at",
+  "not yet, offered noted"
+ ],
+ "timeout": 360,
+ "backend": "headless"
+}

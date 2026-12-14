@@ -1,0 +1,62 @@
+{
+ "desc": "Pixl animation speed: Tippi the Following Pixl beside Mario (Lab spm_pixls, the Pixl party off for the run, as a replay has it) in gor_01 with Goombella out: she follows Mario; standing (her S_2, wings beating) then walking a square, each loop's first whole loop measured, on time at its slowed rate and every beat over 16 drawn frames or more",
+ "groups": [
+  "pixlrate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixls,-spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "spm_pixl": 1,
+  "pm64_partners": 0,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto -330 0 340",
+  "wait 700",
+  "shot idle",
+  "stick -127 0 150",
+  "stick 0 -127 150",
+  "stick 127 0 150",
+  "stick 0 127 150",
+  "stick -127 0 150",
+  "stick 0 -127 150",
+  "stick 127 0 150",
+  "stick 0 127 150",
+  "shot walked",
+  "end"
+ ],
+ "expect_shots": [
+  "idle",
+  "walked"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl Tippi: follows Mario in gor_01",
+  "^\\[spm\\] Pixl Tippi: rate: follow S_2 loop \\d+ frames in \\d+ retraces \\(\\d\\.\\d\\dx, on time\\), \\d+ beats?, a beat \\d+\\.\\d drawn frames \\(seen\\)",
+  "^\\[spm\\] Pixl Tippi: rate: follow (W|R)_1 loop \\d+ frames in \\d+ retraces \\(\\d\\.\\d\\dx, on time\\), \\d+ beats?, a beat \\d+\\.\\d drawn frames \\(seen\\)"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "not given to the game",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "^\\[spm\\] Pixl \\S+: rate: .*\\b(OFF|BLUR)\\b",
+  "^\\[spm\\] Pixl Tippi: in the field in partner 1's place"
+ ],
+ "timeout": 300
+}

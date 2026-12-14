@@ -1,0 +1,59 @@
+{
+ "desc": "Remake Wardrobe tint: Flurrie's hair Red, dress Luigi green and outline Orange: the remake's Flurrie wears them -- the GameCube look, for side by side",
+ "groups": [
+  "remake_look",
+  "remake_tint"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "build": "touch",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "5",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "cosmetic_flurrie_hair": 1,
+  "cosmetic_flurrie_dress": 2,
+  "cosmetic_flurrie_outline": 10
+ },
+ "input": [
+  "press_until_control b 1500",
+  "wait 120",
+  "shot field",
+  "stick 127 0 20",
+  "wait 180",
+  "shot field_mario",
+  "battle 0",
+  "wait 300",
+  "shot battle",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "field_mario",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 900
+}

@@ -1,0 +1,62 @@
+{
+ "desc": "Rawk Hawk in the locker room, off (the setting's default): after the ending in the major-league locker room (tou_08) nobody is added; Mario walks to where he would stand, A talks to nothing, control stays. Variant off",
+ "groups": [
+  "grad_d",
+  "grad_rawk_hawk_locker",
+  "grad_d_off",
+  "t_postgame"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "fast_travel": 1,
+  "pg_rawk_hawk": 0
+ },
+ "start": "tou_08.s405.p1-2-3",
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "where npcs",
+  "shot room",
+  "goto 190 0 45",
+  "until still 600",
+  "wait 10",
+  "press a",
+  "wait 60",
+  "where",
+  "shot nobody_there",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "clip_start",
+  "room",
+  "nobody_there",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'tou_08', .*story 405, sequence 2, control 1,",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[postgame\\] pg_rawk_hawk set in tou_08",
+  "\\[message log\\] .*Hawk trains",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for",
+  "\\*\\*\\* crash"
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "desc": "Fast travel's map where a room is shut: the Palace of Shadow after the Queen's chamber (story 400, from las_28; with the rule off a trip to las_26 or las_29 stuck with no controls): those two rooms shaded, the picked one's reason (\"The doors have shut behind Mario.\") in the help box as it is picked, and \"Can't go there now.\" on its name card; {A} buzzes",
+ "groups": [
+  "ftmap",
+  "travel",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "las_28",
+  "TTYD_STORY": "400",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TRAVEL_AREA": "las",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch8.txt"
+ },
+ "settings": {
+  "fast_travel": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "shot journal_map",
+  "press a",
+  "wait 90",
+  "shot r1_las_area",
+  "press up",
+  "wait 60",
+  "shot r2_las26_reason",
+  "press a",
+  "wait 60",
+  "shot r3_buzzed",
+  "end"
+ ],
+ "expect_shots": [
+  "journal_map",
+  "r1_las_area",
+  "r2_las26_reason",
+  "r3_buzzed"
+ ],
+ "log_must": [
+  "^\\[warpmap\\] area las \\(",
+  "^\\[warpmap\\] room las_26 refused: The doors have shut behind Mario\\.$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[thumbs\\] .*cannot write",
+  "\\[thumbs\\] the picture can't be read",
+  "\\[flows\\] FAIL"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true
+}

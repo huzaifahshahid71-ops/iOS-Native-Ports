@@ -1,0 +1,36 @@
+{
+ "desc": "Super Paper Mario's soundtrack (a Lab) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it), the 12-05 place (a playtest pick): the Pianta Parlor's hall in Rogueport (gor_03; BGM_STG0_CSN1 and its BGM_M_ twin) plays SPM's map_yuugizyou_e8 stream, the one the tester picked in the Map editor's music list (BGM_M_STG4_JIN1's); the Parlor's arcade rooms (yuu) keep map_yuugizyou1_e4, and the same track in Rogueport's Westside (gor_02) is not touched. Checked by the lookup each room makes ($TTYD_SPM_MUSIC_CHECK)",
+ "groups": [
+  "audio",
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "25",
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_MUSIC_CHECK": "gor_03:BGM_STG0_CSN1,gor_03:BGM_M_STG0_CSN1,gor_02:BGM_STG0_CSN1,yuu_00:BGM_EVT_MINIGAME1,gor_03:BGM_M_STG4_JIN1",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "spm_music": 1
+ },
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[spm\\] music check: BGM_STG0_CSN1 in gor_03: map_yuugizyou_e8_lp_32k$",
+  "^\\[spm\\] music check: BGM_M_STG0_CSN1 in gor_03: map_yuugizyou_e8_lp_32k$",
+  "^\\[spm\\] music check: BGM_EVT_MINIGAME1 in yuu_00: map_yuugizyou1_e4_32k_lp$",
+  "^\\[spm\\] music check: BGM_M_STG4_JIN1 in gor_03: map_yuugizyou_e8_lp_32k$"
+ ],
+ "log_must_not": [
+  "music check: BGM_STG0_CSN1 in gor_02: map_yuugizyou",
+  "can't be played",
+  "\\[spm\\] link refused"
+ ],
+ "timeout": 180,
+ "new": true
+}

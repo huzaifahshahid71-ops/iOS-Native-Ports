@@ -1,0 +1,59 @@
+{
+ "desc": "a guest that can't take the room now says no (TTYD_SYNC_HANDOFF_REFUSE=1, as a guest with a menu, a scene or a battle up): the host's held world goes on at once, it's told '... is busy (a menu, a scene or a battle): the room passes once they're free.', offers it again at the next calm moments (the retry) and is still the host; nothing moved, the same progress at the end",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "coins 150",
+     "wait 1400",
+     "online handoff 2",
+     "wait 900",
+     "give 149",
+     "wait 900"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 3500
+    },
+    "log_must": [
+     "handoff: the save and the room offered to player 2",
+     "handoff: player 2 says no \\(1\\)",
+     "handoff: the world goes on",
+     "handoff: player 2 is busy: offered again in a moment \\(try 2\\)",
+     "handoff: said: Test Guest is busy \\(a menu, a scene or a battle\\): the room passes once they're free\\."
+    ],
+    "log_must_not": [
+     "handoff: player 2 says yes",
+     "\\] f[0-9]+ end: "
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 3400"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 3500,
+     "TTYD_SYNC_HANDOFF_REFUSE": 1
+    },
+    "log_must": [
+     "handoff: the host offers this game the room: no \\(not a calm moment here\\)"
+    ]
+   }
+  ]
+ },
+ "timeout": 400
+}

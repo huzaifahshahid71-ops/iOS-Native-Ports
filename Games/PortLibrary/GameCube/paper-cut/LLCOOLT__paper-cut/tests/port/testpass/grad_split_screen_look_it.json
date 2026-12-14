@@ -1,0 +1,89 @@
+{
+ "groups": [
+  "labs_grad",
+  "grad_split_screen",
+  "review"
+ ],
+ "backend": "offscreen",
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t",
+   "^english\t"
+  ],
+  "tr_miss.txt": [
+   "\\S"
+  ]
+ },
+ "settings": {
+  "widescreen": 1,
+  "split_screen": 0,
+  "menu_language": 5
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_P2_PRESS": "left+full@800+300",
+  "TTYD_LABS": "split_screen",
+  "TTYD_SPLIT_STATS": 1,
+  "TTYD_PAUSE_ROW": "Multiplayer/Co-op/Split screen",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 60",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot row_on",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 20",
+  "dev until nomenu 120",
+  "wait 520",
+  "shot splitting",
+  "wait 260",
+  "shot split",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "row_on",
+  "splitting",
+  "split"
+ ],
+ "log_must": [
+  "\\[pause\\] set Split screen: \\S+ \\(1\\)",
+  "player 2 takes their character",
+  "^\\[split\\] the screen splits: ",
+  "\\[pause\\] row 'Multiplayer/Co-op/Split screen': the cursor on it",
+  "^\\[split\\] player 2's bar in their view: partner 1's face, HP \\d+/\\d+; Mario's under it, HP \\d+/\\d+"
+ ],
+ "log_must_not": [
+  "is back at Mario's side",
+  "held at the picture's edge",
+  "^\\[drawonce\\] FAIL",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 360,
+ "desc": "Split-screen co-op (the Lab split_screen alone on) switched on where a player does it: Start > Settings > Multiplayer > Split screen (Off -> On); then in Rogueport's plaza (Mario put at 240 0 20) player 2 walks the partner far left while Mario stands: past what one picture fits the screen splits, a line between, each tag in its own view, and player 2's view has the game's status bar as player 1's does (player 2's face and HP on top, Mario's under it). Shots: the row turned on, splitting, split. Paper Cut's menus in it (menu_language 5): the row and its note measured (TTYD_TEXT_FIT) and translated (TTYD_TR_MISS)",
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

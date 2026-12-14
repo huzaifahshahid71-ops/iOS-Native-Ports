@@ -1,0 +1,78 @@
+{
+ "desc": "Director's Cut on (its switch: directors_cut=1): the Glitz Pit's Tiny Spinies match (the tou area's battle 11, BTLNO_TOU_01_11) fought from tou_03 with Goombella: the whole Red Buzzy family comes out (the Red Spike Top, the Red Buzzy, the Red Parabuzzy and the Red Spiky Parabuzzy, kinds 46 and 172-174), she tattles each of them through the game's own Tattle (Tattles of ours: the disc's are a Japanese name only), then the match plays out (won, or run from once the auto-battler has nothing that hurts the fliers left) and the field comes back; the clip ends with the Tattles. Mario hits ten times as hard (GOD_POWER 10) on foes of 60 HP, so Goombella has turns to tattle each",
+ "groups": [
+  "modes",
+  "world",
+  "directors_cut",
+  "directors_cut_review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "directors_cut": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "env": {
+  "TTYD_MAP": "tou_03",
+  "TTYD_STORY": "143",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_AUTO_TATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_GOD_POWER": "10"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 30",
+  "battle 11",
+  "wait_seq 4 1500",
+  "wait 300",
+  "shot clip_start",
+  "shot family",
+  "foe_hp 60",
+  "wait_battle 1800",
+  "shot tattles",
+  "shot clip_end",
+  "wait_seq 2 25000",
+  "wait 120",
+  "press_until_control a 3000",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "end"
+ ],
+ "timeout": 900,
+ "expect_shots": [
+  "family",
+  "tattles",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] battle 11 of tou ",
+  "^\\[story\\] tattle: kind 172 \\('btl_hlp_crimson_met'\\)",
+  "^\\[story\\] tattle: kind 173 \\('btl_hlp_crimson_patamet'\\)",
+  "^\\[story\\] tattle: kind 174 \\('btl_hlp_crimson_patatogemet'\\)"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "window": "640x480",
+  "feature": "Director's Cut",
+  "shows": "the Tiny Spinies' match as the Red Buzzy family and Goombella's Tattle of each"
+ }
+}

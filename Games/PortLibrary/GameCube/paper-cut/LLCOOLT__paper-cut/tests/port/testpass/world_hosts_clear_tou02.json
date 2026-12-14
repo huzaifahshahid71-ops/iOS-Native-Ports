@@ -1,0 +1,48 @@
+{
+ "desc": "Modes in the world, blocks nothing: each host placed in tou_02 stands clear of the room's ways out, doors, counters, people, blocks and items, a sign flat on a wall (blocksAt, signOnWall: 'clear', never 'not placed'); stills of where every host stands, the GameCube look (playtest1 11-23)",
+ "groups": [
+  "world_entrances",
+  "world_hosts_clear"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tou_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SET_world_entrances": "1"
+ },
+ "settings": {
+  "remake_look": 0,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto 450 0 40",
+  "wait 60",
+  "shot clerk",
+  "end"
+ ],
+ "expect_shots": [
+  "clerk"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_clerk in tou_02: clear \\(",
+  "\\[world\\] pc_we_clerk in tou_02: placed at",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[world\\] .*not placed",
+  "\\[world\\] error: "
+ ],
+ "timeout": 600
+}

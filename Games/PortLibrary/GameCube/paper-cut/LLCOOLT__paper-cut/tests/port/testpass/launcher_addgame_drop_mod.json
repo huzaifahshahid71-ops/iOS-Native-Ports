@@ -1,0 +1,46 @@
+{
+ "desc": "A folder with a ui folder only (as a mod's might be) dropped on the launcher: not taken by Add a game (no '[add a game]' line); it goes on to the mod manager as before",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_DROP": "3:{out}/user/fixtures/some_mod",
+  "TTYD_LAUNCHER_SHOT": "5:addgame_drop_mod"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_game_fixtures.py",
+   "args": [
+    "remake_part"
+   ],
+   "dest": "fixtures/some_mod"
+  }
+ ],
+ "expect_shots": [
+  "addgame_drop_mod"
+ ],
+ "log_must": [
+  "^\\[launcher\\] TTYD_LAUNCHER_DROP: .*some_mod dropped$"
+ ],
+ "log_must_not": [
+  "^\\[add a game\\] .*some_mod"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

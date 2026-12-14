@@ -1,0 +1,51 @@
+{
+ "desc": "Remake look, Hooktail's entrance (gon_11, story 54): the lair is lit after she stands, over the time and after the wait the scene hands its light event (followed in the player's own scripts, not our default), and the pull back's switch over its script time; captures before and after the pull back's blend",
+ "groups": [
+  "remake_rooms",
+  "remake_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_SUBPARAMS_LOG": "1",
+  "TTYD_REMAKE_SUBPARAMS_SHOTS": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gon_11",
+  "TTYD_STORY": "54",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 4200
+ },
+ "settings": {
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "background_input": 1,
+  "skip_scenes": 0,
+  "skip_any_scene": 0
+ },
+ "input": [
+  "wait 4000",
+  "end"
+ ],
+ "expect_shots": [
+  "sub_C1_before",
+  "sub_C1_after"
+ ],
+ "log_must": [
+  "^\\[subparams\\] hooktail_stands: C1 over [1-9][0-9]* ms after [1-9][0-9]* ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] hooktail_pullback: C1 over [1-9][0-9]* ms after [0-9]+ ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] blend C1 done after [1-9][0-9]* ms"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,80 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BROS": "leapfrog",
+  "TTYD_P1_PRESS": "a@ac,b@ac",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "bros_attacks",
+  "TTYD_PAUSE_ROW": "Multiplayer/Brothers and teams/Bros. Attacks"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 0,
+  "ac_attack_assist": 0,
+  "bros_attacks": 0
+ },
+ "timeout": 700,
+ "desc": "Labs B, bros_attacks off by its own row: the Settings tab on Bros. Attacks set Off (the still on it), the room plays as before",
+ "groups": [
+  "labs_b",
+  "labs_b_bros_attacks",
+  "labs_b_off"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "foe_hp 1",
+  "wait 20",
+  "shot battle",
+  "wait 400",
+  "shot bros",
+  "wait_seq 2 6000",
+  "stick 0 -100 4",
+  "through",
+  "wait 30",
+  "expect control 900",
+  "release",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "battle",
+  "bros"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Multiplayer/Brothers and teams/Bros\\. Attacks': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bros\\] ",
+  "\\[pause\\] set Bros\\. Attacks: "
+ ],
+ "transition_exempt": "an OFF pass: the room as before, the Lab's own run plays it through",
+ "start": "hei_01@w_bero.s25.xc7a2e0"
+}

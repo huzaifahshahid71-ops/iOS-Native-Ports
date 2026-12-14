@@ -1,0 +1,56 @@
+{
+ "desc": "The Start menu's Quit tab (a small X after Settings): in the field and played on, right along the tabs to the X (its page shows the question), A: 'Leave the game?' (Back to the launcher, Quit Paper Cut, Stay in the game) with 'Progress since your last save will be lost.' and the cursor on Stay; up to Quit Paper Cut, A: the game closes as its window's close does, a clean exit (status 0, quick resume's save written, the flight record ended)",
+ "groups": [
+  "menus",
+  "quit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "quick_resume": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405"
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press_until_tab right 8 600",
+  "wait 30",
+  "shot quit_tab_row",
+  "press a",
+  "wait_tab 8",
+  "wait 20",
+  "shot quit_question",
+  "press up",
+  "wait 20",
+  "shot quit_on_quit",
+  "wait 10",
+  "press a",
+  "wait 600",
+  "end"
+ ],
+ "expect_shots": [
+  "quit_tab_row",
+  "quit_question",
+  "quit_on_quit"
+ ],
+ "log_must": [
+  "\\[quit\\] the Start menu's question \\(progress since the last save\\)",
+  "\\[quit\\] confirmed \\(the Start menu\\)",
+  "\\[quit\\] asked for",
+  "\\[quit\\] the window closed: a clean exit"
+ ],
+ "log_must_not": [
+  "\\[quit\\] the teardown didn't end"
+ ],
+ "exit": [
+  0
+ ],
+ "ui_shots": true,
+ "new": true,
+ "timeout": 200
+}

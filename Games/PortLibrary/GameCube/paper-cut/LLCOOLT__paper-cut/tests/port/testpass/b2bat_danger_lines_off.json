@@ -1,0 +1,55 @@
+{
+ "desc": "Danger lines off: Power Rush worn and Mario at 4 HP; the HP banner as the game has it, in the fight too",
+ "groups": [
+  "battle_aids",
+  "ballot2_battle",
+  "b2bat_danger_lines"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_BADGES": "0x10C"
+ },
+ "settings": {
+  "danger_lines": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "hp 4",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "shot battle_plain",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] danger_lines off: no danger lines",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[danger\\] "
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "battle_plain"
+ ]
+}

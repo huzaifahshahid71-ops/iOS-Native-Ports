@@ -1,0 +1,83 @@
+{
+ "desc": "PM64 dojo field Tattles (US, 16:9), playtest 'forgot tattle for The Master, Chan and Lee': Goombella's field Tattle (X) of each of the three in Star Haven's dojo corner is her own line about them (npc_tattles_aurora.c, under the NPC's name), not her 'I don't know anything about this one'. A still of each Tattle's first page",
+ "groups": [
+  "pm64",
+  "pm64_dojo",
+  "pm64_tattles"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_dojo": 1,
+  "achievements": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration,pm64_dojo",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PM64_HAVEN_TEST": 1,
+  "TTYD_GSW": "2026:1,2043:32",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_LOG": 1,
+  "TTYD_AUTO_TEXT_DELAY": 120,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1"
+ },
+ "input": [
+  "wait_map tik_hv 1800",
+  "until still 900",
+  "wait 60",
+  "walk_to npc pc_pm64_dj_master 900",
+  "wait 20",
+  "press x",
+  "until message waiting 400",
+  "wait 20",
+  "shot tattle_master",
+  "until control 900",
+  "wait 40",
+  "walk_to npc pc_pm64_dj_lee 900",
+  "wait 20",
+  "press x",
+  "until message waiting 400",
+  "wait 20",
+  "shot tattle_lee",
+  "until control 900",
+  "wait 40",
+  "walk_to npc pc_pm64_dj_chan 900",
+  "wait 20",
+  "press x",
+  "until message waiting 400",
+  "wait 20",
+  "shot tattle_chan",
+  "until control 900",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "tattle_master",
+  "tattle_lee",
+  "tattle_chan"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[story\\] frame \\d+: text 'pc_pm64_dj_master'",
+  "\\[story\\] frame \\d+: text 'pc_pm64_dj_lee'",
+  "\\[story\\] frame \\d+: text 'pc_pm64_dj_chan'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "pc_tattle_npc",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 700
+}

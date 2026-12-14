@@ -1,0 +1,79 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "background_input": 1
+ },
+ "timeout": 360,
+ "desc": "Your creations as a mod (idea ballot 2): a player with one battle of their own (battles.txt, a Battle maker code) clicks (twice: the cursor, then the press) the Mods page's row Bundle your creations (Games and mods > Mods, the Mods panel): mods/my-creations is written with mod.json, creations/battles.txt and a README, and shows on the Mods page as a mod (its badge Creations)",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "bundle_creations",
+  "mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODS_DOWNLOADS": "{out}/user/no_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "user_files": [
+  "tests/port/testpass/files/b2acc_creations/battles.txt>battles.txt"
+ ],
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot rows",
+  "dev click row:Bundle_your_creations",
+  "dev wait 20",
+  "dev click row:Bundle_your_creations",
+  "dev wait 90",
+  "shot bundled",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "rows",
+  "bundled"
+ ],
+ "file_must": {
+  "user/mods/my-creations/mod.json": [
+   "creations\\.my-creations"
+  ],
+  "user/mods/my-creations/creations/battles.txt": [
+   "^PCBATTLE1:"
+  ],
+  "user/mods/my-creations/README.txt": []
+ },
+ "log_must": [
+  "^\\[creations\\] bundled",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[flows\\] FAIL"
+ ]
+}

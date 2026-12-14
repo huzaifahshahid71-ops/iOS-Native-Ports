@@ -1,0 +1,68 @@
+{
+ "desc": "Meet it there (settings3): the Multiplayer tab's front page has Paper echoes, the Settings row itself; right turns it on by the pad (16:9) and Settings > Multiplayer shows On on its own row (still settings_row)",
+ "groups": [
+  "s3",
+  "s3_online",
+  "mponline"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_ONLINE_ROW": "Paper echoes",
+  "TTYD_PAUSE_ROW": "Multiplayer/Paper echoes",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right online 600",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot row_before",
+  "press right",
+  "wait 30",
+  "shot row_after",
+  "press b",
+  "wait 30",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 80",
+  "shot settings_row",
+  "end"
+ ],
+ "expect_shots": [
+  "row_before",
+  "row_after",
+  "settings_row"
+ ],
+ "log_must": [
+  "^\\[online\\] test: the cursor on 'Paper echoes'$",
+  "^\\[s3\\] online options: Paper echoes -> 1$",
+  "\\[pause\\] row 'Multiplayer/Paper echoes': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 420
+}

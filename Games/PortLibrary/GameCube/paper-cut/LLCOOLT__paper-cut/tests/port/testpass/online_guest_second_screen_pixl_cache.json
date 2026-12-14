@@ -1,0 +1,92 @@
+{
+ "desc": "0.7.0 playtest 3 (AYN Thor, the co-op guest, second screen on, Super Paper Mario, Paper Mario 64 and Sticker Star linked): right after the join the guest's log said the Pixls' names and icons every frame for 78 s, the disc's wicon.tpl read anew each time, till Android killed the game. The second screen's Start menu (its Party tab) puts the game's save-state sections back after each of its frames, and the Pixls' names and icons were cached in them. Here the guest joins with the second screen's menu on its Party tab and stays 60 s: the names and icons are read once, no line repeats (testpass's repeat check), no crash. A headless host with the Aurora guest the second screen needs ($TTYD_MIX_BACKENDS: else refused as a mix; the host, unpaced, waits till the guest has left)",
+ "groups": [
+  "online",
+  "coop",
+  "companion",
+  "bugs",
+  "release",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_SS_SOURCE": "{ssdisc}",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MIX_BACKENDS": "1"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "backend": "headless",
+    "input": [
+     "wait_peer here 20000",
+     "where",
+     "wait_peer !here 40000",
+     "wait 60"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 60000
+    },
+    "settings": {
+     "spm_pixl_on_2": 2
+    },
+    "log_must": [
+     "where: map 'gor_01'"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_COMPANION_WINDOW": 1,
+     "TTYD_COMPANION_VIEW": "menu",
+     "TTYD_COMPANION_TAB": 1
+    },
+    "settings": {
+     "spm_pixl_on_2": 2
+    },
+    "input": [
+     "wait_peer here 9000",
+     "wait 3600",
+     "companion shot g00_party",
+     "where",
+     "online leave",
+     "wait 120"
+    ],
+    "log_must": [
+     "\\[companion\\] window open",
+     "join: done",
+     "where: map 'gor_01'"
+    ],
+    "log_must_not": [
+     "(?s)(?:\\[spm\\] Pixl names:.*?){4}",
+     "(?s)(?:\\[spm\\] Pixl \\S+: its icon \\(the lists' picture\\).*?){27}",
+     "\\(again: \\d+ more times in the last second\\)",
+     "\\[anim\\] pool full",
+     "\\*\\*\\* crash"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 420
+}

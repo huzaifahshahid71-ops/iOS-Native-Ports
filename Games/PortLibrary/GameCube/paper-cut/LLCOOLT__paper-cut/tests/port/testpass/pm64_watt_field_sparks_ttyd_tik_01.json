@@ -1,0 +1,56 @@
+{
+ "desc": "Playtest 1 'Watt's electric sparks not appearing in overworld': Watt picked on the wheel in the Rogueport Sewers (tik_01), following Mario; her sparks on her in the field, with the TTYD look her model's A_2 sparks copy (as in battle) (shots follow, follow2, stand)",
+ "groups": [
+  "pm64",
+  "pm64_field",
+  "pm64_watt_field_sparks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "13,40",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_POSES": "1"
+ },
+ "input": [
+  "wait 70",
+  "until still 600",
+  "wait 60",
+  "hold left 40",
+  "shot follow",
+  "wait 9",
+  "shot follow2",
+  "wait 60",
+  "shot stand",
+  "end"
+ ],
+ "expect_shots": [
+  "follow",
+  "follow2",
+  "stand"
+ ],
+ "log_must": [
+  "\\[pm64\\] Watt in 7's place",
+  "\\[pm64\\] TTYD look: Watt's sparks \\(A_2\\) drawn as a second model",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "Watt's static on \\(field"
+ ],
+ "timeout": 300
+}

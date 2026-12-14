@@ -1,0 +1,51 @@
+{
+ "desc": "Partner moves as items (ballot 2 #48), the randomizer's side: the classic randomizer with Partner moves on places the fourteen rank-up moves (the spoiler log names their places), marks the new file, and the Start menu's Party tab shows Goombella's two first moves only. Judge: the Party tab's move list is whole and tidy with two rows (no empty rows, the rank marks as the game draws them).",
+ "groups": [
+  "rando",
+  "ballot2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/b2w2rando/classic_moves/randomizer.json"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "press_until_control b 600",
+  "wait 60",
+  "press_until_menu start",
+  "press_until_tab right party",
+  "wait 60",
+  "press a",
+  "wait 40",
+  "shot party_moves",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "ui_shots": true,
+ "expect_shots": [
+  "party_moves"
+ ],
+ "log_must": [
+  "randomizer: the partners' moves wait at 14 places",
+  "^\\[moves\\] this file's partner moves are found as items$",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "user/randomizer/spoiler_B2W2MOVES.txt": [
+   "Partner moves \\(learned with the item of their place\\):",
+   "Goombella's Rally Wink"
+  ]
+ },
+ "timeout": 300
+}

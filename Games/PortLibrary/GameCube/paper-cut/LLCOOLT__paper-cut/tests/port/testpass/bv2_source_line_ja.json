@@ -1,0 +1,73 @@
+{
+ "desc": "Badges v2 (Lab badge_stall): a Paper Cut badge (Glass Cannon, 0x160) in the Badges list: its help box ends with where it came from (the badge folder in Rogueport's plaza), in the six languages; the shop's list keeps the plain description; the help box turns to its second page by itself after a few seconds (this row: Japanese, on the JP release)",
+ "groups": [
+  "badges_v2"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "0xF0,0x100",
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_lab_badge_stall": "1"
+ },
+ "settings": {
+  "badge_builder": 1,
+  "pc_badges": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "give 0x160",
+  "wait 10",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 3 600",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 20",
+  "shot source_1",
+  "wait 240",
+  "shot source_1_page2",
+  "setting menu_language 6",
+  "wait 20",
+  "press up",
+  "wait 10",
+  "press down",
+  "wait 20",
+  "shot source_ja",
+  "wait 240",
+  "shot source_ja_page2",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "source_1",
+  "source_1_page2",
+  "source_ja",
+  "source_ja_page2"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[badges\\] stall: the fold request lapsed"
+ ],
+ "timeout": 700
+}

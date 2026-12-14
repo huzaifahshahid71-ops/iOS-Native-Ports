@@ -1,0 +1,88 @@
+{
+ "desc": "Remix v2 on a phone held upright (the touch build, 1170x2532): the touch controls' Start, stick and A into Modes > Story twists > Remix, the stick's right turns it on; the card fits the upright picture",
+ "groups": [
+  "remix2",
+  "remix2_input"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_LABS": "remix_v2",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_PAUSE_ROW": "Adventure/Twists/Remix",
+  "TTYD_TOUCH_DEVICE": "1170x2532@460,0,141,0,102"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "dev wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "dev mash touch start menu 600",
+  "dev wait 40",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev touch a 4",
+  "dev wait 90",
+  "dev expect page=settings",
+  "dev touch stick-right 4",
+  "dev wait 30",
+  "shot 02_on",
+  "dev ifnot menu closed then touch b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then touch b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then touch b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then touch b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then touch b 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 120",
+  "shot 03_card",
+  "end"
+ ],
+ "expect_shots": [
+  "02_on",
+  "03_card"
+ ],
+ "log_must": [
+  "\\[remix\\] the card for hei"
+ ],
+ "log_must_not": [
+  "\\[remix\\] the set \\(fights",
+  "Assertion"
+ ],
+ "timeout": 1500,
+ "start": "hei_01.s25"
+}

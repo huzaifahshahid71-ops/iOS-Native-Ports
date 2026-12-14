@@ -1,0 +1,67 @@
+{
+ "desc": "On a phone held sideways (the touch build), Mods > Browse with 30 made-up mods, scrolled by a finger (SDL touch events through the page's touch path): a flick up that carries on after it lets go and then stops, the bar's thumb dragged by a finger to its foot (the list's end: the finger stays on the bar, never becoming a scroll), a finger on the bar's top (the thumb comes under it: the top); a finger held a moment on the list then dragged up slowly (the list follows it); nothing is pressed by the way (no Get); each step's scroll logged and checked",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_MODS_VIEW": "browse",
+  "TTYD_MODBROWSE_API": "{out}/user/modbrowse/listing.json",
+  "TTYD_MODBROWSE_SCROLL_TEST": "touch",
+  "TTYD_LAUNCHER_SHOT": "9999:never",
+  "TTYD_LAUNCHER_TOUCH": 1
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "many"
+   ],
+   "dest": "modbrowse"
+  }
+ ],
+ "log_must": [
+  "^\\[modbrowse\\] listed 30 mods \\(the test's file\\)$",
+  "^\\[modbrowse\\] scroll test touch: list \\d+ points tall, ([5-9]|\\d\\d) rows wholly in view",
+  "^\\[modbrowse\\] scroll touch flick up \\(carried on after the finger let go\\): .* ok$",
+  "^\\[modbrowse\\] scroll touch the bar's thumb dragged by a finger to its foot: .* ok$",
+  "^\\[modbrowse\\] scroll touch a finger on the bar's top: .* ok$",
+  "^\\[modbrowse\\] scroll touch held, then dragged up slowly: .* ok$",
+  "^\\[modbrowse\\] scroll test touch done$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod",
+  "\\[modbrowse\\] scroll .* NOT$",
+  "^\\[modbrowse\\] get "
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse",
+  "modbrowse_scroll"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_touch_start",
+  "modbrowse_touch_flick",
+  "modbrowse_touch_bar",
+  "modbrowse_touch_end"
+ ],
+ "settings": {
+  "window_w": 1170,
+  "window_h": 540,
+  "background_input": 1
+ },
+ "build": "touch"
+}

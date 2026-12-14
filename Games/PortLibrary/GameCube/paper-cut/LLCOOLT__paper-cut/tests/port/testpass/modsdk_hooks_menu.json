@@ -1,0 +1,20 @@
+{
+ "desc": "The stable mod API's area, shop, item and message events (examples/mods/hello-native): Rogueport's area and its shop's goods at the room's start (prices halved), a Fire Flower put in the pouch, and its name answered by the mod when the item menu looks it up",
+ "groups": ["modes", "mods"],
+ "versions": ["us", "jp", "eu"],
+ "user_files": ["examples/mods/hello-native>mods/hello-native"],
+ "user_gen": [{"script": "tools/port/stage_mod_lib.py", "dest": "mods/hello-native/lib/staged",
+               "args": ["{tree}", "{version}", "hello-native"]}],
+ "env": {"TTYD_MAP": "gor_01", "TTYD_EXIT_FRAMES": 2400},
+ "input": "tests/port/input/modsdk_items.txt",
+ "log_must": [
+  "\\[dev\\.ttyd\\.hello-native\\] hello from G8M[JEP]01 \\(API \\d+\\)",
+  "\\[dev\\.ttyd\\.hello-native\\] entered area gor",
+  "\\[dev\\.ttyd\\.hello-native\\] shop on gor_01: 6 goods",
+  "\\[dev\\.ttyd\\.hello-native\\] item get 132",
+  "\\[dev\\.ttyd\\.hello-native\\] message lookup: in_fire_flower answered",
+  "\\[input\\] end"
+ ],
+ "log_must_not": ["dev\\.ttyd\\.hello-native (its code|needs|was built)"],
+ "timeout": 300
+}

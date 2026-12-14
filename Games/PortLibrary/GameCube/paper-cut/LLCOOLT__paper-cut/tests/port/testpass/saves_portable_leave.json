@@ -1,0 +1,44 @@
+{
+ "desc": "Saves > Portable mode in a portable copy (portable.txt beside 'the program': the run's portable/ folder, TTYD_PORTABLE_BASE), Leave portable mode (asked, confirmed) pressed on the page: portable.txt removed, User kept, 'From the next start, the system's folder is used again.'",
+ "groups": [
+  "saves",
+  "platform-portable"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "portable": true,
+ "settings": {},
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Saves/Backups and sync",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "wait 300",
+  "ui_click portable",
+  "wait 30",
+  "shot portable_leave_asked",
+  "ui_click portable",
+  "wait 60",
+  "shot portable_left",
+  "end"
+ ],
+ "expect_shots": [
+  "portable_leave_asked_ui",
+  "portable_left_ui"
+ ],
+ "log_must": [
+  "^\\[ui\\] click portable \\(Leave portable mode\\)",
+  "^\\[ui\\] click portable \\(Leave portable mode \\(User stays",
+  "^\\[portable\\] .+portable\\.txt removed: the system's folder from the next start"
+ ],
+ "file_must": {
+  "portable/User": []
+ },
+ "timeout": 150
+}

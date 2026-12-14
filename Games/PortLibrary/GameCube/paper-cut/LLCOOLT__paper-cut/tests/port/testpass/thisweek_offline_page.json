@@ -1,0 +1,50 @@
+{
+ "desc": "This week, offline (no relay: TTYD_ONLINE_RELAY and TTYD_ONLINE_SERVICES blank): the Start menu's Settings tab, Modes, Every day, This week's Everything and the boards opens its page; the week's raid boss, today's puzzle and today's run's code come from the date alone, the boards say they aren't there, and nothing waits on the network",
+ "groups": [
+  "modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {},
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_ONLINE_RELAY": " ",
+  "TTYD_ONLINE_SERVICES": " ",
+  "TTYD_PAUSE_ROW": "Modes/Daily/Everything and the boards",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot rows",
+  "press a",
+  "wait 60",
+  "shot page",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "rows",
+  "page"
+ ],
+ "log_must": [
+  "\\[thisweek\\] the page of them all: raid boss \\S.*, puzzle \\d+, run [0-9A-Z]{3}-[0-9A-Z]{3}",
+  "\\[thisweek\\] boards: no relay in this build \\(offline: the rest is shown\\)",
+  "\\[pause\\] row 'Modes/Daily/Everything and the boards': the cursor on it",
+  "^\\[pause\\] page open: This week$"
+ ],
+ "log_must_not": [
+  "\\[thisweek\\] boards: fetching"
+ ],
+ "timeout": 300
+}

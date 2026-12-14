@@ -1,0 +1,89 @@
+{
+ "desc": "Paper Mario 64 partners: each one's name on the Start menu's Party tab, read off the linked ROM (R to Paper Mario 64's page, the cursor on each of the eight in turn: Goombario, Kooper, Bombette, Parakarry, Watt, Sushie, Lakilester, Bow); each must name itself, none another (Bow was shown as Goompa); A on Bow, the last, brings her out. Y on the Thousand-Year Door's page puts no PM64 partner on",
+ "groups": [
+  "pm64",
+  "pm64_field"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PM64_NAME_DUMP": 1
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot tab",
+  "press y",
+  "wait 30",
+  "shot tab_y",
+  "press r",
+  "wait 40",
+  "shot p0",
+  "press right",
+  "wait 30",
+  "shot p1",
+  "press right",
+  "wait 30",
+  "shot p2",
+  "press right",
+  "wait 30",
+  "shot p3",
+  "press right",
+  "wait 30",
+  "shot p4",
+  "press right",
+  "wait 30",
+  "shot p5",
+  "press right",
+  "wait 30",
+  "shot p6",
+  "press right",
+  "wait 30",
+  "shot p7",
+  "press a",
+  "wait 90",
+  "end"
+ ],
+ "new": true,
+ "expect_shots": [
+  "tab",
+  "tab_y",
+  "p0",
+  "p1",
+  "p2",
+  "p3",
+  "p4",
+  "p5",
+  "p6",
+  "p7"
+ ],
+ "log_must": [
+  "^\\[member\\] Party tab: no next look on Thousand-Year Door's page \\(Y\\)$",
+  "^\\[member\\] Party tab: page Paper Mario 64 \\([a-z]+\\)$",
+  "^\\[member\\] Party tab: Bow out \\(engine 6\\)$"
+ ],
+ "log_must_not": [
+  "Party tab: Goompa",
+  "Party tab: Goombaria",
+  "Party tab: Twink",
+  "^\\[(pm64|pixl)\\] Party tab: .* \\(Y\\)$"
+ ],
+ "timeout": 240
+}

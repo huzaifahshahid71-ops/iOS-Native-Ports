@@ -1,0 +1,57 @@
+{
+ "desc": "Lab curtain_call off (TTYD_LABS=none), the real credits (end_00, story 403): the staff roll plays, the end's save questions are answered (TTYD_AUTO_TEXT, as curtain_call_end_credits), the file is kept, and the title comes as before: no curtain call, no Wrapped card. Slow: the whole staff roll plays",
+ "groups": [
+  "cov_060",
+  "lab_curtain_call",
+  "slow"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "end_00",
+  "TTYD_STORY": "403",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_LABS": "none"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 300",
+  "wait_seq 1 36000",
+  "shot clip_start",
+  "dev wait 120",
+  "shot title_after",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "title_after"
+ ],
+ "log_must": [
+  "^\\[savefiles\\] slot \\d+: file \\S+ kept in the library",
+  "^\\[input\\] frame \\d+: reached after 1\\d{4} frames",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[curtain\\] start",
+  "^\\[wrapped\\] card",
+  "OSPanic"
+ ],
+ "timeout": 1300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "the credits with the curtain call Lab off",
+  "shows": "the staff roll, then the title as before"
+ }
+}

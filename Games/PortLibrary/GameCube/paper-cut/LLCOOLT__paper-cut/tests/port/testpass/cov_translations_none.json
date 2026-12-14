@@ -1,0 +1,79 @@
+{
+ "desc": "Coverage 0.6.0, translations: the start after grad_translations_next (the test translation chosen and laid over the disc: the old Toad in capitals), the player sets Start > Settings > Language > Translation back to None by pad (one press left), the menu closed; cov_translations_none_next checks the next start",
+ "groups": [
+  "cov_060",
+  "lab_translations"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "General/Language/Translation"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "mode_on_cards": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_chosen",
+  "press left",
+  "wait 40",
+  "shot row_none",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "row_chosen",
+  "row_none"
+ ],
+ "log_must": [
+  "^\\[translation\\] Paper Cut test \\(capitals\\) \\(papercut-test\\): 1 files over the disc",
+  "\\[pause\\] row 'General/Language/Translation': the cursor on it",
+  "\\[pause\\] set Translation: .*\\(0\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3000,
+  "window": "640x480",
+  "feature": "General/Language/Translation",
+  "shows": "the translation set back to None by the player"
+ },
+ "user_from": "grad_translations_next",
+ "start": "gor_01.s405"
+}

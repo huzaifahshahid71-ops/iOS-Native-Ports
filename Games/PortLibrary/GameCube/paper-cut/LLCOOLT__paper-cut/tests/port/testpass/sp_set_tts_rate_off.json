@@ -1,0 +1,60 @@
+{
+ "desc": "Presentation matrix, off: Accessibility > Reading speed's row opened and left alone; the talk as it was, no change logged",
+ "groups": [
+  "presentation_matrix",
+  "sp_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "mri_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Accessibility/Hearing and reading/Reading speed"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_merchants": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot v0_row",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "press_until_control b 1500",
+  "talk rm_charlieton",
+  "wait 150",
+  "shot v0_fx",
+  "press_until_control b 1500",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "v0_row",
+  "v0_fx"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Accessibility/Hearing and reading/Reading speed': the cursor on it"
+ ],
+ "log_must_not": [
+  "\\[pause\\] set Reading speed: "
+ ],
+ "timeout": 300
+}

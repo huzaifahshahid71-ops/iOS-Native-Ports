@@ -1,0 +1,108 @@
+{
+ "desc": "The GameCube-look partner wheel's motion and preview (Remake menus off), the pad, 16:9: held open ($TTYD_WHEEL_TEST, nobody pointed at) the stick goes round the ring (clip), each partner pointed at growing over its glow and shown small beside Mario; then a Thousand-Year Door partner (still ttyd_grown), X and a Paper Mario 64 partner (still pm64_grown), X and a Pixl (still pixl_grown), each grown with its preview (the log); let go, the Pixl picked pops as the ring eases shut",
+ "groups": [
+  "gcwheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_WHEEL_TEST": "-1,1100,0",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "spm_pixl_on_1": 0,
+  "spm_pixl_on_2": 0,
+  "background_input": 1,
+  "playable_luigi": 0,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "remake_menus": 0,
+  "remake_look": 0,
+  "remake_rooms": 0,
+  "pixls_told": 1,
+  "pixls_told_hosts": 255
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "until still 1320",
+  "wait 20",
+  "shot clip_start",
+  "dev pad 1 right 24",
+  "dev pad 1 lx=100+ly=-100 24",
+  "dev pad 1 down 24",
+  "dev pad 1 lx=-100+ly=-100 24",
+  "dev pad 1 left 24",
+  "dev pad 1 lx=-100+ly=100 24",
+  "dev pad 1 up 24",
+  "dev pad 1 lx=100+ly=100 24",
+  "dev pad 1 right 40",
+  "dev wait 20",
+  "shot ttyd_grown",
+  "dev key x 4",
+  "dev wait 30",
+  "dev pad 1 right 40",
+  "dev wait 20",
+  "shot pm64_grown",
+  "dev key x 4",
+  "dev wait 30",
+  "dev pad 1 right 40",
+  "dev wait 20",
+  "shot pixl_grown",
+  "dev wait 500",
+  "wait 90",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "ttyd_grown",
+  "pm64_grown",
+  "pixl_grown"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 1280,
+  "feature": "The GameCube-look partner wheel: faces grow over a glow, a preview beside Mario, an eased open and a pop on the pick",
+  "shows": "pointing round the ring, then each set's pick, then the let-go"
+ },
+ "log_must": [
+  "^\\[wheel\\] test: set 0, 7 shown",
+  "^\\[wheel\\] grow: [1-7] pointed at, grown in \\d+ ms",
+  "^\\[wheel\\] preview: [1-7] shown beside Mario",
+  "^\\[wheel\\] preview: [1-7] made ",
+  "^\\[wheel\\] set 1 shown",
+  "^\\[wheel\\] grow: (9|1[0-6]) pointed at, grown in \\d+ ms",
+  "^\\[wheel\\] preview: (9|1[0-6]) shown beside Mario",
+  "^\\[wheel\\] set 2 shown",
+  "^\\[wheel\\] grow: (1[89]|2\\d|30) pointed at, grown in \\d+ ms",
+  "^\\[wheel\\] preview: (1[89]|2\\d|30) shown beside Mario",
+  "^\\[wheel\\] pick: (1[89]|2\\d|30) pops as the ring eases shut",
+  "^\\[wheel\\] partner (1[89]|2\\d|30) chosen",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "\\[wheel\\] preview: \\d+ has no model",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 480
+}

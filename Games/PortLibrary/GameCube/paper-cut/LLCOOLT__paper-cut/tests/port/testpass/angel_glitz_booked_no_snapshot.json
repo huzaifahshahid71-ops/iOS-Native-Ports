@@ -1,0 +1,36 @@
+{
+ "desc": "The same report, its cause: quick resume's snapshot (every 10 s on a phone) and autosave made a save while a Glitz Pit match was booked and its guard on his way (the walk is no part of a save). In tou_10 with control, the match booked (flag 2388): no snapshot and no autosave until it's over, the last snapshot kept",
+ "groups": [
+  "player_reports",
+  "autosave"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "autosave": 1,
+  "quick_resume": 1
+ },
+ "env": {
+  "TTYD_MAP": "tou_10",
+  "TTYD_STORY": "140",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 700",
+  "flag 2388",
+  "wait 900",
+  "where flag 2388",
+  "end"
+ ],
+ "log_must": [
+  "^\\[resume\\] snapshot in tou_10 ",
+  "^\\[resume\\] a Glitz Pit match booked: no snapshot until its guard comes; the last one stays$",
+  "^\\[input\\] where flag .*\\(2388\\) = 1$"
+ ],
+ "timeout": 300
+}

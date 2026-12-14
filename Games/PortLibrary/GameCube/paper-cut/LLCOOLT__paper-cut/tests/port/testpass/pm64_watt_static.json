@@ -1,0 +1,56 @@
+{
+ "desc": "Paper Mario 64 partners: Watt's electric crackle (coincraze255, Discord #testers 11-26: 'where are watt's electric sparks'): PM64 keeps fx_static_status on her whenever she's out; here TTYD's Electrified sparks on her middle. Watt picked on the wheel in the Rogueport Sewers (tik_01): the crackle on her in the field (her world sprite's own sparks, row 8, as PM64) (shots field, field2), then a fight (battle 25): on her on the battle stage (shots battle, battle2)",
+ "groups": [
+  "pm64",
+  "pm64_field"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "13,40",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 70",
+  "until still 600",
+  "wait 60",
+  "hold left 40",
+  "wait 60",
+  "shot field",
+  "wait 9",
+  "shot field2",
+  "battle 25",
+  "dev until battle menu 2400",
+  "dev wait 30",
+  "shot battle",
+  "dev wait 9",
+  "shot battle2",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle"
+ ],
+ "log_must": [
+  "\\[pm64\\] Watt in 7's place",
+  "\\[pm64\\] Watt's sparks in the field: her sprite's own \\(row 8\\)",
+  "\\[pm64\\] Watt's static on \\(battle, pose \\d+\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 240
+}

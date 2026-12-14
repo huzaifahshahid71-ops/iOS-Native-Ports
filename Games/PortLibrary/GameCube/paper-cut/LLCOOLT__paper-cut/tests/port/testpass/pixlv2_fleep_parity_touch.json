@@ -1,0 +1,60 @@
+{
+ "desc": "Pixls v2: Fleep's field ability by touch (the partner button arrives as the game's pad: nothing new bound)",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_fleep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_02",
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_5": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto A_i04_kabe_msk",
+  "wait 30",
+  "dev finger 0.5 0.4 2",
+  "dev wait 10",
+  "dev expect touch shown",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch x 4",
+  "dev wait 25",
+  "shot used",
+  "wait 120",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Fleep: flip at "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "build": "touch"
+}

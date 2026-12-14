@@ -1,0 +1,40 @@
+{
+ "desc": "replays across versions: a file whose VERS trailer names a later game logic (99): refused, update to play it",
+ "groups": [
+  "replay",
+  "replay_versions"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_dir_slash": true,
+ "user_from": "replay_slash_record",
+ "user_gen": [
+  {
+   "script": "tools/port/replay_tool.py",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/replay_slash_record/{version}/slash.replay",
+    "--version",
+    "9.0.0",
+    "--vers",
+    "3",
+    "99"
+   ],
+   "dest": "replays/replay_versions_newer_logic.pcreplay"
+  }
+ ],
+ "env": {
+  "TTYD_REPLAY_PLAY": "{out}/user/replays/replay_versions_newer_logic.pcreplay",
+  "TTYD_REPLAY_EXIT": "1"
+ },
+ "log_must": [
+  "^\\[replay\\] refused: made with Paper Cut 9\\.0\\.0 \\(format 3, game logic 99; .*a newer release's"
+ ],
+ "log_must_not": [
+  "test: done"
+ ],
+ "timeout": 240,
+ "exit": [
+  5
+ ]
+}

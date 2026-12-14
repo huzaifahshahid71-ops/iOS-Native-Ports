@@ -1,0 +1,66 @@
+{
+ "desc": "Every remake music file against what the game mixes for it (tools/port/remake_music_audit.py): with the tester's extracted remake linked, the game writes each BGM file's loop and the files mixed with it (TTYD_REMAKE_MUSIC_AUDIT) once the sound tables are read, and the tool checks it against the remake's own data read on its own: every file of a file's Sound Gallery group mixed with it, nothing mixed that no group of it has (but the remake's game-code syncs: Rogueport's town, the Waltz), every loop as sound.bfsar's; a tester heard Rogueport's lead line alone ('instruments missing'), the tables read without the music's",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_remake",
+  "remake_music_stems",
+  "remake_music_audit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": 1,
+  "TTYD_REMAKE_MUSIC_AUDIT": "{out}/remake_audit.txt",
+  "TTYD_EXIT_FRAMES": 60000
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "input": [
+  "wait_map gor_01 1200",
+  "wait 45000",
+  "end"
+ ],
+ "mid_gen": [
+  {
+   "when": "^\\[remake audit\\] \\d+ music files written",
+   "script": "tools/port/remake_music_audit.py",
+   "args": [
+    "--audit",
+    "{out}/remake_audit.txt",
+    "--verdict",
+    "{out}/remake_audit_verdict.txt",
+    "--md",
+    "{out}/remake_audit.md"
+   ],
+   "dest": "remake_audit_unused.txt"
+  }
+ ],
+ "log_must": [
+  "^\\[remake audit\\] [1-9]\\d* music files written \\([1-9]\\d* with stems, 0 can't be opened\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "not cached$"
+ ],
+ "file_must": {
+  "remake_audit_verdict.txt": [
+   "^PASS \\d+ remake music files"
+  ],
+  "mid_gen.txt": [
+   "remake_music_audit\\.py: exit 0"
+  ]
+ },
+ "timeout": 900
+}

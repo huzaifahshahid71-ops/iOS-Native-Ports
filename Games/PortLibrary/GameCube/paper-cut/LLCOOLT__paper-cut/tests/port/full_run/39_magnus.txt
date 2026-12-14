@@ -1,0 +1,81 @@
+#start map=mri_15 story=110 party=5,2 items=ITEM_SUPER_BOOTS,ITEM_PUNI_ORB flags=GSWF_MRI15_CRUMP_GONE
+#end story=113 map=aji_16
+#env TTYD_GOD_POWER=2
+# Full run, segment 39: the run back to the village with the bomb ticking (110), Magnus von Grapple (111, 112), the
+# Emerald Star, Peach (113). mri_15's west door to mri_06; its side pipe dokan1 (314 -124, on the back walkway,
+# pushed east) to mri_19's floor (y -320, on its pipe dokan2, 372 -290 -130); the floor's side pipe dokan4 (pushed
+# west) up to dokan3 on the west ledge (y 110); east along the south walkway to the east ledge's side pipe dokan1:
+# mri_05 (on its pipe dokan4, 248 -132, the east walkway); west over the bubble pit by running jumps (the gaps
+# x 50..100 and -100..-50, the pillar -50..50 between, as 35 the other way); its west door: mri_01. West of x 0:
+# Lord Crump in his robot, the boss (111); won: the robot breaks, the Emerald Star (112), the game's save (yes),
+# Grodus's scene (aji_10), Peach's room (aji_16): five seconds on, the door opens (113).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to -130 95 900               # ch2x: the west door is locked (GSWF_MRI15_WEST_DOOR_UNLOCKED; its loading zone off, Mario
+hold left 6                      # stopped at -147 12): the lamp switch A_sui (x -164..-145, z 73..116), front A from the east
+press a                          # (door_switch: unlocks w_bero and lights the lamp)
+wait 90
+where flag GSWF_MRI15_WEST_DOOR_UNLOCKED
+walk_to -140 30 600              # the door (w_bero, a door: type 1, opened with A facing it; ch2y: unlocked, walk_to stood
+hold left 6                      # against its frame at -147 11)
+press_until_map a mri_06 600     # mri_06 (its east door, e_bero)
+press_until_control a 3000
+wait 60
+where
+walk_to 115 -124 900             # ch2y: mri_06's east door is on the LOWER floor (y -310, Mario at 351 5): west of the
+stick 127 0 60                   # floor's side pipe dokan3 (141 -294 -124, mouth west), pushed east into it: up out
+press_until_control a 3000       # of dokan2 (228 30 -132, the top of a pipe on the upper walkways)
+wait 30
+where
+walk_to 290 -124 300             # west of the side pipe to mri_19 (dokan1, 314 16 -124; its mouth faces west, as 34)
+where
+stick 127 0 60                   # pushed east into it: mri_19's floor, on its pipe dokan2
+press_until_control a 3000
+wait 60
+where hits dokan
+walk_to dokan4 stop 1500         # the floor's side pipe up to the west ledge
+where
+stick -127 0 60                  # pushed west into it: out on dokan3 (the west ledge, y 110)
+press_until_control a 3000
+wait 60
+where
+walk_to -380 110 600             # south, to the walkway along the south wall (y 110, z 85..135)
+walk_to 300 110 1500             # east along it to the east ledge
+walk_to dokan1 stop 900          # its side pipe to mri_05
+where
+stick 127 0 60                   # pushed east into it: mri_05, on its pipe dokan4 (248 -132, the east walkway)
+press_until_control a 3000
+wait 60
+where
+walk_to 215 -100 300             # off it, south along the east walkway
+walk_to 215 0 300
+walk_to 148 -5 300
+stick -127 0 24                  # west at a run, a jump over the gap (x 100..50) onto the pillar (x 50..-50)
+stick -127 0 30 a
+wait 20
+where
+walk_to 30 0 120
+stick -127 0 34                  # again over the gap (-50..-100) onto the west walkway
+stick -127 0 30 a
+wait 20
+where
+walk_to -275 130 900             # z2: mri_05's west door is locked too (GSWF_MRI05_WEST_DOOR_UNLOCKED; walk_to w_bero
+hold left 20                     # stood at its frame, -298 57): its lamp switch A_sui (x -305..-292, z 116..146,
+press a                          # by the west wall south of the door), front A from the east
+wait 90
+where flag GSWF_MRI05_WEST_DOOR_UNLOCKED
+walk_to -280 77 600              # the door (w_bero, x -312..-307, z 47..106; a door: A facing it)
+hold left 20
+press_until_map a mri_01 600     # mri_01 (its east door)
+press_until_control a 3000
+where
+walk_to -50 0 900                # west of x 0: Lord Crump, Magnus von Grapple (111)
+press_until_story a 111 9000
+press_until_story a 112 30000    # won: the robot breaks, the Emerald Star (112)
+press_until_map a aji_16 30000   # the Star, the game's save (yes), Grodus's scene (aji_10), Peach's room
+press_until_story a 113 6000     # five seconds on: the door opens (113)
+press_until_control a 3000
+where
+save
+end

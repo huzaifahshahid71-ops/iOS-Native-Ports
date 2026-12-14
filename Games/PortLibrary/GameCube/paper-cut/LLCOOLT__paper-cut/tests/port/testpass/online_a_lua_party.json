@@ -1,0 +1,66 @@
+{
+ "desc": "Aurora: Lua party modes online (0.6.0). Both games run the same Lua mod (files/luaparty: its mode \"quick\"), linked in a room on the stand-in relay; the host starts it ($TTYD_LUA_PARTY_START): the guest's game answers that it has it, the host's runs the mode's frame with both players' reports (statesync's M_LUA, through the room), the guest draws the host's state, and three seconds in the host's party.finish ends it with two result rows on both screens (offscreen: Lua mods are the Aurora build's)",
+ "groups": [
+  "online",
+  "online_aurora",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_files": [
+  "tests/port/testpass/files/luaparty/mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_LABS": "all,lua_party"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 2500"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_LUA_PARTY_START": "quick@1500"
+    },
+    "log_must": [
+     "^\\[luaparty\\] quick asked of everyone \\(2 in the room\\)",
+     "^\\[luaparty\\] player 2 is in",
+     "^\\[luaparty\\] quick started with 2 players",
+     "lua: \\[dev\\.ttyd\\.lua-party-test\\] quick: start with 2 players",
+     "lua: \\[dev\\.ttyd\\.lua-party-test\\] quick: player 2's report came, from map gor_01",
+     "lua: \\[dev\\.ttyd\\.lua-party-test\\] quick: finish after [1-9]\\d* frames with every report",
+     "^\\[luaparty\\] quick over: 2 rows"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 2500"
+    ],
+    "log_must": [
+     "^\\[luaparty\\] the host asks for quick: in",
+     "^\\[luaparty\\] quick started by the host",
+     "lua: \\[dev\\.ttyd\\.lua-party-test\\] quick: this guest drew the host's state \\(player 2\\)",
+     "^\\[luaparty\\] quick over: 2 rows"
+    ],
+    "backend": "offscreen"
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "log_must_not": [
+  "(?i)lua: .*(error|stopped)",
+  "^\\[luaparty\\] .*(refused|not started|stopped)"
+ ],
+ "timeout": 360
+}

@@ -1,0 +1,102 @@
+{
+ "desc": "Lab tattles_plus (US, 16:9, a controller): a Paper Mario 64 boss with no ROM Tattle gets Paper Cut's own. With a ROM linked, Boss refights > Kammy Koopa (TTYD_MODE_TEST=pm64:8:2 starts it from the plaza: setup). Mario's turn by the pad (Jump, its target, the action command), then Goombella's: her abilities, down to Tattle, A, the target, A: the Tattle chosen by hand (its aiming action command timed by the automatic action commands setting, ac_attack_assist 2: setup); the card and its text boxes captured (TTYD_TATTLE_SHOT, TTYD_AUTO_TEXT for the card's pages; TTYD_GOD so the scripted turn is safe). Her card shows her ROM sprite and the text box Paper Cut's own Tattle (\"That's Kammy Koopa, the Magikoopa...\", tp_battle_196_0)",
+ "groups": [
+  "cov_060",
+  "lab_tattles_plus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "pm64_bosses": 1,
+  "pm64_join": 0,
+  "ac_attack_assist": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_TATTLE_SHOT": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": 120,
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_LABS": "tattles_plus",
+  "TTYD_MODE_TEST": "pm64:8:2",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "wait_seq 4 9000",
+  "wait_command mario 4000",
+  "wait 30",
+  "shot battle",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 10",
+  "press a",
+  "wait_command partner 4000",
+  "wait 30",
+  "shot partner_menu",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 20",
+  "shot tattle_pick",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 900",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "battle",
+  "partner_menu",
+  "tattle_pick",
+  "tp_battle_196_0"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] boss: Kammy Koopa",
+  "\\[pm64\\] tattle card: kind \\d+ drawn as sprite \\d+",
+  "^\\[tattles\\+\\] card \\d+: text box page 1 captured as tp_battle_\\d+_0$",
+  "\\[tattle\\] card: kind \\d+",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "No messages",
+  "\\[msg\\] missing",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 8,
+  "width": 480,
+  "feature": "Lab tattles_plus",
+  "shows": "the fight, Goombella's Tattle picked by hand, the card and its text"
+ },
+ "timeout": 600
+}

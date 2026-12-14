@@ -1,0 +1,86 @@
+{
+ "desc": "Remake look, live, in a battle (hei_01, battle 0, every remake part on): the Remake look key pressed as the battle starts (the flip waits for the battle to be under way, then the GameCube stage, models and effects), a still of the command menu; the key again (the remake's stage back), a still; Mario's first attack's effects in each look; the battle won and the field back in the remake look. The state lines must match flip to flip within the battle",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_AUTO_BATTLE_HOLD": "120",
+  "TTYD_GOD": "1",
+  "TTYD_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "bind_remake_look_key": 14
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 120",
+  "battle 0",
+  "wait 2",
+  "key K",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "wait 60",
+  "shot battle_gc",
+  "key K",
+  "wait 30",
+  "shot battle_remake",
+  "foe_hp 30",
+  "wait 120",
+  "wait_command mario 3000",
+  "key K",
+  "wait 30",
+  "shot battle_gc_2",
+  "wait_battle 2400",
+  "key K",
+  "wait 20",
+  "shot battle_remake_attack",
+  "foe_hp 1",
+  "wait_seq 2 30000",
+  "wait 120",
+  "shot field_after",
+  "where windows",
+  "end"
+ ],
+ "expect_shots": [
+  "battle_gc",
+  "battle_remake",
+  "battle_gc_2",
+  "battle_remake_attack",
+  "field_after"
+ ],
+ "timeout": 900,
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "log_must": [
+  "^\\[remake look\\] waiting: ",
+  "^\\[remake look\\] gamecube \\(frame \\d+, seq 4, map hei_01\\)",
+  "^\\[remake look\\] remake \\(frame \\d+, seq 4, map hei_01\\)",
+  "^\\[remake look\\] state: map hei_01 .* battle 1$"
+ ],
+ "log_must_not": [
+  "^\\[remake look\\] (gamecube|remake) \\(frame \\d+, seq [^4]",
+  "\\[remake look\\] not now",
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ]
+}

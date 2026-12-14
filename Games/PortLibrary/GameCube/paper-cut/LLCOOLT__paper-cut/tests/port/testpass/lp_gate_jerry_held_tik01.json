@@ -1,0 +1,64 @@
+{
+ "desc": "Luigi's partners join regardless of their hosts: Jerry joined, Bobbery not in the party; the wheel's pick puts Jerry out on Bobbery's engine (its pouch place never joined); in the Rogueport Sewers (tik_01) by the first cracked wall, X: Jerry's blast plays but the wall stays (his host hasn't joined: the job held, quietly, GSWF_TIK01_WALL1_BOMBED 0); then a battle with Jerry as the partner, his own moves on its menu (battle is never held)",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "tik_01,dokan_2",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,4,5,6,7",
+  "TTYD_LUIGI_JOINED": 4,
+  "TTYD_LUIGI_WORN": "2",
+  "TTYD_WHEEL_TEST": 34,
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 120",
+  "where flag GSWF_TIK01_WALL1_BOMBED",
+  "goto a_dom_kabe_1",
+  "wait 30",
+  "hold left 6",
+  "wait 20",
+  "press x",
+  "wait 260",
+  "where flag GSWF_TIK01_WALL1_BOMBED",
+  "where after",
+  "battle 25",
+  "wait_seq 4 2500",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] wheel: Jerry in partner 3's place$",
+  "^\\[luigi_partners\\] Jerry in partner slot 3$",
+  "^\\[luigi\\] Jerry's field job held: his host hasn't joined$",
+  "\\[input\\] where flag GSWF_TIK01_WALL1_BOMBED \\(\\d+\\) = 0",
+  "where: map 'tik_01', .*control 1, .*partner 3 ",
+  "^\\[battle log\\] Jerry: (Lit Fuse|Big Bang|Short Fuse)$"
+ ],
+ "log_must_not": [
+  "\\[input\\] where flag GSWF_TIK01_WALL1_BOMBED \\(\\d+\\) = 1",
+  "\\[story\\] STUCK",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 300
+}

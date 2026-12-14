@@ -1,0 +1,184 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 20:34:06 -0500
+Subject: [PATCH] gfx: review fixes for the hardening patches
+
+- pipeline_cache.cpp: let_go_of_pipelines also drops the layouts no draw
+  has used for 600 frames from g_layoutLastUse (it only grew).
+- gpu.cpp: MSAA back off restores the normal buffer if it was on before
+  anti-aliasing turned it off (made with the other targets, not a frame
+  late); still off while MSAA is on.
+- frame.cpp: begin_frame's failed-map path unmaps the staging buffer
+  before marking it Unmapped, so its next MapAsync is legal; the dead
+  null-packet guard after end_recording (which CHECKs) is gone.
+- encoding.cpp: viewports past the render target are kept (Dawn allows
+  them; clamping squashed the picture); only values WebGPU rejects are
+  clamped.
+- rmlui/pipeline.cpp: a draw whose bind group isn't found is skipped, as
+  GX's are, never drawn with a null group.
+---
+ lib/gfx/encoding.cpp       | 17 +++++++++++------
+ lib/gfx/frame.cpp          |  9 ++++++---
+ lib/gfx/pipeline_cache.cpp |  9 +++++++++
+ lib/rmlui/pipeline.cpp     | 10 ++++++++++
+ lib/webgpu/gpu.cpp         | 11 +++++++++++
+ 5 files changed, 47 insertions(+), 9 deletions(-)
+
+diff --git a/lib/gfx/encoding.cpp b/lib/gfx/encoding.cpp
+index 12d199a..7e82769 100644
+--- a/lib/gfx/encoding.cpp
++++ b/lib/gfx/encoding.cpp
+@@ -55,12 +55,17 @@ void apply_viewport(const wgpu::RenderPassEncoder& pass, const Viewport& vp, con
+       maxDepth = 1.f;
+     }
+   }
+-  const float maxW = static_cast<float>(size.width);
+-  const float maxH = static_cast<float>(size.height);
+-  float left = std::isfinite(vp.left) ? std::clamp(vp.left, 0.f, maxW) : 0.f;
+-  float top = std::isfinite(vp.top) ? std::clamp(vp.top, 0.f, maxH) : 0.f;
+-  float width = std::isfinite(vp.width) ? std::clamp(vp.width, 0.f, maxW - left) : 0.f;
+-  float height = std::isfinite(vp.height) ? std::clamp(vp.height, 0.f, maxH - top) : 0.f;
++  // A viewport past the target is legal (a game's off-screen or overscanned one, left -20 width 680 on 640): the
++  // rasterizer clips to the target, and clamping it to the target would squash and shift the picture. Only what
++  // WebGPU rejects is kept in: a non-finite or negative value, a size over the largest texture, an offset under
++  // -2x it or an end past 2x it. D: at least the target and 8192 (every device's least maxTextureDimension2D),
++  // never over the device's, so these bounds are inside the device's own
++  const float d = static_cast<float>(std::max({8192u, size.width, size.height}));
++  const auto fit = [](float v, float lo, float hi, float bad) { return std::isfinite(v) ? std::clamp(v, lo, hi) : bad; };
++  const float width = fit(vp.width, 0.f, d, 0.f);
++  const float height = fit(vp.height, 0.f, d, 0.f);
++  const float left = fit(vp.left, -2.f * d, 2.f * d - 1.f - width, 0.f);
++  const float top = fit(vp.top, -2.f * d, 2.f * d - 1.f - height, 0.f);
+   pass.SetViewport(left, top, width, height, minDepth, maxDepth);
+ }
+ 
+diff --git a/lib/gfx/frame.cpp b/lib/gfx/frame.cpp
+index 51c1050..722ecc9 100644
+--- a/lib/gfx/frame.cpp
++++ b/lib/gfx/frame.cpp
+@@ -1039,6 +1039,11 @@ bool begin_frame() {
+   }
+   if (mapFailed) {
+     frame = {};
++#ifndef AURORA_HOST_STAGING
++    // (the buffer may still be mapped on the device's side, its range only not given: unmapped first, so the
++    // slot's next MapAsync is on an unmapped buffer as its Unmapped state says; on one already unmapped, a no-op)
++    stagingBuf.Unmap();
++#endif
+     g_mappingStates[*stagingSlot].store(BufferMapState::Unmapped, std::memory_order_release);
+     g_stagingSlots.release(*stagingSlot);
+     g_frameSlots.release(frameSlot);
+@@ -1064,10 +1069,8 @@ void end_frame(EndFrameCallback callback) {
+     const double cpuFrameTimeMs = std::chrono::duration<double, std::milli>{cpuFrameTime}.count();
+     TracyPlot("aurora: cpuFrameTimeMs", cpuFrameTimeMs);
+   }
++  // (end_recording CHECKs a frame is being recorded: end_frame only follows a begin_frame that returned true)
+   const auto recorded = end_recording();
+-  if (recorded.packet == nullptr) {
+-    return;
+-  }
+   auto& frame = *recorded.packet;
+   const size_t frameSlot = recorded.frameSlot;
+   const uint64_t frameId = frame.frameId;
+diff --git a/lib/gfx/pipeline_cache.cpp b/lib/gfx/pipeline_cache.cpp
+index ec85fc2..6a1a3b0 100644
+--- a/lib/gfx/pipeline_cache.cpp
++++ b/lib/gfx/pipeline_cache.cpp
+@@ -1928,6 +1928,15 @@ static void let_go_of_pipelines(bool force) {
+         ++it;
+       }
+     }
++    // and the layouts themselves no draw has used for 600 frames (their pipelines just went): the map holds only
++    // the ones still drawn, not every layout the run ever saw
++    for (auto it = g_layoutLastUse.begin(); it != g_layoutLastUse.end();) {
++      if (it->first != scene && it->first != g_offscreenLayoutKey && now - it->second > 600) {
++        g_layoutLastUse.erase(it++);
++      } else {
++        ++it;
++      }
++    }
+     if (g_pipelineBudget != 0 && g_pipelines.size() > (force ? g_pipelineBudget / 2 : g_pipelineBudget)) {
+       const uint32_t idle = force ? 120u : g_pipelineIdleFrames;
+       std::vector<std::pair<uint32_t, PipelineRef>> old;
+diff --git a/lib/rmlui/pipeline.cpp b/lib/rmlui/pipeline.cpp
+index 82fcbcd..402ce40 100644
+--- a/lib/rmlui/pipeline.cpp
++++ b/lib/rmlui/pipeline.cpp
+@@ -1000,12 +1000,19 @@ void render(const DrawData& data, const wgpu::RenderPassEncoder& pass) {
+     return;
+   }
+ 
++  // (a bind group not found, let go or never made: the draw is left out, as GX's are, never drawn unbound)
+   const auto commonBindGroup = gfx::find_bind_group(common_bind_group_ref());
++  if (!commonBindGroup) {
++    return;
++  }
+   const std::array commonOffsets{data.uniformRange.offset};
+   pass.SetBindGroup(0, commonBindGroup, commonOffsets.size(), commonOffsets.data());
+ 
+   if (data.bindGroup1 != 0) {
+     const auto bindGroup = gfx::find_bind_group(data.bindGroup1);
++    if (!bindGroup) {
++      return;
++    }
+     if ((data.dynamicBindGroupMask & DynamicGroup1) != 0) {
+       const std::array offsets{data.bindGroup1DynamicOffset};
+       pass.SetBindGroup(1, bindGroup, offsets.size(), offsets.data());
+@@ -1016,6 +1023,9 @@ void render(const DrawData& data, const wgpu::RenderPassEncoder& pass) {
+ 
+   if (data.bindGroup2 != 0) {
+     const auto bindGroup = gfx::find_bind_group(data.bindGroup2);
++    if (!bindGroup) {
++      return;
++    }
+     if ((data.dynamicBindGroupMask & DynamicGroup2) != 0) {
+       const std::array offsets{data.bindGroup2DynamicOffset};
+       pass.SetBindGroup(2, bindGroup, offsets.size(), offsets.data());
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index 18a68e5..db82a9e 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -60,6 +60,8 @@ TextureWithSampler g_frameBuffer;
+ TextureWithSampler g_frameBufferResolved;
+ TextureWithSampler g_depthBuffer;
+ TextureWithSampler g_normalBuffer;
++// the normal buffer was on when anti-aliasing turned it off (apply_requested_msaa: on again when it goes off)
++static bool g_normalBufferBeforeMsaa = false;
+ 
+ // EFB -> XFB copy pipeline
+ static wgpu::BindGroupLayout g_CopyBindGroupLayout;
+@@ -114,6 +116,8 @@ wgpu::RenderPipeline create_render_pipeline_safe(const wgpu::RenderPipelineDescr
+                                                  const char* label) noexcept {
+ #ifndef __EMSCRIPTEN__
+   if (g_backendType == wgpu::BackendType::OpenGLES || g_backendType == wgpu::BackendType::OpenGL) {
++    // (no lock needed around the scope: Dawn keeps a stack of error scopes per thread, so a pipeline worker's
++    // scope here and another thread's at once each catch only their own errors)
+     g_device.PushErrorScope(wgpu::ErrorFilter::Internal);
+     auto pipeline = g_device.CreateRenderPipeline(&descriptor);
+     bool failed = false;
+@@ -2283,6 +2287,7 @@ void shutdown() {
+   g_depthBuffer = {};
+   g_normalBuffer = {};
+   g_graphicsConfig.normalBuffer = false;
++  g_normalBufferBeforeMsaa = false;
+   release_color_matrix();
+   copy_present_shutdown();
+   g_queue = {};
+@@ -2507,8 +2512,14 @@ void apply_requested_msaa() noexcept {
+   gfx::gpu_synchronize();
+   Log.info("MSAA {}x -> {}x at {} ms", g_graphicsConfig.msaaSamples, samples, SDL_GetTicks());
+   g_graphicsConfig.msaaSamples = samples;
++  // the normal buffer is single-sampled only: off while anti-aliasing is on, and back (made below with the other
++  // targets) when it goes off again if it was on before, not a frame later on the next draw's request
+   if (samples > 1) {
++    g_normalBufferBeforeMsaa = g_normalBufferBeforeMsaa || g_graphicsConfig.normalBuffer;
+     g_graphicsConfig.normalBuffer = false;
++  } else if (g_normalBufferBeforeMsaa) {
++    g_normalBufferBeforeMsaa = false;
++    g_graphicsConfig.normalBuffer = g_hasCoreFeatures;
+   }
+   gfx::tex_copy_conv::multisample_changed();
+   g_frameBuffer = {};
+-- 
+2.53.0.windows.1
+

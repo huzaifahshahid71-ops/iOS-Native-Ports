@@ -1,0 +1,36 @@
+{
+ "desc": "Paper Mario 64 link, an image with no N64 header (as the iQue's has none) and an unknown SHA-1: left in its own byte order, refused with the plain \"isn't a Paper Mario ROM\" (no region claimed, since there is no header to claim one); nothing is linked",
+ "groups": [
+  "pm64",
+  "pm64_region"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_rom.py",
+   "args": ["--region", "none"],
+   "dest": "made_up_noheader.z64"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PM64_ROM": "{out}/user/made_up_noheader.z64",
+  "TTYD_EXIT_FRAMES": 300
+ },
+ "input": [
+  "wait 200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pm64\\] TTYD_PM64_ROM: refused: That isn't a Paper Mario ROM Paper Cut knows \\(US, Japan, Europe or iQue, unmodified\\)\\. SHA-1 [0-9a-f]{40}$"
+ ],
+ "log_must_not": [
+  "^\\[pm64\\] TTYD_PM64_ROM: linked",
+  "its header: "
+ ],
+ "timeout": 120
+}

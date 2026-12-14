@@ -1,0 +1,48 @@
+{
+ "desc": "Modes extra: postgame_mover again with a review clip (from postgame_mover.json)",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "tik_06",
+  "TTYD_EXIT_FRAMES": 18000,
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7"
+ },
+ "input": [
+  "wait 60",
+  "shot clip_start",
+  "practice mover",
+  "wait 60",
+  "flag 5085",
+  "practice mover",
+  "wait_map jon_04 900",
+  "until still 900",
+  "wait 20",
+  "shot v1_floor50",
+  "where gsw 1321",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "practice mover: The Pit Mover runs once",
+  "\\[postgame\\] Pit Mover: to the 50th floor"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 150,
+ "new": true,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Pit Mover",
+  "shows": "refused, then straight to the 50th floor's rest room",
+  "to": "@clip_end"
+ }
+}

@@ -1,0 +1,141 @@
+#start map=dou_03,e_bero_3 story=247 party=3,1,2,5,4,6 level=13 hp=30 fp=25 coins=150 maxsp=500 sp=500 stars=31 items=ITEM_SUPER_BOOTS,ITEM_SUPER_HAMMER,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch2_sewers_cleared
+#end story=248 map=dou_03
+#env TTYD_GOD_POWER=4
+# Full run, segment 68: the Gate Handle and the floodgate (248). dou_03's top walkway (y 275) from dou_05, west to
+# the boat panel (Ship_Change 100..200, z -490..-390, y 265; Y on it: Boat Mode). The boat over the upper pool's
+# edge at x -171 (the pool ends at z -245 there, no lip slope) down onto the lower water (y 0), south between mod_02
+# (east end -192.5) and mod_03 (west end -150) to z 100, west to w_bero_1: dou_12's water, west: dou_02's water
+# (e_bero_1, z 65..135). Docked at dou_02's panel (Ship_Change 300..400, z 50..150, y 15) with B from x 440 facing
+# west (checkHarbor probes 40 ahead). On Yoshi: mod_08 (245..300, y 25), a jump west onto the sunken ship's deck
+# (x 100..200, 28..45; it is under water from 210 to 245), the Gate Handle (147 42 101); a flutter west off the
+# deck onto mod_07 (-55..0, y 25), a jump onto mod_02 (-225..-100), north onto the walkway, bb's spikes crossed as in
+# 65 (the spear a02_yari), dou_12's walkway, dou_03's west walkway; 66's way down to mod_07 (145..290, y 25), up
+# onto mod_06 (y 50): the winch A_makimaki (161..238, z -58..5) by A from the south, the handle from the list (248).
+wait_seq 2 3000
+press_until_control a 3000
+where
+swap_to 4                        # Yoshi
+wait 40
+walk_to 300 -470 300             # west along the top walkway (mod_14, mod_13: y 275)
+walk_to 230 -545 300
+walk_to 150 -545 300             # mod_12, north of the panel
+where
+walk_to 150 -440 200             # onto the boat panel (y 265)
+where
+wait 20
+press y                          # Boat Mode
+wait 150                         # folded, set on the water
+where
+walk_to -171 -300 900            # the upper pool's south-west, clear of the lip slope (x -100..100)
+where
+walk_to -171 -200 300            # over its edge: down to the lower water
+wait 60
+where
+walk_to -171 -60 600             # south between mod_02 and mod_03
+walk_to -171 100 600
+where
+walk_to -450 100 900             # west to w_bero_1
+walk_to w_bero_1 600             # dou_12
+wait_map dou_12 900
+wait 60                          # (the entry: a walk_to started in it ends at once)
+where
+walk_to 0 100 900
+walk_to w_bero_1 900             # dou_02
+wait_map dou_02 900
+wait 60
+where
+walk_to 440 100 600              # short of the dock (Ship 300..400)
+stick -127 0 3                   # facing it
+wait 20
+where
+press b                          # docked: off the boat onto the panel
+wait 120
+where
+press x                          # on Yoshi (round 14, without this X and its wait: still leaving the boat, no
+wait 30                          # control; and the flutters below are his)
+walk_to 265 100 200              # mod_08 (y 25)
+walk_to 252 100 60
+stick -127 0 3
+stick -127 0 24 a                # a jump west onto the deck (x 200 and on, 28; the stern is under water)
+walk_to 160 100 200
+where
+walk_to 147 100 120              # the Gate Handle
+press_until_control a 1200
+where
+walk_to 110 100 200              # the deck's west end (45)
+where
+stick -127 0 4
+stick -127 0 40 a                # a flutter west, off the deck onto mod_07 (-55..0, y 25)
+wait 20
+where
+walk_to -25 100 60               # an item lies on mod_07 at x ~-5: walked into, it is got (motion 15, rounds 9-10)
+press_until_control a 1200       # its message closed (round 10 jumped with it still up, from x -3, and fell)
+where
+walk_to -45 100 100
+stick -127 0 3
+stick -127 0 40 a                # a flutter west onto mod_02 (-225..-100; round 9 jumped from -3 and fell short)
+walk_to -160 100 100
+where
+walk_to -160 -40 400             # north along mod_02
+walk_to -150 -100 300            # up onto the north walkway
+walk_to 70 -100 400              # before the spike floor (bb)
+where
+swap                             # a battle on mod_02 sets him down off Yoshi (round 12: on foot the spear threw
+wait 40                          # him); whether it came or not: another partner out (off his back, if on it),
+party 4                          # Yoshi again, and on
+wait 40
+stick -127 0 3
+press x
+wait 30
+wait_hit a02_yari y >= 60
+wait_hit a02_yari y <= 22.5      # the spear down again: across in one run
+stick 127 0 130                  # on Yoshi east over the spikes (walk_to can't steer him: marioChkKey is off while
+on_map dou_02 stick 127 0 60     # he is ridden; round 26), into dou_12
+wait_map dou_12 300
+wait 30
+where
+swap                             # off his back: ridden, Mario never has control (round 24 waited 3000 frames in
+wait 40                          # dou_12 for it; round 23 had been set down by a battle)
+where
+press_until_control a 3000
+where
+walk_to 0 -95 900                # the Bill Blasters' walkway
+walk_to 470 -95 1200
+walk_to e_bero_2 900             # dou_03's west walkway
+press_until_control a 3000
+where
+swap                             # off Yoshi, if still on him
+wait 40
+where
+walk_to -420 -20 300             # 66's way: down the sunken slope
+walk_to -330 -20 300
+stick 60 0 120
+stick 127 0 4
+stick 127 0 30 a                 # onto mod_03 (25)
+wait 10
+walk_to 0 40 400                 # mod_04 (50)
+walk_to 30 80 200
+wait 20
+stick 95 -70 2
+stick 95 -70 22 a                # onto the barrel
+wait 15
+stick 127 0 2
+stick 127 0 30 a                 # onto mod_07 (25)
+wait 20
+where
+walk_to 195 115 200              # mod_07, south of mod_06
+stick 0 127 4
+stick 0 127 16 a                 # up onto mod_06 (y 50)
+wait 10
+walk_to 195 25 200               # before the winch
+stick 0 127 8                    # facing it, against it
+wait 10
+where
+press a                          # the winch: the item list
+wait 40
+press a                          # the Gate Handle (the list's only item)
+press_until_story a 248 6000     # the floodgate rises (248)
+press_until_control a 6000
+where
+save
+end

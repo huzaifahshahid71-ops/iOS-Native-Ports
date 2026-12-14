@@ -1,0 +1,55 @@
+{
+ "desc": "Settings 3, the Wardrobe by one tap from the tab row on a phone held sideways (touch build): the Start menu opens on the Mario tab, a finger on its page's Wardrobe... key enters the tab and opens the Wardrobe at Mario at once. The remake look. Stills: the tab row, the Wardrobe",
+ "groups": [
+  "s3",
+  "s3_quick"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "pm64_partners": 0
+ },
+ "build": "touch",
+ "user_from": "remake2d_prepare",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 60",
+  "shot tabs",
+  "dev finger btn:s3_mario_wardrobe",
+  "dev wait 70",
+  "shot wardrobe",
+  "end"
+ ],
+ "expect_shots": [
+  "tabs",
+  "wardrobe"
+ ],
+ "log_must": [
+  "^\\[s3\\] tabs: wardrobe \\(by tap\\)$",
+  "^\\[s3\\] wardrobe opened from Mario at Mario",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

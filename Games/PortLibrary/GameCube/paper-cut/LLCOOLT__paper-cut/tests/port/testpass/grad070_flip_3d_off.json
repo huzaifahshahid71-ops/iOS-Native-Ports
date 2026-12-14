@@ -1,0 +1,64 @@
+{
+ "desc": "Graduation 0.7.0 off row for flip_3d (flip_3d=0): as flip3d_any_room_gor_01 (Tippi out in Rogueport's plaza, the partner button held, then tapped), with Flip to 3D off: the room never flips (no [flip3d] line) and the input runs to its end; the held button gives Tippi's own pointer instead, as in the game without the flip",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_SET_flip_3d": "0"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "flip_3d": 0
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 40",
+  "shot plain",
+  "dev pad 1 x 40",
+  "dev wait 50",
+  "shot flipped",
+  "dev pad 1 x 4",
+  "dev wait 40",
+  "shot back",
+  "end"
+ ],
+ "expect_shots": [
+  "plain",
+  "flipped",
+  "back"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Tippi: pointer out$",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached",
+  "^\\[flip3d\\] refused",
+  "^\\[flip3d\\] (to 3D|flipped)"
+ ],
+ "timeout": 600
+}

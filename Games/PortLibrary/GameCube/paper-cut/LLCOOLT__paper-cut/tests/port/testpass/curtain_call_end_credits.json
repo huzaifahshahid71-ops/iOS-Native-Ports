@@ -1,0 +1,46 @@
+{
+ "desc": "The real credits (end_00): at the last picture A ends them, the game saves and, instead of the title, the curtain call starts on the battle stage (end_return_title_evt's call); skipped with B (v2: A is the next performer), Your TTYD Wrapped follows and A closes it into the title. Slow: the whole staff roll plays",
+ "groups": [
+  "postgame",
+  "slow"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "end_00",
+  "TTYD_STORY": "403",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_SET_lab_curtain_call": "1"
+ },
+ "input": [
+  "wait_map gor_cc 36000",
+  "wait 10",
+  "wait_seq 4 1500",
+  "wait 400",
+  "shot credits_cc",
+  "press b",
+  "wait 500",
+  "shot credits_wrapped",
+  "press a",
+  "wait_seq 1 2000",
+  "end"
+ ],
+ "expect_shots": [
+  "credits_cc",
+  "credits_wrapped"
+ ],
+ "log_must": [
+  "^\\[curtain\\] start \\(after the credits\\)$",
+  "^\\[curtain\\] skipped",
+  "^\\[wrapped\\] card: ",
+  "^\\[wrapped\\] closed"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 1200
+}

@@ -1,0 +1,80 @@
+From 69473dfa68fc689ec810ab1a69b385b48d6adc06 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Tue, 17 Nov 2026 23:03:40 -0500
+Subject: [PATCH] texture replacements: a set can register without reading its
+ previews
+
+Registering a replacement directory queued a read of every .dds's mip
+tail (its preview) on the texture workers. For a set made on the device
+(Paper Cut's HD textures: 6,608 files, 1.2 GB) that read the whole set's
+previews while the game started, and the first frame came more than a
+minute late. ReplacementOptions::preview = false registers without them:
+nothing is read until a texture is first drawn (the game's own texture
+drawn meanwhile, the full picture swapped in when loaded, within the
+streaming budget as before).
+
+register_replacement_file adds one file as the directory load does, for
+a set that grows while the game runs.
+---
+ include/aurora/texture.hpp      |  7 +++++++
+ lib/gfx/texture_replacement.cpp | 12 +++++++++++-
+ 2 files changed, 18 insertions(+), 1 deletion(-)
+
+diff --git a/include/aurora/texture.hpp b/include/aurora/texture.hpp
+index 11abd75..c4ea07c 100644
+--- a/include/aurora/texture.hpp
++++ b/include/aurora/texture.hpp
+@@ -45,6 +45,10 @@ struct RawTextureReplacement {
+ 
+ struct ReplacementOptions {
+   int32_t priority = 0;
++  /// A .dds's small preview (its mip tail) read at registration, drawn until the full picture is loaded. false: none
++  /// read; nothing is read until the texture is first drawn (the game's own texture meanwhile), so a large set
++  /// registers in the time it takes to list its files.
++  bool preview = true;
+ };
+ 
+ struct ReplacementRegistration {
+@@ -92,6 +96,9 @@ void unregister_replacements(const ReplacementKey& key);
+ void clear_replacements();
+ 
+ ReplacementGroup load_replacement_directory(const std::filesystem::path& root, ReplacementOptions options = {});
++/// One replacement file (its name by the filename convention), as load_replacement_directory registers each: for a
++/// set that grows while the game runs. ID 0 if the name doesn't parse.
++ReplacementRegistration register_replacement_file(const std::filesystem::path& path, ReplacementOptions options = {});
+ void reload_replacement_directory(const std::filesystem::path& root, ReplacementGroup& group,
+                                   ReplacementOptions options = {});
+ 
+diff --git a/lib/gfx/texture_replacement.cpp b/lib/gfx/texture_replacement.cpp
+index 206ad39..1fdb545 100644
+--- a/lib/gfx/texture_replacement.cpp
++++ b/lib/gfx/texture_replacement.cpp
+@@ -1453,7 +1453,9 @@ ReplacementRegistration register_file_replacement(TextureSourceKey key, std::fil
+   });
+   ++s_sourceEntryCount;
+   const auto snapshot = snapshot_entry(replacementKey, entries.back());
+-  queue_thumbnail_load(snapshot);
++  if (options.preview) {
++    queue_thumbnail_load(snapshot);
++  }
+   erase_cache_locked(replacementKey);
+   gx::clear_static_texture_cache();
+   return registration;
+@@ -1783,6 +1785,14 @@ ReplacementGroup load_replacement_directory(const std::filesystem::path& root, R
+   return group;
+ }
+ 
++ReplacementRegistration register_replacement_file(const std::filesystem::path& path, ReplacementOptions options) {
++  const auto parsed = parse_replacement_filename(io::fs_path_to_string(path.filename()));
++  if (!parsed.has_value()) {
++    return {};
++  }
++  return register_file_replacement(*parsed, path, options);
++}
++
+ void reload_replacement_directory(const std::filesystem::path& root, ReplacementGroup& group,
+                                   ReplacementOptions options) {
+   unregister_replacements(group);
+-- 
+2.53.0.windows.1
+

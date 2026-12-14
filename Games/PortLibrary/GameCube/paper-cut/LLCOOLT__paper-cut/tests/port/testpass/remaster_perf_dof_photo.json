@@ -1,0 +1,56 @@
+{
+ "desc": "Remaster's cost (photo mode's strong depth of field drawn by Remaster): Rogueport's plaza, busy, a 2x internal resolution, real timing (no TTYD_FAST), a [fps] line a second; compare the [fps] work lines of remaster_perf_off and the others (photo mode drawing its held frame again trips the draw-once check with Remaster off too: allowed here)",
+ "groups": [
+  "remaster",
+  "remaster_perf"
+ ],
+ "settings": {
+  "remaster_shadows": 0,
+  "remaster_ssao": 0,
+  "remaster_dof": 1,
+  "remaster_grading": 0,
+  "remaster_rim": 0,
+  "resolution": 2
+ },
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_WATCHDOG": 120,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PHOTO_TEST": "300:0.6:0.3:0.8:0:0:2"
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "hold left 180",
+  "hold up 120",
+  "hold right 240",
+  "hold down 120",
+  "hold left 120",
+  "wait 300",
+  "shot end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[fps\\] present \\d+: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "remaster: the screen-space upgrades aren't supported",
+  "remaster: the device refused",
+  "(?i)validation error",
+  "(?i)WGSL",
+  "(?i)shader.*(error|failed)",
+  "(?i)device lost",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 240,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "allow_failures": [
+  "drawonce"
+ ]
+}

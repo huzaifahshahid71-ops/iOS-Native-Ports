@@ -1,0 +1,48 @@
+{
+ "desc": "Luigi's partners off (luigi_partners 0): the hosts exactly as before; in the Rogueport Sewers (tik_01) Mario faces the first cracked wall (to his right from the pipe) and Bobbery blows it (GSWF_TIK01_WALL1_BOMBED) and no friend is swapped in; Mario in control after",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 0
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto a_dom_kabe_1",
+  "wait 30",
+  "hold right 6",
+  "wait 20",
+  "press x",
+  "wait 260",
+  "where flag GSWF_TIK01_WALL1_BOMBED",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "\\[input\\] where flag GSWF_TIK01_WALL1_BOMBED \\(\\d+\\) = 1",
+  "where: map 'tik_01', .*control 1, .*partner 3 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "^\\[luigi_partners\\] \\S+ in partner slot",
+  "^\\[host_jobs\\] "
+ ],
+ "timeout": 300,
+ "start": "tik_01@dokan_2.s405.p3-1-2-4-5-6-7",
+ "backend": "headless"
+}

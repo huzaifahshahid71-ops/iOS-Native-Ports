@@ -1,0 +1,76 @@
+{
+ "desc": "Playtest 11-26 (cliffordlonghead): Goombella's Tattle of a PM64 partner standing about the world (Goombario in Petalburg, nok_00, story 405, Goombella out) is PM64's own words of him over 2 pages; the last page waits for A like every Tattle (it closed the moment it was typed, before it could be read). Each page waited on and closed with A, then the window gone. Shots: each page",
+ "groups": [
+  "pm64",
+  "pm64_npcs",
+  "lab_pm64_npcs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_LABS": "pm64_npcs",
+  "TTYD_PM64_NPC_TEST": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_partners": 1,
+  "pm64_npcs": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 700",
+  "shot room",
+  "walk_to npc pc_pm64_np1 300",
+  "dev wait 20",
+  "shot before_tattle",
+  "dev key x 4",
+  "dev wait 60",
+  "until message waiting 900",
+  "dev wait 30",
+  "shot tattle_p1",
+  "dev key a 4",
+  "dev wait 20",
+  "until message waiting 900",
+  "dev wait 30",
+  "shot tattle_p2",
+  "dev key a 4",
+  "dev wait 20",
+  "until message idle 600",
+  "where npcs",
+  "end"
+ ],
+ "expect_shots": [
+  "tattle_p1",
+  "tattle_p2"
+ ],
+ "log_must": [
+  "^\\[pm64\\] npcs: Goombario waits in nok_00",
+  "^\\[pm64\\] partner menu line 6 of Goombario as pc_np_tattle1: 2 pages, the last waiting for A",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "no floor at",
+  "pose name not found: 'KNP_"
+ ],
+ "timeout": 420
+}

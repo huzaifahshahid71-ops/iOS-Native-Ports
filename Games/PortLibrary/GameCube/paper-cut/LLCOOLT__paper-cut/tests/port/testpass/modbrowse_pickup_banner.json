@@ -1,0 +1,72 @@
+{
+ "desc": "Launcher, Mods (Installed) with a fake Downloads folder (synthetic: a mod zip whose page was opened with Get, a texture pack folder, a zip with no mod, a download still going, a mod from two hours before the start, a damaged .7z; and the mod-formats rows' synthetic .7z files: a mod, a disc tree, one cut short): the new mods offered in the banner (Install, Not now; the first three shown), the rest left alone",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_LAUNCHER_SHOT": "20:modbrowse_pickup_banner",
+  "TTYD_PICKUP_EVERY_MS": "250"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "downloads"
+   ],
+   "dest": "fake_downloads"
+  },
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "opened"
+   ],
+   "dest": "mods_browse_opened.txt"
+  },
+  {
+   "script": "tools/port/make_archive_mods.py",
+   "dest": "fake_downloads"
+  }
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered Shine_Sprite_Hats_v1\\.zip: Shine Sprite Hats \\(a mod\\), opened with Get \\[\\d+\\]$",
+  "^\\[pickup\\] offered Paper Hues Texture Pack: Paper Hues Texture Pack \\(a texture pack\\) \\[\\d+\\]$",
+  "^\\[pickup\\] holiday_photos\\.zip: not offered",
+  "^\\[pickup\\] Retro Menus\\.7z: not offered",
+  "^\\[pickup\\] offered sevenmod\\.7z: Seven Mod \\(a mod\\) \\[\\d+\\]$",
+  "^\\[pickup\\] offered sevendisc\\.7z: .* \\(a mod made for Dolphin\\) \\[\\d+\\]$",
+  "^\\[pickup\\] broken\\.7z: not offered"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod",
+  "\\[pickup\\] offered Old Mod",
+  "\\[pickup\\] offered holiday",
+  "\\[pickup\\] offered Big Download",
+  "\\[pickup\\] offered Retro",
+  "\\[pickup\\] .*crdownload",
+  "\\[pickup\\] offered broken"
+ ],
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_pickup_banner"
+ ]
+}

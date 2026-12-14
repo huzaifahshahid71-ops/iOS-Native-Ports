@@ -1,0 +1,38 @@
+{
+ "desc": "Send where you stopped on (the default): Send saves started at once on this computer's own address. The sender looks for quick resume's save to send along",
+ "groups": [
+  "play_together",
+  "pt_send_resume"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "send_resume": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_SAVE_SEND": "1",
+  "TTYD_SAVE_SEND_BIND": "127.0.0.1"
+ },
+ "input": [
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[save_transfer\\] sender: where you stopped (none|sent along)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,51 @@
+{
+ "desc": "No partner in the field after loading a save (coincraze255, playtest 1575019480101158912): fieldfix_partner_pm64_save's card (Goombario (Paper Mario 64) worn in Goombella's place) loaded from the title in a new launch: the partner is out in the field (its party member there and following Mario), not only in the menu",
+ "groups": [
+  "fieldfix",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_from": "fieldfix_partner_pm64_save",
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_LOAD_SAVE": "{out}/user/USA/Card A/01-G8ME-mariost_save_file.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 120",
+  "where",
+  "where gsw 2012",
+  "stick 127 0 40",
+  "wait 30",
+  "where",
+  "wait 300",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] where: .*partner 1 \\(Goombella\\)",
+  "^\\[input\\] where partner: at ",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[input\\] (FAIL|STUCK)",
+  "\\[flows\\] (FAIL|STUCK)",
+  "partner 0 \\(none\\)"
+ ],
+ "timeout": 240
+}

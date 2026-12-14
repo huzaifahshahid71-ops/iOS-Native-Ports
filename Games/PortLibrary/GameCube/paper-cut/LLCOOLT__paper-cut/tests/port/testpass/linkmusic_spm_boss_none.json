@@ -1,0 +1,66 @@
+{
+ "desc": "Your music for a linked game's boss battle, the fallback: linkmusic_spm_boss_own with no SPM_ file in the music folder (a file for another boss, SPM_MIMI_BATTLE, there instead): Fracktail's fight plays the disc's own boss theme, as before",
+ "groups": [
+  "spm_bosses",
+  "linked_music_files"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPMB_TEST": "3",
+  "TTYD_AUTO_BATTLE": "1"
+ },
+ "settings": {
+  "spm_bosses": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "custom_music": 1,
+  "music_shuffle": 0
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_music_flac.py",
+   "args": [
+    "--seconds",
+    6,
+    "--rate",
+    44100,
+    "--loop",
+    "1.0,5.0"
+   ],
+   "dest": "music/SPM_MIMI_BATTLE.flac"
+  }
+ ],
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "talk pc_spmb_3 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spmb\\] Fracktail: the fight is set",
+  "^\\[music\\] BGM_CHUBOSS_BATTLE1: Super Paper Mario's boss theme btl_boss_stg1\\S* \\(\\d+ Hz, its loop\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "\\[music\\] [A-Z0-9_]+: your SPM_"
+ ],
+ "timeout": 900
+}

@@ -1,0 +1,64 @@
+{
+ "desc": "Results screen, lost, keyboard at 4:3 in German: Defeated stamped with the comic flop; Fell at/Fell to on the summary; the keyboard turns to Splits and presses Retry",
+ "groups": [
+  "results"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RESULTS_DEMO": "lost",
+  "TTYD_RESULTS_DEMO_FRAME": 200,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "widescreen": 0,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720,
+  "menu_language": 2
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "until results 1800",
+  "wait 40",
+  "shot lost_summary",
+  "dev key r 4",
+  "dev wait 20",
+  "shot lost_splits",
+  "dev key r 4",
+  "dev wait 20",
+  "shot lost_battles",
+  "dev key a 4",
+  "dev wait 30",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "lost_summary",
+  "lost_splits",
+  "lost_battles",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[results\\] shown: demo",
+  "\\[results\\] page 2 \\(Splits\\)",
+  "\\[results\\] closed: retry"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "results screen",
+  "shows": "Results screen, lost, keyboard at 4"
+ },
+ "timeout": 240
+}

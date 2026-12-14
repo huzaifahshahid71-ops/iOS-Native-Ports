@@ -1,0 +1,27 @@
+// The app's version, for every module (app, universal, bridge): -PTTYD_PORT_VERSION=X.Y.Z or a pre-release
+// X.Y.Z-tag (0.5.0-playtest, 0.5.1-rc2; release.py passes the release's), its name in full. versionCode
+// (X*10000 + Y*100 + Z) * 10, plus 9 for the release itself and the tag's number (0 to 8) for a pre-release:
+// each release installs over its own pre-releases and over every earlier release (0.4.x were codes 400-499,
+// before the * 10). Without the property: 0.2.0, code 2 (a local build); with one that doesn't parse, the build
+// stops. Sets ext.appVersionName, ext.appVersionCode, ext.portVersion and ext.portVersionParsed.
+def portVersion = (project.findProperty("TTYD_PORT_VERSION") ?: "").toString()
+def portVersionMatch = portVersion =~ /^(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?$/
+def appVersionName = "0.2.0"
+def appVersionCode = 2
+if (portVersionMatch.matches()) {
+    def suffix = portVersionMatch.group(4)
+    def pre = 9
+    if (suffix != null) {
+        def number = suffix =~ /(\d+)$/
+        pre = number.find() ? Math.min(number.group(1).toInteger(), 8) : 0
+    }
+    appVersionName = portVersion
+    appVersionCode = (portVersionMatch.group(1).toInteger() * 10000 + portVersionMatch.group(2).toInteger() * 100 +
+            (portVersionMatch.group(3) ?: "0").toInteger()) * 10 + pre
+} else if (portVersion != "") {
+    throw new GradleException("TTYD_PORT_VERSION ${portVersion}: not X.Y.Z or X.Y.Z-tag (0.5.0, 0.5.0-playtest)")
+}
+ext.appVersionName = appVersionName
+ext.appVersionCode = appVersionCode
+ext.portVersion = portVersion
+ext.portVersionParsed = portVersionMatch.matches()

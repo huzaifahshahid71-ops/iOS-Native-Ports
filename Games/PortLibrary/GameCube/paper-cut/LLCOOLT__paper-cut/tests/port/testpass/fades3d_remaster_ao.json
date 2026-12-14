@@ -1,0 +1,84 @@
+{
+ "desc": "A follow-up to the Chapter clear banner fix: the fades drawn on the 3D camera (FADE_OUT_SPOT_3D's closing spot, FADE_OUT_BLACK_3D, FADE_OUT_WHITE_3D, and fadeWhiteOutOn's white cover) in Rogueport's plaza with Remaster's ambient occlusion (Strong) and rim light on: mid-fade and held, the stage's shapes and AO halos must not show through the black or white. Before the fix rim light drew the stage's outlines through the held black and ambient occlusion shaded it through the white; now the passes run in dispDraw just before the fade entry (dispdrv.h portDispBeforePasses), so held fades are flat. Shots: base, each fade mid and full",
+ "groups": [
+  "levelup_fix"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remaster_ssao": 2,
+  "remaster_rim": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot base",
+  "fade reset",
+  "fade 6 1500",
+  "wait 45",
+  "shot spot_mid",
+  "wait 75",
+  "shot spot_full",
+  "fade reset",
+  "wait 10",
+  "fade 15 1000",
+  "wait 40",
+  "shot black_mid",
+  "wait 60",
+  "shot black_full",
+  "fade reset",
+  "wait 10",
+  "fade 21 1000",
+  "wait 40",
+  "shot white_mid",
+  "wait 60",
+  "shot white_full",
+  "fade reset",
+  "wait 10",
+  "fade white on",
+  "wait 10",
+  "shot whiteout",
+  "fade white off",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "base",
+  "spot_mid",
+  "spot_full",
+  "black_mid",
+  "black_full",
+  "white_mid",
+  "white_full",
+  "whiteout"
+ ],
+ "log_must": [
+  "^\\[remaster\\] ambient occlusion 2, .*rim light 1",
+  "^\\[input\\] fade 21 1000 ms$",
+  "^\\[input\\] fade white on$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300,
+ "black_ok": [
+  "spot_full",
+  "black_full"
+ ]
+}

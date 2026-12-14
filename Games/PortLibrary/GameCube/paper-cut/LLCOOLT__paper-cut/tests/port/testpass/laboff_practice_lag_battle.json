@@ -1,0 +1,42 @@
+{
+ "desc": "The Lab practice_lag OFF (every other Lab on): practice_lag_battle played again with it switched off: the battle's input is never held back, whatever the setting says. The ON run: Practice > Simulated lag at 300 ms, offline: in a battle (Petal Meadows, the Goombas) the controllers are held back 18 frames, a press of A reaching the game 18 frames after it was made; back in the field nothing is held",
+ "groups": [
+  "labs_off",
+  "lab_practice_lag"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "settings": {
+  "practice_lag": 6
+ },
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_LABS": "all,-practice_lag"
+ },
+ "timeout": 200,
+ "input": [
+  "wait 60",
+  "battle 4",
+  "until battle menu 1800",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 400",
+  "end"
+ ],
+ "start": "hei_01.s25",
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[lag\\] a press of A at frame \\d+ reaches the game at frame \\d+ \\((?!18 )\\d+ frames held back\\)",
+  "^\\[lag\\] frame \\d+: a battle: the controllers"
+ ],
+ "new": true
+}

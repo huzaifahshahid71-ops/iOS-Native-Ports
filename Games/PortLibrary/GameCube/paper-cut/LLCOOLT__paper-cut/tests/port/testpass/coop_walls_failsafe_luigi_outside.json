@@ -1,0 +1,43 @@
+{
+ "desc": "Multiplayer, the walls' fail-safe: player 2 walks Luigi (Brothers mode) in gon_04 and is then put far outside the room (2000, 0, 2000) (TTYD_COOP_CLIP_AT: as if something had got through a wall); it is back beside Mario at once, as after a fall",
+ "groups": [
+  "coop",
+  "brothers",
+  "coop_walls"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "48",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1400,
+  "TTYD_SET_second_player": "1",
+  "TTYD_COOP_WALL_TRACE": "1",
+  "TTYD_COOP_CLIP_AT": "60:2000,0,2000",
+  "TTYD_P2_PRESS": "left+full@450+30",
+  "TTYD_SET_brothers_mode": "1"
+ },
+ "input": [
+  "wait 100",
+  "npc_pin 0 3000 -900 3000",
+  "npc_pin 1 3050 -900 3000",
+  "npc_pin 2 3100 -900 3000",
+  "npc_pin 3 3150 -900 3000",
+  "npc_pin 4 3200 -900 3000",
+  "npc_pin 5 3250 -900 3000",
+  "wait 1200",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[coopwall\\] slot 0 put at ",
+  "^\\[coopwall\\] slot 0 outside the room's collision at .*: back beside Mario",
+  "^\\[brothers\\] Luigi is back beside Mario"
+ ],
+ "timeout": 300
+}

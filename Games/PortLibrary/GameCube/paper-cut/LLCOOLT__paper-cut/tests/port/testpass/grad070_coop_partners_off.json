@@ -1,0 +1,80 @@
+{
+ "desc": "Graduation 0.7.0 off row for coop_partners: coop_own_partners_battle with coop_own_partners=0; the input as there, the feature's own lines absent. (Was: Lab coop_partners, Own partners on (TTYD_SET_coop_own_partners) with player 2 (TTYD_SET_second_player) joined by their own Start: player 2 walks a partner of their own (not Mario's, the lent slot), picks another with R; in the fight that follows (auto-played) player 2's partner takes the partner's slot with player 2's own HP and FP (their bar at the bottom, shot battle), wins its own Star Points, )",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_SET_coop_own_partners": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "coop_partners",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "coop_own_partners": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "pad 2 start",
+  "wait 120",
+  "shot field_own",
+  "pad 2 r",
+  "wait 60",
+  "shot field_next",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle",
+  "wait_seq 2 6000",
+  "stick 0 -100 4",
+  "through",
+  "wait 30",
+  "expect control 900",
+  "release",
+  "wait 60",
+  "shot after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "field_own",
+  "field_next",
+  "battle",
+  "after"
+ ],
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "player 2's lent partner makes way",
+  "own partners: "
+ ],
+ "timeout": 900,
+ "start": "hei_01@w_bero.s25.p1-2.x871b52",
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 6,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Co-op players' own partners (Lab coop_partners)",
+  "shows": "P2 walks and fights with their own partner, own HP/FP and Star Points"
+ }
+}

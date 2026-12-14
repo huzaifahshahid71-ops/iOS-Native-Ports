@@ -1,0 +1,83 @@
+{
+ "desc": "Watchers in the crowd off (the host's setting), on the local relay: a host's battle with four Goombas that a watcher watches; no watchers' seat in the crowd",
+ "groups": [
+  "play_together",
+  "pt_watch_crowd",
+  "online"
+ ],
+ "backend": "headless",
+ "settings": {
+  "watch_crowd": 0
+ },
+ "env": {
+  "TTYD_GSWF": "1805",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 300",
+     "give 148",
+     "battle 4",
+     "wait_seq 4 3000",
+     "wait_seq 2 7000",
+     "wait 600"
+    ],
+    "log_must": [],
+    "log_must_not": [
+     "^\\[crowd\\] W seated "
+    ]
+   },
+   {
+    "role": "watcher",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_WATCH": 1,
+     "TTYD_MAP": "hei_01"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait_peer battle 8000",
+     "wait 240",
+     "press a",
+     "wait 90",
+     "press r",
+     "wait 300",
+     "shot crowd",
+     "wait_peer !battle 8000",
+     "wait 300"
+    ],
+    "log_must": [
+     "watch: this game watches the host's"
+    ],
+    "log_must_not": [
+     "^\\[crowd\\] W seated "
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true,
+   "progress": false
+  }
+ },
+ "timeout": 700,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

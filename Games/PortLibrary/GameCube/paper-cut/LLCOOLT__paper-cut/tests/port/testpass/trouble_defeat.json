@@ -1,0 +1,64 @@
+{
+ "desc": "Player Trouble, defeat an enemy kind: made, exported, imported, taken; a Goomba in Petal Meadows (hei_01) beaten (the sewers' tik_01 has only a Spiky Goomba's pair there at this story, which a Goomba Trouble never counts), then the Toad in Rogueport's plaza gives a Honey Syrup",
+ "groups": [
+  "t_postgame",
+  "troubles",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_TROUBLE_TEST": "defeat",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "40",
+  "TTYD_EXIT_FRAMES": 18000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1"
+ },
+ "input": [
+  "press_until_control b 1500",
+  "wait 120",
+  "where npcs",
+  "fight 3000",
+  "wait 120",
+  "practice warp gor_01",
+  "wait_map gor_01 900",
+  "wait 120",
+  "talk pc_ptr_client",
+  "wait 300",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[trouble\\] made defeat: PCTROUBLE1:[A-Za-z0-9_-]{27}$",
+  "^\\[trouble\\] taken: defeat ",
+  "^\\[trouble\\] exported: written",
+  "^\\[trouble\\] imported: the same Trouble",
+  "^\\[trouble\\] file read back: the same Trouble",
+  "^\\[trouble\\] a wrong code: refused",
+  "^\\[trouble\\] requester 0 set in gor_01",
+  "^\\[trouble\\] defeated: 1 of 1",
+  "^\\[trouble\\] goal met: defeat",
+  "^\\[trouble\\] reward: item 154$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[trouble\\] .*(NOT|ACCEPTED)",
+  "^\\[trouble\\] test: "
+ ],
+ "timeout": 240,
+ "settings": {
+  "player_troubles": 1
+ }
+}

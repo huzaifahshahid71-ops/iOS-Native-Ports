@@ -1,0 +1,89 @@
+{
+ "desc": "Online co-op with three players in a relay room, the three screens in a grid: the host (Mario), guest 1 (the partner) and guest 2 (the follower seat) walk apart and back once all are linked; each camera on its own character, everyone's characters drawn on every screen with their names and colours",
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer coop2 8000",
+     "wait 200",
+     "shot clip_start",
+     "hold left 240",
+     "wait 120",
+     "hold right 240",
+     "wait 300",
+     "shot clip_end",
+     "wait 600"
+    ]
+   },
+   {
+    "role": "guest1",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer coop1 8000",
+     "wait 200",
+     "shot clip_start",
+     "hold right 260",
+     "wait 120",
+     "hold left 260",
+     "wait 260",
+     "shot clip_end",
+     "wait 600"
+    ]
+   },
+   {
+    "role": "guest2",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_AT": 600
+    },
+    "input": [
+     "wait_peer coop1 8000",
+     "wait 200",
+     "shot clip_start",
+     "hold up 200",
+     "wait 120",
+     "hold down 200",
+     "wait 380",
+     "shot clip_end",
+     "wait 600"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 1800,
+  "step": 3,
+  "width": 400,
+  "feature": "Online co-op: three players",
+  "shows": "three linked -> each walks their own character apart and back"
+ },
+ "timeout": 600,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "online",
+  "review"
+ ]
+}

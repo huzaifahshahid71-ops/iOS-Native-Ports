@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Tue, 17 Nov 2026 22:00:00 -0500
+Subject: [PATCH] gx: lit draws write the normal target too
+
+With a normal attachment in the pass, the fragment shader's output reads
+in.mv_nrm for every draw that has normals, but the vertex shader only passed
+mv_nrm on when the draw's channels were unlit: a lit draw's shader failed to
+parse ("struct member mv_nrm not found") and the device error aborted the
+game. The view normal is now passed on whenever the pass has a normal target.
+---
+ lib/gx/shader.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/lib/gx/shader.cpp b/lib/gx/shader.cpp
+--- a/lib/gx/shader.cpp
++++ b/lib/gx/shader.cpp
+@@ -1049,7 +1049,8 @@
+       "\n    let mv_nrm = select(nrm_tmp, normalize(nrm_tmp), dot(nrm_tmp, nrm_tmp) > 1e-10);",
+       vtx_attr(config, GX_VA_NRM));
+   const bool useNormalTarget = normalAttachment != UINT32_MAX && config.attrs[GX_VA_NRM].attrType != GX_NONE;
+-  if ((useNormalTarget && !info.lightingEnabled) || EnableNormalVisualization) {
++  // (lit draws too: the fragment's normal output reads in.mv_nrm whenever the pass has a normal target)
++  if (useNormalTarget || EnableNormalVisualization) {
+     vtxOutAttrs += fmt::format("\n    @location({}) mv_nrm: vec3f,", vtxOutIdx++);
+     vtxXfrAttrsPre += "\n    out.mv_nrm = mv_nrm;";
+   }
+-- 
+2.47.0
+

@@ -1,0 +1,11 @@
+{
+ "desc": "Crash report for a crash before Aurora starts and the settings load (TTYD_CRASH_TEST early: where graphics drivers crash): written all the same, for the next start (plat_crash_report_early_next)",
+ "groups": ["platform", "recovery"],
+ "versions": ["us"],
+ "env": {"TTYD_CRASH_TEST": "early"},
+ "log_must": ["\\[crash test\\] early, before Aurora starts", "\\*\\*\\* crash: exception 0xc0000005", "^Paper Cut: (\\d+\\.\\d+\\.\\d+|dev)\\S*.* \\((Windows|Linux|macOS|Android|iOS)( arm64| x86_64)?, Aurora\\)$"],
+ "file_must": {"user/crash_report.txt": ["\\APaper Cut: (\\d+\\.\\d+\\.\\d+|dev)\\S*.* \\((Windows|Linux|macOS|Android|iOS)( arm64| x86_64)?, Aurora\\)\\r?\\nPaper Cut crash report\\r?\\nversion: US \\(G8ME01\\), built "]},
+ "allow_failures": ["crash"],
+ "exit": "any",
+ "timeout": 60
+}

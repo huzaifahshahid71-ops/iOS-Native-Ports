@@ -1,0 +1,84 @@
+{
+ "groups": [
+  "langpack",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_PAUSE_ROW": "General/Language/Menu language",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt"
+ },
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL",
+  "\\[lua\\].*[Ee]rror"
+ ],
+ "timeout": 600,
+ "new": true,
+ "desc": "Language packs end to end, part 3: the game is up with the template (from part 1), the translator edits it while the game runs (testpass mid_gen: name Testish, two texts translated), Reload language packs in the menu reads it (the list shows Testish), Menu language is set to it, and the menus change at once, no restart (the Settings tab's label measured in fit.txt)",
+ "input": [
+  "wait 300",
+  "shot notice",
+  "wait 600",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot before_edit",
+  "wait 3000",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot form_before_reload",
+  "press a",
+  "wait 90",
+  "shot form_reloaded",
+  "press b",
+  "wait 60",
+  "press up",
+  "wait 20",
+  "press left",
+  "wait 90",
+  "shot menu_language_chosen",
+  "press b",
+  "wait 40",
+  "press b",
+  "wait 40",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "before_edit",
+  "form_before_reload",
+  "form_reloaded",
+  "menu_language_chosen",
+  "after"
+ ],
+ "log_must": [],
+ "user_from": "langpack_e2e_template",
+ "file_must": {
+  "fit.txt": [
+   "\ten\tG8ME01\t\\?\ttab-label\t[0-9.]+\t\\d+\t\\d+\tSettings\tSettings$",
+   "\tpack\tG8ME01\t\\?\ttab-label\t[0-9.]+\t\\d+\t\\d+\tSettings\tAjustes \\(Testish\\)$"
+  ]
+ },
+ "mid_gen": [
+  {
+   "script": "tools/port/edit_langpack_template.py",
+   "args": [],
+   "dest": "mods/my-language/lang/.edited",
+   "when_file": "shots/gor_01__before_edit.png"
+  }
+ ]
+}

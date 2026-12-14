@@ -1,0 +1,58 @@
+{
+ "desc": "Remake Wardrobe tint, the generic rule: every table rule left out (TTYD_REMAKE_TINT_GENERIC=1), Flurrie's hair Red: the remake's Flurrie still wears it, found by the GameCube hair's colour (logged as a warning), never the GameCube model -- the remake's model tinted (TTYD_REMAKE_TINT on)",
+ "groups": [
+  "remake_look",
+  "remake_tint"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "build": "touch",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "5",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_REMAKE_TINT_GENERIC": "1"
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "cosmetic_flurrie_hair": 1
+ },
+ "input": [
+  "press_until_control b 1500",
+  "wait 120",
+  "shot field",
+  "stick 127 0 20",
+  "wait 180",
+  "shot field_mario",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "field_mario"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] tint: warning: #h2892019c81a59161 has no rule for Wardrobe slot 8 \\(Flurrie's hair\\): the generic rule",
+  "^\\[remake3d\\] tint: character/pera/#h2892019c81a59161 wears 8:E62814,",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "the GameCube model wears its colours",
+  "no part to find it by"
+ ],
+ "timeout": 900
+}

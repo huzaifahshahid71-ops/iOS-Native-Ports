@@ -1,0 +1,49 @@
+{
+ "desc": "Achievements off (its row on the full settings page's Achievements tab: off): the story stepped past chapter 1 and coins to 999 earn nothing, no toast, no record written",
+ "groups": [
+  "gameplay_matrix",
+  "gm_achv"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_ACHIEVEMENT_FILE": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "achievements": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "wait 60",
+  "story 71",
+  "coins 999",
+  "wait 300",
+  "shot 01_no_toast",
+  "end"
+ ],
+ "expect_shots": [
+  "01_no_toast"
+ ],
+ "log_must_not": [
+  "^\\[achievement\\] (Castle Crasher|Rich Uncle)",
+  "^\\[achievement\\] toast shown"
+ ],
+ "file_must_not": {
+  "user/Achievements/G8ME01/file1.txt": [
+   "(?m)^2 ",
+   "chapter1"
+  ]
+ },
+ "timeout": 200
+}

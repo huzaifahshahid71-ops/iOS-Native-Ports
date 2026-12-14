@@ -1,0 +1,58 @@
+{
+ "desc": "Other soundtracks: Color Splash, with two stand-in files (silent OGGs made at test time; nothing of the game) in music/color_splash: Rogueport's plaza theme, left blank in the tracks.txt it writes, plays the folder's field file; the battle one stays for battles",
+ "groups": [
+  "audio",
+  "ideasm7_more_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_MORE_MUSIC": "log"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_ogg.py",
+   "args": [
+    "--channels",
+    2,
+    "--seconds",
+    3
+   ],
+   "dest": "music/color_splash/Field_Port_Town.ogg"
+  },
+  {
+   "script": "tools/port/gen_test_ogg.py",
+   "args": [
+    "--channels",
+    2,
+    "--seconds",
+    3
+   ],
+   "dest": "music/color_splash/battle/Normal_Fight.ogg"
+  }
+ ],
+ "settings": {
+  "more_music": 1,
+  "custom_music": 0
+ },
+ "input": [
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[more music\\] Paper Mario: Color Splash: 2 files, 0 tracks named in tracks\\.txt$",
+  "^\\[more music\\]   Normal_Fight\\.ogg \\(battle\\)$",
+  "^\\[music\\] BGM_STG0_GOR1: Paper Mario: Color Splash: Field_Port_Town\\.ogg \\(32000 Hz\\)$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "can't be played"
+ ],
+ "timeout": 180
+}

@@ -1,0 +1,65 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_texture_packs",
+  "labs_off"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4800,
+  "TTYD_LABS": "none",
+  "TTYD_CACHE_DIR": "{out}/cache",
+  "TTYD_TEXPACKS_EDIT_AT": 2600
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "texpack_from": "texpacks_dump_gor_01",
+ "texpack_scale": 2,
+ "timeout": 480,
+ "log_must_not": [
+  "STUCK",
+  "^\\[texpacks\\]",
+  "\\[pause\\] Texture pack list: "
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot settings",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "key T 4",
+  "wait 120 # dwell (T pressed: nothing dumped)",
+  "shot field",
+  "hold right 60",
+  "end"
+ ],
+ "expect_shots": [
+  "settings",
+  "field"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "desc": "Experimental graduation, OFF (texture_packs): TTYD_LABS=none with the test pack in the textures folder: no Texture pack list form, no pack registered (the game's own textures), T dumps nothing"
+}

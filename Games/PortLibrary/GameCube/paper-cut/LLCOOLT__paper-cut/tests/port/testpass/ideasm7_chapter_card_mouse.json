@@ -1,0 +1,72 @@
+{
+ "desc": "Chapter cards, the mouse alone: turned off with a click on its row (Graphics, Remake look and HD; shown with the remake linked), tagged Experimental, the menu closed by right clicks; settings.txt keeps it off",
+ "groups": [
+  "ideasm7_chapter_cards",
+  "ideasm7_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "120",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_PAUSE_ROW": "Graphics/Remake look and HD/Chapter cards",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "remake_chapter_cards": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot row_before",
+  "dev click row:Chapter_cards",
+  "dev wait 120",
+  "shot row_after",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] set Chapter cards: .*\\(0\\)$",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 400,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^remake_chapter_cards=0$"
+  ]
+ },
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "user_from": "remake2d_prepare"
+}

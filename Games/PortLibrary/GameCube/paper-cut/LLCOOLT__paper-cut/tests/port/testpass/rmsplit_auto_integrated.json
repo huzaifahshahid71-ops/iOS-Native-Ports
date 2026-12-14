@@ -1,0 +1,60 @@
+{
+ "desc": "Auto on an integrated GPU (the GPU's name stood in by $TTYD_REMAKE_AUTO_GPU): characters On, rooms On, lighter; the rows read Auto (On) and Auto (lighter)",
+ "groups": [
+  "remake_split"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_REMAKE_AUTO_GPU": "Intel(R) UHD Graphics 620 (IntegratedGPU), D3D12",
+  "TTYD_REMAKE_AUTO_STEP": "0"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 1,
+  "remake_menus": 1,
+  "remake_rooms": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 30",
+  "shot field",
+  "press_until_menu start 600",
+  "wait 60",
+  "shot menu",
+  "press b",
+  "wait 40",
+  "press_until_control b 900",
+  "wait 40",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "menu"
+ ],
+ "log_must": [
+  "^\\[remake auto\\] picked for Intel\\(R\\) UHD Graphics 620 \\(IntegratedGPU\\), D3D12: characters on, rooms on, lighter: an integrated GPU",
+  "^\\[remakeperf\\] room lighting lighter, shadows characters$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "texture_replacement: (failed to load|could not)"
+ ],
+ "timeout": 420
+}

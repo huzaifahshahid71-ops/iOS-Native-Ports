@@ -1,0 +1,46 @@
+{
+ "desc": "High-contrast hazards (idea ballot 2), Hazard outlines on, in the Palace of Shadow's fire-bar hall (las_04): each turning fire bar's balls ringed in pink where the room's own code puts them each frame (portHazardSpot, the size its hit check uses), so the rings turn with the bars; the hall's pits' edges too. Stills: the rings, then the bars turned on",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "hazard_outline"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "las_04",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "settings": {
+  "hazard_outline": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "shot marks",
+  "hold right 40",
+  "wait 60",
+  "shot marks_moved",
+  "end"
+ ],
+ "expect_shots": [
+  "marks",
+  "marks_moved"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[hazards\\] \\d+ triangles, \\d+ edges, \\d+ projectiles, [1-9]\\d* spots \\(map las_04\\)",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ]
+}

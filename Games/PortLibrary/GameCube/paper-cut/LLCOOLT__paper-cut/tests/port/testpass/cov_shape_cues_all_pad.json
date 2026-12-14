@@ -1,0 +1,89 @@
+{
+ "desc": "Lab shape_cues, Shape cues and the Action Command cue on (shape_cues 1, ac_cue 1: setup; the rows are grad_shape_cues'), a controller: a fight in Petal Meadows (battle 0, setup; foes at 99 HP so the fight lasts) with Koops out, no held cue (no TTYD_AC_CUE_SHOW): Mario's Jump draws the star to press (shot cue_star), Koops's Shell Toss (a gauge held with the stick) draws the zone's sparkle (shot cue_sparkle), the enemies' attacks draw the shield for a guard (shot cue_shield); each shape's own log line",
+ "groups": [
+  "cov_060",
+  "lab_shape_cues"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_LABS": null,
+  "TTYD_GOD": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "shape_cues": 1,
+  "ac_cue": 1
+ },
+ "input": [
+  "until still 1200",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "battle 0",
+  "dev until battle menu 1800",
+  "foe_hp 99",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "shot cue_star_30",
+  "dev wait 10",
+  "shot cue_star_40",
+  "dev wait 10",
+  "shot cue_star_50",
+  "dev wait 10",
+  "shot cue_star_60",
+  "dev wait 10",
+  "shot cue_star_70",
+  "dev wait 250",
+  "dev until battle menu 1800",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "dev pad 1 a 4",
+  "dev wait 20",
+  "dev pad 1 left 50",
+  "shot cue_sparkle",
+  "dev pad 1 left 40",
+  "dev wait 100",
+  "dev wait 40",
+  "shot cue_shield",
+  "dev until battle menu 1800",
+  "dev wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "cue_star_60",
+  "cue_sparkle",
+  "cue_shield"
+ ],
+ "log_must": [
+  "^\\[shape cues\\] a star to press$",
+  "^\\[shape cues\\] the zone's sparkle$",
+  "^\\[shape cues\\] a shield for a guard$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 450,
+ "start": "hei_00.s405.p2-1-3-4-5-6-7",
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Shape cues: star, sparkle, shield in one fight (Lab shape_cues)",
+  "shows": "Jump, Shell Toss, the enemies' attacks"
+ }
+}

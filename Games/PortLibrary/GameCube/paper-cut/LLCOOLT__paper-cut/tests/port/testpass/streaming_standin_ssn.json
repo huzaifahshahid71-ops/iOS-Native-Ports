@@ -1,0 +1,86 @@
+{
+ "desc": "Streaming: a Social Stream Ninja session (how Feednom's chat comes in) through the real WebSocket code against a stand-in of its API's channel 4 (tools/port/chat_standin_server.py), its link pasted whole: messages plain and wrapped in overlayNinja, HTML read as text; commands taken under the cooldown; the session ID, a secret, is nowhere in the game's log or the stand-in's (its length only)",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38414",
+    "--seconds",
+    "900",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "1"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 4,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500,
+  "lab_chat_platforms": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38414",
+  "TTYD_CROWD_CHANNEL_SSN": "https://socialstream.ninja/?session=standinSESSION7f3k&lang=en"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 3 140000",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] stand-in server: ws://127\\.0\\.0\\.1:38414/ssn$",
+  "^\\[crowd\\] status: Reading your Social Stream Ninja session's chat\\.$",
+  "^\\[crowd\\] heard !(gift|star|cheer|bingo|join) from (giftfan|starfan|cheerfan|bingofan|joinfan) \\(cooldown 5 s, harmful 0\\)",
+  "^\\[crowd\\] heard .*; 3 taken,",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "standinSESSION7f3k",
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] status: Not connected",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "\"session_length\": 18"
+  ]
+ },
+ "file_must_not": {
+  "user/chat_server.jsonl": [
+   "standinSESSION7f3k"
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

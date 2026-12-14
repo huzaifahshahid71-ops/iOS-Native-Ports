@@ -1,0 +1,57 @@
+{
+ "desc": "Find-it task 19 (change Mario's colours), NOW = 4 choices, as before 0.6.0: 1 the Start menu (the Mario tab under the hand as it opens), 2 Y, the Mario page's \"Y Wardrobe...\" key from the tab row: the Wardrobe at Mario, 3 its first row (the hand is on it), 4 right changes it. The GameCube menu look, 16:9 (1280x720). Stills: the tab row with the key, the Wardrobe, the row changed",
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "shot tabs",
+  "press y",
+  "wait 70",
+  "shot wardrobe",
+  "press right",
+  "wait 30",
+  "shot changed",
+  "end"
+ ],
+ "expect_shots": [
+  "tabs",
+  "wardrobe",
+  "changed"
+ ],
+ "log_must": [
+  "^\\[s3\\] tabs: wardrobe \\(by Y\\)$",
+  "^\\[s3\\] wardrobe opened from Mario at Mario",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[s3\\] mario tab: wardrobe$",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

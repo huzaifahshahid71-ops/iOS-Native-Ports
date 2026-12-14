@@ -1,0 +1,92 @@
+{
+ "desc": "Audio oracle, the scenes with Paper Mario 64's songs (the tester's ROM, the port's own sequence player): Petal Meadows (hei_02), a fight (the field theme held, the battle theme with its intro and Think layer, the win jingle, the field theme back), room changes (hei_03, hei_04, hei_02), the Start menu, a pause, Rogueport's rooms, the underground and back; the mix against each file's reference: never a track twice or restarted unasked, every seam heard right, no gap, clip or drift, the level against the GameCube anchor",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_scene",
+  "aoracle_pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "hei_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "pm64_music": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "foe_hp 1",
+  "wait_seq 2 6000",
+  "until still 900",
+  "wait 600",
+  "practice warp hei_03",
+  "wait_map hei_03 1200",
+  "until still 900",
+  "wait 300",
+  "practice warp hei_04",
+  "wait_map hei_04 1200",
+  "until still 900",
+  "wait 300",
+  "practice warp hei_02",
+  "wait_map hei_02 1200",
+  "until still 900",
+  "wait 300",
+  "press start",
+  "wait 120",
+  "press b",
+  "wait 120",
+  "pause 500",
+  "wait 300",
+  "practice warp gor_01",
+  "wait_map gor_01 1200",
+  "until still 900",
+  "wait 400",
+  "practice warp gor_02",
+  "wait_map gor_02 1200",
+  "until still 900",
+  "wait 400",
+  "practice warp tik_01",
+  "wait_map tik_01 1200",
+  "until still 900",
+  "wait 400",
+  "practice warp gor_01",
+  "wait_map gor_01 1200",
+  "until still 900",
+  "wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 1200,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true
+ }
+}

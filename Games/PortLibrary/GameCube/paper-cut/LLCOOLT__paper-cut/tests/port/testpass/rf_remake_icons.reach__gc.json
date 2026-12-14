@@ -1,0 +1,74 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_PAUSE_ROW": "Graphics/Remake look and HD/Remake menus"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "playable_luigi": 0,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0
+ },
+ "timeout": 420,
+ "user_from": "remake2d_prepare",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_before",
+  "press right",
+  "wait 30",
+  "wait 20",
+  "shot row_after",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Graphics/Remake look and HD/Remake menus': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "expect_shots": [
+  "row_before",
+  "row_after"
+ ],
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_remake_icons: Experimental graduation, play (remake_icons): Remake look turned On in Graphics (its icons: the old Remake icons row; prepared from the tester's extracted remake by remake2d_prepare): from the next start the items' icons are the remake's, the Items page pictured (this run: the choice; grad_remake_ic",
+ "start": "gor_01.s405",
+ "backend": "offscreen"
+}

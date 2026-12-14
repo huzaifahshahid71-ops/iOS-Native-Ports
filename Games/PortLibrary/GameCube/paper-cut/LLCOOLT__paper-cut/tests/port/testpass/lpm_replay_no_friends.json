@@ -1,0 +1,59 @@
+{
+ "desc": "Luigi's partners in a replay: while a replay records (portReplayActive), a joined friend is not available (portMemberAvailable, as the Pixls), so Jerry, joined and asked to be worn (TTYD_LUIGI_WORN 2), is never worn on Bobbery's place: portMemberWorn(3) stays Bobbery (3), and a battle's Change Partner has no row of his (no row 7). (Aurora: $TTYD_REPLAY_RECORD is Aurora's.) (The list shows six rows at once: rows 0-5 are drawn and logged; no row of his kind, 0x2xxx, anywhere.)",
+ "groups": [
+  "replay",
+  "luigi_partners",
+  "lpm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_LUIGI_JOINED": 4,
+  "TTYD_LUIGI_WORN": "2",
+  "TTYD_PARTY_HP_LOG": 1,
+  "TTYD_REPLAY_RECORD": "1",
+  "TTYD_REPLAY_FRAMES": "4000",
+  "TTYD_REPLAY_OUT": "{out}/lpm.replay",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "luigi_partners": 1,
+  "pm64_partners": 0
+ },
+ "input": [
+  "wait 160",
+  "battle 25",
+  "wait 300",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "press left",
+  "wait 25",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "\\[trace\\] Luigi's partner 2 worn on partner 3: worn member 3$",
+  "^\\[partyhp\\] row 5 kind ",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[partyhp\\] row 7 kind ",
+  "\\[luigi\\] battle: Jerry in",
+  "OSPanic",
+  "\\bassert",
+  "^\\[partyhp\\] row \\d+ kind 0x2[0-9a-f]{3}:"
+ ],
+ "timeout": 400
+}

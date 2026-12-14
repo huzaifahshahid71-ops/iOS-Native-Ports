@@ -1,0 +1,137 @@
+#start map=mri_16,dokan2 story=106 party=5,2 items=ITEM_SUPER_BOOTS,ITEM_PUNI_ORB flags=GSWF_MRI_PUNIO_IN_PUNI_GROUP,GSWF_MRI_PETUNI_IN_PUNI_GROUP,GSWF_MRI_RIVAL_IN_PUNI_GROUP gsw=GSW_MRI_PUNI_FOLLOWERS:98
+#end story=107 map=mri_13
+#env TTYD_GOD_POWER=2
+# Full run, segment 38b: the water room (mri_16, 106) and the 101 Puni switch (mri_13, 107). The water (y 75, x
+# -200..175) is no floor. Down the left ledge's pipe dokan1 (-285 110 85, south of the ledge) to the lower left ledge
+# (y -320); east over the pit (y -400) by running jumps: the three pillars (x -150..-110, -50..-10, 50..90, z 40..90)
+# to the lower right ledge; its side pipe dokan6 (280 -320 95) up to dokan3 on the upper right ledge (291 110 85).
+# The Punies stay on the lower left ledge (a fallen one is put back there). The blue switch (mobj00, 0 79 -120, on
+# the pillar A_sikake) is out of reach: Koops on the light-blue ride switch (mobj01, 125 80 -120, on its own block
+# x 100..140) sinks the pillar 10 and the blue switch 50 while ridden (switch_up_down); his shell thrown west from
+# there passes over it and is held (X) beyond it; Mario back to the right ledge: the switch rises again under the
+# held shell; X let go: the shell's dash back hits it. The water drains (water_shikake): the Punies on the lower
+# level are put at x -230, the moss floors (A_f1_rak_mkusa01, y -320, z 40..110) bridge the pit. Back down dokan3,
+# west to the Punies (they join within 150), east to the pipe dokan7 (205 -290 -130): mri_13. The Puni Orb on its
+# pedestal (A_dai, front -55 0 25): the Punies mass on the platform (centre -50 60); Mario and his partner on it
+# with all 101: it goes down 309 (107).
+wait_seq 2 3000
+press_until_control a 3000
+where punies
+where
+walk_to -285 20 600              # the left ledge, north of its pipe dokan1 (-285 110 85, 30 over the ledge)
+stick 0 -127 18                  # south at a run, a jump onto it
+stick 0 -127 12 a
+stick 0 -127 10
+wait 20
+walk_to -285 88 60
+where
+hold down 30                     # down: the lower left ledge (y -320), out of the side pipe dokan4
+press_until_control a 3000
+wait 200                         # the Punies come down after Mario
+wait_punies 101 1800             # (all 101 following before going on; its line says how many)
+where
+walk_to -213 65 300              # the ledge's east edge (x -200): over the pit by running jumps
+stick 127 0 6
+stick 127 0 30 a
+wait 20
+where
+walk_to -113 65 65               # the first pillar's east edge (-110)
+stick 127 0 6
+stick 127 0 30 a
+wait 20
+where
+walk_to -13 65 65                # the second's (-10)
+stick 127 0 6
+stick 127 0 30 a
+wait 20
+where
+walk_to 87 65 65                 # the third's (90)
+stick 127 0 6
+stick 127 0 30 a
+wait 20
+where
+walk_to 260 97 300               # the lower right ledge (x 150..339): west of its side pipe dokan6
+stick 127 0 60                   # pushed east into it: up to dokan3 on the upper right ledge (291 110 85)
+press_until_control a 3000
+wait 60
+where
+party 2                          # Koops
+wait 60
+walk_to 291 40 200               # off the pipe, north
+walk_to 230 0 300
+walk_to 190 -120 300             # the right ledge's west edge (x 175), in line with the ride switch (z -120)
+where
+stick -127 0 10 a                # a hop west onto the ride switch (mobj01, 125 80 -120; its block x 100..140)
+stick -127 0 4
+wait 30
+walk_to 104 -116 120             # its west part (stops ~x 113): the shell flies ~155 (120, then slowing); from
+where mobjs                      # x 135 (earlier) it was held at -21, over the switch's edge (x 0 +-15): rising,
+wait 1                           # the switch lifted it onto its top (y 104) and the return passed over; from x ~113
+wait 1                           # it is held at ~-42, clear, at y 80: the switch rises beside it, the return hits it
+where
+stick -40 0 2                    # facing west
+wait 10
+hold x 60                        # the shell west, over the sunk blue switch, held beyond it (~120 out)
+where
+stick 127 0 10 x                 # east along the switch to ~x 135 (dash ~2.2 a frame), the shell held
+stick 127 0 10 a+x               # back east to the ledge, the shell held: the ride switch rises, the pillar too
+stick 127 0 4 x
+hold x 150                       # the blue switch back up (50 at 0.4 a frame)
+where mobjs
+where
+wait 4                           # X let go: the shell's dash back east hits the blue switch
+wait 120
+where flag GSWF_MRI16_WATER_SWITCH_PRESSED
+press_until_control a 3000       # the water drains (a long scene)
+wait 60
+where
+party 5                          # Flurrie again
+wait 60
+walk_to 291 50 300               # north of the pipe dokan3 (291 110 85)
+stick 0 -127 10 a                # a jump south onto it
+stick 0 -127 4
+wait 15
+walk_to 291 85 60
+hold down 30                     # down: the lower right ledge (dokan6)
+press_until_control a 3000
+wait 60
+where
+walk_to 100 75 600               # west over the moss floors (y -320, z 40..110)
+walk_to -230 75 900              # to the Punies (x -230): they join
+where punies
+wait 200
+press_until_control a 3000       # (a Jabbi group may catch Mario while he waits: control back after the battle)
+where
+walk_to 100 75 900               # back east
+walk_to 180 75 300               # on along the moss bridge (z 38..108; the pit y -400 either side) to the right ledge (x 150..339)
+walk_to 205 -60 600              # south of the pipe dokan7 (205 -290 -130, 30 over the floor)
+walk_to 205 -95 200
+wait 200                         # the Punies come round
+wait_punies 101 1800             # (all 101 following before going on; its line says how many)
+press_until_control a 3000       # (a Jabbi group may catch Mario while he waits: control back after the battle)
+walk_to 205 -95 200
+where
+stick 0 127 10 a                 # a jump north onto it
+stick 0 127 4
+wait 15
+walk_to 205 -130 60
+where
+hold down 30                     # down: mri_13, out of its side pipe dokan
+press_until_control a 3000
+wait 300                         # the Punies come in after Mario
+wait_punies 101 1800             # (all 101 following before going on; its line says how many)
+where punies
+walk_to -55 60 900               # the platform (centre -50 60)
+walk_to -55 0 300                # against the pedestal's face (A_dai: x -75..-35, z -2; Mario touches at z 8)
+hold up 6
+press a                          # the Puni Orb on it
+press_until_control none 3000 fresh  # (no A once control is back: in front of the pedestal it takes the orb off again)
+where flag GSWF_MRI13_ORB_ON_PEDESTAL
+walk_to -50 60 200               # the platform's middle: the Punies mass round the target (-55 0 50)
+wait 600
+where punies -50 60 50 20         # yuka_check: all 101 within 50 of -50 60
+press_until_story a 107 3000     # all 101 on it: down 309 (107)
+press_until_control a 3000
+where
+save
+end

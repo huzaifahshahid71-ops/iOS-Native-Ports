@@ -1,0 +1,77 @@
+{
+ "desc": "A modded disc image as a mod: a tiny made-up GameCube image with a made-up line over msg/US/aaa_00.txt and 16 bytes in rel/aaa.rel, against a made-up stand-in disc named in library.txt (tools/port/make_disc_mods.py image, made at test time, no game data, no copy of a disc), picked in the Install mod dialog: compared with the player's disc from the library, only the changed disc file kept as a disc-file mod (the code file counted, not kept), the image itself left where it is and never copied; a .rvz refused with how to convert it; then Remove",
+ "groups": [
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_disc_mods.py",
+   "dest": "incoming",
+   "args": [
+    "image"
+   ]
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod recognise incoming/modded.iso",
+  "practice mod recognise incoming/compressed.rvz",
+  "practice mod pick incoming/modded.iso",
+  "until mods idle 30000",
+  "practice mod pick incoming/compressed.rvz",
+  "until mods idle 3000",
+  "practice mod settle",
+  "practice mod read /msg/US/aaa_00.txt",
+  "practice mod remove local.disc.modded",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] recognise incoming/modded\\.iso: yes kind 10 name \"modded\" id \"local\\.disc\\.modded\"",
+  "^\\[mods\\] recognise incoming/compressed\\.rvz: no kind 0 .* why: a compressed disc image",
+  "^\\[mods\\] whole disc modded\\.iso: 1 files, 1 code, 0 removed",
+  "^\\[mods\\] install done: Installed modded\\. Installed as a disc-file mod \\(1 files\\)\\. Nothing in its code files can apply in Paper Cut\\. 1 changes don't run in Paper Cut: not_imported\\.txt.* The disc image itself isn't kept or needed",
+  "^\\[mods\\] install failed: compressed\\.rvz is a compressed disc image: to make a mod of what it changes, convert it",
+  "^\\[mods\\] page \\d+: local\\.disc\\.modded on$",
+  "^\\[mods\\] read /msg/US/aaa_00\\.txt: \\d+ bytes: synthetic text from a modded disc image over aaa_00\\.txt",
+  "^\\[input\\] practice mod remove local\\.disc\\.modded: done$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed: modded",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[flows\\] FAIL",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used"
+ ],
+ "file_must": {
+  "user/mods_old/modded/mod.json": [
+   "\"games\": \\[\"G8ME01\"\\]",
+   "modded disc image modded\\.iso"
+  ],
+  "user/mods_old/modded/overlay/msg/US/aaa_00.txt": [
+   "^synthetic text from a modded disc image"
+  ],
+  "user/incoming/modded.iso": []
+ },
+ "file_must_not": {
+  "user/mods_old/modded/overlay/rel/aaa.rel": [
+   ""
+  ],
+  "user/mods_old/modded/modded.iso": [
+   ""
+  ],
+  "user/mods_incoming/modded.iso": [
+   ""
+  ]
+ },
+ "timeout": 600,
+ "new": true
+}

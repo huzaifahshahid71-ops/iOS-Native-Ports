@@ -1,0 +1,34 @@
+{
+ "desc": "The launcher's setup page opened again (the Play tab's Change, house settings: Custom): Classic+ clicked is in place at once; Undo puts the house settings back (Custom again, the same nearest setup); Done closes it with nothing changed since it opened. Judge: Done, Undo and Back in sight in setup_launcher_undo_again",
+ "groups": [
+  "menus",
+  "setups"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_INPUT": "6:click:setup_change,8:click:base1,10:click:setup_undo,12:click:setup_start",
+  "TTYD_LAUNCHER_SHOT": "9:setup_launcher_undo_again"
+ },
+ "expect_shots": [
+  "setup_launcher_undo_again"
+ ],
+ "log_must": [
+  "\\[setup\\] page shown \\(again\\): Custom, nearest",
+  "\\[setup\\] kept for Undo: \\d+ settings \\(page 1\\)",
+  "\\[setup\\] put in place: Classic\\+, ",
+  "\\[setup\\] undo: [1-9]\\d* settings put back \\(page 1\\): now Custom, nearest",
+  "\\[setup\\] page done: .*\\(0 settings changed here\\)"
+ ],
+ "ui_shots": true,
+ "library": [
+  "us"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

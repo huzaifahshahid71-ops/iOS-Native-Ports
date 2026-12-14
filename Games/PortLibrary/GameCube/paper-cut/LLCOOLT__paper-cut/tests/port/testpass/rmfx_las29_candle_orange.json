@@ -1,0 +1,56 @@
+{
+ "desc": "Palace of Shadow candle room (las_29) in the remake look: the candles' flames are orange with a yellow-white heart, drawn see-through by their texture's alpha (no colour-scale alpha) and blended premultiplied like the remake's HDR frame; before, a solid pale yellow-white egg",
+ "groups": [
+  "remake_rooms",
+  "remake_fx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "las_29",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_FX_BLEND_LOG": "2"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_scenes": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 60",
+  "shot candles",
+  "end"
+ ],
+ "expect_shots": [
+  "candles"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remakefx\\] blend las_29: .* as alpha, premultiplied"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 600
+}

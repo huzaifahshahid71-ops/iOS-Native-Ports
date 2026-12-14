@@ -1,0 +1,47 @@
+{
+ "desc": "Several Troubles at once (port/troubles_more.h): #5 is the one taken, #2 held with its box already delivered (its working flag kept in the list's stash). The plaza Goomba of Trouble #2 is talked to: the game's own check of the Trouble taken makes #2 the one taken, its flags come back, he pays and #2 is solved and leaves the list, #5 still held",
+ "groups": [
+  "ballot2",
+  "b2_troubles"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_GSW": "1420:5,1688:5,1689:5,1690:2",
+  "TTYD_GSWF": "5374,5766",
+  "TTYD_STORY_KICK": "talk:rel_gor__kuribo3_talk",
+  "TTYD_STORY_KICK_AFTER": "200"
+ },
+ "settings": {
+  "background_input": 1,
+  "troubles_more": 1
+ },
+ "timeout": 400,
+ "input": [
+  "wait 600",
+  "shot paid",
+  "wait 900",
+  "end"
+ ],
+ "expect_shots": [
+  "paid"
+ ],
+ "log_must": [
+  "^\\[troubles\\] #2 is (the one taken now \\(was #5\\)|the event's \\(the one taken: #5\\))$",
+  "^\\[troubles\\] #2 leaves the list",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "OSPanic",
+  "#5 leaves the list"
+ ]
+}

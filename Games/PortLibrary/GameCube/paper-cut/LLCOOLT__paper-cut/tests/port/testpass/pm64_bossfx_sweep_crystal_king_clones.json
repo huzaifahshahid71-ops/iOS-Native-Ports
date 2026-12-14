@@ -1,0 +1,50 @@
+{
+ "desc": "Paper Mario 64 bosses' move sweep, the Crystal King with his clones kept ($TTYD_PM64_CLONES_STAY=1: a hit on him or a clone takes none away), so his Clone Breath (move 6, which needs a clone standing) is played after Make Clones; otherwise as pm64_bossfx_sweep_crystal_king (each move in turn, three stills of each)",
+ "groups": [
+  "pm64",
+  "pm64_bosses",
+  "pm64_bossfx_sweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_MODE_STEP": 24,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 45000,
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 400,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PM64_FORCE": "Crystal King:*,Crystal Bit:*",
+  "TTYD_PM64_CLONES_STAY": 1
+ },
+ "settings": {
+  "pm64_bosses": 1
+ },
+ "input": "tests/port/input/pm64_bossfx_sweep.txt",
+ "expect_shots": [
+  "fx_start"
+ ],
+ "log_must": [
+  "\\[pm64\\] sweep: Crystal King plays move 1 ",
+  "\\[pm64\\] sheet: Crystal King move 1 c_hit",
+  "\\[pm64\\] sweep: Crystal King plays move 6 ",
+  "\\[pm64\\] sheet: Crystal King move 6 c_hit"
+ ],
+ "log_must_not": [
+  "companion \\d+ left away from home",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "BELOW THE FLOOR",
+  "FAIL a flyer",
+  "CURSOR OFF ITS BODY",
+  "NOT SEEN"
+ ],
+ "new": true,
+ "timeout": 2700
+}

@@ -1,0 +1,177 @@
+From bf773a696a767846cb5defe08f0bc7c6acc49a60 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Tue, 17 Nov 2026 10:33:53 -0500
+Subject: [PATCH] gfx: out of video memory lets the texture pack's pictures go
+ too
+
+Out of video memory, a texture made is an error object whose draws are
+dropped (0079). The frame's end let every GX cache go, so those were
+made again, but not the texture pack's loaded pictures: a pack picture
+made while memory was full stayed an error object for the rest of the
+run, found again by every texture object that drew it (Paper Cut
+Discord: Boggly Woods' grass and leaves drawn without their black fills,
+the canopy see-through, on an iGPU with an HD pack). Pack pictures are
+now made through gfx::create_texture (counted, and AURORA_FAKE_TEXTURE_OOM
+reaches them), and on running out every loaded one is let go, loaded
+again when next drawn, with the pack's budget halved (at least 64 MiB).
+
+The same path cleared the texture objects' cache without bumping the
+bind generation, as AuroraFlushStaticTextureCaches' path does, so a
+draw whose cached bind groups held an error object kept them until its
+textures changed; it now invalidates the bindings too.
+
+AURORA_OOM_KEEP_REPLACEMENTS=1 (tests) keeps the old behaviour, to show
+the fault.
+---
+ lib/gfx/texture.cpp             |  3 ++-
+ lib/gfx/texture.hpp             |  2 ++
+ lib/gfx/texture_replacement.cpp | 46 ++++++++++++++++++++++++++++++++-
+ lib/gfx/texture_replacement.hpp |  3 +++
+ lib/gx/texture.cpp              |  4 +++
+ 5 files changed, 56 insertions(+), 2 deletions(-)
+
+diff --git a/lib/gfx/texture.cpp b/lib/gfx/texture.cpp
+index ef109cd..4735c23 100644
+--- a/lib/gfx/texture.cpp
++++ b/lib/gfx/texture.cpp
+@@ -45,7 +45,8 @@ TextureLiveTotals texture_live_totals() noexcept {
+ // AURORA_FAKE_TEXTURE_OOM=<from>[:<count>] (tests): the from-th texture made here and count - 1 after it (default 4
+ // in all) are such error objects, with an OutOfMemory error injected, as a full GPU makes them (Paper Cut #56's
+ // "Copy Conv Texture" at gor_10).
+-static wgpu::Texture create_texture(const wgpu::TextureDescriptor& desc) {
++// Texture-pack pictures are made here too (texture_replacement.cpp).
++wgpu::Texture create_texture(const wgpu::TextureDescriptor& desc) {
+ #ifdef WEBGPU_DAWN
+   static const std::pair<uint64_t, uint64_t> fake = [] {
+     const char* v = SDL_getenv("AURORA_FAKE_TEXTURE_OOM");
+diff --git a/lib/gfx/texture.hpp b/lib/gfx/texture.hpp
+index a1e0c3b..020d020 100644
+--- a/lib/gfx/texture.hpp
++++ b/lib/gfx/texture.hpp
+@@ -55,6 +55,8 @@ struct TextureLiveTotals {
+   uint64_t bytes;
+ };
+ TextureLiveTotals texture_live_totals() noexcept;
++// A game texture made, out of video memory an error object (never fatal; AURORA_FAKE_TEXTURE_OOM for tests)
++wgpu::Texture create_texture(const wgpu::TextureDescriptor& desc);
+ 
+ struct TextureRef {
+   wgpu::Texture texture;
+diff --git a/lib/gfx/texture_replacement.cpp b/lib/gfx/texture_replacement.cpp
+index 2e5d2c8..056e335 100644
+--- a/lib/gfx/texture_replacement.cpp
++++ b/lib/gfx/texture_replacement.cpp
+@@ -9,6 +9,8 @@
+ #include "dds_io.hpp"
+ #include "texture_convert.hpp"
+ #include "png_io.hpp"
++
++#include <SDL3/SDL_stdinc.h>
+ #include "texture_convert.hpp"
+ 
+ #include <aurora/texture.hpp>
+@@ -1036,6 +1038,8 @@ std::string entry_path_for_log(const ReplacementEntry& entry) {
+ 
+ gfx::TextureHandle create_converted_texture_handle(const EntryLoadSnapshot& entry,
+                                                    const gfx::ConvertedTexture& replacement) noexcept {
++  // (gfx::create_texture below: out of video memory an error object, let go with the rest by
++  // drop_loaded_replacements)
+   const auto label = entry.label.empty() ? fmt::format("TextureReplacement {}", entry.id) : entry.label;
+   const wgpu::Extent3D size{
+       .width = replacement.width,
+@@ -1051,7 +1055,7 @@ gfx::TextureHandle create_converted_texture_handle(const EntryLoadSnapshot& entr
+       .mipLevelCount = replacement.mips,
+       .sampleCount = 1,
+   };
+-  auto texture = webgpu::g_device.CreateTexture(&textureDescriptor);
++  auto texture = gfx::create_texture(textureDescriptor);
+   const auto viewLabel = fmt::format("{} view", label);
+   const wgpu::TextureViewDescriptor textureViewDescriptor{
+       .label = viewLabel.c_str(),
+@@ -1670,6 +1674,45 @@ StreamingUsage streaming_usage() noexcept {
+   return usage;
+ }
+ 
++static void drop_loaded_now() noexcept {
++  // A pack picture made while video memory was full is an error object whose draws are dropped (the black fills
++  // of Boggly Woods' grass and leaves gone, ground left white): the GX caches were let go but this one wasn't, so
++  // every texture object drawing it found the same error object again for the rest of the run. Now all of them go
++  // (which of them failed can't be asked), loaded again when next drawn, in half the memory.
++  // AURORA_OOM_KEEP_REPLACEMENTS=1 (tests): kept, as before, to show the fault.
++  static const bool keep = [] {
++    const char* v = SDL_getenv("AURORA_OOM_KEEP_REPLACEMENTS");
++    return v != nullptr && v[0] == '1';
++  }();
++  if (keep) {
++    Log.warn("texture_replacement: out of video memory: loaded pictures kept (AURORA_OOM_KEEP_REPLACEMENTS)");
++    return;
++  }
++  std::vector<uint64_t> ids;
++  uint64_t budget = 0;
++  {
++    std::lock_guard lock{s_registryMutex};
++    ids.reserve(s_cacheByKey.size());
++    for (const auto& [key, cache] : s_cacheByKey) {
++      ids.push_back(cache.id);
++    }
++    s_cacheByKey.clear();
++    s_replacementLru.clear();
++    s_replacementCacheBytes = 0;
++    budget = s_cacheBudgetBytes.load(std::memory_order_relaxed);
++    budget = std::max<uint64_t>(budget / 2, std::min<uint64_t>(budget, 64ull << 20));
++    s_cacheBudgetBytes.store(budget, std::memory_order_relaxed);
++    for (const uint64_t id : ids) {
++      gx::texture::invalidate_replacement(id);
++    }
++  }
++  if (!ids.empty()) {
++    gx::texture::invalidate_bindings();
++  }
++  Log.warn("texture_replacement: out of video memory: {} loaded pictures let go, the pack within {} MiB from now on",
++           ids.size(), budget >> 20);
++}
++
+ void clear_replacements() {
+   std::vector<std::shared_ptr<VirtualReadState>> waitStates;
+   {
+@@ -1800,6 +1843,7 @@ bool has_replacement(const GXTexObj* obj, const GXTlutObj* tlut) {
+ } // namespace aurora::texture
+ 
+ namespace aurora::gfx::texture_replacement {
++void drop_loaded_replacements() noexcept { aurora::texture::drop_loaded_now(); }
+ using namespace aurora::texture;
+ 
+ void shutdown() noexcept {
+diff --git a/lib/gfx/texture_replacement.hpp b/lib/gfx/texture_replacement.hpp
+index cb871e2..86c0334 100644
+--- a/lib/gfx/texture_replacement.hpp
++++ b/lib/gfx/texture_replacement.hpp
+@@ -18,6 +18,9 @@ struct StreamingStats {
+ 
+ void shutdown() noexcept;
+ StreamingStats process_streaming() noexcept;
++// Video memory ran out (gx/texture.cpp's end_frame): every loaded pack picture let go, an error object made meanwhile
++// among them, each loaded again when next drawn, and the pack's memory budget halved (at least 64 MiB)
++void drop_loaded_replacements() noexcept;
+ std::optional<ReplacementResult> find_pointer_replacement(const GXTexObj_& obj) noexcept;
+ std::optional<ReplacementResult> find_source_replacement(const GXTexObj_& obj,
+                                                          const texture::TextureSourceKey& sourceKey) noexcept;
+diff --git a/lib/gx/texture.cpp b/lib/gx/texture.cpp
+index e8a175a..6b92610 100644
+--- a/lib/gx/texture.cpp
++++ b/lib/gx/texture.cpp
+@@ -1536,7 +1536,11 @@ void end_frame() noexcept {
+     const uint32_t outOfMemory = webgpu::out_of_memory_count();
+     if (outOfMemory != s_seenOutOfMemory) {
+       s_seenOutOfMemory = outOfMemory;
++      gfx::texture_replacement::drop_loaded_replacements(); // (the pack's pictures: an error object among them too)
+       do_clear_static_texture_cache();
++      // (and every draw's bind groups made again: a display list's cached ones still held the error objects, as
++      // AuroraFlushStaticTextureCaches' path bumps the generation and this one didn't)
++      invalidate_bindings();
+       s_contentCache.clear();
+       s_sourceKeyCache.clear();
+       clear_copy_texture_cache();
+-- 
+2.53.0.windows.1
+

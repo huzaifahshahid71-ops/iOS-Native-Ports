@@ -1,0 +1,81 @@
+{
+ "desc": "Modes in the world: the quiz Thwomp himself, Shhwonk Fortress's moved statue (hei_07): A in front of it, his quiz night: Quiz party, Start; the quiz show starts",
+ "groups": [
+  "world_entrances",
+  "world_game_hosts"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_07",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SET_world_entrances": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto 169 0 55",
+  "wait 30",
+  "hold up 6",
+  "wait 20",
+  "where at_statue",
+  "shot room_quiz",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot talk",
+  "press_until_choice a 2000",
+  "until message typed 900",
+  "wait 24",
+  "shot choice",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot question",
+  "press a",
+  "wait 360 # dwell",
+  "shot started",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "room_quiz",
+  "talk",
+  "choice",
+  "question",
+  "started"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_quiz in hei_07: the game's own host, its offer on",
+  "\\[world\\] pc_we_quiz in hei_07: the game's own host, its talk over: the offer",
+  "\\[world\\] pc_we_quiz: Quiz party \\(answer 0\\) to start",
+  "\\[world\\] pc_we_quiz: the mode started",
+  "^\\[quiz\\] up",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] error: "
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

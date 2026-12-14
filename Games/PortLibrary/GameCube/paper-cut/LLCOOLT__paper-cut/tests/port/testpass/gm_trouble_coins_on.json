@@ -1,0 +1,100 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Remake: Trouble rewards turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Goomfrey paying Trouble 2's reward: 30 coins (off: the game's 20) (first run: Goomfrey must be in the plaza at story 405 and the kick must find his talk) (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Items and coins, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GSW": "1420:2",
+  "TTYD_GSWF": "5406",
+  "TTYD_STORY_KICK": "talk:rel_gor__kuribo3_talk",
+  "TTYD_STORY_KICK_AFTER": "1100",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Items and coins"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_trouble_coins": 0,
+  "full_bag_use": 0,
+  "coin_cap": 0,
+  "rules_sleepy_sheep": 0,
+  "rules_power_lift": 0,
+  "rules_sweet_treat": 0,
+  "rules_mystery_box": 0,
+  "rules_lottery": 0,
+  "rules_pit_shop": 0,
+  "rules_boss_coins": 0,
+  "rules_flee_coins": 0,
+  "shop_plus": 0,
+  "coin_hints": 0,
+  "save_file_details": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "coins 100",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "wait 500",
+  "shot 03_paid",
+  "press_until_control a 2500",
+  "wait 30",
+  "shot 04_after",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] rules_trouble_coins on: a Trouble's reward of 30 coins"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: Trouble rewards (on)",
+  "shows": "Start menu > Settings > Remake > Remake: Trouble rewards turned on -> Goomfrey paying Trouble 2's reward: 30 coins (off: the game's 20)"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^rules_trouble_coins=1$"
+  ]
+ }
+}

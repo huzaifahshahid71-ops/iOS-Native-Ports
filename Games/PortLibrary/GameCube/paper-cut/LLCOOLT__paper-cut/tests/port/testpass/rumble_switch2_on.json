@@ -1,0 +1,32 @@
+{
+ "desc": "#105: rumble_switch2=1 sends a Switch 2 controller's rumble (TTYD_RUMBLE_TEST_PAD=057e:2073): the game's rumble call reaches the backend as a rumble, and the route is not the Switch 2 one",
+ "groups": [
+  "settings",
+  "rumble"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_RUMBLE_LOG": 1,
+  "TTYD_RUMBLE_TEST": 300,
+  "TTYD_RUMBLE_TEST_PAD": "057e:2073"
+ },
+ "input": [
+  "wait 480",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[rumble\\] test frame 300: padRumbleOn\\(0\\)$",
+  "^\\[rumble\\] port 0: rumble$",
+  "^\\[rumble\\] port 0: hard stop$"
+ ],
+ "log_must_not": [
+  "Switch 2 controller"
+ ],
+ "new": true,
+ "settings": {
+  "rumble_switch2": 1
+ }
+}

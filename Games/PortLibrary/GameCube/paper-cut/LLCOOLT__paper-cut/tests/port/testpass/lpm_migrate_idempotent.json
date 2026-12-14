@@ -1,0 +1,61 @@
+{
+ "desc": "Luigi's partners as members, the members layout 3 -> 4 run twice (it only adds, so it can safely run again): a layout 3 file with the bitmask holding Blooey and Jerry (0x06), Goombella, Koops and Bobbery joined, Koops' place wearing Kooper (PM64 1.. code 2). After the first migration the layout is set back to 3 (as a file loaded again by an older layout's check) and it runs again: the same joined flags, the same worn words (Blooey 22, Jerry 23, Koops' place still Kooper: step 2 never runs on a layout 3 file), ranks unchanged",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_members"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3",
+  "TTYD_GSW": "2020:3,2044:6,2013:2",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "luigi_partners": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait 300",
+  "where flag 7241 7242 7243 7247 7248 7251 7252",
+  "where gsw 2012 2013 2014 2020 2044",
+  "gsw 2020 3",
+  "wait 120",
+  "where flag 7241 7242 7243 7247 7248 7251 7252",
+  "where gsw 2012 2013 2014 2020 2044",
+  "end"
+ ],
+ "log_must": [
+  "^\\[member\\] migrated: GSW 2044 \\(Luigi's partners' old bitmask 0x06\\) retired$",
+  "^\\[member\\] migrated: Luigi's partner Blooey joined/worn rank \\d$",
+  "^\\[member\\] migrated: Luigi's partner Jerry joined/worn rank \\d$",
+  "^\\[member\\] migrated: \\d+ members joined, layout 4$",
+  "^\\[input\\] where gsw - \\(2012\\) = 22$",
+  "^\\[input\\] where gsw - \\(2013\\) = 2$",
+  "^\\[input\\] where gsw - \\(2014\\) = 23$",
+  "^\\[input\\] where flag - \\(7243\\) = 0$",
+  "(?s)^\\[member\\] migrated: \\d+ members joined, layout 4$.*^\\[member\\] migrated: \\d+ members joined, layout 4$",
+  "(?s)^\\[input\\] where gsw - \\(2012\\) = 22$.*^\\[input\\] where gsw - \\(2012\\) = 22$",
+  "(?s)^\\[input\\] where gsw - \\(2013\\) = 2$.*^\\[input\\] where gsw - \\(2013\\) = 2$",
+  "(?s)^\\[input\\] where gsw - \\(2014\\) = 23$.*^\\[input\\] where gsw - \\(2014\\) = 23$",
+  "(?s)^\\[input\\] where gsw - \\(2020\\) = 4$.*^\\[input\\] where gsw - \\(2020\\) = 4$",
+  "(?s)^\\[input\\] where gsw - \\(2044\\) = 0$.*^\\[input\\] where gsw - \\(2044\\) = 0$",
+  "(?s)^\\[input\\] where flag - \\(7241\\) = 1$.*^\\[input\\] where flag - \\(7241\\) = 1$",
+  "(?s)^\\[input\\] where flag - \\(7242\\) = 1$.*^\\[input\\] where flag - \\(7242\\) = 1$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?s)^\\[member\\] migrated: Luigi's partner Blooey joined/worn.*^\\[member\\] migrated: Luigi's partner Blooey joined/worn",
+  "(?s)^\\[member\\] migrated: Luigi's partner Jerry joined/worn.*^\\[member\\] migrated: Luigi's partner Jerry joined/worn",
+  "(?s)^\\[member\\] migrated: GSW 2044.*^\\[member\\] migrated: GSW 2044",
+  "worn as itself",
+  "OSPanic"
+ ],
+ "timeout": 180
+}

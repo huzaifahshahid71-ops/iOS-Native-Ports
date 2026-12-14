@@ -1,0 +1,82 @@
+{
+ "desc": "Streaming: Kick by the channel's name (as players type it, pasted as a whole address here): its chatroom looked up on Kick's public channel page (the stand-in's, tools/port/chat_standin_server.py), then that chatroom's Pusher channel subscribed and its viewers' commands taken",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38421",
+    "--seconds",
+    "900",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "1",
+    "--kick-chatroom",
+    "777123"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 1,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500,
+  "lab_chat_platforms": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38421",
+  "TTYD_CROWD_CHANNEL_KICK": "https://kick.com/PaperCutTest/"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 2 140000",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] status: Connecting to Kick's chat of papercuttest\\.\\.\\.$",
+  "^\\[crowd\\] kick: papercuttest's chatroom is 777123$",
+  "^\\[crowd\\] status: Reading the Kick chat of papercuttest\\.$",
+  "^\\[crowd\\] heard .*; 2 taken,",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] status: Not connected",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "\"event\": \"lookup\", \"channel\": \"papercuttest\"",
+   "pusher:subscribe.*chatrooms\\.777123\\.v2"
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

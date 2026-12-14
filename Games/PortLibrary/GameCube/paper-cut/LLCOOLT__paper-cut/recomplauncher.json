@@ -1,0 +1,407 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Paper Cut",
+  "repo": "LLCOOLT/paper-cut",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc image of Paper Mario: The Thousand-Year Door for GameCube: the US (G8ME01), Japanese (G8MJ01) or European (G8MP01) release, as .iso, .gcm, .rvz, .wia or .ciso.",
+      "help": "A dump of your own disc (CleanRip on a Wii, for one). Dolphin's compressed .rvz and .wia copies work as they are.",
+      "formats": [{ "type": "file", "extensions": ["iso", "gcm", "rvz", "wia", "ciso", "wbfs"] }],
+      "check": { "ids": ["G8ME01", "G8MJ01", "G8MP01"] },
+      "dumps": [
+        { "name": "USA", "size": 1459978240, "crc32": "5a682160" },
+        { "name": "Japan", "size": 1459978240, "crc32": "0f35e6ed" },
+        { "name": "Europe", "size": 1459978240, "crc32": "a624277b" }
+      ]
+    },
+    {
+      "id": "pm64",
+      "label": "Your Paper Mario ROM for Nintendo 64 (.z64, .n64 or .v64): US, Japan, Europe or iQue.",
+      "help": "Optional. Its partners can join you in the Thousand-Year Door (Games and mods, Paper Mario 64). Only an unmodified ROM links; the ROM itself isn't kept.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["z64", "n64", "v64"] }]
+    },
+    {
+      "id": "spm",
+      "label": "Your Super Paper Mario for Wii: an .rvz or .wia file of your own disc, or the folder Dolphin extracted.",
+      "help": "Optional. Its Pixls and music in the Thousand-Year Door (Games and mods, Super Paper Mario). A plain .iso or .wbfs can't be used: its game data is encrypted.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["rvz", "wia"] }, { "type": "folder" }]
+    },
+    {
+      "id": "ss",
+      "label": "Your Paper Mario: Sticker Star for 3DS: a decrypted .3ds, .cci or .cia, or its extracted RomFS folder.",
+      "help": "Optional and experimental (Games and mods, Sticker Star). An encrypted file is refused: Paper Cut never decrypts anything.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["3ds", "cci", "cia"] }, { "type": "folder" }]
+    },
+    {
+      "id": "remake",
+      "label": "Your Paper Mario: The Thousand-Year Door for Nintendo Switch: the folder you extracted from your own copy (its RomFS, or a folder above it).",
+      "help": "Optional. Its music, and the remake's look where Paper Cut has it (Games and mods, the Switch remake). Only an extracted folder: an .nsp, .xci or .nca is never opened, and nothing is decrypted.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "folder" }]
+    }
+  ],
+  "start": {
+    "program": [
+      "Paper Cut.exe",
+      "Paper Cut.app",
+      "Paper_Cut-x86_64.AppImage",
+      "Paper_Cut-aarch64.AppImage",
+      "papercut"
+    ],
+    "args": ["--game={input:game}"]
+  },
+  "prepare": {
+    "program": [
+      "Paper Cut.exe",
+      "Paper Cut.app",
+      "Paper_Cut-x86_64.AppImage",
+      "Paper_Cut-aarch64.AppImage",
+      "papercut"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}",
+      "--link-pm64={input:pm64}",
+      "--link-spm={input:spm}",
+      "--link-ss={input:ss}",
+      "--link-remake={input:remake}"
+    ],
+    "label": "Paper Cut's graphics, made from your disc",
+    "done": ["{data}/User/art_cache/prepared.txt"]
+  },
+  "saves": [
+    "{data}/User/USA",
+    "{data}/User/JAP",
+    "{data}/User/EUR",
+    "{data}/User/Save files",
+    "{data}/User/settings.txt"
+  ],
+  "config": [{ "id": "main", "format": "ini", "file": [{ "path": "{data}/User/settings.txt" }] }],
+  "settings": [
+    {
+      "id": "display_mode",
+      "label": "Display mode",
+      "group": "Display",
+      "help": "Borderless fills the screen and switches away at once. Full screen gives the screen to the game alone.",
+      "choices": [
+        { "label": "Windowed", "set": { "fullscreen": "0" } },
+        { "label": "Borderless", "set": { "fullscreen": "1" } },
+        { "label": "Full screen", "set": { "fullscreen": "2" } }
+      ],
+      "defaults": { "fullscreen": "0" }
+    },
+    {
+      "id": "window_display",
+      "label": "Start on screen",
+      "group": "Display",
+      "help": "The screen the game opens on, full screen or windowed, numbered as the system numbers them.",
+      "choices": [
+        { "label": "Where it was", "set": { "window_display": "0" } },
+        { "label": "Screen 1", "set": { "window_display": "1" } },
+        { "label": "Screen 2", "set": { "window_display": "2" } },
+        { "label": "Screen 3", "set": { "window_display": "3" } },
+        { "label": "Screen 4", "set": { "window_display": "4" } }
+      ],
+      "defaults": { "window_display": "0" }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "group": "Display",
+      "help": "Waits for the screen before showing each frame: no tearing, slightly more input delay.",
+      "choices": [{ "label": "On", "set": { "vsync": "1" } }, { "label": "Off", "set": { "vsync": "0" } }],
+      "defaults": { "vsync": "1" }
+    },
+    {
+      "id": "framerate",
+      "label": "Frame rate",
+      "group": "Display",
+      "help": "Smoother motion on high-refresh screens: frames drawn between the game's own 60. The game itself still runs at 60.",
+      "choices": [
+        { "label": "60 Hz (original)", "set": { "framerate": "60" } },
+        { "label": "90 Hz", "set": { "framerate": "90" } },
+        { "label": "120 Hz", "set": { "framerate": "120" } },
+        { "label": "144 Hz", "set": { "framerate": "144" } },
+        { "label": "165 Hz", "set": { "framerate": "165" } },
+        { "label": "240 Hz", "set": { "framerate": "240" } },
+        { "label": "The display's rate", "set": { "framerate": "display" } }
+      ],
+      "defaults": { "framerate": "60" }
+    },
+    {
+      "id": "widescreen",
+      "label": "Widescreen",
+      "group": "Display",
+      "help": "16:9 instead of the game's own 4:3. Some rooms and scenes end at the 4:3 edges.",
+      "choices": [{ "label": "Off", "set": { "widescreen": "0" } }, { "label": "On", "set": { "widescreen": "1" } }],
+      "defaults": { "widescreen": "0" }
+    },
+    {
+      "id": "msaa",
+      "label": "Anti-aliasing",
+      "group": "Graphics",
+      "help": "Smooths jagged edges (4x MSAA); costs a little graphics card time.",
+      "choices": [{ "label": "Off", "set": { "msaa": "0" } }, { "label": "On", "set": { "msaa": "1" } }],
+      "defaults": { "msaa": "0" }
+    },
+    {
+      "id": "resolution",
+      "label": "Internal resolution",
+      "group": "Graphics",
+      "help": "How sharp the 3D picture is: higher is crisper but works the graphics card harder. Auto matches the window.",
+      "choices": [
+        { "label": "Auto", "set": { "resolution": "0" } },
+        { "label": "1x (480p)", "set": { "resolution": "1" } },
+        { "label": "2x (960p)", "set": { "resolution": "2" } },
+        { "label": "3x (1440p)", "set": { "resolution": "3" } },
+        { "label": "4x (1920p)", "set": { "resolution": "4" } },
+        { "label": "5x (2400p, 4K)", "set": { "resolution": "5" } },
+        { "label": "6x (2880p)", "set": { "resolution": "6" } },
+        { "label": "7x (3360p)", "set": { "resolution": "7" } },
+        { "label": "8x (3840p)", "set": { "resolution": "8" } }
+      ],
+      "defaults": { "resolution": "0" }
+    },
+    {
+      "id": "tex_filter",
+      "label": "Texture filtering",
+      "group": "Graphics",
+      "help": "The game's textures up close: smooth, as the game draws them, or sharp pixels.",
+      "choices": [
+        { "label": "Original (smooth)", "set": { "tex_filter": "0" } },
+        { "label": "Sharp (pixels)", "set": { "tex_filter": "1" } }
+      ],
+      "defaults": { "tex_filter": "0" }
+    },
+    {
+      "id": "remake_look",
+      "label": "Remake characters",
+      "group": "Graphics",
+      "help": "The remake's characters and enemies, from your own linked remake. Auto picks On or On, lighter for this device; Custom is set in the game.",
+      "choices": [
+        { "label": "Off", "set": { "remake_look": "0" } },
+        { "label": "Auto", "set": { "remake_look": "1" } },
+        { "label": "On", "set": { "remake_look": "2" } },
+        { "label": "On, lighter", "set": { "remake_look": "3" } },
+        { "label": "Custom", "set": { "remake_look": "4" } }
+      ],
+      "defaults": { "remake_look": "1" }
+    },
+    {
+      "id": "remake_menus",
+      "label": "Remake menus",
+      "group": "Graphics",
+      "help": "The remake's menus, windows, icons and HUD, made on this device from your own linked remake. Custom is set in the game.",
+      "choices": [
+        { "label": "Off", "set": { "remake_menus": "0" } },
+        { "label": "On", "set": { "remake_menus": "1" } },
+        { "label": "Custom", "set": { "remake_menus": "2" } }
+      ],
+      "defaults": { "remake_menus": "1" }
+    },
+    {
+      "id": "remake_rooms",
+      "label": "Remake rooms",
+      "group": "Graphics",
+      "help": "The remake's rooms too: its maps, battle stages, objects, lighting and cameras. Turns on Remake characters. Custom is set in the game.",
+      "choices": [
+        { "label": "Off", "set": { "remake_rooms": "0" } },
+        { "label": "Auto", "set": { "remake_rooms": "1" } },
+        { "label": "On", "set": { "remake_rooms": "2" } },
+        { "label": "On, lighter", "set": { "remake_rooms": "3" } },
+        { "label": "Custom", "set": { "remake_rooms": "4" } }
+      ],
+      "defaults": { "remake_rooms": "0" }
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "group": "Audio",
+      "help": "Everything's volume.",
+      "slider": { "key": "volume", "min": 0, "max": 100, "step": 5, "format": "%d" },
+      "defaults": { "volume": "100" }
+    },
+    {
+      "id": "rumble",
+      "label": "Rumble",
+      "group": "Controls",
+      "help": "The controller vibrates when the game calls for it: hits, quakes and the like.",
+      "choices": [{ "label": "On", "set": { "rumble": "1" } }, { "label": "Off", "set": { "rumble": "0" } }],
+      "defaults": { "rumble": "1" }
+    },
+    {
+      "id": "background_input",
+      "label": "Controllers in the background",
+      "group": "Controls",
+      "help": "Controllers still work while another window has the focus. Off by default: RecompLauncher's overlay uses the controller too.",
+      "choices": [
+        { "label": "Off", "set": { "background_input": "0" } },
+        { "label": "On", "set": { "background_input": "1" } }
+      ],
+      "defaults": { "background_input": "0" }
+    },
+    {
+      "id": "pause_unfocused",
+      "label": "Pause in the background",
+      "group": "Controls",
+      "help": "The game waits while another window has the focus.",
+      "choices": [
+        { "label": "Off", "set": { "pause_unfocused": "0" } },
+        { "label": "On", "set": { "pause_unfocused": "1" } }
+      ],
+      "defaults": { "pause_unfocused": "0" }
+    },
+    {
+      "id": "text_speed",
+      "label": "Text speed",
+      "group": "Gameplay",
+      "help": "How fast the game's text appears.",
+      "choices": [
+        { "label": "Original", "set": { "text_speed": "0" } },
+        { "label": "Fast (2x)", "set": { "text_speed": "1" } },
+        { "label": "Faster (4x)", "set": { "text_speed": "2" } },
+        { "label": "Instant", "set": { "text_speed": "3" } }
+      ],
+      "defaults": { "text_speed": "0" }
+    },
+    {
+      "id": "difficulty",
+      "label": "Difficulty",
+      "group": "Gameplay",
+      "help": "How much HP enemies have and how hard they hit. Custom uses the two sliders below.",
+      "choices": [
+        { "label": "Original", "set": { "difficulty": "0" } },
+        { "label": "Easy (enemy HP 75 %, attacks 50 %)", "set": { "difficulty": "1" } },
+        { "label": "Hard (enemy HP 150 %, attacks 150 %)", "set": { "difficulty": "2" } },
+        { "label": "Custom", "set": { "difficulty": "3" } }
+      ],
+      "defaults": { "difficulty": "0" }
+    },
+    {
+      "id": "difficulty_enemy_hp",
+      "label": "Enemy HP (custom)",
+      "group": "Gameplay",
+      "help": "Enemy HP when Difficulty is Custom; 100 is the original.",
+      "slider": { "key": "difficulty_enemy_hp", "min": 25, "max": 300, "step": 5, "format": "%d" },
+      "defaults": { "difficulty_enemy_hp": "100" },
+      "when": { "difficulty": "3" }
+    },
+    {
+      "id": "difficulty_enemy_attack",
+      "label": "Enemy attack (custom)",
+      "group": "Gameplay",
+      "help": "Enemy damage when Difficulty is Custom; 100 is the original.",
+      "slider": { "key": "difficulty_enemy_attack", "min": 25, "max": 300, "step": 5, "format": "%d" },
+      "defaults": { "difficulty_enemy_attack": "100" },
+      "when": { "difficulty": "3" }
+    },
+    {
+      "id": "skip_intro",
+      "label": "Skip the intro",
+      "group": "Gameplay",
+      "help": "The logos go by quickly and the story opening is skipped (it still plays from the title screen if left alone).",
+      "choices": [{ "label": "Off", "set": { "skip_intro": "0" } }, { "label": "On", "set": { "skip_intro": "1" } }],
+      "defaults": { "skip_intro": "0" }
+    },
+    {
+      "id": "launcher_skip",
+      "label": "Skip Paper Cut's launcher",
+      "group": "Start",
+      "help": "Plays the disc at once, its region's build too, instead of showing Paper Cut's own disc screen first.",
+      "choices": [
+        { "label": "Off", "set": { "launcher_skip": "0" } },
+        { "label": "On", "set": { "launcher_skip": "1" } }
+      ],
+      "defaults": { "launcher_skip": "0" }
+    },
+    {
+      "id": "language",
+      "label": "Text language",
+      "group": "Language",
+      "help": "The language of the game's own text. European discs only: the US and Japanese discs have one language.",
+      "choices": [
+        { "label": "The computer's", "set": { "language": "0" } },
+        { "label": "English", "set": { "language": "1" } },
+        { "label": "Deutsch", "set": { "language": "2" } },
+        { "label": "Français", "set": { "language": "3" } },
+        { "label": "Español", "set": { "language": "4" } },
+        { "label": "Italiano", "set": { "language": "5" } }
+      ],
+      "defaults": { "language": "0" }
+    },
+    {
+      "id": "menu_language",
+      "label": "Menu language",
+      "group": "Language",
+      "help": "Paper Cut's menus and settings. The game's own story and dialogue stay in your disc's language.",
+      "choices": [
+        { "label": "Auto", "set": { "menu_language": "0", "menu_language_pack": "0" } },
+        { "label": "English", "set": { "menu_language": "1", "menu_language_pack": "0" } },
+        { "label": "Deutsch", "set": { "menu_language": "2", "menu_language_pack": "0" } },
+        { "label": "Français", "set": { "menu_language": "3", "menu_language_pack": "0" } },
+        { "label": "Español", "set": { "menu_language": "4", "menu_language_pack": "0" } },
+        { "label": "Italiano", "set": { "menu_language": "5", "menu_language_pack": "0" } },
+        { "label": "日本語", "set": { "menu_language": "6", "menu_language_pack": "0" } },
+        { "label": "Português (Brasil)", "set": { "menu_language": "7", "menu_language_pack": "0" } },
+        { "label": "Русский", "set": { "menu_language": "8", "menu_language_pack": "0" } },
+        { "label": "Polski", "set": { "menu_language": "9", "menu_language_pack": "0" } },
+        { "label": "Nederlands", "set": { "menu_language": "10", "menu_language_pack": "0" } },
+        { "label": "简体中文", "set": { "menu_language": "11", "menu_language_pack": "0" } },
+        { "label": "한국어", "set": { "menu_language": "12", "menu_language_pack": "0" } }
+      ],
+      "defaults": { "menu_language": "0", "menu_language_pack": "0" }
+    }
+  ],
+  "groups": [
+    { "id": "Display" },
+    { "id": "Graphics" },
+    { "id": "Audio" },
+    { "id": "Controls" },
+    { "id": "Gameplay" },
+    { "id": "Start" },
+    { "id": "Language" }
+  ],
+  "exit_codes": {
+    "1": "Paper Cut couldn't open the disc image: it isn't a Paper Mario: The Thousand-Year Door disc for GameCube, or the copy is damaged or was moved. Choose your copy again.",
+    "2": "Paper Cut couldn't write to its own data folder. Check that it has room and isn't read-only.",
+    "71": "Paper Cut couldn't start its graphics on this PC: no graphics device it can draw with, or the graphics driver stopped every graphics API it tried. Update your graphics driver, or start Paper Cut by hand and choose Try Safe graphics.",
+    "4673621": "Paper Cut crashed while its graphics started, with each graphics API it could try. Update your graphics driver, or start Paper Cut by hand and open Settings.",
+    "5065043": "Paper Cut's game program (ttyd-us.exe) isn't beside Paper Cut.exe. Repair or reinstall the game."
+  },
+  "looks": {
+    "allowed": false,
+    "reason": "Paper Cut has its own picture filters: CRT, paper grain, sharpen and more, under Settings, Graphics, Picture filter."
+  },
+  "folders": {
+    "saves": [{ "path": "{data}/User" }],
+    "mods": [{ "path": "{data}/User/mods" }],
+    "logs": [{ "path": "{data}/logs" }],
+    "data": [{ "path": "{data}" }]
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Saves and settings",
+      "help": "The memory cards, the save library and settings.txt.",
+      "open": "saves"
+    },
+    { "id": "mods", "label": "Open Mods Folder", "help": "Data, code and Lua mods.", "open": "mods" },
+    { "id": "logs", "label": "Logs", "help": "The last five runs' logs, newest last by name.", "open": "logs" },
+    {
+      "id": "clear_cache",
+      "label": "Clear Graphics Cache",
+      "help": "The built shaders and pipelines, made again at the next start (a minute or two). Saves and settings stay.",
+      "clear": "data/cache"
+    }
+  ],
+  "system": { "linux": { "glibc": "2.35" }, "macos": { "version": "12" } }
+}

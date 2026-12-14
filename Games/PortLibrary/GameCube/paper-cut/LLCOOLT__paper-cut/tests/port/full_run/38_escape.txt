@@ -1,0 +1,540 @@
+#start map=mri_10 story=105 party=5,2 items=ITEM_SUPER_BOOTS flags=GSWF_MRI_PUNIO_IN_PUNI_GROUP,GSWF_MRI_PETUNI_IN_PUNI_GROUP,GSWF_MRI_RIVAL_IN_PUNI_GROUP gsw=GSW_MRI_PUNI_FOLLOWERS:98,652:0xF6,653:0xFF,654:0xFF,655:0xFF,656:0xFF,657:0xFF,658:0xFF,659:0xFF,660:0xFF,661:0xFF,662:0xFF,663:0xFF,664:0x7F
+#end story=106 map=mri_17
+#env TTYD_GOD_POWER=2
+# Full run, segment 38: from the Super Boots (mri_10, 105) back to the cage (mri_17). mri_09's back walkway is cut
+# since the panels rolled (104): the Spin Jump breaks its floor (mobj_bf00, 0 0 75) down to the lower level (y -310),
+# its side pipe dokan3 (-181 -310 -124, pushed west) up to dokan2 (-274 160 -132) by the west door: mri_08, mri_06's
+# maze walkways the other way (as 37), mri_11, mri_12 (its pipe dokan1 down to the lower floor, e_bero_2), mri_17.
+# In through the cage's front bars in Paper Mode (A_srt_01's slit, x 48..60), the Puni Orb back off its pedestal
+# (A_dai_mae, 50 30 -60), the Spin Jump on the cage's floor (mobj_bf00, 0 0 -35): the cage floor gives way, Mario
+# and the Punies fall to the lower floor (y -310), Punio speaks (106: the escape). The strays (hagure) join again
+# when Mario comes within 150; up the side pipe dokan2 (141 -294 -12) to dokan1 (195 30 -18) by the cage.
+# Two things the platform in mri_13 (all 101) depends on:
+# - the chain's 35 left 7 Punies in mri_19 (the save's places: the rival, 7 and 8 on the pit's floor at -131..-175
+#   -319 74; 11, 12, 13 on the front walkway at -159..-176 110 85..92; 39 by the east ledge's edge, 246 110 -36).
+#   From mri_06 its side pipe dokan1 goes to mri_19's floor (out of dokan2, 372 -290 -130): fetched on the way.
+# - only the Punies over the hole (x -30..15, z -55..-5; the cage's spots are x 17..88, on solid floor) fall with
+#   Mario. A caged Puni keeps its trap mark until it lands on the lower floor (puniModeFall: floor 0x12, y < -300),
+#   and a marked Puni is left out of every other room (evt_puni_setup). So: back up, in through the slit again, the
+#   caged ones join (within 150), and down the hole with them.
+wait_seq 2 3000
+press_until_control a 3000
+where punies list
+where gsw GSW_MRI_PUNI_FOLLOWERS GSW_MRI_PUNI_CUR_MAP
+where punies
+where
+walk_to s_bero 1800              # mri_09 (its north door, n_bero, 0 0 -170)
+press_until_control a 3000
+where
+walk_to 0 110 900                # south across the floor (y 0), past the breaking floor
+walk_to 0 75 200                 # onto it (mobj_bf00, 0 0 75)
+where
+hold a 14                        # the Spin Jump: a high jump, A again past the peak
+wait 4
+press a
+wait 120                         # the floor gives way: down to the lower level (y -310)
+where
+walk_to -60 -60 600              # the lower level, west
+walk_to -140 -124 600
+walk_to -165 -124 200            # east of the side pipe dokan3 (-181 -310 -124)
+where
+stick -127 0 60                  # pushed west into it: up to dokan2 (-274 160 -132)
+press_until_control a 3000
+wait 60
+where
+walk_to -250 -100 200            # off the pipe south: the strip (y 100, x -295..-205) runs south to z 155
+walk_to -250 65 600
+where
+walk_to -305 65 200              # west through its opening at z 45..85 (the wall x -305 elsewhere)
+where
+walk_to w_bero 1800              # mri_08 (e_bero; the door -320 134 70)
+press_until_control a 3000
+where
+walk_to w_bero 1800              # mri_06's east door (e_bero02)
+press_until_control a 3000
+wait 60
+where
+walk_to 380 60 300               # north along the east walkway (x 350..390), west along the back one (as 34)
+walk_to 380 -80 600
+walk_to 290 -100 300
+walk_to 290 -124 120             # west of the side pipe dokan1 (314 16 -124; its mouth faces west)
+stick 127 0 60                   # in: mri_19's floor (y -320), on its pipe dokan2 (372 -290 -130)
+press_until_control a 3000
+where
+where punies
+where punies 246 -36 80 500
+walk_to 246 -40 900              # under the east ledge's edge: Puni 39 (if it came down)
+press_until_control a 6000       # (a fight on the way, sometimes)
+wait 90
+where punies
+walk_to -150 55 1500             # west along the pit's floor: the rival, 7 and 8 (-131..-175, z 74)
+press_until_control a 6000
+walk_to -150 55 600
+wait 120
+wait_punies 4 300
+where punies
+walk_to dokan4 stop 1500         # the floor's west side pipe: up to the west ledge (dokan3, y 140)
+press_until_control a 3000
+wait 200                         # (the Punies come up after Mario)
+walk_to -300 130 400             # onto the front walkway (y 110, z 80..180), east along it
+walk_to -165 130 400             # 11, 12 and 13 (-159..-176, z 85..92)
+wait 120
+wait_punies 7 600
+where punies
+where
+walk_to -300 130 400             # back west to the west ledge (y 110, x -406..-235; its rock A_f2_isk x -286..-195, z -10..70). A gust
+walk_to -320 -70 400             # moves a Puni along x only (puniModeWind: z 0) and it falls only through a fall wall (attribute
+walk_to -262 -70 300             # 4): A_f2_rak_r, faces x 250, x -235 and z 80. (ch2t: led east along the walkway to the east
+wait 200                         # ledge only 2 of the 7 kept up.) So off the west ledge eastwards, north of the rock
+wait_punies 7 600
+where punies
+walk_to -262 -70 300             # the ledge's east edge (x -235); the Punies settle behind Mario
+wait 90
+stick -127 0 40                  # west at a run past them (x ~-350)
+hold right 2
+hold x 300                       # the gust east: off the edge into the pit
+where punies
+walk_to -262 -70 300
+wait 90
+stick -127 0 40
+hold right 2
+hold x 300
+where punies
+walk_to -262 -70 300
+wait 90
+stick -127 0 40
+hold right 2
+hold x 300
+where punies
+walk_to -262 -70 300
+wait 90
+stick -127 0 40
+hold right 2
+hold x 300
+where punies
+walk_to -200 -70 300             # off the ledge into the pit, down to the floor (y -320)
+stick 127 0 20
+wait 60
+press_until_control a 3000
+where
+wait 200
+wait_punies 7 900
+where punies
+walk_to 100 -40 1200             # east along the pit floor in two legs, the Punies keeping up
+wait_punies 7 600
+walk_to 372 -95 1500             # south of the pipe to mri_06 (dokan2, 372 -130, top 30 above the floor)
+press_until_control a 6000
+walk_to 372 -95 300
+wait 200
+wait_punies 7 600
+stick 0 127 10 a                 # a jump north onto it
+stick 0 127 4
+wait 15
+walk_to 372 -130 60
+hold down 30
+press_until_control a 3000       # mri_06, out of its side pipe dokan1 on the back walkway
+wait 200
+wait_punies 7 600
+where
+where punies
+walk_to 290 -100 300
+walk_to 250 -80 400              # south of the side pipe (dokan1, 314 -124)
+walk_to 210 -120 300
+walk_to 210 120 600
+walk_to 70 120 400
+walk_to 70 -130 600
+walk_to -80 -130 400
+walk_to -80 120 600
+walk_to -230 120 400
+walk_to -230 -130 600
+walk_to -390 -130 400
+where
+walk_to w_bero02 1800            # mri_11 (e_bero)
+press_until_control a 3000
+where
+walk_to w_bero 1800              # mri_12's upper floor (e_bero)
+press_until_control a 3000
+where
+walk_to -185 -58 900             # east of its pipe dokan1 (-215 30 -58, top 30 above the upper floor)
+stick -127 0 10 a                # a jump west onto it
+stick -127 0 4
+wait 15
+walk_to -215 -58 60
+hold down 30                     # down: the lower floor's side pipe dokan2 (y -310)
+press_until_control a 3000
+wait 60
+where
+walk_to e_bero_2 1800            # the lower east door: mri_17's west door (w_bero, y 0)
+press_until_control a 3000
+where
+walk_to -60 110 900              # round the cage's west side (x -40) to the south (wall z 137: Mario stops at ~127)
+walk_to 58 118 600               # the cage's front (z 64): bars x 40..48 and 60..68, the slit A_srt_01 x 48..60
+where                            # between; from the west walk_to stops ~8 short: x ~50, z ~113
+walk_to 58 66 200                # then at a point just short of the bars: the line closes on x 58 (x ~56 at
+wait 20                          # contact, z 74, radius 10; an earlier fix aimed at 54 and touched at x 49, the edge)
+where
+stick 0 127 20                   # north, against the slit
+hold r 40                        # paper
+where
+stick 0 127 120 r                # through it, into the cage
+wait 60
+where
+walk_to 50 -30 300               # before the orb's pedestal (A_dai_mae: its face x 30..70, z -60)
+walk_to 50 -58 100               # reached only against the face (z -50) within 5 of x 50
+where
+hold up 6
+press a                          # the Puni Orb back off the pedestal
+press_until_control none 3000 fresh  # (auto-text picks the orb and closes the lines; an A after control is back, in front of the pedestal, toggles the orb again: fr_r14_36 left it ON)
+where have 64
+where punies list                # (each caged / marked / stray one: slot, mode, place)
+walk_to 120 -30 300              # the cage's east side (it is x -30..140). A beside an NPC talks instead of jumping: within ~35 and on
+stick 127 0 40                   # the side Mario faces, its width counted (npcdrv: 15 either way). ch2t, ch2q: Punio, a follower, by
+wait 60                          # Mario on the floor; ch2r: Petuni, a caged one, standing ON the breaking floor (-6 -23). So the jump
+where                            # starts off the floor, out of a run from the east bars, and comes down on it (mobj_bf00, x -30..15,
+stick -127 0 39                  # z -55..-5): the Spin Jump is A again in the air, wherever he is then
+where npcs
+stick -127 0 14 a                # the jump from x ~42, the stick held west
+stick -127 0 4
+press a                          # A again past the peak: the Spin Jump, down onto the floor
+wait 10
+where
+wait 60
+where
+press_until_control a 900        # once more, from the south, if the first did not take (a talk: closed; if it did: the fall, and
+walk_to 0 40 200                 # these do nothing much on the lower floor)
+stick 0 -127 30                  # south against the front bars (z 64)
+wait 30
+where
+stick 0 127 13                   # north at a run, the jump from z ~25
+where npcs
+stick 0 127 14 a
+stick 0 127 4
+press a
+wait 10
+where
+wait 60
+press_until_control a 900        # a third time, from the south-west facing east (Mario faces only left or right, so
+walk_to -15 40 200               # an NPC that stood on his west side the second time is behind him now; fr_reg4:
+stick 127 0 3                    # Petuni by the east run's jump, Punio west of the south one)
+stick 0 -127 20
+wait 30
+where npcs
+stick 0 127 13
+stick 0 127 14 a
+stick 0 127 4
+press a
+wait 10
+where
+press_until_story a 106 3000     # the floor gives way: all fall, Punio speaks (106)
+press_until_control a 3000
+wait 120                         # the strays come back round Mario
+wait_punies 101 1800             # (all 101 following before going on; its line says how many)
+where
+walk_to 60 30 600                # the lower floor (y -310): east, to the side pipe dokan2 (141 -294 -12)
+walk_to 125 -12 300              # west of it, pushed east into it
+stick 127 0 60
+press_until_control a 3000       # out on dokan1 (195 30 -18), beside the cage
+wait 200                         # (the Punies come up after Mario)
+where punies 50 -30 60 30        # (how many are still in the cage, at y 0)
+walk_to 195 110 400              # off the pipe south, round to the cage's front as on the way in
+walk_to -20 118 900
+walk_to 58 118 600
+where
+walk_to 58 66 200
+wait 20
+where
+stick 0 127 20                   # north, against the slit
+hold r 40                        # paper
+stick 0 127 120 r                # through it, into the cage
+wait 60
+where
+walk_to 50 30 300                # among the caged Punies: they join (US breakyuka_main left them hagure, within 150). Not at
+#                                  50 -30: the crowd of 101 round Mario there spills round the pedestal into the lane behind it
+#                                  (z -64..-117) and a follower there steps straight at its parent into the pedestal: a stray.
+#                                  No orb-on mass rounds either (writer's): they massed the strays into that lane too.
+#                                  The follower pattern: Mario at 0 25 (south-west of the pedestal) gathers them, then to the
+#                                  hole's east edge (25 -30), run east past them, gust west (only a gust's wind mode crosses
+#                                  the hole's fall wall).
+wait 200
+wait_punies 101 600
+where punies list
+where punies 50 -30 60 30
+walk_to 110 20 300               # first any lane strays: within 150 of both ends
+wait 200
+walk_to 60 25 300
+walk_to 10 25 300
+wait 200
+where punies list
+walk_to 60 25 300                # south of the pedestal (keeping off the hole: x -30..15, z -55..-5)
+walk_to 0 25 300
+wait 150
+where punies list
+walk_to 35 0 200
+walk_to 25 -30 200
+wait 90
+stick 127 0 45
+hold left 2
+hold x 300
+wait 60
+where punies list
+# (also after the first round, while every marked one is still inside: fr_r15_35b's slot 94 is out through
+# the slit by round 3.) The trap-MARKED followers still up trail the chains' tails along the front bars (z ~64) and a gust moves a Puni
+# along x only (puniModeWind: vel.z 0), so no gust line takes them. The orb back ON its pedestal: every follower at
+# this height (within 32 of the target) leaves its chain and masses round the target (50 -15: inside the hole's z
+# band; mass mode takes a gust every frame on floor 18); the ones on the lower floor stay strays. With only a few
+# up there is no crowd to spill into the lane. From the east on the target's line a gust west blows them over the
+# hole; the orb off again after.
+walk_to 50 -30 300
+walk_to 50 -58 100
+where
+hold up 6
+press a                          # the Puni Orb ON its pedestal
+press_until_control none 3000 fresh
+where have 64
+wait 240                         # they mass round the target
+where punies list
+walk_to 110 -15 300              # east of the mass, on the target's line
+wait 30
+hold left 2
+hold x 300                       # the gust west: over the hole (x -30..15), down
+wait 90
+where punies list
+walk_to 110 -15 300
+wait 120
+hold left 2
+hold x 300
+wait 90
+where punies list
+walk_to 110 -15 300
+wait 120
+hold left 2
+hold x 300
+wait 90
+where punies list
+walk_to 50 -30 300
+walk_to 50 -58 100
+where
+hold up 6
+press a                          # the orb back off
+press_until_control none 3000 fresh
+where have 64
+where punies list
+walk_to 60 25 300
+walk_to 0 25 300
+wait 150
+walk_to 35 0 200
+walk_to 25 -20 200
+wait 90
+stick 127 0 45
+hold left 2
+hold x 300
+wait 60
+where punies list
+walk_to 60 25 300
+walk_to 0 25 300
+wait 150
+walk_to 35 0 200
+walk_to 25 -40 200
+wait 90
+stick 127 0 45
+hold left 2
+hold x 300
+wait 60
+where punies list
+walk_to 60 25 300
+walk_to 0 25 300
+wait 150
+walk_to 35 0 200
+walk_to 25 -30 200
+wait 90
+stick 127 0 45
+hold left 2
+hold x 300
+wait 60
+where punies list
+# four more rounds: the unmarked followers still up (18 of 29 after the orb rounds) go two or three a round
+walk_to 60 25 300
+walk_to 0 25 300
+wait 150
+walk_to 35 0 200
+walk_to 25 -30 200
+wait 90
+stick 127 0 45
+hold left 2
+hold x 300
+wait 60
+where punies list
+walk_to 60 25 300
+walk_to 0 25 300
+wait 150
+walk_to 35 0 200
+walk_to 25 -30 200
+wait 90
+stick 127 0 45
+hold left 2
+hold x 300
+wait 60
+where punies list
+walk_to 60 25 300
+walk_to 0 25 300
+wait 150
+walk_to 35 0 200
+walk_to 25 -30 200
+wait 90
+stick 127 0 45
+hold left 2
+hold x 300
+wait 60
+where punies list
+walk_to 60 25 300
+walk_to 0 25 300
+wait 150
+walk_to 35 0 200
+walk_to 25 -30 200
+wait 90
+stick 127 0 45
+hold left 2
+hold x 300
+wait 60
+where punies list
+# The trap-MARKED followers still up trail the chains' tails along the front bars (z ~64) and a gust moves a Puni
+# along x only (puniModeWind: vel.z 0), so no gust line takes them. The orb back ON its pedestal: every follower at
+# this height (within 32 of the target) leaves its chain and masses round the target (50 -15: inside the hole's z
+# band; mass mode takes a gust every frame on floor 18); the ones on the lower floor stay strays. With only a few
+# up there is no crowd to spill into the lane. From the east on the target's line a gust west blows them over the
+# hole; the orb off again after.
+walk_to 50 -30 300
+walk_to 50 -58 100
+where
+hold up 6
+press a                          # the Puni Orb ON its pedestal
+press_until_control none 3000 fresh
+where have 64
+wait 240                         # they mass round the target
+where punies list
+walk_to 110 -15 300              # east of the mass, on the target's line
+wait 30
+hold left 2
+hold x 300                       # the gust west: over the hole (x -30..15), down
+wait 90
+where punies list
+walk_to 110 -15 300
+wait 120
+hold left 2
+hold x 300
+wait 90
+where punies list
+walk_to 110 -15 300
+wait 120
+hold left 2
+hold x 300
+wait 90
+where punies list
+walk_to 50 -30 300
+walk_to 50 -58 100
+where
+hold up 6
+press a                          # the orb back off
+press_until_control none 3000 fresh
+where have 64
+where punies list
+walk_to 35 0 200
+walk_to 25 -30 200               # the hole's east edge (x ~15)
+stick -127 0 40                  # west, into the hole: down to the lower floor, the gusted ones there already
+wait 150
+press_until_control a 3000
+where
+wait 300                         # they land (the trap marks go) and gather round Mario
+wait_punies 101 1800
+where punies
+walk_to 60 30 600                # up again: the side pipe dokan2 (141 -294 -12)
+walk_to 125 -12 300
+stick 127 0 60
+press_until_control a 3000       # out on dokan1 (195 30 -18)
+wait 200
+walk_to 195 60 300               # towards the cage's front: the ones left outside the bars (within 150)
+wait 200
+wait_punies 101 1800
+where punies list
+walk_to 70 72 400                # on west along the front: mri_19's five can wait at x 0..49, z 64..80 (fr_r15_35's chain:
+wait 200                         # slot 13 at -1 80 was out of reach from 195 and stayed, a stray, in mri_17)
+wait_punies 101 1200
+where punies list
+# A Puni freed from the trap by the orb's mass keeps prevMode TRAP; when the orb comes off, a massed one that never
+# reached the target (along the front bars, in the lane) goes back to TRAP mode (puniModeMass: massTarget -1). It
+# counts as no stray but is no follower: left in mri_17 at the door (fr_r16 probe: 87 into 38a). Trap mode frees on
+# Flurrie's breath (puniModeTrap: wind, then JOIN); her breath reaches 120. Along the front strip (z 64..137,
+# outside the bars): a gust west from the middle, one east from the west end.
+walk_to 120 95 400
+wait 30
+hold left 2
+hold x 300
+wait 90
+walk_to -60 95 600
+wait 30
+hold right 2
+hold x 300
+wait 90
+walk_to 120 95 600
+wait 200
+wait_punies 101 900
+where punies list
+walk_to 195 60 400               # the gust rounds' run east (to 125 -30) pushes a few unmarked ones into the lane's east end
+walk_to 175 -40 400              # (x 96..147, z -96..-117): from outside the cage's east side they are within 150, and from
+wait 200                         # there the way to Mario misses the pedestal (x 30..70): they join (fr_r15_35b probe: 2 of 2)
+wait_punies 101 900
+where punies list
+walk_to 175 -100 300             # into the lane behind the pedestal from its open east end (z ~-106; walled north at
+walk_to 100 -100 300             # z ~-90): its west end's strays (x -35..10, z -96..-114; the orb rounds' mass leaves
+walk_to 25 -100 400              # some there) are within 150 of 25 -106
+wait 200
+wait_punies 101 600
+walk_to 100 -100 300
+wait 30
+hold left 2                      # the lane's trap-mode ones (above): a gust west, then east
+hold x 300
+wait 90
+hold right 2
+hold x 300
+wait 90
+walk_to 25 -100 400
+wait 200
+wait_punies 101 600
+walk_to 100 -100 300
+walk_to 175 -100 300
+walk_to 175 -40 300
+wait 200
+wait_punies 101 900
+where punies list
+# The lane rounds above are for strays left in the lane; with all 101 already following (the chain from 37's jump: 101
+# at 175 -40), the walk into the lane drops 40 of them against the front bars, 28 still strays along the front strip
+# (x -24..151, z 64..138) after it (fr_reg5: 73 into 38a, 55 at mri_12, 98 at mri_13's platform). A last round along
+# the front (all within 150 of 70 95) picks them up, then back to the east side.
+walk_to 195 60 400
+walk_to 70 95 400
+wait 200
+wait_punies 101 900
+walk_to 195 60 400
+walk_to 175 -40 400
+wait 200
+wait_punies 101 900
+walk_to 195 60 400               # (0.7.0 chain: that round left one stray at the front bars' west end, -10 65: the
+walk_to 70 95 400                # walk back to the lane drops one now and then) a second round, further west
+walk_to -10 100 400
+wait 200
+wait_punies 101 900
+walk_to 70 95 400
+walk_to 195 60 400
+walk_to 175 -40 400
+wait 200
+wait_punies 101 900
+where punies list
+where
+where
+where punies
+where punies 50 -30 60 30
+where gsw GSW_MRI_PUNI_FOLLOWERS GSW_MRI_PUNI_CUR_MAP
+where gsw 652 653 654 655 656 657
+where gsw 658 659 660 661 662 663 664
+save
+end

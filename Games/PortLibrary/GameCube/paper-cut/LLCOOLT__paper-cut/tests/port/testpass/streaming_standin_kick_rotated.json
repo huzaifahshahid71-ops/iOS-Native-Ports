@@ -1,0 +1,100 @@
+{
+ "desc": "Streaming: Kick after a Pusher key rotation (Kick retired the key every reader had built in, 2026-10: Pusher answers any other key with error 4001, 'not in this cluster', and no chat came). The stand-in Pusher (tools/port/chat_standin_server.py --kick-key) takes only the key Kick's realtime descriptor names (a POST to web.kick.com/api/v1/realtime/connection offering Pusher, as Kick's own player asks): the game asks, connects with that key, reads the chat and takes viewers' commands; after the server drops it, the reconnect uses the same key and chatroom without asking or looking up again",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38431",
+    "--seconds",
+    "900",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "1",
+    "--kick-chatroom",
+    "777123",
+    "--kick-key",
+    "NEWSTANDINKEY01",
+    "--drop-after",
+    "4"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 1,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500,
+  "lab_chat_platforms": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38431",
+  "TTYD_CROWD_CHANNEL_KICK": "https://kick.com/PaperCutTest/"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 3 200000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] status: Connecting to Kick's chat of papercuttest\\.\\.\\.$",
+  "^\\[crowd\\] kick: papercuttest's chatroom is 777123$",
+  "^\\[crowd\\] kick: the chat descriptor names NEWSTANDINKEY01 \\(us2\\)$",
+  "^\\[crowd\\] kick: Pusher took app NEWSTANDINKEY01 \\(us2\\)$",
+  "(?s)^\\[crowd\\] status: Reading the Kick chat of papercuttest\\.$.*^\\[crowd\\] status: Not connected \\(the connection closed\\); trying again in 10 seconds\\.$.*^\\[crowd\\] status: Reading the Kick chat of papercuttest\\.$",
+  "^\\[crowd\\] kick: chat messages are coming in$",
+  "^\\[crowd\\] heard .*; 3 taken,",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] kick: Pusher turned app",
+  "(?s)chatroom is 777123$.*chatroom is 777123$",
+  "(?s)the chat descriptor names.*the chat descriptor names",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "\"event\": \"descriptor\", \"providers\": \\[\"pusher\"\\]",
+   "\"conn\": 1, \"event\": \"connect\", \"path\": \"/kick/app/NEWSTANDINKEY01\"",
+   "\"conn\": 1, \"event\": \"dropped\"",
+   "\"conn\": 2, \"event\": \"connect\", \"path\": \"/kick/app/NEWSTANDINKEY01\"",
+   "\"conn\": 2, \"event\": \"said\""
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "file_must_not": {
+  "user/chat_server.jsonl": [
+   "key turned away"
+  ]
+ }
+}

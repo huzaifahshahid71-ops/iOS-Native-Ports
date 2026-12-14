@@ -1,0 +1,90 @@
+{
+ "desc": "Lottery clock without the clock (Discord #suggestions 11-26: skip to the Happy Lottery's prize tiers without changing the device's clock): in Rogueport's Westside after the ending (gor_03, story 405, no ticket), F1 opens the full settings page on Tools > Edit the file > Lottery editor; the ticket's number set to 1234 from its field (ui_click lottery_ticket=1234: a ticket and the Lottery Pick given), which makes the feature ready in Things to try ([discover] ready lottery); then 'The last two' (ui_click lottery_win2): the lottery's own stored times moved a day and its last-two prize day made the next visit's, so the game's clock runs on for the lottery alone; the feature leaves Things to try ([discover] used lottery). Esc shuts the page; the lottery board (the case kick) draws today's number with the ticket's last two digits (34) and Lucky pays that tier. The page again logs today's number ending in 34 with the ticket kept (1234). Shots: the section after the press, the board's prize, the section after the draw.",
+ "groups": [
+  "labs_grad",
+  "grad_lottery_practice",
+  "practice",
+  "discover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_STORY_KICK": "case:A_kuzi",
+  "TTYD_STORY_KICK_AFTER": "1500",
+  "TTYD_LABS": "lottery_practice",
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_FOCUS": "Lottery editor",
+  "TTYD_SETTINGS_TABS_LOG": 1
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "timeout": 600,
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "dev key f1 4",
+  "wait 90",
+  "ui_click lottery_ticket=1234",
+  "wait 90",
+  "ui_click lottery_win2",
+  "wait 30",
+  "shot section_set",
+  "dev key esc 4",
+  "wait 40",
+  "dev until nomenu 300",
+  "wait 30",
+  "where",
+  "wait 1500",
+  "shot board_prize",
+  "press_until_control a 3000",
+  "wait 30",
+  "dev key f1 4",
+  "wait 90",
+  "shot section_after",
+  "dev key esc 4",
+  "wait 40",
+  "dev until nomenu 300",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "section_set",
+  "board_prize",
+  "section_after"
+ ],
+ "log_must": [
+  "^\\[settings\\] focus: Lottery editor$",
+  "^\\[lottery\\] practice: ticket 1234$",
+  "^\\[discover\\] ready lottery$",
+  "^\\[lottery\\] practice: the next visit draws the last two digits \\(ticket 1234\\)$",
+  "^\\[discover\\] used lottery$",
+  "^\\[lottery\\] practice: the next visit draws the last two digits \\(ticket 1234\\)$[\\s\\S]*^\\[lottery\\] page: ticket 1234, today (?!1234)\\d\\d34, clock-change mark 0$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "width": 480,
+  "feature": "Lottery editor: a prize tier without the clock",
+  "shows": "Tools > Lottery editor: ticket 1234, The last two pressed; the board draws a number ending in 34 and Lucky pays that prize"
+ }
+}

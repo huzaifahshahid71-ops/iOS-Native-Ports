@@ -1,0 +1,30 @@
+{
+ "desc": "Settings persist, an unclean end (a phone's app killed in the background, a crash, a closed window's lost exit): Speedrun timer set to 2 in play with no settings write after it (as a value set outside the settings page's rows), the game left a few seconds later with no save at the end: the once-a-second check has written settings.txt, so the change is there. Before, only the next row change's write kept it",
+ "groups": [
+  "settings_persist"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait 300",
+  "setting speedrun_timer 2",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] setting speedrun_timer = 2$",
+  "^\\[settings\\] changed since the last write: settings.txt written$"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^speedrun_timer=2$"
+  ]
+ },
+ "timeout": 200
+}

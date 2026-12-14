@@ -1,0 +1,50 @@
+{
+ "desc": "Player report (Discord #support, 12-09, 0.6.0 Android, Luigi beside Mario): 'I click reserve match and the guard never comes' before Rawk Hawk. The full run's 48a (three major-league bookings at tou_08's terminal, the last the one before the title match) with Brothers mode on: Luigi in the locker room, each booking's guard walks in through the door and every match is fought (story 153)",
+ "groups": [
+  "player_reports",
+  "brothers"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "48a_rank_1"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "48a_rank_1"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_GLITZ_RULE": "none",
+  "TTYD_AUTO_CHOICE": "stg3_tou_297_yn_doku:1,pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_SET_brothers_mode": "1"
+ },
+ "input": "tests/port/full_run/48a_rank_1.txt",
+ "log_must": [
+  "^\\[input\\] save: slot \\d+, map 'tou_08'.*, story 153\\b",
+  "^\\[input\\] end"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 900,
+ "new": true
+}

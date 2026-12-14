@@ -1,0 +1,72 @@
+{
+ "desc": "Launcher in Korean (Japanese menus are the JP release's only), Mods > Browse: Textures by most liked (Rogueport Sunset, 45, with no picture: its tile; then Crisp Menus HD); every glyph in the fonts and every new text translated",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_MODS_VIEW": "browse",
+  "TTYD_MODBROWSE_API": "{out}/user/modbrowse/listing.json",
+  "TTYD_MODBROWSE_CATEGORY": "Textures",
+  "TTYD_MODBROWSE_SORT": "1",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt",
+  "TTYD_LAUNCHER_SHOT": "4:modbrowse_sort_ko"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "listing"
+   ],
+   "dest": "modbrowse"
+  }
+ ],
+ "log_must": [
+  "^\\[modbrowse\\] showing 2 of 6 \\(search \"\", category \"Textures\", sort Most liked\\): first Rogueport Sunset$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod"
+ ],
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_sort_ko"
+ ],
+ "settings": {
+  "menu_language": 12
+ },
+ "file_must_not": {
+  "tr_miss.txt": [
+   "GameBanana",
+   "Downloads",
+   "Browse",
+   "categor",
+   "Most ",
+   "Newest",
+   "Last updated",
+   "Updated %s",
+   "For %s",
+   "likes?$",
+   "mods$",
+   "^Get$",
+   "^%d-%d of %d$",
+   "^Page$"
+  ]
+ }
+}

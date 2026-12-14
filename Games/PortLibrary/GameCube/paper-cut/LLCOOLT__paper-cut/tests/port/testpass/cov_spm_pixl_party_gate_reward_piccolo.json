@@ -1,0 +1,91 @@
+{
+ "desc": "SPM Pixl party (lab spm_pixl_party) by a controller: Piccolo's gate 0 in usu_00 (a Cursya's curse lifted by her song): the room and the Pixl in her/his partner's place by env/settings, Mario walked 80 left of the curse (setup); the ability by pad X (and the stick/A where the ability needs it), the gate solved and its reward given (logged: the gate's own lines, 'gate 0 solved', 'gate 0 reward'); stills before, during and of the reward. Based on pixlv2_piccolo_gate_0",
+ "groups": [
+  "cov_060",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "usu_00",
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_5": 2,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev wait 20",
+  "dev wait 20",
+  "dev wait 20",
+  "goto -80 0 455",
+  "dev wait 20",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "shot gate_before",
+  "shot clip_start",
+  "dev pad 1 x 4",
+  "dev wait 150",
+  "shot gate_frame",
+  "dev wait 60",
+  "dev pad 1 x 4",
+  "dev wait 60",
+  "shot gate_after",
+  "dev wait 30",
+  "shot reward",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "gate_before",
+  "gate_frame",
+  "gate_after",
+  "reward"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Piccolo: song on$",
+  "^\\[pixl\\] Piccolo: a curse is lifted in usu_00",
+  "^\\[pixl\\] Piccolo: gate 0 solved",
+  "^\\[pixl\\] Piccolo: gate 0 solved$",
+  "^\\[pixl\\] Piccolo: gate 0 reward -?\\d+$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "reward refused"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 9000,
+  "window": "640x480",
+  "feature": "SPM Pixl party: a Pixl's own gate and its reward",
+  "shows": "Piccolo's ability by pad -> a Cursya's curse lifted by her song -> the reward"
+ }
+}

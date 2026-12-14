@@ -1,0 +1,63 @@
+{
+ "desc": "Status odds off: the same fight and Sleepy Stomp's target; no odds worked out or drawn (the rule's off line), the stomp played out. Still: the target with nothing under the hand",
+ "groups": [
+  "battle_aids",
+  "ballot2_battle",
+  "b2bat_status_odds"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_BADGES": "0xF5"
+ },
+ "settings": {
+  "status_odds": 0,
+  "damage_preview": 0,
+  "see_enemy_hp": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot no_odds",
+  "press a",
+  "wait_command partner 3000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] status_odds off: no status odds shown",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[odds\\] "
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "no_odds"
+ ]
+}

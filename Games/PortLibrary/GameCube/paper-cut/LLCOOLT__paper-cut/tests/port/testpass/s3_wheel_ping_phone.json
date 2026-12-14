@@ -1,0 +1,53 @@
+{
+ "desc": "Options where pings are met (settings3), a phone held sideways (touch build): a tap on the picture places a ping and the Options prompt comes up clear of the touch controls (still ping_prompt); the touch controls' Y opens the pings' Options window (still ping_options)",
+ "groups": [
+  "s3",
+  "s3_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "dev wait 30",
+  "dev expect touch shown",
+  "dev finger 0.62 0.45 4",
+  "dev wait 40",
+  "shot ping_prompt",
+  "dev touch y 4",
+  "dev wait 60",
+  "shot ping_options",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "ping_prompt",
+  "ping_options"
+ ],
+ "log_must": [
+  "^\\[ping\\] player 1 sent a ping at -?[0-9]+, -?[0-9]+ \\(a click or tap\\)$",
+  "^\\[s3\\] ping: prompt \\(a ping placed\\)$",
+  "^\\[s3\\] ping: options \\(Y\\)$",
+  "^\\[s3\\] options: .* opened",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "build": "touch"
+}

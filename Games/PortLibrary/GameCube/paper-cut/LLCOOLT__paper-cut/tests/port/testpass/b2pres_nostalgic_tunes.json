@@ -1,0 +1,52 @@
+{
+ "desc": "Nostalgic Tunes (ballot #75): the remake's soundtrack chosen (the tester's own files), the badge offered at Dazzle's and put on (its test): the disc's music plays; through a warp to gor_00 and the Start menu opened and closed, still worn",
+ "groups": [
+  "b2pres"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_LABS": "remake_music",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_NOSTALGIC": "wear",
+  "TTYD_EXIT_FRAMES": "3000"
+ },
+ "settings": {
+  "remake_music": 1,
+  "nostalgic_tunes": 1
+ },
+ "timeout": 600,
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "practice warp gor_00",
+  "wait_map gor_00 900",
+  "press_until_control b 900",
+  "wait 60",
+  "dev pad 1 attach",
+  "dev wait 20",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev until control 900",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[nostalgic\\] test: the badge put on",
+  "^\\[nostalgic\\] worn: the disc's music plays"
+ ],
+ "log_must_not": [
+  "^\\[nostalgic\\] taken off",
+  "OSPanic"
+ ]
+}

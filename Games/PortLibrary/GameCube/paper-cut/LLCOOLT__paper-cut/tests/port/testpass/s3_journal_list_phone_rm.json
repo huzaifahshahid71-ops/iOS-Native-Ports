@@ -1,0 +1,63 @@
+{
+ "desc": "Settings redesign, the Journal: its list is eight books, the game's five (Map, Crystal Stars, Tattle Log, Badges, Recipes) then Progress, Notes and Photos; the cursor walked to Notes and to Photos (stills list, list_notes, list_photos). The remake menu look, a phone held sideways (touch build, 2532x1170)",
+ "groups": [
+  "s3",
+  "s3_journal",
+  "s3_journal_list"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_QUIT_TO_LAUNCHER": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_GSWF": "64"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "remake_look": 1
+ },
+ "build": "touch",
+ "user_from": "remake2d_prepare",
+ "timeout": 900,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot list",
+  "press_until_log down 13 300",
+  "wait 20",
+  "shot list_notes",
+  "press_until_log down 5 300",
+  "wait 20",
+  "shot list_photos",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "list_notes",
+  "list_photos"
+ ],
+ "log_must": [
+  "^\\[s3\\] journal: 8 books \\(0 1 4 2 3 11 13 5\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "font: no glyph for"
+ ]
+}

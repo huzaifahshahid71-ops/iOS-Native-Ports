@@ -1,0 +1,85 @@
+{
+ "desc": "Hammer Bro in the field, remake look (playtest 3, 'HAMER BROS THOROW': a second Hammer Bro spun over the first, no hammer): tik_07 after chapter 5's X-Nauts retreat, Remake characters on: the Hammer Bro the remake's (BRSH, named by key: the characters ask for the remake's names themselves). Mario walks up to the room's Hammer Bro until it sees him: the '!' over it, its wind-up (BRO_A_1A), and its hammer (its helper NPC slave_0, the Hammer Bro's file in BRO_A_1B) thrown in an arc at Mario as the GameCube's spinning hammer, never the remake's whole Hammer Bro at the hammer's place (logged as not a character: a part thrown apart from its unit). Field projectiles hurt off: the hammer reaching Mario starts the battle, the enemy's first strike. Stills every 8 frames over the throw",
+ "groups": [
+  "rmcharsonly",
+  "hbthrow"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_07",
+  "TTYD_STORY": 270,
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 0,
+  "remake_rooms": 0,
+  "remake_projectile_hurt": 0
+ },
+ "input": [
+  "until still 900",
+  "where npcs",
+  "shot t00",
+  "wait 1260",
+  "walk_to 40 120 120",
+  "walk_to 160 120 150",
+  "shot t01",
+  "wait 8",
+  "shot t02",
+  "wait 8",
+  "shot t03",
+  "wait 8",
+  "shot t04",
+  "wait 8",
+  "shot t05",
+  "wait 8",
+  "shot t06",
+  "wait 8",
+  "shot t07",
+  "wait 8",
+  "shot t08",
+  "wait 8",
+  "shot t09",
+  "wait 8",
+  "shot t10",
+  "wait_seq 4 1500",
+  "wait 120",
+  "shot battle",
+  "end"
+ ],
+ "expect_shots": [
+  "t00",
+  "t05",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] c_burosu_h BRO_\\w+ -> BRSH\\.bfres\\.zst ",
+  "^\\[remake3d\\] not a character: c_burosu_h BRO_A_1B \\(a part thrown apart from its unit\\): the GameCube's$",
+  "^\\[fbat\\] the enemy struck first",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[input\\] FAIL",
+  "^\\[rule\\] remake_projectile_hurt on: ",
+  "gcdraw - char c_burosu_h: remake model file missing"
+ ],
+ "timeout": 900
+}

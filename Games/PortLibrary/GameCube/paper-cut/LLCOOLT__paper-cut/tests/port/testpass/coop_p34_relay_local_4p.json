@@ -1,0 +1,49 @@
+{
+ "groups": [
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 0
+ },
+ "desc": "Four players on one computer: the partner's battle turns go 2P, 3P, 4P, 2P by the turn count; player 4's companion comes in free on their turn as player 3's does on theirs; the idle players sit in the crowd by default now (Idle players in the crowd: Auto, three or more players). Auto-played (Four fighters off: the relay is the battle rule then)",
+ "backend": "offscreen",
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_EXIT_FRAMES": 13000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_P4_PRESS": "start@260",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_four_fighters": "0",
+  "TTYD_SET_second_player": "1",
+  "TTYD_FOE_HP": "10"
+ },
+ "input": [
+  "pad 2 none",
+  "pad 4 none",
+  "wait 300",
+  "join 1",
+  "join 2",
+  "join 3",
+  "wait 100",
+  "battle 0",
+  "wait 12000",
+  "end"
+ ],
+ "log_must": [
+  "\\[coop\\] relay: turn 1, the partner is player 2's, next player 3's",
+  "\\[coop\\] relay: turn 2, the partner is player 3's, next player 4's",
+  "\\[coop\\] relay: turn 3, the partner is player 4's, next player 2's",
+  "\\[coop\\] relay: player 4's turn: their companion \\(partner \\d\\) comes in, free",
+  "\\[crowd\\] 3P seated"
+ ],
+ "timeout": 600
+}

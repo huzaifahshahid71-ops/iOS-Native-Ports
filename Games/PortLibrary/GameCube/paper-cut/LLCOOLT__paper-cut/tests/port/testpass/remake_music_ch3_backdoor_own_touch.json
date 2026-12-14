@@ -1,0 +1,99 @@
+{
+ "desc": "Chapter 3's card after leaving Don Pianta's by the back door, on the touch build with the game's own soundtrack and the remake's rooms, models and sounds: the story is still STORY_STG2_46_BLIMP_TICKET (124; only the front door moves it to 125), and the chapter card (sys_01 from stg_3) faded the blimp's track out, so the chapter began in silence; the blimp's track plays on through the card and the sky after it",
+ "groups": [
+  "audio",
+  "remake_music_chapters"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "40_glitzville"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "40_glitzville"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_WATCHDOG": 60,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": 1,
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_REMAKE_PHONE": "1",
+  "AURORA_BLOCKING_BUDGET_MS": "100",
+  "TTYD_TOUCH_DEVICE": "2400x1080@400,0,0,0,0"
+ },
+ "settings": {
+  "remake_music": 0,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "walk_to 280 140 900",
+  "hold right 4",
+  "press a",
+  "press_until_control a 3000",
+  "walk_to 470 160 600",
+  "stick 0 127 10 a",
+  "stick 0 0 4",
+  "wait 15",
+  "walk_to 470 130 60",
+  "hold down 30",
+  "press_until_control a 3000",
+  "walk_to A_noriba stop 1200",
+  "press a",
+  "wait_map tou_20 3000",
+  "story 124",
+  "where bgm",
+  "where",
+  "wait 400",
+  "where bgm",
+  "where",
+  "wait_map sys_01 2000",
+  "wait 400",
+  "where bgm",
+  "where",
+  "press_until_map a tou_20 3000",
+  "wait 400",
+  "where bgm",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end",
+  "^\\[input\\] where bgm: 1 heard: BGM_EVT_STG3_AIRSHIP1 \\(channel 0\\)$",
+  "^\\[input\\] where: map 'sys_01'",
+  "^\\[input\\] where: map 'tou_20', Mario at -810",
+  "^\\[music\\] stg_3's card: BGM_EVT_STG3_AIRSHIP1 plays on \\(story 124\\)$"
+ ],
+ "timeout": 600,
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "^\\[input\\] where bgm: 0 heard",
+  "^\\[music log\\] .*: ended at frame",
+  "^\\[music log\\] frame \\d+: stream 1 stopped: the game's own stream$"
+ ],
+ "build": "touch",
+ "new": true
+}

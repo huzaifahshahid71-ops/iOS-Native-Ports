@@ -1,0 +1,80 @@
+{
+ "desc": "Streaming: the chat server drops the game's connection (tools/port/chat_standin_server.py --drop-after: a close from the server, as Twitch's restarts do): the status says Not connected (the connection closed), trying again in 10 seconds; the game connects and joins again by itself, and viewers' commands are taken after the reconnect",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38416",
+    "--seconds",
+    "900",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "1",
+    "--drop-after",
+    "4"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 0,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38416",
+  "TTYD_CROWD_CHANNEL": "papercuttest"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 4 200000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "(?s)^\\[crowd\\] status: Reading the chat of #papercuttest\\.$.*^\\[crowd\\] status: Not connected \\(the connection closed\\); trying again in 10 seconds\\.$.*^\\[crowd\\] status: Reading the chat of #papercuttest\\.$",
+  "^\\[crowd\\] heard .*; 4 taken,",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "\"conn\": 1, \"event\": \"dropped\"",
+   "\"conn\": 2, \"event\": \"joined\"",
+   "\"conn\": 2, \"event\": \"said\""
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

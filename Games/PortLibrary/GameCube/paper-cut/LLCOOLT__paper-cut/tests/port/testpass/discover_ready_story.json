@@ -1,0 +1,34 @@
+{
+ "desc": "Finding features: after the credits, the after-the-story features are ready (Director's Cut, Chapter select 2.0, Champions' medals, the after-the-story touches)",
+ "groups": [
+  "discover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_DISCOVER": "1",
+  "TTYD_EXIT_FRAMES": 500,
+  "TTYD_SET_lab_exhibition_medals": "1"
+ },
+ "input": [
+  "wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[discover\\] ready after_story$",
+  "^\\[discover\\] ready directors_cut$",
+  "^\\[discover\\] ready chapters2$",
+  "^\\[discover\\] ready exhibition_medals$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[discover\\] ready split_screen$",
+  "^\\[discover\\] ready online_rooms$"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,90 @@
+{
+ "desc": "Luigi's partners on the Start menu's Party tab (the mouse): with the setting on and nobody of them joined, the strip has a Luigi tab (greyed) whose stop is the card in the moves window's place (the friends wait in Rogueport, Show me); Show me with nobody who can join says no; the card goes away (a click on the TTYD tab). Blooey joined from the editor (member 29), the tab now holds his page: A puts him out in Goombella's place (engine 1)",
+ "groups": [
+  "luigi_partners",
+  "luigi_own_set",
+  "lpm_partytab"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "remake_menus": 0
+ },
+ "input": [
+  "wait 160",
+  "dev click 0.5 0.62 right",
+  "dev wait 40",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 40",
+  "dev click tab:1",
+  "dev wait 30",
+  "dev click tab:1",
+  "dev wait 40",
+  "shot ttyd_page",
+  "dev click btn:s3_party_game_4",
+  "dev wait 40",
+  "shot card_none",
+  "dev click btn:s3_party_luigi_showme",
+  "dev wait 30",
+  "dev click btn:s3_party_game_0",
+  "dev wait 40",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "practice member 29 join",
+  "wait 20",
+  "dev click 0.5 0.62 right",
+  "dev wait 40",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 40",
+  "dev click tab:1",
+  "dev wait 30",
+  "dev click tab:1",
+  "dev wait 40",
+  "dev click btn:s3_party_game_4",
+  "dev wait 40",
+  "shot luigi_page",
+  "dev click hint:swap",
+  "dev wait 200",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[member\\] Party tab: Luigi's partners card \\([a-z]+\\)$",
+  "^\\[member\\] Party tab: page Thousand-Year Door \\([a-z]+\\)$",
+  "^\\[practice\\] member 29 \\(Blooey\\) joined$",
+  "^\\[member\\] Party tab: page Luigi's partners \\([a-z]+\\)$",
+  "^\\[member\\] Party tab: Blooey out \\(engine 1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "ttyd_page",
+  "card_none",
+  "luigi_page"
+ ],
+ "ui_shots": true
+}

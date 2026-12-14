@@ -1,0 +1,48 @@
+{
+ "desc": "Play as Luigi, exhibition: An exhibition match (team 3) after the story, with the pick (from postgame_exhibition_3; docs/PLAY_AS.md's modes table)",
+ "groups": [
+  "playas_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 18000,
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "input": [
+  "wait 60",
+  "practice exhibition 3",
+  "wait 300",
+  "shot x1_battle",
+  "wait 900",
+  "shot x2_battle",
+  "wait_seq 2 12000",
+  "wait_map gor_01 900",
+  "until still 900",
+  "wait 20",
+  "shot x3_back",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[postgame\\] .*: won",
+  "^\\[play-as\\] battle: Mario \\S+ 1 [A-Za-z]"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 480,
+ "new": true,
+ "settings": {
+  "playable_luigi": 1
+ }
+}

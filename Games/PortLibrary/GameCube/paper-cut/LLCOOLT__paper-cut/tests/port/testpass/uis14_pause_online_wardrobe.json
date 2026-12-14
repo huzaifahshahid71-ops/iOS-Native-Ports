@@ -1,0 +1,79 @@
+{
+ "desc": "UI style sweep (temporary): the Wardrobe's colour picker (TTYD_WARDROBE_ROW puts the cursor on Colour picker..., A opens it), then the Multiplayer tab: Online... and its Room list... (TTYD_ONLINE_ROW; a dead relay address: the list's window with nothing in it), back to the front list, down twice to Party... (past Hub lobbies...), A: the pictures' grid of tiles",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "all",
+  "TTYD_ONLINE_RELAY": "ws://10.255.255.1:9",
+  "TTYD_WARDROBE_ROW": "Colour picker...",
+  "TTYD_ONLINE_ROW": "Online...>Room list...",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 300",
+  "goto -170 0 160",
+  "wait 60",
+  "press start",
+  "wait 60",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot wardrobe_picker_row",
+  "press a",
+  "wait 40",
+  "shot colour_picker",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot mp_front",
+  "press a",
+  "wait 40",
+  "shot online_rows",
+  "press a",
+  "wait 60",
+  "shot room_list",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "shot mp_party_row",
+  "press a",
+  "wait 40",
+  "shot party_grid",
+  "press right",
+  "wait 20",
+  "shot party_grid_moved",
+  "end"
+ ],
+ "expect_shots": [
+  "colour_picker",
+  "room_list",
+  "party_grid"
+ ],
+ "timeout": 360
+}

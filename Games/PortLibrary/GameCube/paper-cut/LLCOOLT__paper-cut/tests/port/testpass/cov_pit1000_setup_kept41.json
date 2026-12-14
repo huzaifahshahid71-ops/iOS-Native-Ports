@@ -1,0 +1,48 @@
+{
+ "desc": "Setup for cov_pit1000_boss_floor_pad (not gating): a Pit of 1000 run started on floor 40 by TTYD_PIT1000_TEST=4242,40; floor 40's rest and its pick (TTYD_ROGUE_PICK) keep the run (next floor 41); the test leaves when floor 41 begins, so the user folder holds a kept run nine floors before floor 50's boss",
+ "groups": [
+  "lab_pit1000"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_LABS": "pit1000",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PIT1000_EXIT": "300",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PIT1000_TEST": "4242,40",
+  "TTYD_PIT1000_LEAVE_ON": "41",
+  "TTYD_ROGUE_PICK": "30"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "achievements": 1
+ },
+ "log_must": [
+  "\\[pit1000\\] run from gor_01: seed 4242, floor 40",
+  "\\[pit1000\\] floor 40: picked \\d:\\d+",
+  "\\[pit1000\\] run kept: next floor 41",
+  "\\[pit1000\\] run left, kept on floor 41",
+  "\\[pit1000\\] test done"
+ ],
+ "log_must_not": [
+  "\\[pit1000\\] test start refused",
+  "\\[pit1000\\] the run couldn't be kept",
+  "\\[pit1000\\] run lost"
+ ],
+ "timeout": 600
+}

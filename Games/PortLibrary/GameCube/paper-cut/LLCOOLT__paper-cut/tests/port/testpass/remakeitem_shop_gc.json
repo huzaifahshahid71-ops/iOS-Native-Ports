@@ -1,0 +1,64 @@
+{
+ "desc": "A shop's shelf in the GameCube look (the twin of remakeitem_shop): Rogueport's item shop, the same stills",
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_LABS": "remake_icons,remake_models,remake_maps",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x960",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_PARTY": "1",
+  "TTYD_STORY_KICK": "case:A_ie_02_f1_doa01",
+  "TTYD_STORY_KICK_AFTER": 200,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait 900",
+  "shot shop_in",
+  "walk_to 0 0",
+  "wait 45",
+  "shot shop_center",
+  "shot shelf_00",
+  "wait 30",
+  "shot shelf_01",
+  "wait 30",
+  "shot shelf_02",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "shop_in",
+  "shop_center",
+  "shelf_00",
+  "shelf_01",
+  "shelf_02"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "missing: item/#h[0-9a-f]{16}"
+ ]
+}

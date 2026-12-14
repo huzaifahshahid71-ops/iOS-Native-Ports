@@ -1,0 +1,70 @@
+{
+ "desc": "Modes extra: Director's Cut on (its switch: directors_cut=1) after the story (405), muj_02: Keelhaul Key's jungle's four Green Fuzzies: the game takes the jungle's Fuzzies away after chapter 5, Director's Cut keeps the one whose fights include the four (チョロボン１); walked into; TTYD_DIRECTORS_CUT_ONLY: its fight is the restored group itself (the list's own odds give it 1 time in 5) (the auto-battler, god mode) (the row stops 900 frames into the fight: its Green Fuzzies split and one uses a held Sleepy Sheep, so the auto-battler sleeps through thousands of frames and the fight never ends inside a row: gw9_muj02 probes)",
+ "groups": [
+  "modes_extra",
+  "directors_cut_405"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "muj_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_DIRECTORS_CUT_ONLY": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "directors_cut": 1
+ },
+ "input": [
+  "wait 60",
+  "where npcs",
+  "where",
+  "shot clip_start",
+  "shot 01_room",
+  "walk_to npc チョロボン１ 1200",
+  "wait_seq 4 600",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 02_battle",
+  "wait 900",
+  "shot 03_after",
+  "where npcs",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_room"
+ ],
+ "log_must": [
+  "^\\[directors\\] muj_02 asks: on",
+  "^\\[directors\\] battle: the restored group only",
+  "^\\[story\\] battle \\(story 405, map 'muj_02'\\)"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Director's Cut (muj_02)",
+  "shows": "Keelhaul Key's jungle's four Green Fuzzies: the game takes the jungle's Fuzzies away after chapter 5, Director's Cut keeps the one whose fights include the four (チョロボン１); walked into; TTYD_DIRECTORS_CUT_ONLY: its fight is the restored group itself (the list's own odds give it 1 time in 5)",
+  "to": "@clip_end"
+ }
+}

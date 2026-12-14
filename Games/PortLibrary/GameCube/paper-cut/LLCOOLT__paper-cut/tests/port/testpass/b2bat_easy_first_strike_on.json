@@ -1,0 +1,43 @@
+{
+ "desc": "Easier First Strikes on: Mario about 57 units from Petal Meadows' Koopa Troopa (hei_04), facing it: the hammer's head ends 26 short of its middle, inside the step wider reach (30) and outside the game's (22); Mario's side strikes first and the battle starts. Pair: _off, the same swing missing",
+ "groups": [
+  "battle_aids",
+  "ballot2_battle",
+  "b2bat_easy_first_strike"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_EXIT_FRAMES": "1200",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "easy_first_strike": 1
+ },
+ "input": [
+  "wait 150",
+  "where npcs",
+  "goto -188 0 -11",
+  "wait 2",
+  "stick 60 0 2",
+  "where npcs",
+  "press b",
+  "wait_seq 4 600",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] easy_first_strike on: a (field hit|stomp)'s reach",
+  "^\\[fbat\\] Mario's side struck first",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 400
+}

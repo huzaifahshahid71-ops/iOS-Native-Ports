@@ -1,0 +1,83 @@
+{
+ "desc": "Remake look, eki_00's elevator (Riverside Station): ridden down and up again with remake rooms on; the remake's elevator car follows the GameCube cage the ride's map animations move (remake_3d.cpp kGroupFollows), its doors open and shut with the GameCube's, and no GameCube cage draws beside it",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "eki_00",
+  "TTYD_STORY": "324",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_REMAKE_FOLLOWTRACE": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "walk_to 236 -60 900",
+  "walk_to 236 -80 60",
+  "stick 0 127 3",
+  "wait 10",
+  "shot clip_start",
+  "press a",
+  "wait 120",
+  "shot down_doors",
+  "wait 240",
+  "shot down_ride",
+  "press_until_control a 3000",
+  "wait 30",
+  "shot down_end",
+  "walk_to 236 -60 900",
+  "walk_to 236 -80 60",
+  "stick 0 127 3",
+  "wait 10",
+  "press a",
+  "wait 360",
+  "shot up_ride",
+  "press_until_control a 3000",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "down_doors",
+  "down_ride",
+  "down_end",
+  "up_ride",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] door follow eki_00: #h49128603bbdf509a leaf \\S+ follows group ERE_ ",
+  "^\\[remake3d\\] door follow eki_00: #h49128603bbdf509a leaf #ha8a384c39520c6b1 follows d_1 ",
+  "^\\[remake3d\\] door follow eki_00: ERE_ moved \\(#h49128603bbdf509a follows it\\)"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 1280,
+  "feature": "eki_00's elevator under the remake look: the remake's car rides with Mario",
+  "shows": "the ride down and back up"
+ }
+}

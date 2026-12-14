@@ -1,0 +1,94 @@
+{
+ "desc": "Tattle without a turn (free_tattle) reads ONE tattle per pick (tester report, 0.7.0 playtest 3: 'the description appears twice in a row'). The Glitz Pit's Armored Harriers match (the tou area's battle 10, fought from tou_03) with both Iron Clefts tattled before (GSWF 4474+61, +62: the Tattle Log), Goombella along: Mario's Tactics > Tattle picked twice by the touch build's on-screen stick and A (a phone, no controller). The two Iron Clefts are two kinds whose tattles open with the same line; the free Tattle used to read every kind on one pick, so it played as the same tattle twice. Now each pick reads one kind's tattle, the next kind on the next pick: the first pick one Iron Cleft (1 of 2 kinds), the second the other (2 of 2), and never two reads for one pick",
+ "groups": [
+  "free_tattle",
+  "battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "free_tattle": 1
+ },
+ "env": {
+  "TTYD_MAP": "tou_03",
+  "TTYD_STORY": "143",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GSWF": "4535,4536",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 30",
+  "battle 10",
+  "dev until battle 1500",
+  "dev until battle menu mario 3000",
+  "dev wait 30",
+  "dev ifnot battle cursor=tactics then touch stick-left 4",
+  "dev wait 20",
+  "dev ifnot battle cursor=tactics then touch stick-left 4",
+  "dev wait 20",
+  "dev ifnot battle cursor=tactics then touch stick-left 4",
+  "dev wait 20",
+  "dev ifnot battle cursor=tactics then touch stick-left 4",
+  "dev wait 20",
+  "dev ifnot battle cursor=tactics then touch stick-left 4",
+  "dev wait 20",
+  "dev ifnot battle cursor=tactics then touch stick-left 4",
+  "dev wait 20",
+  "dev expect battle cursor=tactics",
+  "dev touch a 4",
+  "dev wait 30",
+  "dev ifnot battle pick=msg_pkr_monosiri then touch stick-down 4",
+  "dev wait 12",
+  "dev ifnot battle pick=msg_pkr_monosiri then touch stick-down 4",
+  "dev wait 12",
+  "dev ifnot battle pick=msg_pkr_monosiri then touch stick-down 4",
+  "dev wait 12",
+  "dev ifnot battle pick=msg_pkr_monosiri then touch stick-down 4",
+  "dev wait 12",
+  "dev ifnot battle pick=msg_pkr_monosiri then touch stick-down 4",
+  "dev wait 12",
+  "dev ifnot battle pick=msg_pkr_monosiri then touch stick-down 4",
+  "dev wait 12",
+  "dev ifnot battle pick=msg_pkr_monosiri then touch stick-down 4",
+  "dev wait 12",
+  "dev ifnot battle pick=msg_pkr_monosiri then touch stick-down 4",
+  "dev wait 12",
+  "dev expect battle pick=msg_pkr_monosiri",
+  "shot tattle_row",
+  "dev touch a 4",
+  "dev wait 60",
+  "dev until battle pick=msg_pkr_monosiri 3000",
+  "dev wait 10",
+  "dev touch a 4",
+  "dev wait 60",
+  "dev until battle pick=msg_pkr_monosiri 3000",
+  "dev wait 10",
+  "shot back_in_tactics",
+  "end"
+ ],
+ "expect_shots": [
+  "tattle_row",
+  "back_in_tactics"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "^\\[input\\] battle 10 of tou ",
+  "(?s)^\\[gameplus\\] free tattle: picked$.*?^\\[gameplus\\] free tattle: kind (6[12]) \\('btl_hlp_iron_sinemon2?'\\) read, 1 of 2 kinds$.*?^\\[gameplus\\] free tattle: picked$.*?^\\[gameplus\\] free tattle: kind (?!\\1)6[12] \\('btl_hlp_iron_sinemon2?'\\) read, 2 of 2 kinds$"
+ ],
+ "log_must_not": [
+  "(?s)^\\[gameplus\\] free tattle: kind \\d+ [^\\n]*\\n(?:(?!\\[gameplus\\] free tattle: picked)[^\\n]*\\n)*?\\[gameplus\\] free tattle: kind \\d+ ",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "OSPanic"
+ ]
+}

@@ -1,0 +1,82 @@
+#start map=las_10 story=390 party=1,2,3,4,5,6 level=27 hp=50 fp=45 coins=200 maxsp=700 sp=700 stars=255 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch8_tower rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE
+#end story=390 map=las_09
+#env TTYD_GOD_POWER=3
+# Full run, segment 88a: from the riddle tower's top (las_10, 390: the planets move, segment 88's end, Mario at
+# -55 400 60) back to the Palace garden. Down the second spiral to the second floor, in by its foot (K_2_1) and east
+# onto the first spiral's top step (K_1_10, 30 104), down it to the ground floor and out of the south door (s_bero,
+# 0 0 400). las_09: from the tower door (n_bero) south onto the north dock (Ship_Change1, 0 0 -420, z -470..-370),
+# Y: the boat jumps over the dock's railing (A_daizadai2) to about 0 -335, sailing south; down the middle channel
+# (x -50..50) to the south dock (Ship_Change2, z 755..855), B with it 40 ahead: onto it. Off its south end and the
+# land route back north-east (the y 5 strip along x 220, the middle ground) to the foot of the east bridge (mod_38,
+# 300 170, y 0), short of where the Shadow Sirens wait (majyorin_evt: within 100 of 620 90 off the bridge, or x
+# >= 640). Saved there: segment 89 walks on east over the bridge into them.
+wait_seq 2 3000
+press_until_control a 3000
+where
+# the top floor: down the second spiral to the second floor (y 200)
+walk_to 52 99 400
+walk_to 93 72 400
+walk_to 109 0 400
+walk_to 93 -72 400
+walk_to 44 -104 400
+walk_to -44 -104 400
+walk_to -93 -72 400
+walk_to -109 0 400
+walk_to -93 72 400
+walk_to -44 110 400
+walk_to -44 170 400
+where
+# second floor -> ground floor: in by the second spiral's foot, east onto the first one's top step, down it
+walk_to -44 110 400
+walk_to 30 104 400
+walk_to 93 72 400
+walk_to 109 0 400
+walk_to 93 -72 400
+walk_to 44 -104 400
+walk_to -44 -104 400
+walk_to -93 -72 400
+walk_to -109 0 400
+walk_to -93 72 400
+walk_to -44 110 400
+walk_to -38 178 400
+where
+walk_to -40 350 600
+walk_to s_bero 1500               # las_09, at the tower door
+press_until_control a 3000
+where
+# the north dock and the boat
+walk_to 0 -430 600                # on Ship_Change1 (z -470..-370)
+where
+stick 0 -100 6                    # facing south (+z)
+wait 10
+press y                           # Boat Mode: the boat jumps over the railing to about 0 -335
+wait 150
+where
+walk_to 0 -100 1500
+where
+walk_to 0 400 1500
+where
+walk_to 0 700 1500
+where
+stick 0 -127 40                   # against the south dock's edge, facing south
+press b                           # dock: the boat jumps onto Ship_Change2
+wait 120
+where
+stick 0 -127 10
+press b
+wait 120
+where
+press_until_control a 1500
+# off the dock's south end and back by land
+walk_to 0 840 400
+walk_to 60 855 600
+walk_to 150 810 600
+walk_to 220 730 600
+walk_to 220 610 600
+walk_to 200 560 600
+walk_to 120 450 600
+walk_to 100 360 900
+walk_to 300 170 900
+where
+save
+end

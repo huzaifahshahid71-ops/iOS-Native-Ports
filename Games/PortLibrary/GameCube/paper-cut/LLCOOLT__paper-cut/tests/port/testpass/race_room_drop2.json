@@ -1,0 +1,66 @@
+{
+ "desc": "Race room on the stand-in relay, two runners: the relay drops the guest's connection 6 s after it came in (--kill), mid-race; the guest comes back to its place by the relay's ticket, the host's board shows it left and then back, the race goes on (the same race: its start isn't heard again), and the split the guest makes after coming back reaches the host's board, and the host's reaches the guest's",
+ "groups": [
+  "racerooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}",
+  "TTYD_RACE_TEST_SPLIT": "1000ms,11000ms",
+  "TTYD_RACE_EXIT_WHEN": "2:2",
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "relay_args": [
+   "--kill",
+   "guest:6"
+  ],
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "env": {
+     "TTYD_RACE_HOST": "DRPS-TST2",
+     "TTYD_RACE_GO_WHEN": 2
+    },
+    "log_must": [
+     "^\\[race\\] the race starts",
+     "^\\[race\\] place 1: 'Test Guest' left the room",
+     "^\\[race\\] runner 'Test Guest' split 2 at",
+     "^\\[race\\] board: 2 runners, racing:(?=.*'Test Host' \\(me\\) chapter -?\\d+, 2 splits)(?=.*'Test Guest' chapter -?\\d+, 2 splits)",
+     "^\\[race\\] test: done"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "env": {
+     "TTYD_RACE_JOIN": "DRPS-TST2",
+     "TTYD_RACE_AT": 60
+    },
+    "log_must": [
+     "^\\[race\\] the race starts",
+     "^\\[race\\] the connection closed: The connection to the relay was lost",
+     "^\\[race\\] split 2 at \\d+: kind 4",
+     "^\\[race\\] board: 2 runners, racing:(?=.*'Test Host' chapter -?\\d+, 2 splits)(?=.*'Test Guest' \\(me\\) chapter -?\\d+, 2 splits)",
+     "^\\[race\\] test: done"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "log_must_not": [
+  "turned away by the host",
+  "\\[race\\] test: couldn't"
+ ],
+ "timeout": 240
+}

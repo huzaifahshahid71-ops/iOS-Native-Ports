@@ -1,0 +1,92 @@
+{
+ "desc": "Coverage 0.6.0, pm64_npcs: Partners around the world on, the ROM linked, every PM64 partner met (setup). Petalburg (nok_00, story 405, Goombella), keyboard: Mario walks up to Goombario, talks, Come along: he joins (Goombella's place) and leaves the room; Mario walks out west (w_bero) and back (e_bero): Goombario, in the party now, does not stand in his spot (the room's record; shot back_in_room). Shots: ask, chosen, back_in_room",
+ "groups": [
+  "cov_060",
+  "lab_pm64_npcs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_LABS": "pm64_npcs"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_partners": 1,
+  "pm64_npcs": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev wait 30",
+  "shot clip_start",
+  "walk_to npc pc_pm64_np1 600",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 30",
+  "until message typed 600",
+  "dev key a 4",
+  "dev wait 20",
+  "until message typed 600",
+  "dev wait 30",
+  "shot ask",
+  "dev key a 4",
+  "dev wait 30",
+  "until message typed 600",
+  "dev wait 20",
+  "shot chosen",
+  "dev mash key b control 900",
+  "dev wait 120",
+  "where",
+  "walk_to w_bero 1800",
+  "until still 900",
+  "dev wait 30",
+  "where",
+  "walk_to e_bero 1800",
+  "until still 900",
+  "dev wait 60",
+  "shot back_in_room",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "ask",
+  "chosen",
+  "back_in_room"
+ ],
+ "log_must": [
+  "^\\[pm64\\] npcs: Goombario comes along",
+  "^\\[pm64\\] npcs: Goombario leaves nok_00 \\(in the party now\\)",
+  "^\\[pm64\\] npcs in nok_00: Goombario in the party$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 500,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Partners around the world: one in the party",
+  "shows": "Goombario joins; back in Petalburg his spot is empty while he is in the party"
+ }
+}

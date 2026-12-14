@@ -1,0 +1,60 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from hide_toadsworth_story: Hide Toadsworth after the ending (#85, #92), on but mid-story (story 150, chapter 3): only after the ending is he put away, so here he still stands in Rogueport's inn with his chapter line. Still: inn, with him in it",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "input": [
+  "wait 60",
+  "where npcs",
+  "walk_to A_ie_03_f1_doa01 stop 1500",
+  "hold up 8",
+  "press a",
+  "wait 240",
+  "walk_to 160 -190 300",
+  "walk_to 60 -195 300",
+  "walk_to 60 -315 400",
+  "walk_to 145 -315 300",
+  "walk_to 234 -222 400",
+  "wait 60",
+  "shot inn",
+  "where npcs",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[postgame\\] Toadsworth stays at the inn \\(gor_01, story 150\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[postgame\\] Toadsworth hidden from the inn",
+  "^\\[postgame\\] Toadsworth put away",
+  "walk_to .*: not reached"
+ ],
+ "settings": {
+  "pg_hide_toadsworth": 1,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "user_from": "remake2d_prepare"
+}

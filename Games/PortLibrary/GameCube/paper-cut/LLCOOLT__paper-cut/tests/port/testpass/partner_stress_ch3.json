@@ -1,0 +1,47 @@
+{
+ "desc": "Partner swaps across the games on a file without everybody (playtest1, xmodxgodx: partners 'lock'): mid chapter 3, Goombella, Koops, Yoshi and Flurrie joined, PM64 linked, SPM linked, Pixls on; 300 seeded random swaps by the wheel's three sets, the Party tab's Y and swap, and a battle's Change Partner rows. After each: the joined partners unchanged, the one out joined and the one picked, the look picked worn, the wheel showing everyone here and nobody else",
+ "groups": [
+  "pixl_cycle",
+  "partner_stress"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 140,
+  "TTYD_PARTY": "1,2,4,5",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PARTNER_STRESS": "1123,300",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "spm_pixl_on_1": 0,
+  "spm_pixl_on_2": 0,
+  "spm_pixl_on_4": 0,
+  "spm_pixl_on_5": 0,
+  "spm_pixl_on_6": 0,
+  "spm_pixl_on_7": 0
+ },
+ "input": [
+  "wait 20000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[stress\\] start: ",
+  "^\\[stress\\] done: 300 swaps, 0 failures"
+ ],
+ "log_must_not": [
+  "^\\[stress\\] FAIL",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 600
+}

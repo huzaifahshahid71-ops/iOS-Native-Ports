@@ -1,0 +1,86 @@
+{
+ "desc": "Gameplay matrix, on: Challenges > No items in battle turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the Items command shut (the full settings page's row, the controller's focus put on it by name) [OPEN: staging not settled]",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on",
+  "gm_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_SETTINGS_SEARCH": "No items in battle",
+  "TTYD_SETTINGS_FOCUS": "No items in battle",
+  "TTYD_SETTINGS_TABS_LOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "challenge_no_battle_items": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "dev pad 1 attach",
+  "dev wait 60",
+  "key F1 4",
+  "wait 90",
+  "shot 01_row",
+  "dev pad 1 south 2",
+  "dev wait 20",
+  "wait 30",
+  "shot 02_set",
+  "key Escape 4",
+  "wait 90",
+  "where",
+  "give 0x94",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "shot 03_menu",
+  "stick -127 0 3",
+  "wait 20",
+  "shot 04_items",
+  "shot clip_end",
+  "wait 60",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[settings\\] focus: No\\ items\\ in\\ battle$",
+  "^\\[rule\\] challenge_no_battle_items on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "No items in battle (on)",
+  "shows": "Start menu > Settings > Challenges > No items in battle turned on -> the Items command shut"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] challenge_no_battle_items off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^challenge_no_battle_items=1$"
+  ]
+ }
+}

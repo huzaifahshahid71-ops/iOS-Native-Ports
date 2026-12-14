@@ -1,0 +1,67 @@
+{
+ "desc": "Review clip with sound: the remake's sound effects (and soundtrack) from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only) in Petal Meadows (hei_01): Mario walks, jumps and swings the hammer (the remake's steps, jump and swings, the meadow's birds and leaves), then an ordinary battle (battle 0) with the menus, a jump and the action command ratings, every sound logged",
+ "groups": [
+  "remake_sfx",
+  "review_remake_sfx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_REMAKE_SFX_COVERAGE": "1"
+ },
+ "settings": {
+  "remake_music": 1,
+  "remake_sfx_on": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 120",
+  "shot clip_start",
+  "hold right 80",
+  "press a",
+  "wait 40",
+  "hold left 50",
+  "press b",
+  "wait 50",
+  "battle 0",
+  "wait_seq 4 2500",
+  "wait 60",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "audio": true,
+  "gif": false,
+  "feature": "Remake sound effects: the field and a battle",
+  "shows": "walk (the remake's steps, the meadow's ambience) -> jump -> hammer -> battle entry -> menus -> jump attack -> action command rating -> win"
+ },
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] SFX_MARIO_MOVE\\d[LR] -> #h[0-9a-f]{16}",
+  "^\\[remake sfx\\] SFX_MARIO_JUMP1 -> #hfc96eb8fa2bc9624",
+  "^\\[remake sfx\\] SFX_MARIO_HAMMER_FURU\\d -> (#hf9504b865ba89c87|#hf9504c865ba89e3a|#hf9504d865ba89fed)",
+  "^\\[audio\\] wav from frame \\d+",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive"
+ ],
+ "timeout": 600
+}

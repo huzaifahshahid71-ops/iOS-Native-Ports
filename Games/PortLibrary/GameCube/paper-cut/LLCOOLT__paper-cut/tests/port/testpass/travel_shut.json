@@ -1,0 +1,66 @@
+{
+ "desc": "Fast travel to a room Mario has been in but can't go back to: las_29 (the throne room) after the Queen's chamber, story 400 from las_28 (with the rule off the trip stuck with no controls): shaded, the message, no trip",
+ "groups": [
+  "travel",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "las_28",
+  "TTYD_STORY": "400",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TRAVEL_AREA": "las",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch8.txt"
+ },
+ "settings": {
+  "fast_travel": 1
+ },
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "shot t00_journal",
+  "press a",
+  "wait 90",
+  "shot t01_map",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "shot t02_shut_area",
+  "press right",
+  "wait 30",
+  "press right",
+  "wait 30",
+  "shot t03_las29",
+  "press a",
+  "wait 60",
+  "shot t04_shut_message",
+  "end"
+ ],
+ "log_must_not": [
+  "\\[travel\\] trip"
+ ],
+ "expect_shots": [
+  "t02_shut_area",
+  "t03_las29",
+  "t04_shut_message"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[warpmap\\] room las_29 refused: The doors have shut behind Mario\\.$",
+  "^\\[warpmap\\] says: The doors have shut behind Mario\\.$"
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "desc": "UI style sweep (uis13): watching a room (online_clip_watch's set-up, the Lab online_watch): on the watcher's screen the spectate strip's name chips (the followed one cream) and the camera hint, in the field and in the host's battle, at 16:9",
+ "groups": [
+  "ui_style",
+  "online"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 7600,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 300",
+     "give 148",
+     "battle 4",
+     "wait_seq 4 3000",
+     "wait_seq 2 7000",
+     "wait 180",
+     "wait 300"
+    ]
+   },
+   {
+    "role": "watcher",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_WATCH": 1,
+     "TTYD_MAP": "hei_01"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 200",
+     "shot w01_spectate_field",
+     "wait_peer battle 8000",
+     "wait 120",
+     "shot w02_spectate_battle",
+     "wait_peer !battle 8000",
+     "wait 300"
+    ],
+    "settings": {
+     "widescreen": 1,
+     "window_w": 1280,
+     "window_h": 720
+    },
+    "expect_shots": [
+     "w01_spectate_field",
+     "w02_spectate_battle"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true,
+   "progress": false
+  }
+ },
+ "timeout": 700,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true
+}

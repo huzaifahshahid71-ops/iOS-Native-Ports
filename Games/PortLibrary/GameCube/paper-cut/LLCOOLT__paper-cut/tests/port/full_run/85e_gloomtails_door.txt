@@ -1,0 +1,53 @@
+#start map=las_09,w_bero story=387 party=3,1,2,4,5,6 level=24 hp=50 fp=45 coins=240 maxsp=800 sp=800 stars=255 items=ITEM_STRANGE_SACK,ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR,ITEM_GOLD_STAR,ITEM_RUBY_STAR,ITEM_SAPPHIRE_STAR,ITEM_GARNET_STAR,ITEM_CRYSTAL_STAR,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_LIFE_SHROOM,ITEM_LIFE_SHROOM,ITEM_JAMMIN_JELLY,ITEM_JAMMIN_JELLY,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_LIFE_SHROOM,ITEM_LIFE_SHROOM,ITEM_HONEY_SYRUP,ITEM_HONEY_SYRUP,ITEM_HONEY_SYRUP flags=@rogueport_open,@ch2_sewers_cleared,@ch2_great_tree_done rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE,ITEM_DEFEND_PLUS,ITEM_HP_PLUS,ITEM_POWER_PLUS,ITEM_QUAKE_HAMMER,ITEM_POWER_SMASH,ITEM_DAMAGE_DODGE,ITEM_FP_PLUS
+#end story=387 map=las_26
+#env TTYD_GOD_POWER=3 TTYD_PAD_UNPLUG=2@0,3@0,4@0
+#env_hands TTYD_HANDS_HEAL=30 TTYD_HANDS_GUARD=1
+# Full run, segment 85e: the garden to Gloomtail's door (387). The garden (las_09) is deep water (attr 0x200, y -15)
+# crossed by humped bridges: from the west door over the west bridge (mod_37, x -625..-310), the centre one (mod_30,
+# z 200..300) and the east one (mod_38) to the east bank and its door (route from the collision); las_19, las_21,
+# las_23 and las_25 straight east along z 0 by their lower east doors (e_bero_1; the lower floors stay hidden before
+# 390; a fight or two on the way); las_25's e_bero_1 into Gloomtail's room (las_26): saved the moment it comes up
+# (its scene, bonbaba_evt, runs again from the save: segment 86 starts there).
+# TEMPORARY: controllers 2-4 unplugged (TTYD_PAD_UNPLUG), as 86, until the BINGO-reel fix is in the shared exe
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to -774 6 600
+walk_to -654 126 300
+walk_to -474 126 600             # over the west bridge
+walk_to -414 126 200
+walk_to -390 140 200
+walk_to -330 162 300
+walk_to -306 174 200
+walk_to -186 174 300
+walk_to -150 210 200
+where
+walk_to 150 210 900              # over the centre bridge
+walk_to 318 210 600
+walk_to 462 210 600              # the east bridge
+walk_to 498 198 200
+walk_to 534 174 300
+walk_to 570 162 200
+walk_to 630 138 300
+where
+walk_to 834 138 600
+walk_to 894 78 300
+walk_to 954 18 300
+walk_to e_bero 900               # las_19
+press_until_control a 3000
+where
+walk_to e_bero_1 4000            # las_21
+press_until_control a 3000
+where
+walk_to e_bero_1 4000            # las_23
+press_until_control a 3000
+where
+walk_to e_bero_1 4000            # las_25
+press_until_control a 3000
+where
+walk_to e_bero_1 4000            # las_26: Gloomtail's room
+wait_map las_26 600
+wait_seq 2 600
+where
+save
+end

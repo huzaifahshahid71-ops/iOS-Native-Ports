@@ -1,0 +1,45 @@
+{
+ "desc": "Paper Mario 64 bosses: Huff N. Puff's Body Slam (every turn) lands and bounces back with his body over the stage's floor, never through it (his sprite hangs below his point: the floor height is raised by it, evt_pm64boss_floor); stills pm64_floor_* as he lands and bounces. Playtest 4: he sank half through the floor in that attack only",
+ "groups": [
+  "pm64",
+  "pm64_bosses",
+  "pm64_flyers"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MODE_STEP": 23,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_PM64_FORCE": "Huff N. Puff:1"
+ },
+ "settings": {
+  "pm64_bosses": 1
+ },
+ "input": "tests/port/input/pm64_bossfx_long.txt",
+ "expect_shots": [
+  "fx_start",
+  "pm64_floor_0"
+ ],
+ "log_must": [
+  "\\[pm64\\] floor: Huff N\\. Puff stands at \\d+, not \\d+"
+ ],
+ "log_must_not": [
+  "FAIL a flyer",
+  "CURSOR OFF ITS BODY",
+  "BELOW THE FLOOR",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "new": true,
+ "timeout": 1200
+}

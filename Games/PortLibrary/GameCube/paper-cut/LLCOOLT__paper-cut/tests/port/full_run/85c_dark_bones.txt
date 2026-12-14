@@ -1,0 +1,256 @@
+#start map=las_00,w_bero story=382 party=3,1,2,4,5,6 level=23 hp=50 fp=45 coins=240 maxsp=800 sp=800 stars=255 items=ITEM_STRANGE_SACK,ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR,ITEM_GOLD_STAR,ITEM_RUBY_STAR,ITEM_SAPPHIRE_STAR,ITEM_GARNET_STAR,ITEM_CRYSTAL_STAR,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_LIFE_SHROOM,ITEM_LIFE_SHROOM,ITEM_JAMMIN_JELLY,ITEM_JAMMIN_JELLY,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_LIFE_SHROOM,ITEM_LIFE_SHROOM,ITEM_HONEY_SYRUP,ITEM_HONEY_SYRUP,ITEM_HONEY_SYRUP flags=@rogueport_open,@ch2_sewers_cleared,@ch2_great_tree_done rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE,ITEM_DEFEND_PLUS,ITEM_HP_PLUS,ITEM_POWER_PLUS,ITEM_QUAKE_HAMMER,ITEM_POWER_SMASH,ITEM_DAMAGE_DODGE,ITEM_FP_PLUS
+#end story=385 map=las_05
+#env TTYD_GOD_POWER=3 TTYD_PAD_UNPLUG=2@0,3@0,4@0
+#env_hands TTYD_HANDS_HEAL=30 TTYD_HANDS_GUARD=1
+#must where have 46 = 1
+# Full run, segment 85c: the Palace of Shadow's first halls and Dark Bones (382 -> 385). las_00 east; las_01 down the
+# long stair; las_02 the three walkways (top east, middle west, bottom east: stairs at each end); las_03 the spike
+# floor: nine traps (A_toge_NN, 90 wide) pop when Mario is within 90 of one (a square, evt_sub_area_check mode 1), so
+# the walk keeps to the lanes between those squares; las_04 the fire bars along the walkway (z 0; a hit costs HP
+# only); las_05: Dark Bones asleep at the east door (570 0 0): A wakes him, 1000 Dry Bones fall and push Mario
+# about; Mario catches him (within 30) and the fight starts (battle info 7); won: 383 and the Palace Key (0x2E)
+# pops out (picked up: 384); the east door's lock (590 20 0, facing west): A, the key from the list (385).
+# TEMPORARY: controllers 2-4 unplugged (TTYD_PAD_UNPLUG), as 86, until the BINGO-reel fix is in the shared exe
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to e_bero 3000              # las_01
+press_until_control a 3000
+walk_to e_bero 4000              # las_02, down the long stair
+press_until_control a 3000
+where
+walk_to 330 -95 1500             # the top walkway east (y 420)
+walk_to 480 -80 600              # down the east stair
+walk_to 505 -50 300
+walk_to -440 -40 2000            # the middle walkway west (y 210), down the west stair
+walk_to -505 50 600
+walk_to 515 60 2000              # the bottom walkway east (y 0)
+walk_to e_bero 1500              # las_03, the spike floor
+press_until_control a 3000
+where
+walk_to -452 0 600               # between traps 01 (x <= -463) and 02 (x >= -441)
+walk_to -452 120 300
+walk_to -251 120 600             # south of 02
+walk_to -251 2 300               # between 02 and 04, east of 03's square
+walk_to -51 2 600                # between 03 and 04
+walk_to -51 120 300              # between 04 and 05
+walk_to 149 120 600              # south of 05
+walk_to 149 2 300
+walk_to 349 2 600                # between 06 and 07
+walk_to 349 -120 300             # between 07 and 08
+walk_to 560 -120 600             # north of 08
+walk_to 594 0 300
+where
+walk_to e_bero_1 600             # las_04
+press_until_control a 3000
+where
+walk_to -900 0 300               # las_04 (base7: one walk_to e_bero from -934 0 stood 4000 frames at -875 -89 against
+where                            # the entrance arch polySurface102_q00365, x -1000..-865): kept to z 0, step by step
+walk_to -830 0 300               # onto the walkway (polySurface115_q00023, x -840..-116, top 80, z -50..50)
+where
+# base14: firebar_to's long plans fell apart at the first bar every time (hit back to -880, 27 hits, a Game Over in
+# hands). A player's run instead (firebar_run): on at a run, a bar about to reach him jumped (each jump over a bar
+# speeds it up; ten and it goes, las_04.c firebar_cb), one about to cross ahead waited out. Hits taken (1 HP, back to
+# where he last stood) and the run goes on; its lines carry HP. (No heal on the way: las_04's block only saves.)
+firebar_run 170 0 6000           # past the turning bars (pivots -700 -55, -500 55, -300 -55; the pillar's two at 0 0)
+where
+walk_to 215 0 300                # down the steps (50 / 20, x 95..210) onto the last step (20, x <= 230)
+swap_to 6 600                    # Vivian (the quick swap): the sliding bars stop at x 255, short of the step
+where
+firebar_run 900 0 6000           # the sliding bars with Vivian out: the low ones jumped, the one at 15 (no jump
+where                            # clears it: hit within 12 over it or 37 under) waited out under the Veil (X, X again
+#                                  once none is near). Probe: las_04 crossed with 1 hit, HP 50, no fall at the steps
+swap_to 3 600                    # Bobbery back out (as the save had him)
+where
+walk_to e_bero 1500              # las_05
+press_until_control a 3000
+where npcs
+walk_to 525 0 1500               # west of Dark Bones (asleep at 570 0 0)
+walk_to 545 0 200                # within talking reach (the walk stops ~10 short: 516 is too far, A jumped)
+stick 127 0 4                    # facing him
+wait 10
+press a                          # awake: the 1000 Dry Bones
+press_until_control a 9000
+where
+# Walking after him never works (writers 12-14): he flees at 1.8x within 80, and the swarm's bones on Mario's x sides
+# (within 40 in z) push him to x 0; a shell or bomb from there can't reach his patrol (a hexagon: +-500 +-130,
+# 0 +-200). So: Vivian out, north from the middle to ~0 -190 (his north side passes x 0 at z -156..-200; 16 steps
+# took Mario to 30 -275, 78+ off: probe p85c) with the
+# hammer swung left and right between steps (it knocks the pushing bones off), the Veil there (hidden: no push, he
+# doesn't flee), and up again (X) when he comes within 70: rising within 80 stops him 60 frames; within 30, the fight.
+swap_to 6 600
+where
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+where
+# r22 (chained from 85b's real end): the 11 steps took him only to 12 -106 (the swarm in front: ~9 a step, not
+# ~17 as from the generated start), ~90 short of the patrol, and the wait ran out; a walk north is pushed back
+# south (to 5 -19). Nine more steps: his path at x ~0..30 runs at z ~-197 and the fight starts only within 30
+# (6 more ended at 17 -159: he passed 36+ away).
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+stick 0 127 10
+stick 127 0 1
+press b
+wait 15
+stick -127 0 1
+press b
+wait 15
+where
+walk_to 25 -200 200              # back onto his path's south leg if the steps overshot (fr_reg7: they took him to 28 -267, the
+where                            # swarm thinner; he passed ~70 away at -1 -200 and the wait ran out); from -203 nothing
+press x                          # the Veil
+wait 60
+where
+wait_npc 黒カロン d <= 45                # (r22: the rise from the Veil takes ~40 frames, he walks ~1.1 a frame: X at 45 so he is on Mario as
+#                                   she lets go; at that moment within 80 he stops, within 30 the fight starts)
+press x                          # up again: he stops
+wait 20                          # r22: Bobbery out for the fight (party): Dark Bones and the Dry Bones rebuild
+party 3                          # after a KO unless a blast or fire finishes them; Vivian's fight ran 30000+ frames
+walk_to npc 黒カロン 200
+where
+press_until_story a 383 30000
+press_until_control a 6000
+where
+walk_to item key 1200            # the Palace Key (384)
+press_until_control a 3000
+where have 46
+swap_to 3 600                    # Bobbery back out (as the save had him)
+walk_to MOBJ_lock stop 1500      # the east door's lock (590 20 0)
+stick 127 0 6                    # facing east
+wait 10
+press a                          # the key from the list
+press_until_story a 385 3000
+press_until_control a 3000
+where
+save
+end

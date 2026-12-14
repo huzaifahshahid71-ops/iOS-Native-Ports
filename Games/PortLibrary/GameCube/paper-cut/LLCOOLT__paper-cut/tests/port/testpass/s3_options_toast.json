@@ -1,0 +1,49 @@
+{
+ "desc": "Options on the achievement pop-up (practice.cpp's drawToast): an achievement earned in the field (level 20: Seasoned) shows its pop-up with the Options prompt under the name; the Options button (the game's Y) while it shows opens the window (the Achievements switch), B closes it. Stills: the pop-up with its prompt, the window",
+ "groups": [
+  "s3",
+  "s3_options",
+  "s3_options_things"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "level 20",
+  "wait 60",
+  "shot toast_prompt",
+  "press y",
+  "wait 60",
+  "shot options",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "toast_prompt",
+  "options"
+ ],
+ "log_must": [
+  "^\\[achievement\\] toast shown: Seasoned$",
+  "^\\[s3\\] options: Achievements opened \\(1 rows\\)$",
+  "^\\[s3\\] options: Achievements closed \\(by B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

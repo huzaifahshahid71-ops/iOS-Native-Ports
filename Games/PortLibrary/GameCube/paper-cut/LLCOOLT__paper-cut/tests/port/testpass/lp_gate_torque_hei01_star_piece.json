@@ -1,0 +1,53 @@
+{
+ "desc": "Luigi's partners joined and worn (TTYD_LUIGI_JOINED/WORN), playing as Luigi: in Petal Meadows (hei_01) Torque is in Koops's place; Luigi on the hedge top at x 400, the Star Piece (item_01, 450 40 -447) east of him, X: Torque's shell goes out along Luigi's facing (Koops's own field code), takes the Star Piece and brings it back (GSWF_HEI01_STAR_PIECE); Luigi in control after",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LUIGI_JOINED": 8,
+  "TTYD_LUIGI_WORN": "3"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 400 60 -447",
+  "wait 30",
+  "until still 300",
+  "hold right 4",
+  "wait 20",
+  "press x",
+  "wait 25",
+  "wait 45",
+  "wait 150",
+  "where flag GSWF_HEI01_STAR_PIECE",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Torque in partner slot 2$",
+  "\\[input\\] where flag GSWF_HEI01_STAR_PIECE \\(\\d+\\) = 1",
+  "where: map 'hei_01', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 400,
+ "start": "hei_01.s25.p2-1",
+ "backend": "headless"
+}

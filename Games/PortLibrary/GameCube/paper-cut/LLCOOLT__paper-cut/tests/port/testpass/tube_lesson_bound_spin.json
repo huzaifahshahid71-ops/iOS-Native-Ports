@@ -1,0 +1,102 @@
+{
+ "desc": "Tube Mode's lesson (Twilight Town's shop, usu_01: the black chest's Paper Mage, story 186 to 187; the full run's segment 51 up to it) cleared with the Stick spin binding (its default key, N) and no stick, Hold to spin off: the game's R held on the keyboard (Paper Mode), then N held and the stick turns for the player and Mario rolls up; the lesson ends (\"again?\" no) and the story moves on",
+ "groups": [
+  "input",
+  "gh129",
+  "stick_spin_lesson"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "51_tube_mode"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "51_tube_mode"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_AUTO_CHOICE": "stg4_usu_majin3_19:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_RUB_LOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "spin_hold": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "walk_to 39 -190 900",
+  "stick 0 127 40",
+  "wait 60",
+  "walk_to 39 -280 200",
+  "wait 60",
+  "walk_to 39 -280 200",
+  "wait 40",
+  "walk_to -100 -300 200",
+  "walk_to -180 -330 200",
+  "walk_to -230 -380 200",
+  "walk_to -256 -436 150",
+  "stick 0 127 4",
+  "wait 10",
+  "press a",
+  "press_until_story a 185 1200",
+  "press_until_control a 1200",
+  "walk_to -275 -445 100",
+  "wait 60",
+  "walk_to -300 -400 200",
+  "wait 60",
+  "walk_to -300 -400 200",
+  "wait 120",
+  "walk_to -289 -370 200",
+  "press_until_control a 600",
+  "walk_to -289 -368 200",
+  "walk_to -289 -341 40",
+  "press a",
+  "press_until_control a 3000",
+  "walk_to -274 -377 200",
+  "walk_to -289 -341 60",
+  "press_until_control a 3000",
+  "dev hold key r 200",
+  "dev wait 30",
+  "dev key kb_n 120",
+  "dev wait 60",
+  "press_until_story a 187 3000",
+  "press_until_control a 3000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[stick spin\\] player 1: turning \\(the binding\\)",
+  "^\\[rub\\] turn 3 \\(button 0x20\\)",
+  "^\\[input\\] where: map 'usu_01'.*, story 187\\b",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "OSPanic"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 600
+}

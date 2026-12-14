@@ -1,0 +1,86 @@
+{
+ "desc": "Remake animation audit (p_yoshi, field): stand, walk, run, jump, hammer, spin jump, turn; the remake look OFF. Pair: the same row _on. Gates: tools/port/remake_anim_gates.py check; subject poses /^c_babyyoshi\\d?$/",
+ "groups": [
+  "remake_anim",
+  "remake_anim_p_yoshi"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "4",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_ANIM_AUDIT": "1",
+  "TTYD_P1_PRESS": "a@ac~6",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "ac_guard_assist": 1,
+  "remake_models_on": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "give 0x7",
+  "goto -100 27 50",
+  "wait 40",
+  "shot clip_start",
+  "wait 30",
+  "stick 45 0 24",
+  "stick 45 0 20",
+  "stick 100 0 24",
+  "wait 30",
+  "goto -100 27 50",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press b",
+  "wait 50",
+  "give 0xA",
+  "wait 10",
+  "press b",
+  "wait 50",
+  "give 0xB",
+  "wait 10",
+  "press b",
+  "wait 50",
+  "goto -100 27 50",
+  "wait 30",
+  "hold a 13",
+  "wait 1",
+  "press a",
+  "wait 90",
+  "stick 270 0 20",
+  "wait 30",
+  "stick 90 0 20",
+  "wait 30",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "width": 640,
+  "feature": "Remake animation audit: p_yoshi field",
+  "shows": "stand, walk, run, jump, hammer, spin jump, turn"
+ },
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[animaudit\\] f \\d+ p \\d+ "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "new": true
+}

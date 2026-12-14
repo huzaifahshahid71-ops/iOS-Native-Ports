@@ -1,0 +1,86 @@
+{
+ "groups": [
+  "labs_grad",
+  "grad_split_screen",
+  "review"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "widescreen": 1,
+  "split_screen": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_P2_PRESS": "left+full@800+300",
+  "TTYD_LABS": "split_screen",
+  "TTYD_SPLIT_STATS": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 60",
+  "shot clip_start",
+  "dev click 0.5 0.5 right",
+  "dev until menu 60",
+  "wait 40",
+  "dev click tab:settings",
+  "wait 50",
+  "dev click tab:settings",
+  "wait 40",
+  "wait 20",
+  "shot settings_front",
+  "dev click row:Multiplayer",
+  "wait 14",
+  "dev click row:Multiplayer",
+  "wait 50",
+  "dev click row:Split_screen",
+  "wait 14",
+  "dev click row:Split_screen",
+  "wait 30",
+  "shot row_on",
+  "dev click 0.5 0.5 right",
+  "wait 20",
+  "dev click 0.5 0.5 right",
+  "wait 20",
+  "dev click 0.5 0.5 right",
+  "wait 20",
+  "dev until nomenu 120",
+  "wait 520",
+  "shot splitting",
+  "wait 260",
+  "shot split",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "row_on",
+  "splitting",
+  "split",
+  "settings_front"
+ ],
+ "log_must": [
+  "\\[pause\\] set Split screen: On \\(1\\)",
+  "player 2 takes their character",
+  "^\\[split\\] the screen splits: ",
+  "\\[flows\\] click tab:settings: at ",
+  "\\[flows\\] click row:Split_screen: at ",
+  "^\\[split\\] player 2's bar in their view: partner 1's face, HP \\d+/\\d+; Mario's under it, HP \\d+/\\d+"
+ ],
+ "log_must_not": [
+  "is back at Mario's side",
+  "held at the picture's edge",
+  "^\\[drawonce\\] FAIL",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 360,
+ "desc": "Split-screen co-op (the Lab split_screen alone on) switched on where a player does it: Start > Settings > Multiplayer > Split screen (Off -> On); then in Rogueport's plaza (Mario put at 240 0 20) player 2 walks the partner far left while Mario stands: past what one picture fits the screen splits, a line between, each tag in its own view, and player 2's view has the game's status bar as player 1's does (player 2's face and HP on top, Mario's under it). Shots: the row turned on, splitting, split. With the mouse alone (a right click is Start and Back, a click on a tab or row moves to it and a second chooses it; walking, where there is any, by the keyboard)",
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

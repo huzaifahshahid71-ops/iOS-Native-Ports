@@ -1,0 +1,75 @@
+{
+ "desc": "Playtest2 (cliffordlonghead 19:24): Parakarry with TTYD look on in the GC look, as his posed TTYD model: standing, walking left and right (the turn between), and in battle (tik_01, three Spinias) at the start and on his turn; his wings and face as his PM64 sprite's, facing where he goes; his idle and walk loops (the flap) measured at one frame a retrace, PM64's own 60ths",
+ "groups": [
+  "pm64",
+  "pm64_paper_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 1,
+  "window_w": 1920,
+  "window_h": 1080,
+  "widescreen": 1
+ },
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_WHEEL_TEST": "12,60",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "input": [
+  "wait 160",
+  "until still 600",
+  "wait 320",
+  "shot field_stand",
+  "hold left 100",
+  "shot field_left",
+  "hold right 6",
+  "shot field_turn",
+  "hold right 100",
+  "shot field_right",
+  "wait 30",
+  "shot field_stand_right",
+  "battle 25",
+  "wait 300",
+  "shot battle_start",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 200",
+  "shot battle_partner_turn",
+  "end"
+ ],
+ "expect_shots": [
+  "field_stand",
+  "field_left",
+  "field_right",
+  "battle_start",
+  "battle_partner_turn"
+ ],
+ "log_must": [
+  "\\[pm64\\] Parakarry in 4's place",
+  "\\[pm64\\] TTYD look: Parakarry drawn as a TTYD model \\(field\\)$",
+  "\\[pm64\\] TTYD look: Parakarry drawn as a TTYD model \\(battle\\)$",
+  "\\[pm64\\] rate: (\\d+) of \\1 looping rows on PM64's own timing",
+  "\\[pm64\\] rate: Parakarry F1 played: model loop \\d+ retraces \\(poses \\d+ frames at 0\\.60x, on time\\)"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] rate: .* OFF\\)",
+  "\\[pm64\\] field facing: ",
+  "\\[pm64\\] rate: off: "
+ ],
+ "new": true,
+ "timeout": 200
+}

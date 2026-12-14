@@ -1,0 +1,40 @@
+{
+ "desc": "Lab spm_link, the app opened again (playtest2, iPhone 11-25: linked, closed, reopened, unlinked): the user folder of spm_link_relaunch_first copied to a new place (as iOS moves the app's container) and started with no TTYD_SPM_SOURCE, Your games open: the link read back from source.txt under this run's own user folder, still linked",
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 800",
+  "end"
+ ],
+ "timeout": 300,
+ "groups": [
+  "lab_spm_link",
+  "links_relaunch"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_TEST_F1_AT": "300",
+  "TTYD_SETTINGS_TAB": "Games and mods/Your games",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_SPM_FIND_IN": "yourgames_nowhere",
+  "TTYD_LABS": "spm_link"
+ },
+ "log_must": [
+  "^\\[spm\\] the link read back: .*spm_link_survives_relaunch.us.user.spm_disc$",
+  "^\\[spm\\] linked: Dolphin folder R8PE01 US"
+ ],
+ "log_must_not": [
+  "TTYD_SPM_SOURCE",
+  "can't be read now",
+  "access was lost"
+ ],
+ "user_from": "spm_link_relaunch_first"
+}

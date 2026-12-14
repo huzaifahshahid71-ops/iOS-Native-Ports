@@ -1,0 +1,45 @@
+{
+ "desc": "Playbill showcase: the results screen's Rewards rows with the Playbill's pays (the results demo's won run).",
+ "groups": [
+  "labs_purpose_showcase"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "playbill",
+  "TTYD_PLAYBILL_FILE": "playbill_test.txt",
+  "TTYD_PLAYBILL_TICKETS": "100",
+  "TTYD_PLAYBILL_WEEK": "3000",
+  "TTYD_PLAYBILL_EARN": "rogue:rank:2",
+  "TTYD_RESULTS_DEMO": "won",
+  "TTYD_RESULTS_DEMO_FRAME": "400"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "dev wait 1000",
+  "shot 01_results",
+  "dev key down 4",
+  "dev wait 30",
+  "shot 02_results_rewards",
+  "end"
+ ],
+ "log_must": [
+  "\\[playbill\\] \\+15 tickets \\(bosses, goal rush",
+  "\\[results\\] page 2 \\(Rewards\\)"
+ ],
+ "log_must_not": [
+  "\\[playbill\\] the profile couldn't be written",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[playbill\\] no goal "
+ ]
+}

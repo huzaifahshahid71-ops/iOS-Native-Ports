@@ -1,0 +1,50 @@
+{
+ "desc": "Cook from the recipe book off: her 'Want me to cook?' is the game's Yes and No; Yes, the Mushroom from her ingredient list, and she cooks a Shroom Fry as ever. Nothing of the recipe book's. Still: the dish",
+ "groups": [
+  "cooking",
+  "recipe_cook"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "200",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_CHOICE": "gor_01_select:0",
+  "TTYD_GSWF": "1188,1197,65",
+  "TTYD_ITEMS": "0x94",
+  "TTYD_STORY_KICK": "talk:rel_gor__nancy_talk",
+  "TTYD_STORY_KICK_AFTER": "60"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "zess_orders": 0,
+  "recipe_cook": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait_flag 64 aaa_00 4000",
+  "wait 30",
+  "shot cooked",
+  "end"
+ ],
+ "log_must": [
+  "^\\[cook\\] Zess T\\. gave dish 0xb3$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL",
+  "^\\[recipe cook\\]"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "cooked"
+ ]
+}

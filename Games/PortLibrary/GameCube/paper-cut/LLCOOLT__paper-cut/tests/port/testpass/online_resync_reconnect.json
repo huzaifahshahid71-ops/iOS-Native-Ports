@@ -1,0 +1,58 @@
+{
+ "desc": "Auto resync after a reconnect: the guest's link to the host down 4 seconds mid-session in a relay room (offline_ms); once its session with the host resumes, the guest asks for a full resync by itself, with no input and nothing on screen, and the host sends its whole state (world, room's defeats, the guest's character's place); both games end with the same progress",
+ "groups": [
+  "online",
+  "together",
+  "resync",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "online": {
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 2300"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "log_must": [
+     "co-op: player 2's auto resync: the whole of it sent again",
+     "auto resync: player 2's whole state sent"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 2300"
+    ],
+    "faults": "offline_ms:900-4000",
+    "log_must": [
+     "quality: the link is back after \\d+ ms",
+     "auto resync: (reconnect|rejoin)"
+    ],
+    "log_must_not": [
+     "\\[coop\\] Catching up"
+    ]
+   }
+  ],
+  "link": "relay",
+  "check": {
+   "progress": true,
+   "drift": false
+  }
+ },
+ "new": true,
+ "timeout": 360
+}

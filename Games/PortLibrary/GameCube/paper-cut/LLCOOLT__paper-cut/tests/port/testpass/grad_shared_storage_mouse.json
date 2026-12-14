@@ -1,0 +1,79 @@
+{
+ "desc": "Labs graduation, input parity (the mouse alone (a right click Start and Back, clicks on the tab, rows and hints; walking and the field's buttons by the keyboard)): Labs graduation, play: 'Storage shared by every file' (shared_storage) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: Shared storage (0.6.0) on: the file played joins the shared storage as the game starts in the field (its stored items in, none put aside), and the box file is written",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_shared_storage",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Helpers/Saving and collecting/Shared storage"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot labs_off",
+  "dev click row:Shared_storage",
+  "dev wait 20",
+  "dev wait 20",
+  "shot labs_on",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "until still 1600",
+  "dev wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[sharedstorage\\] file \\d joined: \\d+ items in, 0 put aside; \\d+ shared",
+  "\\[pause\\] row 'Helpers/Saving and collecting/Shared storage': the cursor on it",
+  "\\[pause\\] set Shared storage: .*\\(1\\)$",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "timeout": 270,
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on"
+ ],
+ "backend": "offscreen",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "gor_01.s405"
+}

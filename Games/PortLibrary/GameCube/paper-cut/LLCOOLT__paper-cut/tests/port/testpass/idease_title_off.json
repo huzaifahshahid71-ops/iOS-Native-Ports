@@ -1,0 +1,38 @@
+{
+ "desc": "Title follows your file OFF (its row off): the title as the game has it, no cast, whatever the file",
+ "groups": [
+  "idease",
+  "idease_title"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_LABS": "title_follows",
+  "TTYD_TITLE_FILE": "405,fe"
+ },
+ "settings": {
+  "background_input": 1,
+  "title_follows": 0
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "shot title_cast",
+  "wait 60",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "title_cast"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[title\\] cast",
+  "OSPanic"
+ ]
+}

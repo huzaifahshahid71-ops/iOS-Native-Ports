@@ -1,0 +1,48 @@
+{
+ "desc": "The Start menu reaches Enhancements > Your games by its path (Games and mods/Your games/Link the remake): the cursor on that row, the page shown",
+ "groups": [
+  "pause_paths",
+  "settings_pages"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Link the remake",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot page",
+  "end"
+ ],
+ "expect_shots": [
+  "page"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Link the remake': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '[^']*': not found",
+  "\\[pause_row\\] no match",
+  "font: no glyph for"
+ ],
+ "timeout": 240
+}

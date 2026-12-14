@@ -1,0 +1,52 @@
+{
+ "desc": "Audio oracle, the remake's battle themes as aji_00's area plays them (remake_tracks' per-area files: BGM_ZAKO_BATTLE1@aji ...): the battle, boss and win tracks toured as aoracle_tour_remake's, each just before its seam",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_tour",
+  "aoracle_remake"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "aji_00",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MUSIC_TOUR": "900,480",
+  "TTYD_MUSIC_TOUR_MATCH": "BGM_ZAKO,BGM_KOBOSS,BGM_CHUBOSS,BGM_BOSS,BGM_BATTLE",
+  "TTYD_MUSIC_NEAR_LOOP": 4.0,
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": 1,
+  "TTYD_EXIT_FRAMES": 23300
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "remake_music": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 20100",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 2400,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "desc": "Mod sets on: TTYD_MOD_SET_SAVE keeps the mods on as a set, TTYD_MOD_SET_USE switches to it",
+ "groups": [
+  "mods",
+  "mod_sets"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Mods",
+  "TTYD_SETTINGS_FOCUS": "Mod sets",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_MOD_SET_SAVE": "Test set",
+  "TTYD_MOD_SET_USE": "Test set"
+ },
+ "input": [
+  "until still 1200",
+  "wait 30",
+  "shot mod_sets_page",
+  "end"
+ ],
+ "expect_shots": [
+  "mod_sets_page_ui"
+ ],
+ "log_must": [
+  "^\\[modsets\\] kept 'Test set': \\d+ mods$",
+  "^\\[modsets\\] use 'Test set': \\d+ changed"
+ ],
+ "file_must": {
+  "user/mod_sets.txt": [
+   "^set\\tTest set\\t"
+  ]
+ },
+ "timeout": 180
+}

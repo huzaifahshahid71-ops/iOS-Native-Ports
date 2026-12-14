@@ -1,0 +1,74 @@
+{
+ "desc": "Coverage 0.6.0, remake_maps: Remake maps on (saved: setup), a Petal Meadows battle (hei_01, story 70; the battle step: setup): the battle's theatre and stage drawn as the remake's (the stage line), the stage still at the command menu",
+ "groups": [
+  "cov_060",
+  "lab_remake_maps"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_models_on": 0,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot clip_start",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 2400",
+  "wait 60",
+  "shot battle_stage",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "battle_stage"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] stage: hei\\S* as the remake's ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 500,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3000,
+  "window": "640x480",
+  "feature": "Graphics/Remake look and HD/Remake maps",
+  "shows": "a battle on the remake's stage"
+ },
+ "start": "hei_01.s70"
+}

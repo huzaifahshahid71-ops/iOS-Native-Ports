@@ -1,0 +1,56 @@
+{
+ "desc": "Modes in the world: with the map editor's, Your levels' and Dungeon master's own switches all off (Modes > Shown; he hosts Dungeon master too since 9121b1b05), the stagehand (gor_01) is not placed at all (no prompt, no collision); the playbill beside the badge stall still is",
+ "groups": [
+  "world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SET_mode_on_map_editor": "0",
+  "TTYD_SET_mode_on_levels": "0",
+  "TTYD_SET_mode_on_dungeon_master": "0"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto -145 0 300",
+  "wait 30",
+  "hold right 4",
+  "wait 40",
+  "wait 60",
+  "shot gone",
+  "press a",
+  "wait 90",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "gone"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_bill in gor_01: the game's own host, its offer on",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] pc_we_stage in gor_01: placed at",
+  "\\[world\\] pc_we_stage: talk"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

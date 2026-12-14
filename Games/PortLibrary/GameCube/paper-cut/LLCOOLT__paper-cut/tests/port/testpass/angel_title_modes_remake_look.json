@@ -1,0 +1,53 @@
+{
+ "desc": "Playtest fix 7405e14b2: a new install as a player gets it (no settings.txt, the default setup Classic+ put in place, no mode pack: every mode off) with the Remake look on. The title screen: Start, the Modes button (right), A: the Modes hub over the title must not be an empty page; it always has Shown (the modes checklist)",
+ "groups": [
+  "playtest_fixes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "fresh_install": true,
+ "env": {
+  "TTYD_SETUP_BASELINE": null,
+  "TTYD_TITLE_MENU": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "dev wait 420",
+  "shot 01_title",
+  "dev key start 4",
+  "dev wait 40",
+  "shot 02_buttons",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 150",
+  "shot 03_modes_hub",
+  "end"
+ ],
+ "expect_shots": [
+  "01_title",
+  "02_buttons",
+  "03_modes_hub"
+ ],
+ "detail_shots": [
+  "03_modes_hub"
+ ],
+ "log_must": [
+  "\\[setup\\] new install: the default setup",
+  "none while the remake's look shows",
+  "^\\[title\\] chosen: Modes",
+  "^\\[title\\] Modes: the hub over the title"
+ ],
+ "timeout": 300
+}

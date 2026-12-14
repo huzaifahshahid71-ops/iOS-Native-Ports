@@ -1,0 +1,64 @@
+{
+ "desc": "Launcher at 16:9, Mods > Browse with 30 made-up mods, scrolled by a controller (a virtual Xbox pad, SDL's: the real path): the cursor put on the first Get, the D-pad down six times (the cursor on row 7, the list following it), R2 a page down (the cursor on the first row then in view), the right stick held down half a second (a smooth scroll), L2 a page up; L1 and R1 still step the launcher's tabs; each step's scroll logged and checked",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_MODS_VIEW": "browse",
+  "TTYD_MODBROWSE_API": "{out}/user/modbrowse/listing.json",
+  "TTYD_MODBROWSE_SCROLL_TEST": "pad",
+  "TTYD_LAUNCHER_SHOT": "9999:never"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "many"
+   ],
+   "dest": "modbrowse"
+  }
+ ],
+ "log_must": [
+  "^\\[modbrowse\\] listed 30 mods \\(the test's file\\)$",
+  "^\\[modbrowse\\] scroll test pad: list \\d+ points tall, ([5-9]|\\d\\d) rows wholly in view",
+  "^\\[modbrowse\\] scroll pad D-pad down x6: .* ok$",
+  "^\\[modbrowse\\] scroll pad R2 \\(a page down\\): .* ok$",
+  "^\\[modbrowse\\] scroll pad right stick down half a second: .* ok$",
+  "^\\[modbrowse\\] scroll pad L2 \\(a page up\\): .* ok$",
+  "^\\[modbrowse\\] scroll test pad done$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod",
+  "\\[modbrowse\\] scroll .* NOT$",
+  "^\\[modbrowse\\] get "
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse",
+  "modbrowse_scroll"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_pad_start",
+  "modbrowse_pad_page",
+  "modbrowse_pad_end"
+ ],
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1
+ }
+}

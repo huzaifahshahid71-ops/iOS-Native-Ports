@@ -1,0 +1,483 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 23 Nov 2026 14:00:00 -0500
+Subject: [PATCH] gfx: the scene's targets step down when out of video memory,
+ pass snapshots reused, and a 4 GB card to test with
+
+A playtest crash (RTX 3050, Vulkan, 1080p with the picture at 1440 lines):
+skipping the opening ran out of video memory, 20 errors making "Pass
+Snapshot" targets, then the 2560x1440 scene targets made again ran out too
+and aborted. Supersampling was at 1x, so 0066's smaller factor had nothing
+to lower and the old fatal error was left.
+
+- Scene targets: out of video memory with no supersampling to lower, the
+  picture goes to the surface's size, then half its pixels each time down to
+  640x480's (window.cpp: lower_frame_buffer_for_memory, for the rest of the
+  run, logged at each step). Even then the game goes on (error objects, its
+  drawing dropped), never an abort. The old set is let go before the new one
+  is made, so both are never held at once.
+- Pass snapshots: a scene skip draws many game frames into one, and with the
+  screen-space effects on the pool grew from 4 entries to 34, full-size colour
+  and depth each, and kept them for the rest of the run (about 1 GB at
+  2560x1440). Entries unused for 120 of their slot's frames are now let go (34
+  back to 4 after the skip); an entry is taken by its size and parts, not its
+  position, so snapshots in another order no longer make targets again; out
+  of video memory, all are let go (at most every 300 frames).
+- Frame buffer growth (0092): out of video memory, the buffers before are
+  kept and growing stops (an error buffer's map aborted).
+- An overflow texture upload whose mapping is null is left out.
+- AURORA_VRAM_CAP_MB=<MB> (tests): a texture that would take Dawn's estimate
+  of the device's textures and buffers past that is an error object with an
+  OutOfMemory error, for the game's textures, the scene's targets, the pass
+  snapshots and offscreen passes (gfx::create_texture_capped).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+diff --git a/lib/gfx/frame.cpp b/lib/gfx/frame.cpp
+index 63ad12e..42a5b04 100644
+--- a/lib/gfx/frame.cpp
++++ b/lib/gfx/frame.cpp
+@@ -769,6 +769,8 @@ std::optional<size_t> acquire_mapped_staging_buffer() {
+ // every frame slot and staging buffer is taken back (the GPU done with them), the GPU buffers, the static bind
+ // group and the staging buffers are made again at the new size, and the staging buffers mapped again. At most the
+ // frame that first overflowed leaves anything out. AURORA_FRAME_GROW=0: fixed sizes (the old way).
++static bool s_growOutOfMemory = false; // (grow_frame_buffers: the larger buffers didn't fit in video memory)
++
+ bool grow_frame_buffers() {
+   uint64_t wantVerts = 0, wantIndices = 0;
+   take_frame_shortfall(wantVerts, wantIndices);
+@@ -776,7 +778,7 @@ bool grow_frame_buffers() {
+     const char* e = SDL_getenv("AURORA_FRAME_GROW");
+     return e != nullptr && e[0] == '0';
+   }();
+-  if (off || (wantVerts <= VertexBufferSize && wantIndices <= IndexBufferSize)) {
++  if (off || s_growOutOfMemory || (wantVerts <= VertexBufferSize && wantIndices <= IndexBufferSize)) {
+     return true;
+   }
+   constexpr uint64_t MiB = 1048576;
+@@ -841,6 +843,15 @@ bool grow_frame_buffers() {
+   Log.info("Frame buffers grown: vertex {} -> {} KiB, index {} -> {} KiB (a frame wanted {} and {} KiB)",
+            VertexBufferSize >> 10, newVerts >> 10, IndexBufferSize >> 10, newIndices >> 10, wantVerts >> 10,
+            wantIndices >> 10);
++  // Out of video memory for the larger buffers: the ones before kept, and no growing for the rest of the run (an
++  // error buffer's map fails, an abort)
++  const uint64_t oldVerts = VertexBufferSize, oldIndices = IndexBufferSize;
++  const wgpu::Buffer oldVertexBuffer = g_resources.vertexBuffer, oldIndexBuffer = g_resources.indexBuffer;
++  const wgpu::BindGroup oldStaticBindGroup = g_resources.staticBindGroup;
++  const auto oldStagingBuffers = g_stagingBuffers;
++#ifndef __EMSCRIPTEN__
++  g_device.PushErrorScope(wgpu::ErrorFilter::OutOfMemory);
++#endif
+   VertexBufferSize = newVerts;
+   IndexBufferSize = newIndices;
+   const auto make = [](wgpu::BufferUsage usage, uint64_t size, const char* label) {
+@@ -873,6 +884,30 @@ bool grow_frame_buffers() {
+                                label.c_str());
+ #endif
+   }
++#ifndef __EMSCRIPTEN__
++  {
++    bool outOfMemory = false;
++    std::string why;
++    const auto future = g_device.PopErrorScope(
++        wgpu::CallbackMode::WaitAnyOnly,
++        [&](wgpu::PopErrorScopeStatus status, wgpu::ErrorType type, wgpu::StringView message) {
++          outOfMemory = status == wgpu::PopErrorScopeStatus::Success && type == wgpu::ErrorType::OutOfMemory;
++          why = std::string{message};
++        });
++    g_instance.WaitAny(future, UINT64_MAX);
++    if (outOfMemory) {
++      Log.warn("Out of video memory growing the frame buffers ({}): kept at {} and {} KiB for the rest of the run",
++               why, oldVerts >> 10, oldIndices >> 10);
++      VertexBufferSize = oldVerts;
++      IndexBufferSize = oldIndices;
++      g_resources.vertexBuffer = oldVertexBuffer;
++      g_resources.indexBuffer = oldIndexBuffer;
++      g_resources.staticBindGroup = oldStaticBindGroup;
++      g_stagingBuffers = oldStagingBuffers;
++      s_growOutOfMemory = true;
++    }
++  }
++#endif
+   for (const size_t s : stagings) {
+     map_staging_buffer(s, true); // (each slot given back once mapped)
+   }
+diff --git a/lib/gfx/recording.cpp b/lib/gfx/recording.cpp
+index 067968e..47a568a 100644
+--- a/lib/gfx/recording.cpp
++++ b/lib/gfx/recording.cpp
+@@ -162,12 +162,21 @@ struct PassSnapshotEntry {
+   webgpu::TextureWithSampler color;
+   webgpu::TextureWithSampler depth; // R32Float raw depth
+   webgpu::TextureWithSampler normal;
++  uint32_t idleFrames = 0; // this slot's frames since it was last used
+ };
+ struct PassSnapshotPool {
+   std::vector<PassSnapshotEntry> entries;
+   size_t used = 0;
+ };
+ std::array<PassSnapshotPool, FrameSlotCount> g_passSnapshotPools;
++// An entry its slot hasn't used for this many of its frames is let go (one frame's many snapshots, a fade's or a
++// cutscene's, held full-size targets for the rest of the run)
++constexpr uint32_t PassSnapshotIdleFrames = 120;
++// Out of video memory: every pooled snapshot is let go (made again as asked, the error objects too), at most this
++// often in frames, never every frame (each remade target ran out of memory again: 20 errors in a row on a 4 GB card)
++constexpr uint64_t PassSnapshotOomGapFrames = 300;
++uint32_t g_passSnapshotOomSeen = 0;
++uint64_t g_passSnapshotOomFrame = 0;
+ 
+ // AuroraGetResourceStats: the last frame recorded's counts (game thread), and this frame's uploads with a buffer
+ // of their own
+@@ -184,10 +193,38 @@ uint32_t g_overflowUploads = 0;
+ PassSnapshotEntry& acquire_pass_snapshot(uint32_t width, uint32_t height, bool wantColor, bool wantDepth,
+                                          bool wantNormal) {
+   auto& pool = g_passSnapshotPools[g_recorder.frameSlot];
+-  if (pool.used == pool.entries.size()) {
++  // Of the entries not yet taken this frame: one with every part asked at this size, else one of this size, else
++  // the next. Taken by position alone, a frame whose snapshots came in another order or size (an effect's pass on
++  // some frames only, a fade, a cutscene skipped) made full-size targets again every frame, out of video memory
++  // on a 4 GB card
++  const auto sized = [&](const webgpu::TextureWithSampler& t) {
++    return t.texture && t.size.width == width && t.size.height == height;
++  };
++  const auto colorFormat = webgpu::g_graphicsConfig.surfaceConfiguration.format;
++  size_t pick = SIZE_MAX;
++  size_t sameSize = SIZE_MAX;
++  for (size_t i = pool.used; i < pool.entries.size(); ++i) {
++    const auto& e = pool.entries[i];
++    const bool colorOk = !wantColor || (sized(e.color) && e.color.format == colorFormat);
++    if (colorOk && (!wantDepth || sized(e.depth)) && (!wantNormal || sized(e.normal))) {
++      pick = i;
++      break;
++    }
++    if (sameSize == SIZE_MAX && (sized(e.color) || sized(e.depth) || sized(e.normal))) {
++      sameSize = i;
++    }
++  }
++  if (pick == SIZE_MAX) {
++    pick = sameSize != SIZE_MAX ? sameSize : pool.used;
++  }
++  if (pick == pool.entries.size()) {
+     pool.entries.emplace_back();
+   }
++  if (pick != pool.used) {
++    std::swap(pool.entries[pick], pool.entries[pool.used]);
++  }
+   auto& entry = pool.entries[pool.used++];
++  entry.idleFrames = 0;
+   const wgpu::Extent3D size{width, height, 1};
+   if (wantColor && (!entry.color.texture || entry.color.size.width != width || entry.color.size.height != height ||
+                     entry.color.format != webgpu::g_graphicsConfig.surfaceConfiguration.format)) {
+@@ -201,7 +238,7 @@ PassSnapshotEntry& acquire_pass_snapshot(uint32_t width, uint32_t height, bool w
+         .mipLevelCount = 1,
+         .sampleCount = 1,
+     };
+-    auto texture = webgpu::g_device.CreateTexture(&desc);
++    auto texture = create_texture_capped(desc);
+     auto view = texture.CreateView();
+     entry.color = webgpu::TextureWithSampler{
+         .texture = std::move(texture),
+@@ -221,7 +258,7 @@ PassSnapshotEntry& acquire_pass_snapshot(uint32_t width, uint32_t height, bool w
+         .mipLevelCount = 1,
+         .sampleCount = 1,
+     };
+-    auto texture = webgpu::g_device.CreateTexture(&desc);
++    auto texture = create_texture_capped(desc);
+     auto view = texture.CreateView();
+     entry.depth = webgpu::TextureWithSampler{
+         .texture = std::move(texture),
+@@ -240,7 +277,7 @@ PassSnapshotEntry& acquire_pass_snapshot(uint32_t width, uint32_t height, bool w
+         .mipLevelCount = 1,
+         .sampleCount = 1,
+     };
+-    auto texture = webgpu::g_device.CreateTexture(&desc);
++    auto texture = create_texture_capped(desc);
+     auto view = texture.CreateView();
+     entry.normal = webgpu::TextureWithSampler{
+         .texture = std::move(texture),
+@@ -462,7 +499,7 @@ OffscreenCacheEntry get_offscreen_textures(uint32_t width, uint32_t height) {
+       .mipLevelCount = 1,
+       .sampleCount = 1,
+   };
+-  auto colorTexture = webgpu::g_device.CreateTexture(&colorDesc);
++  auto colorTexture = create_texture_capped(colorDesc);
+   auto colorView = colorTexture.CreateView();
+   webgpu::TextureWithSampler color{
+       .texture = std::move(colorTexture),
+@@ -479,7 +516,7 @@ OffscreenCacheEntry get_offscreen_textures(uint32_t width, uint32_t height) {
+       .mipLevelCount = 1,
+       .sampleCount = 1,
+   };
+-  auto depthTexture = webgpu::g_device.CreateTexture(&depthDesc);
++  auto depthTexture = create_texture_capped(depthDesc);
+   auto depthView = depthTexture.CreateView();
+   webgpu::TextureWithSampler depth{
+       .texture = std::move(depthTexture),
+@@ -645,7 +682,33 @@ void begin_recording(FramePacket& packet, size_t frameSlot) {
+   g_recorder.packet = &packet;
+   g_recorder.frameSlot = frameSlot;
+   g_pushFull = false; // (a push after finish, an overlay's, never drops this frame's first draw)
+-  g_passSnapshotPools[frameSlot].used = 0;
++  {
++    // the pass snapshots: those this slot's last frame didn't use count an idle frame and go after
++    // PassSnapshotIdleFrames; out of video memory, all of them (a reference let go is safe while the GPU still
++    // reads it: Dawn keeps it until then)
++    auto& pool = g_passSnapshotPools[frameSlot];
++    for (size_t i = pool.used; i < pool.entries.size(); ++i) {
++      ++pool.entries[i].idleFrames;
++    }
++    std::erase_if(pool.entries, [](const PassSnapshotEntry& e) { return e.idleFrames >= PassSnapshotIdleFrames; });
++    pool.used = 0;
++    const uint32_t oom = webgpu::out_of_memory_count();
++    const uint64_t frame = g_framesRecorded.load(std::memory_order_relaxed);
++    if (oom != g_passSnapshotOomSeen &&
++        (g_passSnapshotOomFrame == 0 || frame - g_passSnapshotOomFrame >= PassSnapshotOomGapFrames)) {
++      g_passSnapshotOomSeen = oom;
++      g_passSnapshotOomFrame = frame == 0 ? 1 : frame;
++      size_t letGo = 0;
++      for (auto& p : g_passSnapshotPools) {
++        letGo += p.entries.size();
++        p.entries.clear();
++        p.used = 0;
++      }
++      if (letGo != 0) {
++        Log.warn("Out of video memory: {} pass snapshots let go (made again as asked)", letGo);
++      }
++    }
++  }
+   g_overflowUploads = 0;
+   g_recorder.drawCallCount = 0;
+   g_recorder.mergedDrawCallCount = 0;
+@@ -814,6 +877,11 @@ void queue_texture_upload_data(const uint8_t* data, uint32_t bytesPerRow, uint32
+   };
+   auto buffer = webgpu::g_device.CreateBuffer(&descriptor);
+   auto* dst = static_cast<uint8_t*>(buffer.GetMappedRange(0, uploadSize));
++  if (dst == nullptr) {
++    // (out of memory even for an error buffer's stand-in mapping: that upload dropped, never a write through null)
++    Log.warn("Overflow texture upload of {} bytes not mapped: left out", uploadSize);
++    return;
++  }
+   for (uint32_t row = 0; row < rowsPerImage; ++row) {
+     memcpy(dst, data, bytesPerRow);
+     data += bytesPerRow;
+diff --git a/lib/gfx/texture.cpp b/lib/gfx/texture.cpp
+index 41e072a..784e63f 100644
+--- a/lib/gfx/texture.cpp
++++ b/lib/gfx/texture.cpp
+@@ -18,6 +18,9 @@
+ #include <fmt/format.h>
+ #include <tracy/Tracy.hpp>
+ #include <webgpu/webgpu_cpp.h>
++#ifdef WEBGPU_DAWN
++#include <dawn/native/DawnNative.h>
++#endif
+ 
+ namespace aurora::gfx {
+ using webgpu::g_device;
+@@ -65,6 +68,32 @@ wgpu::Texture create_texture(const wgpu::TextureDescriptor& desc) {
+       return g_device.CreateErrorTexture(&desc);
+     }
+   }
++#endif
++  return create_texture_capped(desc);
++}
++
++// AURORA_VRAM_CAP_MB=<MB> (tests: a smaller card, 4096 for a 4 GB RTX 3050 laptop): a texture that would take
++// Dawn's estimate of the device's textures and buffers past that is an error object with an OutOfMemory error, as
++// a full GPU makes it. The game's textures (create_texture), the scene's targets (gpu.cpp), the pass snapshots and
++// the offscreen passes (recording.cpp) are made here.
++wgpu::Texture create_texture_capped(const wgpu::TextureDescriptor& desc) {
++#ifdef WEBGPU_DAWN
++  static const uint64_t capBytes = [] {
++    const char* v = SDL_getenv("AURORA_VRAM_CAP_MB");
++    return v != nullptr ? static_cast<uint64_t>(SDL_strtoull(v, nullptr, 10)) << 20 : uint64_t{0};
++  }();
++  if (capBytes != 0) {
++    const auto usage = dawn::native::ComputeEstimatedMemoryUsageInfo(g_device.Get());
++    const uint64_t inUse = usage.texturesUsage + usage.buffersUsage;
++    const uint64_t want = estimate_texture_bytes(desc.format, desc.size, desc.mipLevelCount) *
++                          std::max<uint32_t>(1, desc.sampleCount);
++    if (inUse + want > capBytes) {
++      const auto why = fmt::format("AURORA_VRAM_CAP_MB: {}x{} {} ({} of {} MB in use)", desc.size.width,
++                                   desc.size.height, std::string_view{desc.label}, inUse >> 20, capBytes >> 20);
++      g_device.InjectError(wgpu::ErrorType::OutOfMemory, wgpu::StringView{why.data(), why.size()});
++      return g_device.CreateErrorTexture(&desc);
++    }
++  }
+ #endif
+   return g_device.CreateTexture(&desc);
+ }
+diff --git a/lib/gfx/texture.hpp b/lib/gfx/texture.hpp
+index 0e3d243..13aec76 100644
+--- a/lib/gfx/texture.hpp
++++ b/lib/gfx/texture.hpp
+@@ -57,6 +57,8 @@ struct TextureLiveTotals {
+ TextureLiveTotals texture_live_totals() noexcept;
+ // A game texture made, out of video memory an error object (never fatal; AURORA_FAKE_TEXTURE_OOM for tests)
+ wgpu::Texture create_texture(const wgpu::TextureDescriptor& desc);
++// Any texture made within $AURORA_VRAM_CAP_MB (tests: a smaller card), else as Dawn makes it
++wgpu::Texture create_texture_capped(const wgpu::TextureDescriptor& desc);
+ 
+ struct TextureRef {
+   wgpu::Texture texture;
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index f71c0ed..69510b4 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -29,6 +29,7 @@
+ #include "../gfx/render_worker.hpp"
+ #include "../gfx/readback/gpu.hpp"
+ #include "../gfx/tex_copy_conv.hpp"
++#include "../gfx/texture.hpp"
+ #include "../internal.hpp"
+ #include "../window.hpp"
+ #include "gpu_prof.hpp"
+@@ -465,7 +466,7 @@ TextureWithSampler create_render_texture(uint32_t width, uint32_t height, bool m
+       .mipLevelCount = 1,
+       .sampleCount = sampleCount,
+   };
+-  auto texture = g_device.CreateTexture(&textureDescriptor);
++  auto texture = gfx::create_texture_capped(textureDescriptor);
+ 
+   constexpr wgpu::TextureViewDescriptor viewDescriptor{
+       .label = "Render texture view",
+@@ -584,7 +585,7 @@ static TextureWithSampler create_depth_texture(uint32_t width, uint32_t height)
+       .mipLevelCount = 1,
+       .sampleCount = g_graphicsConfig.msaaSamples,
+   };
+-  auto texture = g_device.CreateTexture(&textureDescriptor);
++  auto texture = gfx::create_texture_capped(textureDescriptor);
+ 
+   const wgpu::TextureViewDescriptor viewDescriptor{
+       .label = "Depth texture view",
+@@ -623,7 +624,7 @@ static TextureWithSampler create_normal_texture(uint32_t width, uint32_t height)
+       .size = size,
+       .format = NormalBufferFormat,
+   };
+-  auto texture = g_device.CreateTexture(&desc);
++  auto texture = gfx::create_texture_capped(desc);
+   auto view = texture.CreateView();
+   return {.texture = std::move(texture), .view = std::move(view), .size = size, .format = NormalBufferFormat};
+ }
+@@ -2237,10 +2238,19 @@ static void resize_swapchain_internal(uint32_t width, uint32_t height, uint32_t
+                            (!g_graphicsConfig.normalBuffer || g_normalBuffer.texture) &&
+                            g_frameBuffer.size.width == width && g_frameBuffer.size.height == height &&
+                            g_frameBuffer.format == g_graphicsConfig.surfaceConfiguration.format;
++  if (!targetsKept) {
++    // the old targets let go first (the copy's bind group holds the resolved one): both sets at once were over a
++    // 4 GB card's memory where the new set alone fits
++    g_CopyBindGroup = {};
++    g_frameBuffer = {};
++    g_frameBufferResolved = {};
++    g_depthBuffer = {};
++    g_normalBuffer = {};
++  }
+   for (; !targetsKept;) {
+ #ifndef __EMSCRIPTEN__
+-    // Out of video memory for the scene's targets (supersampling on a small card): a smaller factor and again,
+-    // not a fatal error in the next draw
++    // Out of video memory for the scene's targets (supersampling on a small card, a resolution above the screen's):
++    // a smaller factor or picture and again, never a fatal error
+     g_device.PushErrorScope(wgpu::ErrorFilter::OutOfMemory);
+ #endif
+     g_frameBuffer = create_render_texture(width, height, true);
+@@ -2279,8 +2289,25 @@ static void resize_swapchain_internal(uint32_t width, uint32_t height, uint32_t
+       height = size.fb_height;
+       continue;
+     }
++    if (outOfMemory && window::lower_frame_buffer_for_memory(width, height, nativeWidth, nativeHeight)) {
++      const auto size = window::get_window_size();
++      if (uint64_t(size.fb_width) * size.fb_height < uint64_t(width) * height) {
++        Log.warn("Out of video memory for {}x{} render targets ({}): {}x{} for the rest of the run", width, height,
++                 why, size.fb_width, size.fb_height);
++        g_frameBuffer = {};
++        g_frameBufferResolved = {};
++        g_depthBuffer = {};
++        g_normalBuffer = {};
++        width = size.fb_width;
++        height = size.fb_height;
++        continue;
++      }
++    }
+     if (outOfMemory) {
+-      Log.fatal("Out of video memory for {}x{} render targets: {}", width, height, why);
++      // even 640x480's targets didn't fit: the game goes on, its drawing dropped (error objects, never fatal:
++      // note_out_of_memory) until the memory guard's lighter graphics or the next resize make room
++      Log.error("Out of video memory for {}x{} render targets, the smallest: {}", width, height, why);
++      note_out_of_memory(why);
+     }
+ #endif
+     break;
+diff --git a/lib/window.cpp b/lib/window.cpp
+index dea3a3a..7b6dd08 100644
+--- a/lib/window.cpp
++++ b/lib/window.cpp
+@@ -36,6 +36,7 @@ extern "C" void Android_UnlockActivityMutex(void);
+ 
+ #include <algorithm>
+ #include <atomic>
++#include <cmath>
+ #include <cstdint>
+ #include <deque>
+ #include <string>
+@@ -66,6 +67,9 @@ std::atomic_bool g_surfaceReady = true;
+ int g_superSample = 1; // aurora_set_supersample: the framebuffer this many times larger
+ int g_superSampleApplied = 1; // the factor get_window_size last used (after the limits below)
+ int g_superSampleMemoryCap = 4; // lowered when the targets didn't fit in video memory (gpu.cpp)
++// the scene's pixels at most, when its targets didn't fit in video memory with supersampling already at 1x (a
++// resolution above the screen's: 2560x1440 on a 1080p screen and a 4 GB card); 0 when they always fit
++int64_t g_frameBufferMemoryPixels = 0;
+ bool g_lastPaused = false;
+ bool g_gotFocus = false;
+ 
+@@ -616,6 +620,12 @@ AuroraWindowSize get_window_size() {
+   } else {
+     g_superSampleApplied = 1;
+   }
++  if (g_frameBufferMemoryPixels > 0 && fb_w > 0 && fb_h > 0 && int64_t(fb_w) * fb_h > g_frameBufferMemoryPixels) {
++    // (lower_frame_buffer_for_memory: the same shape, fewer pixels)
++    const double k = std::sqrt(static_cast<double>(g_frameBufferMemoryPixels) / (double(fb_w) * double(fb_h)));
++    fb_w = std::max(2, static_cast<int>(fb_w * k) & ~1);
++    fb_h = std::max(2, static_cast<int>(fb_h * k) & ~1);
++  }
+ 
+   const float scale = SDL_GetWindowDisplayScale(g_window);
+   return {
+@@ -774,6 +784,22 @@ bool lower_super_sample_for_memory() {
+   return true;
+ }
+ 
++bool lower_frame_buffer_for_memory(uint32_t width, uint32_t height, uint32_t nativeWidth, uint32_t nativeHeight) {
++  constexpr int64_t floorPixels = 640 * 480;
++  const int64_t pixels = int64_t(width) * height;
++  const int64_t surface = int64_t(nativeWidth) * nativeHeight;
++  int64_t cap = pixels > surface && surface >= floorPixels ? surface : pixels / 2;
++  if (cap < floorPixels) {
++    if (pixels <= floorPixels) {
++      return false;
++    }
++    cap = floorPixels;
++  }
++  g_frameBufferMemoryPixels = cap;
++  request_frame_buffer_resize();
++  return true;
++}
++
+ } // namespace aurora::window
+ 
+ #if defined(SDL_PLATFORM_ANDROID)
+diff --git a/lib/window.hpp b/lib/window.hpp
+index dcc3ef8..9f2569d 100644
+--- a/lib/window.hpp
++++ b/lib/window.hpp
+@@ -35,6 +35,10 @@ int super_sample();
+ // The scene's targets didn't fit in video memory: supersampling's factor one lower for the rest of the run
+ // (from the next get_window_size). False when it is not supersampling, nothing to lower.
+ bool lower_super_sample_for_memory();
++// The scene's targets (width x height, the surface nativeWidth x nativeHeight) didn't fit in video memory and
++// supersampling has nothing left to lower: a smaller picture for the rest of the run, first the surface's size (a
++// resolution above the screen's), then half its pixels each time, down to 640x480's. False at that floor.
++bool lower_frame_buffer_for_memory(uint32_t width, uint32_t height, uint32_t nativeWidth, uint32_t nativeHeight);
+ bool initialize_event_watch();
+ bool push_custom_event(CustomEvent eventType);
+ void shutdown();

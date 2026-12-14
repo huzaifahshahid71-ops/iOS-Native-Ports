@@ -1,0 +1,55 @@
+{
+ "desc": "Yoshi's Meadow road trial started by $TTYD_FIELD_TRIAL_TEST: the warp to hei_02, Yoshi put out, the clock waiting; then a ride east logs the first field ridden across",
+ "groups": [
+  "side_jobs",
+  "field_trials"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_FIELD_TRIAL_TEST": "yoshi_meadows",
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "300",
+  "TTYD_PARTY": "4,1,2,3"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "field_trials": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 600",
+  "shot trial_start",
+  "press x",
+  "wait 60",
+  "hold right 240",
+  "wait 30",
+  "shot ridden",
+  "end"
+ ],
+ "log_must": [
+  "^\\[trials\\] yoshi_meadows: start$",
+  "^\\[trials\\] yoshi_meadows: warp to hei_02, 4 targets$",
+  "^\\[trials\\] yoshi_meadows: ready$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "font: no glyph for",
+  "^\\[input\\] FAIL",
+  "^\\[trials\\] test not started"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "trial_start",
+  "ridden"
+ ]
+}

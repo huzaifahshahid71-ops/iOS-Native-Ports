@@ -1,0 +1,31 @@
+{
+ "desc": "Settings > Controls > Rumble off is respected: the game's rumble calls (TTYD_RUMBLE_TEST at frame 300 on the title) still send their motor commands, and the rumble reaches the backend as a stop (TTYD_RUMBLE_LOG)",
+ "groups": [
+  "settings",
+  "rumble"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "rumble": 0
+ },
+ "env": {
+  "TTYD_RUMBLE_LOG": 1,
+  "TTYD_RUMBLE_TEST": 300
+ },
+ "input": [
+  "wait 480",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[rumble\\] test frame 300: padRumbleOn\\(0\\)$",
+  "^\\[rumble\\] port 0: stop \\(Rumble is off in Settings\\)$",
+  "^\\[rumble\\] port 0: hard stop$"
+ ],
+ "log_must_not": [
+  "^\\[rumble\\] port 0: rumble$"
+ ],
+ "new": true
+}

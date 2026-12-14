@@ -1,0 +1,80 @@
+{
+ "desc": "Owner showcase (12-08): Torque at Ultra rank uses every move on his battle menu, one a turn through the menu (the move sweep), the partner put first with Y so Luigi stays lit, the action commands played automatically (shown); Rogueport Sewers (tik_01, battle 25); a 1280x720 clip with sound",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_IMMUNE": 1,
+  "TTYD_MOVE_SWEEP_PARTNER_FIRST": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LUIGI_JOINED": 8,
+  "TTYD_LUIGI_WORN": "3",
+  "TTYD_LUIGI_RANK": "3:2"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 25",
+  "wait_seq 4 2500",
+  "wait 20",
+  "shot clip_start",
+  "wait_seq 2 30000",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Torque in partner slot 2$",
+  "^\\[movesweep\\] rank 2: all [1-9]\\d* moves used$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "pose name not found",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[movesweep\\] .*STUCK",
+  "^\\[movesweep\\] .*: not usable now",
+  "^\\[achelp\\] MISMATCH"
+ ],
+ "timeout": 1500,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Torque's every move at Ultra rank"
+ }
+}

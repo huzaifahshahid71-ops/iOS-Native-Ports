@@ -1,0 +1,52 @@
+{
+ "desc": "Roguelike partner pick (playtest1 report: a partner picked, then Mario fought alone). Seed 4242, 5 floors, Normal, from gor_01 with Flurrie out (TTYD_PARTY 3). The run puts her away; floor 1's pick (a partner promised in the run's first pick) is taken by the test (TTYD_ROGUE_PICK, a partner first). That partner comes out at once and is out in the next floors' fights (2 and 3 forced battles, 5 the boss), logged as each fight starts. The run is won, and Flurrie is out again in gor_01 (TTYD_MODERUN's check: partner out same, 3 -> 3).",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "3",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ROGUE_TEST": "4242,5,1",
+  "TTYD_ROGUE_PICK": "30",
+  "TTYD_ROGUE_FLOORS": "2:battle,3:battle",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 60000
+ },
+ "log_must": [
+  "\\[rogue\\] run from gor_01: seed 4242, 5 floors, difficulty 1",
+  "\\[rogue\\] floor 1: partner out 0",
+  "\\[rogue\\] picked 2:[1-7] on floor 1",
+  "\\[rogue\\] floor 2: partner out [1-7]",
+  "\\[rogue\\] floor 3: partner out [1-7]",
+  "\\[rogue\\] floor 5: partner out [1-7]",
+  "\\[rogue\\] run over: won on floor 5 of 5",
+  "\\[moderun\\] check after Roguelike: .*partner out same \\(3 -> 3\\)",
+  "\\[moderun\\] done"
+ ],
+ "log_must_not": [
+  "\\[rogue\\] test start refused",
+  "\\[rogue\\] run over: (lost|left)",
+  "\\[rogue\\] floor [2-5]: partner out 0",
+  "\\[moderun\\] control not back"
+ ],
+ "timeout": 900
+}

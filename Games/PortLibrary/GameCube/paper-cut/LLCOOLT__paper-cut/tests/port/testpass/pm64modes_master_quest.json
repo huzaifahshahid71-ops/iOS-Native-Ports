@@ -1,0 +1,37 @@
+{
+ "desc": "Paper Mario 64 enemies in the modes, every fight, in Master Quest (Paper Mario 64 enemies in the story off): a Petal Meadows fight (hei_01, depth 1) remixed by Master Quest, then picked: its Goombas, Paragoombas, Koopas as their Paper Mario cousins at chapter 1's numbers (a Goomba 2 HP), drawn from the ROM; the battle played by the battle input",
+ "groups": [
+  "pm64",
+  "pm64modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "master_quest": 1,
+  "pm64_enemies": 1,
+  "pm64_enemies_mix": 3
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "hei_01",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_STORY": "25"
+ },
+ "input": "tests/port/input/battle_jump.txt",
+ "expect_shots": [
+  "battle_0_menu",
+  "battle_2_attack"
+ ],
+ "log_must": [
+  "\\[master quest\\] hei_01 ",
+  "\\[pm64\\] modes: master quest fight \\(depth 1\\) picked, [1-9]\\d* cousins armed",
+  "\\[pm64\\] enemies: \\S.* for kind \\d+, depth 1, HP \\d+"
+ ],
+ "log_must_not": [
+  "battle: no enemy NPC",
+  "OSPanic"
+ ],
+ "timeout": 180
+}

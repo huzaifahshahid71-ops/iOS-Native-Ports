@@ -1,0 +1,43 @@
+{
+ "desc": "A Paper Mario 64 boss's own battle theme over the other soundtracks: Tutankoopa's refight (TTYD_MODE_TEST=pm64:2:2) with the remake's music on plays PM64's Tutankoopa Battle from the linked ROM, not the remake's (TTYD's) boss theme (playtest 3, Android: every PM64 boss fight played TTYD's boss music)",
+ "groups": [
+  "pm64",
+  "bossmusic"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_bosses": 1,
+  "pm64_join": 0,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_music": 1
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_MODE_TEST": "pm64:2:2",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}"
+ },
+ "input": [
+  "wait_seq 4 6000",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] boss: Tutankoopa",
+  "\\[music\\] BGM_CHUBOSS_BATTLE1: Paper Mario 64: Tutankoopa Battle \\(a Paper Mario 64 boss's own\\)",
+  "\\[music\\] battle music: BGM_CHUBOSS_BATTLE1"
+ ],
+ "log_must_not": [
+  "\\[music\\] battle with no music",
+  "boss song 0x[0-9A-F]+ can't be played"
+ ],
+ "timeout": 600
+}

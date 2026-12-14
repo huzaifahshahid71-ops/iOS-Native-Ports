@@ -1,0 +1,63 @@
+{
+ "desc": "Remake look (playtest 1, 11-23): Petal Meadows' bush by the bridge (hei_01, a_kusa_1) hit with A: the GameCube's anm_kusa_1 slides it aside and the pipe to the Rogueport Sewers shows. The remake's stand-in moves with it (remake_3d.cpp's named follows), not left standing over the pipe; then the map entered again (the bush already aside: anm_kusa_1 at its end)",
+ "groups": [
+  "remake_rooms",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "fight 3000",
+  "press_until_control b 900",
+  "walk_to -214 -20 900",
+  "hold up 6",
+  "wait 20",
+  "shot bush_before",
+  "press a",
+  "wait 20",
+  "shot bush_moving1",
+  "wait 20",
+  "shot bush_moving2",
+  "until control 900",
+  "wait 30",
+  "shot bush_after",
+  "end"
+ ],
+ "expect_shots": [
+  "bush_before",
+  "bush_moving1",
+  "bush_moving2",
+  "bush_after"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] door follow hei_01: #h41f118309d35eecb reveal kusa_1_0",
+  "^\\[remake3d\\] door follow hei_01: kusa_1_0 moved "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 900,
+ "new": true
+}

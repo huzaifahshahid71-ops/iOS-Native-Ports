@@ -1,0 +1,101 @@
+{
+ "desc": "Text scale (0.6.0, port/include/port/text_scale.h): the battle recap card on a 4:3 window (1024x768) at Large text 200%. Judge: every label readable and inside its panel, no row over another, nothing past the screen's edges or across a book's spine; at 200 % the letters plainly larger than at 100 %.",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on",
+  "textscale"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "all,-pm64_integration,-stylish_replay",
+  "TTYD_PAUSE_ROW": "Helpers/Battle/Battle recap"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "battle_recap": 1,
+  "widescreen": 0,
+  "window_w": 1024,
+  "window_h": 768,
+  "window_max": 0,
+  "large_text": 4
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait 220",
+  "shot 03_battle",
+  "wait 600",
+  "shot 04_battle",
+  "wait_seq 2 30000",
+  "wait 120",
+  "shot 05_after",
+  "wait 240",
+  "shot 06_card",
+  "wait 180",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] battle_recap on: a battle's recap: full",
+  "^\\[recap\\] battle won: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Battle recap (on)",
+  "shows": "Start menu > Settings > Enhancements > Battle > Battle recap turned on -> the full recap card (on: Short to Full; off: Short to Off, no card)"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^battle_recap=2$"
+  ]
+ }
+}

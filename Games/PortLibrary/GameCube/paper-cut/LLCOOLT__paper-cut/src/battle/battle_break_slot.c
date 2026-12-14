@@ -1,0 +1,1345 @@
+// Slot-machine event (break slot): spinning reels, card symbols and combination effects.
+#pragma optimize_for_size on
+#include "port_hook.h"
+#include <dolphin/pad.h>
+#include "icon_ids.h"
+#include "version.h"
+#include "battle/battle_break_slot.h"
+#include "pc_call.h"
+#include "battle/battle.h"
+#include "battle/battle_audience.h"
+#include "battle/battle_disp.h"
+#include "eff/eff_break.h"
+#include "pmario_sound.h"
+#include "battle/battle_unit.h"
+#include "driver/dispdrv.h"
+#include "driver/icondrv.h"
+#include "evt/evt_cmd.h"
+#include "manager/evtmgr.h"
+#include "mario/mario_pouch.h"
+#include "mario/mariost.h"
+#include "system.h"
+#include <dolphin/gx.h>
+#include <dolphin/mtx.h>
+#include <string.h>
+#include <stdlib.h>
+#include "battle/battle_weapon_power.h"
+#include "battle/battle_database_common.h"
+#include "battle/battle_sub.h"
+#include "battle/battle_event_cmd.h"
+#include "battle/battle_message.h"
+#include "evt/evt_eff.h"
+#include "libc_decls.h"
+#ifdef TARGET_PC
+#include "port/gameplus.h" /* portGameplus: the Automatic assist stops the reels */
+#include "port/brothers.h"  /* Brothers mode: a BINGO! heals Luigi as it heals Mario */
+#include <stdio.h>
+#endif
+#ifdef TARGET_PC
+#include "port/remake_icons.h" /* portRemakeSlotBaseDisp, portRemakeSlotGlowDisp, portRemakeMiniSlotGlowDisp */
+#endif
+#include "wide_x.h"
+#ifdef PORT_MODS
+#include "port/hooks/src_battle_battle_break_slot.h"
+#endif
+// FAKE: battle_break_slot.c calls pouchSetAP through this prototype (the types it was compiled with) instead of the one in mario/mario_pouch.h; same registers, behaviour-identical.
+typedef void (*PouchSetAPS32Fn)(s32);
+
+typedef struct {
+    s32 v[8];
+} SlotCards8;
+typedef struct {
+    s32 v[5];
+} SlotCards5;
+
+BreakSlotReel* BattleBreakSlotReelGetPtr(s32 no);
+void BattleBreakSlot_Start(void);
+#ifdef TARGET_PC
+/* Tests only: TTYD_TEST_BINGO_MATCH=<icon> makes every card land on that icon (the small row's cards and the big
+ * reels' stops), so each bingo is a full match and its BINGO (the remake's glow) shows in every capture. The icon
+ * by number (0-4) or name: mushroom, flower, star, shine, poison. A stop the battle forbids (poison where it can't
+ * land) still spins on to an allowed one first, then shows the icon. -1 when unset */
+static s32 portTestBingoMatch(void) {
+    static s32 sItem = -2;
+    if (sItem == -2) {
+        static const char* const names[5] = {"mushroom", "flower", "star", "shine", "poison"};
+        const char* e = getenv("TTYD_TEST_BINGO_MATCH");
+        s32 k;
+        sItem = -1;
+        if (e != NULL && e[0] >= '0' && e[0] <= '4' && e[1] == 0) {
+            sItem = e[0] - '0';
+        }
+        for (k = 0; e != NULL && k < 5; k++) {
+            if (strcmp(e, names[k]) == 0) {
+                sItem = k;
+            }
+        }
+    }
+    return sItem;
+}
+/* the card at the reel's index made the test's icon (its list too, so the next turn agrees) */
+static void portTestBingoCard(BreakSlotReel* rr) {
+    const s32 item = portTestBingoMatch();
+    if (item >= 0 && rr->cards != NULL && rr->index >= 0 && rr->index < rr->numCards) {
+        rr->cards[rr->index] = item;
+        rr->item = item;
+    }
+}
+#endif
+static void BattleBreakSlotDispReel(CameraId camId, void* param);
+static void item_appear_force(BreakSlotReel* reel, s32 item);
+
+#if VERSION <= VERSION_DEMO_JP
+// the demo keeps these in .data, ahead of the effect scripts
+u16 tex_id_list_small[5] = {0x2B, 0x2D, 0x2F, 0x2E, 0x2C};
+u16 tex_id_list_big[5] = {0x30, 0x32, 0x34, 0x33, 0x31};
+#endif
+
+/** BINGO! with three Mushrooms: fully restores Mario's HP and, unless the partner is knocked out, the partner's. */
+EVT_BEGIN(kinoko_effect)
+    CALL(btlevtcmd_GetUnitId, BTL_UNIT_MARIO, LW(3))
+    CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+    CALL(btlevtcmd_GetMaxHp, LW(3), LW(5))
+    CALL(btlevtcmd_GetPos, LW(3), LW(0), LW(1), LW(2))
+    ADD(LW(1), 50)
+    CALL(evt_eff, STRING(""), STRING("recovery"), 4, LW(0), LW(1), LW(2), LW(5), 0, 0, 0, 0, 0, 0, 0)
+    CALL(btlevtcmd_RecoverHp, LW(3), LW(4), LW(5))
+    CALL(btlevtcmd_AnimeChangePoseFromTable, LW(3), LW(4))
+#ifdef TARGET_PC
+    // Brothers mode: the other brother too (port/include/port/brothers.h; GitHub #127)
+    CALL(portEvtBrothersOther, BTL_UNIT_MARIO, LW(3), LW(6))
+    IF_INT_NOT_EQUAL(LW(3), -1)
+        CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+        CALL(btlevtcmd_GetMaxHp, LW(3), LW(5))
+        CALL(btlevtcmd_GetPos, LW(3), LW(0), LW(1), LW(2))
+        ADD(LW(1), 50)
+        CALL(evt_eff, STRING(""), STRING("recovery"), 4, LW(0), LW(1), LW(2), LW(5), 0, 0, 0, 0, 0, 0, 0)
+        CALL(btlevtcmd_RecoverHp, LW(3), LW(4), LW(5))
+        CALL(btlevtcmd_AnimeChangePoseFromTable, LW(3), LW(4))
+    END_IF
+#endif
+    CALL(btlevtcmd_GetUnitId, BTL_UNIT_PARTNER, LW(3))
+    IF_INT_NOT_EQUAL(LW(3), -1)
+        CALL(btlevtcmd_CheckStatus, LW(3), STATUS_INSTANT_KILL, LW(0))
+        IF_INT_EQUAL(LW(0), 0)
+            CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+            CALL(btlevtcmd_GetMaxHp, LW(3), LW(5))
+            CALL(btlevtcmd_GetPos, LW(3), LW(0), LW(1), LW(2))
+            ADD(LW(1), 50)
+            CALL(evt_eff, STRING(""), STRING("recovery"), 4, LW(0), LW(1), LW(2), LW(5), 0, 0, 0, 0, 0, 0, 0)
+            CALL(btlevtcmd_RecoverHp, LW(3), LW(4), LW(5))
+            CALL(btlevtcmd_AnimeChangePoseFromTable, LW(3), LW(4))
+        END_IF
+    END_IF
+    RETURN
+EVT_END()
+
+/** BINGO! with three Fire Flowers: fully restores Mario's FP. */
+EVT_BEGIN(flower_effect)
+    CALL(btlevtcmd_GetUnitId, BTL_UNIT_MARIO, LW(3))
+    CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+    CALL(btlevtcmd_GetMaxFp, LW(3), LW(5))
+    CALL(btlevtcmd_GetPos, LW(3), LW(0), LW(1), LW(2))
+    ADD(LW(1), 50)
+    CALL(evt_eff, STRING(""), STRING("recovery"), 5, LW(0), LW(1), LW(2), LW(5), 0, 0, 0, 0, 0, 0, 0)
+    CALL(btlevtcmd_RecoverFp, LW(3), LW(4), LW(5))
+#ifdef TARGET_PC
+    // Brothers mode: the other brother's FP too, when it is his own (port/include/port/brothers.h; GitHub #127)
+    CALL(portEvtBrothersOther, BTL_UNIT_MARIO, LW(3), LW(6))
+    IF_INT_NOT_EQUAL(LW(3), -1)
+        IF_INT_EQUAL(LW(6), 1)
+            CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+            CALL(btlevtcmd_GetMaxFp, LW(3), LW(5))
+            CALL(btlevtcmd_GetPos, LW(3), LW(0), LW(1), LW(2))
+            ADD(LW(1), 50)
+            CALL(evt_eff, STRING(""), STRING("recovery"), 5, LW(0), LW(1), LW(2), LW(5), 0, 0, 0, 0, 0, 0, 0)
+            CALL(btlevtcmd_RecoverFp, LW(3), LW(4), LW(5))
+        END_IF
+    END_IF
+#endif
+    RETURN
+EVT_END()
+
+/** BINGO! with three Shine Sprites: fully restores Mario's and the partner's HP, then a second later Mario's FP. */
+EVT_BEGIN(shine_effect)
+    CALL(btlevtcmd_GetUnitId, BTL_UNIT_MARIO, LW(3))
+    CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+    CALL(btlevtcmd_GetMaxHp, LW(3), LW(5))
+    CALL(btlevtcmd_GetPos, LW(3), LW(0), LW(1), LW(2))
+    ADD(LW(1), 50)
+    CALL(evt_eff, STRING(""), STRING("recovery"), 4, LW(0), LW(1), LW(2), LW(5), 0, 0, 0, 0, 0, 0, 0)
+    CALL(btlevtcmd_RecoverHp, LW(3), LW(4), LW(5))
+    CALL(btlevtcmd_AnimeChangePoseFromTable, LW(3), LW(4))
+#ifdef TARGET_PC
+    // Brothers mode: the other brother too (port/include/port/brothers.h; GitHub #127)
+    CALL(portEvtBrothersOther, BTL_UNIT_MARIO, LW(3), LW(6))
+    IF_INT_NOT_EQUAL(LW(3), -1)
+        CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+        CALL(btlevtcmd_GetMaxHp, LW(3), LW(5))
+        CALL(btlevtcmd_GetPos, LW(3), LW(0), LW(1), LW(2))
+        ADD(LW(1), 50)
+        CALL(evt_eff, STRING(""), STRING("recovery"), 4, LW(0), LW(1), LW(2), LW(5), 0, 0, 0, 0, 0, 0, 0)
+        CALL(btlevtcmd_RecoverHp, LW(3), LW(4), LW(5))
+        CALL(btlevtcmd_AnimeChangePoseFromTable, LW(3), LW(4))
+    END_IF
+#endif
+    CALL(btlevtcmd_GetUnitId, BTL_UNIT_PARTNER, LW(3))
+    IF_INT_NOT_EQUAL(LW(3), -1)
+        CALL(btlevtcmd_CheckStatus, LW(3), STATUS_INSTANT_KILL, LW(0))
+        IF_INT_EQUAL(LW(0), 0)
+            CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+            CALL(btlevtcmd_GetMaxHp, LW(3), LW(5))
+            CALL(btlevtcmd_GetPos, LW(3), LW(0), LW(1), LW(2))
+            ADD(LW(1), 50)
+            CALL(evt_eff, STRING(""), STRING("recovery"), 4, LW(0), LW(1), LW(2), LW(5), 0, 0, 0, 0, 0, 0, 0)
+            CALL(btlevtcmd_RecoverHp, LW(3), LW(4), LW(5))
+            CALL(btlevtcmd_AnimeChangePoseFromTable, LW(3), LW(4))
+        END_IF
+    END_IF
+    WAIT_FRAMES(60)
+    CALL(btlevtcmd_GetUnitId, BTL_UNIT_MARIO, LW(3))
+    CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+    CALL(btlevtcmd_GetMaxFp, LW(3), LW(5))
+    CALL(btlevtcmd_GetPos, LW(3), LW(0), LW(1), LW(2))
+    ADD(LW(1), 50)
+    CALL(evt_eff, STRING(""), STRING("recovery"), 5, LW(0), LW(1), LW(2), LW(5), 0, 0, 0, 0, 0, 0, 0)
+    CALL(btlevtcmd_RecoverFp, LW(3), LW(4), LW(5))
+#ifdef TARGET_PC
+    // Brothers mode: the other brother's FP too, when it is his own (port/include/port/brothers.h; GitHub #127)
+    CALL(portEvtBrothersOther, BTL_UNIT_MARIO, LW(3), LW(6))
+    IF_INT_NOT_EQUAL(LW(3), -1)
+        IF_INT_EQUAL(LW(6), 1)
+            CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+            CALL(btlevtcmd_GetMaxFp, LW(3), LW(5))
+            CALL(btlevtcmd_GetPos, LW(3), LW(0), LW(1), LW(2))
+            ADD(LW(1), 50)
+            CALL(evt_eff, STRING(""), STRING("recovery"), 5, LW(0), LW(1), LW(2), LW(5), 0, 0, 0, 0, 0, 0, 0)
+            CALL(btlevtcmd_RecoverFp, LW(3), LW(4), LW(5))
+        END_IF
+    END_IF
+#endif
+    RETURN
+EVT_END()
+
+/**
+ * Weapon for the Poison Mushroom BINGO! (doku_kinoko_effect): halves the HP of Mario and the partner;
+ * always hits, pierces defense and can't be guarded.
+ */
+BattleWeapon weapon_doku_kinoko = {
+    NULL, 0, // name..icon
+    {0}, // pad_06
+    0, NULL, // itemId..description
+    100, // baseAccuracy
+    0, 0, 0, 0.0f, 0, 0, 0, 0, // baseFpCost..reserved_1B
+    weaponGetPowerHPHalf, // hpDamageFn
+    {0}, // hpDamageWork
+    NULL, // fpDamageFn
+    {0}, // fpDamageWork
+    TARGET_CLASS_NO_TREE_OR_SWITCH | TARGET_CLASS_NO_SYSTEM_UNIT | TARGET_CLASS_NO_OPPOSING_ALLIANCE | TARGET_CLASS_MAIN_PARTS | TARGET_CLASS_MULTIPLE, // targetClassFlags
+    TARGET_PROP_START_OPPOSING_SIDE, // targetPropertyFlags
+    ELEMENT_NORMAL, 0, // element..damagePattern
+    3, // acLevel
+    2, // reserved_6F
+    NULL, // acHelpMsg
+    SPECIAL_ALWAYS_HITS | SPECIAL_PIERCES_DEFENSE | SPECIAL_UNGUARDABLE, // special
+    COUNTER_RESIST_ALL, // counterResistFlags
+    0, 0, 0, 0, 0, 0, 0, 0, // targetWeightFlags..poisonChance
+    0, 0, 0, 0, 0, 0, 0, 0, // poisonTime..dodgyTime
+    0, 0, 0, 0, 0, 0, 0, 0, // burnChance..atkChangeChance
+    0, 0, 0, 0, 0, 0, 0, 0, // atkChangeTime..ohkoChance
+    0, 0, 0, 0, 0, 0, 0, 0, // chargeStrength..paybackTime
+    0, 0, 0, 0, 0, 0, 0, // holdFastTime..fpRegenStrength
+    {0}, // pad_AE
+    NULL, // attackEvtScript
+    {0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0}, // stageEffectRates
+};
+
+/** Weapon for the second half of the Poison Mushroom BINGO!: halves Mario's FP a second after the HP hit. */
+BattleWeapon weapon_doku_kinoko_fp = {
+    NULL, 0, // name..icon
+    {0}, // pad_06
+    0, NULL, // itemId..description
+    100, // baseAccuracy
+    0, 0, 0, 0.0f, 0, 0, 0, 0, // baseFpCost..reserved_1B
+    NULL, // hpDamageFn
+    {0}, // hpDamageWork
+    weaponGetFPPowerFPHalf, // fpDamageFn
+    {0}, // fpDamageWork
+    TARGET_CLASS_NO_TREE_OR_SWITCH | TARGET_CLASS_NO_SYSTEM_UNIT | TARGET_CLASS_NO_OPPOSING_ALLIANCE | TARGET_CLASS_MAIN_PARTS | TARGET_CLASS_MULTIPLE, // targetClassFlags
+    TARGET_PROP_START_OPPOSING_SIDE, // targetPropertyFlags
+    ELEMENT_NORMAL, 0, // element..damagePattern
+    3, // acLevel
+    2, // reserved_6F
+    NULL, // acHelpMsg
+    SPECIAL_ALWAYS_HITS | SPECIAL_PIERCES_DEFENSE | SPECIAL_UNGUARDABLE, // special
+    COUNTER_RESIST_ALL, // counterResistFlags
+    0, 0, 0, 0, 0, 0, 0, 0, // targetWeightFlags..poisonChance
+    0, 0, 0, 0, 0, 0, 0, 0, // poisonTime..dodgyTime
+    0, 0, 0, 0, 0, 0, 0, 0, // burnChance..atkChangeChance
+    0, 0, 0, 0, 0, 0, 0, 0, // atkChangeTime..ohkoChance
+    0, 0, 0, 0, 0, 0, 0, 0, // chargeStrength..paybackTime
+    0, 0, 0, 0, 0, 0, 0, // holdFastTime..fpRegenStrength
+    {0}, // pad_AE
+    NULL, // attackEvtScript
+    {0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0}, // stageEffectRates
+};
+
+/**
+ * BINGO!
+ * with three Poison Mushrooms: hits Mario and the partner with the HP-halving weapon,
+ * then a second later halves Mario's FP.
+ */
+EVT_BEGIN(doku_kinoko_effect)
+    CALL(btlevtcmd_GetUnitId, BTL_UNIT_MARIO, LW(3))
+    CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+    CALL(btlevtcmd_CheckDamage, BTL_UNIT_MARIO, LW(3), LW(4), PTR(&weapon_doku_kinoko), 0, LW(5))
+    CALL(btlevtcmd_GetUnitId, BTL_UNIT_PARTNER, LW(3))
+    IF_INT_NOT_EQUAL(LW(3), -1)
+        CALL(btlevtcmd_CheckStatus, LW(3), STATUS_INSTANT_KILL, LW(0))
+        IF_INT_EQUAL(LW(0), 0)
+            CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+            CALL(btlevtcmd_CheckDamage, BTL_UNIT_MARIO, LW(3), LW(4), PTR(&weapon_doku_kinoko), DAMAGE_FLAG_LAST_HIT, LW(5))
+        END_IF
+    END_IF
+    WAIT_FRAMES(60)
+    CALL(btlevtcmd_GetUnitId, BTL_UNIT_MARIO, LW(3))
+    CALL(btlevtcmd_GetBodyId, LW(3), LW(4))
+    CALL(btlevtcmd_CheckDamage, BTL_UNIT_MARIO, LW(3), LW(4), PTR(&weapon_doku_kinoko_fp), DAMAGE_FLAG_LAST_HIT, LW(5))
+    RETURN
+EVT_END()
+
+#if VERSION >= VERSION_US
+// US battle textures are 0x16 higher
+u16 tex_id_list_small[5] = {0x41, 0x43, 0x45, 0x44, 0x42};
+u16 tex_id_list_big[5] = {0x46, 0x48, 0x4A, 0x49, 0x47};
+#else
+#if VERSION >= VERSION_JP
+u16 tex_id_list_small[5] = {0x2B, 0x2D, 0x2F, 0x2E, 0x2C};
+u16 tex_id_list_big[5] = {0x30, 0x32, 0x34, 0x33, 0x31};
+#endif
+#endif
+
+/** BINGO! with three Stars: no script work; the Star Power refill and sound are done by BattleBreakSlot_Main. */
+EVT_BEGIN(star_effect)
+    RETURN
+EVT_END()
+
+/** Announces the Mushroom BINGO! result (msg_slot_HP_max) for 120 frames. */
+EVT_BEGIN(msg_hp_max)
+    CALL(btlevtcmd_AnnounceMessage, 0, 0, -205, STRING("msg_slot_HP_max"), 120)
+    RETURN
+EVT_END()
+
+/** Announces the Fire Flower BINGO! result (msg_slot_FP_max). */
+EVT_BEGIN(msg_fp_max)
+    CALL(btlevtcmd_AnnounceMessage, 0, 0, -205, STRING("msg_slot_FP_max"), 120)
+    RETURN
+EVT_END()
+
+/** Announces the Star BINGO! result (msg_slot_SP_max). */
+EVT_BEGIN(msg_star_max)
+    CALL(btlevtcmd_AnnounceMessage, 0, 0, -205, STRING("msg_slot_SP_max"), 120)
+    RETURN
+EVT_END()
+
+/** Announces the Shine Sprite BINGO! result (msg_slot_HPFPSP_max). */
+EVT_BEGIN(msg_super_max)
+    CALL(btlevtcmd_AnnounceMessage, 0, 0, -205, STRING("msg_slot_HPFPSP_max"), 120)
+    RETURN
+EVT_END()
+
+/** Announces the Poison Mushroom BINGO! result (msg_slot_HPFPSP_half). */
+EVT_BEGIN(msg_fault)
+    CALL(btlevtcmd_AnnounceMessage, 0, 0, -205, STRING("msg_slot_HPFPSP_half"), 120)
+    RETURN
+EVT_END()
+
+// FAKE: inlining off (FAKES.md); without it 8 functions change length, e.g. BattleBreakSlotReelGetPtr 15 -> 6 instructions
+#pragma dont_inline on
+/** Returns the battle's Bingo slot state. */
+BreakSlotWork* PORT_HOOKABLE(BattleBreakSlotGetPtr)(void) {
+    return &_battleWorkPointer->breakSlot;
+}
+
+/** Returns Bingo reel no (0-2). */
+BreakSlotReel* BattleBreakSlotReelGetPtr(s32 no) {
+    return &BattleBreakSlotGetPtr()->reels[no];
+}
+#pragma dont_inline reset
+
+/**
+ * Cards on each of the three Bingo reels in order (0 Mushroom, 1 Fire Flower, 2 Star, 3 Shine Sprite,
+ * 4 Poison Mushroom), copied into the reels by BattleBreakSlotInit.
+ */
+const SlotCards8 R_slot_1_cards = {{0, 1, 2, 1, 2, 0, 3, 4}};
+const SlotCards8 R_slot_2_cards = {{3, 1, 0, 1, 4, 2, 0, 2}};
+const SlotCards5 R_slot_3_cards = {{0, 1, 2, 3, 4}};
+
+/**
+ * Resets the Bingo slots at battle start and gives each of the three reels its cards (0 Mushroom, 1 Fire Flower,
+ * 2 Star, 3 Shine Sprite, 4 Poison Mushroom): two eight-card reels and a five-card one.
+ */
+void PORT_HOOKABLE(BattleBreakSlot_Init)(void) {
+    BreakSlotWork* wp = BattleBreakSlotGetPtr();
+    SlotCards8 c1 = R_slot_1_cards;
+    SlotCards8 c2 = R_slot_2_cards;
+    SlotCards5 c3 = R_slot_3_cards;
+    BreakSlotReel* reel;
+    s32 i;
+
+    memset(wp, 0, sizeof(BreakSlotWork));
+    i = 0;
+    wp->phase = 0;
+    reel = BattleBreakSlotReelGetPtr(0);
+    for (; i < 3; i++, reel++) {
+        reel->kind = i;
+        reel->state = 0;
+    }
+    reel = BattleBreakSlotReelGetPtr(0);
+    reel->numCards = 8;
+    reel->cards = BattleAlloc(reel->numCards * 4);
+    memcpy(reel->cards, &c1, reel->numCards * 4);
+    reel = BattleBreakSlotReelGetPtr(1);
+    reel->numCards = 8;
+    reel->cards = BattleAlloc(reel->numCards * 4);
+    memcpy(reel->cards, &c2, reel->numCards * 4);
+    reel = BattleBreakSlotReelGetPtr(2);
+    reel->numCards = 5;
+    reel->cards = BattleAlloc(reel->numCards * 4);
+    memcpy(reel->cards, &c3, reel->numCards * 4);
+}
+
+/**
+ * Per-frame Bingo slot sequence: once three reels are filled the camera turns to the reels, they spin and stop,
+ * and on a match the BINGO!
+ * plays out: the matching recovery script runs,
+ * the crowd grows (to full for Shine Sprites, empties for Poison Mushrooms) and the result is announced;
+ * the boosted turns are set in breakTurn. A mismatch plays the failure sound.
+ * PAL plays a language-dependent number of break hits (one more in Italian).
+ */
+void PORT_HOOKABLE(BattleBreakSlot_Main)(void) {
+    static f32 updown;
+    BattleWork* wp = _battleWorkPointer;
+    BattleDebugCtrl* dbg2 = &wp->debug;
+    BattleAudience* aud = BattleAudienceBaseGetPtr();
+    BreakSlotWork* slot = BattleBreakSlotGetPtr();
+    BattleUnit* mario = BattleGetMarioPtr(wp);
+    BattleUnit* party = BattleGetPartyPtr(wp);
+    BreakSlotReel* reel;
+    BreakSlotReel* rr;
+    s32 count;
+    s32 item;
+#if VERSION >= VERSION_DEMO_EU
+    BOOL isBreakFrame;
+#endif
+#ifdef TARGET_PC
+    /* PC port: the reel's ending tests k == 200 ("no audience member still busy") at phaseTimer count + 100, but
+       only the count + 90 frame's loop sets it, on an earlier call: the GameCube read whatever its register held,
+       the PC's zeroed locals never matched and the camera kept the reels' close-up. Count + 90 holds its frame
+       (phaseTimer--) until that loop ends at 200, so 200 is what the later frame means. */
+    s32 k = 200;
+#else
+    s32 k;
+#endif
+    s32 i;
+    f32 y;
+
+#if VERSION >= VERSION_DEMO_EU
+    // PAL: phase 6 plays a language-dependent number of break hits (count) every i frames;
+    // count and i are reused for this (separate live ranges, as in the original)
+    switch (gp->language) {
+        case 4: // Italian: one more break hit
+            count = 7;
+            i = 20;
+            break;
+        default:
+            count = 6;
+            i = 20;
+            break;
+    }
+#endif
+
+    switch (slot->phase) {
+        case 0:
+            count = 0;
+            reel = BattleBreakSlotReelGetPtr(0);
+            for (i = 0; i < 3; i++, reel++) {
+                if (reel->state == 2) {
+                    count++;
+                }
+            }
+            if (count == 2) {
+
+                if (BattleBreakSlotReelGetPtr(0)->item != BattleBreakSlotReelGetPtr(1)->item) {
+                    slot->phase = 1;
+                    slot->phaseTimer = 0;
+                }
+            }
+            break;
+        case 1:
+            if (slot->phaseTimer == 60) {
+                reel = BattleBreakSlotReelGetPtr(0);
+                for (i = 2; i != 0; i--, reel++) {
+                    reel->state = 3;
+                    reel->counter = 0;
+                }
+            }
+            count = 0;
+            reel = BattleBreakSlotReelGetPtr(0);
+            for (i = 0; i < 3; i++, reel++) {
+                if (reel->state == 0) {
+                    count++;
+                }
+            }
+            if (count == 3) {
+                slot->phase = 8;
+                slot->reelNo = 0;
+            }
+            slot->phaseTimer++;
+            break;
+        case 2:
+            count = 0;
+            reel = BattleBreakSlotReelGetPtr(0);
+            for (i = 0; i < 3; i++, reel++) {
+                if (reel->state == 6 || reel->state == 10) {
+                    count++;
+                }
+            }
+            if (count == 3) {
+                slot->phase = 3;
+                slot->phaseTimer = 0;
+                reel = BattleBreakSlotReelGetPtr(0);
+                for (i = 0; i < 3; i++, reel++) {
+                    if (reel->state == 6) {
+                        reel->state = 7;
+                    }
+                }
+                slot->startSfxId = psndSFXOn("SFX_BTL_SLOT_START1");
+            }
+            break;
+        case 3:
+            count = 0;
+            reel = BattleBreakSlotReelGetPtr(0);
+            for (i = 0; i < 3; i++, reel++) {
+                if (reel->state == 10) {
+                    count++;
+                }
+            }
+            if (count == 3) {
+                slot->phase = 4;
+                slot->phaseTimer = 0;
+                psndSFXOff(slot->startSfxId);
+            }
+#ifdef TARGET_PC
+            /* the Automatic attack assist (port/include/port/gameplus.h; story mode's and one-switch play's battles
+               too) means no presses at all: the reels, which wait for A, are stopped as a player would, one every
+               40 frames from the 45th, wherever they are spinning (the result left to the reels). Without it the
+               battle waited for an A that never came (playfin2_1126) */
+            if (((keyGetButtonTrg(0) & PAD_BUTTON_A) ||
+                 (portGameplus("ac_attack_assist") == 2 && slot->phaseTimer >= 45 && (slot->phaseTimer - 45) % 40 == 0)) &&
+                slot->phaseTimer >= 15) {
+                if (!(keyGetButtonTrg(0) & PAD_BUTTON_A) && getenv("TTYD_AC_LOG") != NULL) {
+                    printf("[bingo] Automatic stops a reel at frame %d\n", (int)slot->phaseTimer);
+                    fflush(stdout);
+                }
+#else
+            if ((keyGetButtonTrg(0) & PAD_BUTTON_A) && slot->phaseTimer >= 15) {
+#endif
+                reel = BattleBreakSlotReelGetPtr(0);
+                for (i = 0; i < 3; i++, reel++) {
+                    if (reel->state == 8) {
+                        reel->state = 9;
+                        reel->spinAccel = -1.0f * (0.2f + 0.15f * rand() / 32767.0f);
+                        reel->spinAccel = -1.0f;
+                        break;
+                    }
+                }
+            }
+            slot->phaseTimer++;
+            break;
+        case 4:
+            if (slot->phaseTimer == 20) {
+                count = 0;
+                reel = BattleBreakSlotReelGetPtr(0);
+                for (i = 0; i < 2; i++, reel++) {
+                    if (reel->item == reel[1].item) {
+                        count++;
+                    }
+                }
+                if (count >= 2) {
+                    slot->phase = 5;
+                    psndSFXOn("SFX_BTL_SLOT_SUCCESS1");
+                    reel = BattleBreakSlotReelGetPtr(0);
+                    for (i = 3; i != 0; i--, reel++) {
+                        reel->state = 11;
+                        reel->counter = 0;
+                    }
+                } else {
+                    slot->phase = 7;
+                    psndSFXOn("SFX_BTL_SYS_BREAK_FAILRE1");
+                    reel = BattleBreakSlotReelGetPtr(0);
+                    for (i = 3; i != 0; i--, reel++) {
+                        reel->state = 12;
+                        reel->counter = 0;
+                    }
+                }
+            }
+            slot->phaseTimer++;
+            break;
+        case 5:
+            count = 0;
+            reel = BattleBreakSlotReelGetPtr(0);
+            for (i = 0; i < 3; i++, reel++) {
+                if (reel->state == 0) {
+                    count++;
+                }
+            }
+            if (count == 3) {
+                slot->phase = 6;
+                slot->phaseTimer = 0;
+            }
+            break;
+        case 6:
+            if (slot->phaseTimer == 0) {
+                if (BattleBreakSlotReelGetPtr(0)->item != 4) {
+                    effBreakEntry(0, 240, 0.0f, 80.0f, 0.0f);
+                } else {
+                    slot->phaseTimer = 101;
+                    BattleAudienceSoundBooing();
+                }
+            }
+#if VERSION >= VERSION_DEMO_EU
+            isBreakFrame = FALSE;
+            for (item = 1; item <= count; item++) {
+                if (slot->phaseTimer == item * i) {
+                    isBreakFrame = TRUE;
+                    break;
+                }
+            }
+            if (isBreakFrame) {
+                psndSFXOn("SFX_BTL_SYS_BREAK1");
+                btl_camera_shake_h(0, 5.0f, 0.0f, 10, 0);
+            }
+            count *= i; // now the frame of the last hit
+#else
+            if (slot->phaseTimer == 20 || slot->phaseTimer == 40 || slot->phaseTimer == 60 || slot->phaseTimer == 80 ||
+                slot->phaseTimer == 100 || slot->phaseTimer == 120) {
+                psndSFXOn("SFX_BTL_SYS_BREAK1");
+                btl_camera_shake_h(0, 5.0f, 0.0f, 10, 0);
+            }
+            count = 120; // the frame of the last hit
+#endif
+            if (slot->phaseTimer == count) {
+                BattleAudienceSoundCheer(240, 240);
+            }
+            if (slot->phaseTimer == count + 10) {
+                switch (BattleBreakSlotReelGetPtr(0)->item) {
+                    case 0:
+                        evtEntry(kinoko_effect, 0, EVENT_START_NOW);
+                        slot->breakTurn = 4;
+                        slot->spMultiplier = 2.0f;
+                        break;
+                    case 1:
+                        evtEntry(flower_effect, 0, EVENT_START_NOW);
+                        slot->breakTurn = 4;
+                        slot->spMultiplier = 2.0f;
+                        break;
+                    case 2:
+                        evtEntry(star_effect, 0, EVENT_START_NOW);
+                        pouchSetAP(pouchGetMaxAP());
+                        psndSFXOn("SFX_HP_RECOVER_BIG1");
+                        slot->breakTurn = 4;
+                        slot->spMultiplier = 2.0f;
+                        break;
+                    case 3:
+                        evtEntry(shine_effect, 0, EVENT_START_NOW);
+                        pouchSetAP(pouchGetMaxAP());
+                        slot->breakTurn = 6;
+                        slot->spMultiplier = 3.0f;
+                        break;
+                    case 4:
+                        evtEntry(doku_kinoko_effect, 0, EVENT_START_NOW);
+                        PCCALL(((PouchSetAPS32Fn)pouchSetAP)(pouchGetAP() / 2), pouchSetAP(pouchGetAP() / 2));
+                        break;
+                }
+            }
+            if (slot->phaseTimer == count + 20) {
+                switch (BattleBreakSlotReelGetPtr(0)->item) {
+                    case 0:
+                    case 1:
+                    case 2:
+                    case 3:
+                    case 4:
+                        btl_camera_set_mode(0, 6);
+                        btl_camera_set_moveSpeedLv(0, 2);
+                        break;
+                }
+                if (_battleWorkPointer->flags & BATTLE_FLAG_WIDE_STAGE) {
+                    btl_camera_set_mode(0, 0);
+                }
+            }
+            if (slot->phaseTimer == count + 60) {
+                updown = 0.0f;
+                switch (BattleBreakSlotReelGetPtr(0)->item) {
+                    case 0:
+                    case 1:
+                    case 2:
+                        updown = BattleAudienceAddAudienceNum(aud->maxAudience / 2);
+                        break;
+                    case 3:
+                        updown = BattleAudienceAddAudienceNum(aud->maxAudience);
+                        break;
+                    case 4:
+                        updown = BattleAudienceAddAudienceNum(-aud->maxAudience);
+                        break;
+                }
+                if (_battleWorkPointer->flags & BATTLE_FLAG_WIDE_STAGE) {
+                    updown = 0.0f;
+                }
+            }
+            if (slot->phaseTimer == count + 89 && updown != 0.0f) {
+                BattleAudienceSoundRun(0);
+            }
+            if (slot->phaseTimer == count + 90) {
+                if (!((u32)_battleWorkPointer->cameraWork.flags & CAMERA_FLAG_SHAKE_H)) {
+                    btl_camera_shake_h(0, 2.0f, 2.0f, 1000, 0);
+                }
+                for (k = 0; k < AUDIENCE_MEMBER_MAX; k++) {
+                    if ((u8)BattleAudience_GetExist(k) == 1) {
+                        if (BattleAudienceGetPtr(k)->status == 11 || BattleAudienceGetPtr(k)->status == 12) {
+                            slot->phaseTimer--;
+                            break;
+                        }
+                    }
+                }
+                if (k == 200) {
+                    btl_camera_noshake(0);
+                    BattleAudienceSoundStop(13);
+                }
+            }
+            if (slot->phaseTimer == count + 100 && k == 200) {
+                btl_camera_set_mode(0, 0);
+                btl_camera_noshake(0);
+            }
+            if (slot->phaseTimer == count + 150) {
+                BattleAudienceAddTargetNum(0.0f, updown);
+                slot->phase = 8;
+#if VERSION <= VERSION_DEMO_JP
+                slot->flags &= ~BREAK_SLOT_FLAG_QUEEN_FORCE_STAR;
+#else
+                slot->flags &= ~BREAK_SLOT_FLAG_QUEEN_FORCE_SHINE;
+#endif
+#if VERSION >= VERSION_US
+                {
+#else
+                if (gp->language == 0U) {
+#endif
+                    switch (BattleBreakSlotReelGetPtr(0)->item) {
+                        case 0:
+                            slot->evt = evtEntry(msg_hp_max, 0, EVENT_START_NOW);
+                            break;
+                        case 1:
+                            slot->evt = evtEntry(msg_fp_max, 0, EVENT_START_NOW);
+                            break;
+                        case 2:
+                            slot->evt = evtEntry(msg_star_max, 0, EVENT_START_NOW);
+                            break;
+                        case 3:
+                            slot->evt = evtEntry(msg_super_max, 0, EVENT_START_NOW);
+                            break;
+                        case 4:
+                            slot->evt = evtEntry(msg_fault, 0, EVENT_START_NOW);
+                            break;
+                    }
+                }
+            }
+            slot->phaseTimer++;
+            break;
+        case 7:
+            count = 0;
+            reel = BattleBreakSlotReelGetPtr(0);
+            for (i = 0; i < 3; i++, reel++) {
+                if (reel->state == 0) {
+                    count++;
+                }
+            }
+            if (count == 3) {
+                slot->phase = 8;
+            }
+            break;
+        case 8:
+            slot->phase = 0;
+            break;
+    }
+
+    i = 0;
+    rr = BattleBreakSlotReelGetPtr(0);
+    for (; i < 3; i++, rr++) {
+        switch (rr->state) {
+            case 0:
+                rr->flags &= ~1;
+                rr->alpha = 255;
+                break;
+            case 1:
+                if (i != 2) {
+                    rr->flags |= 1;
+                }
+                rr->counter++;
+                if (rr->counter <= 5) {
+                    y = intplGetValue(0, 110.0f, 142.0f, rr->counter, 5);
+                    rr->pos = (Vec){42.0f * i + 226.0f, y, 0.0f};
+                    rr->scale = (Vec){0.8f, 0.8f, 0.8f};
+                    rr->rot = (Vec){0.0f, 0.0f, 0.0f};
+                    rr->pivot = (Vec){0.0f, 0.0f, 0.0f};
+                    rr->alpha = 255;
+                } else {
+                    y = intplGetValue(4, 142.0f, 174.0f, rr->counter - 5, 20);
+                    rr->pos = (Vec){42.0f * i + 226.0f, y, 0.0f};
+                    rr->scale = (Vec){0.8f, 0.8f, 0.8f};
+                    rr->rot = (Vec){0.0f, 0.0f, 0.0f};
+                    rr->pivot = (Vec){0.0f, 0.0f, 0.0f};
+                    rr->alpha = 255;
+                }
+                if (rr->counter >= 25) {
+                    rr->state = 2;
+                    rr->index++;
+                    if (rr->index >= rr->numCards) {
+                        rr->index -= rr->numCards;
+                    }
+                    rr->item = rr->cards[rr->index];
+#ifdef TARGET_PC
+                    portTestBingoCard(rr);
+#endif
+                    rr->pos = (Vec){42.0f * i + 226.0f, 142.0f, 0.0f};
+                }
+                break;
+            case 2:
+                rr->pos = (Vec){42.0f * i + 226.0f, 142.0f, 0.0f};
+                rr->scale = (Vec){0.8f, 0.8f, 0.8f};
+                rr->rot = (Vec){0.0f, 0.0f, 0.0f};
+                if (rr->flags & 2) {
+                    rr->flags &= ~2;
+                    rr->state = 3;
+                    rr->counter = 0;
+                }
+                break;
+            case 3:
+                y = intplGetValue(0, 142.0f, 174.0f, rr->counter, 20);
+                rr->pos = (Vec){42.0f * i + 226.0f, y, 0.0f};
+                rr->scale = (Vec){0.8f, 0.8f, 0.8f};
+                rr->rot = (Vec){0.0f, 0.0f, 0.0f};
+                rr->counter++;
+                if (rr->counter > 20) {
+                    rr->state = 0;
+                    rr->counter = 0;
+                    rr->flags &= ~1;
+                }
+                break;
+            case 4:
+                y = intplGetValue(0, 142.0f, 174.0f, rr->counter, 20);
+                rr->pos = (Vec){42.0f * i + 226.0f, y, 0.0f};
+                rr->scale = (Vec){0.8f, 0.8f, 0.8f};
+                rr->rot = (Vec){0.0f, 0.0f, 0.0f};
+                rr->counter++;
+                if (rr->counter > 20) {
+                    rr->state = 5;
+                    rr->pos = (Vec){i * 128 - 128, -128.0f, 0.0f};
+                    rr->counter = 0;
+                }
+                break;
+            case 5:
+                rr->flags |= 1;
+                y = intplGetValue(0, -128.0f, 0.0f, rr->counter, 40);
+                rr->pos = (Vec){i * 128 - 128, y, 0.0f};
+                rr->scale = (Vec){1.0f, 1.0f, 1.0f};
+                rr->rot = (Vec){0.0f, 0.0f, 0.0f};
+                rr->counter++;
+                if (rr->counter > 40) {
+                    if (rr->kind == 2) {
+                        rr->state = 6;
+                        rr->counter = 0;
+                    } else {
+                        rr->state = 10;
+                        rr->counter = 0;
+                    }
+                }
+                break;
+            case 6:
+                break;
+            case 7:
+                rr->spinSpeed = intplGetValue(0, 0.0f, 22.5f, rr->counter, 20);
+                rr->pos = (Vec){128.0f * i + -128.0f, rr->pos.y + rr->spinSpeed, 0.0f};
+                rr->scale = (Vec){1.0f, 1.0f, 1.0f};
+                rr->rot = (Vec){0.0f, 0.0f, 0.0f};
+                rr->pivot = (Vec){0.0f, 0.0f, 0.0f};
+                if (rr->pos.y >= 128.0f) {
+                    rr->pos.y -= 128.0f;
+                    rr->index++;
+                    if (rr->index >= rr->numCards) {
+                        rr->index = 0;
+                    }
+                    rr->item = rr->cards[rr->index];
+                }
+                rr->counter++;
+                if (rr->counter > 20) {
+                    rr->state = 8;
+                    rr->counter = 0;
+                }
+                break;
+            case 8:
+                rr->spinSpeed = 22.5f;
+                rr->pos = (Vec){128.0f * i + -128.0f, rr->pos.y + rr->spinSpeed, 0.0f};
+                rr->scale = (Vec){1.0f, 1.0f, 1.0f};
+                rr->rot = (Vec){0.0f, 0.0f, 0.0f};
+                if (rr->pos.y >= 128.0f) {
+                    rr->pos.y -= 128.0f;
+                    rr->index++;
+                    if (rr->index >= rr->numCards) {
+                        rr->index = 0;
+                    }
+                    rr->item = rr->cards[rr->index];
+                }
+                break;
+            case 9:
+                rr->spinSpeed += rr->spinAccel;
+                if (rr->spinSpeed < 20.0f) {
+                    rr->spinSpeed = 20.0f;
+                }
+                rr->pos = (Vec){128.0f * i + -128.0f, rr->pos.y + rr->spinSpeed, 0.0f};
+                rr->scale = (Vec){1.0f, 1.0f, 1.0f};
+                rr->rot = (Vec){0.0f, 0.0f, 0.0f};
+                if (rr->spinSpeed >= 0.0f && rr->pos.y >= 128.0f) {
+                    rr->pos.y -= 128.0f;
+                    rr->index++;
+                    if (rr->index == rr->numCards) {
+                        rr->index = 0;
+                    }
+                    rr->item = rr->cards[rr->index];
+                    if ((aud->flags & AUDIENCE_FLAG_NO_HAZARDS) && BattleBreakSlotReelGetPtr(0)->item == 4 &&
+                        BattleBreakSlotReelGetPtr(1)->item == 4 && rr->item == 4) {
+                        break;
+                    }
+#if VERSION >= VERSION_JP
+                    if ((slot->flags & BREAK_SLOT_FLAG_NO_POISON_BINGO) && BattleBreakSlotReelGetPtr(0)->item == 4 &&
+                        BattleBreakSlotReelGetPtr(1)->item == 4 && rr->item == 4) {
+                        break;
+                    }
+#endif
+                    if ((slot->flags & BREAK_SLOT_FLAG_LECTURE) && rr->item != 3) {
+                        break;
+                    }
+#if VERSION <= VERSION_DEMO_JP
+                    if ((slot->flags & BREAK_SLOT_FLAG_QUEEN_FORCE_STAR) && rr->item != 2) {
+                        break;
+                    }
+#else
+                    if ((slot->flags & BREAK_SLOT_FLAG_QUEEN_FORCE_SHINE) && rr->item != 3) {
+                        break;
+                    }
+#endif
+                    if (((u32)dbg2->flags & BATTLE_DEBUG_FORCE_SLOT_ITEM) && rr->item != dbg2->slotItem) {
+                        break;
+                    }
+#ifdef TARGET_PC
+                    portTestBingoCard(rr);
+#endif
+                    rr->pos.y = 0.0f;
+                    rr->state = 10;
+                    rr->counter = 0;
+                    rr->spinAccel = rr->spinSpeed;
+                }
+                break;
+            case 10:
+                if (i == 2) {
+                    rr->counter++;
+                    rr->spinSpeed = intplGetValue(0, rr->spinSpeed, 0.0f, rr->counter, 20);
+                    rr->pos.y = rr->spinSpeed * (f32)sin(3.141592f * (2.0f * rr->counter) / 8.0f);
+                }
+                break;
+            case 11:
+                rr->spinSpeed = 0.0f;
+                rr->pos.y = 0.0f;
+                y = intplGetValue(0, 1.0f, 2.0f, rr->counter, 60);
+                rr->scale = (Vec){y, y, 1.0f};
+                rr->alpha = intplGetValue(0, 255.0f, 0.0f, rr->counter, 60);
+                rr->counter++;
+                if (rr->counter > 60) {
+                    rr->state = 13;
+                    rr->flags &= ~1;
+                }
+                break;
+            case 12:
+                rr->spinSpeed = 0.0f;
+                rr->pos.y = 0.0f;
+                y = intplGetValue(0, 0.0f, 128.0f, rr->counter, 40);
+                rr->pos = (Vec){128.0f * i + -128.0f, y, 0.0f};
+                rr->scale = (Vec){1.0f, 1.0f, 1.0f};
+                rr->rot = (Vec){0.0f, 0.0f, 0.0f};
+                rr->counter++;
+                if (rr->counter > 40) {
+                    rr->state = 13;
+                    rr->flags &= ~1;
+                }
+                break;
+            case 13:
+                rr->state = 0;
+                break;
+        }
+    }
+}
+
+/** Queues the Bingo reel drawing on the 2D camera. */
+void PORT_HOOKABLE(BattleBreakSlot_Disp)(void) {
+    dispEntry(CAMERA_2D, 490.0f, 0, BattleBreakSlotDispReel, NULL);
+}
+
+/**
+ * Draws the Bingo reels: the small card row while cards are being filled,
+ * the big spinning reels during the BINGO! sequence.
+ */
+static void BattleBreakSlotDispReel(CameraId camId, void* param) {
+    Mtx trans;
+    Mtx scale;
+    Mtx pivot;
+    Mtx negPivot;
+    Mtx rot;
+    Mtx rx;
+    Mtx ry;
+    Mtx rz;
+    Mtx m;
+    s32 idx;
+    u16 next;
+    BreakSlotReel* reel;
+    u16* tex;
+    s32 i;
+#ifdef TARGET_PC
+    /* PC port, widescreen HUD: the Star Power gauge spread to the right group lies over the small cards' row,
+     * which then goes down under it (include/wide_x.h; 0 at 4:3) */
+    const f32 cardDy = WIDE_HUD_BINGO_DY();
+    Mtx panel;
+#endif
+
+    i = 0;
+    reel = BattleBreakSlotReelGetPtr(0);
+    for (; i < 3; i++, reel++) {
+        if ((reel->flags & 1) && reel->state >= 1 && reel->state <= 4) {
+#ifdef TARGET_PC
+            PSMTXTrans(trans, 42.0f * i + 226.0f, 122.0f - cardDy, 0.0f);
+            portHudCardsDrawn(120.0f + cardDy); /* (a mode's box at the top goes under the row) */
+#else
+            PSMTXTrans(trans, 42.0f * i + 226.0f, 122.0f, 0.0f);
+#endif
+            iconDispGxCol(trans, ICON_DISP_2D, ICON_1D4, (GXColor){0xFF, 0xFF, 0xFF, 0xD0});
+        }
+    }
+
+    reel = BattleBreakSlotReelGetPtr(0);
+    if (reel->state >= 1 && reel->state <= 4) {
+#ifdef TARGET_PC
+        GXSetScissor(0, 0x52 + (u32)cardDy, 0x260, 0x20);
+#else
+        GXSetScissor(0, 0x52, 0x260, 0x20);
+#endif
+        tex = tex_id_list_small;
+    } else {
+        tex = tex_id_list_big;
+        if (reel->state != 11) {
+            GXSetScissor(0, 0xB0, 0x260, 0x80);
+        }
+    }
+
+    i = 0;
+    reel = BattleBreakSlotReelGetPtr(0);
+    for (; i < 3; i++, reel++) {
+        if (!(reel->flags & 1)) {
+            continue;
+        }
+        GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+        GXSetZCompLoc(GX_TRUE);
+        GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
+        GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+#ifdef TARGET_PC
+        /* (the small row's cards go down with their boxes; the BINGO's big reels stay) */
+        PSMTXTrans(trans, reel->pos.x, reel->pos.y - (reel->state >= 1 && reel->state <= 4 ? cardDy : 0.0f),
+                   reel->pos.z);
+#else
+        PSMTXTrans(trans, reel->pos.x, reel->pos.y, reel->pos.z);
+#endif
+        PSMTXScale(scale, reel->scale.x, reel->scale.y, reel->scale.z);
+        PSMTXRotRad(rx, 'x', 0.017453292f * reel->rot.x);
+        PSMTXRotRad(ry, 'y', 0.017453292f * reel->rot.y);
+        PSMTXRotRad(rz, 'z', 0.017453292f * reel->rot.z);
+        PSMTXConcat(rx, rz, rot);
+        PSMTXConcat(ry, rot, rot);
+        PSMTXTrans(pivot, reel->pivot.x, reel->pivot.y, reel->pivot.z);
+        PSMTXTrans(negPivot, -reel->pivot.x, -reel->pivot.y, -reel->pivot.z);
+        PSMTXConcat(rot, pivot, m);
+        PSMTXConcat(negPivot, m, m);
+        PSMTXConcat(scale, m, m);
+        PSMTXConcat(trans, m, m);
+#ifdef TARGET_PC
+        /* the remake's panel behind a big reel (remake_ui_table.inc slot_base), still while the card turns: the
+         * reel's place and size, a little wider and taller than its card (the scissor keeps it to the window) */
+        if (!(reel->state >= 1 && reel->state <= 4)) {
+            PSMTXConcat(trans, scale, panel);
+            if (portRemakeSlotBaseDisp(panel, 144.0f, 160.0f, reel->alpha)) {
+                GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+            }
+        }
+#endif
+        next = tex[reel->item];
+        btlDispTexPlane2(m, next, (GXColor){0xFF, 0xFF, 0xFF, reel->alpha}, 0);
+#ifdef TARGET_PC
+        /* a BINGO (state 11: the card grows and fades): the remake's glow round it, growing and fading with it
+         * (the panel's matrix, the glow's cut at the panel's scale) */
+        if (reel->state == 11) {
+            portRemakeSlotGlowDisp(panel, 160.0f, 176.0f, reel->alpha);
+        }
+#endif
+        if (reel->state <= 10 && reel->state != 3 && reel->state != 4) {
+            idx = reel->index + 1;
+            if (idx >= reel->numCards) {
+                idx = 0;
+            }
+            next = tex[reel->cards[idx]];
+            if (reel->state >= 1 && reel->state <= 4) {
+                PSMTXTrans(trans, 0.0f, -32.0f, 0.0f);
+            } else {
+                PSMTXTrans(trans, 0.0f, -128.0f, 0.0f);
+            }
+            PSMTXConcat(trans, m, m);
+            btlDispTexPlane2(m, next, (GXColor){0xFF, 0xFF, 0xFF, reel->alpha}, 0);
+        }
+    }
+    GXSetScissor(0, 0, gp->fbWidth, gp->efbHeight);
+#ifdef TARGET_PC
+    /* the small cards' glow (the remake's mini slot glow), outside the row's window: a flash on a card as it stops
+     * (state 2 reached), steady on two stopped cards that match (a BINGO is one card away). The card's box is 40
+     * units, the glow's cut 136 / 96 of the remake's frame: 57 units */
+    {
+        static u8 sPrevState[3];
+        static s32 sFlash[3];
+        BreakSlotReel* reels = BattleBreakSlotReelGetPtr(0);
+        s32 j;
+        for (i = 0; i < 3; i++) {
+            BreakSlotReel* r = &reels[i];
+            s32 glow = 0;
+            if (r->state == 2 && sPrevState[i] != 2) {
+                sFlash[i] = 30;
+            }
+            sPrevState[i] = (u8)r->state;
+            if (r->state != 2 || !(r->flags & 1)) {
+                sFlash[i] = 0;
+                continue;
+            }
+            for (j = 0; j < 3; j++) {
+                if (j != i && reels[j].state == 2 && (reels[j].flags & 1) && reels[j].item == r->item) {
+                    glow = 0xC0;
+                }
+            }
+            if (sFlash[i] > 0) {
+                const s32 f = 0xFF * sFlash[i] / 30;
+                if (f > glow) {
+                    glow = f;
+                }
+                sFlash[i]--;
+            }
+            if (glow > 0) {
+                portRemakeMiniSlotGlowDisp(42.0f * i + 226.0f, 142.0f - cardDy, 57.0f, glow);
+            }
+        }
+    }
+#endif
+}
+
+/** Frees the reels' card lists at battle end; empty in JP and the demos, which leak them with the battle heap. */
+void PORT_HOOKABLE(BattleBreakSlot_End)(void) {
+#if VERSION >= VERSION_US
+    BattleFree(BattleBreakSlotReelGetPtr(0)->cards);
+    BattleFree(BattleBreakSlotReelGetPtr(1)->cards);
+    BattleFree(BattleBreakSlotReelGetPtr(2)->cards);
+#else
+    // stubbed in retail
+#endif
+}
+
+/**
+ * Fills the next Bingo card with a random card from its reel;
+ * called from BattleAudience_ApRecoveryBuild with the weapon's bingoSlotChance,
+ * never before the first crystal star.
+ * The third card is always drawn different from the second (the real result comes from the spin).
+ * Debug flags and slot->flags force a card (Shine Sprite; the demos' bit 1 forces a Star).
+ */
+void PORT_HOOKABLE(BattleBreakSlot_PointInc)(void) {
+    BattleDebugCtrl* dbg = &_battleWorkPointer->debug;
+    BreakSlotReel* reel;
+    BreakSlotReel* reel2;
+    BreakSlotWork* slot = BattleBreakSlotGetPtr();
+
+    if (pouchGetPtr()->starPowersObtained == 0) {
+        return;
+    }
+#ifdef TARGET_PC
+    // A card past the third (a Stylish move once all three are up, before the spin) writes reels[3].state
+    // and .counter: past the work on the console, but on the PC (8-byte cards pointers) that is slot->evt,
+    // which BattleBreakSlot_CheckReaction then reads as an event (evt = 1: the read from 0x2c9). The
+    // console's outcome, without the stray writes.
+    if (slot->reelNo >= 3) {
+        slot->reelNo = 3;
+        return;
+    }
+#endif
+    reel = BattleBreakSlotReelGetPtr(slot->reelNo);
+    reel->state = 1;
+    reel->counter = 0;
+    slot->reelNo++;
+    if (slot->reelNo > 3) {
+        slot->reelNo = 3;
+        return;
+    }
+    switch (reel->kind) {
+        case 0:
+            reel->index = irand(reel->numCards) - 1;
+            if (reel->index == -1) {
+                reel->index = reel->numCards - 1;
+            }
+            reel->item = reel->cards[reel->index];
+            if ((u32)dbg->flags & BATTLE_DEBUG_FORCE_SLOT_ITEM) {
+                item_appear_force(reel, dbg->slotItem);
+            }
+            if (slot->flags & BREAK_SLOT_FLAG_LECTURE) {
+                item_appear_force(reel, 3);
+            }
+#if VERSION <= VERSION_DEMO_JP
+            if (slot->flags & BREAK_SLOT_FLAG_QUEEN_FORCE_STAR) {
+                item_appear_force(reel, 2);
+            }
+#else
+            if (slot->flags & BREAK_SLOT_FLAG_QUEEN_FORCE_SHINE) {
+                item_appear_force(reel, 3);
+            }
+#endif
+            break;
+        case 1:
+            reel->index = irand(reel->numCards) - 1;
+            if (reel->index == -1) {
+                reel->index = reel->numCards - 1;
+            }
+            reel->item = reel->cards[reel->index];
+            if ((u32)dbg->flags & BATTLE_DEBUG_FORCE_SLOT_ITEM) {
+                item_appear_force(reel, dbg->slotItem);
+            }
+            if (slot->flags & BREAK_SLOT_FLAG_LECTURE) {
+                item_appear_force(reel, 3);
+            }
+#if VERSION <= VERSION_DEMO_JP
+            if (slot->flags & BREAK_SLOT_FLAG_QUEEN_FORCE_STAR) {
+                item_appear_force(reel, 2);
+            }
+#else
+            if (slot->flags & BREAK_SLOT_FLAG_QUEEN_FORCE_SHINE) {
+                item_appear_force(reel, 3);
+            }
+#endif
+            break;
+        case 2:
+            do {
+                reel2 = BattleBreakSlotReelGetPtr(1);
+                reel->index = irand(reel->numCards);
+                reel->item = reel->cards[reel->index];
+            } while (reel->item == reel2->item);
+            break;
+    }
+}
+
+// FAKE: inlining off (FAKES.md); without it BattleBreakSlot_Start is inlined into BattleBreakSlot_CheckReaction (38 -> 55 instructions)
+#pragma dont_inline on
+/** Starts the BINGO! spin once all three cards are filled. */
+void BattleBreakSlot_Start(void) {
+    BreakSlotWork* slot = BattleBreakSlotGetPtr();
+    BreakSlotReel* reel;
+    s32 i;
+
+    if (slot->reelNo >= 3) {
+        slot->reelNo = 0;
+        slot->phase = 2;
+        reel = BattleBreakSlotReelGetPtr(0);
+        for (i = 0; i < 3; i++, reel++) {
+            reel->state = 4;
+            reel->counter = 0;
+        }
+    }
+}
+#pragma dont_inline reset
+
+/**
+ * Called between battle phases: starts a pending Bingo and returns TRUE while its sequence
+ * or announcement is still playing; afterwards resets the camera, settles the crowd size and returns FALSE.
+ */
+BOOL PORT_HOOKABLE(BattleBreakSlot_CheckReaction)(void) {
+    BreakSlotWork* slot = BattleBreakSlotGetPtr();
+
+    BattleBreakSlot_Start();
+    if (slot->phase >= 1 && slot->phase <= 8) {
+        return TRUE;
+    }
+    if (slot->evt && evtCheckID(slot->evt->eventId)) {
+        return TRUE;
+    }
+    btl_camera_set_mode(0, 0);
+    btl_camera_set_moveSpeedLv(0, 2);
+    BattleAudienceNumToTarget();
+    slot->evt = NULL;
+    return FALSE;
+}
+
+/**
+ * Returns how many turns of the post-BINGO!
+ * boost remain (Star Power gains are multiplied and the crowd stays excited).
+ */
+s32 PORT_HOOKABLE(BattleBreakSlot_GetBreakTurn)(void) {
+    return BattleBreakSlotGetPtr()->breakTurn;
+}
+
+/** Counts one turn off the post-BINGO! boost, once per turn from the audience phase. */
+void PORT_HOOKABLE(BattleBreakSlot_DecBreakTurn)(void) {
+    BreakSlotWork* slot = BattleBreakSlotGetPtr();
+
+    slot->breakTurn--;
+    if (slot->breakTurn < 0) {
+        slot->breakTurn = 0;
+    }
+}
+
+/** Hides the Bingo cards and clears the fill count when the battle ends. */
+void PORT_HOOKABLE(BattleBreakSlot_HideReel)(void) {
+    BreakSlotWork* slot = BattleBreakSlotGetPtr();
+    BreakSlotReel* reel = BattleBreakSlotReelGetPtr(0);
+    s32 i;
+
+    for (i = 0; i < 3; i++, reel++) {
+        reel->flags |= 2;
+    }
+    slot->reelNo = 0;
+}
+
+// FAKE: inlining off (FAKES.md); without it item_appear_force is inlined into BattleBreakSlot_PointInc (126 -> 230 instructions)
+#pragma dont_inline on
+/** Makes the reel land on card item next by moving its index to just before that card (debug forcing). */
+static void item_appear_force(BreakSlotReel* reel, s32 item) {
+    s32 i;
+
+    for (i = 0; i < reel->numCards; i++) {
+        if (item == reel->cards[i]) {
+            reel->index = i - 1;
+        }
+        if (reel->index == -1) {
+            reel->index = reel->numCards - 1;
+        }
+    }
+}
+#pragma dont_inline reset
+
+#ifdef PORT_MODS
+#include "port/hooks/src_battle_battle_break_slot.inc"
+#endif

@@ -1,0 +1,55 @@
+{
+ "desc": "Luigi's partners as members, the members layout 3 -> 4: a 0.7.0 playtest file (layout 3) played with luigi_partners 2 (\"Luigi & his partners\"), Goombella, Koops, Bobbery, Flurrie and Vivian joined. All five friends are joined and worn on their engines (Blooey 22 on 1, Torque 24 on 2, Jerry 23 on 3, Hayzee 25 on 5, Screamy 26 on 6); Patty is not (Yoshi not joined); the setting becomes On plus Play as Luigi once (the settings alias)",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_members"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,5,6",
+  "TTYD_GSW": "2020:3",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "luigi_partners": 2
+ },
+ "input": [
+  "wait 300",
+  "where flag 7241 7242 7243 7244 7245 7246",
+  "where gsw 2012 2013 2014 2016 2017 2020",
+  "end"
+ ],
+ "log_must": [
+  "^\\[settings\\] luigi_partners 2 -> on \\+ play as Luigi$",
+  "^\\[member\\] migrated: Luigi's partner Blooey joined/worn rank \\d$",
+  "^\\[member\\] migrated: Luigi's partner Jerry joined/worn rank \\d$",
+  "^\\[member\\] migrated: Luigi's partner Torque joined/worn rank \\d$",
+  "^\\[member\\] migrated: Luigi's partner Hayzee joined/worn rank \\d$",
+  "^\\[member\\] migrated: Luigi's partner Screamy joined/worn rank \\d$",
+  "^\\[member\\] migrated: \\d+ members joined, layout 4$",
+  "^\\[input\\] where flag - \\(7241\\) = 1$",
+  "^\\[input\\] where flag - \\(7242\\) = 1$",
+  "^\\[input\\] where flag - \\(7243\\) = 1$",
+  "^\\[input\\] where flag - \\(7244\\) = 1$",
+  "^\\[input\\] where flag - \\(7245\\) = 1$",
+  "^\\[input\\] where flag - \\(7246\\) = 0$",
+  "^\\[input\\] where gsw - \\(2012\\) = 22$",
+  "^\\[input\\] where gsw - \\(2013\\) = 24$",
+  "^\\[input\\] where gsw - \\(2014\\) = 23$",
+  "^\\[input\\] where gsw - \\(2016\\) = 25$",
+  "^\\[input\\] where gsw - \\(2017\\) = 26$",
+  "^\\[input\\] where gsw - \\(2020\\) = 4$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Luigi's partner Patty joined",
+  "OSPanic"
+ ],
+ "timeout": 180
+}

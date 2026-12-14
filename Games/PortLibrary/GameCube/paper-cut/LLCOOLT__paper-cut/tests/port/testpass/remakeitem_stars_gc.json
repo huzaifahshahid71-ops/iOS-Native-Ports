@@ -1,0 +1,68 @@
+{
+ "desc": "Crystal Stars in the field in the GameCube look (the twin of remakeitem_stars): the Diamond Star (0x72) and the Crystal Star (0x78) on hei_00, through itemdrv (effStarStoneEntry). Each dropped 40 units to Mario's right (drop_ahead) with Mario 100 units further right each time, so each still shows one item; full-resolution stills (TTYD_SHOT_FINAL, 1280x960) as each lands and 6 frames on.",
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_LABS": "remake_icons,remake_models,remake_maps",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x960"
+ },
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "playable_luigi": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto -250 27 50",
+  "wait 20",
+  "drop_ahead 0x72",
+  "wait 2",
+  "shot diamondstar_0",
+  "wait 6",
+  "shot diamondstar_1",
+  "wait 30",
+  "goto -150 27 50",
+  "wait 20",
+  "drop_ahead 0x78",
+  "wait 2",
+  "shot crystalstar_0",
+  "wait 6",
+  "shot crystalstar_1",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "diamondstar_0",
+  "diamondstar_1",
+  "crystalstar_0",
+  "crystalstar_1"
+ ],
+ "timeout": 900,
+ "log_must": [
+  "^\\[input\\] drop_ahead 0x72 by Mario",
+  "^\\[input\\] drop_ahead 0x78 by Mario",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ]
+}

@@ -1,0 +1,88 @@
+{
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "jon_06",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_GSW": "1321:99",
+  "TTYD_GSWF": "1186",
+  "TTYD_LABS": "legend_rank",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "4",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "rules_legend_rank": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "timeout": 1500,
+ "desc": "Legend rank's Shine Sprites: a file with all 42 spent (every partner at Ultra, none left) beats Bonetail on floor 100, gets his hoard of 6 as the game's item gets, then Merlon makes Goombella Legend with them",
+ "groups": [
+  "labs_b",
+  "labs_b_legend_rank"
+ ],
+ "input": [
+  "wait_seq 4 20000",
+  "wait_seq 2 40000",
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 60",
+  "press_until_control a 3000",
+  "wait 30",
+  "shot hoard",
+  "where",
+  "practice warp gor_02",
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto -362 0 -120",
+  "wait 30",
+  "walk_to A_i01_doa01 stop 300",
+  "wait 20",
+  "press a",
+  "wait 120",
+  "walk_to A_power_up stop 300",
+  "wait 20",
+  "expect control 900",
+  "wait 30",
+  "walk_to -430 -150 150",
+  "walk_to -410 -205 150",
+  "walk_to -400 -204 60",
+  "wait 10",
+  "hold right 12",
+  "wait 20",
+  "press a",
+  "wait 120",
+  "shot offer",
+  "expect control 3000",
+  "wait 30",
+  "shot after",
+  "wait 30",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "hoard",
+  "offer",
+  "after"
+ ],
+ "log_must": [
+  "^\\[legend\\] Bonetail's hoard: given \\(Shine Sprites 0\\)$",
+  "^\\[legend\\] Bonetail's hoard: Shine Sprites now 6$",
+  "^\\[legend\\] Merlon: offers Legend rank \\(7 at Ultra to raise\\)$",
+  "^\\[legend\\] Merlon: partner 1 made Legend rank, max HP \\d+, Shine Sprites left 0$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for"
+ ]
+}

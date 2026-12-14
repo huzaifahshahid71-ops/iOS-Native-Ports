@@ -1,0 +1,52 @@
+{
+ "desc": "Tattle heads-up (on by default): the Glitz Pit's KP Koopas match (its foes fight nowhere else) with Goombella along and no Tattle yet: the top card says a foe here may never be met again, without naming it, then goes",
+ "groups": [
+  "ideasm1",
+  "ideasm1_headsup"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "missable_headsup",
+  "TTYD_MAP": "tou_03",
+  "TTYD_STORY": "150",
+  "TTYD_PARTY": "1,2"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 2",
+  "wait_seq 4",
+  "wait 200",
+  "shot headsup_card",
+  "wait 200",
+  "shot card_gone",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 360,
+ "expect_shots": [
+  "headsup_card",
+  "card_gone",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[headsup\\] one-time foe not in the Tattle Log: unit \\d+$",
+  "^\\[headsup\\] card shown$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

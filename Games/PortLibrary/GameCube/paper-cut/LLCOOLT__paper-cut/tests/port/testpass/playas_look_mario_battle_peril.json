@@ -1,0 +1,111 @@
+{
+ "desc": "Play as Mario, seen: at 1 HP (Danger: the peril stance), a Jump, the enemies' turn, then Run Away (A held: hold to mash) and back in the field. The same input for every pick (tools/port/gen_playas_look.py: playas_look_*_battle_peril), Mario's the reference; the stand-in's every pose in the log ($TTYD_LUIGI_TRACE) and no pose drawn by the safety net",
+ "groups": [
+  "playas_look",
+  "play_as",
+  "playas_look_mario",
+  "playas_look_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_GOD": "1"
+ },
+ "settings": {
+  "playable_luigi": 0,
+  "hold_to_mash": 1
+ },
+ "input": [
+  "wait 60",
+  "stars 0",
+  "maxhp 10",
+  "hp 1",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "shot clip_start",
+  "shot peril_ring",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "shot peril_jump",
+  "wait_command partner 3600",
+  "until battle menu partner 900",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot enemy_turn",
+  "hp 1",
+  "wait_command mario 3600",
+  "hp 1",
+  "foe_hp 99",
+  "wait 30",
+  "shot peril_again",
+  "stick -127 0 3",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 12",
+  "stick 0 -127 3",
+  "wait 12",
+  "stick 0 -127 3",
+  "wait 12",
+  "stick 0 -127 3",
+  "wait 12",
+  "stick 0 -127 3",
+  "wait 12",
+  "shot run_away_row",
+  "press a",
+  "wait 20",
+  "hold a 240",
+  "shot run_away",
+  "wait_seq 2 3000",
+  "wait 60",
+  "shot field_after",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Play as Mario: battle peril",
+  "shows": "in Danger at 1 HP -> a Jump, the enemies' turn -> Run Away (A mashed) -> the field"
+ },
+ "expect_shots": [
+  "peril_ring",
+  "peril_jump",
+  "run_away_row",
+  "run_away",
+  "field_after"
+ ],
+ "log_must": [
+  "^\\[input\\] frame \\d+: wait_seq 2",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[play-as\\] \\S+ has no \\S+ \\(for Mario's",
+  "^play as: couldn't make ",
+  "^play as: \\S+ fails its check",
+  "OSPanic"
+ ],
+ "timeout": 480,
+ "new": true
+}

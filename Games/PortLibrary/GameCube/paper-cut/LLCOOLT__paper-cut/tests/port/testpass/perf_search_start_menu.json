@@ -1,0 +1,101 @@
+{
+ "desc": "Frame time while typing in the Start menu's Search settings (playtest2, #testers 11-24: typing in a search lagged the game): Rogueport's plaza in play; Start, Settings, Search settings..., the game's keyboard with 'controllers' typed a letter every 12 frames on the keyboard, Enter (Done): its results held 300 frames. Real timing, a [fps] line a second. Fails when the front page's, the typing's or the results' mean frame work is over play's by more than 2 ms and half again (it searches on Done, not per letter: a guard, 2-4 ms before)",
+ "groups": [
+  "perf",
+  "menu_perf",
+  "search_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_WATCHDOG": 200,
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Search settings...",
+  "TTYD_SETTINGS_SEARCH": "a"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "shot game_a",
+  "wait 300",
+  "shot game_b",
+  "press_until_menu start 600",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "shot front_a",
+  "wait 240",
+  "shot front_b",
+  "press a",
+  "wait 60",
+  "dev key backspace 4",
+  "dev wait 20",
+  "shot typing_a",
+  "dev text c",
+  "wait 12",
+  "dev text o",
+  "wait 12",
+  "dev text n",
+  "wait 12",
+  "dev text t",
+  "wait 12",
+  "dev text r",
+  "wait 12",
+  "dev text o",
+  "wait 12",
+  "dev text l",
+  "wait 12",
+  "dev text l",
+  "wait 12",
+  "dev text e",
+  "wait 12",
+  "dev text r",
+  "wait 12",
+  "dev text s",
+  "wait 12",
+  "shot typing_b",
+  "dev key enter 4",
+  "dev wait 40",
+  "shot results_a",
+  "wait 300",
+  "shot results_b",
+  "end"
+ ],
+ "frame_budget": {
+  "base": "game",
+  "screens": [
+   "front",
+   "typing",
+   "results"
+  ],
+  "max_extra_ms": 2.0,
+  "max_ratio": 1.5
+ },
+ "log_must": [
+  "^\\[fps\\] present \\d+: ",
+  "^\\[pause\\] search \"controllers\": [1-9]\\d* rows",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause_row\\] no match"
+ ],
+ "timeout": 900
+}

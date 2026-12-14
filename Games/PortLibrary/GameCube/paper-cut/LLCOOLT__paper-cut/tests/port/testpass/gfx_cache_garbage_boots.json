@@ -1,0 +1,46 @@
+{
+ "desc": "Caches left bad by a crash, a power loss or a full disk never stop the game: a pipeline cache cut off part way with a garbage log beside it, and a Dawn cache that is garbage, not a database; the game starts and plays, each bad cache is put aside and a new one made, and the run's pipelines are written with no write failing",
+ "groups": [
+  "gfx",
+  "seed"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/garbage_pipeline_cache.py",
+   "dest": "cache/pipeline_cache.db"
+  }
+ ],
+ "env": {
+  "TTYD_CACHE_DIR": "",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "Pipeline cache database is damaged: moved aside",
+  "Pipeline cache: a new database made in place of the damaged one",
+  "Dawn cache database is damaged: moved aside",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "Failed to upsert pipeline cache row",
+  "Failed to begin pipeline cache write transaction",
+  "the cache is off until the next start",
+  "Failed to insert row"
+ ],
+ "file_must": {
+  "user/cache/pipeline_cache.db.corrupt": [],
+  "user/cache/pipeline_cache.db": [],
+  "user/cache/dawn_cache.db.corrupt": [],
+  "user/cache/dawn_cache.db": []
+ },
+ "new": true,
+ "timeout": 300
+}

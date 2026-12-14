@@ -1,0 +1,43 @@
+{
+ "desc": "Sticker Star linked ({ssgame}; skipped without it) but its soundtrack not picked (ss_music 0): Petal Meadows (hei_01, story 405), headless: the game's own music plays, nothing from Sticker Star",
+ "groups": [
+  "sticker_star",
+  "ss_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "ss_link",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 1800
+ },
+ "settings": {
+  "ss_music": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ss\\] TTYD_SS_SOURCE: linked$",
+  "^\\[music log\\] BGM on: channel \\d asks BGM_STG1_HEI1 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "can't be played",
+  "\\[music\\] \\S+: Sticker Star: ",
+  "open ss:"
+ ],
+ "timeout": 300
+}

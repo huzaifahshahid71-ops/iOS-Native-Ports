@@ -1,0 +1,74 @@
+{
+ "desc": "Launcher, the Downloads pickup: Install Shine Sprite Hats? (a test click) installs a copy (the zip stays in Downloads), Not now puts the texture pack aside; both remembered, so not offered again",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_UI_CLICK": "Install Shine Sprite Hats?|Not now",
+  "TTYD_LAUNCHER_SHOT": "12:modbrowse_pickup_install"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "downloads"
+   ],
+   "dest": "fake_downloads"
+  },
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "opened"
+   ],
+   "dest": "mods_browse_opened.txt"
+  }
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered Shine_Sprite_Hats_v1\\.zip: Shine Sprite Hats \\(a mod\\), opened with Get \\[\\d+\\]$",
+  "^\\[pickup\\] offered Paper Hues Texture Pack: Paper Hues Texture Pack \\(a texture pack\\) \\[\\d+\\]$",
+  "^\\[pickup\\] holiday_photos\\.zip: not offered",
+  "^\\[pickup\\] Retro Menus\\.7z: not offered",
+  "^\\[pickup\\] install Shine Sprite Hats$",
+  "^\\[pickup\\] not now: Paper Hues Texture Pack$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod",
+  "\\[pickup\\] offered Old Mod",
+  "\\[pickup\\] offered holiday",
+  "\\[pickup\\] offered Big Download",
+  "\\[pickup\\] offered Retro",
+  "\\[pickup\\] .*crdownload"
+ ],
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_pickup_install"
+ ],
+ "file_must": {
+  "user/mods/Shine_Sprite_Hats_v1.zip": [],
+  "user/fake_downloads/Shine_Sprite_Hats_v1.zip": [],
+  "user/fake_downloads/Paper Hues Texture Pack/textures/tex1_8x8_00000000deadbeef_14.png": [],
+  "user/mods_pickup_seen.txt": [
+   "^Shine_Sprite_Hats_v1\\.zip\\t\\d+$",
+   "^Paper Hues Texture Pack\\t\\d+$"
+  ]
+ }
+}

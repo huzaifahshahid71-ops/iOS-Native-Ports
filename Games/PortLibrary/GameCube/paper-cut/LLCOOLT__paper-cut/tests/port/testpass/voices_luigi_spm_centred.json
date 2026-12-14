@@ -1,0 +1,56 @@
+{
+ "desc": "Play as Luigi with the player's own Super Paper Mario linked ({spmdisc}, Lab spm_link), stereo: his own SPM voice clips sit in the middle as Mario's do, not on the right (playtest 3: the stereo mix had them in the right ear only). Field moments asked for as a script does (evt_snd_sfxon: the sound's own pan) and a battle jump (3D: placed by position); TTYD_SPM_SFX_DUMP renders each play on its own and logs its balance ('[spm-sound] LABEL#n: left/right X dB'): every Luigi clip within 1 dB",
+ "groups": [
+  "voices"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_VOICE_TRACE": 1,
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_SFX_DUMP": "{out}"
+ },
+ "settings": {
+  "music_volume": 0,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 60",
+  "sfx SFX_VOICE_MARIO_FLD_JUMP1",
+  "wait 60",
+  "sfx SFX_VOICE_MARIO_SURPRISED1",
+  "wait 60",
+  "sfx SFX_VOICE_MARIO_DAMAGED1",
+  "wait 60",
+  "sfx SFX_VOICE_MARIO_HAPPY1",
+  "wait 60",
+  "battle 0",
+  "until battle menu 1800",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 200",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[voice\\] spm SE1_P_V_LUIGI_ATTACK[12] for SFX_VOICE_MARIO_FLD_JUMP1 \\(pick Luigi\\)$",
+  "^\\[spm-sound\\] SE1_P_V_LUIGI_\\S+#\\d+: left/right [+-]0\\.\\d dB$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[spm-sound\\] SE1_P_V_LUIGI_\\S+#\\d+: left/right [+-]([1-9]\\d*\\.\\d|nan|inf)",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ]
+}

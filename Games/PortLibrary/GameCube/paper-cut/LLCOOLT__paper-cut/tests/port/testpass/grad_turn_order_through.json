@@ -1,0 +1,101 @@
+{
+ "desc": "Graduation, through its transitions: 'Turn order' (battle_order 2, Who acts next and what enemies will do) through three battles in and out (Petal Meadows' Goombas, battle 4, auto-played), the Start menu opened and shut between them, a room change (hei_00 to hei_01) and a save loaded back (save, then Continue as the launcher's): each battle draws its list again from turn 1 and each Goomba's box reads ATK 1, the list and the readings forgotten as each battle ends (the next battle's work can sit where the last one's did while other scripts are loaded); the field shows no list. Shots: each battle's list, the field after each",
+ "groups": [
+  "labs_grad",
+  "grad_a",
+  "lab_turn_order"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_BATTLE_ORDER_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_LABS": null
+ },
+ "settings": {
+  "battle_order": 2,
+  "quick_resume": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "battle 4",
+  "wait_seq 4 1200",
+  "wait 150  # dwell: the battle's opening, its first menu up",
+  "shot order_1",
+  "wait_seq 2 12000",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot field_1",
+  "press_until_menu start 600",
+  "wait 50",
+  "shot menu",
+  "press_until_control b 1500",
+  "wait 30",
+  "practice warp hei_01",
+  "wait_map hei_01 600",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "battle 4",
+  "wait_seq 4 1200",
+  "wait 150  # dwell: the battle's opening, its first menu up",
+  "shot order_2",
+  "wait_seq 2 12000",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot field_2",
+  "save",
+  "wait 60",
+  "resume_continue",
+  "wait 600",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "battle 4",
+  "wait_seq 4 1200",
+  "wait 150  # dwell: the battle's opening, its first menu up",
+  "shot order_3",
+  "wait_seq 2 12000",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "order_1",
+  "order_2",
+  "order_3",
+  "field_2"
+ ],
+ "log_must": [
+  "(?s)\\[battle order\\] turn 1: Mario.*\\[battle order\\] battle over.*\\[input\\] where: map 'hei_01'.*\\[battle order\\] turn 1: Mario.*\\[battle order\\] battle over.*\\[resume\\] continue: file.*\\[battle order\\] turn 1: Mario.*\\[battle order\\] battle over",
+  "(?s)(\\[battle order\\] Goomba: ATK 1\\b.*?){3}",
+  "\\[input\\] save: slot",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[battle order\\] Goomba: \\?",
+  "STUCK"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 24,
+  "width": 320,
+  "feature": "Turn order",
+  "shows": "three battles in and out, the Start menu, a room change and a save loaded back",
+  "frames": 13000
+ },
+ "timeout": 600,
+ "start": "hei_00.s405"
+}

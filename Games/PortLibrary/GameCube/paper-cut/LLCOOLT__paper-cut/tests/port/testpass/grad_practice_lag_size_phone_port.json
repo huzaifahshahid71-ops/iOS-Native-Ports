@@ -1,0 +1,85 @@
+{
+ "desc": "Simulated lag (Lab practice_lag alone) set where a player does it, by the touch controls alone (phone build): the Start menu's Settings tab on its Simulated lag row, A to the next value (Off -> 50 ms), the menu shut; then a battle with Petal Meadows' Goombas (TTYD_STORY 25): the controllers held back 3 frames, a press of A reaching the game 3 frames after it was made. Shots: the row at 50 ms, the battle. Window 540x1170 (phone, touch). Way in (0.6.0): the Practice tab is the full settings page's, never in the Start menu's Settings tab, so a controller and the mouse go Start > Settings > Full settings page..., the keyboard F1, touch the three-bar button; the page opens on Practice with the row in focus (TTYD_SETTINGS_TAB, TTYD_SETTINGS_FOCUS) and the device's own press sets it ([settings] set).",
+ "groups": [
+  "labs_grad",
+  "grad_practice_lag",
+  "practice",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "practice_lag": 0,
+  "window_w": 540,
+  "window_h": 1170,
+  "widescreen": 0
+ },
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_PAUSE_ROW": "Full settings page",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "practice_lag",
+  "TTYD_TOUCH_DEVICE": "1170x2532@460,0,141,0,102",
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_FOCUS": "Simulated lag",
+  "TTYD_SETTINGS_TABS_LOG": 1
+ },
+ "timeout": 300,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "dev touch menu 4",
+  "wait 90",
+  "dev finger srow:Simulated_lag",
+  "wait 30",
+  "dev finger srow:Simulated_lag/50_ms",
+  "wait 30",
+  "wait 30",
+  "shot row_50ms",
+  "dev finger srow:Close",
+  "wait 40",
+  "dev until nomenu 300",
+  "wait 30",
+  "battle 4",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle_lag",
+  "dev touch a 4",
+  "wait 60",
+  "dev touch a 4",
+  "wait 60",
+  "dev touch a 4",
+  "wait 300",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "row_50ms",
+  "battle_lag"
+ ],
+ "log_must": [
+  "^\\[settings\\] focus: Simulated lag$",
+  "^\\[settings\\] set Simulated lag: 1$",
+  "\\[lag\\] frame \\d+: a battle: the controllers 50 ms \\(3 frames\\) behind",
+  "^\\[input\\] end$",
+  "\\[lag\\] a press of A at frame \\d+ reaches the game at frame \\d+ \\(3 frames held back\\)"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "\\[lag\\] a press of A at frame \\d+ reaches the game at frame \\d+ \\((?!3 )\\d+ frames"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Simulated lag",
+  "shows": "Start menu > Settings > Simulated lag 50 ms; a battle with the input held back"
+ },
+ "build": "touch",
+ "start": "hei_01.s25"
+}

@@ -1,0 +1,89 @@
+{
+ "desc": "Prince Mush, the Returning Royal (port/b2_adventure.h), by controller: Jolene's trouble done and both letters read (GSWF 5387, 7032, 7033), Prince Mush stands in the Glitz Pit's backstage hall (tou_04) by the minor-league locker room on the disc's own model of him (c_k_chof); his talk offers an Exhibition Match (still card), Yes is picked (still choice); the ring (tou_pg) loads and his bout is fought with his stance held open for the automatic battle (TTYD_PRINCE_MUSH_OPEN; still bout, his name over him); then back in the hall, the prize's You got window pressed through (still back)",
+ "groups": [
+  "ballot2",
+  "b2_mush"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "tou_04,e_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_GSWF": "5387,7032,7033",
+  "TTYD_PRINCE_MUSH_OPEN": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "prince_mush": 1
+ },
+ "timeout": 900,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "where npcs",
+  "walk_to -545 182 900",
+  "wait 30",
+  "hold left 4",
+  "wait 40",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot hall",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot card",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot choice",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "wait_map tou_pg 1500",
+  "wait 300",
+  "shot bout",
+  "wait_seq 2 12000",
+  "wait_map tou_04 3000",
+  "press_until_control a 1500",
+  "until still 900",
+  "wait 60",
+  "shot back",
+  "end"
+ ],
+ "expect_shots": [
+  "hall",
+  "card",
+  "choice",
+  "bout",
+  "back"
+ ],
+ "log_must": [
+  "^\\[prince mush\\] set in tou_04 at ",
+  "^\\[prince mush\\] the bout set$",
+  "^\\[postgame\\] Prince Mush: an Exhibition Match$",
+  "^\\[prince mush\\] the bout: won",
+  "^\\[prince mush\\] the prize handed over$",
+  "^\\[postgame\\] back where Mario stood \\(-5",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "Assertion",
+  "OSPanic",
+  "font: no glyph for",
+  "missing 'pc_un_mush'",
+  "missing 'pc_hlp_mush'",
+  "\\[prince mush\\] not in the hall"
+ ]
+}

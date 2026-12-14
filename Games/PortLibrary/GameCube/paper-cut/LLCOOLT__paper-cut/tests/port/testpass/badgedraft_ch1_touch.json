@@ -1,0 +1,55 @@
+{
+ "desc": "Badge draft on its own (no Remix): at chapter 1's title card on a phone (touch controls at the bottom), the draft's three badges (still offer); a finger on the first badge takes it (still taken), the card goes on by the on-screen A (pressed until it does: the card takes A only 3 s after its title is shown)",
+ "groups": [
+  "badgedraft"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "settings": {
+  "background_input": 1,
+  "remix_badge_draft": 1,
+  "widescreen": 1
+ },
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_MAP": "tik_02",
+  "TTYD_STORY": "22",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "input": [
+  "wait 120",
+  "goto dokan",
+  "wait 30",
+  "hold down 40",
+  "wait_map sys_01 3000",
+  "wait_seq 2 1200",
+  "wait 60",
+  "shot offer",
+  "dev finger pick:0 4",
+  "dev wait 30",
+  "shot taken",
+  "dev mash touch a map=hei_00 4000",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "offer",
+  "taken"
+ ],
+ "log_must": [
+  "\\[remix\\] badge draft: \\d+ \\d+ \\d+ \\(seed 1\\)",
+  "\\[remix\\] badge draft: tap on badge 0",
+  "\\[remix\\] badge draft: badge \\d+ taken, \\d+ frames after it showed"
+ ],
+ "log_must_not": [
+  "\\[remix\\] badge draft: left with no pick",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

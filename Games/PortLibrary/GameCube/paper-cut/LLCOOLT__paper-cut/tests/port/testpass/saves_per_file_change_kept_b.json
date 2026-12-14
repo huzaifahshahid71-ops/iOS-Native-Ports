@@ -1,0 +1,33 @@
+{
+ "desc": "Settings per save file, a change while playing (part 2, the next start): the same file loaded again from the memory card by the file select; its block still says Fast battle menus off (no save since), and the change made while it was played wins: on, as the player left it. Before 0.6.0 it came back off",
+ "groups": [
+  "saves",
+  "settings_persist"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "saves_per_file_change_kept_a",
+ "env": {
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_SETTINGS_SAVE_AT_END": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 300",
+  "press_until_seq a 2 1500",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[savefiles\\] file \\S+: fast_battle_menus=1, as changed since its last save$"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^fast_battle_menus=1$"
+  ]
+ },
+ "timeout": 240
+}

@@ -1,0 +1,64 @@
+{
+ "desc": "Super Paper Mario's Pixls as your partners on the JAPANESE release (Labs spm_link, spm_pixl_party; Experimental) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it): names follow the game's language: a Japanese SPM disc gives its own Japanese names, any other disc the English ones (never shipped; read on the device). The Party tab in Rogueport's plaza with all seven partners: every Pixl's name over its model fits the Japanese menu's box and font (no '?', nothing cut or overlapping), its own help line; A in, right to the next; shots for the judge",
+ "groups": [
+  "spm",
+  "spm_pixl_field"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "pm64_partners": 0
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 60",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "shot party_tab",
+  "press a",
+  "wait 40",
+  "shot party_tippi",
+  "press right",
+  "wait 50",
+  "shot party_next",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 30",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl \\S+: in the Party menu in partner 1's place \\(a/FRY_infom\\)",
+  "^\\[spm\\] Pixl \\S+: in the Party menu in partner 2's place \\(a/FRY_throw\\)",
+  "^\\[spm\\] Pixl \\S+: in the Party menu in partner 7's place \\(a/FRY_mini\\)",
+  "^\\[spm\\] Pixl names: "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "not given to the game",
+  "no room for the Party menu",
+  "\\[story\\] STUCK",
+  "\\[msg\\] missing",
+  "^\\[spm\\] Pixl drawn-model change: ",
+  "^\\[spm\\] Pixl \\S+: its icon \\(.*\\) not made"
+ ],
+ "timeout": 240,
+ "expect_shots": [
+  "party_tab",
+  "party_tippi",
+  "party_next"
+ ],
+ "start": "gor_01.s405.p1-2-3-4-5-6-7"
+}

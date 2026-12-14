@@ -1,0 +1,55 @@
+{
+ "desc": "Start menu, a mouse click on a page while the tabs have the cursor (input parity): the controller takes the cursor to the Settings tab and stays on the tabs; a click on the front page's Full settings page... button (not the cursor's: the first button has it) enters the tab and presses that button at once, as a click inside the tab does after its hover; the full settings page opens",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SHOT_UI": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "dev expect tab=settings",
+  "shot tabs",
+  "dev click row:Full_settings_page",
+  "wait 60",
+  "dev expect page open",
+  "shot full_page",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "tabs",
+  "full_page"
+ ],
+ "groups": [
+  "tabclick",
+  "input_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "log_must": [
+  "^\\[flows\\] ok: tab=settings",
+  "^\\[menu\\] tabs: a click on the page at -?\\d+, -?\\d+ enters tab 5, carried in",
+  "(?s)\\[menu\\] tabs: a click on the page .*\\[menu\\] the click that entered the tab, carried in: at .*\\[flows\\] ok: page open"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "chosen by the press before"
+ ]
+}

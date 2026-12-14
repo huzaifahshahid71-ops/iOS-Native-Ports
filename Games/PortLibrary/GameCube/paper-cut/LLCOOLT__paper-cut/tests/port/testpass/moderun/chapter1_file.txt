@@ -1,0 +1,1284 @@
+# Chapter select: chapter 1 to its real end (file), from the Start menu by controller;
+# written by tools/port/gen_chapter_scenarios.py from the full run's segments: do not edit
+dev wait 240
+goto -170 0 160
+wait 10
+shot clip_start
+dev pad 1 attach
+dev wait 30
+dev pad 1 start 4
+dev until menu 120
+dev wait 40
+dev ifnot tab=settings then pad 1 right 4
+dev wait 16
+dev ifnot tab=settings then pad 1 right 4
+dev wait 16
+dev ifnot tab=settings then pad 1 right 4
+dev wait 16
+dev ifnot tab=settings then pad 1 right 4
+dev wait 16
+dev ifnot tab=settings then pad 1 right 4
+dev wait 16
+dev ifnot tab=settings then pad 1 right 4
+dev wait 16
+dev ifnot tab=settings then pad 1 right 4
+dev wait 16
+dev ifnot tab=settings then pad 1 right 4
+dev wait 16
+dev ifnot tab=settings then pad 1 right 4
+dev wait 16
+dev ifnot tab=settings then pad 1 right 4
+dev wait 16
+dev expect tab=settings
+dev pad 1 a 4
+dev wait 90
+dev expect page=settings
+dev pad 1 a 4
+dev wait 60
+shot 01_playbill
+dev pad 1 a 4
+dev wait 300
+press_until_map a hei_00 4000
+wait 120
+# --- 06_petalburg (from story 23) ---
+wait_seq 2 3000
+press_until_control a 6000
+walk_to 0 60 900                 # east of x -100: Hooktail's shadow (24)
+press_until_control a 6000
+walk_to e_bero 2400              # hei_13
+press_until_control a 6000
+walk_to e_bero 3000              # its field (the foes fought on the way): hei_01
+press_until_control a 6000
+walk_to -214 -20 900             # in front of the bush with the pipe (a_kusa_1, its face at z -48)
+hold up 6
+press a                          # the pipe rises out of it
+wait 120
+press_until_control a 3000
+walk_to -210 -100 300            # on the pipe (the bush's scene may take over on the way)
+press_until_control a 3000
+walk_to -210 -68 300             # south of the pipe (its top 30 high)
+stick 0 127 10 a                 # a jump north onto it
+stick 0 127 4
+wait 20
+walk_to -210 -100 60             # its middle
+where
+hold down 40                     # down: the back strip (dokan_h)
+press_until_control a 3000
+where
+walk_to -60 -450 900             # along the back, west of the blue switch (-8 40 -450)
+where
+stick 127 0 10 a                 # a jump east, up the step west of it
+stick 127 0 6
+wait 30
+walk_to -8 -450 300               # and onto it (the walk jumps when it stalls against it)
+where
+press_until_story a 25 3000      # the bridge flips across (25)
+press_until_control a 6000
+where
+walk_to -326 -450 900            # back to the pipe
+hold down 40
+press_until_control a 3000
+where
+walk_to e_bero 3000              # over the bridge, east: Petalburg
+press_until_story a 26 6000
+press_until_control a 6000
+where
+# --- 07_kroop (from story 26) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to e_bero 3000
+press_until_control a 3000
+walk_to -60 -90 900              # Kroop's house, up on the west hill: the ramp from the east
+walk_to -60 -220 300
+walk_to -200 -220 300
+walk_to -250 -230 300
+walk_to -270 -250 300
+walk_to -270 -280 300
+walk_to A_son_doa stop 300
+where
+hold up 8
+press a
+wait 60
+press_until_control a 3000
+where
+walk_to npc 村長 600
+press a
+press_until_story a 27 6000
+press_until_control a 6000
+where
+walk_to -260 -250 600            # out of his door and down the ramp
+press_until_control a 3000
+walk_to -260 -250 300
+walk_to -250 -230 300
+walk_to -200 -220 300
+walk_to -60 -220 300
+walk_to -60 -90 300
+walk_to npc 門番ノコノコ 2400     # the gatekeeper at the east gate (a scene on the way)
+press_until_control a 6000
+where
+walk_to npc 門番ノコノコ 1200
+press a
+press_until_story a 28 6000
+press_until_control a 6000
+where
+walk_to e_bero 3000              # hei_02 (its foes fought on the way; the first level-up)
+press_until_control a 3000
+walk_to e_bero 6000              # hei_03
+press_until_control a 3000
+where
+walk_to -118 -40 600             # before the west pillar (a_hasira_1, its face at z -54)
+hold up 6
+press a                          # it shakes: the Bald Clefts jump down
+wait 60
+press_until_control a 3000
+where npcs
+walk_to npc シンノスケ1 900       # into them: the fights
+press_until_control a 6000
+where npcs
+walk_to npc シンノスケ2 900
+press_until_story a 29 6000      # both beaten: the gate rises (29)
+press_until_control a 6000
+where
+# --- 08_bristles (from story 29) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to e_bero 3000              # hei_04
+press_until_control a 3000
+walk_to 318 -40 3000             # before the bush on the east rise (its face at z -58; its foes on the way)
+press_until_control a 3000
+walk_to 318 -40 600
+hold up 6
+press a                          # a POW Block flies out
+wait 90                          # it lands east or west of the bush (itemdrv.c: either side, 50 in 100)
+where items
+walk_to item item_kusa_12 600    # and is picked up wherever it is
+press_until_control a 1200
+where have 139
+walk_to e_bero 3000              # hei_05
+press_until_control a 3000
+where
+walk_to -118 -40 600             # before the west pillar (as hei_03's)
+hold up 6
+press a                          # it shakes: the Bristles jump down
+wait 60
+press_until_control a 3000
+where npcs
+walk_to npc シンエモン1 900       # into them: the fight
+press_until_control a 6000
+where npcs
+walk_to npc シンエモン2 900
+press_until_story a 30 6000      # both beaten: the gate rises (30)
+press_until_control a 6000
+where
+where have 139
+# --- 09_fortress (from story 30) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to e_bero 3000              # hei_06
+press_until_control a 3000
+walk_to e_bero 6000              # hei_07 (its foes on the way)
+press_until_control a 3000
+walk_to 55 0 600                 # before the stone statue (a_sekizou_1_a, its face at x 78)
+hold right 6
+press a                          # it wakes: its quiz
+press_until_story a 31 12000     # five right answers: it moves aside (31)
+press_until_control a 6000
+where
+walk_to 80 0 300                 # west of the pipe behind it (93..124, top 31 high)
+stick 127 0 10 a                 # a jump east onto it
+stick 127 0 4
+wait 20
+walk_to 109 0 60
+where
+hold down 40                     # down: hei_10
+press_until_map a hei_10 1200
+press_until_control a 3000
+walk_to -100 0 300               # off the pipe's mouth (in the west wall at z -80)
+walk_to w_bero 3000              # hei_09
+press_until_control a 3000
+walk_to w_bero 6000              # hei_08 (its foes on the way)
+press_until_control a 3000
+where
+where items
+walk_to 0 0 1200                 # the Moon Stone: the Fuzzies' ambush
+press_until_control a 6000
+where
+where flag GSWF_HEI_MOON_STONE_TAKEN
+walk_to e_bero 3000              # back through hei_09
+press_until_control a 3000
+walk_to e_bero 6000              # hei_10
+press_until_control a 3000
+walk_to e_bero 3000              # hei_11
+press_until_control a 3000
+walk_to e_bero 6000              # hei_12
+press_until_control a 3000
+where
+walk_to 0 0 1200                 # the Sun Stone: the Fuzzies' ambush
+press_until_control a 6000
+where flag GSWF_HEI_SUN_STONE_TAKEN
+walk_to w_bero 3000              # back through hei_11
+press_until_control a 3000
+walk_to w_bero 6000              # hei_10
+press_until_story a 32 12000     # the Gold Fuzzy and its swarm (32)
+press_until_control a 6000
+where
+# --- 10_koops (from story 32) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to dokan 1200               # the pipe in the west wall: hei_07
+press_until_map a hei_07 600
+press_until_control a 3000
+walk_to 60 0 300                 # off the pipe, west
+walk_to w_bero 3000              # hei_06
+press_until_control a 3000
+walk_to w_bero 6000              # hei_05
+press_until_control a 3000
+walk_to w_bero 3000              # hei_04
+press_until_control a 3000
+walk_to w_bero 6000              # hei_03
+press_until_control a 3000
+walk_to w_bero 3000              # hei_02
+press_until_control a 3000
+walk_to w_bero 6000              # Petalburg's east half (nok_01)
+press_until_control a 3000
+walk_to w_bero 3000              # its west half (nok_00)
+press_until_control a 3000
+walk_to 300 150 900              # round the square's south side (straight west runs up onto the fountain)
+walk_to -400 150 1200
+walk_to -450 0 300
+walk_to w_bero 3000              # hei_01
+press_until_control a 3000
+walk_to 400 0 600                # west of x 500: Koops catches up
+press_until_story a 33 12000     # he asks to come along: yes (33)
+press_until_control a 6000
+where
+# --- 11_castle (from story 33) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to w_bero 3000              # hei_13
+press_until_control a 3000
+walk_to w_bero 6000              # hei_00
+press_until_control a 3000
+walk_to 314 45 900               # before the Sun Stone's slab (a_isi_4, its face at z 24)
+hold up 6
+press a                          # its socket: the Sun Stone picked from the key items
+wait 30
+press_until_control a 3000
+where flag GSWF_HEI00_SUN_STONE_PLACED
+walk_to -26 45 900               # the Moon Stone's (a_isi_3)
+hold up 6
+press a
+wait 30
+press_until_control a 3000
+where flag GSWF_HEI00_MOON_STONE_PLACED
+walk_to 200 45 900               # south of the middle slab, then east of sw_2 (315)
+walk_to 350 45 300
+walk_to 360 0 300
+wait 60
+where
+hold right 4                     # facing east
+wait 20
+hold x 40                        # Koops's shell out east, held there spinning
+where
+stick 0 -127 18 x                # Mario south, the shell held
+where
+stick -127 0 182 x               # west along the south of the slabs, to x -48
+where
+stick 0 127 18 x                 # up, west of sw_1
+where
+hold x 4
+wait 20                          # X let go: the shell dashes back to Mario, through sw_2
+walk_to -25 0 120                # and Mario onto sw_1 (the walk jumps when it stalls against it)
+press_until_story a 34 3000      # both within the time: the carvings crumble, a pipe rises (34)
+press_until_control a 6000
+walk_to 110 40 300               # south-west of the new pipe (131..163, 30 high)
+walk_to 110 0 120
+stick 127 0 10 a                 # a jump east onto it
+stick 127 0 4
+wait 20
+walk_to 147 0 60
+where
+hold down 40                     # down: the strip behind the meadow
+press_until_control a 3000
+where
+walk_to a_usiro_bero 1800        # east along it to the road to Hooktail Castle (gon_00)
+press_until_map a gon_00 1200
+press_until_control a 6000
+walk_to e_bero_1 1800            # the castle's grounds (gon_01: 35)
+press_until_story a 35 3000
+press_until_control a 6000
+where
+where hits
+where npcs
+# --- 12_castle_letter (from story 37) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to w_bero_1 900             # back to the road (gon_00): its blue spring up to the walls
+press_until_control a 3000
+walk_to 0 -40 600                # south of the spring (0 0 -90)
+walk_to 0 -90 200                # onto it (the walk jumps when it stalls): launched up
+stick 0 -127 40                  # drifting south over the wall's top (z -70..50, 200 high)
+wait 60
+where
+walk_to e_bero_3 1200            # east along the top of the wall: gon_01's upper floor
+press_until_control a 3000
+walk_to -240 0 300               # the plane panel over the moat (a_hi)
+wait 20
+press y                          # Plane Mode: a glide east
+wait 60
+hold left 30                     # nose-up pulses
+wait 30
+hold left 30
+wait 30
+hold left 30
+wait 30
+hold left 30
+wait 30
+where
+wait 90
+where
+walk_to e_bero_2 900             # over the far bank and in at the door (gon_02)
+press_until_control a 3000
+where
+walk_to e_bero 6000              # gon_03 (its Dry Bones on the way)
+press_until_control a 3000
+where
+walk_to 0 0 900                  # in: the letter's scene (38)
+press_until_story a 38 3000
+press_until_control a 6000
+where
+# --- 13_dry_bones (from story 38) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to npc リーダー 900         # the leader, east: a talk (blocked in front of him)
+press a
+wait 30
+press_until_control a 3000       # the swarm: Mario swept west to x 100, then his own again
+where
+hold right 6                     # facing east
+press b                          # the hammer: the bones ahead fly off
+wait 24
+hold right 12                    # and a few steps east before they close in
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+where
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+where
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+where
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+press b
+wait 24
+hold right 12
+where
+wait_seq 2 6000
+press_until_control a 3000       # he runs off; the hall's doors unlock (39)
+where
+# --- 14_stairs (from story 39) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to e_bero 3000              # gon_04 (its Dry Bones on the way)
+# (the Dry Bones leader's push-outs, gen_chapter_scenarios.py: back from gon_01 each time)
+on_map gon_01 press_until_control a 3000
+on_map gon_01 walk_to e_bero 3000
+on_map gon_02 press_until_control a 3000
+on_map gon_02 walk_to e_bero 6000
+on_map gon_03 press_until_control a 3000
+on_map gon_03 walk_to e_bero 900
+on_map gon_03 press a
+on_map gon_03 wait 120
+on_map gon_03 press_until_control a 3000
+on_map gon_03 walk_to e_bero 900
+on_map gon_01 press_until_control a 3000
+on_map gon_01 walk_to e_bero 3000
+on_map gon_02 press_until_control a 3000
+on_map gon_02 walk_to e_bero 6000
+on_map gon_03 press_until_control a 3000
+on_map gon_03 walk_to e_bero 900
+on_map gon_03 press a
+on_map gon_03 wait 120
+on_map gon_03 press_until_control a 3000
+on_map gon_03 walk_to e_bero 900
+on_map gon_01 press_until_control a 3000
+on_map gon_01 walk_to e_bero 3000
+on_map gon_02 press_until_control a 3000
+on_map gon_02 walk_to e_bero 6000
+on_map gon_03 press_until_control a 3000
+on_map gon_03 walk_to e_bero 900
+on_map gon_03 press a
+on_map gon_03 wait 120
+on_map gon_03 press_until_control a 3000
+on_map gon_03 walk_to e_bero 900
+press_until_control a 3000
+walk_to 200 -120 900             # the floor's back, then up the stairs to the stage (150 high)
+walk_to 420 -120 600
+walk_to 480 40 200               # the stage's front edge, down to the low step (75)
+walk_to 480 100 100
+walk_to 520 137 100
+walk_to 550 137 90               # onto the purple switch (the walk jumps): its block drops to the stage
+where
+wait 60
+press_until_control a 3000
+where mobjs
+walk_to 300 30 600               # round by the stairs up to the stage again
+walk_to 420 -90 300
+walk_to 582 -90 300
+walk_to 582 -137 120             # onto the purple block (175)
+walk_to 545 -125 120             # and the Lv2 block beside it (200)
+walk_to 521 -125 60              # its west edge
+where
+stick -127 0 4                   # a run-up and a jump west over the gap onto the next Lv2 block
+stick -127 0 20 a
+wait 30
+where
+walk_to 432 -125 40
+where
+hold left 4
+wait 10
+press b                          # the hammer: the yellow block on the orange one breaks
+wait 60
+press_until_control a 3000
+where mobjs
+walk_to 450 -60 100              # down to the stage, the low step and beside the orange switch
+walk_to 480 40 200
+walk_to 480 100 100
+walk_to 478 60 60
+where
+hold left 4
+wait 10
+press b                          # the orange switch: its block rises 200
+wait 120
+press_until_control a 3000
+where mobjs
+walk_to 475 120 60               # off the low step's front (not over the switch again: it would sink)
+walk_to 300 120 300
+walk_to 300 30 600
+walk_to 372 -90 300              # the stairs' top
+where
+walk_to 385 -120 100             # and up onto the post under where the orange block was
+where
+hold left 4
+wait 10
+stick 0 0 30 x                   # Koops's shell west: the red switch, the stairs flip (40)
+wait 60
+where
+where mobjs
+press_until_control a 3000
+where
+walk_to 372 -90 100
+walk_to 200 -40 300
+walk_to 110 -90 300              # the flipped stairs' top (125)
+where
+walk_to 100 -120 100             # onto the block behind them (150)
+where
+walk_to -15 -120 200             # its west end
+where
+hold left 4
+wait 10
+stick 0 0 40 x                   # the shell west fetches the Castle Key from its post (41)
+wait 90
+press_until_control a 3000
+where
+walk_to 110 -115 200             # the block's east end
+hold right 4
+wait 10
+stick 0 0 30 x                   # the shell east: the red switch again, the stairs flip back
+wait 60
+press_until_control a 3000
+where
+walk_to 200 -40 300              # down, and up the stairs to the stage
+walk_to 200 -120 300
+walk_to 420 -120 600
+walk_to 575 -50 300              # the lock by the east door
+where
+hold right 4
+wait 10
+press a                          # the Castle Key from the list: the lock opens (42)
+wait 30
+press_until_control a 3000
+where
+walk_to e_bero_1 300             # gon_05
+press_until_control a 3000
+where
+# --- 15_black_key (from story 42) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to e_bero 3000              # gon_06
+press_until_control a 3000
+walk_to -183 140 1500            # round the cell's front wall to the switch's west
+walk_to 40 120 300
+stick -127 0 2                   # facing west
+hold x 40                        # the shell thrown west, held
+stick 0 0 20 x
+where
+stick -127 60 30 x               # round the front wall's west end, into the cell, to the bars (X held)
+stick -127 0 60 x
+stick 0 127 45 x
+stick 127 25 120 x
+where
+wait 40                          # X let go: the shell dashes back east onto the switch, the bars lift
+where
+walk_to 100 -90 60               # under them, east behind the cell and on to the door (gon_07)
+walk_to 200 -90 100
+walk_to e_bero 600
+press_until_control a 3000
+where
+walk_to 0 50 300                 # in front of the chest
+stick 0 100 12                   # facing it
+press a                          # the Black Key (43); the floor spikes rise, the ceiling comes down
+wait 30
+press_until_control a 3000
+where
+walk_to 18 13 200                # the maze: east along the chest's corridor,
+walk_to 228 13 200
+walk_to 243 83 200               # south, east to the east wall,
+walk_to 338 83 200
+walk_to 343 -117 300             # north, a step west, north to the back wall,
+walk_to 263 -122 200
+walk_to 258 -237 200
+where
+walk_to -137 -237 450            # west along the back, south down the long corridor,
+walk_to -142 233 500
+where
+walk_to -337 233 300             # west along the front, north, east,
+walk_to -342 133 200
+walk_to -262 128 200
+walk_to -257 0 300               # north to the door's row
+where
+walk_to w_bero 400               # out to gon_06: the hanging ceiling falls behind him (44)
+press_until_control a 6000
+where
+# --- 16_paper_mage (from story 44) ---
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to 380 45 600               # the black chest
+stick 0 100 12                   # pressed against its front
+press a                          # it talks (once)
+wait 30
+press_until_control a 6000
+where flag GSWF_GON06_BLACK_CHEST_TALKED
+walk_to 380 100 60               # off and back against it
+walk_to 380 40 60
+stick 0 100 20
+press a                          # the Black Key from the list: it opens, the Paper Mage
+wait 30
+press_until_control a 12000
+where
+hold r 300                       # his lesson: paper, held
+wait 240
+where
+press_until_story a 45 3000      # the rest of his words (45)
+press_until_control a 6000
+where
+where have 2
+# --- 17_key_2 (from story 45) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to 250 -100 300             # behind the cell
+walk_to 120 -100 300
+walk_to 91 -100 100              # in line with a slit strip
+stick 0 -127 20                  # against the bars
+hold r 40                        # paper
+stick 0 -127 120 r               # through them
+where
+walk_to -200 0 300               # out of the cell's open west end
+walk_to w_bero 1200              # gon_05
+press_until_control a 3000
+walk_to w_bero_1 2000            # gon_04 (the stage)
+press_until_control a 3000
+walk_to w_bero_1 2000            # gon_03
+press_until_control a 3000
+walk_to -120 -110 900
+walk_to -209 -110 100            # in line with a slit strip
+stick 0 127 20                   # against the bars
+wait 30
+hold r 40                        # paper
+stick 0 127 120 r                # through them
+where
+walk_to 200 -200 600             # Key 2 (46)
+press_until_control a 3000
+where
+walk_to -120 -200 900            # back out the same way
+walk_to -209 -200 100
+stick 0 -127 20
+wait 30
+hold r 40
+stick 0 -127 120 r
+where
+walk_to e_bero 2000              # gon_04
+press_until_control a 3000
+walk_to e_bero_1 3000            # gon_05
+press_until_control a 3000
+walk_to -150 -150 300            # the steps up to the green switch's ledge (100)
+walk_to -40 -150 300
+walk_to 140 -175 300             # the ledge's east end, beside the green block
+where
+hold left 4
+wait 10
+stick 0 0 30 x                   # Koops's shell west: the green switch, the block rises
+walk_to 190 -160 60              # onto the block
+wait_y 580 900
+where
+walk_to 100 -160 200             # the stairs up west, 25-high steps: a jump each
+press a
+stick -127 0 18
+press a
+stick -127 0 18
+press a
+stick -127 0 18
+press a
+stick -127 0 18
+press a
+stick -127 0 18
+press a
+stick -127 0 18
+press a
+stick -127 0 18
+press a
+stick -127 0 18
+where
+walk_to -205 -100 200            # the landing by the west wall (740)
+walk_to -205 0 200
+walk_to -226 0 60
+hold left 4                      # facing the lock
+wait 10
+press a                          # Castle Key 2 from the list: the lock opens (47)
+wait 30
+press_until_control a 3000
+where
+# --- 18_paper_bridges (from story 47) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to w_bero_3 600             # gon_04, high up
+press_until_control a 3000
+walk_to 550 -60 200              # onto the back walkway (900)
+walk_to 450 -100 300
+walk_to 400 -100 120             # onto the blue switch (the walk jumps): the right bridge (48)
+press_until_control a 3000
+where
+walk_to 250 -100 300             # over it
+walk_to 80 -100 300              # the middle section's west end
+hold left 4
+wait 10
+stick 0 0 30 x                   # Koops's shell west across the gap: the left blue switch (49)
+wait 60
+press_until_control a 3000
+where
+walk_to 0 -110 200               # on the left bridge, below the window
+walk_to 0 -180 120               # out through it (the walk jumps) onto the outside ledge
+walk_to -400 -180 400            # west along it
+walk_to -400 -100 200            # in by the other window
+where
+walk_to w_bero_2 900             # gon_08
+press_until_control a 3000
+walk_to 60 100 300               # the steps up west (75)
+walk_to -200 100 300
+stick 0 127 25 a                 # a running jump north onto the back ledge (100)
+walk_to 40 -185 300              # the ledge, east of the green switch
+where
+hold right 4
+wait 10
+hold x 40                        # Koops's shell east, held
+stick 0 0 20 x
+stick -31 -127 80 x              # down onto the block with X held
+stick 0 127 6 x                  # the block's middle
+stick 0 0 10 x
+where
+wait 30                          # X let go: the shell dashes back west over the switch, the block rises 600
+wait_y 690 900
+where
+walk_to w_bero 900               # gon_12: Ms. Mowz (50)
+press_until_control a 6000
+where
+walk_to -117 -40 400             # in front of the Castle Key chest
+stick 0 100 10                   # facing it
+press a                          # Key 3 (51)
+wait 30
+press_until_control a 3000
+where
+walk_to e_bero 900               # gon_08, up top
+press_until_control a 3000
+walk_to 200 0 600                # the lock by the east door
+walk_to 226 0 60
+hold right 4
+wait 10
+press a                          # Castle Key 3 from the list: the lock opens (52)
+wait 30
+press_until_control a 3000
+where
+# --- 19_hooktail (from story 52) ---
+wait_seq 2 3000
+press_until_control a 3000
+give 132                         # a player's shopping in Petalburg before the castle (the chain buys nothing): 2 Fire
+give 132                         # Flowers (3 to every foe, past Hooktail's defence 1) and 3 Mushrooms; base4's hands
+give 148                         # went in at 11/25 HP with an empty bag, hammered for 1 a turn and lost at gon_11
+give 148
+give 148
+give 148                         # base6: Hooktail took 20 hits' worth and Mario fell at her last; two more
+give 148
+walk_to e_bero_2 900             # gon_09
+press_until_control a 3000
+on_map gon_08 walk_to 200 -53 200
+on_map gon_08 walk_to 200 0 200
+on_map gon_08 walk_to e_bero_2 900
+press_until_control a 3000
+walk_to 200 0 600
+walk_to 380 -60 300              # down the pit's stairs
+walk_to 500 -50 300
+walk_to 559 139 300              # a Dry Bones wakes: the fight
+wait 90
+wait_seq 2 3000
+press_until_control a 3000
+walk_to 559 139 300
+hold right 4
+wait 10
+press b                          # the orange switch: the block comes down into the pit
+wait 450
+walk_to 454 127 200              # the fight's coins (the shell would stop at them)
+walk_to 452 80 200
+walk_to 550 138 200
+hold left 4
+wait 10
+hold x 40                        # Koops's shell west, held
+stick 0 0 20 x
+stick -75 123 83 x               # round by the stairs onto the block, X held
+stick -127 0 72 x
+stick 0 -127 52 x
+stick 127 0 18 x
+stick 0 0 10 x
+wait 30                          # X let go: the dash back hits the switch, the block rises 200
+wait_y 200 600
+wait 20
+where
+walk_to 322 80 60                # north off the block onto the front ledge
+walk_to 322 112 60
+walk_to -150 112 600             # west along it
+walk_to -182 112 100             # in line with a slit strip (x -172)
+stick 0 127 20
+hold r 40                        # paper
+stick 0 127 60 r                 # through the bars onto the bridge
+walk_to -150 0 200               # the plane panel
+wait 20
+hold right 4
+wait 10
+press y                          # Plane Mode
+wait 55
+stick -127 0 4                   # pull up a little every 12 frames (25 times)
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+stick -127 0 4
+wait 8
+wait 30
+where
+walk_to e_bero 600               # gon_05, at its top (1440)
+press_until_control a 3000
+where
+walk_to -150 150 300             # the front of the top landing
+walk_to -85 150 200              # down to the 1390 step
+where
+hold right 4
+wait 10
+hold x 30                        # Koops's shell east: the orange switch, the block goes down
+wait 200
+where mobjs
+walk_to 50 130 300
+walk_to 50 150 100
+where
+hold right 4
+wait 10
+hold x 30                        # the shell east over the shaft: Key 4
+wait 120
+press_until_control a 3000
+where
+stick -127 0 10 a                # back up the stairs west (25-high steps: a jump each)
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+walk_to -190 0 300              # the top landing
+walk_to -190 -160 300            # the back stairs' foot
+where
+stick 127 0 10 a                 # the back stairs up east, a jump each
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+stick 127 0 10 a
+stick 127 0 6
+walk_to 190 -100 300             # the east walkway (1650)
+walk_to 190 140 300
+where
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+walk_to -190 0 300              # the lock's landing
+walk_to -215 0 100
+hold left 4
+wait 10
+press a                          # Castle Key 4: Lock 4 (54)
+wait 30
+press_until_control a 3000
+where
+walk_to w_bero_5 900             # gon_10
+press_until_control a 3000
+where
+walk_to 300 0 600                # gon_10: in along the corridor
+walk_to 120 0 200
+walk_to 0 172 200                # the spiral stairs
+walk_to -86 149 200
+walk_to -149 86 200
+walk_to -172 0 200
+walk_to -149 -86 200
+walk_to -86 -149 200
+walk_to 0 -172 200
+walk_to 86 -149 200
+walk_to 149 -86 200
+walk_to 172 0 200
+walk_to 149 86 200
+walk_to 86 149 200
+walk_to 0 172 200
+walk_to -86 149 200
+walk_to -149 86 200
+walk_to -172 0 200
+walk_to -149 -86 200
+walk_to -86 -149 200
+walk_to 0 -172 200
+walk_to 86 -149 200
+walk_to 149 -86 200
+walk_to 172 0 200
+walk_to 149 86 200
+walk_to 86 149 200
+walk_to 0 172 200
+where
+walk_to -40 250 200               # out at the top (800)
+walk_to -40 395 200
+walk_to -130 390 200             # the outside stairs, up west round the tower
+walk_to -200 345 200
+walk_to -260 300 200
+walk_to -310 250 200
+walk_to -350 200 200
+walk_to -390 150 200
+where
+walk_to -400 0 200               # the Heart Block by the door (gon_10_init_evt: -400 1010 -146, the Save Block at
+walk_to -400 -146 200            # -460): jumped into from below, HP and FP full before Hooktail, as a player does
+where
+press a                          # the first hit only shows the Heart Block's tutorial (GSWF_HEART_BLOCK_TUTORIAL_SEEN,
+wait 90                          # evt_mobj.c mobj_recovery_blk state 20, back to 0): base5 healed nothing
+press_until_control a 600
+press a                          # the second: 6 coins, HP and FP full
+wait 150
+press_until_control a 600
+where
+walk_to w_bero 900               # gon_11: Hooktail
+press_until_seq a 4 6000         # Hooktail's talk, then the fight
+wait_seq 2 40000
+press_until_control a 12000      # Koops and his father (56), the save prompt, then Peach (57, aji_16)
+where
+# --- 20_interludes (from story 57) ---
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to w_bero 900               # aji_15, the shower room (GSWF_AJI15_PEACH1_SHOWER_ROOM_ENTERED)
+press_until_control a 3000
+where
+walk_to e_bero 900               # back to her room: the door opens (58)
+press_until_control a 3000
+where
+walk_to e_bero 900               # aji_01's hall
+press_until_control a 3000
+where
+walk_to 950 0 900                # past x 900: the east door opens
+press_until_control a 3000
+where
+walk_to e_bero_5 900             # aji_17: TEC (59), the save, then Bowser (kpa_00, kpa_01)
+press_until_control a 12000
+where
+walk_to 700 0 1200               # Bowser east to x 625: Kammy, the airship (61), the save, Petalburg
+press_until_control a 12000
+where
+# --- 21_first_star (from story 62) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to w_bero 1800              # nok_00
+press_until_control a 3000
+# (the bridge's east end: back on its line after a way round, gen_chapter_scenarios.py)
+walk_to -20 0 900
+walk_to w_bero 1800              # hei_01
+press_until_control a 3000
+where
+walk_to 150 0 600                # west of x 200: the mail (63)
+press_until_story a 63 6000
+press_until_control a 3000
+where
+walk_to w_bero 3000              # hei_13
+press_until_control a 6000
+walk_to w_bero 3000              # hei_00
+press_until_control a 6000
+where
+walk_to -380 90 1500             # west, up the slope to the hill (75)
+walk_to -355 20 300
+where
+walk_to -355 8 120               # south of the pipe (dokan_2, -355 -26, top 104: 30 over the hill)
+stick 0 127 10 a                 # a jump north onto it
+stick 0 127 4
+wait 20
+walk_to -355 -26 60              # its middle
+where
+hold down 40
+press_until_map a tik_02 900
+press_until_control a 3000
+where
+walk_to 8 0 120                  # tik_02: the pipe's island, its west edge
+wait_hit a_ugo_yuka_2 x >= -96   # the second floating island at its east end
+stick -127 0 22 a                # over onto it
+wait 30
+where
+walk_to -165 0 200               # its west end (it slides west, the first island east: they move in step)
+wait_hit a_ugo_yuka_1 x >= -277  # the first island at its east end
+stick -127 0 18 a                # onto it
+wait 30
+where
+walk_to -345 0 200               # its west end, as it slides west
+wait_hit a_ugo_yuka_1 x <= -305  # beside the walkway
+stick -127 0 18 a                # onto the walkway
+wait 30
+where
+walk_to w_bero_1 900             # tik_01
+press_until_control a 3000
+where
+walk_to 210 -20 900              # west, to the gap in the railing (x 200..220)
+walk_to 210 -90 300              # through it, onto the north walkway
+walk_to 15 -100 600              # west along it, to its end
+wait_hit a_ugo_yuka_1 x >= -45   # the moving platform (x -160..-42, top y 75) come alongside
+walk_to -45 -100 60              # onto it
+wait_hit a_ugo_yuka_1 x <= -158  # ridden west, beside the walkway below the pipe
+walk_to -240 -100 300            # off it, onto the walkway below the pipe to tik_15
+walk_to -250 -100 120            # close to the pipe (dokan_1, -280 -100, top at y 105)
+stick -100 0 10 a                # jump west onto it (30 up, 30 across)
+stick -100 0 4
+wait 15
+walk_to -280 -100 120            # its middle
+where
+hold down 30                     # down the pipe
+press_until_map a tik_15 900
+press_until_control a 3000
+where
+walk_to 0 -110 900               # east along the high walkway (y 125)
+walk_to 300 -110 900
+walk_to 300 40 600               # down the ramp at its east end, to the floor
+walk_to -370 30 900              # west along the floor
+walk_to -330 -20 200             # east of the big block (block00, -370 -25; it is back on every visit)
+hold left 4                      # facing it
+wait 10
+press b                          # the hammer (it swings the way Mario faces): it breaks
+wait 40
+walk_to -395 -40 300             # in, under the walkway, before the pipe (dokan_1, -395 -100, top at y 30)
+walk_to -395 -55 120             # close to it
+stick 0 100 12 a                 # a jump north onto it
+stick 0 0 4
+wait 15
+walk_to -395 -100 60             # its middle
+where
+hold down 30                     # down the pipe
+press_until_map a tik_04 900
+press_until_control a 3000
+where
+walk_to -200 0 600               # tik_04: down to the floor
+walk_to 540 70 900               # east to the foot of the stairs
+walk_to 540 35 200
+walk_to 390 34 300               # up them
+walk_to 381 -11 200
+walk_to 415 -40 200
+walk_to 300 -74 300              # the top (y 250)
+walk_to 248 -74 300
+walk_to 240 0 300
+walk_to 75 0 300                 # the plane panel (75 250 0)
+wait 20
+press y                          # Plane Mode
+wait 60
+hold right 30                    # five nose-up pulses carry the glide to the west ledge
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+wait 90
+where
+walk_to w_bero 600               # tik_05
+press_until_map a tik_05 600
+press_until_control a 3000
+where
+walk_to a_dai stop 1800          # the pedestal: the first Crystal Star, the map (64), then Frankly's (gor_02)
+press_until_story a 64 9000
+press_until_map a gor_02 6000
+press_until_control a 9000
+where
+# --- 22_punio (from story 65) ---
+wait_seq 2 3000
+press_until_control a 3000
+walk_to A_ie_02_doa02 stop 600   # Frankly's door, from inside
+hold down 8                      # facing it
+press a
+press_until_control a 6000
+where
+walk_to -250 200 900             # to the gap in the fence (x -300..-200)
+walk_to -250 345 600             # through it, south of Frankly's
+walk_to -232 340 300
+hold a+right 6                   # jump east onto the pipe (-190 329; it stands 30 high)
+stick 100 26 14
+wait 20
+walk_to -190 329 120             # the middle of the pipe
+hold down 30                     # down the pipe
+press_until_map a tik_01 900
+press_until_control a 3000
+where
+walk_to -330 0 300               # tik_01: off the pipe, south
+walk_to 0 0 900                  # east, through the pit
+walk_to 20 0 600                 # up its east ramp
+walk_to 60 0 300                 # the east floor (y 75)
+walk_to 210 -20 600              # east, to the gap in the railing (x 200..220)
+walk_to 210 -90 300              # through it, onto the north walkway
+walk_to 15 -100 600              # west along it, to its end
+wait_hit a_ugo_yuka_1 x >= -45   # the moving platform (x -160..-42, top y 75) come alongside
+walk_to -45 -100 60              # onto it
+wait_hit a_ugo_yuka_1 x <= -158  # ridden west, beside the walkway below the pipe
+walk_to -240 -100 300            # off it, onto the walkway below the pipe to tik_15
+walk_to -250 -100 120            # close to the pipe (dokan_1, -280 -100, top at y 105)
+stick -100 0 10 a                # jump west onto it (30 up, 30 across)
+stick -100 0 4
+wait 15
+walk_to -280 -100 120            # its middle
+where
+hold down 30                     # down the pipe
+press_until_map a tik_15 900
+press_until_control a 3000
+where
+walk_to 0 -110 900               # tik_15: east along the high walkway (y 125)
+walk_to 300 -110 900
+walk_to 300 40 600               # down the ramp at its east end, to the floor
+walk_to -370 30 900              # west along the floor
+walk_to -330 -20 200             # east of the big block (block00, -370 -25; it is back on every visit)
+hold left 4                      # facing it
+wait 10
+press b                          # the hammer (it swings the way Mario faces): it breaks
+wait 40
+walk_to -395 -40 300             # in, under the walkway, before the pipe (dokan_1, -395 -100, top at y 30)
+walk_to -395 -55 120             # close to it
+stick 0 100 12 a                 # a jump north onto it
+stick 0 0 4
+wait 15
+walk_to -395 -100 60             # its middle
+where
+hold down 30                     # down the pipe
+press_until_map a tik_04 900
+press_until_control a 3000
+where
+walk_to -200 0 600               # tik_04: past x -275, the Puni runs off again (66)
+press_until_story a 66 3000
+press_until_control a 3000
+where
+walk_to -40 -130 600             # before the crack he slipped through ('slit', z -150: 10-wide strips, the middle
+walk_to -79 -130 120             # one -75..-65): west, stopping short, on its middle
+where
+hold r 40                        # paper
+stick 0 127 60 r                 # through it
+where
+walk_to n_bero_1 600             # the passage behind: tik_03
+press_until_map a tik_03 600
+press_until_control a 3000
+where
+walk_to -400 30 900              # tik_03: after him, west (past x -370): his plea (67)
+press_until_story a 67 6000
+press_until_control a 3000
+walk_to npc ガイド 900            # talk to him: his switch, the secret passage (68)
+press a
+press_until_story a 68 3000
+press_until_control a 3000
+where
+walk_to -100 -50 600             # the foot of the ramp (x -80..-20, rising east) to the back walkway (y -75)
+walk_to -20 -50 300              # up it
+walk_to 55 -80 600               # east along the walkway, before the passage's west end (a_para_d, x 30..80)
+walk_to 55 -130 300              # in, behind the wall (y -50)
+walk_to 425 -130 900             # east along it
+walk_to 425 -60 300              # out at its east end (a_para_d1, x 400..450) beside the wall pCube4 (x 200..210)
+walk_to 320 -50 600              # west, past x 300: Punio joins (69)
+press_until_story a 69 3000
+press_until_control a 3000
+where
+walk_to dokan 900                # the side pipe east (x 458): Boggly Woods (70), the Chapter 2 title (71)
+wait 1200
+where
+wait 600
+end

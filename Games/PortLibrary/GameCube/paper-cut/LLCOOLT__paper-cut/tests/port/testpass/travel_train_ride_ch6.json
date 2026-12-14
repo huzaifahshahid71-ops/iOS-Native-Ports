@@ -1,0 +1,50 @@
+{
+ "desc": "Fast travel by the Excess Express after chapter 6 (story 346, A Mail from Peach, the line running both ways from STORY_STG6_56_ROGUEPORT_STATION): Rogueport's plaza to Poshley Heights (travel 6, the hub row Poshley Heights) is the game's own ride, the train pulling in under its title card (pik_00 'resha'), Mario stepping off in the car (rsh_02_a 'pik_touchaku') and walking on to the platform; then back (travel 0, the hub row Rogueport) by Poshley's train to Rogueport Station ('resha_return', evt_train2) and on to the plaza",
+ "groups": [
+  "travel",
+  "travel_gate",
+  "travel_train"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "346",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch7.txt"
+ },
+ "input": [
+  "wait 240",
+  "travel 6",
+  "wait 2400",
+  "where",
+  "wait 240",
+  "travel 0",
+  "wait 2400",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[travel\\] ride: The Excess Express, to Poshley Heights",
+  "\\[travel\\] trip: pik_00 resha$",
+  "\\[travel\\] ride: arrived \\(rsh_02_a\\), on to pik_00 n_bero",
+  "\\[input\\] where: map 'pik_00'",
+  "\\[travel\\] ride: The Excess Express, to Rogueport Station",
+  "\\[travel\\] trip: gor_04 resha_return$",
+  "\\[travel\\] ride: arrived \\(gor_04\\), on to gor_01 e_bero",
+  "\\[input\\] where: map 'gor_01'"
+ ],
+ "log_must_not": [
+  "\\[travel\\] (refused|dropped)",
+  "ride: dropped",
+  "OSPanic"
+ ],
+ "timeout": 900
+}

@@ -1,0 +1,40 @@
+{
+ "desc": "Playtest (Continue not loading the last saved file): quick resume turned off with its save from before still in the user folder (resume_G8ME01.gci): the first save since drops it, so the launcher offers no Continue of a place older than every save made since",
+ "groups": [
+  "saves",
+  "resume",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/upgrade/0.4.1/card1.gci>resume_G8ME01.gci",
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "160",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "settings": {
+  "quick_resume": 0
+ },
+ "input": [
+  "wait 300",
+  "save",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[resume\\] quick resume is off: its old save dropped, file 1 saved since",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[resume\\] written: "
+ ],
+ "exit": "any",
+ "timeout": 300
+}

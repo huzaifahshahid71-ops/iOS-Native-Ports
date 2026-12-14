@@ -1,0 +1,45 @@
+{
+ "desc": "Your games' grid by keyboard alone (16:9, house Labs: four cards): F6, F6 to the games (the first card's button), then the arrow keys right, down, left, left and up across the grid, every card reached, left onto the first card's (i), Enter opens its What it adds as a pop-up (the focus on Close) and Escape closes it, the focus back on the (i)",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_INPUT": "3:f6,3.4:f6,3.8:right,4.2:down,4.6:left,5:left,5.4:up,5.8:left,6.2:shot:launcher_grid_nav_keys_card,6.6:enter,7.2:shot:launcher_grid_nav_keys_more,7.6:escape",
+  "TTYD_LAUNCHER_SHOT": "8.5:launcher_grid_nav_keys_end"
+ },
+ "expect_shots": [
+  "launcher_grid_nav_keys_card",
+  "launcher_grid_nav_keys_more"
+ ],
+ "log_must": [
+  "\\[launcher\\] your games card 1 \\(row 1, column 1\\) [a-zA-Z ]+ focused: ",
+  "\\[launcher\\] your games card 2 \\(row 1, column 2\\) [a-zA-Z ]+ focused: ",
+  "\\[launcher\\] your games card 3 \\(row 2, column 1\\) [a-zA-Z ]+ focused: ",
+  "\\[launcher\\] your games card 4 \\(row 2, column 2\\) [a-zA-Z ]+ focused: ",
+  "\\[launcher\\] test input: enter\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds [0-3] opened",
+  "\\[launcher\\] test input: escape\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds [0-3] closed\\n(?:.*\\n)*?\\[launcher\\] your games: focus back on \\w+_more"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] your games grid: .*scrolls",
+  "^\\[launcher\\] clipped: ",
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

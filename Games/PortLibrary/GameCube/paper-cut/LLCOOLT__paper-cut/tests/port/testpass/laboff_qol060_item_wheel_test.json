@@ -1,0 +1,41 @@
+{
+ "desc": "The Lab item_wheel OFF (every other Lab on): qol060_item_wheel_test played again with it switched off: the item wheel never opens. The ON run: The item wheel (0.6.0): a Mushroom, a Honey Syrup and a Fire Flower in the bag; $TTYD_ITEM_WHEEL_TEST holds it open on slot 1 (the Fire Flower isn't a field item: two slots) and lets go: the Honey Syrup goes to Mario through the item tap. Shot: the ring open",
+ "groups": [
+  "labs_off",
+  "lab_item_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "0x94,0x9A,0x84",
+  "TTYD_ITEM_WHEEL_TEST": "1,60",
+  "TTYD_EXIT_FRAMES": 700,
+  "TTYD_LABS": "all,-item_wheel"
+ },
+ "input": [
+  "until still 1320",
+  "wait 20",
+  "shot clip_start",
+  "shot ring",
+  "wait 200",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 200,
+ "expect_shots": [
+  "clip_start",
+  "ring",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[itemwheel\\] open"
+ ]
+}

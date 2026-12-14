@@ -1,0 +1,46 @@
+{
+ "desc": "Null-read sweep: Mario standing on a floor through map changes between rooms of very different sizes (Rogueport's square, the harbour, the sewers' first room, back): map objects' last-frame hits from the room left behind were compared by name on the next room's first frames (hitGetName NULL for a hit outside the loaded tables, read from address 0 on the GameCube); now forgotten with the room. Each room reached, Mario walks, no crash",
+ "groups": [
+  "crash",
+  "nullread"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "wait 200",
+  "press_until_control b 900",
+  "hold right 20",
+  "practice warp gor_00",
+  "wait_map gor_00 1200",
+  "press_until_control b 900",
+  "hold left 20",
+  "where harbour",
+  "practice warp tik_00",
+  "wait_map tik_00 1200",
+  "press_until_control b 900",
+  "hold right 20",
+  "where sewers",
+  "practice warp gor_01",
+  "wait_map gor_01 1200",
+  "press_until_control b 900",
+  "hold left 20",
+  "where square",
+  "end"
+ ],
+ "log_must": [
+  "where: map 'gor_00'",
+  "where: map 'tik_00'",
+  "where: map 'gor_01'"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 300
+}

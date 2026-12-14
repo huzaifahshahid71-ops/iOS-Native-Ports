@@ -1,0 +1,51 @@
+{
+ "desc": "UI style: the Message log key (L) in a battle, at Mario's first command ring (Petal Meadows' Goombas): the battle holds; the kit's log over the held frame in the game's look: the picture dimmed, a menu window with the blue 'Message log' tab, the grey hint naming the keys, a Close key top right, the pages in the game's font newest at the bottom, the place count bottom right when they run past the window (the battle's HUD dimmed under it); closed (TTYD_MESSAGE_LOG_CLOSE) the battle goes on from that frame: log_after is log_before's frame and Mario's command ring comes (wait_command)",
+ "groups": [
+  "uistyle",
+  "msglog",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_MESSAGE_LOG_CLOSE": "150"
+ },
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "wait_command mario 1800",
+  "wait 30",
+  "shot log_before",
+  "key L 4",
+  "wait 1",
+  "shot log_after",
+  "wait_command mario 1800",
+  "wait 30",
+  "shot log_done",
+  "end"
+ ],
+ "expect_shots": [
+  "log_before",
+  "log_after",
+  "log_done"
+ ],
+ "log_must": [
+  "\\[message log\\] open \\(\\d+ pages, the game held\\)",
+  "^\\[shot\\] wrote .*msglog_open",
+  "\\[message log\\] closed: the game goes on",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 240
+}

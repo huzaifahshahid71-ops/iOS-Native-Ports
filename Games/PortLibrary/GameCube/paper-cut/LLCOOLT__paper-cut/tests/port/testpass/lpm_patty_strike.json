@@ -1,0 +1,64 @@
+{
+ "desc": "Luigi's partners: Patty's field first strike. hei_04's Koopa Troopa pinned in front of Luigi, partner 4 out is Patty; X standing: his Hop onto it (not a ride: a foe in front), the landing opens the battle with his own first strike (one hop onto it, 1 damage at Normal), then the battle plays out",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_patty"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "practice member 34 join",
+  "practice member 34 wear",
+  "practice member 34 show",
+  "wait 30",
+  "where npcs",
+  "npc_pin 1 -305 0 -52",
+  "npc_pin 0 250 125 -94",
+  "goto -240 0 -52",
+  "wait 2",
+  "stick -60 0 2",
+  "wait 20",
+  "press x",
+  "wait 60",
+  "wait_seq 4 900",
+  "wait 120",
+  "wait_seq 2 6000",
+  "wait 30",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] practice member 34 wear: joined 1, .*worn 1",
+  "^\\[patty\\] Hop: onto '",
+  "^\\[patty\\] Hop: first strike on '",
+  "^\\[luigi_partners\\] first strike on '"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "^\\[patty\\] Spin Ride$"
+ ],
+ "timeout": 600
+}

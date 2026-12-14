@@ -1,0 +1,66 @@
+{
+ "desc": "Tattle without a turn (free_tattle) reads ONE tattle per pick (tester report, 0.7.0 playtest 3: 'the description appears twice in a row'). The Glitz Pit's Armored Harriers match (the tou area's battle 10, fought from tou_03) with both Iron Clefts tattled before (GSWF 4474+61, +62: the Tattle Log), Goombella along: Mario's Tactics > Tattle picked twice by the pad. The two Iron Clefts are two kinds whose tattles open with the same line; the free Tattle used to read every kind on one pick, so it played as the same tattle twice. Now each pick reads one kind's tattle, the next kind on the next pick: the first pick one Iron Cleft (1 of 2 kinds), the second the other (2 of 2), and never two reads for one pick",
+ "groups": [
+  "free_tattle",
+  "battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "free_tattle": 1
+ },
+ "env": {
+  "TTYD_MAP": "tou_03",
+  "TTYD_STORY": "143",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GSWF": "4535,4536",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 30",
+  "battle 10",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "wait 30",
+  "press_until_holds left battle cursor=tactics 300",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "press_until_holds down battle pick=msg_pkr_monosiri 300",
+  "wait 10",
+  "shot tattle_row",
+  "press a",
+  "wait 60",
+  "until battle pick=msg_pkr_monosiri 3000",
+  "wait 10",
+  "press a",
+  "wait 60",
+  "until battle pick=msg_pkr_monosiri 3000",
+  "wait 10",
+  "shot back_in_tactics",
+  "end"
+ ],
+ "expect_shots": [
+  "tattle_row",
+  "back_in_tactics"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "^\\[input\\] battle 10 of tou ",
+  "(?s)^\\[gameplus\\] free tattle: picked$.*?^\\[gameplus\\] free tattle: kind (6[12]) \\('btl_hlp_iron_sinemon2?'\\) read, 1 of 2 kinds$.*?^\\[gameplus\\] free tattle: picked$.*?^\\[gameplus\\] free tattle: kind (?!\\1)6[12] \\('btl_hlp_iron_sinemon2?'\\) read, 2 of 2 kinds$"
+ ],
+ "log_must_not": [
+  "(?s)^\\[gameplus\\] free tattle: kind \\d+ [^\\n]*\\n(?:(?!\\[gameplus\\] free tattle: picked)[^\\n]*\\n)*?\\[gameplus\\] free tattle: kind \\d+ ",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "OSPanic"
+ ]
+}

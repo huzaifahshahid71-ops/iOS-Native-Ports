@@ -1,0 +1,35 @@
+{
+ "desc": "Sorry, Mario: before the story is over (story 400, the last chapter) none of them is in jin_04",
+ "groups": [
+  "sorry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "jin_04",
+  "TTYD_STORY": "400",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 120",
+  "where npcs",
+  "end"
+ ],
+ "log_must": [
+  "^\\[sorry\\] in jin_04: not yet \\(the story\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[sorry\\] set ",
+  "OSPanic",
+  "\\[msg\\] missing"
+ ],
+ "timeout": 200
+}

@@ -1,0 +1,84 @@
+{
+ "desc": "A Bros. Attack's mash online (0.7.0): hei_03's four Goombas shared by 2 games in Brothers mode, Luigi player 2's; the auto battlers pick Ember Fan ($TTYD_AUTO_BROS) and both players mash A from the mash's start (TTYD_P1_PRESS a+mash@acstart+100, no assist), under a 150 ms round trip. Each game counts its own player's presses on its own screen and sends the count as the mash ends there (a team beat's outcome: result 0, frame -1, the presses), takes the other's, and adds both up, so the meter's result and the fire's power are the same on both screens. (Before, a duo move's mash on another screen took that game's result whole: the other player's presses counted for nothing). Offscreen: a headless battle has no Luigi (brothers_aurora.c); Luigi as a second hero (brothers_luigi_partner 0), the Goombas at 6 HP so a chain outlasts its first stomp",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "brothers_mode": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0,
+  "brothers_luigi_partner": 0
+ },
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 6600,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_AUTO_BROS": "ember",
+  "TTYD_P1_PRESS": "a+mash@acstart+100",
+  "TTYD_LABS": "all",
+  "TTYD_FOE_HP": 6,
+  "TTYD_PAD_TYPE": "1:gc"
+ },
+ "online": {
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 200",
+     "give 148",
+     "battle 4",
+     "wait 6000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "^\\[bros\\] online: Mario's beats this game's, Luigi's another player's",
+     "outcome 6 #\\d+ from player 2: 0 -1 [1-9]\\d* ",
+     "duo half \\d+ judged here: 0 \\(frame -1, [1-9]\\d* presses\\)",
+     "^\\[bros\\] beat 1: Mario mash [12]",
+     "^\\[bros\\] ember ends: [1-9] of [1-9] beats good"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer battle 8000",
+     "wait 6200"
+    ],
+    "log_must": [
+     "^\\[bros\\] online: Mario's beats another player's, Luigi's this game's",
+     "outcome 6 #\\d+ from player 1: 0 -1 [1-9]\\d* ",
+     "duo half \\d+ judged here: 0 \\(frame -1, [1-9]\\d* presses\\)",
+     "^\\[bros\\] beat 1: Mario mash [12]",
+     "^\\[bros\\] ember ends: [1-9] of [1-9] beats good"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true,
+   "same_hits": true
+  },
+  "faults": "delay:75"
+ },
+ "log_must_not": [
+  "never came .*: a miss",
+  "of the choice's weapons and scripts not found here",
+  "OSPanic",
+  "\\bassert",
+  "player 1's verdict \\d \\(judged"
+ ],
+ "timeout": 480
+}

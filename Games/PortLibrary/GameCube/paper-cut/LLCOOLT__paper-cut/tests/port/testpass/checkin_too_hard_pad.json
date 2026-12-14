@@ -1,0 +1,49 @@
+{
+ "desc": "The first hour's check-in (asked early, TTYD_CHECKIN): the card's Too hard by the controller turns on Easy and the wider action command windows; the second card's Keep keeps them",
+ "groups": [
+  "checkin"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_CHECKIN": "300"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 400",
+  "shot card",
+  "press left",
+  "wait 10",
+  "press left",
+  "wait 10",
+  "press a",
+  "wait 200",
+  "shot done",
+  "press a",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "card",
+  "done"
+ ],
+ "log_must": [
+  "^\\[checkin\\] asking after",
+  "^\\[checkin\\] answer 0$",
+  "^\\[checkin\\] difficulty: 0 -> 1$",
+  "^\\[checkin\\] kept$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,64 @@
+{
+ "desc": "Pixls v2: Boomer's field ability by touch only (input parity): set down and detonated with the partner button's touch input beside his own gate 0 (gor_01's cracked block), which breaks and gives its 20 coins.",
+ "groups": [
+  "pixl_v2",
+  "pixl_v2_boomer"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "3,1,2,4,5,6,7",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_3": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto 380 0 230",
+  "wait 20",
+  "dev finger 0.5 0.4 2",
+  "dev wait 10",
+  "dev expect touch shown",
+  "dev touch stick-right 6",
+  "wait 20",
+  "dev touch x 4",
+  "dev wait 140",
+  "dev touch x 4",
+  "dev wait 120",
+  "shot after",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Boomer: set at ",
+  "^\\[pixl\\] Boomer: detonated \\(pressed\\) at ",
+  "^\\[pixl\\] Boomer: blast: \\d+ host reactions, 1 gates",
+  "where: map 'gor_01', .*control 1, .*partner 3 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "build": "touch"
+}

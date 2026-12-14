@@ -1,0 +1,42 @@
+{
+ "desc": "Settings regroup (0.6.0): an old tab name still opens somewhere: TTYD_SETTINGS_TAB=Practice shows Tools > Practice states (portSettingsTabAlias).",
+ "groups": [
+  "s3",
+  "s3_table",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_SETTINGS_TAB": "Practice"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "shot page",
+  "end"
+ ],
+ "expect_shots": [
+  "page_ui"
+ ],
+ "log_must": [
+  "^\\[s3\\] settings page: Tools > Practice states$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "has no place in settings_layout",
+  "on the game's page: not there"
+ ],
+ "timeout": 300
+}

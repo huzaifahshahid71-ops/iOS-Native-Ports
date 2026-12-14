@@ -1,0 +1,51 @@
+{
+ "desc": "Tester report 12-11: the game breaks at the train station with the remake look on. Rogueport station (gor_04) then Riverside Station (eki_00, eki_01) with remake models and maps on, memory guard on; each room held 10 s, shots at each",
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MEM_GUARD": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "practice warp gor_04",
+  "wait_map gor_04 900",
+  "wait 300",
+  "shot gor_04",
+  "wait 300",
+  "practice warp eki_00",
+  "wait_map eki_00 900",
+  "wait 300",
+  "shot eki_00",
+  "wait 300",
+  "practice warp eki_01",
+  "wait_map eki_01 900",
+  "wait 300",
+  "shot eki_01",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

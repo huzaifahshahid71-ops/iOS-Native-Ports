@@ -1,0 +1,211 @@
+{
+ "desc": "Mystery's roulette at its size and place in widescreen (playtest1 report 'Mystery appearing wrong'): Mario uses a Mystery in a Goomba battle; while the reel spins its item pictures sit whole in their small window above Mario, not a big cut-off picture to one side (the window's scissor was in the game's 4:3 units, unsqueezed, while the reel was squeezed with the 2D camera); hue_check: the window's yellow back whole at its 60-unit size above Mario at 16:9 (853x480 capture), nothing of it beside or above",
+ "groups": [
+  "battle_items"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_PICK": "item:0xA3",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 240",
+  "give 0xA3",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "foe_hp 30",
+  "wait_vfx Naniga 1500",
+  "wait 30",
+  "shot 01_reel",
+  "wait 90",
+  "shot 02_reel",
+  "wait 120",
+  "shot 03_reel",
+  "wait_battle 2400",
+  "end"
+ ],
+ "expect_shots": [
+  "01_reel",
+  "02_reel",
+  "03_reel"
+ ],
+ "log_must": [
+  "^\\[vfx\\] Naniga drawn: "
+ ],
+ "timeout": 400,
+ "hue_check": {
+  "01_reel": [
+   {
+    "what": "the window's right third (the reel's yellow back): cut away when the window sat off the reel",
+    "box": [
+     0.4197,
+     0.3917,
+     0.4385,
+     0.5
+    ],
+    "hue": [
+     25,
+     50
+    ],
+    "sat": 0.35,
+    "light": [
+     0.3,
+     0.9
+    ],
+    "min": 0.3
+   },
+   {
+    "what": "right of the window: no picture past it (not drawn larger)",
+    "box": [
+     0.4455,
+     0.3917,
+     0.469,
+     0.5
+    ],
+    "hue": [
+     25,
+     50
+    ],
+    "sat": 0.35,
+    "light": [
+     0.3,
+     0.9
+    ],
+    "max": 0.05
+   },
+   {
+    "what": "left of the window",
+    "box": [
+     0.3423,
+     0.3917,
+     0.3658,
+     0.5
+    ],
+    "hue": [
+     25,
+     50
+    ],
+    "sat": 0.35,
+    "light": [
+     0.3,
+     0.9
+    ],
+    "max": 0.05
+   },
+   {
+    "what": "above the window",
+    "box": [
+     0.3728,
+     0.3333,
+     0.4385,
+     0.375
+    ],
+    "hue": [
+     25,
+     50
+    ],
+    "sat": 0.35,
+    "light": [
+     0.3,
+     0.9
+    ],
+    "max": 0.05
+   }
+  ],
+  "02_reel": [
+   {
+    "what": "the window's right third (the reel's yellow back): cut away when the window sat off the reel",
+    "box": [
+     0.4197,
+     0.3917,
+     0.4385,
+     0.5
+    ],
+    "hue": [
+     25,
+     50
+    ],
+    "sat": 0.35,
+    "light": [
+     0.3,
+     0.9
+    ],
+    "min": 0.3
+   },
+   {
+    "what": "right of the window: no picture past it (not drawn larger)",
+    "box": [
+     0.4455,
+     0.3917,
+     0.469,
+     0.5
+    ],
+    "hue": [
+     25,
+     50
+    ],
+    "sat": 0.35,
+    "light": [
+     0.3,
+     0.9
+    ],
+    "max": 0.05
+   },
+   {
+    "what": "left of the window",
+    "box": [
+     0.3423,
+     0.3917,
+     0.3658,
+     0.5
+    ],
+    "hue": [
+     25,
+     50
+    ],
+    "sat": 0.35,
+    "light": [
+     0.3,
+     0.9
+    ],
+    "max": 0.05
+   },
+   {
+    "what": "above the window",
+    "box": [
+     0.3728,
+     0.3333,
+     0.4385,
+     0.375
+    ],
+    "hue": [
+     25,
+     50
+    ],
+    "sat": 0.35,
+    "light": [
+     0.3,
+     0.9
+    ],
+    "max": 0.05
+   }
+  ]
+ }
+}

@@ -1,0 +1,74 @@
+{
+ "desc": "Frame cost of the results screen (a won run's demo) and its Rewards rows (the Settings tab ran at 9 fps on an iPhone 17 Pro, its rows built every frame; every other page checked for the same): Rogueport's plaza in play, then the screen held 300 frames at real timing (no TTYD_FAST), a [fps] line a second. Fails when its mean frame work is over play's by more than 2 ms and half again",
+ "groups": [
+  "perf",
+  "menu_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_WATCHDOG": 200,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_LABS": "playbill",
+  "TTYD_RESULTS_DEMO": "won",
+  "TTYD_RESULTS_DEMO_FRAME": "900"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "achievements": 1
+ },
+ "input": [
+  "dev wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "until still 900",
+  "shot game_a",
+  "wait 300",
+  "shot game_b",
+  "dev until results 1800",
+  "dev wait 60",
+  "shot results_a",
+  "wait 300",
+  "shot results_b",
+  "dev key down 4",
+  "dev wait 30",
+  "shot results_rewards_a",
+  "wait 300",
+  "shot results_rewards_b",
+  "end"
+ ],
+ "frame_budget": {
+  "base": "game",
+  "screens": [
+   "results",
+   "results_rewards"
+  ],
+  "max_extra_ms": 2.0,
+  "max_ratio": 1.5
+ },
+ "log_must": [
+  "^\\[fps\\] present \\d+: ",
+  "^\\[results\\] demo: won ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 1800
+}

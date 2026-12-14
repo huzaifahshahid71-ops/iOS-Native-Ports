@@ -1,0 +1,74 @@
+{
+ "desc": "Audio oracle, Mario's house (aaa_00) with Super Paper Mario's music on: SPM's own Mario Bros.' house theme (evt_mario_house1) plays and holds, never Lineland Road (playtest 1 report, cliffordlonghead 12-04; kPins in spm_pc.c)",
+ "groups": [
+  "audio",
+  "aoracle_spm",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SURROUND_WAV": "{out}/audio.wav",
+  "TTYD_MUSIC_LOG": 1
+ },
+ "settings": {
+  "spm_music": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 30",
+  "press start",
+  "wait 120",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait_map aaa_00 3000",
+  "wait 1800",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "TWICE: ",
+  "map_stg1_1"
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "hold": [
+   {
+    "file": "/evt_mario_house1[^/]*\\.brstm$",
+    "min_s": 20
+   }
+  ]
+ }
+}

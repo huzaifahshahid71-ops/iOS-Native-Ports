@@ -1,0 +1,82 @@
+{
+ "desc": "Badge totals (#31) on: two Power Rush, an HP Plus and a Defend Plus worn (Rogueport, story 405). The Start menu's Badges tab: the help on All Badges says the tab's line, then Mario: Defense +1, Max HP +5 and Mario in Danger (5 HP or less): Attack +4; down to Equipped Badges (its two lines, the totals on the next page, turned to by themselves after a few seconds); A into the list, A takes the first worn badge off, B back on the tabs: the totals say one badge less. B out. Shots: All Badges' totals, Equipped Badges, its totals' page, after one off",
+ "groups": [
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "badge_totals": 1,
+  "balanced_badges": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BADGES": "0x10C,0x10C,0x116,0x112",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 3 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot all_badges",
+  "press down",
+  "wait 30",
+  "shot equipped",
+  "wait 240",
+  "shot equipped_totals",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press b",
+  "wait 40",
+  "shot one_off",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "all_badges",
+  "equipped",
+  "equipped_totals",
+  "one_off"
+ ],
+ "log_must": [
+  "\\[badges\\] TTYD_BADGES: \\d+ \\(0x[0-9a-f]+\\) worn",
+  "^\\[badge totals\\] All Badges: Mario: Defense \\+1, Max HP \\+5,? Mario in Danger \\(5 HP or less\\):,? Attack \\+4$",
+  "^\\[badge totals\\] Equipped Badges: Mario: Defense \\+1, Max HP \\+5",
+  "^\\[badge totals\\] Equipped Badges: (?!Mario: Defense \\+1, Max HP \\+5,? Mario in Danger \\(5 HP or less\\):,? Attack \\+4$)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Badge totals on the Badges page's tabs",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

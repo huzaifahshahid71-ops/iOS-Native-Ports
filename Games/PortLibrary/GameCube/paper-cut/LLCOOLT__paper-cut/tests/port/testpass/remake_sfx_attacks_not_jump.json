@@ -1,0 +1,55 @@
+{
+ "desc": "Remake sound effects: no attack sounds like jumping, by ear (liarsden, #testers 11-28: 'Attack sounds like jumping': every attack). With the remake's sounds on, the music and ambience at 0, in Rogueport's square: Mario's battle and field jumps (the controls), then 98 battle sounds once each 90 frames apart (every action command sound, Superguard's guard, each hammer and Mario battle sound, every jump-attack bounce and stomp, the Stylish voices, the Nice-to-Wonderful calls, the partners' and a Goomba's attacks; the looping gauge, hold, spin, dizzy-hammer and run-away stamp sounds left out: the audit row remake_sfx_pair_audit covers them), then the controls again (played by the test hook Mario's jumps are silent, the game's own too: the run only dumps their waves); headless, 48 kHz, each remake wave dumped ($TTYD_REMAKE_SFX_DUMP). tools/port/audio_oracle.py's sfx_not_like: at each attack's start neither jump's remake wave is in the mix (normalised correlation under 0.5), and each jump's wave, laid into a typical stretch of the mix at an attack's level (-25 dBFS), is found there (the check can hear it)",
+ "groups": [
+  "remake_sfx",
+  "audio",
+  "audio_oracle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_DUMP": "{out}",
+  "TTYD_SFX_LOG": "1",
+  "TTYD_MUSIC_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_REMAKE_SFX_PLAY": "+700,SFX_MARIO_BATTLE_JUMP1,SFX_MARIO_JUMP1,SFX_AC_BUTTON_PUSH1,SFX_AC_COMMAND_NG1,SFX_AC_COMMAND_OK1,SFX_AC_CURSOR_MOVE1,SFX_AC_FAIL1,SFX_AC_OK1,SFX_AC_PI1,SFX_AC_PONE1,SFX_AC_SPECIAL1,SFX_BTL_CHUCHURINA_ATTACK1,SFX_BTL_CLAUD_ATTACK1,SFX_BTL_CYU_ATTACK1,SFX_BTL_JUMP_CONTINUE1,SFX_BTL_JUMP_CONTINUE10,SFX_BTL_JUMP_CONTINUE2,SFX_BTL_JUMP_CONTINUE3,SFX_BTL_JUMP_CONTINUE4,SFX_BTL_JUMP_CONTINUE5,SFX_BTL_JUMP_CONTINUE6,SFX_BTL_JUMP_CONTINUE7,SFX_BTL_JUMP_CONTINUE8,SFX_BTL_JUMP_CONTINUE9,SFX_BTL_JUMP_DOKAN1,SFX_BTL_JUMP_FUNYA1,SFX_BTL_JUMP_GATUN1,SFX_BTL_JUMP_JABARA1,SFX_BTL_JUMP_JABARA2,SFX_BTL_JUMP_JABARA3,SFX_BTL_JUMP_JABARA4,SFX_BTL_JUMP_JABARA5,SFX_BTL_JUMP_KURURIN1,SFX_BTL_JUMP_TATUMAKI1,SFX_BTL_JUMP_TATUMAKI2,SFX_BTL_JUMP_TUGITUGI1,SFX_BTL_KURI_ATTACK1,SFX_BTL_MARIO_DEFENCE1,SFX_BTL_MARIO_DEFENCE2,SFX_BTL_MARIO_EAT1,SFX_BTL_MARIO_FALL_CRUSH1,SFX_BTL_MARIO_HAMMER_FIRE1,SFX_BTL_MARIO_HAMMER_FIRE2,SFX_BTL_MARIO_HAMMER_FIRE3,SFX_BTL_MARIO_HAMMER_FIRE4,SFX_BTL_MARIO_HAMMER_FIRE5,SFX_BTL_MARIO_HAMMER_PIKKYO_B1,SFX_BTL_MARIO_HAMMER_PIKKYO_G1,SFX_BTL_MARIO_HAMMER_PIKKYO_P1,SFX_BTL_MARIO_HAMMER_PIKKYO_R1,SFX_BTL_MARIO_HAMMER_PIKKYO_Y1,SFX_BTL_MARIO_HAMMER_SHINE1,SFX_BTL_MARIO_PARTY_CHANGE1,SFX_BTL_NOKO_ATTACK1,SFX_BTL_PATA_ATTACK1,SFX_BTL_THUNDERS_ATTACK1,SFX_BTL_VIVIAN_ATTACK1,SFX_BTL_YOSHI_ATTACK1,SFX_MARIO_GUARD1,SFX_MARIO_HAMMER_DON1,SFX_MARIO_HAMMER_DON2,SFX_MARIO_HAMMER_DON3,SFX_MARIO_HAMMER_EARTHQUAKE1,SFX_MARIO_HAMMER_FURU1,SFX_MARIO_HAMMER_FURU2,SFX_MARIO_HAMMER_FURU3,SFX_MARIO_HAMMER_HIT_GROUND1,SFX_MARIO_HAMMER_HIT_GROUND2,SFX_MARIO_HAMMER_HIT_GROUND3,SFX_MARIO_HAMMER_NAGERU1,SFX_MARIO_HAMMER_PIKKYO_B1,SFX_MARIO_HAMMER_PIKKYO_G1,SFX_MARIO_HAMMER_PIKKYO_P1,SFX_MARIO_HAMMER_PIKKYO_R1,SFX_MARIO_HAMMER_PIKKYO_Y1,SFX_MARIO_HAMMER_RETURN1,SFX_MARIO_HAMMER_SWING1,SFX_MARIO_HAMMER_SWING2,SFX_MARIO_HAMMER_SWING3,SFX_MARIO_HAMMER_THROUGH1,SFX_MARIO_HAMMER_TURANUKI1,SFX_MARIO_HAMMER_TURN1,SFX_MARIO_HAMMER_ULTRA1,SFX_MARIO_HAMMER_ULTRA2,SFX_MARIO_HAMMER_ULTRAQUAKE1,SFX_MARIO_HAMMER_WOOD_DON1,SFX_PARTY_BATTLE_JUMP1,SFX_SYSTEM_EXCELLENT1,SFX_SYSTEM_GOOD1,SFX_SYSTEM_GREAT1,SFX_SYSTEM_LUCKY1,SFX_SYSTEM_NICE1,SFX_SYSTEM_WONDERFUL1,SFX_VOICE_MARIO_BATTLE_ACROBAT1,SFX_VOICE_MARIO_BATTLE_ACROBAT2,SFX_VOICE_MARIO_BATTLE_ACROBAT3,SFX_VOICE_MARIO_BATTLE_ACTION1,SFX_VOICE_MARIO_BATTLE_ACTION2,SFX_VOICE_MARIO_BATTLE_ACTION3,SFX_VOICE_MARIO_BATTLE_JUMP1,SFX_MARIO_BATTLE_JUMP1,SFX_MARIO_JUMP1",
+  "TTYD_EXIT_FRAMES": 10180
+ },
+ "settings": {
+  "remake_sfx_on": 1,
+  "music_volume": 0,
+  "ambience_volume": 0
+ },
+ "log_must": [
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] test plays SFX_VOICE_MARIO_BATTLE_JUMP1$",
+  "^\\[remake sfx\\] SFX_MARIO_BATTLE_JUMP1 -> #h321b41d3e85610e2",
+  "^\\[remake sfx\\] SFX_MARIO_JUMP1 -> #hfc96eb8fa2bc9624"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive"
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "sfx_not_like": {
+   "like": [
+    "SFX_MARIO_BATTLE_JUMP1",
+    "SFX_MARIO_JUMP1"
+   ],
+   "events": "^SFX_(AC_|BTL_|MARIO_(HAMMER|GUARD|BATTLE_STAMP)|SYSTEM_|VOICE_MARIO_BATTLE_|PARTY_BATTLE)",
+   "corr": 0.5
+  }
+ }
+}

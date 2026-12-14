@@ -1,0 +1,91 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "mr_l"
+ },
+ "settings": {
+  "playable_luigi": 1,
+  "brothers_mode": 1
+ },
+ "timeout": 500,
+ "desc": "Labs B, mr_l: player 2's Luigi in the Wardrobe (Brothers mode): his heading, his Looks row stepped to Mr. L, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_mr_l",
+  "labs_b_play",
+  "menus"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 50",
+  "shot wardrobe_top",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "shot luigi_p2",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "wardrobe_top",
+  "luigi_p2"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Lab mr_l",
+  "shows": "its row turned on, then the feature played"
+ },
+ "start": "gor_01.s405"
+}

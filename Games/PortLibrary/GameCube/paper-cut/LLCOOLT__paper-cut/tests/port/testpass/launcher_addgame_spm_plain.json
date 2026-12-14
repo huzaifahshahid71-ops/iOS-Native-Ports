@@ -1,0 +1,47 @@
+{
+ "desc": "Add a game with a plain Wii disc header (ID R8PE01, the Wii magic) named game.bin: Super Paper Mario as an encrypted image, known by its header's ID alone, never decrypted: the convert-to-RVZ help (portYourGamesAdd: known by its contents, then its own link's code); the stage says how it went",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "2:{out}/user/fixtures/game.bin",
+  "TTYD_PM64_ASK_ANSWER": "no",
+  "TTYD_LAUNCHER_SHOT": "5:addgame_spm_plain"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_game_fixtures.py",
+   "args": [
+    "spm_plain"
+   ],
+   "dest": "fixtures/game.bin"
+  }
+ ],
+ "expect_shots": [
+  "addgame_spm_plain"
+ ],
+ "log_must": [
+  "^\\[add a game\\] .*game\\.bin: Super Paper Mario \\(a plain image\\) R8PE01$",
+  "^\\[add a game\\] said: Found Super Paper Mario \\(US\\) as a plain disc image"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] disc picture"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

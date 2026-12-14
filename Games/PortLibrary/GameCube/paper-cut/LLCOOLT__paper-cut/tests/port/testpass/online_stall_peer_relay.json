@@ -1,0 +1,84 @@
+{
+ "desc": "stall_guest in a relay room of three: player 3's game stands still 3.5 seconds; the host's and player 2's frames keep going (no pump 2.5 seconds after the last), all three end with the same progress. Nobody leaves before the others are done: each game's frames run at their own speed (headless), and a guest that ran out its frames before the host's last changes ended with older progress (r46: guest2 left at the host's f1612, before its give 149..151, coins 77, flag 1000): the host waits for both guests fresh again after the stall, the guests until the host is gone",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "give 148",
+     "coins 150",
+     "wait 1400",
+     "give 149",
+     "give 150",
+     "coins 77",
+     "flag 1000",
+     "wait 200",
+     "give 151",
+     "wait 600",
+     "wait_peer fresh2 4000",
+     "wait 900",
+     "end"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_SYNC_HITCH_MS": 2500,
+     "TTYD_EXIT_FRAMES": 12000
+    },
+    "log_must_not": [
+     "test: a frame took"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 60",
+     "give 154",
+     "wait 1500",
+     "coins 10",
+     "wait_peer here 4000",
+     "wait_peer !here 900000",
+     "end"
+    ],
+    "env": {
+     "TTYD_SYNC_HITCH_MS": 2500,
+     "TTYD_EXIT_FRAMES": 900000
+    },
+    "log_must_not": [
+     "test: a frame took"
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait 60",
+     "give 62",
+     "wait_peer here 4000",
+     "wait_peer !here 900000",
+     "end"
+    ],
+    "env": {
+     "TTYD_SYNC_STALL_AT": "1500:3500",
+     "TTYD_EXIT_FRAMES": 900000
+    },
+    "log_must": [
+     "test: this game stands still 3500 ms"
+    ]
+   }
+  ],
+  "link": "relay"
+ },
+ "timeout": 300
+}

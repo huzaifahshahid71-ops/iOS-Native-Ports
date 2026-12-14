@@ -1,0 +1,56 @@
+{
+ "desc": "Practice > Trick practice, set-up 8 (eki_00, story 322) warped to from Rogueport as its Warp button does: the room reached with the story set",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "wait 200",
+  "practice tricks",
+  "shot clip_start",
+  "practice trick 8",
+  "wait_map eki_00 3000",
+  "wait 150",
+  "where",
+  "shot arrived",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "dither": "light",
+  "feature": "Practice: trick practice (eki_00)",
+  "shows": "Warp -> the set-up's room"
+ },
+ "expect_shots": [
+  "arrived"
+ ],
+ "log_must": [
+  "^\\[tricks\\] page: \\d+ set-ups$",
+  "^\\[tricks\\] page 8: [^\\n]*\\(eki_00\\)$",
+  "^\\[tricks\\] [^\\n]*: eki_00, story 322$",
+  "^\\[input\\] practice trick 8 *: done",
+  "where: map 'eki_00', ",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 300,
+ "new": true
+}

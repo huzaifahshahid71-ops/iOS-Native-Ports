@@ -1,0 +1,84 @@
+{
+ "desc": "Practice state library (0.6.0): five states saved by the Practice tab's call in Rogueport's plaza, Mario walked a little between each; the newest four stay exact for this run, so loading the first loads its save through the save warp (file 4) with Mario back where he stood, and loading the fifth is a save state's exact load. Each state's file is in the user folder. Shots: after the save's load, after the exact load",
+ "groups": [
+  "tools",
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "where",
+  "practice state save Plaza a",
+  "wait 30",
+  "hold right 20",
+  "wait 20",
+  "practice state save Plaza b",
+  "wait 30",
+  "hold right 20",
+  "wait 20",
+  "practice state save Plaza c",
+  "wait 30",
+  "hold left 20",
+  "wait 20",
+  "practice state save Plaza d",
+  "wait 30",
+  "hold down 20",
+  "wait 20",
+  "where",
+  "practice state save Plaza e",
+  "wait 30",
+  "hold up 40",
+  "wait 20",
+  "practice state load Plaza a",
+  "wait_map gor_01 600",
+  "wait 200",
+  "where",
+  "shot s1_from_save",
+  "practice state load Plaza e",
+  "wait 60",
+  "where",
+  "shot s2_exact",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "s1_from_save",
+  "s2_exact"
+ ],
+ "log_must": [
+  "\\[pstate\\] Practice state \"a\" saved\\.",
+  "\\[pstate\\] Practice state \"e\" saved\\.",
+  "\\[pstate\\] load \"a\": from its save",
+  "\\[pstate\\] Practice state \"a\" loaded \\(from its save\\)\\.",
+  "\\[pstate\\] Practice state \"e\" loaded\\.",
+  "\\[savestate\\] Practice state loaded",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "log_must_not": [
+  "couldn't be written",
+  "Practice states: not"
+ ],
+ "file_must": {
+  "user/practice_states/G8ME01/Plaza/a.ttydstate": [],
+  "user/practice_states/G8ME01/Plaza/e.ttydstate": []
+ },
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Practice state library",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "start": "gor_01.s0"
+}

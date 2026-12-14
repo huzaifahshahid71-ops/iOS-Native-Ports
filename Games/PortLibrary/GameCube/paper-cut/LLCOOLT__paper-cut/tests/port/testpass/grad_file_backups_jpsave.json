@@ -1,0 +1,42 @@
+{
+ "desc": "A JP save for grad_file_backups_ja (its co-op copy: the US checkpoints are not saves to JP): an empty card, the plaza at 405 by the warp, the file saved as a Save Block does; the next run takes it off the card (mp_card.py --move)",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_file_backups"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "dest": "JAP/Card A/01-G8MJ-mariost_save_file.gci",
+   "args": [
+    "0",
+    "--region",
+    "{version}"
+   ]
+  }
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "background_input": 1,
+  "quick_resume": 0
+ },
+ "input": [
+  "wait 300",
+  "save",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] save: slot \\d+, map 'gor_01', story 405",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 120,
+ "start": "gor_01.s405"
+}

@@ -1,0 +1,52 @@
+{
+ "desc": "Multiplayer > Co-op camera: Follow Mario (coop_camera 1), three players on one screen in Rogueport's plaza: players 2 and 3 walk their characters away left and right while Mario stands; the camera stays on Mario as in a one-player game (no fitting), the others walk out of the picture",
+ "groups": [
+  "coop",
+  "coop_camera",
+  "review"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_SET_second_player": "1",
+  "TTYD_SET_coop_camera": "1",
+  "TTYD_P2_PRESS": "left@320+240",
+  "TTYD_P3_PRESS": "right@320+240"
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "until still 900",
+  "wait 200 # timed: the scripted controllers press from frame 320 of the script",
+  "shot clip_start",
+  "wait 380",
+  "shot spread",
+  "wait 300",
+  "shot apart",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Co-op camera: Follow Mario",
+  "shows": "two players walk away -> the camera stays on Mario"
+ },
+ "log_must": [
+  "player 2 takes their character",
+  "player 3 takes their character",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[coopcam\\] fitting everyone"
+ ],
+ "timeout": 300,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

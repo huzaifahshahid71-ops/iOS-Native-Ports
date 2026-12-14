@@ -1,0 +1,60 @@
+{
+ "desc": "Adventure setup: Begin by default: {A} on the empty file, {A} again on the page (the hand starts on Begin, the page's one start button): the file begins with what is shown, nothing visited; the name entry, the first save with its record, the prologue; the GameCube menu look, 16:9",
+ "groups": [
+  "s3",
+  "s3_adventure"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_ADVENTURE_SETUP": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 60",
+  "shot page",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 30",
+  "press start",
+  "wait 120",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait_map aaa_00 3000",
+  "wait 100",
+  "shot prologue",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "prologue"
+ ],
+ "log_must": [
+  "^\\[s3\\] adventure: page shown for file 1 \\(",
+  "^\\[s3\\] adventure: begin file 1 by Begin with chips ",
+  "^\\[s3\\] adventure: file 1's record written with its first save$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600
+}

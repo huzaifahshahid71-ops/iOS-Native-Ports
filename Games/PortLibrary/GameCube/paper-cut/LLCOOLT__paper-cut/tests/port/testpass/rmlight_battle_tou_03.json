@@ -1,0 +1,74 @@
+{
+ "desc": "Remake look, a battle on its default light on Glitzville's arena (tou_03, battle 2): the stage keeps the GX light it had before the deferred pass took battles (the pass is opt-in, $TTYD_REMAKE_BATTLELIGHT=1); stage, audience and units readable, the same as before; field, battle and field again with no flash or pop at either swap",
+ "groups": [
+  "remake_light",
+  "rmlight_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "tou_03",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_STORY": "150"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 0,
+  "remake_rooms": 2,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 90",
+  "shot field_before",
+  "battle 2",
+  "wait_seq 4 1500",
+  "shot swap_in",
+  "wait 8",
+  "shot swap_in2",
+  "until battle menu 2400",
+  "wait 30",
+  "shot battle",
+  "wait 300",
+  "shot battle_mid",
+  "wait_seq 2 12000",
+  "shot swap_out",
+  "wait 8",
+  "shot swap_out2",
+  "wait 150",
+  "shot field_after",
+  "end"
+ ],
+ "expect_shots": [
+  "field_before",
+  "battle",
+  "field_after"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "room_light: not supported",
+  "\\[remake3d\\] room light battle .*: the deferred pass"
+ ],
+ "timeout": 900
+}

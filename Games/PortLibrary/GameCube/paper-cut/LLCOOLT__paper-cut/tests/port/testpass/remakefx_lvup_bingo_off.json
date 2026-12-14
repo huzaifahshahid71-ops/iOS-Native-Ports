@@ -1,0 +1,83 @@
+{
+ "desc": "Remake look OFF (playtest 12-07: the level-up's curtain and the BINGO's three cards missing with the remake look): Petal Meadows' Goombas (hei_01, battle 0) with 99 Star Points and the BINGO's cards all turned in the partner's first turn (TTYD_TEST_BINGO_PARTNER), the auto battler playing; the reels spin, the battle is won, the level-up's curtain comes down behind Mario and goes up on the blocks, then the battle ends. A clip from the battle's start to the field again; shots of the reels spinning, the level-up and the field",
+ "groups": [
+  "remakefx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_FRAMES": "900",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_FOE_HP": "40",
+  "TTYD_TEST_BINGO_PARTNER": "1",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_look": 0,
+  "remake_menus": 0,
+  "remake_rooms": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 30",
+  "stars 1",
+  "sp 100",
+  "starpoints 99",
+  "shot clip_start",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 200",
+  "shot battle",
+  "until lvup 9000",
+  "shot lvup",
+  "until lvend 6000",
+  "shot lvend",
+  "wait_seq 2 3000",
+  "wait 60",
+  "shot field",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "battle",
+  "lvup",
+  "lvend",
+  "field"
+ ],
+ "log_must": [
+  "^\\[story\\] test: the BINGO's reels spin",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "\\*\\*\\* crash",
+  "^\\[curtain\\] level-up on the GameCube's stage"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 8,
+  "width": 640,
+  "feature": "the level-up's curtain and the BINGO reels with the remake look off",
+  "shows": "the battle from its start, the BINGO, the level-up, back to the field",
+  "frames": 8000
+ }
+}

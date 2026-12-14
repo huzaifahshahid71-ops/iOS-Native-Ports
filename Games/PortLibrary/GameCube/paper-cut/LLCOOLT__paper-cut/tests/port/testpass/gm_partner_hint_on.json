@@ -1,0 +1,84 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Partner hint turned on from its row in the Start menu (inside Remake rules' Scenes and text, shown under Custom: one other change on, Left and Right page through lists, makes the rules Custom as a player's pick does) ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Goombella saying where the story goes next",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Partner hint"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "partner_hint": 0,
+  "list_lr_scroll": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "key H 4",
+  "wait 120",
+  "shot 03_hint",
+  "shot clip_end",
+  "press_until_control a 2000",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] partner_hint on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Partner hint (on)",
+  "shows": "Start menu > Settings > Remake > Partner hint turned on -> Goombella saying where the story goes next"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] partner_hint off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^partner_hint=1$"
+  ]
+ }
+}

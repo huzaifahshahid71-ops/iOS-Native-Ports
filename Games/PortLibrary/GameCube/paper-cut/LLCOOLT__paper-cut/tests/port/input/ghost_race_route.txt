@@ -1,0 +1,36 @@
+# Ghost races (ghost_race_record / ghost_race_race): the full run's segment 5 checkpoint (Frankly's house,
+# gor_02, story 19), out of the house (his badge lesson, declined) and down the pipe to the sewers (tik_01):
+# one room entered after the start, a split of the race. The race plays the same input the recording did, so
+# the player and the ghost reach tik_01 together (a split near 0.00 s). The wait at the end: the recording is
+# saved (TTYD_REPLAY_FRAMES), and the race ends (TTYD_GHOST_RACE_EXIT), before the script would; the script's
+# own end bounds a run where neither comes (it used to wait 30000 frames with no end: past the test's timeout).
+wait_seq 2 3000
+press_until_control a 3000
+walk_to A_ie_02_doa02 stop 600
+hold down 8
+press a
+# Frankly's lesson, asked twice: No both times, by the script's own presses (a replay's recording runs
+# without the story tester's TTYD_AUTO_CHOICE: r56's ghost took the lesson and never reached tik_01)
+press_until_choice a 3000
+press down
+wait 6
+press a
+press_until_choice a 600
+press down
+wait 6
+press a
+press_until_story a 20 6000
+press_until_control a 6000
+walk_to -250 200 900
+walk_to -250 345 600
+walk_to -232 340 300
+hold a+right 6
+stick 100 26 14
+wait 20
+walk_to -190 329 120
+hold down 30
+press_until_map a tik_01 900
+press_until_control a 3000
+walk_to -330 0 300
+wait 6000
+end

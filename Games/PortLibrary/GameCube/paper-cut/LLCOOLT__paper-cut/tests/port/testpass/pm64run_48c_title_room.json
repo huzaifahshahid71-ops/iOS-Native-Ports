@@ -1,0 +1,57 @@
+{
+ "desc": "The full run with Paper Mario 64 on, segment 48c_title_room (tests/port/full_run/48c_title_room.txt), from its checkpoint: its script played to its end and its save at story 157 map tou_08; written by tools/port/gen_fullrun_scenarios.py; PENDING: its PM64 run was never recorded (the chain's PM64 set is recorded through 25_flurrie_request), so it is out of the round",
+ "groups": [
+  "pm64run_pending"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "48c_title_room",
+    "--pm64"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "48c_title_room",
+    "--pm64"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_met_all": 0,
+  "pm64_bosses": 1,
+  "pm64_story_bosses": 1
+ },
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_GLITZ_RULE": "none",
+  "TTYD_AUTO_CHOICE": "stg3_tou_297_yn_doku:1,pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "input": "tests/port/full_run/48c_title_room.txt",
+ "log_must": [
+  "^\\[input\\] save: slot \\d+, map 'tou_08'.*, story 157\\b",
+  "^\\[input\\] end"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 1800
+}

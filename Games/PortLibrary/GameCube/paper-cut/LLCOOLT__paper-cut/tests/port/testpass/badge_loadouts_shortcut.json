@@ -1,0 +1,85 @@
+{
+ "desc": "Badge loadouts' X shortcut (the Badges page's Loadouts button's accelerator: R on the keyboard): Badge loadouts on; the Start menu's Badges tab, A into the list, X opens the loadouts page from the list; down to Store worn, A stores Loadout 1; B back to the tabs; X again from the tabs, down to Wear, A. Shots: the list, the page from X, stored, worn",
+ "groups": [
+  "badges",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "badge_loadouts": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_BADGES": "0xF0,0xF7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1600
+ },
+ "input": [
+  "wait 300",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot list_in",
+  "press x",
+  "wait 30",
+  "shot page_from_x",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "shot stored",
+  "press b",
+  "wait 30",
+  "press x",
+  "wait 30",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "shot worn",
+  "press b",
+  "wait 30",
+  "shot back",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "list_in",
+  "page_from_x",
+  "stored",
+  "worn",
+  "back"
+ ],
+ "log_must": [
+  "\\[badges\\] TTYD_BADGES: \\d+ \\(0x[0-9a-f]+\\) worn",
+  "\\[gameplus\\] loadout 1 stored: [1-9]\\d* badges",
+  "\\[gameplus\\] loadout 1 worn from the Badges page: ([1-9]\\d*) of \\1 badges",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Badge loadouts' X shortcut from the Badges list",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

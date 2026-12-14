@@ -1,0 +1,55 @@
+{
+ "desc": "Photo assignments on: the reporter stands in Rogueport's plaza and gives the first job (Toads in the plaza); the player's screenshot is then looked over for it. Stills: the job, the plaza",
+ "groups": [
+  "side_jobs",
+  "sj_photo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_CHOICE": "pc_pj_sel:0",
+  "TTYD_USER_SHOT": "2200",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "200"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "photo_jobs": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "wait 60",
+  "talk pc_sj_reporter",
+  "wait 20",
+  "shot job",
+  "wait 300",
+  "press_until_control b 1500",
+  "wait 30",
+  "wait 900",
+  "shot plaza",
+  "end"
+ ],
+ "log_must": [
+  "^\\[photo jobs\\] the reporter set in gor_01 at ",
+  "^\\[photo jobs\\] a picture for job 0: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "job",
+  "plaza"
+ ]
+}

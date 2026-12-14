@@ -1,0 +1,38 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "desc": "Theatre frame off (as by default): the same 4:3 picture as ideasm7_theatre_on keeps its black bars",
+ "groups": [
+  "ideasm7_theatre"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "120",
+  "TTYD_WIDESCREEN": "0",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "theatre_frame": 0
+ },
+ "input": [
+  "wait 400",
+  "shot bars",
+  "end"
+ ],
+ "log_must_not": [
+  "^\\[theatre\\]",
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[shot\\] wrote .*gor_01__bars\\.png$",
+  "^\\[input\\] end$"
+ ],
+ "expect_shots": [
+  "bars"
+ ]
+}

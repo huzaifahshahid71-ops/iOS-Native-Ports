@@ -1,0 +1,108 @@
+{
+ "desc": "Mods as .7z archives and as cheat codes, over the game (synthetic files made at test time: tools/port/make_archive_mods.py writes .7z archives with a 7z writer of its own, tools/port/make_code_mods.py code lists with made-up hex and a made-up REL loader card file; no game data, no real codes): a mod in an LZMA2 .7z dropped installs as its folder would; an extracted disc's files in an LZMA .7z with a packed header, picked, install as a disc-file mod; a cut-short .7z is refused as incomplete; Dolphin's .ini of Gecko codes becomes a Lua mod (Infinite HP), a setting turned on (Moon Jump: Moon gravity), a pointer (Widescreen) and an unknown code said plainly, the off code left out; a Gecko .txt picked becomes a Lua mod (Max coins, Infinite FP); a REL loader's .gci dropped is not taken as a save but said to be Infinite Pit with Paper Cut's own Pit modes; a compiled .gct is refused with what to add instead; then Remove",
+ "groups": [
+  "mods",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_archive_mods.py",
+   "dest": "incoming"
+  },
+  {
+   "script": "tools/port/make_code_mods.py",
+   "dest": "incoming"
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod recognise incoming/sevenmod.7z",
+  "practice mod recognise incoming/sevendisc.7z",
+  "practice mod recognise incoming/broken.7z",
+  "practice mod recognise incoming/G8ME01.ini",
+  "practice mod recognise incoming/infinite_pit.gci",
+  "practice mod drop incoming/sevenmod.7z",
+  "until mods idle 6000",
+  "practice mod pick incoming/sevendisc.7z",
+  "until mods idle 6000",
+  "practice mod drop incoming/broken.7z",
+  "until mods idle 6000",
+  "practice mod drop incoming/G8ME01.ini",
+  "until mods idle 6000",
+  "practice mod pick incoming/codes.txt",
+  "until mods idle 6000",
+  "practice mod drop incoming/infinite_pit.gci",
+  "until mods idle 6000",
+  "practice mod pick incoming/compiled.gct",
+  "until mods idle 6000",
+  "practice mod settle",
+  "wait 120",
+  "practice mod read /msg/US/zz_seven.txt",
+  "practice mod read /msg/US/zz_sevendisc.txt",
+  "practice mod remove test.sevenmod",
+  "practice mod remove local.disc.sevendisc",
+  "practice mod remove local.codes.g8me01",
+  "practice mod remove local.codes.codes",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] recognise incoming/sevenmod\\.7z: yes kind 1 name \"Seven Mod\" id \"test\\.sevenmod\"",
+  "^\\[mods\\] recognise incoming/sevendisc\\.7z: yes kind 7 name \"sevendisc\" id \"local\\.disc\\.sevendisc\"",
+  "^\\[mods\\] recognise incoming/broken\\.7z: no kind 0 .* why: This archive ends too soon",
+  "^\\[mods\\] recognise incoming/G8ME01\\.ini: yes kind 11 name \"G8ME01\" id \"local\\.codes\\.g8me01\"",
+  "^\\[mods\\] recognise incoming/infinite_pit\\.gci: no kind 0 .* why: Infinite Pit for the GameCube's REL loader",
+  "^\\[mods\\] install done: Installed Seven Mod\\.",
+  "^\\[mods\\] install done: Installed sevendisc\\. Installed as a disc-file mod \\(\\d+ files\\)",
+  "^\\[mods\\] install failed: broken\\.7z: This archive ends too soon",
+  "^\\[mods\\] codes G8ME01\\.ini: 4 codes, 1 Lua, 1 settings, 1 own, 1 unknown",
+  "^\\[mods\\] install done: Installed Codes from G8ME01\\. Made a Lua mod for: Infinite HP: Mario's HP stays full\\. Turned on: Moon jump \\(Moon gravity \\(Settings > Extras\\)\\)\\. Paper Cut has its own for: Widescreen .* Not known to Paper Cut, 1: Make Goombas Sparkle\\.",
+  "^\\[mods\\] setting fun_moon_gravity=1: on",
+  "^\\[mods\\] codes codes\\.txt: 2 codes, 2 Lua, 0 settings, 0 own, 0 unknown",
+  "^\\[mods\\] install done: Installed Codes from codes\\. Made a Lua mod for: Max coins: Mario keeps 999 coins; Infinite FP: Mario's FP stays full\\.",
+  "^\\[mods\\] install failed: infinite_pit\\.gci is Infinite Pit for the GameCube's REL loader: .* Paper Cut has its own: the Endless Pit and Pit of 1000 modes",
+  "^\\[mods\\] install failed: compiled\\.gct: compiled codes \\(a \\.gct\\) have no names",
+  "^\\[mods\\] page \\d+: local\\.codes\\.g8me01 on$",
+  "^\\[mods\\] read /msg/US/zz_seven\\.txt: \\d+ bytes: synthetic msg/US file from a 7z mod",
+  "^\\[mods\\] read /msg/US/zz_sevendisc\\.txt: \\d+ bytes: synthetic msg/US file from a 7z disc tree",
+  "^\\[input\\] practice mod remove local\\.codes\\.codes: done$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed: (sevenmod|sevendisc|G8ME01|codes\\.txt)",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[flows\\] FAIL",
+  "\\[lua\\].*[Ee]rror"
+ ],
+ "file_must": {
+  "user/mods_old/Codes from G8ME01/lua/main.lua": [
+   "player\\.set_hp"
+  ],
+  "user/mods_old/Codes from codes/lua/main.lua": [
+   "player\\.set_coins\\(999\\)",
+   "player\\.set_fp"
+  ],
+  "user/mods_old/sevendisc/overlay/msg/US/zz_sevendisc.txt": [],
+  "user/settings.txt": [
+   "fun_moon_gravity=1"
+  ]
+ },
+ "file_must_not": {
+  "user/mods_incoming/sevenmod": [
+   ""
+  ],
+  "user/mods_old/sevendisc/overlay/readme.txt": [
+   ""
+  ]
+ },
+ "timeout": 600,
+ "new": true
+}

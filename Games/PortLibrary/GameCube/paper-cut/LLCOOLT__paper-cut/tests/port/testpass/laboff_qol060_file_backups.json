@@ -1,0 +1,35 @@
+{
+ "desc": "The Lab file_backups OFF (every other Lab on): qol060_file_backups played again with it switched off: Y on a file opens no backups window. The ON run: Save backups from the file select (0.6.0): a new card and File 1 filled by the co-op copy's offer (the card backed up as it is written); Y on File 1 opens its backups window over the files, B closes it. Shots: the window, the file select again",
+ "groups": [
+  "labs_off",
+  "lab_file_backups"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9600,
+  "TTYD_COOP_COPY": "{repo}/tests/port/full_run/checkpoints/us/01_goombella.sav",
+  "TTYD_COOP_COPY_HOST": "Tester",
+  "TTYD_LABS": "all,-file_backups"
+ },
+ "input": "tests/port/input/qol060_file_backups.txt",
+ "timeout": 320,
+ "expect_shots": [
+  "clip_start",
+  "c1_offer",
+  "c2_files",
+  "c3_kept",
+  "c4_files",
+  "b1_backups",
+  "b2_files",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[backups\\] file \\d+: \\d+ saves in the backups"
+ ]
+}

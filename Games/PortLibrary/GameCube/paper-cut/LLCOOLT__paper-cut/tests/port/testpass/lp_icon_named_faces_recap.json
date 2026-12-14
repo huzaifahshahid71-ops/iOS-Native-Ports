@@ -1,0 +1,76 @@
+{
+ "desc": "Playtest 3 follow-up (named faces): a chapter 3 save (42_egg) loaded 8 days away with Luigi's partners on, playing as Luigi, Blooey joined and worn on Goombella's place: the story recap's party faces are each partner's own (PORT_ICON_OWN_FACE ids, the HUD face of the named partner, never Blooey on Goombella's). Shot of the recap's first page",
+ "groups": [
+  "luigi_partners",
+  "lab_recap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "42_egg"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_LABS": "recap",
+  "TTYD_RECAP_AGE_DAYS": "8",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LUIGI_JOINED": 2,
+  "TTYD_LUIGI_WORN": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "recap_days": 7,
+  "recap_on": 1,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "timeout": 260,
+ "input": [
+  "wait_seq 2 3000",
+  "dev wait 30",
+  "shot clip_start",
+  "dev wait 330",
+  "shot recap_page1",
+  "dev key a 4",
+  "dev wait 30",
+  "dev key a 4",
+  "dev wait 30",
+  "dev key a 4",
+  "dev wait 60",
+  "shot recap_closed",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "recap_page1"
+ ],
+ "log_must": [
+  "^\\[recap\\] shown \\(after days away\\)",
+  "^\\[recap\\] party face \\d+: partner 1, icon 0x79[0-9a-f]{2} \\(her own: game icon 0x(1a4|1ac)\\)$",
+  "^\\[recap\\] party face \\d+: partner 2, icon 0x79[0-9a-f]{2} \\(her own: game icon 0x(1a5|1ad)\\)$",
+  "^\\[input\\] end$"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Story recap: After 7 days, a save 8 days old (Lab recap)",
+  "shows": "the recap opens, turned and closed"
+ },
+ "log_must_not": [
+  "^\\[recap\\] party face \\d+: partner [1-7], icon 0x1",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ]
+}

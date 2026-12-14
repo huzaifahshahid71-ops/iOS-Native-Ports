@@ -1,0 +1,48 @@
+From 51a77fefd85bc95180925f46965b82fa6c9d5c9b Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Thu, 12 Nov 2026 14:22:26 -0500
+Subject: [PATCH] nod: no console keys; encrypted Wii discs aren't supported
+
+---
+ nod/src/disc/reader.rs | 8 +++++++-
+ nod/src/disc/wii.rs    | 5 +++++
+ 2 files changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/nod/src/disc/reader.rs b/nod/src/disc/reader.rs
+index 440f742..6dda301 100644
+--- a/nod/src/disc/reader.rs
++++ b/nod/src/disc/reader.rs
+@@ -452,7 +452,13 @@ fn read_partition_info(
+             let header: Arc<WiiPartitionHeader> = read_arc(reader)
+                 .with_context(|| format!("Reading partition header {group_idx}:{part_idx}"))?;
+ 
+-            let key = header.ticket.decrypt_title_key()?;
++            // Paper Cut: the title key only for an encrypted partition (it takes a console key, which this
++            // build doesn't carry: encrypted Wii discs stop here); a decrypted image's partitions need none
++            let key = if disc_header.has_partition_encryption() {
++                header.ticket.decrypt_title_key()?
++            } else {
++                [0u8; 16]
++            };
+             let start_offset = entry.offset();
+             if start_offset % SECTOR_SIZE as u64 != 0 {
+                 return Err(Error::DiscFormat(format!(
+diff --git a/nod/src/disc/wii.rs b/nod/src/disc/wii.rs
+index c965611..06d9b1a 100644
+--- a/nod/src/disc/wii.rs
++++ b/nod/src/disc/wii.rs
+@@ -184,6 +184,11 @@ impl Ticket {
+         let common_key = common_keys.get(self.common_key_idx as usize).ok_or(Error::DiscFormat(
+             format!("unknown common key index {}", self.common_key_idx),
+         ))?;
++        // Paper Cut: built without console keys (its cmake/NodNoKeys.cmake zeroes the tables above), so an
++        // encrypted partition's title key is never decrypted
++        if common_key.iter().all(|&b| b == 0) {
++            return Err(Error::DiscFormat("encrypted Wii discs aren't supported".to_string()));
++        }
+         let mut title_key = self.title_key;
+         aes_cbc_decrypt(common_key, &iv, &mut title_key);
+         Ok(title_key)
+-- 
+2.53.0.windows.1
+

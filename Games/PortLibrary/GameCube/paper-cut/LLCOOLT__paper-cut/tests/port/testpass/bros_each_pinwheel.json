@@ -1,0 +1,55 @@
+{
+ "desc": "Bros. Attacks, each one lands (#support 12-09: Pinwheel Line took the FP and did nothing): Pinwheel Line, the list's move 3, picked by the auto battle ($TTYD_AUTO_BROS) in a Petal Meadows battle with Luigi as the second hero (the setting's default), one player by a controller; its FP paid only once the move runs ([bros] ... paid N FP, after its start), then its hits land with their damage ([bros] pinwheel hit kind K: N damage). Offscreen (Aurora) only: a headless battle has no Luigi",
+ "groups": [
+  "brothers",
+  "bros_attacks",
+  "bros_each"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BROS": "pinwheel",
+  "TTYD_FOE_HP": 20,
+  "TTYD_P1_PRESS": "a@ac,b@ac",
+  "TTYD_PAD_TYPE": "1:gc"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 0,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "wait_command any 1500",
+  "wait 150",
+  "wait_bros 1 3000",
+  "wait 4",
+  "end"
+ ],
+ "log_must": [
+  "^\\[bros\\] pinwheel \\((Mario|Luigi)'s turn, one player\\)",
+  "^\\[bros\\] pinwheel: paid [1-9] FP$",
+  "^\\[bros\\] hit: power [1-9]",
+  "^\\[bros\\] pinwheel hit kind \\d+: [1-9]\\d* damage$",
+  "^\\[bros\\] pinwheel ends: [0-9] of [1-9] beats good"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\bassert",
+  "^\\[bros\\] \\w+: no foe it can land on",
+  "^\\[bros\\] pinwheel ends: \\d+ of 0 beats"
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01@w_bero.s25.xc7a2e0"
+}

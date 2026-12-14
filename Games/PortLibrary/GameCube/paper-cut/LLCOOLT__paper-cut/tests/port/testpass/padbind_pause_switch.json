@@ -1,0 +1,43 @@
+{
+ "desc": "The same as padbind_pause_xbox with a Switch Pro Controller (Nintendo's letters: confirm on the right button, back on the bottom one): rebinding on the Start menu's Bindings page with the controller alone, confirm and back still working with the game's A and back's game button bound away, Swap confirm and back on (back and confirm swapped close and open the page) and off with the other button, Reset all (TTYD_PADBIND_TEST switch:pause)",
+ "groups": [
+  "menus",
+  "padbind",
+  "bindings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_PAUSE_ROW": "Controls/Controllers/Bindings...",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PADBIND_TEST": "switch:pause"
+ },
+ "log_must": [
+  "\\[padbind\\] pause: the Bindings page open$",
+  "\\[padbind\\] pause: A's button asked for$",
+  "\\[padbind\\] pause: A's button .*; confirm gives none of the game's face buttons$",
+  "\\[padbind\\] pause: B's button asked for \\(confirm confirms\\)$",
+  "\\[padbind\\] pause: Start held: question left$",
+  "\\[padbind\\] pause: the game's [ABXY] button \\(none\\); back gives none of the game's face buttons$",
+  "\\[padbind\\] pause: back pressed: the page closed$",
+  "\\[padbind\\] pause: confirm pressed: the page open again$",
+  "\\[padbind\\] pause: Swap confirm and back on$",
+  "\\[padbind\\] pause: swapped: back pressed: the page closed$",
+  "\\[padbind\\] pause: swapped: confirm pressed: the page open again$",
+  "\\[padbind\\] pause: Swap confirm and back off \\(with the other button\\)$",
+  "\\[rebind\\] menu: reset all$",
+  "\\[padbind\\] pause: done$"
+ ],
+ "log_must_not": [
+  "\\[padbind\\].*(STILL|NOT|NO controller button|no virtual controller|\\(nothing\\))",
+  "\\[padbind\\] pause: Reset all: the game's [ABXY] button \\(none\\)"
+ ],
+ "timeout": 240,
+ "settings": {
+  "background_input": 1
+ }
+}

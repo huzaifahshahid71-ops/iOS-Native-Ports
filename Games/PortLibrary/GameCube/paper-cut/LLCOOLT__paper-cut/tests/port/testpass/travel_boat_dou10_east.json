@@ -1,0 +1,96 @@
+{
+ "desc": "Fast travel into the Grotto's wave channel dou_10 mid-chapter 5 (story 250) from dou_05: Mario arrives as the boat (the game's own boat change, as the boat panel's; the owner: \"why can't the boat channel just make him a boat\") through its east way in (from Room 11) and sails out east to dou_11 (the wave run west to east is the game's own challenge), sailing on as the boat there, as through the channel",
+ "groups": [
+  "ftmap",
+  "travel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "dou_05",
+  "TTYD_STORY": "250",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TRAVEL_AREA": "dou",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch7.txt"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "press down",
+  "wait 60",
+  "shot w1_room10",
+  "press a",
+  "wait 60",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "shot w1b_east_way",
+  "press a",
+  "wait 300",
+  "where",
+  "shot w2_boat",
+  "stick 127 0 600",
+  "until map=dou_11 1200",
+  "until control 1800",
+  "wait 60",
+  "where",
+  "shot w3_out",
+  "end"
+ ],
+ "expect_shots": [
+  "w1_room10",
+  "w1b_east_way",
+  "w2_boat",
+  "w3_out"
+ ],
+ "log_must": [
+  "^\\[warpmap\\] room dou_10 ",
+  "^\\[travel\\] trip: dou_10 e_bero$",
+  "^\\[travel\\] dou_10: the boat.s room, Mario comes in as the boat$",
+  "\\[input\\] where: map 'dou_10'.*motion 25",
+  "\\[input\\] where: map 'dou_11'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[travel\\] refused",
+  "\\[flows\\] FAIL",
+  "\\[input\\] FAIL"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true
+}

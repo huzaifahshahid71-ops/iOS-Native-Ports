@@ -1,0 +1,60 @@
+{
+ "desc": "HD textures: the graphics device lost while the launcher prepares (TTYD_HD_TEST_LOSE: Aurora's device let go after two of the network's tiles, as playtest 0.6.0's AMD driver reset did) ends the run, not the program: no abort, what is made is kept, and Paper Cut starts again on its launcher, where the question waits; Try again (TTYD_HD_LOST_ANSWER) goes on where it stopped in single layers and ends Done; the next start's settings keep no loss (hd_lost back to 0)",
+ "groups": [
+  "lab_hd_textures",
+  "hd_prepare",
+  "launcher",
+  "test_infra",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "disc": false,
+ "library": [
+  "us"
+ ],
+ "library_last": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LABS": "all",
+  "TTYD_LAUNCHER_TAB": "Settings",
+  "TTYD_SETTINGS_TAB": "Graphics/Remake look and HD",
+  "TTYD_UI_CLICK": "hd_go",
+  "TTYD_HD_PREPARE_ONLY": "m/gor_01/",
+  "TTYD_HD_TEST_LOSE": "2",
+  "TTYD_HD_LOST_ANSWER": "retry",
+  "TTYD_RESTART_WAIT": 1,
+  "TTYD_RESTART_SET": "TTYD_LAUNCHER_SHOT=90:hd_lost_after;TTYD_LAUNCHER_SHOT_EXIT=1"
+ },
+ "settings": {
+  "texture_hd": 4,
+  "lab_hd_textures": 1,
+  "background_input": 1
+ },
+ "expect_shots": [
+  "hd_lost_after"
+ ],
+ "log_must": [
+  "^\\[ui\\] click hd_go",
+  "^\\[hd\\] test: the graphics device let go after tiles: 2",
+  "Device lost \\(taken by the application\\)",
+  "^\\[hd\\] the graphics device was lost while preparing",
+  "^\\[hd\\] lost 1 time\\(s\\) in a row: starting again \\(the launcher\\)",
+  "^\\[hd\\] asked: the graphics device was lost while preparing \\(1 in a row\\)",
+  "^\\[hd\\] answered: Try again",
+  "^\\[hd\\] preparing \\d+ textures \\([1-9]\\d* made before\\) .*, the network on the GPU in single layers$",
+  "^\\[hd\\] Done: [1-9]\\d* textures made"
+ ],
+ "log_must_not": [
+  "(?i)validation error",
+  "FATAL",
+  "abort\\(\\)",
+  "the network stopped",
+  "Choose your disc in the launcher's Library first"
+ ],
+ "ui_shots": true,
+ "timeout": 420
+}

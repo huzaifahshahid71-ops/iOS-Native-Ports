@@ -1,0 +1,93 @@
+{
+ "desc": "Streaming: Rumble's chat through the game's real reading code against a stand-in Live Stream API (tools/port/chat_standin_server.py, plain HTTP for the test): the first poll answered 429 (Rumble asks to slow down: said, read half as often), then a stream not live yet (No live stream on Rumble right now), then live; messages already in the list at the first answer passed over, new ones' commands taken under the cooldown; the address's key, a secret, is nowhere in the game's log",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38420",
+    "--seconds",
+    "900",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "1",
+    "--rumble-429",
+    "1",
+    "--rumble-live-after",
+    "10"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 2,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500,
+  "lab_chat_platforms": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38420",
+  "TTYD_CROWD_CHANNEL_RUMBLE": "https://rumble.com/-livestream-api/get-data?key=standinRUMBLEkey93x"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 3 140000",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] status: Connecting to your Rumble live stream\\.\\.\\.$",
+  "^\\[crowd\\] rumble: asked to slow down, every 20 s now$",
+  "^\\[crowd\\] status: No live stream on Rumble right now; looking again every 20 seconds\\.$",
+  "^\\[crowd\\] status: Reading your Rumble live stream's chat\\.$",
+  "^\\[crowd\\] heard !(gift|star|cheer|bingo|join) from (giftfan|starfan|cheerfan|bingofan|joinfan) \\(cooldown 5 s, harmful 0\\)",
+  "^\\[crowd\\] heard .*; 3 taken,",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "standinRUMBLEkey93x",
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] status: Not connected",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "\"event\": \"poll\", \"key_length\": 19",
+   "\"platform\": \"rumble\", \"conn\": \\d+, \"event\": \"said\""
+  ]
+ },
+ "file_must_not": {
+  "user/chat_server.jsonl": [
+   "standinRUMBLEkey93x"
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

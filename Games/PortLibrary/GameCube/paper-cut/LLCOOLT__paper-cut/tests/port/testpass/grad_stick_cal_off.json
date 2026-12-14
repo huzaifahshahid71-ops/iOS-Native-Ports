@@ -1,0 +1,42 @@
+{
+ "desc": "Experimental graduation, OFF (stick_cal): TTYD_LABS=none in grad_stick_cal's user folder (a calibration measured and saved there): it does not apply, the stick read as it is; no page",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_stick_cal",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "none",
+  "TTYD_STICKCAL_LOG": 1,
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "dev pad 1 attach",
+  "dev wait 60",
+  "dev pad 1 gate=75 2",
+  "dev wait 20",
+  "dev pad 1 right 40",
+  "dev wait 20",
+  "dev pad 1 right+up 40",
+  "dev wait 20",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "^\\[stickcal\\] (page open|measuring|port 1 stick raw 95,0 -> 127)"
+ ],
+ "timeout": 240,
+ "user_from": "grad_stick_cal",
+ "start": "gor_01.s150"
+}

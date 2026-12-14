@@ -1,0 +1,39 @@
+{
+ "desc": "Super Paper Mario's soundtrack (a Lab) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it), the 12-05 upgrade: a tracks.txt marked 1129 (tests/port/spm/tracks_places1129.txt) still holds the old pinned Parlor line (BGM_STG0_CSN1@gor_03 = map_yuugizyou1_e4); read once more it moves to map_yuugizyou_e8 and gets the BGM_M_ twin, while the player's own Petal Meadows line is kept; the arcade rooms (yuu) keep map_yuugizyou1_e4",
+ "groups": [
+  "audio",
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "25",
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_MUSIC_CHECK": "gor_03:BGM_STG0_CSN1,gor_03:BGM_M_STG0_CSN1,yuu_00:BGM_EVT_MINIGAME1,hei_01:BGM_STG1_HEI1",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "spm_music": 1
+ },
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[spm\\] tracks.txt: the places' own themes added$",
+  "^\\[spm\\] music check: BGM_STG0_CSN1 in gor_03: map_yuugizyou_e8_lp_32k$",
+  "^\\[spm\\] music check: BGM_M_STG0_CSN1 in gor_03: map_yuugizyou_e8_lp_32k$",
+  "^\\[spm\\] music check: BGM_EVT_MINIGAME1 in yuu_00: map_yuugizyou1_e4_32k_lp$",
+  "^\\[spm\\] music check: BGM_STG1_HEI1 in hei_01: map_stg2_1_e3_44k_lp$"
+ ],
+ "log_must_not": [
+  "can't be played",
+  "\\[spm\\] link refused"
+ ],
+ "timeout": 180,
+ "new": true,
+ "user_files": [
+  "tests/port/spm/tracks_places1129.txt>spm/tracks.txt"
+ ]
+}

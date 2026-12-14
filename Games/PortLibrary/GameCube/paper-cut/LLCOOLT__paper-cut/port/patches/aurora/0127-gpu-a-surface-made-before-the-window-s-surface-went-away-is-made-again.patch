@@ -1,0 +1,293 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 14:00:00 -0500
+Subject: [PATCH] gpu: a surface made before the window's surface went away is
+ made again, never configured
+
+Android: picking a file with the system picker (a PM64 ROM, a linked
+game, the remake folder) crashed on return with "Device lost:
+vkGetPhysicalDeviceSurfaceSupportKHR failed with
+VK_ERROR_SURFACE_LOST_KHR". The picker covers the activity: the
+window's surface is destroyed and later made again, both while the
+game's thread is blocked in SDL's paused event pump. Back in the loop
+the window reads ready again, so the old Dawn surface (made on the
+native window the system let go of) was kept, and the next configure
+(a resize, a refresh after a lost texture) failed with SURFACE_LOST,
+which Dawn takes as the device lost.
+
+- window::surface_generation(): counts each time the window's native
+  window really goes away (AuroraSurface.surfaceDestroyed, through
+  nativeSurfaceDestroyed). A size change or a turn (surfaceChanged on
+  the same window) isn't one: counting those remade the surface at the
+  first resize of a start, on the window the old one still held
+  (VK_ERROR_NATIVE_WINDOW_IN_USE_KHR, a device lost).
+- A configured surface let go of is unconfigured, and before the next
+  is made the GPU is waited on and Dawn's deleter run, so the old
+  swapchain and Vulkan surface are off the native window first.
+- webgpu::surface_stale(): Dawn's surface was made before the last of
+  them. begin_frame and refresh_surface make it again; the swapchain's
+  configure lets go of it instead of configuring it (or one with the
+  window not presentable); acquire and present skip it (the frame is
+  refreshed as a lost surface).
+- Android: a surface lost, in error or failing to present is made
+  again, not only configured again (OpenGL ES: a swap into a window
+  that is gone shows nothing and fails nothing, a black screen).
+---
+  lib/aurora.cpp                                     |   14 +++-
+  lib/webgpu/gpu.cpp                                 |   67 +++++++++++++++++++-
+  lib/webgpu/gpu.hpp                                 |    4 +
+  lib/window.cpp                                     |   10 +++
+  lib/window.hpp                                     |    5 +
+  .../java/dev/encounter/aurora/AuroraSurface.java   |    3 +
+  6 files changed, 96 insertions(+), 7 deletions(-)
+
+diff --git a/lib/aurora.cpp b/lib/aurora.cpp
+index 488582e..3e39aba 100644
+--- a/lib/aurora.cpp
++++ b/lib/aurora.cpp
+@@ -359,8 +359,11 @@ bool begin_frame() noexcept {
+     if (window::is_paused()) {
+       return false;
+     }
+-    if (!webgpu::has_surface()) {
+-      webgpu::refresh_surface(true, "no surface: made again");
++    if (!webgpu::has_surface() || webgpu::surface_stale()) {
++      // (stale: the window's surface went away and came back while the game waited, so this one's native window
++      // is gone; Android, behind a system picker)
++      webgpu::refresh_surface(true, webgpu::has_surface() ? "window surface remade: made again"
++                                                           : "no surface: made again");
+       if (!webgpu::has_surface()) {
+         return false;
+       }
+@@ -421,7 +424,10 @@ void end_frame() noexcept {
+     auto surfaceStatus = wgpu::SurfaceGetCurrentTextureStatus::Error;
+     {
+       window::SurfaceLock surfaceLock;
+-      if (window::is_presentable() && g_surface) {
++      if (window::is_presentable() && g_surface && webgpu::surface_stale()) {
++        // (made from a window surface that has gone away: never acquired from; refreshed below, made again)
++        surfaceStatus = wgpu::SurfaceGetCurrentTextureStatus::Lost;
++      } else if (window::is_presentable() && g_surface) {
+         ZoneScopedN("Acquire texture");
+         wgpu::SurfaceTexture surfaceTexture;
+         g_surface.GetCurrentTexture(&surfaceTexture);
+@@ -623,7 +629,7 @@ void end_frame() noexcept {
+       wgpu::ConvertibleStatus status = wgpu::Status::Error;
+       {
+         window::SurfaceLock surfaceLock;
+-        if (window::is_presentable()) {
++        if (window::is_presentable() && !webgpu::surface_stale()) {
+           status = g_surface.Present();
+         }
+       }
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index 23df7df..81fc94b 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -1553,7 +1553,41 @@ static wgpu::BackendType to_wgpu_backend(AuroraBackend backend) {
+   }
+ }
+ 
+-static void release_surface_locked() noexcept { g_surface = {}; }
++// g_surface is configured (a swapchain made on its window); a configured surface let go of: its swapchain and, on
++// Vulkan, its VkSurfaceKHR wait in Dawn's deleter for the GPU, and hold the native window until then (a surface
++// made on the same window meanwhile fails with VK_ERROR_NATIVE_WINDOW_IN_USE_KHR, a device lost)
++static bool g_surfaceConfigured = false;
++static bool g_surfaceLetGo = false;
++
++static void release_surface_locked() noexcept {
++  if (g_surface && g_surfaceConfigured) {
++    g_surface.Unconfigure();
++    g_surfaceLetGo = true;
++  }
++  g_surfaceConfigured = false;
++  g_surface = {};
++}
++
++// What a surface let go of waits on is finished and Dawn's deleter run (the GPU idle, as at a surface's making)
++static void finish_surface_let_go() noexcept {
++  if (!g_surfaceLetGo || !g_device || !g_queue || !g_instance) {
++    return;
++  }
++  g_surfaceLetGo = false;
++  for (int round = 0; round < 2; ++round) {
++    const wgpu::CommandBuffer none = g_device.CreateCommandEncoder().Finish();
++    g_queue.Submit(1, &none);
++    const auto done =
++        g_queue.OnSubmittedWorkDone(wgpu::CallbackMode::WaitAnyOnly, [](wgpu::QueueWorkDoneStatus, wgpu::StringView) {});
++    g_instance.WaitAny(done, 2000000000);
++    g_device.Tick();
++  }
++}
++
++// window::surface_generation when g_surface was made
++static uint32_t g_surfaceGeneration = 0;
++
++bool surface_stale() noexcept { return g_surface && g_surfaceGeneration != window::surface_generation(); }
+ 
+ static AuroraBackend g_requestedBackend = BACKEND_AUTO;
+ 
+@@ -1571,8 +1605,14 @@ static bool create_surface() {
+     // no surface Dawn can present to (KMSDRM): frames go through an SDL renderer (copy_present.cpp)
+     return copy_present_start(window);
+   }
++  {
++    window::SurfaceLock surfaceLock;
++    release_surface_locked();
++  }
++  finish_surface_let_go(); // (the old one off the window before a new one is made on it)
+   window::SurfaceLock surfaceLock;
+-  release_surface_locked();
++  // (read before the ready check: a window that goes after it counts the surface made here as stale)
++  const uint32_t generation = window::surface_generation();
+ #if defined(__ANDROID__)
+   // (under the activity's lock: a surface reported ready has its window pointer current, never one the system let
+   // go of while the app went to the background or turned)
+@@ -1586,6 +1626,7 @@ static bool create_surface() {
+     Log.error("Failed to create surface");
+     return false;
+   }
++  g_surfaceGeneration = generation;
+   return true;
+ }
+ 
+@@ -2402,6 +2443,8 @@ void shutdown() {
+   copy_present_shutdown();
+   g_queue = {};
+   g_surface = {};
++  g_surfaceConfigured = false;
++  g_surfaceLetGo = false;
+   g_device = {};
+   g_adapter = {};
+   g_instance = {};
+@@ -2451,7 +2494,17 @@ static void resize_swapchain_internal(uint32_t width, uint32_t height, uint32_t
+       copy_present_resize(nativeWidth, nativeHeight);
+     } else {
+       window::SurfaceLock surfaceLock;
++      if (!window::is_presentable() || surface_stale()) {
++        // the window's surface went away since this one was made (a system picker over the game, home, a turn):
++        // configuring it would fail with VK_ERROR_SURFACE_LOST_KHR and lose the device. Let go of it; the next
++        // frame (begin_frame) or refresh makes it again from the window's current surface
++        Log.warn("Surface not configured ({}): the window's surface went away since it was made, made again later",
++                 why != nullptr ? why : "unknown");
++        release_surface_locked();
++        return;
++      }
+       g_surface.Configure(&surfaceConfiguration);
++      g_surfaceConfigured = true;
+ #ifdef DAWN_ENABLE_BACKEND_METAL
+       if (g_backendType == wgpu::BackendType::Metal) {
+         utils::set_metal_layer_hdr(window::get_sdl_window(), hdr);
+@@ -2550,7 +2603,15 @@ void refresh_requested_surface() noexcept {
+   if (why == nullptr) {
+     return; // (an earlier event of the same requests configured it)
+   }
++#if defined(__ANDROID__)
++  // Android: a surface lost, in error or failing to present is made again from the window's current surface, not
++  // only configured again: its native window may be gone with no surfaceDestroyed seen (surface_stale)
++  const std::string_view reason{why};
++  const bool recreate = reason == "present failed" || reason == "surface lost" || reason == "surface error";
++  refresh_surface(recreate, why);
++#else
+   refresh_surface(false, why);
++#endif
+ }
+ 
+ bool refresh_surface(bool recreate, const char* why) {
+@@ -2571,7 +2632,7 @@ bool refresh_surface(bool recreate, const char* why) {
+     }
+     return false;
+   }
+-  if ((!has_surface() || recreate) && !create_surface()) {
++  if ((!has_surface() || recreate || surface_stale()) && !create_surface()) {
+     return false;
+   }
+   uint32_t width = g_graphicsConfig.surfaceConfiguration.width;
+diff --git a/lib/webgpu/gpu.hpp b/lib/webgpu/gpu.hpp
+index 5f52682..a235926 100644
+--- a/lib/webgpu/gpu.hpp
++++ b/lib/webgpu/gpu.hpp
+@@ -139,6 +139,10 @@ uint32_t surface_failure_count() noexcept;
+ void note_surface_failure(const char* what) noexcept;
+ // A surface to present to: Dawn's, or the copy present's (copy_present.cpp)
+ bool has_surface() noexcept;
++// Dawn's surface was made from a window surface that has since gone away (window::surface_generation; Android: a
++// system picker, home, the app switcher, a turn, split screen). Configuring it or presenting to it fails with
++// VK_ERROR_SURFACE_LOST_KHR, which Dawn takes as the device lost: it is made again first
++bool surface_stale() noexcept;
+ // Copy present: the frame shown (after the submit), true when it was
+ bool present_copy() noexcept;
+ void resize_swapchain(uint32_t width, uint32_t height, uint32_t nativeWidth, uint32_t nativeHeight, bool force = false);
+diff --git a/lib/window.cpp b/lib/window.cpp
+index 4c15605..fc8750d 100644
+--- a/lib/window.cpp
++++ b/lib/window.cpp
+@@ -64,6 +64,7 @@ std::atomic_bool g_surfaceReady = false;
+ #else
+ std::atomic_bool g_surfaceReady = true;
+ #endif
++std::atomic_uint32_t g_surfaceGeneration = 0;
+ int g_superSample = 1; // aurora_set_supersample: the framebuffer this many times larger
+ int g_superSampleApplied = 1; // the factor get_window_size last used (after the limits below)
+ int g_superSampleMemoryCap = 4; // lowered when the targets didn't fit in video memory (gpu.cpp)
+@@ -671,6 +672,11 @@ bool is_presentable() noexcept {
+ // the window's surface is there to draw to (Android: from surfaceChanged to surfaceDestroyed; elsewhere always)
+ bool surface_ready() noexcept { return g_surfaceReady.load(std::memory_order_acquire); }
+ 
++uint32_t surface_generation() noexcept { return g_surfaceGeneration.load(std::memory_order_acquire); }
++
++// (before the ready flag goes false: a surface made while it still read ready is seen as stale once the window goes)
++void surface_destroyed() noexcept { g_surfaceGeneration.fetch_add(1, std::memory_order_acq_rel); }
++
+ void set_surface_ready(bool ready) noexcept {
+   g_surfaceReady.store(ready, std::memory_order_release);
+   time::internal::set_pause_reason(time::internal::PauseReason::Surface, !ready);
+@@ -810,4 +816,8 @@ extern "C" JNIEXPORT void JNICALL Java_dev_encounter_aurora_AuroraSurface_native
+                                                                                                 jboolean ready) {
+   aurora::window::set_surface_ready(ready == JNI_TRUE);
+ }
++
++extern "C" JNIEXPORT void JNICALL Java_dev_encounter_aurora_AuroraSurface_nativeSurfaceDestroyed(JNIEnv*, jclass) {
++  aurora::window::surface_destroyed();
++}
+ #endif
+diff --git a/lib/window.hpp b/lib/window.hpp
+index 853fec5..372c688 100644
+--- a/lib/window.hpp
++++ b/lib/window.hpp
+@@ -53,6 +53,11 @@ SDL_Renderer* get_sdl_renderer();
+ bool is_paused() noexcept;
+ bool is_presentable() noexcept;
+ bool surface_ready() noexcept;
++// Counts the times the window's native window went away (Android: surfaceDestroyed; a size change or a turn isn't
++// one). A GPU surface made from the window before the last of them is stale: its native window is gone
++// (VK_ERROR_SURFACE_LOST_KHR), so it is made again, never configured or presented to
++uint32_t surface_generation() noexcept;
++void surface_destroyed() noexcept;
+ void set_surface_ready(bool ready) noexcept;
+ void set_title(const char* title);
+ void set_fullscreen(bool fullscreen);
+diff --git a/platforms/android/java/dev/encounter/aurora/AuroraSurface.java b/platforms/android/java/dev/encounter/aurora/AuroraSurface.java
+index 453b6e6..48db1cf 100644
+--- a/platforms/android/java/dev/encounter/aurora/AuroraSurface.java
++++ b/platforms/android/java/dev/encounter/aurora/AuroraSurface.java
+@@ -7,6 +7,8 @@ import org.libsdl.app.SDLSurface;
+ 
+ public class AuroraSurface extends SDLSurface {
+     private static native void nativeSetSurfaceReady(boolean ready);
++    // the native window really went away (not a size change): a GPU surface made on it must be made again
++    private static native void nativeSurfaceDestroyed();
+ 
+     public AuroraSurface(Context context) {
+         super(context);
+@@ -20,6 +22,7 @@ public class AuroraSurface extends SDLSurface {
+ 
+     @Override
+     public void surfaceDestroyed(SurfaceHolder holder) {
++        nativeSurfaceDestroyed();
+         nativeSetSurfaceReady(false);
+         super.surfaceDestroyed(holder);
+     }
+-- 
+2.47.1
+

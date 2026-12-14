@@ -1,0 +1,40 @@
+{
+ "desc": "Experimental features (port/include/port/labs.h) on a player's first start (TTYD_LABS removed, no settings.txt): no Labs tab; Controls has Item wheel, its one row (the feature's own switch, off; it changes play); Accessibility has Large text where it is (no switch: its own setting, off), each tagged Experimental (TTYD_SETTINGS_TABS_LOG's rows)",
+ "groups": [
+  "menus",
+  "launcher",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Settings",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_LAUNCHER_SHOT": "8:labs_off_by_default",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_LABS": null,
+  "TTYD_SETTINGS_TAB": "Controls"
+ },
+ "expect_shots": [
+  "labs_off_by_default"
+ ],
+ "log_must": [
+  "\\[launcher\\] the captures made",
+  "\\[settings\\] Controls rows: .*\\| Item wheel \\|"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[settings\\] Labs rows: .*\\| Shared storage \\|",
+  "\\[settings\\] Labs rows: .*\\| Large text \\|",
+  "\\[settings\\] the launcher's tabs: .*\\bLabs\\b",
+  "\\[settings\\] Controls rows: .*\\| Quick item wheel \\|"
+ ],
+ "exit": "any",
+ "timeout": 300,
+ "disc": false
+}

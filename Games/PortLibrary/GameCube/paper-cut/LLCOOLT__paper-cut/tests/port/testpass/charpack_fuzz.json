@@ -1,0 +1,27 @@
+{
+ "desc": "Character packs: the loader fuzzed ($TTYD_CHAR_PACK_FUZZ: the template's manifest, model and texture file each mutated 4000 times, a byte, a word made extreme, a header count or offset, a run zeroed, the end cut, and checked); every one refused or still fine, none crashes (run it on the sanitizer build too)",
+ "groups": [
+  "charpack"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_files": [
+  "examples/character_packs/cutout>mods/cutout"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_CHAR_PACK_FUZZ": "12000"
+ },
+ "input": [
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[charpack\\] fuzz: 12000 mutated files checked, \\d+ refused, \\d+ still fine, no crash$"
+ ],
+ "timeout": 200
+}

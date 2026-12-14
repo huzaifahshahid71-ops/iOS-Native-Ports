@@ -1,0 +1,62 @@
+{
+ "desc": "Fonts 0.6.0: Your games on the settings page over the game, all three linked, with the menus in Russian, on a phone held sideways (the touch build): each card, its pickers and its privacy line; the top, then scrolled twice. The built-in translation drafts (port/assets/lang/<code>/), the real text. Judge: every letter drawn (no gaps, no boxes), the bundled Noto letters sized, coloured and outlined as the game's own, lines fitting their boxes.",
+ "groups": [
+  "fonts_060",
+  "fonts_060_yourgames",
+  "fonts_060_ru"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Games and mods/Your games",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_SPM_FIND_IN": "yourgames_nowhere",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_REMAKE_PICK": "{remakedir}",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "menu_language": 8,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 400",
+  "shot top",
+  "wheel -5",
+  "wait 30",
+  "shot middle",
+  "wheel -5",
+  "wait 30",
+  "shot bottom",
+  "wheel -10",
+  "wait 30",
+  "shot end",
+  "end"
+ ],
+ "expect_shots": [
+  "top_ui",
+  "middle_ui",
+  "bottom_ui"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "^\\[spm\\] linked: ",
+  "^\\[remake\\] picker \\(TTYD_REMAKE_PICK\\): "
+ ],
+ "log_must_not": [
+  "Assertion",
+  "\\[your games\\] .* = ",
+  "font: no glyph for",
+  "font ext: a bundled font didn't load"
+ ],
+ "timeout": 300,
+ "shots_partial": true,
+ "build": "touch",
+ "start": "gor_01.s405"
+}

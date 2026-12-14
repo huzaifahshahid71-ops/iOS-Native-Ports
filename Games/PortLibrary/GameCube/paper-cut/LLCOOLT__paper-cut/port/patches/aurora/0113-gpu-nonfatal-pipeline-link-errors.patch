@@ -1,0 +1,141 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 15:43:00 -0500
+Subject: [PATCH] gpu: make shader/pipeline link failures non-fatal (with total-failure fallback)
+
+If a single shader or render pipeline fails to compile/link in the GPU
+driver (e.g. an older mobile OpenGL ES or Vulkan driver), skip that
+pipeline instead of aborting the whole application. If 20+ pipelines
+fail with zero successes, abort so gpu_start.txt falls back to another
+graphics API on the next launch.
+---
+ lib/gfx/clear.cpp  |  2 +-
+ lib/gx/gx.cpp      |  2 +-
+ lib/webgpu/gpu.cpp | 62 ++++++++++++++++++++++++++++++++++++++++++++++--------
+ lib/webgpu/gpu.hpp |  2 ++
+ 4 files changed, 57 insertions(+), 11 deletions(-)
+
+diff --git a/lib/gfx/clear.cpp b/lib/gfx/clear.cpp
+--- a/lib/gfx/clear.cpp
++++ b/lib/gfx/clear.cpp
+@@ -135,5 +135,5 @@
+       .multisample = wgpu::MultisampleState{.count = layout.sampleCount},
+       .fragment = &fragmentState,
+   };
+-  return g_device.CreateRenderPipeline(&pipelineDescriptor);
++  return webgpu::create_render_pipeline_safe(pipelineDescriptor, label.c_str());
+ }
+diff --git a/lib/gx/gx.cpp b/lib/gx/gx.cpp
+--- a/lib/gx/gx.cpp
++++ b/lib/gx/gx.cpp
+@@ -399,4 +399,4 @@
+       .fragment = &fragmentState,
+   };
+-  return g_device.CreateRenderPipeline(&descriptor);
++  return webgpu::create_render_pipeline_safe(descriptor, label);
+ }
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -92,13 +92,61 @@
+ static std::atomic_int g_postStrength = 100;  // aurora_set_post_strength: percent
+ // Video memory ran out (an OutOfMemory error, any backend): counted, never fatal (AuroraOutOfMemoryCount)
+ static std::atomic_uint32_t g_outOfMemory = 0;
++// A shader/pipeline link failed in the driver: that pipeline is skipped instead of aborting the whole app
++static std::atomic_uint32_t g_pipelineErrors = 0;
++static std::atomic_uint32_t g_pipelineSuccesses = 0;
++static std::atomic_bool g_deviceLostTaken = false;
++
++static void note_pipeline_error(std::string_view text) noexcept {
++  const uint32_t count = g_pipelineErrors.fetch_add(1, std::memory_order_acq_rel) + 1;
++  if (count >= 20 && g_pipelineSuccesses.load(std::memory_order_acquire) == 0 && !g_deviceLostTaken) {
++    // Every pipeline failed so far (a completely broken driver/backend): abort so gpu_start.txt passes it over
++    FATAL("WebGPU pipeline creation failed {} times with none succeeding: {}", count, text);
++  }
++  if (count <= 20) {
++    Log.error("WebGPU pipeline error (that draw skipped): {}", text);
++  }
++}
+ 
+ uint32_t out_of_memory_count() noexcept { return g_outOfMemory.load(std::memory_order_acquire); }
+ 
++wgpu::RenderPipeline create_render_pipeline_safe(const wgpu::RenderPipelineDescriptor& descriptor,
++                                                 const char* label) noexcept {
++#ifndef __EMSCRIPTEN__
++  if (g_backendType == wgpu::BackendType::OpenGLES || g_backendType == wgpu::BackendType::OpenGL) {
++    g_device.PushErrorScope(wgpu::ErrorFilter::Internal);
++    auto pipeline = g_device.CreateRenderPipeline(&descriptor);
++    bool failed = false;
++    std::string why;
++    const auto future = g_device.PopErrorScope(
++        wgpu::CallbackMode::WaitAnyOnly,
++        [&](wgpu::PopErrorScopeStatus status, wgpu::ErrorType type, wgpu::StringView message) {
++          failed = status == wgpu::PopErrorScopeStatus::Success && type != wgpu::ErrorType::NoError;
++          if (failed) {
++            why = std::string{message};
++          }
++        });
++    g_instance.WaitAny(future, UINT64_MAX);
++    if (failed) {
++      note_pipeline_error(fmt::format("{}: {}", label ? label : "?", why));
++      return {};
++    }
++    if (pipeline) {
++      g_pipelineSuccesses.fetch_add(1, std::memory_order_relaxed);
++    }
++    return pipeline;
++  }
++#endif
++  auto pipeline = g_device.CreateRenderPipeline(&descriptor);
++  if (pipeline) {
++    g_pipelineSuccesses.fetch_add(1, std::memory_order_relaxed);
++  }
++  return pipeline;
++}
++
+ // The device lost after start, taken by the application's handler (aurora_set_device_lost_handler): no abort; the
+ // errors after it aren't fatal either
+ static std::atomic<AuroraDeviceLostHandler> g_deviceLostHandler = nullptr;
+-static std::atomic_bool g_deviceLostTaken = false;
+ 
+ extern "C" void aurora_set_device_lost_handler(AuroraDeviceLostHandler handler) { g_deviceLostHandler = handler; }
+ extern "C" bool aurora_device_lost() { return g_deviceLostTaken.load(); }
+@@ -2143,11 +2191,20 @@
+             note_out_of_memory(std::string_view{message.data, message.length});
+             return;
+           }
+-          if (g_initialized && type == wgpu::ErrorType::Validation && out_of_memory_count() != 0) {
+-            // an error object from running out of memory used in a pass or bind group: that work dropped
++          if (g_initialized && type == wgpu::ErrorType::Internal) {
++            const std::string_view text{message.data, message.length};
++            if (text.find("CreateRenderPipeline") != std::string_view::npos ||
++                text.find("CreateShaderModule") != std::string_view::npos) {
++              note_pipeline_error(text);
++              return;
++            }
++          }
++          if (g_initialized && type == wgpu::ErrorType::Validation &&
++              (out_of_memory_count() != 0 || g_pipelineErrors.load(std::memory_order_acquire) != 0)) {
++            // an error object from running out of memory or a failed pipeline used in a pass: that work dropped
+             static std::atomic_int sTold = 0;
+             if (sTold.fetch_add(1) < 20) {
+-              Log.warn("WebGPU error {} after running out of video memory (that work dropped): {}", underlying(type),
++              Log.warn("WebGPU error {} after a recoverable GPU error (that work dropped): {}", underlying(type),
+                        message);
+             }
+             return;
+diff --git a/lib/webgpu/gpu.hpp b/lib/webgpu/gpu.hpp
+--- a/lib/webgpu/gpu.hpp
++++ b/lib/webgpu/gpu.hpp
+@@ -98,6 +98,8 @@
+ // error callback's, and AURORA_FAKE_TEXTURE_OOM's)
+ uint32_t out_of_memory_count() noexcept;
+ void note_out_of_memory(std::string_view message) noexcept;
++wgpu::RenderPipeline create_render_pipeline_safe(const wgpu::RenderPipelineDescriptor& descriptor,
++                                                 const char* label) noexcept;
+ 
+ // false: this graphics API can't be used; init_device_creation_failed() then says whether it was because its
+ // device creation reported a failure (a driver error while starting, logged by Dawn or $AURORA_FAIL_BACKEND), which
+-- 
+2.47.0
+

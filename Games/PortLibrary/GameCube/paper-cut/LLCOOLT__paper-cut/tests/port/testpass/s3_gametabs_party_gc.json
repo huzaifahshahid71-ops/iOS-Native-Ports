@@ -1,0 +1,77 @@
+{
+ "desc": "Settings 3, the Party tab's key with no other game linked, the GameCube look at 16:9: no games' strip and no L or R (the game's own page), the one key Looks... (no Partners: On switch on the Thousand-Year Door's page); up onto it, A opens the Wardrobe at Goombella; L and R change nothing; then by a click: Looks.... Needs flows_pc.c to know the btn:s3_<name> targets (portTab3TargetAt).",
+ "groups": [
+  "s3",
+  "s3_gametabs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "pm64_partners": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "shot party_open",
+  "press r",
+  "wait 30",
+  "press l",
+  "wait 30",
+  "shot party_lr",
+  "press up",
+  "wait 10",
+  "shot party_key",
+  "press a",
+  "wait 60",
+  "shot party_looks",
+  "press b",
+  "wait 40",
+  "dev click btn:s3_party_looks",
+  "dev wait 60",
+  "shot party_looks_ptr",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "party_open",
+  "party_lr",
+  "party_key",
+  "party_looks",
+  "party_looks_ptr"
+ ],
+ "log_must": [
+  "^\\[s3\\] party tab: looks -> Goombella$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "^\\[member\\] Party tab: page",
+  "card \\((pad|tab)\\)$"
+ ],
+ "timeout": 600
+}

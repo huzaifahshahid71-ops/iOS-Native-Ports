@@ -1,0 +1,90 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 14:42:00 -0500
+Subject: [PATCH] gpu: disable immediates and Dawn robustness on Qualcomm OpenGL ES
+
+On Android Adreno (e.g. Adreno 618, OpenGL ES 3.2 V@0502.0), creating
+the first GX RenderPipeline aborts inside Qualcomm's QGLC shader linker:
+`Assertion failed: GVI && "cannot compute gv size for oob (no global info)"`.
+Disable immediates (uniform binding instead) and keep `disable_robustness`
+enabled for all Qualcomm GPUs on OpenGL ES (GX shaders already bounds-check
+their reads in WGSL, 0074).
+---
+ lib/webgpu/gpu.cpp | 28 ++++++++++++++++++++--------
+ 1 file changed, 20 insertions(+), 8 deletions(-)
+
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -1793,15 +1793,21 @@
+       immediatesWhy = "no WGSL immediate address space";
+     }
+ #else
+-    if (g_immediatesSupported && g_backendType == wgpu::BackendType::Vulkan) {
++    if (g_immediatesSupported &&
++        (g_backendType == wgpu::BackendType::Vulkan || g_backendType == wgpu::BackendType::OpenGLES)) {
+       // Adreno before the 730 (Snapdragon 6 Gen 1 / 7s Gen 2's 710, the 6xx): with the per-draw values in
+       // push constants, draws with indexed vertex arrays (maps, models) vanished and only 2D drew
+-      // (Paper Cut #30; Dusklight's Adreno 710 reports, the same Aurora path). The uniform binding is the
+-      // path Aurora took before immediates, which these drivers drew.
++      // (Paper Cut #30; Dusklight's Adreno 710 reports, the same Aurora path). On OpenGL ES, Qualcomm
++      // drivers (e.g. Adreno 618 V@0502.0) also fail linking Dawn's emulated immediate uniform array. The
++      // uniform binding is the path Aurora took before immediates, which these drivers drew.
+       const int adreno = adreno_model(g_adapterInfo);
+-      if (adreno > 0 && adreno < 730) {
++      const bool qualcomm = g_adapterInfo.vendorID == 0x5143 || adreno != 0;
++      if (g_backendType == wgpu::BackendType::OpenGLES ? qualcomm : (adreno > 0 && adreno < 730)) {
+         g_immediatesSupported = false;
+-        immediatesWhy = fmt::format("Adreno {} Vulkan driver", adreno);
++        immediatesWhy = adreno > 0
++                            ? fmt::format("Adreno {} {} driver", adreno,
++                                          g_backendType == wgpu::BackendType::OpenGLES ? "OpenGL ES" : "Vulkan")
++                            : std::string{"Qualcomm OpenGL ES driver"};
+       }
+     }
+ #endif
+@@ -2009,23 +2014,34 @@
+ #else
+       constexpr bool mobile = false;
+ #endif
+-      const bool qualcomm = g_adapterInfo.vendorID == 0x5143 || adreno_model(g_adapterInfo) != 0;
++      const int adreno = adreno_model(g_adapterInfo);
++      const bool qualcomm = g_adapterInfo.vendorID == 0x5143 || adreno != 0;
++      const bool adrenoGles = g_backendType == wgpu::BackendType::OpenGLES && qualcomm;
+       const char* env = SDL_getenv("AURORA_ROBUST");
+       const bool forced = env != nullptr && env[0] != '\0';
+       const auto isDisable = [](const char* toggle) { return std::string_view{toggle} == "disable_robustness"; };
+-      if (forced || mobile || qualcomm) {
++      if (!forced && adrenoGles) {
++        // Qualcomm OpenGL ES QGLC compiler aborts link with
++        // `Assertion failed: GVI && "cannot compute gv size for oob (no global info)"`
++        // when Dawn's robustness pass is active; GX shaders already clamp their reads in WGSL (patch 0074).
++        if (std::ranges::none_of(enableToggles, isDisable)) {
++          enableToggles.push_back("disable_robustness");
++        }
++      } else if (forced || mobile || qualcomm) {
+         std::erase_if(enableToggles, isDisable);
+         if (forced && env[0] == '0') {
+           enableToggles.push_back("disable_robustness"); // (a debug build's too)
+         }
+       }
+       const bool on = std::ranges::none_of(enableToggles, isDisable);
+       Log.info("Robust buffer access: {} ({})", on ? "on" : "off",
+-               forced     ? (on ? "$AURORA_ROBUST" : "$AURORA_ROBUST=0")
+-               : qualcomm ? "a Qualcomm GPU"
+-               : mobile   ? "a phone or tablet"
+-               : on       ? "a debug build or $AURORA_VALIDATE"
+-                          : "a computer's release build");
++               forced ? (on ? "$AURORA_ROBUST" : "$AURORA_ROBUST=0")
++               : adrenoGles
++                   ? (adreno > 0 ? fmt::format("an Adreno {} OpenGL ES driver", adreno) : std::string{"a Qualcomm OpenGL ES driver"})
++               : qualcomm ? "a Qualcomm GPU"
++               : mobile   ? "a phone or tablet"
++               : on       ? "a debug build or $AURORA_VALIDATE"
++                          : "a computer's release build");
+     }
+     std::vector<const char*> disableToggles{
+         "timestamp_quantization",
+-- 
+2.47.0
+

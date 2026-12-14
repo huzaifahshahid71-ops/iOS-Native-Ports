@@ -1,0 +1,58 @@
+{
+ "desc": "Audio oracle, Paper Mario 64's songs (the tester's ROM, the port's own sequence player) switched mid-track: Rogueport's plaza plays it, the setting off (the game's own stream back), on again, off and on once more; each start the right file, none twice, none from its top over itself",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_scene",
+  "aoracle_pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "pm64_music": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 600",
+  "setting pm64_music 0",
+  "wait 420",
+  "setting pm64_music 1",
+  "wait 600",
+  "setting pm64_music 0",
+  "wait 300",
+  "setting pm64_music 1",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 900,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "other_sounds": true,
+  "restart_ok": true
+ }
+}

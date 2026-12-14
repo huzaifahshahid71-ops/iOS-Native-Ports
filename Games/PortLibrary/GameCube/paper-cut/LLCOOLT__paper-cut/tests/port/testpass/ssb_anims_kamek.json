@@ -1,0 +1,81 @@
+{
+ "desc": "Sticker Star bosses' animations, Kamek: $TTYD_SSB_TEST takes Mario to it in Star Haven and $TTYD_SSB_SWEEP=1 has it play each of its moves in turn (its second form's after the change); each move's log line names the animation its strike plays (the move table at the top of ss_bosses_aurora.c), a still on each move's key frame (ssbsheet_*_b_release: the flames out, the throw let go, the landing), and a clip of the moves for the motion. Watch: each move's wind-up, strike and recovery match what it does",
+ "groups": [
+  "ss_bosses",
+  "ssb_anims"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 120000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SS_SOURCE": "{ssdisc}",
+  "TTYD_SSB_TEST": "5",
+  "TTYD_SSB_SWEEP": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "ss_link": 1,
+  "ss_bosses": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "talk pc_ssb_5 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "shot battle",
+  "shot clip_start",
+  "wait_seq 2 100000",
+  "wait 120",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "frames": 16000,
+  "step": 4,
+  "width": 640,
+  "max_mb": 48,
+  "feature": "Sticker Star bosses' animations: Kamek",
+  "shows": "each move in turn: wind-up, strike on its key frame, recovery"
+ },
+ "log_must": [
+  "^\\[ssb\\] Kamek: the fight is set",
+  "^\\[ssb\\] Kamek: Magic\\ Blast plays KMK_A_1D ",
+  "^\\[ssb\\] Kamek: Triple\\ Spell plays KMK_A_2A ",
+  "^\\[ssb\\] Kamek: Shrink\\ Spell plays KMK_A_2B ",
+  "^\\[ssb\\] Kamek: Broom\\ Dash plays KMK_A_3B ",
+  "^\\[ssb\\] Kamek: Mirror\\ Magic plays KMK_A_5C ",
+  "^\\[ssb\\] Kamek: Spellstorm plays KMK_A_1D ",
+  "^\\[ssb\\] sheet: Kamek move 6 b_release"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "\\[ssb\\] Kamek: the model .* (isn't there|wasn't made)"
+ ],
+ "timeout": 3600,
+ "expect_shots": [
+  "battle",
+  "ssbsheet_kamek_m1_b_release",
+  "ssbsheet_kamek_m2_b_release",
+  "ssbsheet_kamek_m3_b_release",
+  "ssbsheet_kamek_m4_b_release",
+  "ssbsheet_kamek_m5_b_release",
+  "ssbsheet_kamek_m6_b_release"
+ ]
+}

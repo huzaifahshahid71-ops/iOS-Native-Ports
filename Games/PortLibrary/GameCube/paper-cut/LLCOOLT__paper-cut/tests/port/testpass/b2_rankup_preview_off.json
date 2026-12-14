@@ -1,0 +1,47 @@
+{
+ "desc": "Rank-up preview off: Merlon's partner list as the game has it (gor_02, Goombella and Koops at Normal rank, 3 Shine Sprites): the list and its help box only, nothing beside it, as the cursor moves",
+ "groups": [
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_PARTY_RANK": 0,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_STORY_KICK": "rel_gor__powerupya_table_talk",
+  "TTYD_STORY_KICK_AFTER": "300"
+ },
+ "settings": {
+  "rankup_preview": 0,
+  "skip_scenes": 1
+ },
+ "input": [
+  "wait 200",
+  "practice stat shines 3",
+  "press_until_holds a list 1500",
+  "wait 30",
+  "shot 01_list",
+  "press down",
+  "wait 40",
+  "shot 02_koops",
+  "press b",
+  "wait 200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "\\[rankup\\]"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,91 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Bag size turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the bag's size: the remake's 15",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Bag size"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "bigger_bag": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "give 0x94",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "press_until_tab right 2 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot 03_bag",
+  "shot clip_end",
+  "press b",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] bigger_bag on: the bag holds 15 \\(Bag size 2\\)"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Bag size (on)",
+  "shows": "Start menu > Settings > Remake > Bag size turned on -> the bag's size: the remake's 15"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^bigger_bag=2$"
+  ]
+ }
+}

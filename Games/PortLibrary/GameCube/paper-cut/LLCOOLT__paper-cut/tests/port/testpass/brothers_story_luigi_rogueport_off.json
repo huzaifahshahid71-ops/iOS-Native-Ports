@@ -1,0 +1,37 @@
+{
+ "desc": "Brothers mode off, Rogueport after chapter 1 (gor_02, story 71): the story's Luigi NPC stands at -400 0 0 as the game has him, shown (no hidden flag), nothing of Brothers mode touches him",
+ "groups": [
+  "brothers"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "71",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "settings": {
+  "brothers_mode": 0
+ },
+ "input": [
+  "wait 60",
+  "goto -320 0 0",
+  "wait 120",
+  "where npcs",
+  "shot story_luigi",
+  "end"
+ ],
+ "timeout": 200,
+ "log_must": [
+  "where npc \\d+: .* at -400 0 0, width 22 height 47, flags 0x[0-9a-f]*[0-7][0-9a-f]\\b"
+ ],
+ "log_must_not": [
+  "the story's Luigi steps aside",
+  "Mario talks to his brother",
+  "OSPanic",
+  "\\bassert"
+ ]
+}

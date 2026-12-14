@@ -1,0 +1,60 @@
+{
+ "desc": "Luigi's partners on Paper Cut's own Archipelago world: the stand-in server's Paper Cut slot gates them (slot data luigis_partners 1, nothing else gated) and gives Jerry's item (Luigi's partner: Jerry). Bobbery has joined (TTYD_PARTY), so Jerry joins at once, where Mario stands in Rogueport's plaza, through the one join path (portLuigiJoin, \"ap\"), and his joined flag (GSWF 7242) is set.",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": ["--spawn", "--port", "{aport}", "--slot", "Mario", "--game", "Paper Cut", "--seconds", "420",
+            "--items", "1346568284",
+            "--missing", "1346600960",
+            "--slot-data", "{\"goal\": 0, \"modes_as_items\": 0, \"special_places\": 0, \"luigis_partners\": 1, \"death_link\": 0}"],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,3",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "luigi_partners": 1,
+  "pm64_partners": 0
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 900",
+  "where flag 7242",
+  "end"
+ ],
+ "log_must": [
+  "archipelago: Paper Cut's own world: goal 0 .*gated kinds 0x40,",
+  "archipelago: Paper Cut: gave Luigi's partner: Jerry \\(1 of 1\\)",
+  "\\[luigi\\] archipelago: Jerry was found: he joins",
+  "\\[luigi\\] Jerry joined \\(ap\\)",
+  "\\[input\\] where flag .*\\(7242\\) = 1",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 400
+}

@@ -1,0 +1,58 @@
+{
+ "desc": "Graphics > Remaster: Ambient occlusion, subtle (an ink shade where the floor meets walls and characters). Rogueport's plaza at story 405: the old capture's spot, a walk down, left and up to the crowd; compare with remaster_off_capture's shots of the same frames",
+ "groups": [
+  "remaster",
+  "looks"
+ ],
+ "new": true,
+ "settings": {
+  "remaster_shadows": 0,
+  "remaster_ssao": 1,
+  "remaster_dof": 0,
+  "remaster_grading": 0,
+  "remaster_rim": 0
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot spot",
+  "hold down 60",
+  "wait 10",
+  "shot down",
+  "hold left 110",
+  "wait 10",
+  "shot left",
+  "hold up 80",
+  "wait 10",
+  "shot crowd",
+  "end"
+ ],
+ "expect_shots": [
+  "spot",
+  "down",
+  "left",
+  "crowd"
+ ],
+ "log_must": [
+  "^\\[remaster\\] ambient occlusion 1,",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "remaster: the screen-space upgrades aren't supported",
+  "remaster: the device refused",
+  "(?i)validation error",
+  "(?i)WGSL",
+  "(?i)shader.*(error|failed)",
+  "(?i)device lost",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 200,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "start": "gor_01.s405"
+}

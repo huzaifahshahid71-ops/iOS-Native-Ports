@@ -1,0 +1,50 @@
+{
+ "desc": "OBS overlay (0.6.0): the overlay's server on this computer (127.0.0.1:18934) and, as OBS would, the game asks it for the page, the splits panel's page and /state.json ($TTYD_OBS_TEST): the page, and the state with the input, timer, splits, run and roguelike parts, the speedrun timer running (16:9)",
+ "groups": [
+  "tools",
+  "platform"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "obs_overlay": 1,
+  "speedrun_timer": 1,
+  "obs_overlay_port": 18954,
+  "widescreen": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_OBS_TEST": 1200,
+  "TTYD_STORY": "405"
+ },
+ "log_must": [
+  "\\[obs\\] overlay at http://127\\.0\\.0\\.1:18954/",
+  "\\[obs\\] test: / ok, \\d+ bytes, the overlay page",
+  "\\[obs\\] test: /splits ok, \\d+ bytes, the overlay page",
+  "\\[obs\\] test: /state\\.json ok, \\d+ bytes: timer yes, input yes, splits yes, run yes, rogue yes",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 900,
+  "step": 4,
+  "width": 480,
+  "feature": "OBS overlay",
+  "shows": "fifteen seconds of the field once the room is up (the boot's black before it was over half the clip at 16:9)"
+ },
+ "input": [
+  "until still 1200",
+  "shot clip_start",
+  "wait 840",
+  "shot clip_end",
+  "end"
+ ]
+}

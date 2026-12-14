@@ -1,0 +1,164 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from walk_brothers_2p_online: Brothers mode with 2 games: Luigi is player 2 (seats 3-4 companions); everyone walks, then hei_03's battle (auto battle)",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_SET_brothers_mode": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop1 4000",
+     "wait_peer room1 4000",
+     "wait 90",
+     "shot 60_brothers_field",
+     "stick 70 0 40",
+     "shot 61_brothers_walk",
+     "wait_peer room1 2000",
+     "wait 400",
+     "give 148",
+     "battle 4",
+     "wait_seq 4 2500",
+     "until battle menu 1800",
+     "wait 20",
+     "shot 62_brothers_battle",
+     "wait 90",
+     "shot 63_battle_00",
+     "wait 90",
+     "shot 63_battle_01",
+     "wait 90",
+     "shot 63_battle_02",
+     "wait 90",
+     "shot 63_battle_03",
+     "wait 90",
+     "shot 63_battle_04",
+     "wait 90",
+     "shot 63_battle_05",
+     "wait 90",
+     "shot 63_battle_06",
+     "wait 90",
+     "shot 63_battle_07",
+     "wait 90",
+     "shot 63_battle_08",
+     "wait 90",
+     "shot 63_battle_09",
+     "wait_seq 2 5000",
+     "wait 30",
+     "shot 64_after",
+     "wait_peer field 6000",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "log_must": [
+     "battle \\d+: what the battle changed goes to the others"
+    ],
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 4000",
+     "wait_peer room1 4000",
+     "wait 90",
+     "shot 60_brothers_field",
+     "stick -70 0 40",
+     "shot 61_brothers_walk",
+     "wait_seq 4 2500",
+     "until battle menu 1800",
+     "wait 20",
+     "shot 62_brothers_battle",
+     "wait 90",
+     "shot 63_battle_00",
+     "wait 90",
+     "shot 63_battle_01",
+     "wait 90",
+     "shot 63_battle_02",
+     "wait 90",
+     "shot 63_battle_03",
+     "wait 90",
+     "shot 63_battle_04",
+     "wait 90",
+     "shot 63_battle_05",
+     "wait 90",
+     "shot 63_battle_06",
+     "wait 90",
+     "shot 63_battle_07",
+     "wait 90",
+     "shot 63_battle_08",
+     "wait 90",
+     "shot 63_battle_09",
+     "wait_seq 2 5000",
+     "wait 30",
+     "shot 64_after",
+     "wait 400"
+    ],
+    "env": {
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "log_must": [
+     "battle \\d+: the shared party's HP \\d+, FP \\d+, star power \\d+ kept here",
+     "merge: stats now level \\d+"
+    ],
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "backend": "offscreen"
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false,
+   "battle_ended": true
+  }
+ },
+ "timeout": 1200,
+ "groups": [
+  "remake_feat2",
+  "remake_feat2_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "new": true,
+ "expect_shots": []
+}

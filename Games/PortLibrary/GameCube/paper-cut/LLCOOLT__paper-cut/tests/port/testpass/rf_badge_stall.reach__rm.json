@@ -1,0 +1,97 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "badge_stall,badge_builder,remake_maps",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "badge_builder": 1,
+  "pc_badges": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "timeout": 1280,
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from lgb_badge_stall_play: Labs B, badge_stall: the badge folder's stall: two badges folded into one in Rogueport's plaza, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "walk_to npc pc_merchant 600",
+  "wait 30",
+  "press a",
+  "wait 80",
+  "shot talk",
+  "press_until_choice a 900",
+  "wait 30",
+  "shot choice",
+  "press down",
+  "wait 30",
+  "press a",
+  "wait 80",
+  "press_until_menu a 900",
+  "until menu 600",
+  "wait 30",
+  "shot stall_page",
+  "press down",
+  "wait 30",
+  "press down",
+  "wait 30",
+  "press down",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 60",
+  "shot folded",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "stall_page",
+  "folded"
+ ],
+ "log_must": [
+  "\\[battlex\\] badge merchant in gor_01: \\d+ badges",
+  "\\[badges\\] stall: fold asked \\(the Badges page next\\)",
+  "\\[badges\\] stall: the builder opened at the stall",
+  "\\[badgebuild\\] combined 0x[0-9a-f]+ \\(\\d+ BP\\) \\+ 0x[0-9a-f]+ \\(\\d+ BP\\): slot 0, item 0x1d0",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "start": "gor_01.s405.xc659f0",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

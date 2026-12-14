@@ -1,0 +1,54 @@
+{
+ "desc": "Archipelago built in, the TTYD apworld's own items on a shop's shelves (Rogueport Center Shop stocked by the stand-in server's seed with each kind: 10 Coins, Koops, the Briefcase, the Courage Shell Pack, the Battle Trunk Pack, Luigi's item). The apworld numbers its own things with game items the game leaves unnamed (0x53 its 10 Coins, 0x70 Ms. Mowz, 0x150 its Briefcase, 0x5A its Courage Shell Pack, 2 to 5 the curses) or names as something else (0x37 to 0x3B, its partners: the Super Luigi books; 0x51, its Battle Trunk Pack: the game's Briefcase, held here as the unused 0x54), so a shelf holding one read \"Invalid Item\" (its 10 Coins bought gave 10 coins and the right check). While the game's side of a TTYD slot is on, those are named and drawn as the apworld's (10 Coins with the coin, the partners with their faces, the Briefcase as the game's, the packs with the Courage Shell's and the Battle Trunks' icons); another world's item keeps its own name and whose it is (remoteText). In the shop, each shelf's name and help read so",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "420",
+    "--missing",
+    "78780003,78780019,78780023,78780030,78780041,78780053",
+    "--placements",
+    "78780003:77772000:1,78780019:77772104:1,78780023:77772018:1,78780030:1:2,78780041:77772235:1,78780053:77772238:1"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": "tests/port/input/ap_shop_own_items.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[ap\\] the apworld's own items named as its \\(10 Coins, the partners, the Briefcase, the packs\\)",
+  "archipelago: the server's seed: 6 placements",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 400
+}

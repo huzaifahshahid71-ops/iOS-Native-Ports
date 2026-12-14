@@ -1,0 +1,47 @@
+{
+ "desc": "A mod holding one of the files the game reads only at its start (Mario's model's names, a/e_mario_zzmodrows: made-up, never loaded) turned off in play (the Mods page's call): the log says its file changes after a restart, so the page and the Start menu's row say so instead of the next room; turned on again it is as this start had it, no note (synthetic mod from tools/port/make_modrows_fixture.py, no game data)",
+ "groups": [
+  "modrows",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "restart"
+   ],
+   "dest": "mods"
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mods",
+  "practice mod off test.modrows.restart",
+  "wait 10",
+  "practice mod on test.modrows.restart",
+  "wait 10",
+  "practice mod off test.modrows.restart",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] page \\d+: test\\.modrows\\.restart on$",
+  "^\\[mods\\] test\\.modrows\\.restart off: 1 files change after a restart$",
+  "^\\[mods\\] page \\d+: test\\.modrows\\.restart off$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[mods\\] test\\.modrows\\.restart on: \\d+ files change after a restart$",
+  "^\\[input\\] practice mod .*: refused$"
+ ],
+ "timeout": 240,
+ "new": true
+}

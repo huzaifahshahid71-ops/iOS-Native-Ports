@@ -1,0 +1,76 @@
+{
+ "desc": "The Star Beam in a shared battle (statesync_battle_pc.c: found by what it is): the host (a Paper Mario 64 ROM linked, every Crystal Star) and a guest without a ROM share hei_03's Goomba battle; the host's Mario fires the Star Beam after every enemy got Attack Up and Charge (a test input on the host's game only) and the beam ends them; the guest's game finds the pick (no Wait in its place) and runs the same Star Beam, and the battle ends back in the field",
+ "groups": [
+  "online",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all"
+ },
+ "settings": {
+  "pm64_star_beam": 1
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_PM64_ROM": "{pm64rom}",
+     "TTYD_AUTO_PICK": "starbeam"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 200",
+     "stars 0xFF",
+     "give 148",
+     "battle 4",
+     "wait_command mario 4000",
+     "foe_status 0xC 2",
+     "foe_status 0x10 3",
+     "wait_vfx StarBeamFire 6000",
+     "wait 30",
+     "shot host_beam",
+     "wait 6000"
+    ],
+    "log_must": [
+     "\\[starbeam\\] the Star Beam \\(0 SP\\)",
+     "\\[starbeam\\] unit \\d+ \\(kind \\d+\\): Attack Up, Charge ended"
+    ],
+    "expect_shots": [
+     "host_beam"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer battle 8000",
+     "wait 6200"
+    ],
+    "log_must": [
+     "\\[starbeam\\] the Star Beam \\(0 SP\\)",
+     "\\[starbeam\\] unit \\d+ \\(kind \\d+\\): "
+    ],
+    "backend": "offscreen"
+   }
+  ],
+  "check": {
+   "battle_ended": true
+  }
+ },
+ "timeout": 600
+}

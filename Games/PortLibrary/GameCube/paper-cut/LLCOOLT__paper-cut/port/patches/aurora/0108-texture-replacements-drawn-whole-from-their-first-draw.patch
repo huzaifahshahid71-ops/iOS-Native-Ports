@@ -1,0 +1,87 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 19:00:00 -0500
+Subject: [PATCH] texture replacements: drawn whole from their first draw
+
+A texture pack's replacement came in two steps: its small mip tail at
+the first draw, the full picture streamed in over the next frames, so a
+blurry texture sharpened on screen, and did again whenever the cache's
+budget let it go and it was drawn once more.
+
+AuroraSetTextureReplacementsAtOnce(1) reads and makes the full picture
+on the drawing thread at its first draw (the path raw entries always
+took), and a mip tail cached before the switch is replaced by the whole
+picture when next drawn. Off (the default) streams as before.
+---
+diff --git a/include/dolphin/gx/GXAurora.h b/include/dolphin/gx/GXAurora.h
+index 4ecad43..87cf675 100644
+--- a/include/dolphin/gx/GXAurora.h
++++ b/include/dolphin/gx/GXAurora.h
+@@ -305,6 +305,12 @@ u32 AuroraLivePipelines(void);
+  */
+ void AuroraReserveFrameBuffers(u32 vertexBytes, u32 indexBytes);
+ 
++/**
++ * Texture packs' replacements drawn whole from their first draw (1): read and made on the drawing thread, no small
++ * mip tail first with the full picture streamed in after it (0, the default), which is a swap on screen.
++ */
++void AuroraSetTextureReplacementsAtOnce(int on);
++
+ //
+ // Frame recording and replay (frame interpolation, a second stereo eye: the application's frame drawn again
+ // without running its draw code).
+diff --git a/lib/gfx/texture_replacement.cpp b/lib/gfx/texture_replacement.cpp
+index 887e4ed..c709e7d 100644
+--- a/lib/gfx/texture_replacement.cpp
++++ b/lib/gfx/texture_replacement.cpp
+@@ -54,6 +54,9 @@ constexpr uint64_t kInUseFrames = 3;
+ std::atomic<uint64_t> s_cacheBudgetBytes{kReplacementCacheBudgetBytes};
+ std::atomic<uint32_t> s_maxDimension{0};
+ std::atomic<uint64_t> s_uploadBudgetBytes{gx::texture::ReplacementPublishBudgetBytes};
++// AuroraSetTextureReplacementsAtOnce: a replacement drawn whole from its first draw (read on the drawing thread), not
++// its small mip tail first and the full picture streamed in after (a swap on screen)
++std::atomic<bool> s_atOnce{false};
+ uint64_t s_streamFrame = 0; // process_streaming's calls (s_registryMutex)
+ uint32_t s_loadedMaxDimension = 0; // the maxDimension the cache was loaded at (s_registryMutex)
+ constexpr uint64_t kReplacementWildcardTextureHash = kWildcardTextureHash;
+@@ -1290,15 +1293,23 @@ find_replacement_for_key_locked(const ReplacementKey& key) noexcept {
+   if (const auto cache = s_cacheByKey.find(key); cache != s_cacheByKey.end() && cache->second.id == entry->id) {
+     touch_cached_replacement(cache);
+     if (cache->second.tier == Tier::Thumbnail && !s_failedIds.contains(entry->id)) {
+-      queue_full_load(snapshot_entry(key, *entry));
++      if (!s_atOnce.load(std::memory_order_relaxed)) {
++        queue_full_load(snapshot_entry(key, *entry));
++      } else if (auto full = load_entry_handle(key, *entry)) {
++        // (a mip tail cached before the switch: the whole picture now)
++        erase_cache_locked(key);
++        cache_replacement_locked(key, entry->id, full, Tier::Full);
++        return gfx::texture_replacement::ReplacementResult{.handle = std::move(full), .id = entry->id};
++      }
+     }
+     return gfx::texture_replacement::ReplacementResult{.handle = cache->second.handle, .id = entry->id};
+   }
+ 
+   erase_cache_locked(key);
+   if constexpr (gx::texture::AsyncTextureReplacements) {
+-    // Raw entry data is borrowed, so they must take the synchronous path.
+-    if (entry->kind != EntryKind::Raw) {
++    // Raw entry data is borrowed, so they must take the synchronous path; so does every entry at once
++    // (AuroraSetTextureReplacementsAtOnce)
++    if (entry->kind != EntryKind::Raw && !s_atOnce.load(std::memory_order_relaxed)) {
+       gfx::TextureHandle thumbnailHandle;
+       Tier tier = Tier::Thumbnail;
+       if (entry->thumbnail.has_value() && !is_unsupported_texture_format(entry->thumbnail->format) &&
+@@ -2181,3 +2192,10 @@ bool wait_for_completions(uint64_t id, uint32_t count, uint32_t timeoutMs) noexc
+ }
+ } // namespace testing
+ } // namespace aurora::gfx::texture_replacement
++
++// a texture pack's replacement drawn whole from its first draw: on (1), the picture read and made on the thread that
++// draws it, a hitch where the streaming hid one; off (0), its small mip tail first and the full picture streamed in
++// over the next frames, a blurry picture sharpening on screen (and again after the cache let it go)
++extern "C" void AuroraSetTextureReplacementsAtOnce(int on) {
++  aurora::texture::s_atOnce.store(on != 0, std::memory_order_relaxed);
++}
+-- 
+2.53.0
+

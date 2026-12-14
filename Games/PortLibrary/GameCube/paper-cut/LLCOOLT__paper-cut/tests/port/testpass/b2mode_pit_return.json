@@ -1,0 +1,65 @@
+{
+ "desc": "Back to your Pit floor (ballot 2 #42): on the Pit of 100 Trials' floor 10 rest floor (jon_03, GSW_JON_FLOOR 9) Mario leaves by the side pipe to Rogueport (tik_06): floor 10 kept; back in the Pit's floor 1 (jon_00) the game's window asks, the first choice taken: down to floor 10's rest floor (jon_03), controls back",
+ "groups": [
+  "b2mode",
+  "b2mode_pit_return"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "jon_03",
+  "TTYD_STORY": "405",
+  "TTYD_GSW": "1321:9",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "pit_return",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "pit_return": 1
+ },
+ "input": [
+  "until still 1200",
+  "press_until_control b 900",
+  "where",
+  "walk_to dokan_1 3000",
+  "wait_map tik_06 3000",
+  "press_until_control b 900",
+  "where",
+  "practice warp jon_00",
+  "wait_map jon_00 3000",
+  "wait 90",
+  "shot asked",
+  "wait_map jon_03 3000",
+  "press_until_control b 900",
+  "expect control 90",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "asked",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[pitreturn\\] left by floor 10's pipe: kept$",
+  "^\\[pitreturn\\] asked: floor 10 kept$",
+  "^\\[pitreturn\\] down to floor 10 \\(jon_03\\)$",
+  "^\\[input\\] where: map 'jon_03'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "font: no glyph for"
+ ]
+}

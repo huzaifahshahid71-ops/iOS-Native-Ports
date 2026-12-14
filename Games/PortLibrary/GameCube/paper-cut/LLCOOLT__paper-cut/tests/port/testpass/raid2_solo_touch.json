@@ -1,0 +1,99 @@
+{
+ "desc": "Raid 2.0 on a phone by the touch controls: Start, the stick to Settings, A into Raid boss, a finger on Play here; the fight's box at the phone's size",
+ "groups": [
+  "raid2",
+  "raid2_touch"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Party/Raid boss",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_LABS": "raid_v2",
+  "TTYD_RAID_SHOTS": "1",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_RESULTS_HOLD": "240",
+  "TTYD_ONLINE_RELAY": " ",
+  "TTYD_ONLINE_SERVICES": " ",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "duo_moves": 0
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "dev touch start 4",
+  "wait 60",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then touch stick-right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "wait 20",
+  "dev touch a 4",
+  "wait 90",
+  "shot 01_page",
+  "wait 20",
+  "shot 01b_rows",
+  "dev finger row:Play here",
+  "dev wait 15",
+  "dev finger row:Play here",
+  "wait 10",
+  "dev mash touch b nomenu 600",
+  "wait_seq 4 4000",
+  "until battle menu 3600",
+  "wait 20",
+  "shot 02_act1",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page",
+  "01b_rows",
+  "02_act1"
+ ],
+ "log_must": [
+  "\\[pause\\] Raid boss: The raid begins once the menu is closed\\.",
+  "\\[raid\\] week \\d+: .*, 1 players, Showdown \\(2\\.0\\)",
+  "\\[raid\\] turn 1: cue 1"
+ ],
+ "timeout": 500,
+ "log_must_not": [
+  "\\[raid\\] lobby: looking",
+  "\\[flows\\] FAIL"
+ ]
+}

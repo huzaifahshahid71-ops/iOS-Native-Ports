@@ -1,0 +1,43 @@
+{
+ "desc": "GitHub #109, step 1: outside Flurrie's house (win_03) with TTYD_DUMP_TEXTURES, walked as gh109_flurrie_bushes walks it; gh109_pack_* make a pack of these very pictures at test time (gen_texpack_real.py, nothing committed)",
+ "groups": [
+  "gh_issues",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "win_03",
+  "TTYD_STORY": "88",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_DUMP_TEXTURES": 1,
+  "TTYD_CACHE_DIR": "{out}/cache"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_map win_03 900",
+  "wait 60",
+  "expect control 3000",
+  "goto -150 0 60",
+  "wait 60",
+  "goto 450 0 60",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to win_03\\b",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300,
+ "file_must": {
+  "cache/texture_dumps": []
+ }
+}

@@ -1,0 +1,106 @@
+{
+ "desc": "Coverage 0.6.0, one_switch: the next start after cov_one_switch_turn_on_keys (One-switch play on, 660 ms), the title, then by the one switch (Space) only: the file select scanned and a new file picked, the name entry scanned (right) and letters picked, a long hold its End",
+ "groups": [
+  "cov_060",
+  "lab_one_switch"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_one_switch": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 4800",
+  "wait 120",
+  "shot clip_start",
+  "key space 4",
+  "wait 240",
+  "key space 4",
+  "wait 240",
+  "dev until message typed 600",
+  "wait 20",
+  "shot no_file",
+  "key space 4",
+  "wait 60",
+  "shot create_choice",
+  "dev ifnot message idle then key enter 4",
+  "dev wait 120",
+  "dev ifnot message idle then key enter 4",
+  "dev wait 120",
+  "dev ifnot message idle then key enter 4",
+  "dev wait 120",
+  "dev ifnot message idle then key enter 4",
+  "dev wait 120",
+  "dev ifnot message idle then key enter 4",
+  "dev wait 120",
+  "dev ifnot message idle then key enter 4",
+  "dev wait 120",
+  "dev ifnot message idle then key enter 4",
+  "dev wait 120",
+  "dev ifnot message idle then key enter 4",
+  "dev wait 120",
+  "dev until message idle 300",
+  "wait 30",
+  "shot files",
+  "key space 4",
+  "dev until naming 900",
+  "dev wait 120",
+  "shot name",
+  "key space 4",
+  "dev wait 30",
+  "key space 4",
+  "dev wait 30",
+  "shot name_typed",
+  "key space 60",
+  "dev until asking 300",
+  "dev wait 30",
+  "shot name_end",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "files",
+  "name",
+  "name_typed",
+  "name_end"
+ ],
+ "log_must": [
+  "\\[one switch\\] choice: scanning down every 39 frames",
+  "\\[one switch\\] pick: A \\(choice\\)",
+  "\\[one switch\\] file select: scanning right and down every 39 frames",
+  "\\[one switch\\] pick: A \\(file select\\)",
+  "\\[one switch\\] name entry: scanning right every 39 frames",
+  "\\[one switch\\] pick: A \\(name entry\\)",
+  "\\[one switch\\] held: Start \\(name entry\\)",
+  "^\\[flows\\] reached: asking",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Accessibility: One-switch play",
+  "shows": "the file select and the name entry with one button"
+ },
+ "user_from": "cov_one_switch_turn_on_keys"
+}

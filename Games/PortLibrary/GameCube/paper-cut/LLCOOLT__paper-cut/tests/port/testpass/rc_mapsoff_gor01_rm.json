@@ -1,0 +1,50 @@
+{
+ "desc": "Remake cameras: Remake maps turned off in Rogueport Square lets go of the remake road and the script rows, and turned on again reads the room's road again (the load line twice)",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MAP": "gor_01"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "shot on1",
+  "setting remake_maps_on 0",
+  "wait 90",
+  "shot off",
+  "setting remake_maps_on 1",
+  "wait 120",
+  "shot on2",
+  "end"
+ ],
+ "expect_shots": [
+  "on1",
+  "off",
+  "on2"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "(?s)^\\[remake-cam\\] gor_01 \\(gor_01\\): \\d+ curves.*^\\[remake-cam\\] gor_01 \\(gor_01\\): \\d+ curves"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "new": true
+}

@@ -1,0 +1,44 @@
+{
+ "desc": "The launcher's PM64 partner faces while the ROM is unlinked and linked again 12 times as they are being made (the face thread reads the cache each one frees): no crash, the unlink and relink all land, and the faces come after",
+ "groups": [
+  "menus",
+  "launcher",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900,
+  "launcher_style": 1,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 240,
+  "TTYD_LAUNCHER_SHOT": "60:launcher_pm64_uaf",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_UAF_TEST": "12"
+ },
+ "expect_shots": [
+  "launcher_pm64_uaf"
+ ],
+ "log_must": [
+  "^\\[pm64\\] TTYD_PM64_ROM: linked",
+  "^\\[launcher\\] PM64 unlink race: 12 rounds, 12 relinked"
+ ],
+ "log_must_not": [
+  "crash",
+  "Access violation"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

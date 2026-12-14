@@ -1,0 +1,46 @@
+{
+ "desc": "Weekend goal off (the default): nothing read or sent, no file made",
+ "groups": [
+  "online",
+  "weekend_goal"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "none",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Multiplayer",
+  "TTYD_SETTINGS_FOCUS": "Weekend goal",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_GOAL_NOW": "1795867200",
+  "TTYD_GOAL_SEND_AFTER": "10"
+ },
+ "settings": {
+  "community_goal": 0
+ },
+ "input": [
+  "until still 1200",
+  "wait 900",
+  "shot off_page",
+  "end"
+ ],
+ "expect_shots": [
+  "off_page_ui"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[goal\\]"
+ ],
+ "timeout": 240,
+ "file_must_not": {
+  "user/weekend_goal.txt": [
+   ""
+  ]
+ }
+}

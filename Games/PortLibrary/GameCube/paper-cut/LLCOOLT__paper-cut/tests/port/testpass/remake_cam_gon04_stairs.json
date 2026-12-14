@@ -1,0 +1,58 @@
+{
+ "desc": "Remake rooms, gon_04: Mario jumps up the stairs (six jumps, 25 a step); the camera's height follows each step in a blend, with no jerk in any frame ([camframe] per frame; a jerk = the eye's height changing speed by more than 6 in a frame). The old road re-read the older blend state's floor, so the camera jumped a whole step the frame he landed (a tester, every stair jump)",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_CAM_FRAMELOG": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "aspect_ratio": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto 100 0 -120",
+  "wait 40",
+  "stick 127 0 3",
+  "stick 127 0 18 a",
+  "stick 127 0 3",
+  "stick 127 0 18 a",
+  "stick 127 0 3",
+  "stick 127 0 18 a",
+  "stick 127 0 3",
+  "stick 127 0 18 a",
+  "stick 127 0 3",
+  "stick 127 0 18 a",
+  "stick 127 0 3",
+  "stick 127 0 18 a",
+  "wait 40",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake-cam\\] gon_04: on curve #hee4cee7770b45eb4",
+  "^\\[rcamframe\\] #hee4cee7770b45eb4 pivot 11. floor 7\\.50",
+  "^\\[input\\] where: map 'gon_04', Mario at \\d+ 1\\d\\d "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[camframe\\] jerk"
+ ],
+ "timeout": 400
+}

@@ -1,0 +1,37 @@
+{
+ "desc": "The window's close before the first frame is drawn, the graphics API still starting ($TTYD_QUIT_AT=1): a clean exit, and gpu_start.txt keeps no 'starting' line (only a crash or a hang inside the driver passes an API over). quit_close_starting_next starts again from its user folder",
+ "groups": [
+  "quit",
+  "platform"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_QUIT_AT": 1
+ },
+ "input": [
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "\\[gpu\\] starting ",
+  "\\[quit\\] test: the window's close at frame 1",
+  "\\[quit\\] the window closed: a clean exit",
+  "\\[gpu\\] closed on purpose before the first frame: no graphics API passed over"
+ ],
+ "log_must_not": [
+  "drew the first frame",
+  "\\*\\*\\* crash"
+ ],
+ "file_must_not": {
+  "user/gpu_start.txt": [
+   "starting="
+  ]
+ },
+ "exit": [
+  0
+ ],
+ "new": true,
+ "timeout": 120
+}

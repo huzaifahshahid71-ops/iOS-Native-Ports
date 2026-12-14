@@ -1,0 +1,43 @@
+{
+ "desc": "The walk probe catches the owner's 12-12 report: with the story rules off (TTYD_TRAVEL_NO_RULES=1) the Pianta Parlor's minigame pipe (gor_03 A_dokan_02, the list's \"Pipe - Room 00\") is offered again, and a trip through it leaves Mario shut in the parlor's back room: the sweep must log it STUCK and fail, while gor_03's other ways walk. Still: gor_03__way_gor_03_A_dokan_02.png",
+ "groups": [
+  "travel",
+  "travel_walk"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "406",
+  "TTYD_GSWF": "3884",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TRAVEL_SWEEP": "ways",
+  "TTYD_TRAVEL_SWEEP_WALK": "1",
+  "TTYD_TRAVEL_SWEEP_SHOTS": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_TRAVEL_NO_RULES": "1",
+  "TTYD_TRAVEL_SWEEP_AREA": "gor",
+  "TTYD_TRAVEL_SWEEP_FROM": "gor_03",
+  "TTYD_EXIT_FRAMES": 60000
+ },
+ "settings": {
+  "fast_travel": 1
+ },
+ "exit": [
+  1
+ ],
+ "log_must": [
+  "\\[travel\\] sweep gor_03 A_dokan_02: STUCK",
+  "\\[travel\\] sweep gor_03 n_bero: walks",
+  "\\[travel\\] sweep done: .*FAILED"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 900,
+ "expect_shots": [
+  "way_gor_03_A_dokan_02"
+ ]
+}

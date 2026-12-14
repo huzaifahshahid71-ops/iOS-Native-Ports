@@ -1,0 +1,98 @@
+{
+ "desc": "Lab tattles_plus with boss_rush2 (US, 16:9, a controller): a Boss Rush 2.0 remix tattled by hand. Boss Rush 2.0 from its first step, Lord Crump's remix (TTYD_MODE_TEST=rush2:2:2, TTYD_MODE_STEP/LAST 1: setup). Mario's turn by the pad (Jump, its target, the action command), then Goombella's: her abilities, down to Tattle, A, the target, A: the Tattle chosen by hand (its aiming action command timed by the automatic action commands setting, ac_attack_assist 2: setup); the card and its text boxes captured (TTYD_TATTLE_SHOT, TTYD_AUTO_TEXT for the card's pages; TTYD_GOD so the scripted turn is safe). Its own Tattle Log entry is marked (a new entry), the text box the remix's own Tattle (tp_battle_6_0b: he charges up, then gets fast)",
+ "groups": [
+  "cov_060",
+  "lab_tattles_plus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "ac_attack_assist": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_TATTLE_SHOT": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": 120,
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_LABS": "tattles_plus,boss_rush2",
+  "TTYD_MODE_TEST": "rush2:2:2",
+  "TTYD_MODE_STEP": 1,
+  "TTYD_MODE_LAST": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "wait_seq 4 9000",
+  "wait_command mario 4000",
+  "wait 30",
+  "shot battle",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 10",
+  "press a",
+  "wait_command partner 4000",
+  "wait 30",
+  "shot partner_menu",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 20",
+  "shot tattle_pick",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 900",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "battle",
+  "partner_menu",
+  "tattle_pick",
+  "tp_battle_6_0",
+  "tp_battle_6_0b"
+ ],
+ "log_must": [
+  "^\\[tattles\\+\\] battle: Lord Crump tattled \\(.+\\)",
+  "\\[tattle\\] card: kind \\d+",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "No messages",
+  "\\[msg\\] missing",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 8,
+  "width": 480,
+  "feature": "Lab tattles_plus",
+  "shows": "the fight, Goombella's Tattle picked by hand, the card and its text"
+ },
+ "timeout": 600
+}

@@ -1,0 +1,59 @@
+{
+ "desc": "Side bar info (ballot #83): a 4:3 picture in a 16:9 window, the finished file in Rogueport: the party's HP and FP at the left, the area's map at the right; the Start menu opened and closed over it, a warp to gor_00 and the bars again",
+ "groups": [
+  "b2pres"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_EXIT_FRAMES": "3000"
+ },
+ "settings": {
+  "side_bar_info": 1,
+  "aspect_ratio": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "timeout": 600,
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "shot 01_bars",
+  "dev pad 1 attach",
+  "dev wait 20",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "shot 02_menu",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev until control 900",
+  "practice warp gor_00",
+  "wait_map gor_00 900",
+  "press_until_control b 900",
+  "wait 90",
+  "shot 03_bars_after_warp",
+  "end"
+ ],
+ "expect_shots": [
+  "01_bars",
+  "02_menu",
+  "03_bars_after_warp"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[side-bars\\] showing: \\d+ wide each side, \\d+ in the party, map gor"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

@@ -1,0 +1,429 @@
+// Paper Mario 64 magic effect 2 at a point with a scale and life.
+#include "eff/n64/eff_magic2_n64.h"
+#include "eff/eff_n64.h"
+#include "driver/camdrv.h"
+#include "driver/dispdrv.h"
+#include "driver/effdrv.h"
+#include "memory.h"
+#include "system.h"
+#include <dolphin/gx.h>
+#include <dolphin/mtx.h>
+#include "libc_decls.h"
+
+typedef struct EffMagic2N64Work {
+    s32 type;        // 0x0
+    Vec position;    // 0x4
+    Vec offset;      // 0x10
+    f32 scale;       // 0x1C
+    f32 scaleTarget; // 0x20
+    s32 alpha;       // 0x24
+    s32 life;        // 0x28
+    s32 age;         // 0x2C
+    s32 a30;
+    s32 a34;
+    s32 a38;
+    s32 a3c;
+    s32 a40;
+    s32 a44;
+    s32 a48;
+    s32 a4c;
+    f32 f50;
+    f32 f54;
+    f32 f58;
+    f32 f5c;
+} EffMagic2N64Work;
+
+/** Colours the magic burst cycles through, eight RGB entries. */
+static u8 color_rotation_data[24] = {0xFF, 0xC5, 0x9C, 0xFF, 0x9C, 0xFF, 0xFF, 0x73, 0xD6, 0xFF, 0x9C, 0xFF,
+                                     0xFF, 0xC5, 0x7B, 0xFF, 0xB4, 0xFF, 0xDE, 0x73, 0xFF, 0xFF, 0x94, 0x9C};
+
+static void effMagic2Main(EffectEntry* effect);
+static void effMagic2Disp(CameraId cameraId, EffectEntry* effect);
+static void magic2_2_line_dl(void);
+static void magic2_4_dl(void);
+
+/** Type 0 mesh: a 12-sided tube of long streaks reaching 2000 units deep. */
+effN64Vtx stg_magic2_2_line_v[] = {
+    {-87, 50, 0, 5461, 2048, 255, 255, 255, 0},
+    {-87, 50, -2000, 5461, 0, 255, 255, 255, 255},
+    {-50, 87, -2000, 4779, 0, 255, 255, 255, 255},
+    {-50, 87, 0, 4779, 2048, 255, 255, 255, 0},
+    {-100, 0, 0, 6144, 2048, 255, 255, 255, 0},
+    {-100, 0, -2000, 6144, 0, 255, 255, 255, 255},
+    {0, 100, -2000, 4096, 0, 255, 255, 255, 255},
+    {0, 100, 0, 4096, 2048, 255, 255, 255, 0},
+    {-87, -50, 0, 6827, 2048, 255, 255, 255, 0},
+    {-87, -50, -2000, 6827, 0, 255, 255, 255, 255},
+    {-50, -87, 0, 7509, 2048, 255, 255, 255, 0},
+    {-50, -87, -2000, 7509, 0, 255, 255, 255, 255},
+    {0, -100, 0, 8192, 2048, 255, 255, 255, 0},
+    {0, -100, -2000, 8192, 0, 255, 255, 255, 255},
+    {50, 87, -2000, 3413, 0, 255, 255, 255, 255},
+    {50, 87, 0, 3413, 2048, 255, 255, 255, 0},
+    {87, -50, 0, 1365, 2048, 255, 255, 255, 0},
+    {87, -50, -2000, 1365, 0, 255, 255, 255, 255},
+    {50, -87, -2000, 683, 0, 255, 255, 255, 255},
+    {50, -87, 0, 683, 2048, 255, 255, 255, 0},
+    {0, -100, -2000, 0, 0, 255, 255, 255, 255},
+    {0, -100, 0, 0, 2048, 255, 255, 255, 0},
+    {100, 0, 0, 2048, 2048, 255, 255, 255, 0},
+    {100, 0, -2000, 2048, 0, 255, 255, 255, 255},
+    {87, 50, 0, 2731, 2048, 255, 255, 255, 0},
+    {87, 50, -2000, 2731, 0, 255, 255, 255, 255},
+};
+
+/** Type 1 mesh: a 12-sided short ring, 50 units deep. */
+effN64Vtx stg_magic2_1_v[] = {
+    {-87, 50, 0, 5461, 512, 255, 255, 255, 255},
+    {-87, 50, -50, 5461, 0, 255, 255, 255, 255},
+    {-50, 87, -50, 4779, 0, 255, 255, 255, 255},
+    {-50, 87, 0, 4779, 512, 255, 255, 255, 255},
+    {-100, 0, 0, 6144, 512, 255, 255, 255, 255},
+    {-100, 0, -50, 6144, 0, 255, 255, 255, 255},
+    {0, 100, -50, 4096, 0, 255, 255, 255, 255},
+    {0, 100, 0, 4096, 512, 255, 255, 255, 255},
+    {-87, -50, 0, 6827, 512, 255, 255, 255, 255},
+    {-87, -50, -50, 6827, 0, 255, 255, 255, 255},
+    {-50, -87, 0, 7509, 512, 255, 255, 255, 255},
+    {-50, -87, -50, 7509, 0, 255, 255, 255, 255},
+    {0, -100, 0, 8192, 512, 255, 255, 255, 255},
+    {0, -100, -50, 8192, 0, 255, 255, 255, 255},
+    {50, 87, -50, 3413, 0, 255, 255, 255, 255},
+    {50, 87, 0, 3413, 512, 255, 255, 255, 255},
+    {87, -50, 0, 1365, 512, 255, 255, 255, 255},
+    {87, -50, -50, 1365, 0, 255, 255, 255, 255},
+    {50, -87, -50, 683, 0, 255, 255, 255, 255},
+    {50, -87, 0, 683, 512, 255, 255, 255, 255},
+    {0, -100, -50, 0, 0, 255, 255, 255, 255},
+    {0, -100, 0, 0, 512, 255, 255, 255, 255},
+    {100, 0, 0, 2048, 512, 255, 255, 255, 255},
+    {100, 0, -50, 2048, 0, 255, 255, 255, 255},
+    {87, 50, 0, 2731, 512, 255, 255, 255, 255},
+    {87, 50, -50, 2731, 0, 255, 255, 255, 255},
+};
+
+/**
+ * Spawns a screen-space magic burst for life frames, centered on the projection of world point (x, y, z).
+ * Type 0 is the streaked variant (target size 0.2 * scale), type 1 the wide ring variant.
+ * Via evt_eff64 effect set 13; no script callers found.
+ */
+EffectEntry* effMagic2N64Entry(s32 type, s32 life, f32 x, f32 y, f32 z, f32 scale) {
+    EffectEntry* effect;
+    EffMagic2N64Work* w;
+
+    effect = effEntry();
+    PORT_REMAKE_FX(type, x, y, z, scale, effect);
+    effect->type = "Magic2N64";
+    effect->count = 1;
+    w = __memAlloc(HEAP_EFFECT, sizeof(EffMagic2N64Work));
+    effect->userdata = w;
+    effect->callback = effMagic2Main;
+    w->type = type;
+    w->life = life;
+    w->alpha = w->age = 0;
+    w->offset.x = x;
+    w->offset.y = y;
+    w->offset.z = z;
+    w->a40 = w->a44 = 0;
+    w->a48 = w->a4c = 0;
+    w->a30 = w->a34 = 0;
+    w->a38 = w->a3c = 0;
+    w->position.x = x;
+    w->position.y = y;
+    w->position.z = z;
+    w->scale = 10.0f;
+    w->f58 = (f32)(rand() % 360);
+    w->f5c = 4.0f;
+    w->f50 = 0.0f;
+    w->f54 = 0.0f;
+    if (type == 1) {
+        w->a3c = 0x60;
+        w->scaleTarget = scale;
+    } else {
+        w->a44 = -2;
+        w->a4c = -4;
+        w->scaleTarget = 0.2f * scale;
+    }
+    return effect;
+}
+
+// FAKE: match-forcing setting: the same code without it compiles differently (removal tried).
+#pragma opt_common_subs off
+/**
+ * Fades the burst in over 10 frames and out over the last 6, eases its scale with a sine pulse,
+ * projects the world position to screen coordinates for the draw, and scrolls the two texture offsets.
+ */
+static void effMagic2Main(EffectEntry* effect) {
+    EffMagic2N64Work* w = effect->userdata;
+    Vec position;
+    Vec pos2;
+    Vec tmp = {0.0f, 0.0f, 0.0f};
+    s32 i;
+    s32 life;
+
+    tmp.x = w->offset.x;
+    tmp.y = w->offset.y;
+    tmp.z = w->offset.z;
+    position = tmp;
+    w->life--;
+    w->age++;
+    life = w->life;
+    if (life < 0) {
+        effDelete(effect);
+        return;
+    }
+    if (w->age <= 10) {
+        w->alpha = w->age * 255 / 10;
+    }
+    if (life < 6) {
+        w->alpha = life * 255 / 6;
+    }
+    if (life < 10 && w->type == 0) {
+        w->scale *= 0.7f;
+    }
+    if (w->type == 1) {
+        {
+            f32 sn = (f32)sin(6.2831855f * (f32)(life * 10) / 360.0f);
+            f32 st = w->scaleTarget;
+            w->scale = 0.4f * ((st * (0.1f * sn) + st) - w->scale) + w->scale;
+        }
+    } else {
+        {
+            f32 sn = (f32)sin(6.2831855f * (f32)(life * 10) / 360.0f);
+            f32 st = w->scaleTarget;
+            w->scale = 0.3f * ((st * (0.1f * sn) + st) - w->scale) + w->scale;
+        }
+    }
+    {
+        Vec tmp2 = {0.0f, 0.0f, 0.0f};
+        tmp2.x = w->position.x;
+        tmp2.y = w->position.y;
+        tmp2.z = w->position.z;
+        pos2 = tmp2;
+    }
+    PSMTXMultVec(camGetPtr(CAMERA_3D)->view, &pos2, &pos2);
+    PSMTX44MultVec(camGetPtr(CAMERA_3D)->projection, &pos2, &pos2);
+    w->offset.x = 304.0f * pos2.x;
+    w->offset.y = 240.0f * pos2.y;
+    w->offset.z = 0.0f;
+    for (i = 0; i < effect->count; i++, w++) {
+        w->f58 += w->f5c;
+        w->f50 += w->f54;
+        w->a30 += w->a34;
+        w->a38 += w->a3c;
+        w->a40 += w->a44;
+        w->a48 += w->a4c;
+        if (w->a40 < 0) {
+            w->a40 += 0x100;
+        }
+        if (w->a48 < 0) {
+            w->a48 += 0x100;
+        }
+    }
+    dispEntry(CAMERA_3D, dispCalcZ(&position), 2, (DispCallback)effMagic2Disp, effect);
+}
+
+#pragma opt_common_subs reset
+/**
+ * Draws the burst with an N64-style perspective projection (narrow for type 0, wide for type 1) once per record,
+ * scrolling two textures and cycling a color table.
+ */
+static void effMagic2Disp(CameraId cameraId, EffectEntry* effect) {
+    s32 fov;
+    s32 half;
+    EffMagic2N64Work* w;
+    s32 i;
+    s32 idx;
+    s32 alpha;
+    s32 type;
+    Mtx m13c;
+    Mtx m10c;
+    Mtx44 mcc;
+    Mtx44 m8c;
+    Mtx44 m4c;
+    f32 proj[7];
+    f32 vp[6];
+
+    camGetPtr(cameraId);
+    w = effect->userdata;
+    type = w->type;
+    GXGetProjectionv(proj);
+    GXGetViewportv(vp);
+    PSMTX44Trans(m8c, w->offset.x, w->offset.y, w->offset.z);
+    PSMTX44Scale(m4c, w->scale, w->scale, 1.0f);
+    PSMTX44Concat(m8c, m4c, m8c);
+    fov = (type == 1) ? 130 : 30;
+    C_MTXPerspective(mcc, fov, 1.2666667f, 1.0f, 32768.0f);
+    PSMTX44Concat(mcc, m8c, mcc);
+    GXSetProjection(mcc, 0);
+    switch (type) {
+        case 1:
+            PSMTXTrans(m13c, 0.0f, 0.0f, -70.0f);
+            break;
+        case 0:
+            PSMTXTrans(m13c, 0.0f, 0.0f, -80.0f);
+            break;
+    }
+    GXLoadPosMtxImm(m13c, 0);
+    GXSetCurrentMtx(0);
+    alpha = w->alpha;
+    idx = w->age * 3;
+    half = alpha / 2;
+    for (i = 0; i < effect->count; i++, w++) {
+        u8* d;
+        s32 b30;
+        s32 b40;
+        s32 b38;
+        s32 b48;
+        idx += 30;
+        idx = idx % 24;
+        d = color_rotation_data + idx;
+        GXSetTevColor(GX_TEVREG0, (GXColor){d[0], 0, d[2], alpha});
+        GXSetTevColor(GX_TEVREG1, (GXColor){0, 0, 0, half});
+        b30 = w->a30;
+        b40 = w->a40;
+        b38 = w->a38;
+        b48 = w->a48;
+        if (type == 0) {
+            PSMTXScale(m10c, 0.015625f, 0.015625f, 1.0f);
+            PSMTXTrans(m13c, (f32)(b30 / 4), (f32)(b40 / 4), 0.0f);
+            PSMTXConcat(m10c, m13c, m13c);
+            GXLoadTexMtxImm(m13c, 0x1e, 1);
+            PSMTXScale(m10c, 0.015625f, 0.015625f, 1.0f);
+            PSMTXTrans(m13c, (f32)(b38 / 4), (f32)(b48 / 4), 0.0f);
+            PSMTXConcat(m10c, m13c, m13c);
+            GXLoadTexMtxImm(m13c, 0x21, 1);
+        } else {
+            PSMTXScale(m10c, 0.015625f, 0.0625f, 0.0f);
+            PSMTXTrans(m13c, (f32)(b30 / 4), (f32)(b40 / 4), 0.0f);
+            PSMTXConcat(m10c, m13c, m13c);
+            GXLoadTexMtxImm(m13c, 0x1e, 1);
+            PSMTXScale(m10c, 0.015625f, 0.0625f, 1.0f);
+            PSMTXTrans(m13c, (f32)(b38 / 4), (f32)(b48 / 4), 0.0f);
+            PSMTXConcat(m10c, m13c, m13c);
+            GXLoadTexMtxImm(m13c, 0x21, 1);
+        }
+        switch (type) {
+            case 0:
+                magic2_2_line_dl();
+                break;
+            case 1:
+                magic2_4_dl();
+                break;
+        }
+    }
+    GXSetProjectionv(proj);
+    GXSetScissorBoxOffset(0, 0);
+}
+
+/** Draws type 0: a 12-sided tube of long streaks (2000 units deep, texture 17). */
+static void magic2_2_line_dl(void) {
+    GXTexObj texObj;
+    GXSetNumChans(1);
+    GXSetChanCtrl(4, 0, 0, 1, 0, 0, 2);
+    GXSetNumTexGens(2);
+    GXSetTexCoordGen2(0, 1, 4, 30, 0, 125);
+    GXSetTexCoordGen2(1, 1, 4, 33, 0, 125);
+    effGetTexObjN64(17, &texObj);
+    GXLoadTexObj(&texObj, 0);
+    GXLoadTexObj(&texObj, 1);
+    GXSetNumTevStages(3);
+    GXSetTevOrder(0, 0, 0, 255);
+    GXSetTevColorOp(0, 1, 0, 0, 1, 3);
+    GXSetTevAlphaOp(0, 0, 0, 0, 1, 0);
+    GXSetTevColorIn(0, 15, 4, 8, 12);
+    GXSetTevAlphaIn(0, 7, 2, 4, 7);
+    GXSetTevOrder(1, 1, 1, 4);
+    GXSetTevColorOp(1, 0, 0, 0, 1, 0);
+    GXSetTevAlphaOp(1, 0, 0, 0, 1, 0);
+    GXSetTevColorIn(1, 15, 2, 8, 2);
+    GXSetTevAlphaIn(1, 7, 0, 5, 7);
+    GXSetTevOrder(2, 1, 1, 4);
+    GXSetTevColorOp(2, 1, 0, 0, 1, 0);
+    GXSetTevAlphaOp(2, 0, 0, 0, 1, 0);
+    GXSetTevColorIn(2, 15, 8, 6, 0);
+    GXSetTevAlphaIn(2, 7, 4, 5, 0);
+    GXSetCullMode(0);
+    effSetVtxDescN64(stg_magic2_2_line_v);
+    GXBegin(144, 0, 72);
+    tri2(0, 1, 2, 0, 0, 2, 3, 0);
+    tri2(4, 5, 1, 0, 4, 1, 0, 0);
+    tri2(3, 2, 6, 0, 3, 6, 7, 0);
+    tri2(8, 9, 5, 0, 8, 5, 4, 0);
+    tri2(10, 11, 9, 0, 10, 9, 8, 0);
+    tri2(12, 13, 11, 0, 12, 11, 10, 0);
+    tri2(7, 6, 14, 0, 7, 14, 15, 0);
+    tri2(16, 17, 18, 0, 16, 18, 19, 0);
+    tri2(19, 18, 20, 0, 19, 20, 21, 0);
+    tri2(22, 23, 17, 0, 22, 17, 16, 0);
+    tri2(24, 25, 23, 0, 24, 23, 22, 0);
+    tri2(15, 14, 25, 0, 15, 25, 24, 0);
+}
+
+/** Draws type 1: a 12-sided short ring (50 units deep) using textures 18 and 19. */
+static void magic2_4_dl(void) {
+    GXTexObj texObj;
+    GXSetNumChans(1);
+    GXSetChanCtrl(4, 0, 0, 1, 0, 0, 2);
+    GXSetNumTexGens(2);
+    GXSetTexCoordGen2(0, 1, 4, 30, 0, 125);
+    GXSetTexCoordGen2(1, 1, 4, 33, 0, 125);
+    effGetTexObjN64(18, &texObj);
+    GXLoadTexObj(&texObj, 0);
+    effGetTexObjN64(19, &texObj);
+    GXLoadTexObj(&texObj, 1);
+    GXSetNumTevStages(3);
+    GXSetTevOrder(0, 0, 0, 255);
+    GXSetTevColorOp(0, 1, 0, 0, 1, 3);
+    GXSetTevAlphaOp(0, 0, 0, 0, 1, 0);
+    GXSetTevColorIn(0, 15, 4, 8, 12);
+    GXSetTevAlphaIn(0, 7, 2, 4, 7);
+    GXSetTevOrder(1, 1, 1, 255);
+    GXSetTevColorOp(1, 0, 0, 0, 1, 0);
+    GXSetTevAlphaOp(1, 0, 0, 0, 1, 0);
+    GXSetTevColorIn(1, 15, 2, 8, 2);
+    GXSetTevAlphaIn(1, 7, 0, 1, 7);
+    GXSetTevOrder(2, 1, 1, 255);
+    GXSetTevColorOp(2, 1, 0, 0, 1, 0);
+    GXSetTevAlphaOp(2, 0, 0, 0, 1, 0);
+    GXSetTevColorIn(2, 15, 8, 6, 0);
+    GXSetTevAlphaIn(2, 7, 4, 1, 0);
+    GXSetCullMode(0);
+    effSetVtxDescN64(stg_magic2_1_v);
+    GXBegin(144, 0, 72);
+    tri2(0, 1, 2, 0, 0, 2, 3, 0);
+    tri2(4, 5, 1, 0, 4, 1, 0, 0);
+    tri2(3, 2, 6, 0, 3, 6, 7, 0);
+    tri2(8, 9, 5, 0, 8, 5, 4, 0);
+    tri2(10, 11, 9, 0, 10, 9, 8, 0);
+    tri2(12, 13, 11, 0, 12, 11, 10, 0);
+    tri2(7, 6, 14, 0, 7, 14, 15, 0);
+    tri2(16, 17, 18, 0, 16, 18, 19, 0);
+    tri2(19, 18, 20, 0, 19, 20, 21, 0);
+    tri2(22, 23, 17, 0, 22, 17, 16, 0);
+    tri2(24, 25, 23, 0, 24, 23, 22, 0);
+    tri2(15, 14, 25, 0, 15, 25, 24, 0);
+}
+
+/* gen_eff_layouts.py: begin */
+#ifdef TARGET_PC
+/* The f32 words of this file's effect data: the only words the in-between frames above 60 Hz blend
+ * (port/src/aurora/interp_regions_aurora.c). Written by tools/port/gen_eff_layouts.py from the structs. */
+#include "port/eff_layout.h"
+static const PortEffRun sEffRuns_EffMagic2N64Work[] = {
+    {offsetof(EffMagic2N64Work, position), PORT_EFF_WORDS(EffMagic2N64Work, position), 1, 0},
+    {offsetof(EffMagic2N64Work, offset), PORT_EFF_WORDS(EffMagic2N64Work, offset), 1, 0},
+    {offsetof(EffMagic2N64Work, scale), PORT_EFF_WORDS(EffMagic2N64Work, scale), 1, 0},
+    {offsetof(EffMagic2N64Work, scaleTarget), PORT_EFF_WORDS(EffMagic2N64Work, scaleTarget), 1, 0},
+    {offsetof(EffMagic2N64Work, f50), PORT_EFF_WORDS(EffMagic2N64Work, f50), 1, 0},
+    {offsetof(EffMagic2N64Work, f54), PORT_EFF_WORDS(EffMagic2N64Work, f54), 1, 0},
+    {offsetof(EffMagic2N64Work, f58), PORT_EFF_WORDS(EffMagic2N64Work, f58), 1, 0},
+    {offsetof(EffMagic2N64Work, f5c), PORT_EFF_WORDS(EffMagic2N64Work, f5c), 1, 0},
+    {0, 0, 0, 0},
+};
+static const PortEffLayout sEffLayouts[] = {
+    {effMagic2Main, sizeof(EffMagic2N64Work), PORT_EFF_ELEMS_ONE, sEffRuns_EffMagic2N64Work},
+};
+PORT_EFF_LAYOUTS(sEffLayouts)
+#endif
+/* gen_eff_layouts.py: end */

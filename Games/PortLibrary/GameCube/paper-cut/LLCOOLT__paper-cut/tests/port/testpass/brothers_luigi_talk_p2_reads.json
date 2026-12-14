@@ -1,0 +1,36 @@
+{
+ "desc": "Brothers mode: player 2 walks Luigi up to a Rogueport townsperson and presses A; the talk opens and player 2's own A reads it to the end (player 1 presses nothing, no auto text). Before, the talk's text read only player 1's A (msgdrv's port 0): it never ended. Rogueport's plaza, Mario put at 170 0 180, Luigi beside him at 200, the townsperson at 200 0 250",
+ "groups": [
+  "brothers",
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_SET_brothers_mode": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_P2_PRESS": "down+full@150+40,a@175+2,a@205+2,a@230+2,a@255+2,a@280+2,a@305+2,a@330+2"
+ },
+ "input": [
+  "wait 60",
+  "goto 170 0 180",
+  "wait 200",
+  "shot p2_talk",
+  "wait 400",
+  "where",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[brothers\\] Luigi talks to",
+  "\\[brothers\\] Luigi's talk ends after \\d+ frames",
+  "where: map 'gor_01'.* control 1"
+ ]
+}

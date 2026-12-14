@@ -1,0 +1,101 @@
+{
+ "desc": "Keelhaul Key's camp shop (muj_01) with the PM64 link and the remake look on (playtest 12-05: Kooper stood at the counter's front, before the clerk, and a fight card 'Ember x3' showed over the clerk): Kooper waits clear of the shop and its clerk, walked up to and talked to; Mario at the counter's front sees no fight card (the camp's people carry the room's battle info but are no foes), and the room's stand check finds nobody of ours MISPLACED",
+ "groups": [
+  "placement",
+  "placement_remake",
+  "playtest_1205",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "world_entrances": 1,
+  "wanted_posters": 1,
+  "photo_jobs": 1,
+  "prince_mush": 1,
+  "pg_boo_quiz": 1,
+  "pg_newsletter": 1,
+  "pg_buy_tokens": 1,
+  "pg_rawk_hawk": 1,
+  "pg_pit_whacka": 1,
+  "field_trials": 1,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_join": 0,
+  "pm64_npcs": 1,
+  "pm64_badges": 1,
+  "ss_things": 1,
+  "pc_badges": 1,
+  "badge_builder": 1,
+  "player_troubles": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "env": {
+  "TTYD_MAP": "muj_01,w_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_WORLDNPC_REACH": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_FIGHT_PREVIEW_TEST": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 240",
+  "where npcs",
+  "shot entry",
+  "walk_to npc pc_pm64_np2 900",
+  "wait 20",
+  "where",
+  "shot at_kooper",
+  "press a",
+  "wait 70",
+  "shot talk_kooper",
+  "press_until_control b 1200",
+  "wait 40",
+  "walk_to 75 -70 900",
+  "wait 60",
+  "where",
+  "shot counter",
+  "wait 1500",
+  "end"
+ ],
+ "expect_shots": [
+  "entry",
+  "at_kooper",
+  "talk_kooper",
+  "counter"
+ ],
+ "log_must_not": [
+  "\\[worldnpc\\] MISPLACED",
+  "\\[worldnpc\\] OVERLAP",
+  "\\[fight preview\\] test: Mario put by"
+ ],
+ "timeout": 420,
+ "log_must": [
+  "\\[pm64\\] npcs: Kooper waits in muj_01",
+  "\\[worldnpc\\] stand pc_pm64_np2 in muj_01 at .*: clear .*walked up to",
+  "\\[pm64\\] npcs: talking to Kooper",
+  "^\\[input\\] end$"
+ ],
+ "new": true
+}

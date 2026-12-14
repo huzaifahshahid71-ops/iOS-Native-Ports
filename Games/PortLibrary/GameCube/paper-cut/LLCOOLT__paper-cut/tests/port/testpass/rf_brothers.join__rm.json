@@ -1,0 +1,70 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from mp_page_brothers: Brothers mode from the Start menu's Multiplayer page: its first row, Off at first; A turns it on (the answer in the help box), and once the menu is closed Luigi is at Mario's side",
+ "groups": [
+  "remake_feat",
+  "remake_feat_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1100,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press start",
+  "wait 45",
+  "press_until_tab left online 600",
+  "wait 30",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot 10_mp_page",
+  "shot 11_brothers_row",
+  "press a",
+  "wait 30",
+  "shot 12_brothers_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 120",
+  "shot 13_luigi_beside_mario",
+  "end"
+ ],
+ "timeout": 480,
+ "log_must": [
+  "^\\[online\\] Brothers mode on from the Multiplayer page",
+  "^\\[brothers\\] Luigi joins"
+ ],
+ "expect_shots": [
+  "10_mp_page",
+  "12_brothers_on",
+  "13_luigi_beside_mario"
+ ],
+ "user_from": "remake2d_prepare"
+}

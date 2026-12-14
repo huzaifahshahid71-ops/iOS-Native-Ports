@@ -1,0 +1,49 @@
+{
+ "desc": "The Lab pm64_save OFF (every other Lab on): pm64_save_found_fla played again with it switched off: the achievement isn't earned (nor listed) with the save there. The ON run: The Paper Mario 64 save bonus: a made-up Project64-style save (.fla, the save block's magic only, as the game wrote it) given as TTYD_PM64_SAVE is found with no ROM linked, the find is kept as a setting, and the Star Rod Veteran achievement is earned on file 1 (its trophy-room plaque)",
+ "groups": [
+  "labs_off",
+  "lab_pm64_save"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_save.py",
+   "args": [
+    "--order",
+    "z64",
+    "--kind",
+    "fla"
+   ],
+   "dest": "pm64/test.fla"
+  }
+ ],
+ "env": {
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_PM64_SAVE": "{out}/user/pm64/test.fla",
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt",
+  "TTYD_EXIT_FRAMES": 600,
+  "TTYD_LABS": "all,-pm64_save"
+ },
+ "settings": {
+  "achievements": 1
+ },
+ "input": [
+  "wait 500",
+  "end"
+ ],
+ "timeout": 120,
+ "start": "gor_01.s405",
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[pm64\\] cache: ",
+  "^\\[achievement\\] Star Rod Veteran"
+ ],
+ "new": true
+}

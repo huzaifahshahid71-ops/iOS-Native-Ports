@@ -1,0 +1,125 @@
+{
+ "desc": "A file's stats, stickers, dishes cooked and area maps never lost to a damaged record (emptied, or a write cut short by an Android kill or a storage fault): each read back from its backup (<record>.prev), the damaged one kept aside as .damaged, through quick resume's Continue as file 1",
+ "groups": [
+  "saves",
+  "player_reports"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "resume_rec.gci"
+  },
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [],
+   "dest": "Stats/G8ME01/file1.txt"
+  },
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [
+    "# Paper Cut lifetime stats",
+    "name=Luigi",
+    "battles_won 77",
+    "enemies 321"
+   ],
+   "dest": "Stats/G8ME01/file1.txt.prev"
+  },
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [
+    "--cut",
+    "name=Luigi",
+    "had "
+   ],
+   "dest": "Stickers/G8ME01/file1.txt"
+  },
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [
+    "name=Luigi",
+    "had 240"
+   ],
+   "dest": "Stickers/G8ME01/file1.txt.prev"
+  },
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [],
+   "dest": "Recipes/G8ME01/file1.txt"
+  },
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [
+    "name=Luigi",
+    "Fried Shroom",
+    "Nutty Cake"
+   ],
+   "dest": "Recipes/G8ME01/file1.txt.prev"
+  },
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [
+    "--cut",
+    "name=Luigi",
+    "v gor_04",
+    "m go"
+   ],
+   "dest": "AreaMaps/G8ME01/file1.txt"
+  },
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [
+    "name=Luigi",
+    "v gor_04",
+    "m gor_04"
+   ],
+   "dest": "AreaMaps/G8ME01/file1.txt.prev"
+  }
+ ],
+ "settings": {},
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/resume_rec.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait_seq 2 2400",
+  "wait 900",
+  "end"
+ ],
+ "log_must": [
+  "^\\[record\\] stats .*file1\\.txt recovered from its backup$",
+  "^\\[record\\] stickers .*file1\\.txt recovered from its backup$",
+  "^\\[record\\] recipes .*file1\\.txt recovered from its backup$",
+  "^\\[record\\] area maps .*file1\\.txt recovered from its backup$",
+  "^\\[record\\] stats .*file1\\.txt was damaged",
+  "^\\[record\\] stickers .*file1\\.txt was damaged",
+  "^\\[record\\] recipes .*file1\\.txt was damaged",
+  "^\\[record\\] area maps .*file1\\.txt was damaged"
+ ],
+ "file_must": {
+  "user/AreaMaps/G8ME01/file1.txt": [
+   "(?m)^m gor_04\\r?$",
+   "(?m)^v gor_04\\r?$"
+  ],
+  "user/Stickers/G8ME01/file1.txt.damaged": [
+   "(?m)^name=Luigi"
+  ]
+ },
+ "timeout": 180
+}

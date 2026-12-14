@@ -1,0 +1,84 @@
+{
+ "desc": "Bros. Attacks All at once (setting 2), the Bros. entry greyed out when the other brother has already moved this turn, by a controller: Petal Meadows in Brothers mode, the field's Goomba group; Mario's turn: A on Jump, A on the target (his own move, so his half of a Bros. Attack is spent); Luigi's turn: his ring right twice to Bros., A on it: refused with the busy message, no Bros. Attack starts. Stills of Luigi's ring, the greyed Bros. entry and the refusal",
+ "groups": [
+  "cov_060",
+  "lab_bros_attacks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_P1_PRESS": "a@ac"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 0,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "start": "hei_01@w_bero.s25.xc7a2e0",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "battle",
+  "wait_seq 4 1500",
+  "dev until battle menu mario 1500",
+  "dev wait 45",
+  "shot clip_start",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "wait_command any 3000",
+  "dev wait 45",
+  "shot 00_luigi_turn",
+  "dev pad 1 right 4",
+  "dev wait 45",
+  "dev pad 1 right 4",
+  "dev wait 25",
+  "shot 01_ring_bros_grey",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot 02_refused",
+  "dev wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "00_luigi_turn",
+  "01_ring_bros_grey",
+  "02_refused"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi in the battle",
+  "^\\[battle\\] ring: Bros\\. \\(3 of \\d+\\)$",
+  "^\\[battle\\] command error pc_bros_busy ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bros\\] \\S+ \\((Mario|Luigi)'s turn",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Bros. Attacks greyed out",
+  "shows": "Mario has moved: Luigi's Bros. entry refused with its message"
+ },
+ "timeout": 400
+}

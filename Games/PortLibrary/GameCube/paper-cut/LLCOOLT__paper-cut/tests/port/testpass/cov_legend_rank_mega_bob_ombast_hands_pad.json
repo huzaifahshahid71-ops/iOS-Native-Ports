@@ -1,0 +1,102 @@
+{
+ "desc": "Lab legend_rank, a Legend move chosen by the player (controller): the Rogueport Sewers with Bobbery out at Legend rank (TTYD_PARTY_RANK 3, setup); a battle (battle 25); the first turn's presses (A) played through; Bobbery's command menu: A opens the moves, down to the fifth row, Mega Bob-ombast (the Legend move), A picks it, A on the target, commands pressed on time (TTYD_P1_PRESS). The code logs no effect of Mega Bob-ombast: the stills are the evidence (the list with the fifth row, the move on the foes); a log line is asked of the code owner",
+ "groups": [
+  "cov_060",
+  "lab_legend_rank"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,1,2,4,5,6,7",
+  "TTYD_PARTY_RANK": 3,
+  "TTYD_LEGEND_LOG": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 99,
+  "TTYD_P1_PRESS": "a@ac",
+  "TTYD_LABS": "legend_rank",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "rules_legend_rank": 1,
+  "ac_attack_assist": 0,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "dev pad 1 attach",
+  "dev wait 20",
+  "battle 25",
+  "wait_seq 4 2500",
+  "dev until battle menu mario 3000",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev until battle menu partner 3000",
+  "dev wait 30",
+  "shot 01_bobbery_ring",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "shot 02_moves",
+  "dev pad 1 down 4",
+  "dev wait 12",
+  "dev pad 1 down 4",
+  "dev wait 12",
+  "dev pad 1 down 4",
+  "dev wait 12",
+  "dev pad 1 down 4",
+  "dev wait 20",
+  "shot 03_mega_bob_ombast_row",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "shot 04_target",
+  "dev pad 1 a 4",
+  "dev wait 90",
+  "shot 05_mega_bob_ombast",
+  "dev wait 90",
+  "shot 06_mega_bob_ombast_later",
+  "dev until battle menu mario 3000",
+  "dev wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_bobbery_ring",
+  "02_moves",
+  "03_mega_bob_ombast_row",
+  "04_target",
+  "05_mega_bob_ombast",
+  "06_mega_bob_ombast_later"
+ ],
+ "log_must": [
+  "^\\[legend\\] partner 3: rank 2, Legend 1 \\(flag 1\\), max HP 50$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[battle\\] command error"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Lab legend_rank",
+  "shows": "Bobbery's Legend move Mega Bob-ombast chosen from the list by hand and played"
+ },
+ "timeout": 500
+}

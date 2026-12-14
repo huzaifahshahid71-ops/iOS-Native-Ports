@@ -1,0 +1,77 @@
+{
+ "desc": "Remake look, live, and the soundtrack (hei_01, Soundtrack: the remake's): the field's remake track; the Remake look key flips to the GameCube look (the notice says the game's music follows from the next track); a battle's start plays the game's own battle theme, and the field's after it; the key flips back (the remake's music from the next track) and the next battle plays the remake's battle theme. The remake_music setting stays 1 in the settings dump",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "remake_music": 1,
+  "bind_remake_look_key": 14
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 120",
+  "key K",
+  "wait 20",
+  "shot gc_notice",
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "foe_hp 1",
+  "wait_seq 2 30000",
+  "wait 120",
+  "key K",
+  "wait 20",
+  "shot remake_notice",
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "foe_hp 1",
+  "wait_seq 2 30000",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "gc_notice",
+  "remake_notice"
+ ],
+ "timeout": 900,
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "log_must": [
+  "(?s)\\[remake look\\] gamecube \\(.*\\[remake look\\] music: the game's BGM_\\S*BATTLE",
+  "(?s)\\[remake look\\] remake \\(.*\\[music\\] BGM_\\S*BATTLE\\S*: "
+ ],
+ "log_must_not": [
+  "(?s)\\[remake look\\] gamecube \\((?:(?!\\[remake look\\] remake \\().)*\\[music\\] BGM_\\S*BATTLE\\S*: ",
+  "\\[remake look\\] not now"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "^extra\\tremake_music\\t1\\t"
+  ]
+ }
+}

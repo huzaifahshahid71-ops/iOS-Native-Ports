@@ -1,0 +1,51 @@
+{
+ "desc": "Multiplayer, a playtest of 0.7.0 (a second player went through Hooktail Castle's walls): player 2 holds Luigi (Brothers mode) into gon_03's back left corner for 20 seconds, hopping all the while (A mashed), the stick turned 300 degrees so the corner is met at its angle; it stays on the room's open floor (never past the walls: TTYD_COOP_WALL_KEEP) and is never sent back to Mario. Before: he went through the left wall and fell under the room (y -126)",
+ "groups": [
+  "coop",
+  "brothers",
+  "coop_walls"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_03",
+  "TTYD_STORY": "48",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_SET_second_player": "1",
+  "TTYD_COOP_WALL_TRACE": "1",
+  "TTYD_COOP_STICK_YAW": "300",
+  "TTYD_COOP_WALL_KEEP": "-398,400,-150,150,70",
+  "TTYD_P2_PRESS": "up+full+a+mash9@450+1200",
+  "TTYD_SET_brothers_mode": "1"
+ },
+ "input": [
+  "wait 100",
+  "npc_pin 0 3000 -900 3000",
+  "npc_pin 1 3050 -900 3000",
+  "npc_pin 2 3100 -900 3000",
+  "npc_pin 3 3150 -900 3000",
+  "npc_pin 4 3200 -900 3000",
+  "npc_pin 5 3250 -900 3000",
+  "goto -360 0 -120",
+  "wait 1600",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[coopwall\\] slot 0 at ",
+  "^\\[brothers\\] the second player takes Luigi"
+ ],
+ "log_must_not": [
+  "left the room's open floor",
+  "back beside Mario",
+  "is back at Mario's side",
+  "Luigi is back beside Mario",
+  "fallen at"
+ ],
+ "timeout": 300
+}

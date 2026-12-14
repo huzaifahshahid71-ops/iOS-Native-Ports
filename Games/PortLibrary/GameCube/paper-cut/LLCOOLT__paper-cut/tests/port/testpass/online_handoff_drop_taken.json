@@ -1,0 +1,82 @@
+{
+ "desc": "a drop mid-hand-off, after the switch: player 2 takes the relay's host place (the old host's connection 'Replaced') and its game ends at once there (TTYD_SYNC_HANDOFF_CRASH=taken), before the old host is in its room; the old host, a guest waiting for a host that never comes, hosts the room again after TTYD_SYNC_HANDOFF_REVERT (8 s here, 20 for players) with its own session and ticket, and player 3, who waited as for any host's return ('The room is moving to ...'), sees its host come back and plays on: no room's end, the same progress for the two left",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "coins 150",
+     "wait 1800",
+     "online handoff 2",
+     "wait 5000",
+     "give 149",
+     "wait 2000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 9000,
+     "TTYD_SYNC_HANDOFF_REVERT": 8
+    },
+    "log_must": [
+     "handoff: this game's host place is taken \\(the relay: another game took it\\)",
+     "handoff: into player 2's old place as a guest",
+     "handoff: player 2's game never hosted the room: this game hosts it again \\(on\\)",
+     "handoff: said: Test Guest didn't come: you host the room again\\.",
+     "net: resuming the session this game had when it closed \\(its session id and the relay's ticket\\)"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "handoff: in the new host's room as player"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 8900"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 9000,
+     "TTYD_SYNC_HANDOFF_CRASH": "taken"
+    },
+    "checked": false,
+    "exit": "any",
+    "log_must": [
+     "handoff: the room's save loaded and the room hosted with the host's session",
+     "test: the game ends at once mid-hand-off \\(taken: no word, no Leave\\)"
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait 8900"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 9000
+    },
+    "log_must": [
+     "handoff: idle -> moving",
+     "co-op: the host's game is back after [0-9]+ ms: the wait is over"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: "
+    ]
+   }
+  ],
+  "check": {
+   "names": false
+  }
+ },
+ "timeout": 420
+}

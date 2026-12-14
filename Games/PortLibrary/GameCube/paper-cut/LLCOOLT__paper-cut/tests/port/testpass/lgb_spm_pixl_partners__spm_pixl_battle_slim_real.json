@@ -1,0 +1,53 @@
+{
+ "desc": "Labs B, spm_pixl_partners alone (TTYD_LABS=spm_link,spm_pixl_partners): Super Paper Mario's Pixls in battle (Labs spm_link, spm_pixl_partners) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it): Slim (a/FRY_slit, read from the disc and checked) fights in Vivian's place at Ultra rank with Vivian's moves (Shade Fist, Veil, Fiery Jinx, Infatuate), every one used by the move sweep in the Rogueport Sewers (tik_01, battle 25), action commands Automatic, twice; every animation Vivian plays is drawn as one of Slim's by the alias table (none by the fallback); no crash, no skipped texture, animation or effect; shots for review",
+ "groups": [
+  "labs_b",
+  "labs_b_spm_pixl_partners",
+  "labs_b_carry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_partners,-spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999
+ },
+ "settings": {
+  "spm_pixl_partner": 4,
+  "pm64_partners": 0
+ },
+ "input": "tests/port/input/spm_pixl_battle.txt",
+ "log_must": [
+  "^\\[spm\\] model a/FRY_slit: \\d+ animations \\(first \\S+\\), texture \\S+ \\(\\d+ bytes\\): given to the game as a/spm_FRY_slit",
+  "^\\[spm\\] Pixl Slim: in battle in partner 6's place \\(a/FRY_slit, c_vivian\\)$",
+  "^\\[movesweep\\] rank 2: all [1-9]\\d* moves used$",
+  "^\\[spm\\] Pixl \\S+: its icon \\(the HUD's face\\) from the disc's wicon\\.tpl$"
+ ],
+ "log_must_not": [
+  "^\\[achelp\\] MISMATCH",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[movesweep\\] .*STUCK",
+  "\\[story\\] STUCK",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "^\\[spm\\] Pixl drawn-model change: ",
+  "^\\[spm\\] Pixl \\S+: its icon \\(.*\\) not made"
+ ],
+ "expect_shots": [
+  "pixl_battle_menu",
+  "pixl_battle_move_a",
+  "pixl_battle_move_b"
+ ],
+ "timeout": 900,
+ "start": "tik_01@dokan_2.s405.p6-1-2-3-4-5-7.x8fb842"
+}

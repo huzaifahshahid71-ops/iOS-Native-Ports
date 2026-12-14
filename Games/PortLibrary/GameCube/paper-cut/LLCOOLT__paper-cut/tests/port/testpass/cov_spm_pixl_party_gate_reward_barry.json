@@ -1,0 +1,87 @@
+{
+ "desc": "SPM Pixl party (lab spm_pixl_party) by a controller: Barry's gate 0 in gon_05 (an arrow trap broken by his barrier): the room and the Pixl in her/his partner's place by env/settings (setup); the ability by pad X (and the stick/A where the ability needs it), the gate solved and its reward given (logged: the gate's own lines, 'gate 0 solved', 'gate 0 reward'); stills before, during and of the reward. Based on pixlv2_barry_gate_0",
+ "groups": [
+  "cov_060",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gon_05",
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 2,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev wait 60",
+  "goto -185 240 -150",
+  "dev wait 100",
+  "shot trap",
+  "dev pad 1 right 6",
+  "dev wait 10",
+  "shot clip_start",
+  "dev pad 1 x 4",
+  "dev wait 10",
+  "shot burst",
+  "dev wait 90",
+  "shot after",
+  "dev wait 30",
+  "shot reward",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "trap",
+  "burst",
+  "after",
+  "reward"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Barry: guard up at ",
+  "^\\[pixl\\] Barry: burst: \\d+ host reactions, 1 gates",
+  "where: map 'gon_05', .*control 1, .*partner 2 ",
+  "^\\[pixl\\] Barry: gate 0 solved$",
+  "^\\[pixl\\] Barry: gate 0 reward -?\\d+$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "reward refused"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 9000,
+  "window": "640x480",
+  "feature": "SPM Pixl party: a Pixl's own gate and its reward",
+  "shows": "Barry's ability by pad -> an arrow trap broken by his barrier -> the reward"
+ }
+}

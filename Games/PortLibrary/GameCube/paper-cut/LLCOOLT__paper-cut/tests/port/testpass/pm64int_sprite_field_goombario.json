@@ -1,0 +1,45 @@
+{
+ "desc": "The Lab pm64_integration on, TTYD look on: the partners' TTYD models made from the disc, and Goombario in the field drawn as his: standing, walking both ways with the paper turn, the Party tab",
+ "groups": [
+  "pm64",
+  "pm64_integration"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration,pm64_paper_look",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_WHEEL_TEST": "9,90",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": "tests/port/input/pm64_field.txt",
+ "expect_shots": [
+  "stand",
+  "left",
+  "turn_a",
+  "right",
+  "party_tab"
+ ],
+ "log_must": [
+  "\\[pm64\\] models: 8 of 8 partners' TTYD models made from the disc",
+  "\\[pm64\\] Goombario in 1's place",
+  "\\[pm64\\] the field partner drawn as Goombario",
+  "\\[pm64\\] TTYD look: Goombario drawn as a TTYD model \\(field\\)$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] models: .*fails its check"
+ ],
+ "new": true,
+ "timeout": 200
+}

@@ -1,0 +1,75 @@
+{
+ "desc": "Photo assignments by the mouse alone: turned off with a click on its row (Extras, Side jobs)",
+ "groups": [
+  "side_jobs",
+  "sj_photo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Extras/Side jobs/Photo assignments",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "200"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "photo_jobs": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot row_before",
+  "dev click row:Photo_assignments",
+  "dev wait 120",
+  "shot row_after",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] set Photo assignments: .*\\(0\\)$",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "row_before",
+  "row_after"
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^photo_jobs=1$"
+  ]
+ },
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

@@ -1,0 +1,59 @@
+{
+ "desc": "Badge draft on its own (no Remix): at chapter 1's title card the draft's three badges (still offer); the mouse alone: the pointer over the third badge chooses it (still hover), a click takes it (still taken), the card goes on to Petal Meadows; 4:3",
+ "groups": [
+  "badgedraft"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "remix_badge_draft": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_MAP": "tik_02",
+  "TTYD_STORY": "22",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 120",
+  "goto dokan",
+  "wait 30",
+  "hold down 40",
+  "wait_map sys_01 3000",
+  "wait_seq 2 1200",
+  "wait 60",
+  "shot offer",
+  "dev hover pick:2",
+  "dev wait 12",
+  "shot hover",
+  "dev click pick:2",
+  "dev wait 30",
+  "shot taken",
+  "press_until_map a hei_00 4000",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "offer",
+  "hover",
+  "taken"
+ ],
+ "log_must": [
+  "\\[remix\\] badge draft: \\d+ \\d+ \\d+ \\(seed 1\\)",
+  "\\[remix\\] badge draft: click on badge 2",
+  "\\[remix\\] badge draft: badge \\d+ taken, \\d+ frames after it showed"
+ ],
+ "log_must_not": [
+  "\\[remix\\] badge draft: left with no pick",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

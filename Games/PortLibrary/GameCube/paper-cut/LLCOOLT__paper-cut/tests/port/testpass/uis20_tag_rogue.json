@@ -1,0 +1,43 @@
+{
+ "desc": "UI style: the Experimental tag on the Roguelike page (once on its heading) drawn as the round \"E\" pill",
+ "groups": [
+  "uistyle",
+  "exp_tag",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Modes/Runs/Start a run",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot tag_rogue",
+  "end"
+ ],
+ "expect_shots": [
+  "tag_rogue"
+ ],
+ "log_must": [
+  "\\[pause\\] row '.*': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 240
+}

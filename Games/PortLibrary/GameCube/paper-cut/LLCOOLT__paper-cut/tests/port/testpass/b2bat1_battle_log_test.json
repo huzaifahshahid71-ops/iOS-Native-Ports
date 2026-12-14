@@ -1,0 +1,67 @@
+{
+ "desc": "Battle log, opened by its test hook ($TTYD_BATTLE_LOG_TEST=2) once Mario's Jump made two events (the command and its hit): the reader up over the held battle, then closed and the battle goes on",
+ "groups": [
+  "battle_notes",
+  "battle_log"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BATTLE_LOG_TEST": "2",
+  "TTYD_BATTLE_LOG_CLOSE": "180"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "battle_log": 1,
+  "ac_attack_assist": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "until battle menu mario 3000",
+  "wait 20",
+  "until battle cursor=jump 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 400",
+  "shot after_close",
+  "until battle menu 3000",
+  "wait 20",
+  "shot next_turn",
+  "end"
+ ],
+ "log_must": [
+  "^\\[battle log\\] Mario: ",
+  "^\\[battle log\\] open \\(test, [0-9]+ events",
+  "^\\[battle log\\] test: closed$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "after_close",
+  "next_turn"
+ ]
+}

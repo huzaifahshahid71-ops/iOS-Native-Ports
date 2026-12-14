@@ -1,0 +1,54 @@
+{
+ "desc": "Audio > Soundtrack's Remake music row is no setting of its own: it opens the remake's link, so the Start menu names it as Games and mods > Your games names that row, \"Link the remake\" (each language's own string of that row), with the arrow of a row that opens a panel; its label stays its identity (this path, the tests, search words). Shots: the cursor on Source, then on the renamed row",
+ "groups": [
+  "audio",
+  "remake_music",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Audio/Soundtrack/Remake music",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot link_label",
+  "press up",
+  "wait 10",
+  "press up",
+  "wait 30",
+  "shot source_row",
+  "end"
+ ],
+ "expect_shots": [
+  "link_label",
+  "source_row"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Audio/Soundtrack/Remake music': the cursor on it",
+  "\\[pause\\] row 'Audio/Soundtrack/Remake music' shown as 'Link the remake', its arrow drawn",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] a row with no (name|value)",
+  "\\[pause_row\\] no match"
+ ],
+ "timeout": 240
+}

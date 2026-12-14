@@ -1,0 +1,42 @@
+{
+ "desc": "Mod notes by the mouse: the saved run's user folder started with mods off (TTYD_NO_MODS): Saves > Mod notes lists file 1's mod as missing; the row clicked (twice: the first may only focus the page) turns Mod notes off",
+ "groups": [
+  "save",
+  "mods",
+  "mod_notes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "user_from": "mod_notes_save_on",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_NO_MODS": "1",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Saves",
+  "TTYD_SETTINGS_FOCUS": "Mod notes",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "input": [
+  "until still 1200",
+  "wait 30",
+  "shot mod_notes_page",
+  "wait 30",
+  "dev click srow:Mod_notes",
+  "wait 30",
+  "dev click srow:Mod_notes",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "mod_notes_page_ui"
+ ],
+ "log_must": [
+  "^\\[modnotes\\] page: file \\d: mods \\[.+\\], missing \\[.+\\], changed \\[\\]$",
+  "^\\[settings\\] set Mod notes: 0$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 180
+}

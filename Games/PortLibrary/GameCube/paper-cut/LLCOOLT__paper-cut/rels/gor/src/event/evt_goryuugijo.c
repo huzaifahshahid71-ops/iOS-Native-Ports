@@ -1,0 +1,149 @@
+// evt_goryuugijo: Pianta Parlor (遊技場) hall helpers in gor_03: slot machine and token counter minigame driver.
+
+#include "battle/battle_unit.h"
+#include "evt/evt_cmd.h"
+
+#include "manager/evtmgr_cmd.h"
+#include "memory.h"
+#include "gor.h"
+#include "driver/camdrv.h"
+#include "string.h"
+#include "driver/dispdrv.h"
+#include "evt/evt_yuuminigame.h"
+#include "eff/eff_minigame.h"
+#ifdef TARGET_PC
+#include "port/platform.h" /* portInterpHold */
+#endif
+#include "gor.h"
+
+static void evt_goryuugijo_disp_func(CameraId camera, void* param);
+
+static EvtWord main_evt[4];
+
+/**
+ * Script helper that spawns a minigame effect: args[0] is the effect type and args[1..3] the position,
+ * passed to effMiniGameEntry. Used by the Pianta Parlor hall in gor_03.
+ */
+USER_FUNC(eff_call_yuugijo) {
+    EvtWord* args = event->args;
+    s32 type = evtGetValue(event, args[0]);
+    f32 x = evtGetFloat(event, args[1]);
+    f32 y = evtGetFloat(event, args[2]);
+    f32 z = evtGetFloat(event, args[3]);
+
+    effMiniGameEntry(type, x, y, z);
+    return EVT_RETURN_DONE;
+}
+
+/**
+ * Script helper that shuts down the hall minigame whose work block pointer is in args[0]:
+ * on the first call it sets the quit flag, waits until the main function has acknowledged it,
+ * frees the data and the block and clears args[0]. Does nothing when the pointer is 0.
+ */
+USER_FUNC(evt_goryuugijo_free) {
+    EvtWord* args = event->args;
+    MiniGameWork* wp = (MiniGameWork*)evtGetValue(event, args[0]);
+
+    if (wp == NULL) {
+        return EVT_RETURN_DONE;
+    }
+    if (isFirstCall) {
+        wp->flags |= MINIGAME_FLAG_QUIT;
+    }
+    if (!(wp->flags & MINIGAME_FLAG_STOPPED)) {
+        return EVT_RETURN_BLOCK;
+    }
+    if (wp->data != NULL) {
+        _mapFree(wp->data);
+    }
+    _mapFree(wp);
+    evtSetValue(event, args[0], 0);
+    return EVT_RETURN_DONE;
+}
+
+/**
+ * Script helper that starts a hall minigame: allocates its work block (pointer stored in args[0]),
+ * picks the callbacks by type args[1] (0 the Monte medal counter with 4 bytes of data,
+ * 1 the slot machine with 0x78 bytes), starts the driver script main_evt and calls the game's init.
+ */
+USER_FUNC(evt_goryuugijo_alloc) {
+    EvtWord* args = event->args;
+    MiniGameWork* wp = _mapAlloc(sizeof(MiniGameWork));
+
+    memset(wp, 0, sizeof(MiniGameWork));
+    evtSetValue(event, args[0], (EvtWord)wp);
+    wp->type = evtGetValue(event, args[1]);
+    wp->event = evtEntry(main_evt, 0, 0);
+    wp->event->lwData[0] = (EvtWord)wp;
+    wp->subEvent = NULL;
+    switch (wp->type) {
+        case 0:
+            wp->init = goryuugijo_init_montemedal;
+            wp->main = goryuugijo_main_montemedal;
+            wp->disp = goryuugijo_disp_montemedal;
+            wp->data = _mapAlloc(4);
+            memset(wp->data, 0, 4);
+            break;
+        case 1:
+            wp->init = goryuugijo_init_slot;
+            wp->main = goryuugijo_main_slot;
+            wp->disp = goryuugijo_disp_slot;
+#ifdef TARGET_PC /* SlotWork: its event pointer grows it to 0x80 on 64-bit */
+            wp->data = _mapAlloc(sizeof(SlotWork));
+            memset(wp->data, 0, sizeof(SlotWork));
+#else
+            wp->data = _mapAlloc(0x78);
+            memset(wp->data, 0, 0x78);
+#endif
+            break;
+    }
+    wp->init(event, isFirstCall);
+    return EVT_RETURN_DONE;
+}
+
+/**
+ * Per-frame driver of a hall minigame (work block in LW(0)):
+ * stops when the quit flag is set, otherwise runs the game's main function unless a sub-event is still running,
+ * and queues the 2D draw (priority 1000). Never finishes by itself.
+ */
+static USER_FUNC(evt_goryuugijo_main_func) {
+    MiniGameWork* wp = (MiniGameWork*)event->lwData[0];
+
+    if (wp->flags & MINIGAME_FLAG_QUIT) {
+        wp->flags |= MINIGAME_FLAG_STOPPED;
+        return EVT_RETURN_DONE;
+    }
+    if (wp->subEvent != NULL) {
+        if (evtCheckID(wp->subEvent->eventId)) {
+            goto disp;
+        }
+        wp->subEvent = NULL;
+    }
+    wp->main(event, isFirstCall);
+disp:
+    dispEntry(CAMERA_2D, 1000.0f, 0, evt_goryuugijo_disp_func, wp);
+    return EVT_RETURN_BLOCK;
+}
+
+/** Draw callback of a hall minigame: forwards to the game's own disp function. */
+static void evt_goryuugijo_disp_func(CameraId camera, void* param) {
+#ifdef TARGET_PC
+    /* frame rates above 60: the reels and the counter drawn between the game's frames as the game frame shown has
+     * them, not the one computed next (portInterpHold): a stop is timed by them as at 60 Hz */
+    MiniGameWork* wp = (MiniGameWork*)param;
+    portInterpHold(wp, sizeof(*wp));
+    if (wp->data != NULL) {
+        portInterpHold(wp->data, wp->type == 1 ? (unsigned int)sizeof(SlotWork) : 4u);
+    }
+#endif
+    ((MiniGameWork*)param)->disp(camera, param);
+}
+
+/**
+ * Driver script of a hall minigame, started by the start helper with evtEntry:
+ * runs evt_goryuugijo_main_func, which yields every frame until the quit flag is set.
+ */
+static EVT_BEGIN(main_evt)
+    CALL(evt_goryuugijo_main_func)
+    RETURN
+EVT_END()

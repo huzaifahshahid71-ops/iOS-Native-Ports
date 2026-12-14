@@ -1,0 +1,46 @@
+{
+ "desc": "Paper Cut's own Archipelago world (docs/ARCHIPELAGO.md, tools/archipelago/papercut): the stand-in server's slot plays \"Paper Cut\", so the client's TTYD connect is refused (InvalidGame) and it connects again as Paper Cut; it gives the two items Luigi found (Mode: Boss rush, unlocked on the file, and a Mushroom in the pouch) and sends the prologue's achievement check (the story at 25, past the prologue), never chapter 1's",
+ "groups": ["moderun"],
+ "versions": ["us"],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": ["--spawn", "--port", "{aport}", "--slot", "Mario", "--game", "Paper Cut", "--seconds", "420",
+            "--items", "1346568199,1346568272",
+            "--missing", "1346600960,1346600961",
+            "--slot-data", "{\"goal\": 0, \"modes_as_items\": 1, \"special_places\": 1, \"death_link\": 0}"],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": "tests/port/input/ap_papercut_standin.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: Paper Cut's own world: goal 0",
+  "archipelago: Paper Cut: gave Mode: Boss rush \\(1 of 2\\)",
+  "archipelago: Paper Cut: gave Mushroom \\(2 of 2\\)",
+  "archipelago: Paper Cut: checked A Paper Adventure",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "archipelago: Paper Cut: checked Castle Crasher"
+ ],
+ "file_must": {
+  "user/ap_server.jsonl": ["\"game\": \"Paper Cut\"", "\"cmd\": \"LocationChecks\", \"locations\": \\[1346600960\\]"]
+ },
+ "timeout": 400
+}

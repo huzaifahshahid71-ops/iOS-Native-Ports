@@ -1,0 +1,65 @@
+{
+ "desc": "A Pixl wearing a partner's place never runs the partner's own moves: Thudley in Bobbery's place, in a battle the versus computer plays (TTYD_AUTO_BATTLE without the move sweep: before, it chose from Bobbery's own list and Bomb Squad's script stuck the battle), confused for 3 turns (partner_confuse): every turn of his ends (his own moves, Defend or flustered), the battle is won, no Bobbery script runs",
+ "groups": [
+  "pixl_v2",
+  "pixlspread"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,1,2,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 40,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_3": 2
+ },
+ "input": [
+  "wait 160",
+  "battle 4",
+  "wait_seq 4 2500",
+  "wait 120",
+  "partner_confuse 3",
+  "shot clip_start",
+  "wait_battle 9000",
+  "wait_seq 2 3000",
+  "wait 60",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "\\[input\\] partner_confuse 3: the partner is confused",
+  "^\\[spm\\] Pixl Thudley: in battle in partner 3's place \\(a/FRY_hipat, c_bomt_n\\)$",
+  "where: map 'hei_01', .*control 1"
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK",
+  "partySanders",
+  "after the move: NOT BACK",
+  "\\[tex\\] draw skipped"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 12,
+  "window": "1280x720",
+  "feature": "Pixls: a confused Pixl",
+  "shows": "Thudley confused in Bobbery's place, the battle ends",
+  "frames": 9000
+ }
+}

@@ -1,0 +1,77 @@
+{
+ "desc": "Modes extra: Director's Cut on (its switch: directors_cut=1) after the story (405), the level-up's \"Is this OK?\" box: at 21:9: the blocks and the box where they belong at this shape",
+ "groups": [
+  "modes_extra",
+  "directors_cut_405",
+  "directors_cut_405_bar"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_DIRECTORS_CUT_SHOTS": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "directors_cut": 1,
+  "widescreen": 1,
+  "aspect_ratio": 4,
+  "window_w": 1680,
+  "window_h": 720
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "starpoints 99",
+  "where",
+  "shot clip_start",
+  "shot 01_room",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 20",
+  "shot 02_after",
+  "press_until_control a 3000",
+  "wait 60",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_room"
+ ],
+ "log_must": [
+  "^\\[directors\\] level-up: \"Is this OK\\?\" asked",
+  "^\\[shot\\] wrote \\S*dc_levelup_confirm"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Director's Cut (level-up box, 219)",
+  "shows": "the level-up's \"Is this OK?\" box answered",
+  "to": "@clip_end"
+ }
+}

@@ -1,0 +1,95 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from lab_levels_play: Lab levels, graduation, the play-through by a controller (the stick or the d-pad and A): TTYD_LABS=levels only. A level made in Rogueport (its start right of the gallows, two coins a few steps on, the goal Collect), saved, shared as a code and added back (TTYD_LEVEL_TEST does the editor's and the Yo",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "levels,remake_maps",
+  "TTYD_LEVEL_TEST": "1",
+  "TTYD_LEVEL_TEST_KEYS": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev until map ready 600",
+  "shot clip_start",
+  "dev until level started 3000",
+  "dev wait 30",
+  "walk_to 30 160 600",
+  "dev until pick 6000",
+  "dev wait 30",
+  "shot 01_results",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev wait 60",
+  "dev until level started 3000",
+  "dev wait 30",
+  "walk_to 30 160 600",
+  "dev until pick 6000",
+  "dev wait 30",
+  "shot 02_again",
+  "dev pad 1 right 4",
+  "dev wait 14",
+  "shot 03_leave_chosen",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until pick closed 300",
+  "dev until control 1800",
+  "dev wait 60",
+  "shot 04_back",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_results",
+  "02_again",
+  "03_leave_chosen",
+  "04_back"
+ ],
+ "log_must": [
+  "\\[level test\\] playing ",
+  "\\[levels\\] play: ",
+  "\\[levels\\] .*: won in \\d+ frames",
+  "\\[level test\\] the results card is the player's",
+  "\\[levels\\] results card up: 2 keys",
+  "\\[levels\\] results card: Play again \\((A)\\)",
+  "\\[levels\\] results card: Leave \\((A)\\)",
+  "(?s)\\[levels\\] results card: Play again \\((A)\\).*\\[levels\\] [^\\n]*: won in \\d+ frames.*\\[levels\\] results card up: 2 keys.*\\[levels\\] results card: Leave",
+  "\\[levels\\] the hold over"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[levels\\] .*: no start",
+  "evtmgrCmd",
+  "OSPanic"
+ ],
+ "timeout": 960,
+ "start": "gor_01.s405",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

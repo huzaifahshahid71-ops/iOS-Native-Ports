@@ -1,0 +1,73 @@
+{
+ "desc": "Paper Mario 64 enemies in the modes, every fight, in the boss rush at its fourth boss ($TTYD_MODE_TEST=rush, $TTYD_MODE_STEP=4: Hooktail, depth 1 + 4 x 7 / 16 = 2): a lone boss, so a Paper Mario 64 enemy with no cousin joins as its escort (behind it, nothing to win for it). A scripted fight: Mario's one stomp (god power 20) fells Hooktail, Goombella only Tattles, so the escort still stands when its turn comes: it runs off and the fight is won as the boss's. (The auto-battler felled the weak escort first, or right after the boss, before its turn.)",
+ "groups": [
+  "pm64",
+  "pm64modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_enemies": 1,
+  "pm64_enemies_mix": 3,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_MODE_TEST": "rush",
+  "TTYD_MODE_STEP": "4",
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": "20",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": [
+  "wait_seq 4 4000",
+  "wait_command mario 4000",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a  # Jump, Normal Jump, Hooktail (the first target): one stomp at god power 20 fells her",
+  "wait 200",
+  "shot rush",
+  "wait_choice 1200 # Hooktail out of HP begs (stg1_gon_24: a yes/no the battle waits on)",
+  "wait 30",
+  "press down",
+  "wait 10",
+  "press a  # No to 1,000 coins",
+  "press_until_holds a battle menu partner 3000 # her lines after (TTYD_AUTO_TEXT leaves the negotiation's waiting; an A on a later yes/no is a Yes: her bite, god mode)",
+  "wait 300",
+  "shot plea",
+  "wait_command partner 3000",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "press a  # Goombella: Tattle, harmless (the escort is left standing)",
+  "wait 3000",
+  "shot rush_later",
+  "end"
+ ],
+ "expect_shots": [
+  "rush"
+ ],
+ "log_must": [
+  "\\[modes\\] boss rush started",
+  "\\[pm64\\] modes: rush \\S.* joins as an escort \\(2 enemies\\), depth 2",
+  "\\[pm64\\] modes: rush fight \\(depth 2\\) picked",
+  "\\[pm64\\] modes: \\S.* leaves with its boss fallen"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 600
+}

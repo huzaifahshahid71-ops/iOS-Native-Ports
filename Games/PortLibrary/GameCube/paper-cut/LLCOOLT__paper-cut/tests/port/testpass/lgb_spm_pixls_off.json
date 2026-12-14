@@ -1,0 +1,58 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_SET_lab_spm_pixls": 1,
+  "TTYD_LABS": "none",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Link Super Paper Mario"
+ },
+ "settings": {},
+ "timeout": 900,
+ "desc": "Labs B, spm_pixls off (TTYD_LABS=none, a player's first start) with its own setting saved on: nothing of it shows (its row not in the Settings tab), the room plays as before",
+ "groups": [
+  "labs_b",
+  "labs_b_spm_pixls",
+  "labs_b_off"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "hold right 60",
+  "wait 30",
+  "shot field",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "field"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Link Super Paper Mario': (not found|found on the [^']+ page|the cursor on it)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[spm\\] Following Pixl: ",
+  "^\\[spm\\] Pixl \\S+: follows"
+ ],
+ "transition_exempt": "an OFF pass: the room as before, the Lab's own run plays it through",
+ "start": "hei_00.s405"
+}

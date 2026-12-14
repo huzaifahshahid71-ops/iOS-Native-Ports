@@ -1,0 +1,76 @@
+{
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1,2,3,4,5,6,7"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1
+ },
+ "timeout": 600,
+ "desc": "Tippi's Pointer as a player meets it (\"made the top and bottom black and did nothing\"): X sends her out, she is seen face-on as she flies right, left and into the picture, her light marks the ground under her, and the controls' line is up; B brings her back",
+ "groups": [
+  "pixlv2",
+  "pixlv2_tippi"
+ ],
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "shot clip_start",
+  "press x",
+  "wait 60",
+  "shot out",
+  "hold right 14",
+  "wait 10",
+  "shot right",
+  "hold left 28",
+  "wait 10",
+  "shot left",
+  "hold up 14",
+  "wait 10",
+  "shot up",
+  "hold right 150",
+  "wait 10",
+  "shot edge_right",
+  "hold down 150",
+  "wait 10",
+  "shot edge_down",
+  "press b",
+  "wait 90",
+  "shot back",
+  "expect control 300",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "out",
+  "right",
+  "left",
+  "up",
+  "edge_right",
+  "edge_down",
+  "back"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Tippi: pointer out$",
+  "^\\[pixl\\] Tippi: pointer: the controls shown$",
+  "^\\[pixl\\] Tippi: pointer: her light on the ground at ",
+  "^\\[pixl\\] Tippi: pointer: held at the picture's edge$",
+  "^\\[pixl\\] Tippi: pointer back$",
+  "^\\[pixl\\] Tippi: pointer done$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[spm\\] Pixl drawn-model change"
+ ]
+}

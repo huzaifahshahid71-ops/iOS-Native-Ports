@@ -1,0 +1,64 @@
+{
+ "desc": "A GameCube code mod's shop price (made up here: make_codemod_fixtures.py shop): Rogueport's gor.rel with its item shop's first shelf (gor_01's static goods_list, the Mushroom) at 1 coin, not 5. Imported as gor/gor_01::goods_list[0].price = 1 (a REL's file static, by its file: gor_03 has a goods_list too); the shop in gor_01, set up after it, sells the Mushroom for 1 coin (TTYD_SHOP_LOG)",
+ "groups": [
+  "codemods",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_00",
+  "TTYD_STORY": "60",
+  "TTYD_PARTY": "1",
+  "TTYD_SHOP_LOG": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_codemod_fixtures.py",
+   "dest": "incoming",
+   "args": [
+    "{iso}",
+    "shop"
+   ]
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod drop incoming/CheapShop",
+  "until mods idle 30000",
+  "practice mod settle",
+  "practice mods",
+  "practice mod peek gor/gor_01::goods_list[0].price",
+  "practice warp gor_01",
+  "until still 1200",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] code import: 1 bytes changed \\(1 data, 0 code, 0 outside\\): 1 data fields, 0 code tweaks applied; 0 not applied$",
+  "^\\[mods\\] page \\d+: local\\.disc\\.cheapshop applies fully: 1 data changes, 0 code tweaks, 0 not running$",
+  "^\\[mods\\] peek gor/gor_01::goods_list\\[0\\]\\.price = 1$",
+  "^\\[shop\\] gor_01 shelf 0: item 148, 1 coins$",
+  "^\\[shop\\] gor_01 shelf 1: item \\d+, 5 coins$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[flows\\] FAIL",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used",
+  "code_import\\.txt:\\d+:",
+  "^\\[shop\\] gor_01 shelf 0: item 148, 5 coins$"
+ ],
+ "file_must": {
+  "user/mods/CheapShop/patches/code_import.txt": [
+   "^gor/gor_01::goods_list\\[0\\]\\.price = 1$"
+  ]
+ },
+ "timeout": 400
+}

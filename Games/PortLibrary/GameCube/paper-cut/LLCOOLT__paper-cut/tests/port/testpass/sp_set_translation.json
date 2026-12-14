@@ -1,0 +1,76 @@
+{
+ "desc": "Presentation matrix: Language > Translation (translation) changed from its own row in the Start menu's Settings tab, 1 presses, a still of the row and of the field after each",
+ "groups": [
+  "presentation_matrix",
+  "sp_set"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "General/Language/Translation",
+  "TTYD_LABS": "all"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "goto -170 0 160",
+  "wait 30",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot v0_row",
+  "press right",
+  "wait 30",
+  "shot v1_row",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "wait 30",
+  "hold right 20",
+  "wait 40",
+  "shot v1_fx",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "v0_row",
+  "v1_row",
+  "v1_fx"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'General/Language/Translation': the cursor on it",
+  "\\[pause\\] set Translation: ",
+  "\\[pause\\] set Translation: .*\\(0\\)$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 330,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3600,
+  "window": "640x480",
+  "feature": "Language: Translation",
+  "shows": "Start > Settings > Language > Translation: one press, the menu closed, the field with the new value"
+ },
+ "start": "gor_01.s24"
+}

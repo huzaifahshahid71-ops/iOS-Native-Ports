@@ -1,0 +1,60 @@
+{
+ "desc": "Practice > Simulated lag is never online: the host has it at 300 ms, yet in a shared battle on the local relay its controllers are as pressed (the log says it's off online, and no battle holds anything back)",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "settings": {
+     "practice_lag": 6
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 600",
+     "battle 4",
+     "wait_seq 4 3000",
+     "wait_seq 2 9000",
+     "wait 200"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "\\[lag\\] online: simulated lag off"
+    ],
+    "log_must_not": [
+     "\\[lag\\] frame \\d+: a battle"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer battle 8000",
+     "wait_peer field 9000",
+     "wait 200"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true
+  }
+ },
+ "timeout": 360
+}

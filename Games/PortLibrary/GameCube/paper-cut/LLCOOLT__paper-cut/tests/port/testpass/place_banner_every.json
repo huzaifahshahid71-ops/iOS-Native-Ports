@@ -1,0 +1,38 @@
+{
+ "desc": "Place names (#84; Experimental place_names): with \"Place name on every area entry\" and \"Remake place names\" on, a file in the sewers (tik_01, story 405: every first-visit banner long done) shows the area banner once Mario is free, saying Rogueport Underground. Stills: the banner up, then gone",
+ "groups": [
+  "place_names"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "area_banner_every": 1,
+  "remake_place_names": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "timeout": 240,
+ "input": [
+  "wait 150",
+  "shot banner",
+  "wait 300",
+  "shot gone",
+  "end"
+ ],
+ "expect_shots": [
+  "banner",
+  "gone"
+ ],
+ "log_must": [
+  "^\\[place\\] banner for tik \\(map tik_01\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "start": "tik_01@dokan_2.s405"
+}

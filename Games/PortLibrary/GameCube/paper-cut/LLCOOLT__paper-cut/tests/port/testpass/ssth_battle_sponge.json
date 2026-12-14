@@ -1,0 +1,60 @@
+{
+ "desc": "Sticker Star's Sponge in battle (tik_01's ambush): on Mario's side, the Sponge over Mario, then Mario and his partner each healed 15 HP and 10 FP and given Defense +1 for 3 turns. Stills: the Sponge out, the heal",
+ "groups": [
+  "ss_things",
+  "ss_things_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_ITEMS": "0x1E5",
+  "TTYD_EXIT_FRAMES": 4600
+ },
+ "settings": {
+  "ss_things": 1
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "until battle menu 1800",
+  "wait 20",
+  "shot start",
+  "press_until_holds left battle cursor=item 300",
+  "wait 10",
+  "press a",
+  "wait 40",
+  "shot item_list",
+  "press a",
+  "wait 30",
+  "shot target",
+  "press a",
+  "wait 90",
+  "shot thing_out",
+  "wait 120",
+  "shot thing_hit",
+  "wait 400",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "item_list",
+  "thing_out",
+  "thing_hit"
+ ],
+ "log_must": [
+  "\\[input\\] battle with ",
+  "^\\[ssthings\\] Sponge: model a/\\S+, animation ",
+  "^\\[ssthings\\] Sponge out on the stage \\(its model"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "couldn't be made"
+ ],
+ "timeout": 240
+}

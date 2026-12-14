@@ -1,0 +1,60 @@
+{
+ "desc": "Mario's Paper Mario 64 look left standing in the field (Petal Meadows, hei_00): after 50 seconds TTYD's yawn (M_I_5, mot_stay.c) is PM64's IdleYawning, then asleep on his feet (M_N_5A) PM64's SleepStanding; a push of the stick wakes him (M_N_5B) with PM64's JoltAwake",
+ "groups": [
+  "pm64",
+  "pm64_mario_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "pm64_mario_look": 1,
+  "ac_attack_assist": 2,
+  "skip_any_scene": 1,
+  "stylish_cue": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "wait 3000",
+  "shot yawn",
+  "wait 200",
+  "shot asleep",
+  "wait 600",
+  "shot deep",
+  "stick 127 0 10",
+  "wait 4",
+  "shot woke",
+  "wait 60",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "yawn",
+  "asleep"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] mario look: M_I_5 \\(field\\) as player sprite 7 anim 8,",
+  "\\[pm64\\] mario look: M_N_5A \\(field\\) as player sprite 7 anim 29,",
+  "\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] host model shown",
+  "\\[pm64\\] mario look table: .* which the ROM hasn't",
+  "\\[pm64\\] mario look: .* as TTYD's model"
+ ],
+ "timeout": 400
+}

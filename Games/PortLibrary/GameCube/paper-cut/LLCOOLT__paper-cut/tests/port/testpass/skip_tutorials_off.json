@@ -1,0 +1,50 @@
+{
+ "desc": "Skip the tutorials off: the prologue's fight with Lord Crump keeps Goombella's lessons (nothing left out); the story goes on after it (the shot once Mario has control again)",
+ "groups": [
+  "skip_tutorials"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "skip_tutorials": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_00",
+  "TTYD_STORY": 2,
+  "TTYD_PARTY": 0,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_CONTROL_WATCH": 120
+ },
+ "input": [
+  "press_until_control a 3000",
+  "walk_to -220 200 300",
+  "walk_to -220 40 300",
+  "walk_to -220 -130 400",
+  "wait 30",
+  "press_until_control a 4000",
+  "walk_to 0 -260 600",
+  "press_until_story a 5 6000",
+  "# the fight's end fades to black: the shot once the X-Nauts' scene after it gives Mario control",
+  "press_until_control a 4000",
+  "shot after_battle",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "NO CONTROL",
+  "^\\[tutorials\\]"
+ ],
+ "timeout": 900,
+ "expect_shots": [
+  "after_battle"
+ ]
+}

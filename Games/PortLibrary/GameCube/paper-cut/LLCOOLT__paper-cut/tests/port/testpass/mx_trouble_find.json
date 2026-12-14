@@ -1,0 +1,74 @@
+{
+ "desc": "Modes extra: trouble_find again with a review clip (from trouble_find.json)",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_TROUBLE_TEST": "find",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "40",
+  "TTYD_EXIT_FRAMES": 18000
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "practice warp nok_00",
+  "wait_map nok_00 900",
+  "wait 120",
+  "where items",
+  "walk_to item pc_ptr_hidden 900",
+  "wait 60",
+  "practice warp gor_01",
+  "wait_map gor_01 900",
+  "wait 120",
+  "talk pc_ptr_client",
+  "wait 300",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 120",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[trouble\\] made find: PCTROUBLE1:[A-Za-z0-9_-]{27}$",
+  "^\\[trouble\\] taken: find ",
+  "^\\[trouble\\] exported: written",
+  "^\\[trouble\\] imported: the same Trouble",
+  "^\\[trouble\\] file read back: the same Trouble",
+  "^\\[trouble\\] a wrong code: refused",
+  "^\\[trouble\\] requester 0 set in gor_01",
+  "^\\[trouble\\] hidden item set in nok_00 at ",
+  "^\\[trouble\\] goal met: find",
+  "^\\[trouble\\] reward: coins 20$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[trouble\\] .*(NOT|ACCEPTED)",
+  "^\\[trouble\\] test: "
+ ],
+ "timeout": 240,
+ "settings": {
+  "player_troubles": 1
+ },
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Troubles (find something)",
+  "shows": "a Trouble made, taken, the thing found",
+  "to": "@clip_end"
+ }
+}

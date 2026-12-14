@@ -1,0 +1,115 @@
+{
+ "desc": "The badges menu's softlock (a RecompLauncher report, 0.6.0): Frankly's badge lesson (gor_02, story 19, the lesson taken) has the Start menu, and its key mask lets through only the press each step asks for (A, Right, Start; never B). A tap or a click meanwhile went where no step's press led (here a tap on the page with the tabs up: the tab entered, the lesson's steps out of step with the menu). It is left alone now: the lesson is played by its presses alone, three Rights to the Badges tab, four A, Start, and the story goes on to 20 with Mario free",
+ "groups": [
+  "badges",
+  "badgestuck"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "walk_to A_ie_02_doa02 stop 600",
+  "hold down 8",
+  "press a",
+  "press_until_choice a 3000",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "tap 0.5 0.6",
+  "wait 30",
+  "tap 0.5 0.6",
+  "wait 30",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "wait 60",
+  "press_until_story a+start 20 3000",
+  "press_until_control a 3000",
+  "expect control 150",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[win\\] badge lesson: on",
+  "^\\[menu\\] a tap or click left alone: the badge lesson has the menu",
+  "^\\[win\\] badge lesson: step 5$",
+  "^\\[win\\] badge lesson: step 10$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[menu\\] tap at "
+ ],
+ "timeout": 600
+}

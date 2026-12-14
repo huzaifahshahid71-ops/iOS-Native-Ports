@@ -1,0 +1,66 @@
+{
+ "desc": "Director's Cut on (directors_cut=1): the badges the game cut are the badge merchant's in Rogueport's plaza, for coins (Dazzle's Star Piece list has only his own 15 again: with them his 100 Star Pieces never covered every badge). 500 coins in hand, walks up to the merchant, talks, buys the first of his list (Mega Jump, 100 coins): in the pouch, the coins down. (The row keeps its old name: rf_directors_cut_after's base)",
+ "groups": [
+  "directors_cut",
+  "directors_cut_405",
+  "directors_cut_review",
+  "modes",
+  "world"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "directors_cut": 1,
+  "pc_badges": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 30",
+  "coins 500",
+  "where have 332",
+  "shot clip_start",
+  "talk pc_merchant",
+  "wait 240",
+  "shot list_top",
+  "press a",
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "where have 332",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[battlex\\] badge merchant in gor_01: 8 badges",
+  "^\\[input\\] where have 332 = 0(?: \\(\\w+\\))?$",
+  "^\\[input\\] where have 332 = 1(?: \\(\\w+\\))?$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "window": "640x480",
+  "feature": "Director's Cut",
+  "shows": "Dazzle's list scrolled to the cut badges at its bottom, the last bought for Star Pieces"
+ }
+}

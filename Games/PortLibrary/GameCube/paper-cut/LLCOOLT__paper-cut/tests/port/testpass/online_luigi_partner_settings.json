@@ -1,0 +1,98 @@
+{
+ "desc": "#online-help 12-04, the Settings path: the host picked Settings > Multiplayer > Brothers mode at Luigi in the partner's place before hosting (settings.txt), the guest never did; the guest's game takes the host's choice as the session's rule, never draws the host's walking-unseen Goombella, and both games put Luigi in the partner's place in the shared battle; back in the field after it the partner walks unseen again and the guest still draws none",
+ "groups": [
+  "online",
+  "together",
+  "brothers"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 7000
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "settings": {
+     "brothers_mode": 1,
+     "brothers_luigi_partner": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 900",
+     "shot host_field",
+     "battle 4",
+     "until battle menu 2400",
+     "wait 20",
+     "shot host_battle",
+     "wait 3600",
+     "shot host_after"
+    ],
+    "expect_shots": [
+     "host_field",
+     "host_battle",
+     "host_after"
+    ],
+    "log_must": [
+     "\\[brothers\\] partner \\d walks unseen: Luigi is in its place \\(online",
+     "\\[brothers\\] Luigi fights in the partner's place"
+    ],
+    "log_must_not": [
+     "OSPanic",
+     "\\bassert"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "settings": {
+     "brothers_mode": 0,
+     "brothers_luigi_partner": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 800",
+     "shot guest_field",
+     "wait_peer battle 8000",
+     "wait 600",
+     "shot guest_battle",
+     "wait 3000",
+     "shot guest_after"
+    ],
+    "expect_shots": [
+     "guest_field",
+     "guest_battle",
+     "guest_after"
+    ],
+    "log_must": [
+     "settings: the session's field rules are the host's here \\(\\d+\\):.*brothers_luigi_partner=1",
+     "ghost: player 1 at .* partner -/- at",
+     "\\[brothers\\] Luigi fights in the partner's place(?s:.*)ghost: player 1 at .* partner -/- at"
+    ],
+    "log_must_not": [
+     "OSPanic",
+     "\\bassert"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true
+  }
+ },
+ "timeout": 480
+}

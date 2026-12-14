@@ -1,0 +1,88 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_readable_text: Labs graduation, play: 'Easy-to-read letters' (readable_text) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: Readable text (readable_font 1): the game's font gets Atkinson Hyperlegible's letters in their cells (JP: the Latin",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 4500,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Accessibility/Seeing/Readable text",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press right",
+  "wait 20",
+  "wait 20",
+  "shot labs_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "dev pad 1 attach",
+  "dev wait 60",
+  "shot field",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "shot menu",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on",
+  "field",
+  "menu"
+ ],
+ "log_must": [
+  "readable text: \\d+ letters",
+  "readable text: on",
+  "\\[pause\\] row 'Accessibility/Seeing/Readable text': the cursor on it",
+  "\\[pause\\] set Readable text: .*\\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "readable text: the typeface didn't load",
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 432,
+ "start": "gor_01.s405",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

@@ -1,0 +1,47 @@
+{
+ "desc": "Saves > Portable mode, Make this copy portable (asked: Copy everything and make this copy portable, confirmed) pressed on the page: the user folder copied to User beside 'the program' (the run's program/ folder stands for it: TTYD_PORTABLE_BASE), portable.txt written, 'Done: it applies from the next start.'",
+ "groups": [
+  "saves",
+  "platform-portable",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {},
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Saves/Backups and sync",
+  "TTYD_PORTABLE_BASE": "{out}/program",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 300",
+  "ui_click portable",
+  "wait 30",
+  "shot portable_asked",
+  "ui_click portable",
+  "wait 1800",
+  "shot portable_done",
+  "end"
+ ],
+ "expect_shots": [
+  "portable_asked_ui",
+  "portable_done_ui"
+ ],
+ "log_must": [
+  "^\\[ui\\] click portable \\(Make this copy portable",
+  "^\\[ui\\] click portable \\(Copy everything",
+  "^\\[portable\\] .+ copied to .+User: ok",
+  "^\\[portable\\] .+portable\\.txt written"
+ ],
+ "file_must": {
+  "program/portable.txt": [],
+  "program/User": []
+ },
+ "timeout": 200
+}

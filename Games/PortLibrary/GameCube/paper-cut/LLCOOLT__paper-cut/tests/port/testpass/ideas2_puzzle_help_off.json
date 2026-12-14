@@ -1,0 +1,41 @@
+{
+ "desc": "Puzzle help (ballot 2 #18) off: the endless hall (las_08) with seven tries ($TTYD_PUZZLE_TRIES 7) and Puzzle help turned off: no offer comes, and the Partner hint key (H) is left to Partner hint as before",
+ "groups": [
+  "ideas2",
+  "ideas2_b2w2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "las_08",
+  "TTYD_STORY": "385",
+  "TTYD_PARTY": "1",
+  "TTYD_PUZZLE_TRIES": "7",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "background_input": 1,
+  "puzzle_help": 0
+ },
+ "input": [
+  "wait 600",
+  "shot 01_no_offer",
+  "expect control",
+  "key H 4",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] partner_hint",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[puzzle-help\\] puzzle 6: (offer|asked)"
+ ],
+ "timeout": 300
+}

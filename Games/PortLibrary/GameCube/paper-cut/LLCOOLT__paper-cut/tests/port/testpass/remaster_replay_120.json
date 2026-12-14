@@ -1,0 +1,46 @@
+{
+ "desc": "Graphics > Remaster preset with frame interpolation by replay at 120 Hz (gor_01_walk.txt): the replayed frames run the same pass (interp_replay_aurora.c's hook), every frame replayable, nothing drawn twice",
+ "groups": [
+  "remaster",
+  "interp"
+ ],
+ "settings": {
+  "remaster_shadows": 1,
+  "remaster_ssao": 1,
+  "remaster_dof": 1,
+  "remaster_grading": 1,
+  "remaster_rim": 1,
+  "aniso": 4,
+  "lod_bias": 1
+ },
+ "env": {
+  "TTYD_FRAMERATE": 120,
+  "TTYD_INTERP_MODE": "replay",
+  "TTYD_DRAWONCE_STRICT": 1,
+  "TTYD_NAN_CHECK": 1
+ },
+ "input": "tests/port/input/gor_01_walk.txt",
+ "log_must": [
+  "^\\[interp\\] 2 frames per game frame",
+  "^\\[interp-replay\\] mode replay",
+  "^\\[remaster\\] ambient occlusion 1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "remaster: the screen-space upgrades aren't supported",
+  "remaster: the device refused",
+  "(?i)validation error",
+  "(?i)WGSL",
+  "(?i)shader.*(error|failed)",
+  "(?i)device lost",
+  "\\*\\*\\* crash",
+  "^\\[drawonce\\] FAIL",
+  "^\\[interp-replay\\] a frame not replayed"
+ ],
+ "timeout": 180,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "start": "gor_01.s0"
+}

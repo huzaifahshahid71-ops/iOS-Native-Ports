@@ -1,0 +1,39 @@
+{
+ "desc": "Partner swaps across all four wheel sets with Luigi's partners joined (TTYD_LUIGI_JOINED=63, all six; the sec. 1.8 hook) on a file with Goombella, Koops, Bobbery, Yoshi, Flurrie and Vivian: 300 seeded random swaps by the wheel's sets (the Luigi set included), the Party tab's swap and a battle's Change Partner rows. After each: a friend on the wheel has joined, a joined one is never missing, the one picked is the one worn on its engine",
+ "groups": [
+  "luigi_partners",
+  "luigi_own_set",
+  "partner_stress"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6",
+  "TTYD_LUIGI_JOINED": 63,
+  "TTYD_PARTNER_STRESS": "2208,300",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait 20000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[stress\\] start: ",
+  "^\\[stress\\] done: 300 swaps, 0 failures"
+ ],
+ "log_must_not": [
+  "^\\[stress\\] FAIL",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 600
+}

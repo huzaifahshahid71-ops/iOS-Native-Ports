@@ -1,0 +1,68 @@
+{
+ "desc": "The host's world, pinned (protocol 6): in Rogueport (gor_01), playing together, the guest's game puts a Mushroom in its pouch at frame 1,300 and an area flag on at 1,350, neither said (TTYD_SYNC_CORRUPT item_add, area_flag). The guest's pin undoes both the same frame (logged), nothing of it is sent, the host takes no progress from the guest, and no drift, heal or world mismatch happens: both end with the host's world",
+ "groups": [
+  "online",
+  "together",
+  "desync",
+  "world",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 21,
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop1 4000",
+     "wait 3400"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "log_must": [
+     "world: the whole world at rev \\d+ to (player 2|every player)"
+    ],
+    "log_must_not": [
+     "DRIFT",
+     "progress \\(type \\d+\\) not taken"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 4000",
+     "wait 3400"
+    ],
+    "env": {
+     "TTYD_SYNC_CORRUPT": "item_add:148@1300,area_flag:300@1350"
+    },
+    "log_must": [
+     "test: corrupt: item 148 added to this game's pouch, unsaid",
+     "test: corrupt: area flag 300 flipped here",
+     "world: the host's whole world taken at rev \\d+",
+     "world: this game's own change to the pouch undone: the host's world",
+     "world: this game's own change to the area's flags undone: the host's world"
+    ],
+    "log_must_not": [
+     "DRIFT",
+     "WORLD MISMATCH",
+     "item 148 \\+1 here"
+    ]
+   }
+  ],
+  "check": {
+   "drift": false
+  }
+ },
+ "timeout": 360
+}

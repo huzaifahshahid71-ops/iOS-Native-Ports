@@ -1,0 +1,60 @@
+{
+ "desc": "Sticker Star's Baseball Bat in battle (tik_01's ambush): one foe picked, the Bat swung beside it (its model and animation, the stage shaking), 14 through Defense. Stills: the Bat out, the swing",
+ "groups": [
+  "ss_things",
+  "ss_things_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_ITEMS": "0x1E6",
+  "TTYD_EXIT_FRAMES": 4600
+ },
+ "settings": {
+  "ss_things": 1
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "until battle menu 1800",
+  "wait 20",
+  "shot start",
+  "press_until_holds left battle cursor=item 300",
+  "wait 10",
+  "press a",
+  "wait 40",
+  "shot item_list",
+  "press a",
+  "wait 30",
+  "shot target",
+  "press a",
+  "wait 118 # the Bat comes out about 90 frames after the target is picked: mid-swing",
+  "shot thing_out",
+  "wait 12 # the hit",
+  "shot thing_hit",
+  "wait 400",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "item_list",
+  "thing_out",
+  "thing_hit"
+ ],
+ "log_must": [
+  "\\[input\\] battle with ",
+  "^\\[ssthings\\] Baseball Bat: model a/\\S+, animation ",
+  "^\\[ssthings\\] Baseball Bat out on the stage \\(its model"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "couldn't be made"
+ ],
+ "timeout": 240
+}

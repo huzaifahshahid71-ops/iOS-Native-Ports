@@ -1,0 +1,48 @@
+{
+ "desc": "Partner voices at 0 (the default, off): the same swaps make no sound of their own",
+ "groups": [
+  "niceties",
+  "nice_voices"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "quick_swap": 1,
+  "volume_partner_voices": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_map hei_01 900",
+  "press_until_control b 900",
+  "wait 120",
+  "swap_to 2 600",
+  "wait 60",
+  "swap_to 5 600",
+  "wait 700",
+  "swap_to 4 600",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[voices\\] "
+ ],
+ "timeout": 600
+}

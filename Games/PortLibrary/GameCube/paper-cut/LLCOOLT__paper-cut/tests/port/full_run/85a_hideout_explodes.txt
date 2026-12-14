@@ -1,0 +1,51 @@
+#start map=aji_17,w_bero story=376 party=3,1,2,4,5,6 level=22 hp=50 fp=45 coins=240 maxsp=800 sp=800 stars=255 items=ITEM_STRANGE_SACK,ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR,ITEM_GOLD_STAR,ITEM_RUBY_STAR,ITEM_SAPPHIRE_STAR,ITEM_GARNET_STAR,ITEM_CRYSTAL_STAR,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_LIFE_SHROOM,ITEM_LIFE_SHROOM,ITEM_JAMMIN_JELLY,ITEM_JAMMIN_JELLY,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_LIFE_SHROOM,ITEM_LIFE_SHROOM,ITEM_HONEY_SYRUP,ITEM_HONEY_SYRUP,ITEM_HONEY_SYRUP flags=@rogueport_open,@ch2_sewers_cleared,@ch2_great_tree_done,GSWF_TIK04_SWITCH_PRESSED rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE,ITEM_DEFEND_PLUS,ITEM_HP_PLUS,ITEM_POWER_PLUS,ITEM_QUAKE_HAMMER,ITEM_POWER_SMASH,ITEM_DAMAGE_DODGE,ITEM_FP_PLUS
+#end story=378 map=tik_00
+#env TTYD_GOD_POWER=2 TTYD_AUTO_CHOICE=stg7_aji_ele_2_02:0
+#env_hands TTYD_HANDS_HEAL=30 TTYD_HANDS_GUARD=1
+# Full run, segment 85a: the hideout explodes (376 -> 378). TEC's room (aji_17) west to the hall (aji_01, floor -1000,
+# e_bero_5: locked behind him now); the second elevator (A_ekagi6, 602 -30; stg7_aji_ele_2_02 option 0: up to
+# floor 1000), its north door n_bero_2 (-250 -75) to the teleporter room (aji_07): A at the switch (A__sui, back
+# wall -82..-55 z -94, facing north), then onto the pad (A_tensou, -100 0): at 376 it beams to moo_04, the base
+# explodes (377), and on to the sewers (tik_00, inside the teleporter house at -305 38 -250). Out of the house (its
+# door a_door_4_N, -350 -50, from inside facing south): the door's close event plays Frankly's scene (378).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to w_bero 3000              # aji_01, floor -1000 (e_bero_5)
+press_until_control a 6000
+where
+walk_to 635 5 900
+walk_to 602 -30 600              # the second elevator (A_ekagi6)
+stick 0 127 6
+wait 10
+press a                          # floor 1000 (AUTO_CHOICE)
+wait 30
+press_until_control cdown 3000
+where
+walk_to -215 -25 2000
+walk_to n_bero_2 600             # aji_07, the teleporter
+press_until_control a 6000
+where hits
+walk_to 5 -5 600
+walk_to -68 -72 300              # in front of the switch (A__sui)
+stick 0 127 6                    # facing north
+wait 10
+press a                          # the teleporter starts
+wait 120
+press_until_control a 1200
+where
+walk_to -100 0 300               # the pad: beamed to moo_04
+press_until_map a moo_04 3000
+where
+press_until_story a 377 6000     # the explosion
+press_until_map a tik_00 6000
+press_until_control a 6000
+where
+walk_to a_door_4_N stop 600      # the house's door, from inside
+hold down 8                      # facing it
+press a
+press_until_story a 378 6000     # Frankly
+press_until_control a 6000
+where
+save
+end

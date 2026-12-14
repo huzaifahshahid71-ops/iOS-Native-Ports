@@ -1,0 +1,114 @@
+{
+ "desc": "Roguelike online, co-op through a chapter area (Aurora, no window; docs/ROGUELIKE.md \"Chapter areas\", R3 with R10): two games in a relay room playing together on the full run's segment 3 checkpoint; once the guest is in, the host starts a one-floor co-op run (TTYD_ROGUE_NET=coop: seed 4242, Normal) whose floor is Twilight Trail's area (TTYD_ROGUE_AREA=4, the host's: the guest plans nothing). The guest's game follows the host into each room; its room script finds the room by the map's name and gives it the same ways and field enemies (gra_c0: a Hyper Goomba and a Hyper Paragoomba, fought by the host walking into them, shared battles), then in the Creepy Steeple's fight room (jin_c0) puts only the hidden stand-in the host's shared battle's invitation names, then Doopliss's boss map. Doopliss won ends the run in both games: the guest's own pouch back, both back in the host's room together.",
+ "groups": [
+  "mpparty"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/mp_card.py",
+   "dest": "start.gci",
+   "args": [
+    "tests/port/full_run/checkpoints/{version}/03_sewers.sav",
+    "--region",
+    "{version}",
+    "--card"
+   ]
+  }
+ ],
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_STORY_WATCH": "1200",
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop 6000",
+     "wait_map gra_c0 6000",
+     "press_until_control a 1500",
+     "fight 3000",
+     "fight 3000",
+     "walk_to e_bero 3000",
+     "wait_map jin_c0 900",
+     "wait_map jin_g0 9000",
+     "wait 3000",
+     "press_until_control a 3000",
+     "where coop 600",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ROGUE_NET": "coop,4242,1,1",
+     "TTYD_ROGUE_AREA": "4",
+     "TTYD_ROGUE_PICK": "60"
+    },
+    "log_must": [
+     "\\[roguenet\\] player 2 has the roguelike online",
+     "\\[roguenet\\] test: coop run asked",
+     "\\[rogue\\] area on floor 1: chapter 4, Twilight Trail \\(2 rooms, then Doopliss\\)",
+     "\\[rogue\\] area room 1 of 2: gra_c0 \\(gra_00\\), in by w_bero, walk across$",
+     "\\[input\\] .*fight enemy: beaten after",
+     "\\[rogue\\] area room 2 of 2: jin_c0 \\(jin_00\\), in by w_bero, a fight$",
+     "\\[rogue\\] area room 2: battle over \\(1\\)",
+     "\\[rogue\\] floor 1: battle 5, ",
+     "\\[rogue\\] run over: won on floor 1 of 1",
+     "\\[mp\\] where: .* \\| settled$"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "wait_peer here 6000",
+     "wait_map gra_c0 6000",
+     "wait_map jin_c0 6000",
+     "wait_map jin_g0 9000",
+     "wait 3000"
+    ],
+    "env": {
+     "TTYD_SYNC_AT": 400
+    },
+    "log_must": [
+     "\\[roguenet\\] following the host's run: seed 4242, floor 1 of 1, difficulty 1",
+     "co-op: the host went to gra_c0: along",
+     "\\[rogue\\] area room 1 of 2: gra_c0 \\(gra_00\\), in by .*, walk across \\(following the host's run\\)",
+     "\\[rogue\\] area enemy 0: c_kuribo_h, battle 4, ",
+     "\\[rogue\\] area enemy 1: c_kuribo_h, battle 5, ",
+     "co-op: the host went to jin_c0: along",
+     "\\[rogue\\] area room 2: a co-op guest's stand-in for the host's battle",
+     "co-op: the host went to jin_g0: along",
+     "\\[roguenet\\] the host's run is over here \\(won\\): this game's pouch back"
+    ]
+   }
+  ],
+  "check": {
+   "same_where": true
+  }
+ },
+ "log_must_not": [
+  "\\[mp\\] where: .*NOT SETTLED",
+  "\\[rogue\\] run over: (lost|left)",
+  "\\[rogue\\] area .*left out",
+  "\\[roguenet\\] test: start refused",
+  "\\[rogue\\] test start refused"
+ ],
+ "timeout": 1200
+}

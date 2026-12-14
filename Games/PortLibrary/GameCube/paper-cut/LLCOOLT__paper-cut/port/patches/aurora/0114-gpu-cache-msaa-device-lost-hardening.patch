@@ -1,0 +1,228 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 16:13:00 -0500
+Subject: [PATCH] gpu: harden dawn_cache, MSAA resize, device-lost, and surface sync
+
+- gpu_cache.cpp: reject negative sizes and uncompressed size mismatches
+  in dawn_cache.db; lock cache_mutex in cache_shutdown().
+- gpu.cpp: re-queue MSAA changes if minimized (0x0) before clearing
+  targets, disable normalBuffer when samples > 1, and set
+  g_deviceLostTaken before invoking the application handler.
+- frame.cpp: handle non-Success MapAsyncStatus without aborting, skip
+  GPU-stall FATAL when device loss was already handled, and null-check
+  GetMappedRange() in begin_frame().
+- aurora.cpp: defer render-worker surface errors/losses to the main
+  thread via request_surface_refresh instead of mutating g_surface
+  across threads.
+---
+ lib/aurora.cpp         | 14 +++++++-------
+ lib/gfx/frame.cpp      | 25 ++++++++++++++++++-------
+ lib/webgpu/gpu.cpp     | 13 +++++++++----
+ lib/webgpu/gpu_cache.cpp | 18 +++++++++++++-----
+ 4 files changed, 47 insertions(+), 23 deletions(-)
+
+diff --git a/lib/aurora.cpp b/lib/aurora.cpp
+--- a/lib/aurora.cpp
++++ b/lib/aurora.cpp
+@@ -591,8 +591,8 @@
+       if (status) {
+         gfx::after_present();
+       } else {
+-        webgpu::note_surface_failure("present failed, releasing the surface");
+-        webgpu::release_surface();
++        webgpu::note_surface_failure("present failed, refreshing the surface");
++        webgpu::request_surface_refresh("present failed");
+       }
+     } else if (g_surface) {
+       switch (surfaceStatus) {
+@@ -605,16 +605,16 @@
+         webgpu::request_surface_refresh("surface outdated");
+         break;
+       case wgpu::SurfaceGetCurrentTextureStatus::Lost:
+-        webgpu::note_surface_failure("surface texture lost, releasing the surface");
+-        webgpu::release_surface();
++        webgpu::note_surface_failure("surface texture lost, refreshing the surface");
++        webgpu::request_surface_refresh("surface lost");
+         break;
+       case wgpu::SurfaceGetCurrentTextureStatus::Error:
+-        webgpu::note_surface_failure("surface texture error, dropping the surface");
+-        g_surface = {};
++        webgpu::note_surface_failure("surface texture error, refreshing the surface");
++        webgpu::request_surface_refresh("surface error");
+         break;
+       default:
+         if (!window::is_presentable()) {
+-          webgpu::release_surface();
++          webgpu::request_surface_refresh("surface not presentable");
+         } else {
+           Log.error("Failed to get surface texture: {}", magic_enum::enum_name(surfaceStatus));
+           webgpu::note_surface_failure("surface texture not acquired");
+diff --git a/lib/gfx/frame.cpp b/lib/gfx/frame.cpp
+--- a/lib/gfx/frame.cpp
++++ b/lib/gfx/frame.cpp
+@@ -259,17 +259,15 @@
+   g_stagingBuffers[slot].MapAsync(
+       wgpu::MapMode::Write, 0, staging_buffer_size(), wgpu::CallbackMode::AllowSpontaneous,
+       [slot, releaseSlotOnCompletion](wgpu::MapAsyncStatus status, wgpu::StringView message) {
+-        if (status == wgpu::MapAsyncStatus::CallbackCancelled || status == wgpu::MapAsyncStatus::Aborted) {
++        if (status != wgpu::MapAsyncStatus::Success) {
+           Log.warn("Buffer mapping {}: {}", magic_enum::enum_name(status), message);
+           g_mappingStates[slot].store(BufferMapState::Unmapped, std::memory_order_release);
+           if (releaseSlotOnCompletion) {
+             g_stagingSlots.release(slot);
+           }
+           return;
+         }
+-        AURORA_ASSERT(status == wgpu::MapAsyncStatus::Success, "Buffer mapping failed: {} {}",
+-                      magic_enum::enum_name(status), message);
+         g_mappingStates[slot].store(BufferMapState::Mapped, std::memory_order_release);
+         if (releaseSlotOnCompletion) {
+           g_stagingSlots.release(slot);
+         }
+@@ -707,7 +705,7 @@
+   const auto stalled = std::chrono::duration_cast<std::chrono::seconds>(now - g_gpuStallSince);
+   Log.warn("{} {} not {} after {} s: the GPU isn't progressing, frame skipped", what, slot,
+            std::string_view{what} == "Frame slot" ? "free" : "mapped", stalled.count());
+-  if (now - g_gpuStallSince >= GpuStallFatal) {
++  if (now - g_gpuStallSince >= GpuStallFatal && !aurora_device_lost()) {
+     Log.fatal("The GPU stopped responding ({} {} waited for {} s)", what, slot, stalled.count());
+   }
+ }
+@@ -1007,27 +1005,41 @@
+   size_t bufferOffset = 0;
+   const auto& stagingBuf = g_stagingBuffers[*stagingSlot];
++  bool mapFailed = false;
+   const auto mapBuffer = [&](ByteBuffer& buf, uint64_t size) {
+-    if (size <= 0) {
++    if (size <= 0 || mapFailed) {
+       return;
+     }
+ #ifdef AURORA_HOST_STAGING
+     (void)stagingBuf;
+     buf = ByteBuffer{g_stagingHost[*stagingSlot].get() + bufferOffset, static_cast<size_t>(size)};
+ #else
+-    buf = ByteBuffer{static_cast<u8*>(stagingBuf.GetMappedRange(bufferOffset, size)), static_cast<size_t>(size)};
++    auto* ptr = static_cast<u8*>(stagingBuf.GetMappedRange(bufferOffset, size));
++    if (ptr == nullptr) {
++      Log.warn("Staging buffer GetMappedRange({}, {}) returned null; skipping frame", bufferOffset, size);
++      mapFailed = true;
++      return;
++    }
++    buf = ByteBuffer{ptr, static_cast<size_t>(size)};
+ #endif
+     bufferOffset += size;
+   };
+   mapBuffer(frame.verts, VertexBufferSize);
+   mapBuffer(frame.uniforms, UniformBufferSize);
+-  if (g_uniformBudget != 0 && g_uniformBudget < UniformBufferSize) {
++  if (!mapFailed && g_uniformBudget != 0 && g_uniformBudget < UniformBufferSize) {
+     // (the same mapped range, held shorter: what's left of it stays unwritten)
+     frame.uniforms = ByteBuffer{frame.uniforms.data(), g_uniformBudget};
+   }
+   mapBuffer(frame.indices, IndexBufferSize);
+   mapBuffer(frame.storage, StorageBufferSize);
+   if constexpr (UseTextureBuffer) {
+     mapBuffer(frame.textureUpload, TextureUploadSize);
+   }
++  if (mapFailed) {
++    frame = {};
++    g_mappingStates[*stagingSlot].store(BufferMapState::Unmapped, std::memory_order_release);
++    g_stagingSlots.release(*stagingSlot);
++    g_frameSlots.release(frameSlot);
++    return false;
++  }
+ 
+   begin_recording(frame, frameSlot);
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -2171,11 +2171,12 @@
+           if (g_initialized) {
+             // the application's handler may take it (aurora_set_device_lost_handler): no abort, no picture
+             if (const AuroraDeviceLostHandler handler = g_deviceLostHandler.load()) {
+               const std::string text{std::string_view{message}};
++              g_deviceLostTaken = true;
+               if (handler(text.c_str())) {
+-                g_deviceLostTaken = true;
+                 Log.warn("Device lost (taken by the application): {}", text);
+                 return;
+               }
++              g_deviceLostTaken = false;
+             }
+             FATAL("Device lost: {}", message);
+@@ -2492,23 +2493,27 @@
+   if (samples == 0 || !g_device || samples == g_graphicsConfig.msaaSamples) {
+     return;
+   }
+-  if (!has_surface()) {
+-    // (no surface now, a phone app in the background: the targets couldn't be made again; kept for later)
++  const auto size = window::get_window_size();
++  if (!has_surface() || size.fb_width == 0 || size.fb_height == 0 || size.native_fb_width == 0 ||
++      size.native_fb_height == 0) {
++    // (no surface or minimized: the targets couldn't be made again; kept for later)
+     uint32_t none = 0;
+     g_requestedMsaa.compare_exchange_strong(none, samples, std::memory_order_acq_rel);
+     return;
+   }
+   // Nothing of the old count still in flight: the render worker done with its frames, then the sample count's
+   // users made again (the scene's targets here; pipelines are keyed by their layout's count, so the new ones
+   // are made as they are first drawn)
+   gfx::gpu_synchronize();
+   Log.info("MSAA {}x -> {}x at {} ms", g_graphicsConfig.msaaSamples, samples, SDL_GetTicks());
+   g_graphicsConfig.msaaSamples = samples;
++  if (samples > 1) {
++    g_graphicsConfig.normalBuffer = false;
++  }
+   gfx::tex_copy_conv::multisample_changed();
+   g_frameBuffer = {};
+   g_frameBufferResolved = {};
+   g_depthBuffer = {};
+   g_normalBuffer = {};
+-  const auto size = window::get_window_size();
+   resize_swapchain_internal(size.fb_width, size.fb_height, size.native_fb_width, size.native_fb_height, false,
+                             "MSAA changed");
+diff --git a/lib/webgpu/gpu_cache.cpp b/lib/webgpu/gpu_cache.cpp
+--- a/lib/webgpu/gpu_cache.cpp
++++ b/lib/webgpu/gpu_cache.cpp
+@@ -330,10 +330,16 @@
+   if (ret == SQLITE_ROW) {
+     // Hit
+     const auto foundPtr = sqlite3_column_blob(load_stmt, 0);
+-    foundSize = sqlite3_column_int64(load_stmt, 1);
++    const int64_t rawSize = sqlite3_column_int64(load_stmt, 1);
+     const bool compressed = sqlite3_column_int(load_stmt, 2) != 0;
++    if (rawSize < 0) {
++      Log.error("Corrupt dawn cache entry (negative size {})", rawSize);
++      foundSize = 0;
++    } else {
++      foundSize = static_cast<size_t>(rawSize);
++    }
+ 
+-    if (value && valueSize == foundSize) {
++    if (rawSize >= 0 && value && valueSize == foundSize) {
+       loadSucceeded = true;
+       if (compressed) {
+ #if defined(AURORA_CACHE_USE_ZSTD)
+@@ -355,8 +361,9 @@
+         loadSucceeded = false;
+ #endif
+       } else {
+-        if (foundSize != 0 && !foundPtr) {
+-          Log.error("Cache entry is missing raw value data");
++        const int blobBytes = sqlite3_column_bytes(load_stmt, 0);
++        if (foundSize != 0 && (!foundPtr || blobBytes < 0 || static_cast<size_t>(blobBytes) != foundSize)) {
++          Log.error("Corrupt dawn cache entry (expected {} bytes, got {})", foundSize, blobBytes);
+           foundSize = 0;
+           loadSucceeded = false;
+         } else if (foundSize != 0) {
+@@ -526,6 +533,7 @@
+ }
+ 
+ void cache_shutdown() {
++  std::unique_lock lock{cache_mutex};
+ #if defined(AURORA_CACHE_USE_ZSTD)
+   compress_buffer.clear();
+ #endif
+-- 
+2.47.0
+

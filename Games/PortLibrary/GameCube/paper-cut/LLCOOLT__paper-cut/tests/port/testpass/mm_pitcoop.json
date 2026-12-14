@@ -1,0 +1,100 @@
+{
+ "desc": "Modes matrix: Pit of 100 Trials in co-op started from the Start menu's Modes hub (Party games > Start a co-op Pit run), played to its end; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Party/Start a co-op Pit run",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_MODERUN_PITCOOP": "2,menu",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_map jon_00 3000",
+  "until still 900",
+  "wait 20",
+  "shot 02_floor1",
+  "fight 3000",
+  "wait 300",
+  "walk_to 0 70 900",
+  "wait 10",
+  "hold up+a 12",
+  "hold up 6",
+  "wait 30",
+  "walk_to 0 0 120",
+  "hold down 60",
+  "wait 400",
+  "fight 3000 any",
+  "until battle over 9000",
+  "until control 1200",
+  "wait 20",
+  "shot clip_end",
+  "walk_to 0 70 900",
+  "wait 10",
+  "hold up+a 12",
+  "hold up 6",
+  "wait 30",
+  "walk_to 0 0 120",
+  "hold down 60",
+  "wait 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[pit\\] co-op run from gor_01",
+  "fight enemy: beaten after",
+  "\\[moderun\\] Pit of 100 Trials in co-op started",
+  "\\[moderun\\] Pit of 100 Trials in co-op over after",
+  "\\[moderun\\] control back after Pit of 100 Trials in co-op: ",
+  "\\[moderun\\] check after Pit of 100 Trials in co-op: .*story same",
+  "\\[moderun\\] done"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Pit of 100 Trials in co-op",
+  "shows": "Start menu > Modes > Party games > Start a co-op Pit run -> its end"
+ }
+}

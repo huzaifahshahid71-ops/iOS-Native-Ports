@@ -1,0 +1,74 @@
+{
+ "desc": "Badge draft as a twist of its own (playtest1 report: 'a badge selector at the beginning of chapters'): a new file from the title, its Adventure setup page's Badge draft tile clicked on (no Remix), Begin, the name, the opening, and at the prologue's title card the draft's three badges (still offer); right and A by the pad take one (still taken), the card goes on; the GameCube menu look, 16:9",
+ "groups": [
+  "badgedraft",
+  "s3_adventure"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_ADVENTURE_SETUP": "1",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 120",
+  "dev click arow:Badge_draft",
+  "wait 40",
+  "shot tile",
+  "dev click arow:Begin",
+  "wait 300",
+  "press a",
+  "wait 30",
+  "press start",
+  "wait 120",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait_map aaa_00 3000",
+  "press_until_map a sys_01 12000",
+  "wait_seq 2 1200",
+  "wait 60",
+  "shot offer",
+  "press right",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot taken",
+  "end"
+ ],
+ "expect_shots": [
+  "tile",
+  "offer",
+  "taken"
+ ],
+ "log_must": [
+  "^\\[s3\\] adventure: page shown for file 1 \\(",
+  "^\\[s3\\] adventure: Badge draft -> On$",
+  "^\\[s3\\] adventure: begin file 1 by Begin with chips .*Badge draft",
+  "\\[remix\\] badge draft: \\d+ \\d+ \\d+ \\(seed \\d+\\)",
+  "\\[remix\\] badge draft: badge \\d+ taken, \\d+ frames after it showed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[remix\\] badge draft: left with no pick",
+  "font: no glyph for"
+ ],
+ "timeout": 900
+}

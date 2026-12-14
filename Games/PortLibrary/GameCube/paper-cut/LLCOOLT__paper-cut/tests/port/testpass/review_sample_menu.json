@@ -1,0 +1,50 @@
+{
+ "desc": "Review clip sample, a menu: the Start menu opened in Rogueport's square (gor_01, story 24, Goombella along), the stick right through its tabs, closed again and Mario walks on (the review GIF pipeline's own check: docs/REVIEW_GIFS.md)",
+ "groups": [
+  "review_samples"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 24,
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 50",
+  "stick 127 0 6",
+  "wait 35",
+  "stick 127 0 6",
+  "wait 35",
+  "stick 127 0 6",
+  "wait 35",
+  "stick 127 0 6",
+  "wait 35",
+  "press b",
+  "wait 40",
+  "press_until_control b 600",
+  "hold left 40",
+  "shot clip_end",
+  "wait 10",
+  "where",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Review clips: a menu",
+  "shows": "Start pressed in the field -> the Start menu's tabs one by one -> closed, Mario walks on"
+ },
+ "log_must": [
+  "\\[input\\] where: map 'gor_01', .* control 1",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 300
+}

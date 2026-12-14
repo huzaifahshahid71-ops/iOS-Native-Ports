@@ -1,0 +1,115 @@
+{
+ "desc": "Party games online from their real entry point, both screens recorded: two games linked in a relay room in Rogueport's plaza; the host opens Start > Multiplayer, chooses Party... and the first picture (Versus), and closes the menu; the versus fight begins on both games, the guest as Luigi's side. Checked: the cursor on Party..., the picture menu opened, the pick sent (not refused by the Lab), the guest following it, the host's fight set up and sent and the guest joining it",
+ "groups": [
+  "online",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 4200
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Party..."
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 400",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 60",
+     "press a",
+     "wait 90",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 900",
+     "shot clip_end",
+     "wait 900"
+    ],
+    "log_must": [
+     "^\\[online\\] test: the cursor on 'Party\\.\\.\\.'",
+     "^\\[online\\] page: pictures",
+     "^\\[together\\] pick 10 \\(Versus\\), arg 0, sent",
+     "co-op: the host's pick 10 \\(0, 0\\)",
+     "battle \\d+: a versus fight with player 2",
+     "^\\[versus\\] to "
+    ],
+    "log_must_not": [
+     "labs: online_party off",
+     "\\[together\\] Versus couldn't start"
+    ],
+    "allow_failures": [
+     "stuck"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 400",
+     "shot clip_start",
+     "wait 1380",
+     "shot clip_end",
+     "wait 900"
+    ],
+    "log_must": [
+     "^\\[together\\] the host picked 10 \\(Versus\\)",
+     "battle \\d+: the other player's versus fight: joining as Luigi's side"
+    ],
+    "log_must_not": [
+     "labs: online_party off"
+    ],
+    "allow_failures": [
+     "stuck"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 1800,
+  "step": 3,
+  "feature": "Party games online",
+  "shows": "Start > Multiplayer > Party... > Versus picked, the menu closed -> both games go to the versus ring"
+ },
+ "timeout": 500
+}

@@ -1,0 +1,58 @@
+{
+ "desc": "UI style sweep (uis13): the autosave mark ('Saved', bottom right) after a room change on a real file (saves_autosave_room_on's set-up: the full run's 02 checkpoint walked east into gor_02, Autosave every room), stills just after the new room loads",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "autosave": 1
+ },
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "walk_to 0 50 900",
+  "walk_to e_bero 1800",
+  "until map ready 600",
+  "wait 20",
+  "shot a01_saved",
+  "wait 30",
+  "shot a02_saved_b",
+  "wait 40",
+  "shot a03_saved_c",
+  "wait 60",
+  "shot a04_saved_d",
+  "end"
+ ],
+ "expect_shots": [
+  "a01_saved"
+ ],
+ "timeout": 300,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "start.gci"
+  }
+ ]
+}

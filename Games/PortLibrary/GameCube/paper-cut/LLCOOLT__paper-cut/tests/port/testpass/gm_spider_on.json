@@ -1,0 +1,100 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Remake: First Strike on spiders turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then a Pider struck first from a little further off (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Field, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "mri_06",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Field"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_spider_strike": 0,
+  "remake_notice_range": 0,
+  "remake_projectile_hurt": 0,
+  "remake_pipe_a": 0,
+  "remake_field_hammer": 0,
+  "remake_koops_aim": 0,
+  "remake_plane_steady": 0,
+  "remake_yoshi": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "goto 0 0 40",
+  "wait 30",
+  "where",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press b",
+  "wait 60 # timed",
+  "where",
+  "shot 03_after",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] rules_spider_strike on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: First Strike on spiders (on)",
+  "shows": "Start menu > Settings > Remake > Remake: First Strike on spiders turned on -> a Pider struck first from a little further off"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] rules_spider_strike off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^rules_spider_strike=1$"
+  ]
+ }
+}

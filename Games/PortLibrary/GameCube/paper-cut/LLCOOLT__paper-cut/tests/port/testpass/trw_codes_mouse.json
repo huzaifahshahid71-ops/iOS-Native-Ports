@@ -1,0 +1,106 @@
+{
+ "desc": "Your own Troubles, Start menu > Modes > After the story > Your Troubles: Copy its code, Show its code (the code's page), Add from a code (the game's text page with Paste), back out",
+ "groups": [
+  "races_v2",
+  "races_v2_input"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "trw_write_keys",
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "5374,1213",
+  "TTYD_LABS": "troubles",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "40",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_AUTO_CHOICE": "*:p",
+  "TTYD_PAUSE_ROW": "Modes/Story/Copy its code"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "player_troubles": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "dev wait 240",
+  "shot clip_start",
+  "dev until control 1800",
+  "dev wait 60",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev expect page=settings",
+  "shot 01_rows",
+  "dev click row:Copy_its_code",
+  "dev wait 30",
+  "shot 02_copied",
+  "dev click row:Show_its_code",
+  "dev wait 30",
+  "dev wait 30",
+  "shot 03_code",
+  "back",
+  "dev wait 30",
+  "dev click row:Add_from_a_code",
+  "dev wait 30",
+  "dev wait 30",
+  "shot 04_add_page",
+  "back",
+  "dev wait 30",
+  "dev ifnot menu closed then back",
+  "dev wait 30",
+  "dev ifnot menu closed then back",
+  "dev wait 30",
+  "dev ifnot menu closed then back",
+  "dev wait 30",
+  "dev ifnot menu closed then back",
+  "dev wait 30",
+  "dev ifnot menu closed then back",
+  "dev wait 30",
+  "dev expect menu closed",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_rows",
+  "02_copied",
+  "03_code",
+  "04_add_page"
+ ],
+ "log_must": [
+  "\\[trouble\\] \\d+ of your Troubles read"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 6,
+  "frames": 40000,
+  "window": "640x480",
+  "feature": "Your Troubles' codes",
+  "shows": "Rogueport's Trouble Center board -> Write a request (who, job, item, reward, phrases) -> read back -> posted -> on the board"
+ }
+}

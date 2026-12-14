@@ -1,0 +1,34 @@
+{
+ "desc": "Luigi's partners from an older build's settings.txt with luigi_partners=1 (Selectable): it reads On, logged; Play as stays as it was (Mario)",
+ "groups": [
+  "luigi_partners",
+  "lpm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 700
+ },
+ "settings": {
+  "luigi_partners": 1,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[settings\\] luigi_partners 1 -> on$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[settings\\] luigi_partners 2 -> on",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 300
+}

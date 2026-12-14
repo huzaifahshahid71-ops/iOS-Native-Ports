@@ -1,0 +1,382 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 18:00:00 -0500
+Subject: [PATCH] texture replacements: "_m" names apart, pack previews only
+ where the game mipmaps, and a check of what each draw binds
+
+Dolphin keeps "tex1_WxH_m_..." (the texture the game draws with mipmaps)
+and "tex1_WxH_..." apart; the parser dropped the "_m", so the two files of
+one picture replaced both uses and either one won. TextureSourceKey now has
+mipmapped (the game's texture has more than one level), dumps are named with
+"_m" again, and a lookup matches it; a set the application made
+(mipsFromBase: the built-in HD set, the remake's, named from the disc's
+files) still stands in for the other kind.
+
+A .dds's preview (its smallest levels, drawn until the file is in) is no
+longer read for a file whose texture the game doesn't mipmap: those levels
+are the pack's own and Dolphin never draws them (patch 0101). Virtual files
+now follow ReplacementOptions::preview too.
+
+$AURORA_REPLACEMENT_VERIFY=1 (tests): each texture bound for a draw is
+checked against the registration its memory asks for at that moment, a
+replacement drawn for any other printed as "[texverify] MISMATCH", with a
+summary every 300 frames.
+---
+ include/aurora/texture.hpp      |  5 ++-
+ lib/gfx/texture.hpp             |  3 ++
+ lib/gfx/texture_replacement.cpp | 72 +++++++++++++++++++++++++++++++++++------
+ lib/gfx/texture_replacement.hpp |  4 +++
+ lib/gx/texture.cpp              | 71 ++++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 145 insertions(+), 10 deletions(-)
+
+diff --git a/include/aurora/texture.hpp b/include/aurora/texture.hpp
+index 71bc6e3..66bd4ef 100644
+--- a/include/aurora/texture.hpp
++++ b/include/aurora/texture.hpp
+@@ -22,6 +22,9 @@ struct TextureSourceKey {
+   uint32_t height = 0;
+   uint32_t format = 0;
+   bool hasTlut = false;
++  /// The game mipmaps the texture: Dolphin's "_m" in a name. A name with it replaces only the texture drawn with
++  /// mipmaps, one without only the texture drawn without (Dolphin keeps the two apart).
++  bool mipmapped = false;
+ 
+   bool operator==(const TextureSourceKey&) const = default;
+ };
+@@ -67,7 +70,7 @@ struct ReplacementGroup {
+ };
+ 
+ /// Parses a replacement filename of the form "tex1_{w}x{h}[_m]_{texhash}[_{tluthash}]_{fmt}[_arb].dds|.png"
+-/// into the source key it addresses. Hash fields may be "$" (see the wildcard constants above).
++/// into the source key it addresses ("_m": mipmapped). Hash fields may be "$" (see the wildcard constants above).
+ /// Returns nullopt if the filename is invalid.
+ std::optional<TextureSourceKey> parse_replacement_filename(std::string_view filename) noexcept;
+ 
+diff --git a/lib/gfx/texture.hpp b/lib/gfx/texture.hpp
+index 485c088..c898817 100644
+--- a/lib/gfx/texture.hpp
++++ b/lib/gfx/texture.hpp
+@@ -1,6 +1,7 @@
+ #pragma once
+ #include <dolphin/gx.h>
+ 
++#include <string>
+ #include <utility>
+ 
+ #include "types.hpp"
+@@ -72,6 +73,8 @@ struct TextureRef {
+   bool isReplacement = false;
+   // a replacement: the last level drawn where the game doesn't mipmap the texture (0: its top level alone)
+   uint8_t replacementUnmippedMaxLevel = 0xFF;
++  uint64_t replacementId = 0; // a replacement: the registration it was loaded for
++  std::string replacementLabel; // (its file, for $AURORA_REPLACEMENT_VERIFY's messages)
+   TextureLiveCount live;
+ 
+   TextureRef(wgpu::Texture texture, wgpu::TextureView sampleTextureView, wgpu::TextureView attachmentTextureView,
+diff --git a/lib/gfx/texture_replacement.cpp b/lib/gfx/texture_replacement.cpp
+index a046035..887e4ed 100644
+--- a/lib/gfx/texture_replacement.cpp
++++ b/lib/gfx/texture_replacement.cpp
+@@ -133,7 +133,8 @@ struct LoadCompletion {
+ 
+ struct SourceKeyHash {
+   size_t operator()(const TextureSourceKey& key) const noexcept {
+-    return absl::HashOf(key.textureHash, key.tlutHash, key.width, key.height, key.format, key.hasTlut);
++    return absl::HashOf(key.textureHash, key.tlutHash, key.width, key.height, key.format, key.hasTlut,
++                        key.mipmapped);
+   }
+ };
+ 
+@@ -144,7 +145,7 @@ struct ReplacementKeyHash {
+     }
+     const auto& sourceKey = std::get<TextureSourceKey>(key);
+     return absl::HashOf(1u, sourceKey.textureHash, sourceKey.tlutHash, sourceKey.width, sourceKey.height,
+-                        sourceKey.format, sourceKey.hasTlut);
++                        sourceKey.format, sourceKey.hasTlut, sourceKey.mipmapped);
+   }
+ };
+ 
+@@ -422,6 +423,7 @@ TextureSourceKey build_source_key_base(const GXTexObj_& obj) noexcept {
+       .height = obj.height(),
+       .format = obj.format(),
+       .hasTlut = gx::is_palette_format(obj.format()),
++      .mipmapped = obj.mip_count() > 1,
+   };
+ 
+   const uint32_t textureSize = texture_base_level_size(obj);
+@@ -448,23 +450,25 @@ TextureSourceKey build_source_key(const GXTexObj_& obj, const GXTlutObj_& tlut)
+ }
+ 
+ std::string format_replacement_filename(const TextureSourceKey& key) {
++  const char* const m = key.mipmapped ? "_m" : "";
+   if (key.hasTlut) {
+-    return fmt::format("tex1_{}x{}_{:016x}_{:016x}_{}.dds", key.width, key.height, key.textureHash, key.tlutHash,
++    return fmt::format("tex1_{}x{}{}_{:016x}_{:016x}_{}.dds", key.width, key.height, m, key.textureHash, key.tlutHash,
+                        key.format);
+   }
+-  return fmt::format("tex1_{}x{}_{:016x}_{}.dds", key.width, key.height, key.textureHash, key.format);
++  return fmt::format("tex1_{}x{}{}_{:016x}_{}.dds", key.width, key.height, m, key.textureHash, key.format);
+ }
+ 
+ std::string format_source_key_for_log(const TextureSourceKey& key) {
+   const auto textureHash =
+       key.textureHash == kReplacementWildcardTextureHash ? std::string{"$"} : fmt::format("{:016x}", key.textureHash);
++  const char* const m = key.mipmapped ? " mipmapped" : "";
+   if (!key.hasTlut) {
+-    return fmt::format("{}x{} tex={} fmt={}", key.width, key.height, textureHash, key.format);
++    return fmt::format("{}x{} tex={} fmt={}{}", key.width, key.height, textureHash, key.format, m);
+   }
+ 
+   const auto tlutHash =
+       key.tlutHash == kReplacementWildcardTlutHash ? std::string{"$"} : fmt::format("{:016x}", key.tlutHash);
+-  return fmt::format("{}x{} tex={} tlut={} fmt={}", key.width, key.height, textureHash, tlutHash, key.format);
++  return fmt::format("{}x{} tex={} tlut={} fmt={}{}", key.width, key.height, textureHash, tlutHash, key.format, m);
+ }
+ 
+ std::optional<gfx::ConvertedTexture> load_texture_file(const std::filesystem::path& path) {
+@@ -807,6 +811,14 @@ std::optional<gfx::ConvertedTexture> load_virtual_replacement(
+   return texture;
+ }
+ 
++// A .dds's preview is its smallest levels: a pack's own levels are drawn only where the game mipmaps the texture
++// (Dolphin's "_m" names), so a file for one it doesn't gets none (they may be anything; the game's own texture is
++// drawn until the file is in); levels made from the top level (mipsFromBase) are fine anywhere
++bool wants_preview(const ReplacementKey& key, const ReplacementOptions& options) noexcept {
++  const auto* source = std::get_if<TextureSourceKey>(&key);
++  return options.preview && (options.mipsFromBase || source == nullptr || source->mipmapped);
++}
++
+ EntryLoadSnapshot snapshot_entry(const ReplacementKey& key, const ReplacementEntry& entry) {
+   return EntryLoadSnapshot{
+       .key = key,
+@@ -1087,6 +1099,8 @@ gfx::TextureHandle create_converted_texture_handle(const EntryLoadSnapshot& entr
+                                                   replacement.format, replacement.mips, gfx::InvalidTextureFormat);
+   handle->isReplacement = true;
+   handle->replacementUnmippedMaxLevel = unmipped_max_level(entry, replacement);
++  handle->replacementId = entry.id;
++  handle->replacementLabel = label;
+   aurora::gfx::write_texture(*handle, replacement.data);
+   return handle;
+ }
+@@ -1112,6 +1126,8 @@ gfx::TextureHandle create_raw_texture_handle(const ReplacementEntry& entry) noex
+                                            {entry.bytes.data(), entry.bytes.size()}, false, textureLabel.c_str());
+   if (handle) {
+     handle->isReplacement = true;
++    handle->replacementId = entry.id;
++    handle->replacementLabel = textureLabel;
+   }
+   return handle;
+ }
+@@ -1223,6 +1239,19 @@ std::optional<ReplacementKey> find_source_replacement_key_locked(const TextureSo
+     return textureWildcardKey;
+   }
+ 
++  // a name with "_m" and one without are two textures, as in Dolphin; but a set the application made (mipsFromBase:
++  // the built-in HD set, the remake's) names its pictures from the disc's files, not from how the game draws them, so
++  // its picture for the other kind still stands in
++  auto otherKind = key;
++  otherKind.mipmapped = !key.mipmapped;
++  ReplacementKey otherKindKey{otherKind};
++  if (const auto it = s_entriesByKey.find(otherKindKey); it != s_entriesByKey.end()) {
++    const auto* entry = select_entry(it->second);
++    if (entry != nullptr && entry->mipsFromBase) {
++      return otherKindKey;
++    }
++  }
++
+   return std::nullopt;
+ }
+ 
+@@ -1478,7 +1507,7 @@ ReplacementRegistration register_file_replacement(TextureSourceKey key, std::fil
+   });
+   ++s_sourceEntryCount;
+   const auto snapshot = snapshot_entry(replacementKey, entries.back());
+-  if (options.preview) {
++  if (wants_preview(replacementKey, options)) {
+     queue_thumbnail_load(snapshot);
+   }
+   erase_cache_locked(replacementKey);
+@@ -1526,7 +1555,8 @@ std::optional<TextureSourceKey> parse_replacement_filename(std::string_view file
+   }
+ 
+   size_t index = 2;
+-  if (parts[index] == "m") {
++  const bool mipmapped = parts[index] == "m";
++  if (mipmapped) {
+     ++index;
+   }
+ 
+@@ -1578,6 +1608,7 @@ std::optional<TextureSourceKey> parse_replacement_filename(std::string_view file
+       .height = dimensions->second,
+       .format = *format,
+       .hasTlut = hasTlut,
++      .mipmapped = mipmapped,
+   };
+ }
+ 
+@@ -1780,7 +1811,9 @@ ReplacementRegistration register_virtual_replacement(std::string_view path, Virt
+   });
+   ++s_sourceEntryCount;
+   const auto snapshot = snapshot_entry(replacementKey, entries.back());
+-  queue_thumbnail_load(snapshot);
++  if (wants_preview(replacementKey, options)) {
++    queue_thumbnail_load(snapshot);
++  }
+   erase_cache_locked(replacementKey);
+   gx::clear_static_texture_cache();
+   return registration;
+@@ -2098,6 +2131,27 @@ std::string build_texture_replacement_name(const GXTexObj_& obj) noexcept {
+   return format_replacement_filename(build_source_key(obj));
+ }
+ 
++std::optional<uint64_t> expected_replacement_id(const GXTexObj_& obj, const GXTlutObj_* tlut,
++                                                std::string& name) noexcept {
++  if (obj.data == nullptr) {
++    return std::nullopt;
++  }
++  const auto key = tlut != nullptr ? build_source_key(obj, *tlut) : build_source_key(obj);
++  name = format_replacement_filename(key);
++  std::lock_guard lk(s_registryMutex);
++  ReplacementKey pointerKey{TexturePointerKey{.data = obj.data}};
++  if (const auto it = s_entriesByKey.find(pointerKey); it != s_entriesByKey.end()) {
++    const auto* entry = select_entry(it->second);
++    return entry != nullptr ? entry->id : 0;
++  }
++  const auto replacementKey = find_source_replacement_key_locked(key);
++  if (!replacementKey.has_value()) {
++    return 0;
++  }
++  const auto* entry = find_selected_entry_locked(*replacementKey);
++  return entry != nullptr ? entry->id : 0;
++}
++
+ std::string build_texture_replacement_name(const TextureSourceKey& sourceKey) noexcept {
+   return format_replacement_filename(sourceKey);
+ }
+diff --git a/lib/gfx/texture_replacement.hpp b/lib/gfx/texture_replacement.hpp
+index 01346d7..4e95e93 100644
+--- a/lib/gfx/texture_replacement.hpp
++++ b/lib/gfx/texture_replacement.hpp
+@@ -29,6 +29,10 @@ bool has_replacement(const GXTexObj_& obj) noexcept;
+ bool has_replacement(const GXTexObj_& obj, const GXTlutObj_& tlut) noexcept;
+ std::string build_texture_replacement_name(const GXTexObj_& obj) noexcept;
+ std::string build_texture_replacement_name(const texture::TextureSourceKey& sourceKey) noexcept;
++// The registration a draw of this texture should be drawn from now, by its memory now (0: none, the game's own
++// texture); name: its replacement name. nullopt: no data. ($AURORA_REPLACEMENT_VERIFY's check)
++std::optional<uint64_t> expected_replacement_id(const GXTexObj_& obj, const GXTlutObj_* tlut,
++                                                std::string& name) noexcept;
+ 
+ namespace testing {
+ void set_workers_paused(bool paused) noexcept;
+diff --git a/lib/gx/texture.cpp b/lib/gx/texture.cpp
+index 1a7e89e..a381c8e 100644
+--- a/lib/gx/texture.cpp
++++ b/lib/gx/texture.cpp
+@@ -438,6 +438,7 @@ TextureKeys hash_texture_source(const GXTexObj_& obj, const GXTlutObj_* tlut, bo
+         .height = obj.height(),
+         .format = obj.format(),
+         .hasTlut = is_palette_format(obj.format()),
++        .mipmapped = obj.mip_count() > 1, // (Dolphin's "_m")
+     };
+ 
+     const auto* textureData = static_cast<const uint8_t*>(obj.data);
+@@ -1152,6 +1153,59 @@ absl::flat_hash_map<TraceKey, TraceEntry> s_traceFrame;
+ std::mutex s_traceMutex;
+ std::string s_traceLabel; // a report asked for: printed at the next frame's end
+ 
++// $AURORA_REPLACEMENT_VERIFY=1 (tests): every texture bound for a draw from the game's memory (not render copies)
++// checked against the registration its memory asks for at that moment: a replacement drawn for a texture it isn't
++// registered for (a cache, slot or handle given to the wrong texture) prints "[texverify] MISMATCH" once per pair;
++// every 300 frames a "[texverify] frame N: B binds checked, R from replacements, P pending, M mismatches" line.
++struct VerifyStats {
++  uint64_t checked = 0, replaced = 0, pending = 0, mismatched = 0;
++};
++VerifyStats s_verify;
++absl::flat_hash_set<std::pair<uint64_t, uint64_t>> s_verifyTold;
++bool verify_on() {
++  static const bool on = [] {
++    const char* e = std::getenv("AURORA_REPLACEMENT_VERIFY");
++    return e != nullptr && e[0] == '1';
++  }();
++  return on;
++}
++void verify_bound(const GXTexObj_& obj, const GXTlutObj_* tlut, const gfx::TextureHandle& handle) {
++  std::string name;
++  const auto expected = gfx::texture_replacement::expected_replacement_id(obj, tlut, name);
++  if (!expected.has_value() || !handle) {
++    return;
++  }
++  ++s_verify.checked;
++  const uint64_t drawn = handle->isReplacement ? handle->replacementId : 0;
++  if (drawn != 0) {
++    ++s_verify.replaced;
++  } else if (*expected != 0) {
++    ++s_verify.pending; // (registered, not loaded yet: the game's own texture meanwhile)
++    return;
++  }
++  if (drawn == *expected) {
++    return;
++  }
++  ++s_verify.mismatched;
++  if (s_verifyTold.size() < 256 && s_verifyTold.insert({*expected, drawn}).second) {
++    std::printf("[texverify] MISMATCH frame %llu: %s (registration %llu) drawn from %s (registration %llu)\n",
++                static_cast<unsigned long long>(s_frameCount), name.c_str(),
++                static_cast<unsigned long long>(*expected), handle->replacementLabel.c_str(),
++                static_cast<unsigned long long>(drawn));
++    std::fflush(stdout);
++  }
++}
++void verify_frame_end() {
++  if (!verify_on() || s_frameCount % 300 != 0) {
++    return;
++  }
++  std::printf("[texverify] frame %llu: %llu binds checked, %llu from replacements, %llu pending, %llu mismatches\n",
++              static_cast<unsigned long long>(s_frameCount), static_cast<unsigned long long>(s_verify.checked),
++              static_cast<unsigned long long>(s_verify.replaced), static_cast<unsigned long long>(s_verify.pending),
++              static_cast<unsigned long long>(s_verify.mismatched));
++  std::fflush(stdout);
++}
++
+ void trace_sampled(const GXTexObj_& obj, const GXTlutObj_* tlut) {
+   if (!obj.has_data()) {
+     return;
+@@ -1528,6 +1582,7 @@ gfx::TextureHandle resolve_static_palette_texture(const GXTexObj_& obj, const GX
+ }
+ 
+ void end_frame() noexcept {
++  verify_frame_end();
+   const auto streamingStats = gfx::texture_replacement::process_streaming();
+   s_stats.pendingLoads = streamingStats.pendingLoads;
+   s_stats.publishes = streamingStats.publishes;
+@@ -1800,6 +1855,14 @@ void resolve_sampled_textures(const ShaderInfo& info) noexcept {
+     if (textureBind.generation == s_bindGeneration && obj.texObjId != 0 &&
+         obj.texObjId == textureBind.texObj.texObjId && obj.texDataVersion == textureBind.texObj.texDataVersion) {
+       touch_bound_texture(obj);
++      if (verify_on() && g_gxState.copyTextures.find(obj.data) == g_gxState.copyTextures.end()) {
++        const auto tlutIdx = static_cast<size_t>(obj.tlut);
++        verify_bound(obj,
++                     is_palette_format(obj.format()) && tlutIdx < g_gxState.loadedTluts.size()
++                         ? &g_gxState.loadedTluts[tlutIdx]
++                         : nullptr,
++                     textureBind.ref);
++      }
+       if (trace_on() && g_gxState.copyTextures.find(obj.data) == g_gxState.copyTextures.end()) {
+         const auto tlutIdx = static_cast<size_t>(obj.tlut);
+         trace_sampled(obj, is_palette_format(obj.format()) && tlutIdx < g_gxState.loadedTluts.size()
+@@ -1846,6 +1909,14 @@ void resolve_sampled_textures(const ShaderInfo& info) noexcept {
+                              ? &g_gxState.loadedTluts[tlutIdx]
+                              : nullptr);
+     }
++    if (verify_on() && copyRef == nullptr) {
++      const auto tlutIdx = static_cast<size_t>(obj.tlut);
++      verify_bound(obj,
++                   is_palette_format(obj.format()) && tlutIdx < g_gxState.loadedTluts.size()
++                       ? &g_gxState.loadedTluts[tlutIdx]
++                       : nullptr,
++                   handle);
++    }
+     obj.mFormat = resolved_format_for_handle(handle);
+     textureBind = gfx::TextureBind{obj, std::move(handle), s_bindGeneration};
+   }
+-- 
+2.53.0.windows.1

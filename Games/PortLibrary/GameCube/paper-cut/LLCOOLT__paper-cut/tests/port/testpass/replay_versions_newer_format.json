@@ -1,0 +1,39 @@
+{
+ "desc": "replays across versions: a later Paper Cut's file (magic PCRPLAY3, version 9.0.0): refused, update to play it",
+ "groups": [
+  "replay",
+  "replay_versions"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_dir_slash": true,
+ "user_from": "replay_slash_record",
+ "user_gen": [
+  {
+   "script": "tools/port/replay_tool.py",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/replay_slash_record/{version}/slash.replay",
+    "--version",
+    "9.0.0",
+    "--magic",
+    "3"
+   ],
+   "dest": "replays/replay_versions_newer_format.pcreplay"
+  }
+ ],
+ "env": {
+  "TTYD_REPLAY_PLAY": "{out}/user/replays/replay_versions_newer_format.pcreplay",
+  "TTYD_REPLAY_EXIT": "1"
+ },
+ "log_must": [
+  "^\\[replay\\] refused: made with Paper Cut 9\\.0\\.0 .*a newer release's"
+ ],
+ "log_must_not": [
+  "test: done"
+ ],
+ "timeout": 240,
+ "exit": [
+  5
+ ]
+}

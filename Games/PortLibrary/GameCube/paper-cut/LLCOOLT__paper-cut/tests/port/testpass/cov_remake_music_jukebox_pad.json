@@ -1,0 +1,96 @@
+{
+ "desc": "Coverage 0.6.0, remake_music: the remake's soundtrack on (saved: setup) with the tester's remake music (TTYD_REMAKE_MUSIC_DIR: setup) and the Jukebox on; Start > Settings > Audio, the cursor on Remake track (TTYD_PAUSE_ROW: setup), by pad: right twice to another of the remake's tracks, A plays it (the log). Shots: jukebox_row, played",
+ "groups": [
+  "cov_060",
+  "lab_remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "start": "gor_01.s405",
+ "env": {
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_PAUSE_ROW": "Audio/Soundtrack/Remake track"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_music": 1,
+  "jukebox": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "dev wait 40",
+  "dev until menu 120",
+  "dev wait 30",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev pad 1 a 4",
+  "dev wait 90",
+  "shot jukebox_row",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot played",
+  "dev mash pad 1 cancel nomenu 600",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "jukebox_row",
+  "played"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Audio/Soundtrack/Remake track': the cursor on it",
+  "^\\[remake\\] jukebox: \\S+",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Jukebox: the remake's tracks",
+  "shows": "a remake track picked and played from the Jukebox"
+ }
+}

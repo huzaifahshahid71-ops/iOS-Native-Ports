@@ -1,0 +1,55 @@
+{
+ "desc": "The memory watch corner (Practice > Tools > Memory watch corner, the default watch): drawn in the field and in a battle (Rogueport Sewers), its numbers readable over both",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "memory_watch": 1
+ },
+ "input": [
+  "wait 200",
+  "shot clip_start",
+  "shot field",
+  "battle",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "wait 30",
+  "shot battle",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "dither": "light",
+  "feature": "Practice: memory watch",
+  "shows": "the corner in the field -> in a battle"
+ },
+ "expect_shots": [
+  "field",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[input\\] frame \\d+: wait_command mario",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 420,
+ "new": true
+}

@@ -1,0 +1,60 @@
+{
+ "desc": "Touch controls stay still over a battle's menu (Hooktail Castle's battle 0: the touch A on Mario's first turn picks Jump, and its target choice is up with the action command's help box), the remake menu look, a phone held sideways (touch build): with no input for 60 frames the overlay draws the same controls in the same places at the same opacity every frame (dev touchstill; a 60-frame burst for the eye). The controls never move, hide, fade or change for what is on the screen.",
+ "groups": [
+  "touchstill"
+ ],
+ "versions": [
+  "us"
+ ],
+ "build": "touch",
+ "env": {
+  "TTYD_MAP": "gon_01",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "3",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_USER_SHOT": "@still:60",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "dev watch 240",
+  "dev wait 120",
+  "battle 0",
+  "dev until battle 600",
+  "dev wait 300",
+  "dev touch a 6",
+  "dev wait 300",
+  "shot menu",
+  "dev wait 30",
+  "shot still",
+  "dev wait 75",
+  "dev touchstill 60",
+  "dev wait 70",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[flows\\] reached: battle",
+  "^\\[touch\\] still: 60 frames, the overlay unchanged",
+  "^\\[burst\\] done: 60 frames \\(0 failed\\)"
+ ],
+ "log_must_not": [
+  "^\\[touch\\] NOT still",
+  "^\\[touch\\] hidden under",
+  "font: no glyph for"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "expect_shots": [
+  "menu"
+ ]
+}

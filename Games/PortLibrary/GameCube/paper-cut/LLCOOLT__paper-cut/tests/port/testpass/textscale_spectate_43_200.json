@@ -1,0 +1,89 @@
+{
+ "desc": "Text scale (0.6.0, port/include/port/text_scale.h): spectating (Labs spectate and online_watch, the stand-in relay): the watcher's name chips along the top and the hint under them on a 4:3 window (1024x768) at Large text 200%. Judge: every label readable and inside its box, each box grown with its text, no line over another, nothing past the screen's edges.",
+ "groups": [
+  "menus",
+  "access",
+  "textscale"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_GSWF": "1805",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_LABS": "online_watch,spectate"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer <here2 900000"
+    ],
+    "env": {
+     "TTYD_MAP": "hei_03",
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer <here2 900000"
+    ],
+    "env": {
+     "TTYD_MAP": "hei_01",
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000
+    }
+   },
+   {
+    "role": "watcher",
+    "env": {
+     "TTYD_SYNC_WATCH": 1,
+     "TTYD_MAP": "hei_03",
+     "TTYD_UI_OVERLAP": 1
+    },
+    "input": [
+     "wait_peer here2 6000",
+     "wait 600",
+     "shot strip_host",
+     "press r",
+     "wait 900",
+     "shot strip_guest",
+     "wait 300"
+    ],
+    "expect_shots": [
+     "strip_host",
+     "strip_guest"
+    ],
+    "log_must": [
+     "watch: this game watches the host's",
+     "\\[spectate\\] following player 2 "
+    ],
+    "log_must_not": [
+     "\\[spectate\\] player \\d left",
+     "\\[flows\\] FAIL",
+     "^\\[ui-overlap\\] .* over "
+    ],
+    "backend": "offscreen",
+    "settings": {
+     "widescreen": 0,
+     "window_w": 1024,
+     "window_h": 768,
+     "window_max": 0,
+     "large_text": 4
+    }
+   }
+  ]
+ },
+ "timeout": 480,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

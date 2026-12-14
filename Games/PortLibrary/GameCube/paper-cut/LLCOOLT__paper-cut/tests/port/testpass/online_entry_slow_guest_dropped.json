@@ -1,0 +1,77 @@
+{
+ "desc": "Battle entry fail-safe: a guest's game too slow to load the host's battle (TTYD_SYNC_GATE_SLOW_MS: it reaches the gate 45 s after its start, as a phone short of memory did in #112). The host names who it waits for at the gate, drops that game at the gate's bound (never waits for ever) and fights on; the guest, playing together, watches the battle from the field, told why, and never joins it under way (it would load it again)",
+ "groups": [
+  "online",
+  "together"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SYNC_BATTLE_LOG": 1
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer coop 6000",
+     "wait_peer here 6000",
+     "wait 600",
+     "battle 4",
+     "wait_seq 4 3000",
+     "wait_seq 2 60000",
+     "wait 200",
+     "where"
+    ],
+    "log_must": [
+     "battle \\d+: at the gate, waiting for player 2's game to load the battle",
+     "battle \\d+: player 2 watches it from the field \\(too slow to load it\\)",
+     "battle \\d+: the other game never reached the battle's start"
+    ]
+   },
+   {
+    "role": "guest",
+    "env": {
+     "TTYD_SYNC_GATE_SLOW_MS": 45000
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer battle 9000",
+     "wait_peer field 60000",
+     "wait 300",
+     "where"
+    ],
+    "log_must": [
+     "battle \\d+: entry fail-safe: this game watches it from the field \\(too slow to load it\\)",
+     "^\\[coop\\] You watch this battle from the field: this game took too long to load it\\."
+    ],
+    "log_must_not": [
+     "asked to join it",
+     "joining it under way"
+    ]
+   }
+  ],
+  "check": {
+   "linked": true,
+   "progress": false,
+   "drift": false
+  }
+ },
+ "log_must_not": [
+  "OSPanic",
+  "assert"
+ ],
+ "timeout": 600,
+ "new": true
+}

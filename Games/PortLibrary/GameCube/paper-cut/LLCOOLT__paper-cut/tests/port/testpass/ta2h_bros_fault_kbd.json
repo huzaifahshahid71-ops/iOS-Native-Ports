@@ -1,0 +1,65 @@
+{
+ "desc": "Team attacks at a person's pace: Bros. Attacks: Fault Line, one player by the keyboard; each timed press at least 12 frames after its cue and 2 late, a mash at 5 a second each button; Faster action commands off (the default), so every beat is good",
+ "groups": [
+  "brothers",
+  "bros_attacks",
+  "team_attacks",
+  "human_pace"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_BADGES": "0x118,0x118",
+  "TTYD_AUTO_BROS": "fault",
+  "TTYD_FOE_HP": 20,
+  "TTYD_P1_PRESS": "a+kbd@ac~2^12,b+kbd@ac~2^12"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0,
+  "ac_fast_timing": 0
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "shot clip_start",
+  "wait_command any 1500",
+  "wait 150",
+  "wait_bros 1 3000",
+  "wait 4",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 4800,
+  "step": 3,
+  "feature": "Bros. Attacks at a person's pace: Fault Line",
+  "shows": "the Bros. list -> Fault Line: both step in; hammer slams in turn, four, faster, each jolting the other up a hop; then both crouch, leap high and land slamming as one: the stage shakes, a line of dust runs along the floor to the enemies, the quake hits them all (shells flip); the shared victory hop; squash and stretch, the cue over each brother, Nice..Excellent"
+ },
+ "log_must": [
+  "^\\[bros\\] fault \\((Mario|Luigi)'s turn, one player\\)",
+  "^\\[bros\\] fault ends: ([1-9]) of \\1 beats good",
+  "^\\[input\\] frame \\d+: controller \\d pressed (1[2-9]|[2-9]\\d) frames after its cue"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "^\\[bros\\] beat \\d+: \\w+ \\w+ 0$"
+ ],
+ "timeout": 600
+}

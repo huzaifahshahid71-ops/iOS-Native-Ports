@@ -1,0 +1,90 @@
+{
+ "desc": "Settings redesign, the tab row (W4): Modes stands where the Wardrobe's tab stood (tab 6), the GameCube menu look, a phone held sideways (touch build, 2532x1170): the row with Modes chosen (still row_modes: same count, spacing and hand as before, the word Modes), A enters the Modes pages (modes_party), R through every strip page (a still each), L one back, the Party page by a tap on the strip (modes_tapped), B back to the tab row (row_back)",
+ "groups": [
+  "s3",
+  "s3_tabs",
+  "s3_tabs_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 6 600",
+  "wait 40",
+  "shot row_modes",
+  "press a",
+  "wait 60",
+  "shot modes_party",
+  "press r",
+  "wait 40",
+  "shot modes_battles",
+  "press r",
+  "wait 40",
+  "shot modes_runs",
+  "press r",
+  "wait 40",
+  "shot modes_story",
+  "press r",
+  "wait 40",
+  "shot modes_daily",
+  "press r",
+  "wait 40",
+  "shot modes_shown",
+  "press l",
+  "wait 40",
+  "dev finger row:sub:Party",
+  "dev wait 40",
+  "shot modes_tapped",
+  "press b",
+  "wait 40",
+  "shot row_back",
+  "end"
+ ],
+ "expect_shots": [
+  "row_modes",
+  "modes_party",
+  "modes_battles",
+  "modes_runs",
+  "modes_story",
+  "modes_daily",
+  "modes_shown",
+  "modes_tapped",
+  "row_back"
+ ],
+ "log_must": [
+  "^.s3. modes opened .its tab entered.$",
+  "^.pause. sub-tab Battles .by pad.",
+  "^.pause. sub-tab Runs .by pad.",
+  "^.pause. sub-tab Story .by pad.",
+  "^.pause. sub-tab Daily .by pad.",
+  "^.pause. sub-tab Shown .by pad.",
+  "^.pause. sub-tab Daily .by pad.",
+  "^.pause. sub-tab Party .by tap.",
+  "^.s3. modes left: back to the tabs$",
+  "^.input. end$"
+ ],
+ "log_must_not": [
+  "^.s3. modes not opened",
+  "^.s3. wardrobe not opened"
+ ],
+ "timeout": 360
+}

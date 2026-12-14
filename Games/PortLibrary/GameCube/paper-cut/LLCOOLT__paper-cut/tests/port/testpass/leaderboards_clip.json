@@ -1,0 +1,51 @@
+{
+ "desc": "Leaderboards (Modes, Battles; not a Lab) from the Start menu's Settings tab: Modes, Battles, See the board (TTYD_PAUSE_ROW) opens the board's page. A test game's services point at nothing on this computer (testpass NO_LIVE_SERVICES), so the board is asked for there and its page says it couldn't be fetched. Checked: the board's fetch went out to the services' /board for this game (its failure logged by boards.cpp). Against the real worker run locally (a board with runs, a run posted, empty, unreachable): leaderboards_standin_*, leaderboards_unreachable",
+ "groups": [
+  "modes",
+  "boards",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Modes/Runs/See the board",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 300",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 240",
+  "shot clip_end",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Leaderboards",
+  "shows": "Start menu, Modes, Battles -> the board's page"
+ },
+ "log_must": [
+  "^\\[boards\\] https://127\\.0\\.0\\.1:9/board\\?board=\\S+&game=G8ME01&v=\\S+: ",
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Modes/Runs/See the board': the cursor on it"
+ ],
+ "log_must_not": [
+  "\\[pause\\] Leaderboards: Leaderboards need the online relay"
+ ],
+ "timeout": 300,
+ "new": true
+}

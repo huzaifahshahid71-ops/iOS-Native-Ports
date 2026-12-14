@@ -1,0 +1,14 @@
+# A YouTube channel found by its @handle (written from the YouTube Data API v3's documented fields,
+# no real channel or key): channels.list makes the handle a channel; search.list (eventType=live)
+# finds no live video at first (not live yet: looked at again), then the live one; videos.list names
+# its chat; liveChatMessages.list's first answer is old (not heard), the next one's !gift comes in a
+# battle; then a 403 (the key's quota used up, or the API off): the chat drops, the status says
+# why, and every try after waits longer (the 403 answers each). Read by
+# port/settings/features/crowd_chat.cpp with $TTYD_CROWD_FAKE (the format is described there).
+http 200 {"kind":"youtube#channelListResponse","etag":"c0","pageInfo":{"totalResults":1,"resultsPerPage":5},"items":[{"kind":"youtube#channel","etag":"c1","id":"UCpapercuttest000000000A"}]}
+http 200 {"kind":"youtube#searchListResponse","etag":"s0","regionCode":"US","pageInfo":{"totalResults":0,"resultsPerPage":1},"items":[]}
+http 200 {"kind":"youtube#searchListResponse","etag":"s1","regionCode":"US","pageInfo":{"totalResults":1,"resultsPerPage":1},"items":[{"kind":"youtube#searchResult","etag":"s2","id":{"kind":"youtube#video","videoId":"PCtestVid02"}}]}
+http 200 {"kind":"youtube#videoListResponse","etag":"e0","items":[{"kind":"youtube#video","id":"PCtestVid02","snippet":{"channelId":"UCpapercuttest000000000A","title":"Paper Cut test","channelTitle":"PaperCutTest","liveBroadcastContent":"live"},"liveStreamingDetails":{"actualStartTime":"2026-11-16T11:50:00Z","activeLiveChatId":"Cg0KC1BDdGVzdFZpZDAyKicKGFVDcGFwZXJjdXR0ZXN0MDAwMDAwMDAwQRILUEN0ZXN0VmlkMDI"}}],"pageInfo":{"totalResults":1,"resultsPerPage":1}}
+http 200 {"kind":"youtube#liveChatMessageListResponse","pollingIntervalMillis":2000,"nextPageToken":"LK1","items":[{"kind":"youtube#liveChatMessage","id":"old1","snippet":{"type":"textMessageEvent","authorChannelId":"UCearlyviewer00000000000","displayMessage":"!gift","textMessageDetails":{"messageText":"!gift"}},"authorDetails":{"channelId":"UCearlyviewer00000000000","displayName":"EarlyViewer"}}]}
+http @battle 200 {"kind":"youtube#liveChatMessageListResponse","pollingIntervalMillis":2000,"nextPageToken":"LK2","items":[{"kind":"youtube#liveChatMessage","id":"new1","snippet":{"type":"textMessageEvent","authorChannelId":"UClookupviewer0000000000","displayMessage":"!gift","textMessageDetails":{"messageText":"!gift"}},"authorDetails":{"channelId":"UClookupviewer0000000000","displayName":"LookupViewer"}}]}
+http 403

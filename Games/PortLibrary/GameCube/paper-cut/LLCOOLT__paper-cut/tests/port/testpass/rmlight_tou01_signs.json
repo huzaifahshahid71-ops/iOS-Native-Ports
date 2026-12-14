@@ -1,0 +1,73 @@
+{
+ "desc": "Glitz Pit lobby tou_01 in the remake look: its emissive pattern materials (signs, lights) glow through their pattern's alpha alone, the rest of each surface plain lit; no flat white surfaces",
+ "groups": [
+  "remake_rooms",
+  "remake_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_MAP": "tou_01"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_scenes": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "wait 90",
+  "shot lobby",
+  "end"
+ ],
+ "expect_shots": [
+  "lobby"
+ ],
+ "hue_check": {
+  "lobby": [
+   {
+    "what": "blown-out white (the crowd stands glowed whole, x 3.5-5, before)",
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     1.0
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.97,
+     1.0
+    ],
+    "max": 0.25
+   }
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

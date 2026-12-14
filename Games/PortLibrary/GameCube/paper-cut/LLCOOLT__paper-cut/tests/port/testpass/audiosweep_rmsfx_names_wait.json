@@ -1,0 +1,43 @@
+{
+ "groups": [
+  "remake_sfx",
+  "audio",
+  "audiosweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "desc": "Remake sound effects on a first launch with only the remake's soundtrack on (a fresh user folder: the remake's names not made yet, so the pairs are keys): a sound looked up before the names are known plays the game's for now and is looked up again once they are, never kept as 'no remake counterpart' for the run; the waves cached before the sound tables get their ducking then (seen: the jump cached before the tables were read). The Underground (tik_01, story 405)",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_PLAY": "+200,SFX_MARIO_JUMP1,SFX_MARIO_JUMP1,+3000,SFX_MARIO_JUMP1",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 9000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] the sound tables are read now: [1-9]\\d* cached sounds' ducking set",
+  "^\\[remake sfx\\] SFX_MARIO_JUMP1 -> #h[0-9a-f]{16}",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK LOOP",
+  "SFX_MARIO_JUMP1: the game's \\(no remake counterpart\\)",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,55 @@
+{
+ "desc": "Results screen, won, touch on a phone held upright in English (Japanese needs the JP release, which has no touch build: results_demo_won_ja_phone shows it): the window fits the small picture; a tap on Retry",
+ "groups": [
+  "results"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RESULTS_DEMO": "won",
+  "TTYD_RESULTS_DEMO_FRAME": 200,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "widescreen": 0,
+  "aspect_ratio": 1,
+  "window_w": 720,
+  "window_h": 1280,
+  "menu_language": 1
+ },
+ "input": [
+  "wait 180",
+  "shot clip_start",
+  "until results 1800",
+  "wait 40",
+  "shot phone_summary",
+  "dev finger 0.184 0.51 4",
+  "dev wait 30",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "phone_summary",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[results\\] shown: demo",
+  "\\[results\\] closed: retry"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "results screen",
+  "shows": "Results screen, won, touch on a phone held upright in Japanese"
+ },
+ "timeout": 240,
+ "build": "touch"
+}

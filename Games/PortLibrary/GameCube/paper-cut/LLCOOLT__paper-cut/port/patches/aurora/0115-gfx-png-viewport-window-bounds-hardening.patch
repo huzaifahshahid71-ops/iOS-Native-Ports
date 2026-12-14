@@ -1,0 +1,134 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 16:13:00 -0500
+Subject: [PATCH] gfx: harden texture-pack fs, PNG bounds, window NaN, and viewport/scissor
+
+- texture_replacement.cpp: use non-throwing is_regular_file(ec).
+- png_io.cpp: validate PNG width/height/rowBytes before allocating.
+- window.cpp: guard 0x0 and non-finite aspect ratios in framebuffer scaling.
+- encoding.cpp: clamp viewport coordinates/sizes to render target bounds and
+  clamp signed scissor fields against 0 before unsigned cast.
+---
+ lib/gfx/encoding.cpp            | 18 ++++++++++++------
+ lib/gfx/png_io.cpp              |  5 +++++
+ lib/gfx/texture_replacement.cpp |  3 ++-
+ lib/window.cpp                  |  6 +++---
+ 4 files changed, 22 insertions(+), 10 deletions(-)
+
+diff --git a/lib/gfx/encoding.cpp b/lib/gfx/encoding.cpp
+--- a/lib/gfx/encoding.cpp
++++ b/lib/gfx/encoding.cpp
+@@ -34,7 +34,7 @@
+ constexpr Module Log{"aurora::gfx"};
+ WGPURenderPipeline g_currentPipeline = nullptr;
+ 
+-void apply_viewport(const wgpu::RenderPassEncoder& pass, const Viewport& vp) {
++void apply_viewport(const wgpu::RenderPassEncoder& pass, const Viewport& vp, const wgpu::Extent3D& size) {
+   float minDepth = gx::UseReversedZ ? 1.f - vp.zfar : vp.znear;
+   float maxDepth = gx::UseReversedZ ? 1.f - vp.znear : vp.zfar;
+   // The depth range must be within [0, 1], min <= max, on every API (WebGPU, D3D12, Vulkan without
+@@ -55,14 +55,20 @@
+       maxDepth = 1.f;
+     }
+   }
+-  pass.SetViewport(vp.left, vp.top, vp.width, vp.height, minDepth, maxDepth);
++  const float maxW = static_cast<float>(size.width);
++  const float maxH = static_cast<float>(size.height);
++  float left = std::isfinite(vp.left) ? std::clamp(vp.left, 0.f, maxW) : 0.f;
++  float top = std::isfinite(vp.top) ? std::clamp(vp.top, 0.f, maxH) : 0.f;
++  float width = std::isfinite(vp.width) ? std::clamp(vp.width, 0.f, maxW - left) : 0.f;
++  float height = std::isfinite(vp.height) ? std::clamp(vp.height, 0.f, maxH - top) : 0.f;
++  pass.SetViewport(left, top, width, height, minDepth, maxDepth);
+ }
+ 
+ void apply_scissor(const wgpu::RenderPassEncoder& pass, const ClipRect& sc, const wgpu::Extent3D& size) {
+-  const auto x = std::clamp(static_cast<uint32_t>(sc.x), 0u, size.width);
+-  const auto y = std::clamp(static_cast<uint32_t>(sc.y), 0u, size.height);
+-  const auto w = std::clamp(static_cast<uint32_t>(sc.width), 0u, size.width - x);
+-  const auto h = std::clamp(static_cast<uint32_t>(sc.height), 0u, size.height - y);
++  const auto x = std::clamp(static_cast<uint32_t>(std::max<int32_t>(0, sc.x)), 0u, size.width);
++  const auto y = std::clamp(static_cast<uint32_t>(std::max<int32_t>(0, sc.y)), 0u, size.height);
++  const auto w = std::clamp(static_cast<uint32_t>(std::max<int32_t>(0, sc.width)), 0u, size.width - x);
++  const auto h = std::clamp(static_cast<uint32_t>(std::max<int32_t>(0, sc.height)), 0u, size.height - y);
+   pass.SetScissorRect(x, y, w, h);
+ }
+ 
+@@ -160,7 +166,7 @@
+     switch (cmd.type) {
+     case CommandType::SetViewport: {
+       const auto& vp = cmd.data.setViewport;
+-      apply_viewport(pass, vp);
++      apply_viewport(pass, vp, passInfo.colorAttachments[SceneColorAttachmentIndex].size);
+       currentViewport = vp;
+       hasViewport = true;
+     } break;
+@@ -182,7 +188,7 @@
+       pass.SetBindGroup(0, resources().staticBindGroup);
+       pass.SetBindGroup(2, gx::g_emptyTextureBindGroup);
+       if (hasViewport) {
+-        apply_viewport(pass, currentViewport);
++        apply_viewport(pass, currentViewport, passInfo.colorAttachments[SceneColorAttachmentIndex].size);
+       }
+       if (hasScissor) {
+         apply_scissor(pass, currentScissor, passInfo.colorAttachments[SceneColorAttachmentIndex].size);
+diff --git a/lib/gfx/png_io.cpp b/lib/gfx/png_io.cpp
+--- a/lib/gfx/png_io.cpp
++++ b/lib/gfx/png_io.cpp
+@@ -77,6 +77,11 @@
+ 
+   png_read_update_info(structs.pStruct, structs.pInfo);
+   rowBytes = png_get_rowbytes(structs.pStruct, structs.pInfo);
++  if (width == 0 || height == 0 || width > 16384 || height > 16384 || rowBytes == 0 ||
++      rowBytes > std::numeric_limits<size_t>::max() / height) {
++    Log.error("Invalid PNG dimensions {}x{} (rowBytes {})", width, height, rowBytes);
++    return std::nullopt;
++  }
+   rowPointers.resize(height);
+ 
+   imageData.append_zeroes(rowBytes * height);
+diff --git a/lib/gfx/texture_replacement.cpp b/lib/gfx/texture_replacement.cpp
+--- a/lib/gfx/texture_replacement.cpp
++++ b/lib/gfx/texture_replacement.cpp
+@@ -1853,7 +1853,8 @@
+       break;
+     }
+ 
+-    if (!it->is_regular_file()) {
++    if (!it->is_regular_file(ec)) {
++      ec.clear();
+       continue;
+     }
+ 
+diff --git a/lib/window.cpp b/lib/window.cpp
+--- a/lib/window.cpp
++++ b/lib/window.cpp
+@@ -101,7 +101,7 @@
+ }
+ 
+ Vec2<int> scale_frame_buffer_to_aspect(int w, int h, float scale, float aspect) {
+-  if (w <= 0 || h <= 0 || scale <= 0.f || aspect <= 0.f) {
++  if (w <= 0 || h <= 0 || scale <= 0.f || !(aspect > 0.f) || !std::isfinite(aspect)) {
+     return {std::max(w, 1), std::max(h, 1)};
+   }
+   const int baseW = std::max(1, static_cast<int>(std::lround(static_cast<float>(w) * scale)));
+@@ -113,7 +113,7 @@
+ }
+ 
+ Vec2<int> fit_frame_buffer_to_aspect(int width, int height, float aspect) {
+-  if (width <= 0 || height <= 0 || aspect <= 0.f) {
++  if (width <= 0 || height <= 0 || !(aspect > 0.f) || !std::isfinite(aspect)) {
+     return {std::max(width, 1), std::max(height, 1)};
+   }
+   if (static_cast<float>(width) / static_cast<float>(height) > aspect) {
+@@ -553,7 +553,7 @@
+ 
+   int fb_w = native_fb_w;
+   int fb_h = native_fb_h;
+-  if (g_frameBufferScale > 0.f) {
++  if (g_frameBufferScale > 0.f && fb_w > 0 && fb_h > 0) {
+     const auto [baseW, baseH] = vi::configured_fb_size();
+     const auto [scaledW, scaledH] =
+         scale_frame_buffer_to_aspect(static_cast<int>(baseW), static_cast<int>(baseH), g_frameBufferScale,
+-- 
+2.47.0
+

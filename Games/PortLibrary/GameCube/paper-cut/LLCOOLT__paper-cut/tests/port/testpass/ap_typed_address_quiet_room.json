@@ -1,0 +1,66 @@
+{
+ "desc": "Archipelago's connection as a Windows player makes it (0.5.0 report, Discord #support: \"No response from the server\"): WinHTTP's socket (the Windows default, no TTYD_AP_SOCKET) and an address pasted from a text client, \"/connect 127.0.0.1:PORT \" (the command, no ws://, a space after), to a local stand-in server (plain ws://). The address is cleaned and, being this computer's, tried as ws:// first (a wss:// try against a plain server used to wait forever on WinHTTP's handshake, no receive timeout, so ws:// was never reached and the status said connecting for good). Then, from the game's first Set (its room key: the file in Rogueport, never during the start, whose length is the machine's frame pace), the room stays quiet for 11 s of wall time (the game runs on, until the DeathLink's Game Over brings back the title: wait_seq 1, not a frame count, which at a display-paced 60 frames a second outran the timeout), longer than the handshake's 10 s timeout, and Luigi's DeathLink still comes through: a quiet room isn't taken for a dead one",
+ "groups": [
+  "moderun",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "300",
+    "--slot-data",
+    "{\"goal\": 1, \"remote_items\": 0, \"death_link\": 1}",
+    "--deathlink-after",
+    "11",
+    "--deathlink-from",
+    "set"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "/connect 127.0.0.1:{aport} ",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 80000
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait_seq 1 50000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: DeathLink from Luigi: Luigi fell\\.",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "the server closed the connection"
+ ],
+ "file_must": {
+  "user/ap_server.jsonl": [
+   "\"cmd\": \"Connect\"",
+   "standin:DeathLink"
+  ]
+ },
+ "timeout": 400
+}

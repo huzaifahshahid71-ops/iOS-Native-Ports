@@ -1,0 +1,65 @@
+{
+ "desc": "Play as Luigi, dojo: The action-command dojo: the pick on Mario's side against the dummy (from moderun_dojo; docs/PLAY_AS.md's modes table)",
+ "groups": [
+  "playas_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "playable_luigi": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN_DOJO": "0,0,1,1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_LEAVE": "4000",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "log_must": [
+  "\\[moderun\\] dojo asked: dummy 0, attacks 0, partner 1, every move 1",
+  "\\[dojo\\] started from gor_01",
+  "\\[moderun\\] Action-command dojo started",
+  "\\[dojo\\] fight: \\S+, attacks 0, partner 1, every move 1",
+  "\\[dojo\\] [a-z]+: (in time|early|late|too long|no press|mashed|done|missed) -?\\d+ \\(press at",
+  "\\[moderun\\] leave asked \\(in a battle\\)",
+  "\\[modes\\] leave: Action-command dojo \\(in its battle\\)",
+  "\\[modes\\] leave: the battle ends as run away",
+  "\\[dojo\\] ended: Mario as he was",
+  "\\[moderun\\] Action-command dojo over after",
+  "\\[moderun\\] control back after Action-command dojo: .*lending 0",
+  "\\[moderun\\] check after Action-command dojo: stats same, partners same, badges same, items same, key items same, coins (\\d+) -> \\1, star points (\\d+) -> \\2, story same",
+  "\\[moderun\\] done",
+  "^\\[play-as\\] battle: Mario \\S+ 1 [A-Za-z]"
+ ],
+ "log_must_not": [
+  "\\[dojo\\] fight refused",
+  "\\[dojo\\] no fighter",
+  "\\[moderun\\] leave refused",
+  "\\[modes\\] leave refused",
+  "\\[moderun\\] control not back",
+  "Another mode is running"
+ ],
+ "timeout": 300,
+ "shots": [
+  1500,
+  3000,
+  6000
+ ],
+ "shots_partial": true
+}

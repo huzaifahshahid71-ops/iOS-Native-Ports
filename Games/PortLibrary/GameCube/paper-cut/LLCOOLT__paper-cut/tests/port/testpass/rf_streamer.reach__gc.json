@@ -1,0 +1,140 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_streamer_play: Streamer mode (the Lab streamer alone on, the setting off at first) in a room on the local stand-in relay: the host opens Start > Multiplayer (the room's code beside Online... in plain letters), Online..., and turns Streamer mode on from its row: the code in the box turns to dots, and back on the fr",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_LABS": "streamer,remake_maps",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "online": {
+  "link": "relay",
+  "check": {
+   "progress": false,
+   "names": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "settings": {
+     "streamer_mode": 0,
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Online...>Streamer mode",
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "shot page_code_shown",
+     "press a",
+     "wait 60",
+     "shot invite_before",
+     "press a",
+     "wait 90",
+     "shot invite_dots",
+     "press b",
+     "wait 20",
+     "wait 60",
+     "shot front_dots",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 60",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "page_code_shown",
+     "invite_before",
+     "invite_dots",
+     "front_dots"
+    ],
+    "log_must": [
+     "^\\[online\\] streamer mode on$",
+     "^\\[online\\] streamer mode: a code or address shown as [-#. :]+$",
+     "^\\[online\\] test: the cursor on 'Online\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Streamer mode'"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer !here 900000"
+    ],
+    "env": {
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "exit": "any",
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "backend": "offscreen"
+   }
+  ]
+ },
+ "timeout": 360,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "expect_shots": []
+}

@@ -1,0 +1,46 @@
+{
+ "desc": "Co-op pings by mouse: a left click on the ground right of Mario in Petal Meadows' first field puts an arrow there (the click's own spot, not Mario's or the nearest enemy's), and it fades after 5 s",
+ "groups": [
+  "coop",
+  "review",
+  "pings"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "dev wait 30",
+  "shot clip_start",
+  "dev click 0.72 0.62",
+  "dev wait 330",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Co-op pings",
+  "shows": "a click on the ground: the arrow lands where clicked and fades"
+ },
+ "log_must": [
+  "^\\[ping\\] player 1 sent a ping at -?[0-9]+, -?[0-9]+ \\(a click or tap\\)$",
+  "^\\[ping\\] player 1: (a spot|an enemy) at",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

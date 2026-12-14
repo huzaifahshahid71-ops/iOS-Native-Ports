@@ -1,0 +1,73 @@
+{
+ "desc": "Modes extra: postgame_gallery again with a review clip (from postgame_gallery.json)",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 18000,
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PAUSE_ROW": "Modes/Story/Chapter 1: Castle and Dragon"
+ },
+ "input": [
+  "wait 60",
+  "shot clip_start",
+  "practice gallery 1",
+  "flag 5598",
+  "flag 5599",
+  "flag 5600",
+  "flag 5601",
+  "flag 5602",
+  "flag 5603",
+  "flag 5604",
+  "flag 5605",
+  "flag 5606",
+  "flag 5607",
+  "press start",
+  "wait 90",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot g0_form",
+  "press a",
+  "wait 60",
+  "shot g1_a",
+  "wait 150",
+  "shot g1_b",
+  "press right",
+  "wait 40",
+  "shot g2_next",
+  "press up",
+  "press up",
+  "wait 30",
+  "shot g3_near",
+  "press b",
+  "wait 40",
+  "shot g4_closed",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "practice gallery: not open",
+  "\\[pause\\] row .Modes/Story/Chapter 1: Castle and Dragon.: the cursor on it"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 150,
+ "new": true,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Gallery",
+  "shows": "the Gallery shut, then open: its models turning, the next",
+  "to": "@clip_end"
+ }
+}

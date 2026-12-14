@@ -1,0 +1,81 @@
+{
+ "desc": "Settings book on a sideways phone, Games and mods > Your games (three links and PM64 sounds): a tap on each link shows its rows on the right page at once (Link Super Paper Mario, Link the remake, Link Paper Mario 64), a tap on the right page goes into the Super Paper Mario link's rows, a tap on the left page comes back. Before, the page's one value row left the right page blank under every link's 'Its rows are on the right page'.",
+ "groups": [
+  "s3",
+  "s3_book"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/PM64 sounds",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "settings_subtabs": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot page",
+  "dev finger row:Link_Super_Paper_Mario",
+  "dev wait 40",
+  "shot spm_preview",
+  "dev finger row:Link_the_remake",
+  "dev wait 40",
+  "shot remake_preview",
+  "dev finger row:Link_Paper_Mario_64",
+  "dev wait 40",
+  "shot pm64_preview",
+  "dev finger row:Link_Super_Paper_Mario",
+  "dev wait 40",
+  "dev finger row:book:right",
+  "dev wait 40",
+  "shot spm_panel",
+  "dev finger row:book:left",
+  "dev wait 40",
+  "shot back_by_tap",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "spm_preview",
+  "remake_preview",
+  "pm64_preview",
+  "spm_panel",
+  "back_by_tap"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/PM64 sounds': the cursor on it",
+  "^\\[book\\] right page: Link Super Paper Mario \\([1-9]\\d* rows\\)",
+  "^\\[book\\] right page: Link the remake \\([1-9]\\d* rows\\)",
+  "^\\[book\\] right page: Link Paper Mario 64 \\([1-9]\\d* rows\\)",
+  "^\\[pause\\] panel Link Super Paper Mario: \\d+ rows$",
+  "^\\[book\\] back to the list by a tap on the left page$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 600
+}

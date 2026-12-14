@@ -1,0 +1,89 @@
+{
+ "desc": "Gameplay matrix, on: Remake > A shorter hunt for General White turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Twilight Town's hint sending Mario straight to General White (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Maps and places, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "usu_00",
+  "TTYD_STORY": "354",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GSWF": "3877",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Maps and places"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_twilight": 0,
+  "remake_warp_pipes": 0,
+  "remake_shortcut_pipes": 0,
+  "remake_pipe_room": 0,
+  "remake_express_skip": 0,
+  "remake_chapter_shortcuts": 0,
+  "remake_keelhaul": 0,
+  "remake_steeple_stairs": 0,
+  "remake_blocks": 0,
+  "remake_ambushes": 0,
+  "remake_merchants": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "talk 4",
+  "wait 30",
+  "where flag 3878 3879 3880",
+  "shot 03_talk",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "\\(3880\\) = 1"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "A shorter hunt for General White (on)",
+  "shows": "Start menu > Settings > Remake > A shorter hunt for General White turned on -> Twilight Town's hint sending Mario straight to General White"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^remake_twilight=1$"
+  ]
+ }
+}

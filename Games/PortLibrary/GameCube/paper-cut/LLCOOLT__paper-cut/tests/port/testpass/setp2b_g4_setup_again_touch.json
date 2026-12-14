@@ -1,0 +1,54 @@
+{
+ "desc": "G4 on a phone: the Start menu's General page, Set up again (the cursor on it); A: asked for the launcher's next start (Before you play and the presets once more)",
+ "groups": [
+  "settings_p2b",
+  "settings_p2b_g4",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_PAUSE_ROW": "General/Starting/Set up again",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "menu_language": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "wait 20",
+  "shot g4_again",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot g4_again_asked",
+  "end"
+ ],
+ "expect_shots": [
+  "g4_again",
+  "g4_again_asked"
+ ],
+ "log_must": [
+  "^\\[first-run\\] set up again \\(the Start menu\\)"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "\\[pause_row\\] no match"
+ ],
+ "timeout": 300
+}

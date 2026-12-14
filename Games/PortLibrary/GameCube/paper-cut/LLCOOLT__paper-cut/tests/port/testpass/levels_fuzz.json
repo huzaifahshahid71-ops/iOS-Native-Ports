@@ -1,0 +1,24 @@
+{
+ "desc": "Level codes fuzzed ($TTYD_LEVEL_FUZZ, port/settings/features/level_code.cpp): a level's code read back the same (round trip), then 5000 damaged, cut-short, random and random-but-checked codes decoded: none crashes the game, every refusal says why, and anything taken passes every check",
+ "groups": [
+  "levels"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LEVEL_FUZZ": "5000",
+  "TTYD_EXIT_FRAMES": 300
+ },
+ "input": [
+  "wait 200",
+  "end"
+ ],
+ "log_must": [
+  "\\[levels\\] round trip: ok",
+  "\\[levels\\] fuzz: 5000 codes, \\d+ refused, \\d+ taken, 0 unsafe"
+ ],
+ "timeout": 180,
+ "start": "gor_01.s0"
+}

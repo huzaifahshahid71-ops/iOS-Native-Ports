@@ -1,0 +1,87 @@
+{
+ "desc": "Remake look ON with the remake's battle pictures OFF (texture_remake_battle 0) and the game's bare reels (TTYD_REMAKE_GC_SLOTGLOW=1): remakefx_lvup_bingo_on's battle, to split the BINGO's missing cards (playtest 12-07) between the battle picture set (the cards and reels' remake pictures) and the rest of the remake look: the reels' cards shown here and not in remakefx_lvup_bingo_on point at the battle set",
+ "groups": [
+  "remakefx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_FRAMES": "900",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_FOE_HP": "40",
+  "TTYD_TEST_BINGO_PARTNER": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_GC_SLOTGLOW": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_look": 1,
+  "remake_menus": 1,
+  "remake_rooms": 0,
+  "texture_remake_battle": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 30",
+  "stars 1",
+  "sp 100",
+  "starpoints 99",
+  "shot clip_start",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 200",
+  "shot battle",
+  "until lvup 9000",
+  "shot lvup",
+  "until lvend 6000",
+  "shot lvend",
+  "wait_seq 2 3000",
+  "wait 60",
+  "shot field",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "battle",
+  "lvup",
+  "lvend",
+  "field"
+ ],
+ "log_must": [
+  "^\\[story\\] test: the BINGO's reels spin",
+  "^\\[curtain\\] level-up on the GameCube's stage: its own side curtains \\(fade \\d+\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 8,
+  "width": 640,
+  "feature": "the BINGO reels with the remake look on and its battle pictures off",
+  "shows": "the battle from its start, the BINGO, the level-up, back to the field",
+  "frames": 8000
+ },
+ "user_from": "remake2d_prepare"
+}

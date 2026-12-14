@@ -1,0 +1,75 @@
+{
+ "desc": "Paper notes by the touch controls (the touch build, a phone's screen; Paper Mario's Spin Dash on, a ROM linked; TTYD_NOTES_TEST, no relay; Rogueport's harbour): the stick turns Mario to the gold note, the touch A opens it (its \"!\" over it, the balloon saying \"Tap: Read\"), the touch B closes it; a short touch of L by the note spins (it does not open); the touch L held about half a second puts up the quick wheel, the touch B closes it; the touch controls in their 0.5.1 places",
+ "groups": [
+  "notes",
+  "notes_input",
+  "touch",
+  "pm64_spin",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "build": "touch",
+ "settings": {
+  "paper_notes": 1,
+  "pm64_spin": 1,
+  "notes_read_a": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 8 5 4;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "300",
+  "TTYD_TOUCH_DEVICE": "1920x1080@370",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "input": [
+  "wait 380",
+  "dev touch stick-right 2",
+  "wait 12",
+  "shot faced",
+  "dev touch a 4",
+  "wait 20",
+  "shot opened",
+  "dev touch b 4",
+  "wait 20",
+  "# the touch L tapped by the note, the stick held right through the spin: he runs on",
+  "through stick 127 0",
+  "dev touch l 4",
+  "watch 70",
+  "expect control 20",
+  "expect motion run 20",
+  "release",
+  "wait 20",
+  "dev touch l 40",
+  "wait 10",
+  "shot wheel",
+  "dev touch b 4",
+  "wait 20",
+  "end"
+ ],
+ "expect_shots": [
+  "faced",
+  "opened",
+  "wheel"
+ ],
+ "timeout": 280,
+ "log_must": [
+  "^\\[notes\\] drawn: .*balloon t0; text 'A Star Piece hidden here\\?'; text '\\+4'; prompt 'Tap: Read'",
+  "^\\[notes\\] A opens t0 \\(faced\\)$",
+  "^\\[notes\\] read t0 by A$",
+  "^\\[notes\\] closed t0 \\(B\\)$",
+  "\\[spin\\] Mario spins at .*: \\d+ frames",
+  "^\\[notes\\] wheel open$",
+  "^\\[notes\\] wheel closed \\(B\\)$"
+ ],
+ "log_must_not": [
+  "\\[spin\\] Mario spins at(?:.*\\n)*?\\[notes\\] read t0 by",
+  "\\[input\\] FAIL"
+ ],
+ "new": true
+}

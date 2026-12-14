@@ -1,0 +1,51 @@
+{
+ "desc": "Remake sound effects never drop a sound: Doopliss's fight (jin_00, battle 6) with a full crowd, jumps, hammer, hits and action commands; under each remake sound the game's own runs silently on the same slot, and the remake's must come out no more than 10 dB under it where the game's is heard ([sfx parity], remake_sfx_pc.c), from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR)",
+ "groups": [
+  "remake_sfx",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "jin_00",
+  "TTYD_STORY": 200,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "3",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_COVERAGE": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "remake_music": 1,
+  "remake_sfx_on": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 60",
+  "stars 0xff",
+  "audience 150",
+  "battle 6",
+  "wait_seq 4 1200",
+  "wait 2400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[sfx parity\\] SFX_\\S+: the remake's",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive",
+  "QUIETER"
+ ],
+ "timeout": 600
+}

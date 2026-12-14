@@ -1,0 +1,51 @@
+{
+ "desc": "Instant replay of stylish turns (Lab stylish_replay alone): Petal Meadows Goombas (hei_00, battle 4) the computer playing (it makes no Stylish moves and the debug Auto Command badge can't be given, so a turn's score is its foes defeated, damage and the win); the first turn scoring 1 or more (TTYD_TURN_REPLAY_MIN=1: a foe defeated) is offered, taken by controller 1's Z, played back from the turning camera and saved by its Y halfway, then the game is put back: the fingerprint after the replay is the one before it and the battle plays on (whether the replay's last frame matched the turn's is logged, not required: the test's auto battler keeps state of its own); captures of the offer, the replay every 30 frames and the battle after (the test's controller takes only the first offer; the later turns' offers go by untaken, as a player's would)",
+ "groups": [
+  "turn_replay",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "stylish_replay",
+  "TTYD_MAP": "hei_00",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TURN_REPLAY_LOG": "1",
+  "TTYD_TURN_REPLAY_MIN": "1",
+  "TTYD_TURN_REPLAY_AUTO": "pad",
+  "TTYD_EXIT_FRAMES": 4200
+ },
+ "input": [
+  "wait 60",
+  "audience 100",
+  "stars 1",
+  "battle 4",
+  "wait 4000",
+  "end"
+ ],
+ "log_must": [
+  "\\[turnreplay\\] turn begins at retrace \\d+: kept \\d+ MiB",
+  "\\[turnreplay\\] turn ends: \\d+ reads, stylish \\d+, superguards \\d+, damage \\d+, defeated [1-9]",
+  "\\[turnreplay\\] offer: score \\d+",
+  "\\[turnreplay\\] replay taken: digest before [0-9a-f]{16}",
+  "\\[turnreplay\\] saved as turn replay 1:",
+  "\\[turnreplay\\] replay ends \\(played\\) after \\d+ reads: back as it was, digest before ([0-9a-f]{16}) after \\1: same",
+  "\\[turnreplay\\] turn begins at retrace \\d+: .*\\(the battle plays on after a replay\\)"
+ ],
+ "log_must_not": [
+  "DIFFERENT",
+  "back FAILED"
+ ],
+ "expect_shots": [
+  "turnreplay_offer",
+  "turnreplay_play_00",
+  "turnreplay_play_01",
+  "turnreplay_after"
+ ],
+ "timeout": 300
+}

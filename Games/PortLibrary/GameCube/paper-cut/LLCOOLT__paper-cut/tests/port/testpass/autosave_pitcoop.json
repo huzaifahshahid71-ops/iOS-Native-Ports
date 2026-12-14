@@ -1,0 +1,96 @@
+{
+ "desc": "Autosave on (every room) through moderun_pitcoop's run of the Pit in co-op: at each floor reached, the run's deepest floor kept in pit_coop.txt at once (not only at the run's end), and the story's file saved on each new floor (the Pit is the file's own: nothing lent), which then loads on that floor (autosave_pit_load shows it headless)",
+ "groups": [
+  "autosave"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "autosave": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN_PITCOOP": "2",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "input": [
+  "wait_map jon_00 3000",
+  "wait 120",
+  "where",
+  "fight 3000",
+  "wait 300",
+  "walk_to 0 70 900",
+  "wait 10",
+  "hold up+a 12",
+  "hold up 6",
+  "wait 30",
+  "walk_to 0 0 120",
+  "where",
+  "hold down 60",
+  "wait 400",
+  "where",
+  "fight 3000 any",
+  "until battle over 9000",
+  "until control 1200",
+  "wait 300",
+  "walk_to 0 70 900",
+  "wait 10",
+  "hold up+a 12",
+  "hold up 6",
+  "wait 30",
+  "walk_to 0 0 120",
+  "where",
+  "hold down 60",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "\\[moderun\\] Pit in co-op asked: 2 floors, then leave",
+  "\\[pit\\] co-op run from gor_01",
+  "\\[moderun\\] Pit of 100 Trials in co-op started",
+  "\\[input\\] frame \\d+: fight enemy: beaten after \\d+ frames[\\s\\S]*\\[input\\] frame \\d+: fight enemy: beaten after",
+  "\\[moderun\\] Pit in co-op: floor 3 reached",
+  "\\[moderun\\] Pit of 100 Trials in co-op: leave asked \\(in the field\\)",
+  "\\[modes\\] leave: Pit of 100 Trials in co-op$",
+  "\\[pit\\] co-op run over at floor 3,",
+  "\\[moderun\\] Pit of 100 Trials in co-op over after",
+  "\\[moderun\\] control back after Pit of 100 Trials in co-op: .*lending 0",
+  "\\[moderun\\] check after Pit of 100 Trials in co-op: stats \\w+, partners same, badges same, items \\w+, key items same, coins \\d+ -> \\d+, star points \\d+ -> \\d+, story same",
+  "\\[moderun\\] done",
+  "^\\[autosave\\] Pit in co-op: floor 1 kept as the deepest$",
+  "^\\[autosave\\] Pit in co-op: floor 2 kept as the deepest$",
+  "^\\[autosave\\] Pit in co-op: floor 3 kept as the deepest$",
+  "^\\[autosave\\] file \\d saved in jon_00, Pit floor 2$",
+  "^\\[autosave\\] file \\d saved in jon_00, Pit floor 1$"
+ ],
+ "log_must_not": [
+  "\\[input\\] battle: no enemy NPC",
+  "\\[input\\] fight: no enemy NPC on this map",
+  "\\[input\\] frame \\d+: walk_to .*: not reached",
+  "\\[moderun\\] leave refused",
+  "\\[moderun\\] control not back",
+  "Another mode is running"
+ ],
+ "timeout": 450,
+ "file_must": {
+  "user/pit_coop.txt": [
+   "^floor 3 ms \\d+"
+  ]
+ }
+}

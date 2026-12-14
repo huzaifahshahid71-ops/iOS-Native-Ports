@@ -1,0 +1,86 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_SET_lab_spm_pixl_partners": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_LABS": "spm_link,spm_pixl_partners,-spm_pixl_party",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Link Super Paper Mario"
+ },
+ "settings": {
+  "pm64_partners": 0
+ },
+ "timeout": 900,
+ "desc": "Labs B, spm_pixl_partners: a Super Paper Mario Pixl fighting in a partner's place: its Settings row found and set and its form used, the menu closed, by the mouse alone, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_spm_pixl_partners",
+  "labs_b_parity"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev click tab:settings",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 40",
+  "shot row",
+  "dev wait 30",
+  "shot row_set",
+  "dev wait 30",
+  "shot form",
+  "dev click row:Pixl_in_battle",
+  "dev wait 30",
+  "dev click row:Pixl_in_battle",
+  "dev wait 30",
+  "dev wait 30",
+  "shot picked",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set",
+  "form",
+  "picked"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Link Super Paper Mario': (the cursor on it|found on the [^']+ page)",
+  "^\\[spm\\] Pixl in battle: \\S.* \\(the Start menu\\)$",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "^\\[flows\\] FAIL"
+ ],
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "hei_00.s405.p1-2-3-4-5-6-7"
+}

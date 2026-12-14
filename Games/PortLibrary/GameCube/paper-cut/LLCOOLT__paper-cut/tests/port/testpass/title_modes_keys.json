@@ -1,0 +1,62 @@
+{
+ "desc": "The title's Modes by keyboard (the default keys: Enter is Start, the arrows the stick, Space is A, Escape backs out of menus): Enter brings the buttons, Right to Modes, Space opens the hub over the title on the boss rush's start (TTYD_PAUSE_ROW), Space twice keeps it; the rush plays from the hidden hold room and is left 600 frames in (TTYD_MODERUN_LEAVE), back on the title's Modes list; Escape backs out of the rush's own page and Escapes back through Battles and the Modes home close the hub back to the buttons; nothing is saved",
+ "groups": [
+  "modes",
+  "title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PAUSE_ROW": "Modes/Battles/Start the boss rush",
+  "TTYD_MODERUN": 1,
+  "TTYD_MODERUN_LEAVE": 600,
+  "TTYD_EXIT_FRAMES": 5200
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "key Return 4",
+  "wait 40",
+  "key Right 4",
+  "wait 20",
+  "key Space 4",
+  "wait 150",
+  "key Space 4",
+  "wait 20",
+  "key Space 4",
+  "wait 2800",
+  "shot 01_back_on_the_list",
+  "key Escape 4",
+  "wait 40",
+  "dev ifnot menu closed then key esc 4",
+  "wait 40",
+  "dev ifnot menu closed then key esc 4",
+  "wait 90",
+  "shot 02_the_buttons",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_back_on_the_list",
+  "02_the_buttons"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "(?s)^\\[title\\] chosen: Modes \\(of 4 buttons\\).*^\\[title\\] Modes: Boss rush picked: into it from the hold room.*^\\[title\\] Modes: Boss rush on.*^\\[title\\] Modes: back to the title.*^\\[title\\] Modes: back on the list.*^\\[title\\] Modes: the hub closed: back to the title's buttons"
+ ],
+ "log_must_not": [
+  "the hold room shown",
+  "hidden too long",
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "STUCK"
+ ]
+}

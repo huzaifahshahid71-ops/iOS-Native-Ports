@@ -1,0 +1,51 @@
+{
+ "desc": "Remake rooms, Hooktail Castle's stairs room (gon_04) at 16:9: the remake's own framing, unchanged (the reference for remake_cam_gon04_43)",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_CAM_FRAMELOG": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto 150 0 -60",
+  "wait 60",
+  "shot floor",
+  "goto 330 75 -121",
+  "wait 60",
+  "shot stage",
+  "end"
+ ],
+ "expect_shots": [
+  "floor",
+  "stage"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake-cam\\] gon_04: on curve "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400
+}

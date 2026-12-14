@@ -1,0 +1,67 @@
+{
+ "groups": [
+  "coop",
+  "brothers",
+  "p34",
+  "p34_units",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "desc": "(16:9) Four fighters (T13), every ally a player's: Brothers mode with four players: Mario, Luigi (player 2), the partner (player 3 plays its turns, no fighter of their own) and player 4's own fighter: four allies, never five. The row anchored at the stage's left: Mario -51, then -84, -117, the last -150 on the back row (z -16). Auto-played; the stills are for the frame check",
+ "backend": "offscreen",
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_SET_brothers_mode": "1",
+  "TTYD_SET_four_fighters": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_P4_PRESS": "start@260",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 300",
+  "join 2",
+  "join 3",
+  "join 4",
+  "wait 150",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait 400",
+  "shot four_allies",
+  "wait_seq 2 8000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[brothers\\] Luigi in the battle",
+  "^\\[coop\\] Player 3 joined: their stick walks the partner\\.",
+  "^\\[extras\\] P3 plays Mario's partner \\(Brothers mode\\): no fighter of their own",
+  "^\\[extras\\] P4's .* in the battle \\(unit \\d+, HP \\d+/\\d+\\) at -106,-48",
+  "^\\[extras\\] P4's turn",
+  "^\\[brothers\\] Luigi's turn",
+  "^\\[coop\\] a partner unit's turn \\(unit \\d+\\): player 3 plays it \\(Brothers mode\\)",
+  "^\\[extras\\] formation: 4 allies: unit \\d+ at -51,6 unit \\d+ at -84,-16 unit \\d+ at -117,6 unit \\d+ at -150,-16"
+ ],
+ "expect_shots": [
+  "four_allies"
+ ],
+ "timeout": 400,
+ "log_must_not": [
+  "^\\[extras\\] P3's .* in the battle \\(unit",
+  "^\\[extras\\] formation: 5 allies",
+  "^\\[coop\\] player 3's companion comes"
+ ]
+}

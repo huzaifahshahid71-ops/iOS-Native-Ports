@@ -1,0 +1,78 @@
+{
+ "desc": "Quick states (Tools > Practice states > Quick states on): in Rogueport's plaza the Start menu's Settings home has Save state and Load state on its quick row. Save state, Slot 1 (empty: one click saves), the menu closes and the state is taken once the field is back; Mario walks right; Load state, Slot 1 asks first, the second click loads: Mario back in gor_01 where he stood. Shots: after the walk, after the load (compare Mario's place with the first 'where')",
+ "groups": [
+  "tools",
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "quick_states": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "timeout": 300,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "dev until control 1800",
+  "where",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "dev click row:Save_state",
+  "wait 40",
+  "dev click prow:Slot_1",
+  "wait 40",
+  "dev until nomenu 300",
+  "wait 60",
+  "hold right 40",
+  "wait 30",
+  "where",
+  "shot walked",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "dev click row:Load_state",
+  "wait 40",
+  "dev click prow:Slot_1",
+  "wait 20",
+  "dev click prow:Slot_1",
+  "wait 40",
+  "dev until nomenu 300",
+  "wait 60",
+  "where",
+  "shot loaded",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "walked",
+  "loaded"
+ ],
+ "log_must": [
+  "\\[s3\\] home: Save state \\(by ",
+  "\\[qstates\\] page: save slot 1",
+  "\\[qstates\\] saved slot 1: gor_01",
+  "\\[savestate\\] Saved state 1",
+  "\\[qstates\\] page: slot 1 to load: asks first",
+  "\\[qstates\\] page: load slot 1",
+  "\\[qstates\\] loaded slot 1: gor_01",
+  "\\[savestate\\] Loaded state 1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[qstates\\] .* refused",
+  "\\[qstates\\] .* given up",
+  "Save states: "
+ ],
+ "start": "gor_01.s0"
+}

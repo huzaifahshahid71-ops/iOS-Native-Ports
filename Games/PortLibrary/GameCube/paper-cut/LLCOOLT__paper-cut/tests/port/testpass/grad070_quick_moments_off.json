@@ -1,0 +1,44 @@
+{
+ "desc": "Graduation 0.7.0 off row for quick_moments: ideas2_quick_chest with quick_moments=0; the input as there, the feature's own lines absent. (Was: Ideas 2, Quicker little moments (chests, item-get pose; turned on, off by default since 12-04): Mario opens the underground's chest in tik_04 (a badge): the lid's opening and his item-get pose run at 2x, the item's window is read and closed, and he has control after)",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_SET_quick_moments": "0",
+  "TTYD_MAP": "tik_04",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "goto 310 0 20",
+  "wait 10",
+  "hold up 25",
+  "wait 10",
+  "press a",
+  "wait 60",
+  "press_until_control a 3000",
+  "wait 30",
+  "expect control",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "timeout": 300,
+ "settings": {
+  "background_input": 1,
+  "quick_moments": 0
+ },
+ "log_must_not": [
+  "^\\[explore\\] quick: "
+ ]
+}

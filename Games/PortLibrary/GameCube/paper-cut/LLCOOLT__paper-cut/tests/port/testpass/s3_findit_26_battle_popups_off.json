@@ -1,0 +1,74 @@
+{
+ "desc": "Find-it task 26 (turn off battle pop-ups), NOW = 3 choices, on the battle's end card (recap_aurora.c): a battle won with Battle recap Full, the card up on the field, 1 Y, its Options prompt, opens the Options window, 2 its third row, Battle pop-ups (down twice), 3 A turns it Off: battle_popups no longer 1 in settings.txt, the Settings row's own key. 16:9 (1280x720); inputs as s3_options_card. Stills: the card, the window, after",
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "all,-pm64_integration,-stylish_replay"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "battle_recap": 2,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "battle_popups": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 130",
+  "shot card_prompt",
+  "press y",
+  "wait 60",
+  "shot options",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot popups_off",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "card_prompt",
+  "options",
+  "popups_off"
+ ],
+ "log_must": [
+  "^\\[recap\\] battle won: ",
+  "^\\[s3\\] options: Battle pop-ups opened \\(3 rows\\)$",
+  "^\\[s3\\] options: Battle pop-ups -> Off$",
+  "^\\[s3\\] options: Battle pop-ups closed \\(by B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600,
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^battle_popups=1$"
+  ]
+ }
+}

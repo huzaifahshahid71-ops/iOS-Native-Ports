@@ -1,0 +1,66 @@
+{
+ "desc": "Chapter select 2.0 (the Lab chapters2) chapter 1 to its real end on Stage kit: the Start menu > Modes > After the story > Chapter 1 opens its playbill page (A), Kit turned to the Stage kit (up, A, down), A raises the curtain; the full run's chained segments play it; at its end the records (<user>/chapter_records.txt), the stamps (curtain call, no Game Over, Stage kit), the shared results screen (Leave picked), the file's story put back and its whole pouch (the Stage kit's: stats same)",
+ "groups": [
+  "chapters2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Modes/Story/Chapter 1",
+  "TTYD_LABS": "chapters2",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_STORY_WATCH": "120",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 400000,
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_AUTO_BATTLE_ITEMS": "1",
+  "TTYD_AUTO_CHOICE": "stg1_hei_q_01:0,stg1_hei_q_02:2,stg1_hei_q_03:3,stg1_hei_q_04:1,stg1_hei_q_05:2,stg1_hei_q_06:0,stg1_hei_q_07:1,stg1_hei_q_08:0,stg1_gon_12_15_yn:1,pc_cj_rows:1",
+  "TTYD_GSWF": "1335",
+  "TTYD_SET_lab_curtain_call": "1"
+ },
+ "expect_shots": [
+  "01_playbill"
+ ],
+ "input": "tests/port/testpass/moderun/chapter1_stage.txt",
+ "log_must": [
+  "\\[chapters\\] chapter 1 again from gor_01",
+  "\\[moderun\\] Chapter select started",
+  "\\[chapters\\] chapter 1 played to its end",
+  "\\[moderun\\] Chapter select over after",
+  "\\[moderun\\] control back after Chapter select: .*lending 0",
+  "\\[moderun\\] check after Chapter select: stats same, partners same, badges same, items same, key items same, coins (\\d+) -> \\1,.*story same",
+  "\\[moderun\\] done",
+  "\\[chapters\\] Playbill: chapter 1, the curtain rises",
+  "\\[chapters\\] split 1 \\(",
+  "\\[chapters\\] Playbill: chapter 1 played in \\d+:\\d\\d:\\d\\d\\.\\d\\d .*kit stage",
+  "\\[results\\]"
+ ],
+ "log_must_not": [
+  "\\[chapters\\] chapter 1 left",
+  "\\[moderun\\] control not back",
+  "Another mode is running",
+  "\\[flows\\] FAIL"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 7200
+}

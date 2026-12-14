@@ -1,0 +1,73 @@
+{
+ "desc": "Wardrobe colours on Mario's paper forms (playtest2, coincraze255: the plane's sheet and the plane wore the default colours): cap Luigi green, overalls Wario yellow, outline red; the boat panel's fold (the sheet) and the boat sailed out and back (a/p_hune-, pictures of its own: recoloured and dumped) wear them as the field model does. Input from playas_look_mario_field_boat.json",
+ "groups": [
+  "cosmetics",
+  "cosmetic_paper"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_COSMETIC_DUMP": "{out}"
+ },
+ "settings": {
+  "playable_luigi": 0,
+  "cosmetic_cap": 2,
+  "cosmetic_overalls": 3,
+  "cosmetic_mario_outline": 1
+ },
+ "input": [
+  "wait 60",
+  "give 0x5",
+  "practice warp tik_02 w_bero_1",
+  "wait_map tik_02 900",
+  "wait 90",
+  "goto ue_1",
+  "wait 30",
+  "shot clip_start",
+  "shot on_panel",
+  "press y",
+  "wait 8",
+  "shot fold_8",
+  "wait 8",
+  "shot fold_16",
+  "wait 8",
+  "shot fold_24",
+  "wait 6",
+  "shot boat_fold",
+  "wait 30",
+  "where boat",
+  "shot boat_on",
+  "stick 100 0 60",
+  "shot boat_sail",
+  "stick -100 0 60",
+  "shot boat_back",
+  "stick 0 100 40",
+  "shot boat_turn",
+  "wait 30",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "on_panel",
+  "boat_fold",
+  "boat_on",
+  "boat_sail",
+  "boat_back"
+ ],
+ "timeout": 420,
+ "log_must": [
+  "^\\[input\\] frame \\d+: where boat\\s*\\n\\[input\\] where: map '\\w+', Mario at -?\\d+ -?\\d+ -?\\d+, .*motion 25,",
+  "^\\[input\\] end$",
+  "^\\[cosmetics\\] dump a_p_hune_ #3:"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ]
+}

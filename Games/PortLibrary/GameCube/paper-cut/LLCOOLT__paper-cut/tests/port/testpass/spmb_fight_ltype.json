@@ -1,0 +1,80 @@
+{
+ "desc": "Super Paper Mario bosses, Mr. L's rematch at 16:9 (tester request): $TTYD_SPMB_TEST=5 with $TTYD_SPMB_LTYPE=1 takes Mario to Star Haven after chapter 7 with his first fight marked won and the Stage kit of chapter 8, Koops out; he talks to Mr. L, whose challenge now offers Brobot L-type first, and picks it; the auto battler plays it with god mode; won. Must: the rematch offered and set, the L-type drawn from the disc's own parts (body, fists, feet, mustache), its own moves (Rocket Punch, Mustache Cutter, Missile Volley, Hand Slam), the robot breaking at half its HP with Mr. L jumping out, his own moves on foot, won, the first win's badge (Power Plus). Watch: the L-type's fists and feet sit round its body and move with it (the stills: battle, mid1), the fist and the mustache fly and come back, Mr. L's jump out of it, back in Star Haven with nothing stuck",
+ "groups": [
+  "spm_bosses",
+  "spm_bosses_fights",
+  "spmb_mirror"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPMB_TEST": "5",
+  "TTYD_SPMB_LTYPE": "1",
+  "TTYD_AUTO_BATTLE": "1"
+ },
+ "settings": {
+  "spm_bosses": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "shot boss",
+  "talk pc_spmb_5 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "shot battle",
+  "wait_battle 2700",
+  "shot mid1",
+  "wait_battle 2700",
+  "shot mid2",
+  "wait_battle 2700",
+  "shot mid3",
+  "wait_seq 2 90000",
+  "wait 300",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spmb\\] test: Mr\\. L's rematch \\(his first fight marked won\\)",
+  "^\\[spmb\\] Mr\\. L's rematch, Brobot L-type: offered",
+  "^\\[spmb\\] Brobot L-type: a/e_lui_robo on a/e_lui_robo_foot, a/e_lui_robo_hand, a/e_lui_robo_hige",
+  "^\\[spmb\\] Mr\\. L: his rematch, in Brobot L-type",
+  "^\\[spmb\\] Mr\\. L drawn in Brobot L-type",
+  "^\\[spmb\\] Mr\\. L's turn [0-9]+ \\(HP [0-9]+%\\): move (45|46|47|48)",
+  "^\\[spmb\\] Brobot L-type breaks: Mr\\. L jumps out",
+  "^\\[spmb\\] Mr\\. L drawn as itself",
+  "^\\[spmb\\] Mr\\. L's turn [0-9]+ \\(HP [0-9]+%\\): move (24|25|26|27|28|43)",
+  "^\\[spmb\\] Brobot L-type: won, the first win: its badge \\(battle result 1\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "\\[spmb\\] Mr\\. L: the model a/(?!.*isn.t a texture palette)",
+  "no Brobot L-type: his rematch isn't offered",
+  "\\[spmb\\] Mr\\. L: won"
+ ],
+ "timeout": 2400,
+ "expect_shots": [
+  "boss",
+  "battle",
+  "after"
+ ]
+}

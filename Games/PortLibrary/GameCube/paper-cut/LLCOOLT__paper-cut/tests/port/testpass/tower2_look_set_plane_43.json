@@ -1,0 +1,81 @@
+{
+ "desc": "The paper plane's set piece's look in en at 4:3: the title card (The paper plane + Spotlights, the hint), the glowing panel, the beam over the moat, the coins in the air",
+ "groups": [
+  "tower2",
+  "tower2_set",
+  "tower2_look"
+ ],
+ "env": {
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ITEMS": "2,3,4,5,8,11",
+  "TTYD_BADGES": "284",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_TOWER_AUTO": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "100",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TOWER_TEST": "f27",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_TOWER_SET": "plane",
+  "TTYD_TOWER_AUTO_MAX": "4000"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "paper_tower_seed": 4242,
+  "menu_language": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "wait 60",
+  "shot clip_start",
+  "wait 140",
+  "shot 01_card",
+  "wait 250",
+  "shot 02_panel",
+  "wait 450",
+  "shot 03_crossing",
+  "wait 300",
+  "shot 04_crossing",
+  "wait 600",
+  "shot 05_far",
+  "wait 1000",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "01_card",
+  "02_panel",
+  "03_crossing",
+  "04_crossing",
+  "05_far",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[tower\\] climb from gor_01, seed 4242 \\(the playbill\\)",
+  "\\[tower\\] set pieces on seed 4242: the plane on floor 27",
+  "\\[tower\\] floor 27: gon_01 \\(gon_s00\\)",
+  "\\[tower\\] floor 27: set piece, the plane: from a_hi",
+  "\\[tower\\] floor 27: took off",
+  "\\[tower\\] floor 27 gate 2: the glide past the spotlight"
+ ],
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "log_must_not": [
+  "\\[tower\\] auto: floor \\d+ not crossed",
+  "panels .* not found"
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "desc": "Shared storage (0.6.0) on: the file played joins the shared storage as the game starts in the field (its stored items in, none put aside), and the box file is written",
+ "groups": [
+  "qol",
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "shared_storage": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "input": [
+  "until still 1600",
+  "wait 20",
+  "shot clip_start",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[sharedstorage\\] file \\d joined: \\d+ items in, 0 put aside; \\d+ shared",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 150,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Shared storage",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

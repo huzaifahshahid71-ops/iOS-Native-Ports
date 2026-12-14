@@ -1,0 +1,47 @@
+{
+ "desc": "Add a game with an N64 header in the byte-swapped (.v64) order, game code NMQE, named rom.bin (never by its name): known as Paper Mario 64 (US); its SHA-1 is no release's, so it says why it didn't link (portYourGamesAdd: known by its contents, then its own link's code); the stage says how it went",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "2:{out}/user/fixtures/rom.bin",
+  "TTYD_PM64_ASK_ANSWER": "no",
+  "TTYD_LAUNCHER_SHOT": "5:addgame_pm64_v64"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_game_fixtures.py",
+   "args": [
+    "pm64_v64"
+   ],
+   "dest": "fixtures/rom.bin"
+  }
+ ],
+ "expect_shots": [
+  "addgame_pm64_v64"
+ ],
+ "log_must": [
+  "^\\[add a game\\] .*rom\\.bin: Paper Mario 64 NMQE$",
+  "^\\[add a game\\] said: Found Paper Mario 64 \\(US\\), but it didn't link: "
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] disc picture"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

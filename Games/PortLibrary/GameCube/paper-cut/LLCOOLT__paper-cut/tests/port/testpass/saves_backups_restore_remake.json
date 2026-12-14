@@ -1,0 +1,55 @@
+{
+ "desc": "Restore a backup from the file select in the remake look (a remake folder linked, Remake models on: the remake's rising curtain over the file select): Y on the file as soon as the menu shows reaches its backups, as with the GameCube's side curtains (saves_backups_restore); A, A: restored",
+ "groups": [
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "saves_backups_make",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1"
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "wait 90",
+  "shot clip_start",
+  "press y",
+  "wait 40",
+  "shot backups_list",
+  "press a",
+  "wait 30",
+  "shot backups_confirm",
+  "press a",
+  "wait 240",
+  "shot backups_restored",
+  "wait 30",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Restore a backup (remake look)",
+  "shows": "the file select -> Y: the file's backups -> A: which one -> A: restored, the answer"
+ },
+ "expect_shots": [
+  "backups_list",
+  "backups_confirm",
+  "backups_restored"
+ ],
+ "log_must": [
+  "^\\[backups\\] file \\d+: restoring ",
+  "^\\[backups\\] file \\d+ restored"
+ ],
+ "timeout": 240,
+ "settings": {
+  "remake_models_on": 1
+ }
+}

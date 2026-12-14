@@ -1,0 +1,76 @@
+{
+ "desc": "Play as Bowser, rogue: A roguelike run won with the pick in every fight (from moderun_rogue_win; docs/PLAY_AS.md's modes table)",
+ "groups": [
+  "playas_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "playable_luigi": 3
+ },
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ROGUE_TEST": "4242,5,1",
+  "TTYD_ROGUE_PICK": "30",
+  "TTYD_ROGUE_FLOORS": "2:battle,3:battle",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "log_must": [
+  "\\[rogue\\] run from gor_01: seed 4242, 5 floors, difficulty 1 \\(level 1, HP 10, FP 5, BP 3\\)",
+  "\\[moderun\\] Roguelike started",
+  "\\[rogue\\] floor 1 of 5: battle \\(pit, battle ([1-9]|10)\\)",
+  "\\[rogue\\] floor 1: battle \\d+, ",
+  "\\[rogue\\] floor 1: battle over \\(1\\)",
+  "\\[rogue\\] draft on floor 1: 2:",
+  "\\[rogue\\] picked 2:\\d+ on floor 1 \\(.*, test\\)",
+  "\\[rogue\\] floor 2 of 5: battle",
+  "\\[rogue\\] picked \\d:\\d+ on floor 2",
+  "\\[rogue\\] floor 3 of 5: battle",
+  "\\[rogue\\] picked \\d:\\d+ on floor 3",
+  "\\[rogue\\] floor 4 of 5: rest",
+  "\\[rogue\\] floor 4: a Toad inn",
+  "\\[rogue\\] picked \\d:\\d+ on floor 4",
+  "\\[rogue\\] floor 5 of 5: boss \\((Blooper|Gold Fuzzy), battle (3|19)\\)",
+  "\\[rogue\\] floor 5: battle over \\(1\\)",
+  "\\[rogue\\] run over: won on floor 5 of 5, \\d+ ms, level \\d+, 4 picks",
+  "\\[rogue\\] history: run \\d+ written \\(won, floor 5 of 5\\)",
+  "\\[rogue\\] the file's pouch back",
+  "\\[rogue\\] back at .* in gor_01",
+  "\\[moderun\\] Roguelike over after",
+  "\\[moderun\\] control back after Roguelike: .*lending 0",
+  "\\[moderun\\] check after Roguelike: stats same, partners same, badges same, items same, key items same, coins (\\d+) -> \\1, star points (\\d+) -> \\2, story same",
+  "\\[moderun\\] done",
+  "^\\[play-as\\] battle: Mario \\S+ 3 [A-Za-z]"
+ ],
+ "log_must_not": [
+  "\\[rogue\\] test start refused",
+  "\\[rogue\\] run over: (lost|left)",
+  "\\[rogue\\] the run couldn't be kept",
+  "\\[moderun\\] control not back",
+  "Another mode is running"
+ ],
+ "timeout": 900,
+ "shots": [
+  1500,
+  3000,
+  6000
+ ],
+ "shots_partial": true
+}

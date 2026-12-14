@@ -1,0 +1,54 @@
+{
+ "desc": "Field item on a partner with partners joined out of story order (the randomizer's): Yoshi out, Goombella and Bobbery joined, Koops/Flurrie/Vivian not; the Start menu's item target list is Mario, Yoshi, Goombella, Bobbery, and its fourth row heals Bobbery (US/JP listed every partner in menu order, cut to the count: Koops, not joined, in his place)",
+ "groups": [
+  "randomizer",
+  "items"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "4,1,3",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait 240",
+  "give 0x94",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "press_until_tab right 2 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press a",
+  "wait 90",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[item\\] field item \\d+ on row 3: partner 3,",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[item\\] field item \\d+ on row \\d+: partner [2567],"
+ ],
+ "timeout": 300
+}

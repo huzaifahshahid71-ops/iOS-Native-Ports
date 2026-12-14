@@ -1,0 +1,62 @@
+{
+ "desc": "Petey Piranha's tells (ss): the move sweep with $TTYD_BOSSFX_CHECK=1 (port/include/port/bossfx_check.h): for each move that hits, its strike, the frame the boss touches its target (read from its model's joints as drawn, port/include/port/boss_tells.h; a thrown part's or a flying look's arrival) and the frame its guard is judged (the hit's: TTYD's window is the 8 frames up to it) are logged, and they must be within 3 frames; the camera must hold the boss and its target in the frame for 90% of the strike. The first bosses' rows also record a clip of every move for review",
+ "groups": [
+  "boss_tells"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SS_SOURCE": "{ssdisc}",
+  "TTYD_SSB_TEST": "3",
+  "TTYD_SSB_SWEEP": "1",
+  "TTYD_BOSSFX_CHECK": "1",
+  "TTYD_BOSSFX_EXPECT": "{repo}/tests/port/bossfx_expect.txt"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "ss_link": 1,
+  "ss_bosses": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "talk pc_ssb_3 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "shot battle",
+  "wait_seq 2 50000",
+  "wait 60",
+  "shot end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ssb\\] Petey\\ Piranha: the fight is set",
+  "^\\[bosstell\\] Petey\\ Piranha move [0-9]+: .* off -?[0-9]+ frames ok"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "^\\[bosstell\\] .*FAIL"
+ ],
+ "timeout": 2700,
+ "expect_shots": [
+  "battle",
+  "end"
+ ]
+}

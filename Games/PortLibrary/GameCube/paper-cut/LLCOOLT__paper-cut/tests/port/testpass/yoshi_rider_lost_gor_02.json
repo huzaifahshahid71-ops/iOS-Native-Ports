@@ -1,0 +1,53 @@
+{
+ "desc": "Riding Yoshi into Frankly's pipe scene (#121): Mario mounts Yoshi in Rogueport's east side (gor_02) after the fence is gone (story 10) and rides up to the pipe, where Frankly's lecture (kurihakase_lecture) stops the party and walks Mario over without normalizing him, as a randomizer seed with an early Yoshi reaches it. Before the fix the stop took the ride from under Mario and the scripted walk never ended; now Yoshi plays his dismount first (portEvtYoshiGetOffFirst), the lecture and Frankly's practice battle play (TTYD_AUTO_BATTLE) and Mario walks off with control",
+ "groups": [
+  "world",
+  "partners",
+  "yoshi_field",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_02,w_bero",
+  "TTYD_STORY": "10",
+  "TTYD_PARTY": "4",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_WATCHDOG": "60",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "wait 60",
+  "press_until_control a 3000",
+  "press x",
+  "wait 40",
+  "where",
+  "walk_to -250 200 900",
+  "walk_to -250 300 300",
+  "wait 60",
+  "where",
+  "press_until_control a 6000",
+  "wait 30",
+  "where",
+  "stick 127 0 40",
+  "wait 20",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'gor_02', .*motion 26, pose M_Y_",
+  "^\\[yoshi\\] a scene takes the party while Mario rides Yoshi",
+  "^\\[input\\] where: map 'gor_02', .*story 11, .*control 1, .*motion (?!26,)\\d+, ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[input\\] where: map 'gor_02', .*story 11, .*control 1, .*motion 26, ",
+  "(?i)fatal:",
+  "watchdog"
+ ],
+ "timeout": 240
+}

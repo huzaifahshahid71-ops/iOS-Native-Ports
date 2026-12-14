@@ -1,0 +1,91 @@
+{
+ "desc": "SPM Pixl party (lab spm_pixl_party) by a controller: Dashell's gate 0 in tik_01 (a ledge reached by his dash jump): the room and the Pixl in her/his partner's place by env/settings, Mario walked to the take-off (setup); the ability by pad X (and the stick/A where the ability needs it), the gate solved and its reward given (logged: the gate's own lines, 'gate 0 solved', 'gate 0 reward'); stills before, during and of the reward. Based on pixlv2_dashell_gate_0",
+ "groups": [
+  "cov_060",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party,pixl_v2",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "tik_01",
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_4": 2,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev wait 20",
+  "goto 340 75 -135",
+  "dev wait 240",
+  "dev wait 30",
+  "where before",
+  "shot clip_start",
+  "shot takeoff",
+  "dev pad 1 x 10",
+  "dev wait 30",
+  "where dash_on",
+  "dev pad 1 lx=70+ly=-70 60",
+  "shot dash_jump",
+  "dev wait 40",
+  "shot landed",
+  "dev wait 30",
+  "shot reward",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "takeoff",
+  "dash_jump",
+  "landed",
+  "reward"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Dashell: a take-off near \\(tik_01 0\\)",
+  "^\\[pixl\\] Dashell: dash on at ",
+  "^\\[pixl\\] Dashell: dash jump from tik_01 take-off 0",
+  "^\\[pixl\\] Dashell: landed at \\S+ -?\\d+ \\S+ \\(tik_01\\)",
+  "^\\[pixl\\] Dashell: gate solved at ",
+  "^\\[pixl\\] Dashell: gate 0 solved$",
+  "^\\[pixl\\] Dashell: gate 0 reward -?\\d+$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "reward refused"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 9000,
+  "window": "640x480",
+  "feature": "SPM Pixl party: a Pixl's own gate and its reward",
+  "shows": "Dashell's ability by pad -> a ledge reached by his dash jump -> the reward"
+ }
+}

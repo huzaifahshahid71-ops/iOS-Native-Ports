@@ -1,0 +1,56 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): Rewind in Rogueport's plaza: walked, then held back 60 frames; stills before, during and after",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_REWIND_LOG": 1,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "rewind": 1,
+  "rewind_seconds": 5,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot start",
+  "wait 1",
+  "shot start_f1",
+  "wait 1",
+  "shot start_f2",
+  "hold right 200",
+  "shot walked",
+  "hold left 300",
+  "wait 100",
+  "shot before",
+  "rewind 60",
+  "shot rewound",
+  "wait 60",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rewind\\] retrace \\d+: state",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600,
+ "backend": "offscreen",
+ "versions": [
+  "us"
+ ],
+ "groups": [
+  "remake_feat2",
+  "remake_feat2_gc"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare"
+}

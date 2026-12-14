@@ -1,0 +1,37 @@
+{
+ "desc": "Check for updates at start, on, with the release feed out of reach (nothing listening on 127.0.0.1:9): no notice, no wait, the launcher as always",
+ "groups": [
+  "general",
+  "updates"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_TAB": "About",
+  "TTYD_UPDATE_API": "http://127.0.0.1:9/papercut/latest.json",
+  "TTYD_LAUNCHER_SHOT": "240:update_about_unreachable",
+  "TTYD_LAUNCHER_SHOT_EXIT": 1
+ },
+ "settings": {
+  "update_check": 1
+ },
+ "expect_shots": [
+  "update_about_unreachable"
+ ],
+ "log_must": [
+  "^\\[update\\] the release feed couldn't be reached"
+ ],
+ "log_must_not": [
+  "^\\[update\\] Paper Cut .* is out"
+ ],
+ "exit": "any",
+ "timeout": 300,
+ "disc": false
+}

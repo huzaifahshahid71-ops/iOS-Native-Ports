@@ -1,0 +1,83 @@
+{
+ "desc": "Audio oracle, Boat Mode from the sewers' boat panel (tik_02, as cosmetic_paper_boat): folded, sailed right, back left, turned, the remake's sound effects on, music and ambience at 0; every effect the game logs heard, none lost or far off against the GameCube run (aoracle_field_boat_gc), and the held loops (SFX_MARIO_SHIP1) held as long: the sweep after playtest 4's silent Yoshi flutter",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_sfx",
+  "aoracle_remake",
+  "remake_sfx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3100,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_DUMP": "{out}"
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_music": 1,
+  "remake_sfx_on": 1
+ },
+ "input": [
+  "wait 60",
+  "give 0x5",
+  "practice warp tik_02 w_bero_1",
+  "wait_map tik_02 900",
+  "wait 90",
+  "goto ue_1",
+  "wait 30",
+  "press y",
+  "wait 8",
+  "wait 8",
+  "wait 8",
+  "wait 6",
+  "wait 30",
+  "stick 100 0 180",
+  "stick -100 0 60",
+  "stick 0 100 40",
+  "wait 30",
+  "wait 10",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: ",
+  "(?<! 0 )can't be read"
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "sfx": true,
+  "sfx_baseline": "aoracle_field_boat_gc",
+  "sfx_hold": [
+   "^SFX_MARIO_SHIP1$"
+  ],
+  "sfx_level_except": [
+   "SFX_MARIO_JUMP1"
+  ],
+  "sfx_ignore": "^SFX_FLD_NPC_"
+ }
+}

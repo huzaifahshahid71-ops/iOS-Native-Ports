@@ -1,0 +1,139 @@
+{
+ "desc": "Friends and letters (the Lab friends alone on) from their real entry point: two games linked in a relay room (the local stand-in) remember each other; the host opens Start > Multiplayer > Friends..., the guest's name, Write a letter... and Send (the page's phrase as it stands). Checked: each remembered, the letter sent through the stand-in's /mail with a 200, and the guest's game finding it in its box. The same play with Paper Cut's menus in it (menu_language 5): every screen pictured, its text measured (TTYD_TEXT_FIT: nothing drawn past its box or left in English) and no line missing its translation (TTYD_TR_MISS)",
+ "groups": [
+  "labs_grad",
+  "grad_friends",
+  "review"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_LABS": "friends"
+ },
+ "file_must_not": {
+  "host/fit.txt": [
+   "^over\t",
+   "^english\t"
+  ],
+  "host/tr_miss.txt": [
+   "\\S"
+  ]
+ },
+ "online": {
+  "link": "relay",
+  "check": {
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Friends...>Test Guest>Write a letter...>Send",
+     "TTYD_TEXT_FIT": "{out}/fit.txt",
+     "TTYD_TR_MISS": "{out}/tr_miss.txt"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "shot page_front",
+     "press a",
+     "wait 40",
+     "shot friends_page",
+     "press a",
+     "wait 40",
+     "shot friend",
+     "press a",
+     "wait 60",
+     "shot letter",
+     "press a",
+     "wait 180",
+     "shot letter_sent",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 60",
+     "shot clip_end",
+     "wait 1200"
+    ],
+    "expect_shots": [
+     "page_front",
+     "friends_page",
+     "friend",
+     "letter",
+     "letter_sent"
+    ],
+    "log_must": [
+     "\\[friends\\] remembered player 'Test Guest' of room [0-9A-Z]{4}-\\*\\*\\*\\* \\(hosted\\)",
+     "^\\[letters\\] player 2's letters address heard",
+     "^\\[online\\] a letter to friend 0: phrase \\d+, word \\d+",
+     "^\\[letters\\] send to [0-9A-Z]{2}\\*{6}: 200 ok ",
+     "^\\[online\\] test: the cursor on 'Friends\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Test Guest'",
+     "^\\[online\\] test: the cursor on 'Write a letter\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Send'"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen",
+    "settings": {
+     "menu_language": 5
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_LETTERS_CHECK_AT": "1800,2100,2400,2700,3000,3300,3600,3900"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "shot clip_start",
+     "wait 1100",
+     "shot clip_end",
+     "wait 1500"
+    ],
+    "log_must": [
+     "\\[friends\\] remembered player 'Test Host' of room [0-9A-Z]{4}-\\*\\*\\*\\*",
+     "^\\[letters\\] the box looked at: 1 waiting",
+     "^\\[letters\\] 1 new letter \\(the first from 'Test Host'\\)"
+    ]
+   }
+  ]
+ },
+ "timeout": 450,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

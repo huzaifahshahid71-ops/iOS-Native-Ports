@@ -1,0 +1,86 @@
+{
+ "desc": "Mod browser in use, a real texture pack in a .7z (Repainted: Console Edition 1.1): offered, installed by keys, the room's map and texture files it replaces read from the mod (trace; stills before and after) (third-party mod from https://gamebanana.com/mods/645650, downloaded by the tester into {testmods}; skipped when it isn't there; never committed)",
+ "groups": [
+  "modrows_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/copy_test_mod.py",
+   "args": [
+    "{testmods}/pm_ttyd_rp_rw_console_edition_v11.7z"
+   ],
+   "dest": "fake_downloads"
+  }
+ ],
+ "input": [
+  "wait 60",
+  "shot before",
+  "wait 300",
+  "shot notice",
+  "wait 1200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot offer_row",
+  "press a",
+  "wait 30",
+  "until mods idle 6000",
+  "wait 60",
+  "shot installed_row",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "practice warp gor_00",
+  "wait 300",
+  "practice warp gor_01",
+  "wait 300",
+  "shot mod_on",
+  "practice mods",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered pm_ttyd_rp_rw_console_edition_v11\\.7z: ",
+  "^\\[pickup\\] install ",
+  "^\\[mods\\] install done: (Installed|Replaced) ",
+  "^\\[trace\\] mod file overlay/(m|b)/gor_0",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL"
+ ],
+ "expect_shots": [
+  "before",
+  "notice",
+  "offer_row",
+  "installed_row",
+  "mod_on"
+ ],
+ "timeout": 900,
+ "new": true
+}

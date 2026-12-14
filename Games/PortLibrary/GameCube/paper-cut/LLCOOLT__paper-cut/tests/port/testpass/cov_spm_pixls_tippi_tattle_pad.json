@@ -1,0 +1,73 @@
+{
+ "desc": "Lab spm_pixls, Tippi on Goombella's Tattle by a controller: Rogueport with Goombella out and the tester's own Super Paper Mario linked ($PAPERCUT_SPM_DISC by TTYD_SPM_SOURCE, setup), Tippi the Following Pixl (spm_pixl 1, setup; the pick by the form is cov_spm_pixls_followers_cycle_pad's); Mario put before the plaza's merchant (goto, setup) and turned to him, X: Goombella tattles the one before him and Tippi floats over to the one tattled; the Tattle read through with A; Tippi back at Mario's side. Stills of Tippi beside Mario, over the one tattled, and back",
+ "groups": [
+  "cov_060",
+  "lab_spm_pixls"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "spm_link,spm_pixls,-spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "spm_pixl": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "goto -285 0 275",
+  "wait 30",
+  "where npcs",
+  "wait 30",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev pad 1 right 4",
+  "dev wait 40",
+  "shot 01_tippi_beside",
+  "dev pad 1 x 4",
+  "dev wait 120",
+  "shot 02_tippi_out",
+  "dev mash pad 1 a control 1800",
+  "dev wait 90",
+  "shot 03_tippi_back",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "01_tippi_beside",
+  "02_tippi_out",
+  "03_tippi_back"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl Tippi: follows Mario in gor_01 \\(a/FRY_infom\\)",
+  "^\\[spm\\] Pixl Tippi: over to the one tattled \\(",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 5000,
+  "window": "640x480",
+  "feature": "Lab spm_pixls",
+  "shows": "Goombella's Tattle by X: Tippi floats to the one tattled and back"
+ },
+ "timeout": 400
+}

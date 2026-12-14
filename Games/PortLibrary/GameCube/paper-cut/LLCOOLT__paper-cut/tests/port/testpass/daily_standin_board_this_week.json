@@ -1,0 +1,79 @@
+{
+ "desc": "The daily seed's results board with the This week Lab on (the house Labs): the settings page's search 'daily seed' shows This week's own Daily seed block above the Daily seed row. Against the relay worker run locally (tools/port/relay_http_standin.py, three others' times on today's board), this game sends today's time of 25 minutes as Send my time does ($TTYD_DAILY_SEND_TEST): the one answer (4 finished, your rank 4) is shown by both, This week's block taking the Daily seed row's fetch (daily_board.h) instead of a copy of its own that never had the time just sent. Checked: the answer, This week's line for it, the worker's own line; the clip shows This week's block from the page's top as the answer comes",
+ "groups": [
+  "modes",
+  "daily",
+  "review",
+  "settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "user_gen": [
+  {
+   "script": "tools/port/relay_http_standin.py",
+   "args": [
+    "--port",
+    "38465",
+    "--seconds",
+    "600",
+    "--fill-daily",
+    "3"
+   ],
+   "dest": "relay_standin.log"
+  }
+ ],
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_RELAY_HTTP": "http://127.0.0.1:38465",
+  "TTYD_SETTINGS_TAB": "Modes",
+  "TTYD_SETTINGS_SEARCH": "daily seed",
+  "TTYD_DAILY_SEND_TEST": "1500000",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_CLOCK_DATE": null
+ },
+ "input": [
+  "press_until_control b 600",
+  "shot clip_start",
+  "dev key f1 4",
+  "dev wait 6",
+  "dev wait 84",
+  "shot daily_sent",
+  "dev wait 150",
+  "shot clip_end",
+  "dev key f1 4",
+  "dev wait 30",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "This week's daily seed board",
+  "shows": "the settings page's This week block: today's time sent from the Daily seed row, the same board shown in This week's Daily seed block"
+ },
+ "log_must": [
+  "^\\[daily\\] test: today's time sent, 1500000 ms$",
+  "^\\[daily\\] board \\d{8}: fetched, 4 finished, 4 shown, your rank 4$",
+  "^\\[thisweek\\] daily seed board: the Daily seed row's answer, 4 finished, 3 shown$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[flows\\] FAIL",
+  "^\\[daily\\] board \\d{8}: not",
+  "^\\[thisweek\\] board 1: "
+ ],
+ "file_must": {
+  "user/relay_standin.log": [
+   "GET /daily/\\d{8}\\?name=Test%20Runner&ms=1500000&game=G8ME01&v=\\S+ -> 200 daily \\d{8} 4 4"
+  ]
+ },
+ "timeout": 300,
+ "new": true
+}

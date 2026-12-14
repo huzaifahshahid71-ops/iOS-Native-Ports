@@ -1,0 +1,41 @@
+{
+ "desc": "The remake's soundtrack (docs/REMAKE_MUSIC.md), Excess Express by evening (rsh_00_b, BGM_STG6_RSH3): with synthetic Switch Opus files named as the remake names both its evening and night tracks in the user folder's remake_music (tools/port/make_nx_opus_test.py: no game audio), the evening one plays, as the remake's own tables pair them (the two were swapped)",
+ "groups": [
+  "audio",
+  "remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": ["--seconds", "2"],
+   "dest": "remake_music/#h92296071b0357b4c.lopus"
+  },
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": ["--seconds", "2", "--seed", "2"],
+   "dest": "remake_music/#h00492b2a30d9ecfe.lopus"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "rsh_00_b",
+  "TTYD_STORY": 290,
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "log_must": [
+  "^\\[remake\\] folder: 2 music files, 2 playable",
+  "^\\[music\\] BGM_STG6_RSH3: Remake: #h92296071b0357b4c \\("
+ ],
+ "log_must_not": [
+  "can't be played",
+  "Remake: #h00492b2a30d9ecfe"
+ ],
+ "timeout": 180
+}

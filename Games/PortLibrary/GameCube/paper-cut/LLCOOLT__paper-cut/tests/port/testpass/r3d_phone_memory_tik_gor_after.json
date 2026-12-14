@@ -1,0 +1,69 @@
+{
+ "desc": "Remake rooms' peak memory on a phone's terms, the walk an iPhone 17 Pro was ended on (12-04: tik_07, then gor_03 loaded over tik_07's held texture files and its 635 G-buffer maps sent at once): tik_07, gor_03, gor_01 and gor_04 (warped, ten seconds each) with TTYD_REMAKE_PHONE=1 and the iPhone's 3375 MB limit. The last area's sets and baked maps go at the room change, the G-buffer maps go in batches behind the transition, and the memory budget (60% of the limit) picks the textures' size. The log says the peak before each room and over the run; compare with r3d_phone_memory_tik_gor_before (the old way)",
+ "groups": [
+  "remake_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tik_07",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_WINDOW_SIZE": "1920x1080",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_REMAKE_PERF": "1",
+  "TTYD_MEM_GUARD": "1",
+  "TTYD_MEM_GUARD_LIMIT": "3375"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "supersample": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 600",
+  "shot tik07",
+  "practice warp gor_03",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "shot gor03",
+  "practice warp gor_01",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "practice warp gor_04",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "shot gor04",
+  "end"
+ ],
+ "expect_shots": [
+  "tik07",
+  "gor03",
+  "gor04"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[practice\\] warp: gor_04 ",
+  "^\\[memory\\] peak over the run: \\d+ MB in use \\(\\d+% of this app's limit, 3375 MB\\)",
+  "memory peak before gor_03: \\d+ MB",
+  "memory peak before gor_04: \\d+ MB",
+  "^\\[remakeperf\\] remake memory budget gor_03: this app's limit 3375 MB, budget 2025 MB"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "warp refused"
+ ],
+ "timeout": 900,
+ "new": true
+}

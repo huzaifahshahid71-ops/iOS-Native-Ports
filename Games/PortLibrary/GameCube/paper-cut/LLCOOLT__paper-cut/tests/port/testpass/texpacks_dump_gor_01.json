@@ -1,0 +1,31 @@
+{
+ "desc": "Texture pack list, step 1 (texture_packs.cpp): Rogueport's plaza, the scene's dump started at frame 300 as T would; the scene's textures saved as PNGs in the user folder's texture_dumps (Aurora's DDS in the run's cache/texture_dumps, for texpacks_reload_gor_01's test pack)",
+ "groups": [
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_CACHE_DIR": "{out}/cache",
+  "TTYD_TEXPACKS_DUMP_AT": 300
+ },
+ "input": [
+  "wait 800",
+  "end"
+ ],
+ "timeout": 180,
+ "log_must": [
+  "^\\[texpacks\\] dump at frame 300: started$",
+  "^\\[texpacks\\] dump: [1-9]\\d* new PNGs in .*texture_dumps, 0 already there$"
+ ],
+ "log_must_not": [
+  "(?i)device lost",
+  "(?i)validation error"
+ ],
+ "file_must": {
+  "cache/texture_dumps": []
+ }
+}

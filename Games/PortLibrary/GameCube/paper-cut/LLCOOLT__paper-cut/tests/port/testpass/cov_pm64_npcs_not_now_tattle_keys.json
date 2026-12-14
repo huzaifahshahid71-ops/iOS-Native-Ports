@@ -1,0 +1,95 @@
+{
+ "desc": "Coverage 0.6.0, pm64_npcs: Partners around the world on, the ROM linked, every PM64 partner met (setup). Petalburg (nok_00, story 405, Goombella out), keyboard: Mario walks up to Goombario, talks (A), his hello and 'Shall I come along?'; Not now picked (down, A): he stays; then Goombella's Tattle (X) beside him: PM64's own words of him (shot tattle; the code logs no Tattle line). Shots: ask, not_now, tattle",
+ "groups": [
+  "cov_060",
+  "lab_pm64_npcs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_LABS": "pm64_npcs"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_partners": 1,
+  "pm64_npcs": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev wait 30",
+  "shot clip_start",
+  "walk_to npc pc_pm64_np1 600",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 30",
+  "until message typed 600",
+  "shot talk",
+  "dev key a 4",
+  "dev wait 20",
+  "until message typed 600",
+  "dev wait 30",
+  "shot ask",
+  "dev key down 4",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 30",
+  "dev wait 30",
+  "shot not_now",
+  "dev mash key b control 600",
+  "dev wait 60",
+  "walk_to npc pc_pm64_np1 300",
+  "dev wait 20",
+  "dev key x 4",
+  "dev wait 60",
+  "until message typed 900",
+  "dev wait 30",
+  "shot tattle",
+  "dev mash key b control 900",
+  "dev wait 30",
+  "where npcs",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "ask",
+  "not_now",
+  "tattle"
+ ],
+ "log_must": [
+  "^\\[pm64\\] npcs: Goombario waits in nok_00",
+  "^\\[pm64\\] npcs: talking to Goombario",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[pm64\\] npcs: Goombario comes along",
+  "\\[pm64\\] npcs: Goombario leaves nok_00"
+ ],
+ "timeout": 360,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Partners around the world: Not now, Tattle",
+  "shows": "Goombario asked and told Not now; he stays; Goombella's Tattle of him"
+ }
+}

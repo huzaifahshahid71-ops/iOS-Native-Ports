@@ -1,0 +1,64 @@
+{
+ "desc": "Coverage 0.6.0, translations: the next start after cov_translations_none (Translation set to None by the player): nothing laid over the disc, and the old Toad speaks his own (the disc's) words again, not in capitals (the window still)",
+ "groups": [
+  "cov_060",
+  "lab_translations"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "240"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "mode_on_cards": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "talk \u30ad\u30ce\u3058\u3044 2  # the old Toad on the plaza's ledge (310 154 -190)",
+  "dev until message typed 300",
+  "wait 10",
+  "shot window",
+  "press_until_control b 900",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "window"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found",
+  "^\\[translation\\] .*: \\d+ files over the disc"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3000,
+  "window": "640x480",
+  "feature": "General/Language/Translation",
+  "shows": "the next start with None: the disc's own words"
+ },
+ "user_from": "cov_translations_none",
+ "start": "gor_01.s405"
+}

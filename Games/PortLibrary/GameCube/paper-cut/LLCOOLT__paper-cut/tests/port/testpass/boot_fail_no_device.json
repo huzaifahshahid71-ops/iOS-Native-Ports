@@ -1,0 +1,27 @@
+{
+ "desc": "FIRST_HOUR fix 10 (port/include/port/boot_fail.h), 3 of 4: no graphics device at all (TTYD_CRASH_TEST=no_device: Aurora's exit_without_graphics text, simulated through the log callback): Paper Cut's own message (in the game's process, no helper) instead of Aurora's English-only box; Close (TTYD_BOOT_FAIL_PRESS) ends the start with exit 71 (PORT_EXIT_BOOT_FAIL, recomplauncher.json exit_codes) and boot_fail.txt kept for the next start (boot_fail_no_device_next)",
+ "groups": ["gpu", "platform", "recovery"],
+ "versions": ["us"],
+ "disc": false,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_CRASH_TEST": "no_device",
+  "TTYD_BOOT_FAIL_PRESS": "close"
+ },
+ "log_must": [
+  "\\[crash test\\] no_device",
+  "^\\[boot-fail\\] nodevice \\(menu language \\d+\\)",
+  "^Paper Cut found no graphics device it can draw with\\.",
+  "^\\(simulated: \\$TTYD_CRASH_TEST=no_device\\)",
+  "^\\[boot-fail\\] closed"
+ ],
+ "log_must_not": [
+  "Aurora initializing"
+ ],
+ "file_must": {
+  "user/boot_fail.txt": ["^Paper Cut could not start \\(nodevice, \\d+\\)", "Report it on GitHub: github\\.com/"]
+ },
+ "exit": [71],
+ "timeout": 60,
+ "new": true
+}

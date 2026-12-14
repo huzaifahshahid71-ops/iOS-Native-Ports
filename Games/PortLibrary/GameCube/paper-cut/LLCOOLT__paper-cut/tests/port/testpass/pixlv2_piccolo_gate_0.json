@@ -1,0 +1,60 @@
+{
+ "desc": "Pixls v2: Piccolo's gate 0 in usu_00, a Cursya's curse (e_noroi) bound to a spot, at 0 0 455 (coordinates a first guess: fix from the where lines and shots): Mario 80 left of it, X: Piccolo plays; her first pulse (110 around Mario) lifts the curse (the Cursya's D_1A, a puff) and its reward drops",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_piccolo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "usu_00",
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_5": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "wait 20",
+  "wait 20",
+  "shot gate_before",
+  "press x",
+  "wait 150",
+  "shot gate_frame",
+  "wait 60",
+  "press x",
+  "wait 60",
+  "shot gate_after",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Piccolo: song on$",
+  "^\\[pixl\\] Piccolo: a curse is lifted in usu_00",
+  "^\\[pixl\\] Piccolo: gate 0 solved"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "start": "usu_00.s405.p5-1-2-3-4-6-7.atm80_455"
+}

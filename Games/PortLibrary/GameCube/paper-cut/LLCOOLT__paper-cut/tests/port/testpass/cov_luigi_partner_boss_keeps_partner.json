@@ -1,0 +1,67 @@
+{
+ "desc": "Coverage 0.6.0, luigi_partner: Brothers mode with Luigi as the partner (setting saved on: setup), Petal Meadows' Gold Fuzzy (hei_10, battle 19, a story fight that can't be fled) entered from the field: the boss rule keeps Goombella in the battle beside the brothers (no 'fights in the partner's place'), three on the left",
+ "groups": [
+  "cov_060",
+  "lab_luigi_partner"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_10",
+  "TTYD_STORY": "31",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "luigi_partner"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "battle 19",
+  "wait_seq 4 1500",
+  "until battle menu 2400",
+  "wait 30",
+  "shot battle_three",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "battle_three"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi joins",
+  "\\[brothers\\] Luigi in the battle \\(unit \\d+, HP \\d+/\\d+, FP",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found",
+  "Luigi fights in the partner's place"
+ ],
+ "timeout": 500,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 4000,
+  "window": "640x480",
+  "feature": "Lab luigi_partner",
+  "shows": "a boss fight: Goombella stays in beside Mario and Luigi"
+ }
+}

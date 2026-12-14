@@ -1,0 +1,64 @@
+{
+ "desc": "Lab pm64_integration, Paper Mario 64 enemies in the story (all) with \"only where they fit\" at its default (on): in Petal Meadows (hei_01, chapter 1) Mario walks into a field enemy, the battle starts (its command menu shot) (walk_to npc 0 and on off the bridge to its side, then A every 30 frames until the battle starts: a jump onto it or its touch, a real meeting, no battle step) and the battle keeps TTYD's own enemies, no Paper Mario 64 cousin picked for any kind",
+ "groups": [
+  "cov_060",
+  "lab_pm64_integration"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_story_enemies": 2
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 25,
+  "TTYD_PARTY": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "shot field",
+  "walk_to npc 0 900",
+  "stick -127 40 40",
+  "press_until_seq a 4 1500",
+  "wait_command mario 3000",
+  "wait 20",
+  "shot battle_hei",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle_hei"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[input\\] frame \\d+: walk_to npc 0",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] story: hei_01 .* for kind",
+  "\\[input\\] FAIL"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 8,
+  "width": 480,
+  "feature": "Lab pm64_integration",
+  "shows": "Mario walks into a field enemy, the battle and its foes"
+ },
+ "timeout": 600
+}

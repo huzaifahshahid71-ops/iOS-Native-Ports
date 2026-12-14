@@ -1,0 +1,59 @@
+{
+ "desc": "Light places on the relay at real speed: two players each in their own game, both of this build, standing still in the same room for a minute. Each says the other's link is light, their still places back off to 3 s and the keep-alive with them; neither game calls the other away or the link lost, and each sends the relay at most 120 messages in its last full minute of play, a minute of standing still after the join (0.6.0, standing: about 150 each; the whole-session count carries the join's burst, so it is not what is checked)",
+ "groups": [
+  "online",
+  "relaydiet"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 10400,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "pace": 60,
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here 6000",
+     "wait 8200",
+     "wait_peer fresh 600"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "net: the link to player 2 is light",
+     "net: relay messages: \\d+ in all over \\d+ frames"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait 8200"
+    ],
+    "log_must": [
+     "net: the link to player 1 is light",
+     "ghost: player 1 is here"
+    ]
+   }
+  ],
+  "check": {
+   "relay_last_min": 120
+  }
+ },
+ "log_must_not": [
+  "\\| sent \\d+ got \\d+ resent [1-9]",
+  "net: connection.* lost \\(quiet\\)"
+ ],
+ "timeout": 420
+}

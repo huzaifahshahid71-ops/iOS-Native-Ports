@@ -1,0 +1,35 @@
+{
+ "desc": "The start after a close whose teardown hung and was ended (quit_close_hang's user folder): still a clean exit to the next start, no graphics API passed over, no 'closed unexpectedly' window",
+ "groups": [
+  "quit",
+  "platform"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "quit_close_hang",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_QUIT_AT": 600
+ },
+ "input": [
+  "wait 1500",
+  "end"
+ ],
+ "log_must": [
+  "\\[flight\\] the last run ended cleanly",
+  "\\[gpu\\] .* drew the first frame"
+ ],
+ "log_must_not": [
+  "passed over",
+  "\\[flight\\] the last run stopped",
+  "\\[crashsafe\\] stopped-on-screen window shown",
+  "\\*\\*\\* crash"
+ ],
+ "exit": [
+  0
+ ],
+ "new": true,
+ "timeout": 200
+}

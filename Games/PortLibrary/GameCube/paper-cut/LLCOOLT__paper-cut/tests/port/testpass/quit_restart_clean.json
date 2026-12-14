@@ -1,0 +1,39 @@
+{
+ "desc": "A restart (Back to the launcher, $TTYD_LAUNCHER_BACK_AT) ends the old run's records before the new program reads them: the new one says the last run ended cleanly, not that it stopped on screen (it used to read the still-running run's unended flight record)",
+ "groups": [
+  "quit",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "launcher_skip": 1
+ },
+ "library": [
+  "us"
+ ],
+ "library_last": true,
+ "env": {
+  "TTYD_LAUNCHER_BACK_AT": "900",
+  "TTYD_RESTART_WAIT": 1,
+  "TTYD_LAUNCHER_SHOT": "4:quit_restart_clean",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1
+ },
+ "expect_shots": [
+  "quit_restart_clean"
+ ],
+ "log_must": [
+  "\\[quit\\] restarted: a clean exit",
+  "\\[restart\\] .*\\(the launcher\\)",
+  "\\[flight\\] the last run ended cleanly",
+  "\\[restart\\] the program started ended \\(0\\)"
+ ],
+ "log_must_not": [
+  "\\[flight\\] the last run stopped",
+  "\\[crashsafe\\] stopped-on-screen window shown"
+ ],
+ "new": true,
+ "timeout": 200
+}

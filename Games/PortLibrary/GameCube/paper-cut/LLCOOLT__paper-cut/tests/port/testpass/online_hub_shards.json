@@ -1,0 +1,70 @@
+{
+ "desc": "Hub lobbies (0.6.0): a full hub sends the next walker to the next shard. The stand-in relay holds two walkers a hub (--hub-max 2): the host and the guest walk in gor1; the third game joins later (frame 300), is turned away there and joins gor2 by itself",
+ "groups": [
+  "online",
+  "hub"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_HUB_JOIN": "gor",
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "relay_args": [
+   "--hub-max",
+   "2"
+  ],
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 3600"
+    ],
+    "env": {
+     "TTYD_SYNC_HOST_ROOM": null
+    },
+    "log_must": [
+     "\\[hub\\] joined gor1"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 3600"
+    ],
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null
+    },
+    "log_must": [
+     "\\[hub\\] joined gor1"
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null,
+     "TTYD_HUB_JOIN_AT": "300"
+    },
+    "log_must": [
+     "\\[hub\\] gor1 is full: trying gor2",
+     "\\[hub\\] joined gor2 as walker 0 \\(of 2\\)"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

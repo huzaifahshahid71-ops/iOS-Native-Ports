@@ -1,0 +1,85 @@
+{
+ "desc": "Labs graduation, input parity (the touch screen alone, a phone (Start and B on the controls, taps on the tab and rows)): Labs graduation, play: 'Turn order in battle' (turn_order) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: Turn order and enemy intent (battle_order 2): Petal Meadows' Goombas (hei_01, battle 4). The list names who acts this turn, Mario first, and each Goomba's box reads its one attack, ATK 1 (its script uses one weapon and draws no lots); a shot shows the list at the top right and the boxes",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_turn_order",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_BATTLE_ORDER_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5400,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Accessibility/Ways to play/Turn order",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev touch start 4",
+  "dev until menu 120",
+  "dev wait 50",
+  "dev finger tab:settings",
+  "dev wait 80",
+  "dev finger tab:settings",
+  "dev wait 60",
+  "shot labs_off",
+  "dev finger row:Turn_order",
+  "dev wait 20",
+  "dev finger row:Turn_order",
+  "dev wait 250",
+  "dev finger row:Turn_order",
+  "dev wait 250",
+  "dev wait 20",
+  "shot labs_on",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then touch b 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "battle 4",
+  "wait_command mario 1800",
+  "dev wait 30",
+  "shot order",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on",
+  "order"
+ ],
+ "log_must": [
+  "\\[battle order\\] turn 1: Mario \\(now\\), Goombella, Goomba",
+  "\\[battle order\\] Goomba: ATK 1$",
+  "\\[pause\\] row 'Accessibility/Ways to play/Turn order': the cursor on it",
+  "\\[pause\\] set Turn order: .*\\(1\\)$",
+  "\\[pause\\] set Turn order: .*\\(2\\)$",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "\\[battle order\\] Goomba: \\?",
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "backend": "offscreen",
+ "build": "touch",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "hei_00.s405"
+}

@@ -1,0 +1,45 @@
+{
+ "desc": "Smarter enemies on: Bonetail (jon_06, battle 51) fought down by the auto-battler with god mode; low on HP it heals itself (its move pick reweighed to the heal while its heals last: 'smart pick 6 (heal)'), and the fight is still won",
+ "groups": [
+  "smart_foes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "jon_06",
+  "TTYD_PARTY": "1,2",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "3",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "120",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_FOES_LOG": "1"
+ },
+ "settings": {
+  "smart_foes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 51",
+  "wait_seq 4 1800",
+  "wait_seq 2 36000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[foes\\] btl_un_zonbaba: smart pick 6 \\(heal\\), the game's was \\d \\(\\S+\\); HP \\d+/\\d+$",
+  "^\\[recap\\] battle won: "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 900
+}

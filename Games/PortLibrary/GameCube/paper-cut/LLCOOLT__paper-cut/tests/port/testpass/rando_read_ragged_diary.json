@@ -1,0 +1,48 @@
+{
+ "desc": "Open world, a new file (Rogueport just past the prologue, no chapter done) holding the Ragged Diary (item 78, chapter 6's) from the start: read from Important Items (companion ask 2, as the item list starts it). Its question, its yes/no choices and the ghost's lines come from chapter 6's rooms' text (rsh_00..05), never the red \"No messages\"; the choices answered yes and each page closed with A (press_until_seq: the auto reader leaves the diary's page waiting), the ghost appears and the scene ends in the Game Over screen, as on the train (player report, 0.5.1: \"[No Dialogue]\" twice, then a freeze and a crash)",
+ "groups": [
+  "rando"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_04",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_OPEN_SEED": "DIARY1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_OPEN_ITEMS": "0x4E"
+ },
+ "input": [
+  "wait 600",
+  "press_until_control a 6000",
+  "wait 600",
+  "press_until_control a 6000 fresh",
+  "where",
+  "companion ask 2",
+  "press_until_seq a 5 3600",
+  "wait 120",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] file stamped: seed 'DIARY1'",
+  "\\[companion\\] the Ragged Diary read",
+  "\\[msg\\] 'stg6_rsh_diary_01' not in the room's file '[^']*': from 'rsh_0[0-5]'",
+  "\\[msg\\] 'stg6_rsh_diary_01_yn' not in the room's file '[^']*': from 'rsh_0[0-5]'",
+  "\\[msg\\] 'stg6_rsh_diary_05' not in the room's file '[^']*': from 'rsh_0[0-5]'",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[msg\\] missing 'stg6_",
+  "\\[companion\\] tap refused",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 420
+}

@@ -1,0 +1,120 @@
+{
+ "desc": "Streamer mode (the Lab streamer alone on, the setting off at first) in a room on the local stand-in relay: the host opens Start > Multiplayer (the room's code beside Online... in plain letters), Online..., and turns Streamer mode on from its row: the code in the box turns to dots, and back on the front the code is dots and Copy invite link stands in sight. Checked: the switch, the masked code. The same play with Paper Cut's menus in fr (menu_language 3): every screen pictured, its text measured (TTYD_TEXT_FIT: nothing drawn past its box or left in English) and no line missing its translation (TTYD_TR_MISS)",
+ "groups": [
+  "labs_grad",
+  "grad_streamer",
+  "review"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_LABS": "streamer"
+ },
+ "file_must_not": {
+  "host/fit.txt": [
+   "^over\t",
+   "^english\t"
+  ],
+  "host/tr_miss.txt": [
+   "\\S"
+  ]
+ },
+ "online": {
+  "link": "relay",
+  "check": {
+   "progress": false,
+   "names": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "settings": {
+     "streamer_mode": 0,
+     "menu_language": 3
+    },
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Online...>Streamer mode",
+     "TTYD_TEXT_FIT": "{out}/fit.txt",
+     "TTYD_TR_MISS": "{out}/tr_miss.txt"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "shot page_code_shown",
+     "press a",
+     "wait 60",
+     "shot invite_before",
+     "press a",
+     "wait 90",
+     "shot invite_dots",
+     "press b",
+     "wait 20",
+     "wait 60",
+     "shot front_dots",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 60",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "page_code_shown",
+     "invite_before",
+     "invite_dots",
+     "front_dots"
+    ],
+    "log_must": [
+     "^\\[online\\] streamer mode on$",
+     "^\\[online\\] streamer mode: a code or address shown as [-#. :]+$",
+     "^\\[online\\] test: the cursor on 'Online\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Streamer mode'"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer !here 900000"
+    ],
+    "env": {
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000
+    },
+    "exit": "any"
+   }
+  ]
+ },
+ "timeout": 360,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

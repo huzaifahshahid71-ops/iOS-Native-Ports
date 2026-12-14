@@ -1,0 +1,61 @@
+{
+ "desc": "Review clip (owner): player 3's companion's own field move (Bobbery), the companion's X",
+ "groups": [
+  "p34_review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_GOD": 1,
+  "TTYD_STORY": "405",
+  "TTYD_MAP": "hei_01",
+  "TTYD_PARTY": "1,3",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 1,
+  "coop_moves": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "pad 3 none",
+  "wait 420 # dwell: the join notices go",
+  "pad 3 right 24",
+  "wait 40",
+  "shot clip_start",
+  "pad 3 x 120",
+  "wait 200",
+  "pad 3 a 2",
+  "wait 160",
+  "shot move_bobbery",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[coop\\] P3's move: .* starts",
+  "\\[coop\\] P3's move: .* ends"
+ ],
+ "log_must_not": [
+  "another move runs",
+  "OSPanic",
+  "\\bassert",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2
+ }
+}

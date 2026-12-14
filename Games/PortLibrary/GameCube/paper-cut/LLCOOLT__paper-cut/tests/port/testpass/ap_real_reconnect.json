@@ -1,0 +1,75 @@
+{
+ "desc": "Archipelago built in against a REAL server (Archipelago 0.6.8's MultiServer.py with the TTYD apworld 0.14.1: the ap-rig folder, tools/port/ap_real_server.py, seed ttyd_smoke: Mario's TTYD slot and Checker's ChecksFinder slot): the real server goes away and comes back: after Mario's find of the Old Letter's place is sent, the test stops the server and starts a fresh one on the same seed (it has no finds); the client sees the link drop, connects again by itself and sends the find again, which the new server's log shows",
+ "groups": [
+  "ap_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "needs_ap_rig": [
+  "ttyd_smoke"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "ttyd_smoke",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "300"
+   ],
+   "dest": "ap_server.log"
+  }
+ ],
+ "mid_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "ttyd_smoke",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "120"
+   ],
+   "dest": "ap_server2.log",
+   "when": "archipelago: 1 location\\(s\\) checked"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": "tests/port/input/ap_real_reconnect.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: 1 location\\(s\\) checked",
+  "archipelago: connecting again in \\d+ s",
+  "archipelago: connected as Mario[\\s\\S]*archipelago: connected as Mario",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "file_must": {
+  "user/ap_server.log": [
+   "\\(Team #1\\) Mario sent .* \\(Rogueport Center: Old Letter\\)"
+  ],
+  "user/ap_server2.log": [
+   "Notice \\(all\\): Mario \\(Team #1\\) playing Paper Mario: The Thousand-Year Door has joined",
+   "\\(Team #1\\) Mario sent .* \\(Rogueport Center: Old Letter\\)"
+  ]
+ },
+ "timeout": 300
+}

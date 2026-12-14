@@ -1,0 +1,75 @@
+{
+ "desc": "GitHub #101 (the player's path, boss modes 2.0 off as in 0.5.1): a Paper Mario 64 boss fought from the boss list's board (the Star Haven corner of Rogueport's plaza), won by the auto battler, back at the board: once the run's result card is over the run's box with its clock is gone (it stayed up until the game was quit, speedrun timer off or on). US 16:9, keys",
+ "groups": [
+  "pm64",
+  "pm64_bosses",
+  "modes",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_GOD_POWER": 99,
+  "TTYD_LABS": "none"
+ },
+ "input": [
+  "wait 60",
+  "goto 270 0 445",
+  "wait 80",
+  "hold up 15",
+  "wait 10",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot list",
+  "press a",
+  "wait 60",
+  "shot how",
+  "press a",
+  "until battle start 1800",
+  "until battle over 9000",
+  "wait 120",
+  "shot results",
+  "press right",
+  "wait 15",
+  "press right",
+  "wait 15",
+  "press a",
+  "wait 60",
+  "press_until_control b 600",
+  "wait 60",
+  "shot back_card",
+  "wait 900",
+  "shot back_after",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "results",
+  "back_card",
+  "back_after"
+ ],
+ "log_must": [
+  "^\\[pm64\\] board: ",
+  "^\\[modes\\] Paper Mario 64 refight asked: ",
+  "^\\[input\\] end$",
+  "^\\[modes\\] the run's box is gone: its run over, ",
+  "^\\[results\\] closed: leave"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 900
+}

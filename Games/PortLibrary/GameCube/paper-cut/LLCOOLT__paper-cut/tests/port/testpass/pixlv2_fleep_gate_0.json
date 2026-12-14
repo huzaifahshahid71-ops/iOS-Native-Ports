@@ -1,0 +1,59 @@
+{
+ "desc": "Pixls v2: Fleep's hidden panel 0 in hei_00 (MOBJ_pera_hatena_block edge-on at 520 60 -60, coordinates a first guess: fix from the where lines and shots): Mario 60 left of it facing right, X: the frame flips it face-on and it drops its reward",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_fleep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "hei_00",
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_5": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "goto 460 60 -60",
+  "wait 20",
+  "hold right 4",
+  "wait 20",
+  "shot gate_before",
+  "press x",
+  "wait 20",
+  "shot gate_frame",
+  "wait 80",
+  "shot gate_after",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Fleep: flip at ",
+  "^\\[pixl\\] Fleep: flipped a gate"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "start": "hei_00.s405.p5-1-2-3-4-6-7.at460_m60"
+}

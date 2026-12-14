@@ -1,0 +1,91 @@
+{
+ "desc": "Gameplay matrix, on: Remake > The remake's pipe room turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the pipe room's pipe to Rogueport (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Maps and places, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "65",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Maps and places"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_pipe_room": 0,
+  "remake_warp_pipes": 0,
+  "remake_shortcut_pipes": 0,
+  "remake_express_skip": 0,
+  "remake_chapter_shortcuts": 0,
+  "remake_keelhaul": 0,
+  "remake_steeple_stairs": 0,
+  "remake_twilight": 0,
+  "remake_blocks": 0,
+  "remake_ambushes": 0,
+  "remake_merchants": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "practice warp tik_16",
+  "wait_map tik_16 1200",
+  "wait 120",
+  "goto 200 45 -30",
+  "wait 60",
+  "where",
+  "shot 03_pipe",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "\\[map edits\\] tik_16: pipe to gor_01"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "The remake's pipe room (on)",
+  "shows": "Start menu > Settings > Remake > The remake's pipe room turned on -> the pipe room's pipe to Rogueport"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^remake_pipe_room=1$"
+  ]
+ }
+}

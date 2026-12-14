@@ -1,0 +1,32 @@
+{
+ "desc": "UI style sweep (temporary, speculative): the ROM-font lines (settings_ui.cpp drawRomFont): on the US disc B held from boot asks the progressive-scan question in the console's ROM font (seq_logo.c: VIGetDTVStatus is 1 on PC, B held at seq_logoInit); the logos not skipped (skip_intro 0). If TTYD_FAST or the house defaults skip the logo sequence the stills show the title instead",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "black_ok": ["rom_font_a", "rom_font_b"],
+ "env": {
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "skip_intro": 0
+ },
+ "input": [
+  "hold b 150",
+  "shot rom_font_a",
+  "wait 60",
+  "shot rom_font_b",
+  "end"
+ ],
+ "expect_shots": [
+  "rom_font_a"
+ ],
+ "timeout": 200
+}

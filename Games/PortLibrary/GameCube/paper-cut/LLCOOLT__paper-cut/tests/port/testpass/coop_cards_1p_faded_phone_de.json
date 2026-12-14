@@ -1,0 +1,56 @@
+{
+ "desc": "Unused co-op seats fade away, on a phone held sideways (2340x1080 at about 6.5 in) in German (the longest join line): one player and a second controller that hasn't joined; 2P to 4P nearly nothing, the faint join line fitted in each. Shots: the row fading in, the row standing",
+ "groups": [
+  "together",
+  "coop",
+  "coop_bars",
+  "coop_cards",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_SCRIPT_PADS_JOIN": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_UI_OVERLAP": 1,
+  "TTYD_P2_PRESS": "x@5000"
+ },
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1170,
+  "window_h": 540,
+  "menu_language": 2
+ },
+ "input": [
+  "wait 150 # timed: TTYD_P2_PRESS count frames from the script's first step",
+  "shot clip_start",
+  "wait 130",
+  "shot faded",
+  "wait 60",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 400,
+  "step": 3,
+  "feature": "Unused co-op seats fade away (phone, German)",
+  "shows": "the field comes up -> the bars fade in, 2P to 4P nearly nothing with a faint join line that fits"
+ },
+ "log_must": [
+  "\\[playermenu\\] bars up: 1 of 4 seats"
+ ],
+ "log_must_not": [
+  "\\[ui-overlap\\]"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,58 @@
+{
+ "desc": "Remake rooms, a removal shows: gor_03's alley wall bombed in the room (gor_03.c's S_ana_before1/S_ana_before hidden, S_ana_after_01 shown, by map_part as the script does): the remake's hole appears (its after bone was hidden for the visit by the room's load state)",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "230",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "stick -110 0 80",
+  "wait 30",
+  "shot before",
+  "map_part hide S_ana_before1",
+  "map_part hide S_ana_before",
+  "map_part show S_ana_after_01",
+  "wait 30",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "after"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] map_part: S_ana_before1 hidden",
+  "^\\[input\\] map_part: S_ana_before hidden",
+  "^\\[input\\] map_part: S_ana_after_01 shown",
+  "^\\[remake3d\\] linklead gor_03: "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

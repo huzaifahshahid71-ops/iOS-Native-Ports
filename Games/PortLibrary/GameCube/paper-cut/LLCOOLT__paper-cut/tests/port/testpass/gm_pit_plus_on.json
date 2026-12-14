@@ -1,0 +1,86 @@
+{
+ "desc": "Gameplay matrix, on: Enhancements > Battle > Pit of 100 Trials extras turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the Mover on floor 11 once floor 50 is cleared (off: by chance) (floor 11 with floor 50 cleared before (GSW 33, 1321): the Mover's setup asks)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Helpers/Battle/Pit of 100 Trials extras"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "pit_plus": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "gsw 33 60",
+  "gsw 1321 10",
+  "practice warp jon_01",
+  "wait_map jon_01 1200",
+  "wait 120",
+  "wait 200",
+  "where npcs",
+  "shot 03_floor",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] pit_plus on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Pit of 100 Trials extras (on)",
+  "shows": "Start menu > Settings > Enhancements > Battle > Pit of 100 Trials extras turned on -> the Mover on floor 11 once floor 50 is cleared (off: by chance)"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] pit_plus off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^pit_plus=1$"
+  ]
+ }
+}

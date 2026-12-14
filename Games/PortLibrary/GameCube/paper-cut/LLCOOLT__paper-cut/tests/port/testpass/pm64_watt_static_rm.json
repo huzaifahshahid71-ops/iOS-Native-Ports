@@ -1,0 +1,62 @@
+{
+ "desc": "pm64_watt_static with the remake look (remake models and maps): Watt keeps her electric crackle in the field and in battle (coincraze255, Discord #testers 11-26: 'where are watt's electric sparks')",
+ "groups": [
+  "pm64",
+  "pm64_field",
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "13,40",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1"
+ },
+ "input": [
+  "wait 70",
+  "until still 600",
+  "wait 60",
+  "hold left 40",
+  "wait 60",
+  "shot field",
+  "wait 9",
+  "shot field2",
+  "battle 25",
+  "dev until battle menu 2400",
+  "dev wait 30",
+  "shot battle",
+  "dev wait 9",
+  "shot battle2",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle"
+ ],
+ "log_must": [
+  "\\[pm64\\] Watt in 7's place",
+  "\\[pm64\\] Watt's sparks in the field: her sprite's own \\(row 8\\)",
+  "\\[pm64\\] Watt's static on \\(battle, pose \\d+\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 240
+}

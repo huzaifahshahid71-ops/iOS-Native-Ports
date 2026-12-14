@@ -1,0 +1,216 @@
+{
+ "desc": "Party games online, the Quiz to its result with the guest's part checked (Labs online_party, quiz_show; a relay room in Rogueport's plaza): the host's controller opens Start > Multiplayer > Party..., steps the pictures to the Quiz and picks it, starts it with Start; the host answers B and the guest A through the questions; the results with both players' points; the host's B ends it and the room goes back to the adventure. Checked: the picture pick (13), the show begun with 2 players (the guest's A joined it), the guest's answers counted on the host (player 2 picked), the result with P1 and P2 points, back to the adventure on both (the guest's game logs nothing of the show itself: its screen is the still). Shots: the pictures on the Quiz, the quiz on both games (the results screen is logged: no until for it).",
+ "groups": [
+  "cov_060",
+  "lab_online_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 10,
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_LABS": "online_party,quiz_show"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "dev pad 1 attach",
+     "dev wait 30",
+     "dev pad 1 start 4",
+     "dev until menu 600",
+     "dev wait 40",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev ifnot tab=online then pad 1 right 4",
+     "dev wait 16",
+     "dev expect tab=online",
+     "dev pad 1 confirm 4",
+     "dev wait 60",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev ifnot orow=Party... then pad 1 down 4",
+     "dev wait 12",
+     "dev expect orow=Party...",
+     "shot party_row",
+     "dev pad 1 confirm 4",
+     "dev wait 60",
+     "dev pad 1 right 4",
+     "dev wait 14",
+     "dev pad 1 right 4",
+     "dev wait 14",
+     "dev pad 1 right 4",
+     "dev wait 14",
+     "shot pictures_quiz",
+     "dev pad 1 confirm 4",
+     "dev wait 60",
+     "shot picked",
+     "dev pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev ifnot menu closed then pad 1 cancel 4",
+     "dev wait 30",
+     "dev expect menu closed",
+     "wait 120",
+     "press a",
+     "wait 600",
+     "shot quiz_lobby",
+     "press start",
+     "wait 120",
+     "shot quiz_q",
+     "press_until_pick b 1 20000",
+     "shot clip_end",
+     "wait_peer field 3000",
+     "wait 300",
+     "where coop 300",
+     "wait 300"
+    ],
+    "log_must": [
+     "^\\[online\\] page: pictures",
+     "^\\[together\\] pick 13 \\(Quiz party\\), arg -?\\d+, sent",
+     "^\\[quiz\\] show begins: 2 players",
+     "^\\[quiz\\] Q\\d+ kind \\d+: player 2 picked ",
+     "^\\[quiz\\] result: 2 players, P1 \\d+ P2 \\d+",
+     "^\\[quiz\\] over",
+     "^\\[together\\] the party game is over: back to the adventure"
+    ],
+    "log_must_not": [
+     "labs: online_party off",
+     "couldn't start",
+     "mode is switched off",
+     "\\[flows\\] FAIL",
+     "TTYD_MODE_STOP"
+    ],
+    "allow_failures": [
+     "stuck"
+    ],
+    "expect_shots": [
+     "party_row",
+     "pictures_quiz",
+     "picked",
+     "quiz_lobby",
+     "quiz_q"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "press_until_pick none 13 9000",
+     "wait 300",
+     "press a",
+     "wait 60",
+     "press a",
+     "wait 300",
+     "shot guest_quiz",
+     "press_until_pick a 1 20000",
+     "wait_peer field 3000",
+     "wait 300",
+     "where coop 300",
+     "wait 300"
+    ],
+    "log_must": [
+     "^\\[together\\] the host picked 13 \\(Quiz party\\)",
+     "co-op: the host picked 1 \\(0, 0\\)"
+    ],
+    "log_must_not": [
+     "labs: online_party off"
+    ],
+    "allow_failures": [
+     "stuck"
+    ],
+    "expect_shots": [
+     "guest_quiz"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 12000,
+  "step": 30,
+  "feature": "Party games online",
+  "shows": "Party... > Quiz picture > ten questions answered by both > the results"
+ },
+ "timeout": 2400
+}

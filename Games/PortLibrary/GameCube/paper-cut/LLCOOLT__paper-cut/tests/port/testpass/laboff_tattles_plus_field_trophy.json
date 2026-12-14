@@ -1,0 +1,46 @@
+{
+ "desc": "The Lab tattles_plus OFF (every other Lab on): tattles_plus_field_trophy played again with it switched off: Goombella's Tattle of the trophy room is the game's 'can't tell you much' line. The ON run: Tattles of Paper Cut's own (the Lab tattles_plus): Goombella's room Tattle in the trophy room (tik_t0, a map of Paper Cut's own: TTYD_TROPHY_TEST takes Mario there) is the room's own, not the 'can't tell you much' line; its log line and a capture of the text box (TTYD_TATTLE_SHOT)",
+ "groups": [
+  "labs_off",
+  "lab_tattles_plus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_TROPHY_TEST": 1,
+  "TTYD_LABS": "all,-tattles_plus",
+  "TTYD_TATTLE_SHOT": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait_map tik_t0 1500",
+  "until still 300",
+  "wait 40",
+  "shot clip_start",
+  "wait 120",
+  "tattle_all 900",
+  "wait 60",
+  "shot after",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "clip_start",
+  "after",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "No messages",
+  "\\[msg\\] missing",
+  "^\\[tattles\\+\\] "
+ ]
+}

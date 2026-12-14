@@ -1,0 +1,93 @@
+{
+ "desc": "Frame cost of the Things to try page (General) (the Settings tab ran at 9 fps on an iPhone 17 Pro, its rows built every frame; every other page checked for the same): Rogueport's plaza in play, then the screen held 300 frames at real timing (no TTYD_FAST), a [fps] line a second. Fails when its mean frame work is over play's by more than 2 ms and half again",
+ "groups": [
+  "perf",
+  "menu_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_WATCHDOG": 200,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "General/Things to try"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "achievements": 1
+ },
+ "input": [
+  "dev wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "until still 900",
+  "shot game_a",
+  "wait 300",
+  "shot game_b",
+  "dev key start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev key a 4",
+  "dev wait 90",
+  "dev expect page=settings",
+  "dev key a 4",
+  "dev wait 60",
+  "shot things_to_try_a",
+  "wait 300",
+  "shot things_to_try_b",
+  "end"
+ ],
+ "frame_budget": {
+  "base": "game",
+  "screens": [
+   "things_to_try"
+  ],
+  "max_extra_ms": 2.0,
+  "max_ratio": 1.5
+ },
+ "log_must": [
+  "^\\[fps\\] present \\d+: ",
+  "^\\[book\\] right page: Things to try ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 1800
+}

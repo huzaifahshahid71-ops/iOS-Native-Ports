@@ -1,0 +1,101 @@
+{
+ "desc": "Presentation matrix: Graphics > Texture filtering (tex_filter) changed from its own row in the Start menu's Settings tab, 2 presses, a still of the row and of the field after each",
+ "groups": [
+  "presentation_matrix",
+  "sp_set"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Graphics/Quality/Texture filtering"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "goto -170 0 160",
+  "wait 30",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot v0_row",
+  "press right",
+  "wait 30",
+  "shot v1_row",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "wait 30",
+  "hold right 20",
+  "wait 40",
+  "shot v1_fx",
+  "shot clip_end",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press right",
+  "wait 30",
+  "shot v2_row",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "wait 30",
+  "hold left 20",
+  "wait 40",
+  "shot v2_fx",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "v0_row",
+  "v1_row",
+  "v1_fx",
+  "v2_row",
+  "v2_fx"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Graphics/Quality/Texture filtering': the cursor on it",
+  "\\[pause\\] set Texture filtering: ",
+  "\\[pause\\] set Texture filtering: .*\\(0\\)$",
+  "\\[pause\\] set Texture filtering: .*\\(1\\)$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 360,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3600,
+  "window": "640x480",
+  "feature": "Graphics: Texture filtering",
+  "shows": "Start > Settings > Graphics > Texture filtering: one press, the menu closed, the field with the new value"
+ }
+}

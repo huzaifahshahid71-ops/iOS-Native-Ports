@@ -1,0 +1,49 @@
+{
+ "desc": "Remake rooms' memory on a phone's terms (an iPhone 17 Pro ended at its 3.4 GB limit switching them on, 11-30): a desktop measuring with the phone's caps (TTYD_REMAKE_PHONE=1), the memory guard on (TTYD_MEM_GUARD=1, the phone's 3375 MB limit given), Supersampling 2x chosen and every remake texture decoded to RGBA8 (TTYD_REMAKE_TEXPACK=0: an iPhone samples no BC). Supersampling goes off with the remake rooms on, the G-buffer is the phone resolution's (no more), the room's new G-buffer maps are sent a few MB a frame (the flight record, kept with --keep-user, says the room's load with the memory at each step)",
+ "groups": [
+  "remake_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_WINDOW_SIZE": "1920x1080",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_REMAKE_PERF": "1",
+  "TTYD_MEM_GUARD": "1",
+  "TTYD_MEM_GUARD_LIMIT": "3375"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "supersample": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 300",
+  "shot square",
+  "wait 600",
+  "end"
+ ],
+ "expect_shots": [
+  "square"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remakeperf\\] phone: supersampling off while the remake rooms are on \\(2x chosen\\)$",
+  "^\\[remakeperf\\] phone resolution capped: 2\\.00 \\(Balanced"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 500,
+ "new": true
+}

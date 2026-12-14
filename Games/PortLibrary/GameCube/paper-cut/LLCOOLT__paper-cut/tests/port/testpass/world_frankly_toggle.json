@@ -1,0 +1,106 @@
+{
+ "desc": "Modes in the world, off and on: Professor Frankly himself (gor_02, his house) hosts his modes since ac247aa02: with the setting off from the room's load his talk (Just talk, after the Tattle cards' ask) ends with no offer; turned on, the offer is on at once (no reload) and his next talk ends with it (backed out of); turned off again, his talk ends with no offer",
+ "groups": [
+  "world_entrances",
+  "world_game_hosts"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02,w_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_SET_world_entrances": "0"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto -216 0 -20",
+  "wait 30",
+  "hold up 20",
+  "wait 10",
+  "press a",
+  "until control 600",
+  "wait 60",
+  "goto -140 0 -215",
+  "wait 30",
+  "hold up 4",
+  "wait 20",
+  "shot room_frankly",
+  "press a",
+  "until choice 900",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press a",
+  "press_until_control a 2000",
+  "wait 30",
+  "shot gone_at_load",
+  "setting world_entrances 1",
+  "wait 30",
+  "press a",
+  "until choice 900",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press a",
+  "press_until_choice a 2000",
+  "until message typed 900",
+  "wait 24",
+  "shot back",
+  "press b",
+  "until control 900",
+  "wait 30",
+  "setting world_entrances 0",
+  "wait 30",
+  "press a",
+  "until choice 900",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press a",
+  "press_until_control a 2000",
+  "wait 30",
+  "shot gone",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "gone_at_load",
+  "back",
+  "gone"
+ ],
+ "log_must": [
+  "^\\[input\\] setting world_entrances = 1",
+  "(?s)\\A(?:(?!setting world_entrances = 1).)*pc_we_frankly in gor_02: the game's own host, its talk over: no offer",
+  "(?s)setting world_entrances = 1.*pc_we_frankly in gor_02: the game's own host, its offer on.*pc_we_frankly in gor_02: the game's own host, its talk over: the offer.*pc_we_frankly offers:",
+  "(?s)setting world_entrances = 0.*pc_we_frankly in gor_02: the game's own host, its offer off.*pc_we_frankly in gor_02: the game's own host, its talk over: no offer",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] error: ",
+  "(?s)\\A(?:(?!setting world_entrances = 1).)*pc_we_frankly in gor_02: the game's own host, its talk over: the offer",
+  "(?s)setting world_entrances = 0(?:(?!setting world_entrances = 1).)*pc_we_frankly in gor_02: the game's own host, its talk over: the offer"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

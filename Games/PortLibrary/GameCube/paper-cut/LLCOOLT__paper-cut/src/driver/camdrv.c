@@ -1,0 +1,1174 @@
+// Camera driver: the fixed set of cameras (offscreen, shadow, background, 3D, 2D, fade...), their
+// projection and view matrices, and the per-frame camera update.
+#include "driver/camdrv.h"
+#include "wide_x.h"
+#include "driver/mapdrv.h"
+#include "driver/seqdrv.h"
+#include "evt/evt_bero.h"
+#include "mario/mario.h"
+#include "mario/mariost.h"
+#include "mario/mario_cam.h"
+#include "sdk/DEMOInit.h"
+#include "memory.h"
+#include "party.h"
+#if defined(TARGET_PC) && defined(TTYD_BACKEND_AURORA)
+#include "port/widescreen.h"
+#include "port/stereo.h"
+#include "port/interp_replay.h"
+#include "port/p2_window.h"
+#include "port/split_screen.h"
+#include "driver/dispdrv.h"
+#include "port/ui_kit.h" /* portUiShadePass */
+#include "port/remake_movie.h" /* portRemakeMovieCoversFrame */
+void portBloomApply(void); /* port/src/aurora/bloom_aurora.c */
+void portRtLightingApply(void); /* port/src/aurora/rt_lighting_aurora.c */
+void portRemakeSunShadowApply(void); /* port/src/aurora/remake_sunshadow_aurora.c */
+void portRemasterApply(void); /* port/src/aurora/remaster_aurora.c */
+#endif
+#ifdef TARGET_PC
+#include "port/view.h"
+#include "port/coop_camera.h"
+#include "port/flip3d.h"
+#include <stdio.h>
+#include <stdlib.h>
+#endif
+#include "pmario_sound.h"
+#include "system.h"
+#include "libc_decls.h"
+#ifdef TARGET_PC /* declarations the GameCube code calls implicitly */
+void battleCameraMain(void);
+s32 camRoadSetup(const char* name);
+void camShiftPostMain(void);
+#include "cam_road.h"
+#include "cam_shift.h"
+#endif
+#include "cam_road.h"
+#include "cam_shift.h"
+#include "battle/battle_camera.h"
+#include "version.h"
+#ifdef TARGET_PC /* PC port: the header's prototypes are skipped on PC (these are static here) */
+static void camLetterBox(void);
+#endif
+
+// NOTE: this is ~roughly 12.5 degrees in radians, ideally it should be MTXDegToRad(12.5) or 5PI/72
+#define DEG_TO_RAD_12_5__1 0.21816612780094147
+#define DEG_TO_RAD_12_5__2 0.21816615760326385
+
+//.bss
+CameraEntry* camPtrTbl[CAMERA_MAX];
+
+//.sdata
+Vec camPtDefault = {0.0f, 0.0f, 1000.0f};
+Vec camAtDefault = {0.0f, 0.0f, 0.0f};
+Vec camUpDefault = {0.0f, 1.0f, 0.0f};
+
+//.sbss
+CameraId currentCamNo;
+
+// forward declarations
+CameraEntry* camEntryPersp(CameraCallback callback, f32 fovY, f32 aspect, f32 near, f32 far, f32 nearZ, f32 farZ,
+                           const char* name);
+CameraEntry* camEntryOrtho(CameraCallback callback, f32 fovY, f32 aspect, f32 top, f32 bottom, f32 left, f32 right,
+                           f32 near, f32 far, f32 nearZ, f32 farZ, const char* name);
+static void camEvalNearFar(CameraEntry* camera);
+static void cam3dMain(CameraEntry* camera);
+static void cam3dImgMain(CameraEntry* camera);
+static void camEffMain(CameraEntry* camera);
+inline Vec makeVecByValue(f32 x, f32 y, f32 z);
+
+/**
+ * Creates the 13 cameras at boot, in draw order:
+ * two offscreen render targets, shadow, background, the main 3D camera, two 3D effect cameras,
+ * the 3D image camera, 2D (menus and text), the two fade cameras and two debug cameras.
+ * All use a 25 degree field of view on a 608x480 screen.
+ */
+void camInit(void) {
+    f32 deg2rad;
+
+    camPtrTbl[0] =
+        camEntryOrtho(NULL, 25.0f, 1.2666666f, 240.0f, -240.0f, -304.0f, 304.0f, 1.0f, 32768.0f, 0.0f, 1.0f, "off");
+
+    camPtrTbl[1] =
+        camEntryOrtho(NULL, 25.0f, 1.2666666f, 0.0f, 480.0f, 0.0f, 608.0f, 1.0f, 32768.0f, 0.0f, 1.0f, "off2");
+
+    camPtrTbl[2] =
+        camEntryOrtho(NULL, 25.0f, 1.2666666f, 0.0f, 480.0f, 0.0f, 608.0f, 1.0f, 32768.0f, 0.0f, 1.0f, "shadow");
+
+    camPtrTbl[3] = camEntryOrtho(NULL, 25.0f, 1.2666666f, 0.0f, 480.0f, 0.0f, 608.0f, 1.0f, 32768.0f, 0.0f, 1.0f, "bg");
+
+    camPtrTbl[4] = camEntryPersp(cam3dMain, 25.0f, 1.2666666f, 1.0f, 32768.0f, 0.0f, 1.0f, "3d");
+
+    camPtrTbl[5] = camEntryPersp(camEffMain, 25.0f, 1.2666666f, 100.0f, 10000.0f, 0.2f, 0.3f, "3deff_A");
+
+    camPtrTbl[6] = camEntryPersp(cam3dImgMain, 25.0f, 1.3333334f, 1.0f, 32768.0f, 0.0f, 1.0f, "3dimg");
+    deg2rad = (f32)tan(DEG_TO_RAD_12_5__1);
+    camPtrTbl[6]->cameraPos = makeVecByValue(0.0f, 0.0f, 24.0f / deg2rad);
+
+    camPtrTbl[7] = camEntryPersp(camEffMain, 25.0f, 1.2666666f, 100.0f, 10000.0f, 0.2f, 0.3f, "3deff_B");
+
+    camPtrTbl[8] = camEntryPersp(NULL, 25.0f, 1.2666666f, 100.0f, 10000.0f, 0.1f, 0.2f, "2d");
+    deg2rad = (f32)tan(DEG_TO_RAD_12_5__1);
+    camPtrTbl[8]->cameraPos = makeVecByValue(0.0f, 0.0f, 240.0f / deg2rad);
+
+    camPtrTbl[9] = camEntryPersp(NULL, 25.0f, 1.3333334f, 1.0f, 32768.0f, 0.0f, 0.1f, "fade");
+    deg2rad = (f32)tan(DEG_TO_RAD_12_5__1);
+    camPtrTbl[9]->cameraPos = makeVecByValue(0.0f, 0.0f, 24.0f / deg2rad);
+
+    camPtrTbl[10] = camEntryPersp(NULL, 25.0f, 1.3333334f, 1.0f, 32768.0f, 0.0f, 0.1f, "fade2");
+    deg2rad = (f32)tan(DEG_TO_RAD_12_5__1);
+    camPtrTbl[10]->cameraPos = makeVecByValue(0.0f, 0.0f, 24.0f / deg2rad);
+
+    camPtrTbl[11] =
+        camEntryOrtho(NULL, 25.0f, 1.2666666f, 0.0f, 480.0f, 0.0f, 608.0f, 1.0f, 32768.0f, 0.0f, 1.0f, "dbg");
+
+    camPtrTbl[12] = camEntryPersp(NULL, 25.0f, 1.2666666f, 1.0f, 32768.0f, 0.0f, 1.0f, "dbg3d");
+}
+
+/** near/far is perspective, nearZ/farZ is projection */
+CameraEntry* camEntryPersp(CameraCallback callback, f32 fovY, f32 aspect, f32 near, f32 far, f32 nearZ, f32 farZ,
+                           const char* name) {
+    CameraEntry* camera = __memAlloc(HEAP_DEFAULT, sizeof(CameraEntry));
+    memset(camera, 0, sizeof(CameraEntry));
+    MTXPerspective(camera->projection, fovY, aspect, near, far);
+    camera->projType = GX_PERSPECTIVE;
+    camera->cameraPos = camPtDefault;
+    camera->cameraAt = camAtDefault;
+    camera->cameraUp = camUpDefault;
+    camera->near = near;
+    camera->far = far;
+    camera->viewYaw = 0.0f;
+    camera->viewDistance = VECDistance(&camera->cameraPos, &camera->cameraAt);
+    camera->callback = callback;
+    camera->mode = 0;
+    camera->stateA = 0;
+    camera->progressA = 0.0f;
+    camera->fovY = fovY;
+    camera->aspect = aspect;
+    camera->rollAngle = 0.0f;
+    camera->viewOffset.z = 0.0f;
+    camera->viewOffset.y = 0.0f;
+    camera->viewOffset.x = 0.0f;
+    camera->letterBoxCamId = CAMERA_2D;
+    strcpy(camera->name, name);
+    camera->scissor[0] = 0;
+    camera->scissor[1] = 0;
+    camera->scissor[2] = DEMOGetRenderModeObj()->fbWidth;
+    camera->scissor[3] = DEMOGetRenderModeObj()->efbHeight;
+    camera->viewport[0] = 0.0f;
+    camera->viewport[1] = 0.0f;
+    camera->viewport[2] = (f32)DEMOGetRenderModeObj()->fbWidth;
+    camera->viewport[3] = (f32)DEMOGetRenderModeObj()->efbHeight;
+    camera->viewport[4] = nearZ;
+    camera->viewport[5] = farZ;
+    camera->reserved_1F0.x = 0.0f;
+    camera->reserved_1F0.y = 8.0f;
+    camera->reserved_1F0.z = 400.0f;
+    camera->reserved_20C.x = 0.0f;
+    camera->reserved_20C.y = 0.0f;
+    camera->reserved_20C.z = 0.0f;
+    camera->reserved_200.x = 0.0f;
+    camera->reserved_200.y = 0.0f;
+    camera->reserved_200.z = 0.0f;
+    camera->reserved_218 = 0;
+    camera->reserved_21A = 0;
+    camera->reserved_21C = 0;
+    camera->reserved_21E = 0;
+    camera->reserved_224 = (Vec){0.0f, 0.0f, 0.0f};
+    camera->reserved_230 = (Vec){10.0f, 10.0f, 10.0f};
+    camera->reserved_23C = (Vec){0.0f, 0.0f, 0.0f};
+    camera->reserved_248 = (Vec){0.0f, 0.0f, 0.0f};
+    return camera;
+}
+
+/**
+ * Allocates and initialises an orthographic camera (top/bottom/left/right box, near/far,
+ * viewport depth nearZ..farZ) with the default eye, full-screen scissor and viewport and the given name.
+ * camInit uses it for the 2D cameras ("off", "off2", "shadow", "bg").
+ */
+inline CameraEntry* camEntryOrtho(CameraCallback callback, f32 fovY, f32 aspect, f32 top, f32 bottom, f32 left,
+                                  f32 right, f32 near, f32 far, f32 nearZ, f32 farZ, const char* name) {
+    CameraEntry* camera = __memAlloc(HEAP_DEFAULT, sizeof(CameraEntry));
+    memset(camera, 0, sizeof(CameraEntry));
+    MTXOrtho(camera->projection, top, bottom, left, right, near, far);
+    camera->projType = GX_ORTHOGRAPHIC;
+    camera->cameraPos = camPtDefault;
+    camera->cameraAt = camAtDefault;
+    camera->cameraUp = camUpDefault;
+    camera->near = near;
+    camera->far = far;
+    camera->viewYaw = 0.0f;
+    camera->viewDistance = VECDistance(&camera->cameraPos, &camera->cameraAt);
+    camera->callback = callback;
+    camera->mode = 0;
+    camera->rollAngle = 0.0f;
+    camera->viewOffset.z = 0.0f;
+    camera->viewOffset.y = 0.0f;
+    camera->viewOffset.x = 0.0f;
+    camera->aspect = aspect;
+    camera->fovY = fovY;
+    camera->letterBoxCamId = CAMERA_2D;
+    strcpy(camera->name, name);
+    camera->scissor[0] = 0;
+    camera->scissor[1] = 0;
+    camera->scissor[2] = DEMOGetRenderModeObj()->fbWidth;
+    camera->scissor[3] = DEMOGetRenderModeObj()->efbHeight;
+    camera->viewport[0] = 0.0f;
+    camera->viewport[1] = 0.0f;
+    camera->viewport[2] = (f32)DEMOGetRenderModeObj()->fbWidth;
+    camera->viewport[3] = (f32)DEMOGetRenderModeObj()->efbHeight;
+    camera->viewport[4] = nearZ;
+    camera->viewport[5] = farZ;
+    return camera;
+}
+
+/** Clamps *val to [min * range, max * range]; used to limit how far the field zoom may pan. */
+inline void clampScaled(f32* val, f32 min, f32 max, f32 range) {
+    if (*val < min * range) {
+        *val = min * range;
+    } else if (*val > max * range) {
+        *val = max * range;
+    }
+}
+
+/**
+ * Once per frame: runs every camera's update callback,
+ * builds its view matrix (look-at, roll, offset) and applies any pending projection adjustment.
+ * On the field the 3D view is also scaled and panned towards Mario by his camera zoom (camZoom, weighted by
+ * camZoomWeight).
+ */
+void camMain(void) {
+    Mtx rot, trans;
+    Mtx transMtx, scaleMtx, fxMtx;
+    f32 savedProj[GX_PROJECTION_SZ], viewport[GX_VIEWPORT_SZ], proj[GX_PROJECTION_SZ];
+    Vec projPt;
+    Vec screen;
+    Vec focus;
+    CameraEntry* cam3d;
+    f32 weight, zoom, hExtent, vExtent, scale;
+    int cameraId;
+
+    for (cameraId = 0; cameraId < CAMERA_MAX; cameraId++) {
+        CameraEntry* camera = camPtrTbl[cameraId];
+        if (camera->callback != NULL) {
+            camera->callback(camera);
+        }
+        MTXLookAt(camera->view, &camera->cameraPos, &camera->cameraUp, &camera->cameraAt);
+        MTXRotRad(rot, 'z', MTXDegToRad(camera->rollAngle));
+        MTXTrans(trans, camera->viewOffset.x, camera->viewOffset.y, camera->viewOffset.z);
+        MTXConcat(rot, camera->view, camera->view);
+        MTXConcat(trans, camera->view, camera->view);
+
+        if (cameraId == CAMERA_3D && !gp->inBattle) {
+            weight = marioGetPtr()->camZoomWeight;
+
+            // Focus, M.
+            focus = (Vec){0.0f, 0.0f, 0.0f};
+            focus.x = marioGetPtr()->position.x + marioGetPtr()->camZoomOfs.x;
+            focus.y = marioGetPtr()->position.y + marioGetPtr()->camZoomOfs.y;
+            focus.z = marioGetPtr()->position.z + marioGetPtr()->camZoomOfs.z;
+            projPt = focus;
+
+            zoom = marioGetPtr()->camZoom;
+
+            hExtent = weight * (1.0f - 1.0f / zoom) * (f32)DEMOGetRenderModeObj()->fbWidth;
+            vExtent = weight * (1.0f - 1.0f / zoom) * (f32)DEMOGetRenderModeObj()->efbHeight;
+
+            GXGetProjectionv(savedProj);
+            cam3d = camPtrTbl[CAMERA_3D];
+            GXSetProjection(cam3d->projection, cam3d->projType);
+            GXGetProjectionv(proj);
+            GXGetViewportv(viewport);
+            GXProject(projPt.x, projPt.y, projPt.z, cam3d->view, proj, viewport, &screen.x, &screen.y, &screen.z);
+            GXSetProjectionv(savedProj);
+
+            screen.x = screen.x - 304.0f;
+            screen.y = 240.0f - screen.y;
+            if (weight > 1.0f) {
+                weight = 1.0f;
+            } else if (weight < 0.0f) {
+                weight = 0.0f;
+            }
+
+            screen.x = 0.5f * screen.x * weight;
+            screen.y = 0.5f * screen.y * weight;
+
+            clampScaled(&screen.x, -hExtent, hExtent, 0.2f);
+            clampScaled(&screen.y, -vExtent, vExtent, 0.2f);
+
+            scale = weight * zoom + (1.0f - weight);
+            PSMTXTrans(transMtx, -screen.x, -screen.y, 0.0f);
+            PSMTXScale(scaleMtx, scale, scale, 1.0f);
+            PSMTXConcat(scaleMtx, transMtx, fxMtx);
+            PSMTXConcat(fxMtx, camera->view, camera->view);
+        }
+
+        if (camera->flags & CAM_FLAG_PROJ_ADJUST) {
+            PSMTX44Concat(camera->projAdjust, camera->projection, camera->projection);
+            camera->flags &= ~CAM_FLAG_PROJ_ADJUST;
+        }
+    }
+}
+
+/**
+ * Fits a perspective camera's near and far planes to the corners of the map's bounding box as seen from the
+ * camera, for cameras flagged CAM_FLAG_EVAL_NEAR_FAR; a corner behind the camera leaves the near plane at 1.
+ */
+static void camEvalNearFar(CameraEntry* camera) {
+    MapWork* map;
+    f32 m22;
+    f32 m23;
+    f32 zNear;
+    f32 zFar;
+    f32 nearVZ;
+    f32 farVZ;
+    f32 zRange;
+    f32 minDepth;
+    f32 maxDepth;
+    int i;
+
+    nearVZ = 1.0f;
+    farVZ = 32768.0f;
+    minDepth = 1.0e9;
+    maxDepth = -1.0e9;
+    map = mapGetWork();
+    m22 = camera->projection[2][2];
+    m23 = camera->projection[2][3];
+    zFar = camera->viewport[5];
+    zNear = camera->viewport[4];
+    zRange = zFar - zNear;
+
+    for (i = 0; i < 8; i++) {
+        Vec diff;
+
+        VECSubtract(&map->entries[0].bbox[i], &camera->cameraPos, &diff);
+        if (VECDotProduct(&diff, (Vec*)camera->view[2]) >= 0.0f) {
+            /* corner is at/behind the camera plane */
+            if (minDepth != 0.0f) {
+                minDepth = 0.0f;
+                nearVZ = -1.0f;
+            }
+        } else {
+            Vec vp;
+            f32 vz, depth;
+
+            MTXMultVec(camera->view, &map->entries[0].bbox[i], &vp);
+            vz = vp.z;
+            depth = (zRange * ((1.0f / -vz) * ((m22 * vz) + m23))) + zFar;
+
+            if (depth < minDepth) {
+                minDepth = depth;
+                nearVZ = vz;
+            }
+            if (depth > maxDepth) {
+                maxDepth = depth;
+                farVZ = vz;
+            }
+        }
+    }
+
+    {
+        f32 near = -nearVZ;
+        f32 far = -farVZ;
+        if (far < 1.0f) {
+            far = 1.0f;
+        }
+        // needed for match for some dumb reason
+        camera->near = 1.0f;
+        camera->near = near;
+        camera->far = far;
+    }
+}
+
+#ifdef TARGET_PC
+/* PC port: the in-between frames recompute a camera's near/far
+ * (port/src/aurora/interp_aurora.c) */
+void portCamEvalNearFar(CameraEntry* camera) {
+    camEvalNearFar(camera);
+}
+#endif
+
+/**
+ * Draws the frame: updates the letterbox, sorts the display list and, for every camera not hidden,
+ * sets its viewport, scissor and projection and calls its queued draw callbacks; then empties the display list.
+ */
+void camDraw(void) {
+    int cameraId;
+#if defined(TARGET_PC) && defined(TTYD_BACKEND_AURORA)
+    int eye, eyes;
+    /* a remake movie's opaque picture over the whole frame (the opening's storybook): the cameras under the 2D one
+       and the scene's passes not drawn while it covers them, from the frame it uncovers on as ever */
+    const int covered = portRemakeMovieCoversFrame();
+#endif
+
+    camLetterBox();
+    dispSort();
+#ifdef TARGET_PC
+    portViewBegin(); /* the free camera's view, for the draw only */
+#endif
+#if defined(TARGET_PC) && defined(TTYD_BACKEND_AURORA)
+    /* Graphics > Stereoscopic 3D: the cameras once an eye, the first a redraw that changes nothing (stereo_aurora.c) */
+    eyes = portStereoEyes();
+    portP2WindowCapture(); /* Player 2 in their own window (p2_window_aurora.c) */
+    portSplitScreenFrameBegin(); /* Multiplayer > Split screen: player 1's view in its half (split_aurora.c) */
+    for (eye = 0; eye < eyes; eye++) {
+    portStereoEyeBegin(eye, eyes);
+#endif
+    for (cameraId = 0; cameraId < CAMERA_MAX; cameraId++) {
+        CameraEntry* camera = camPtrTbl[cameraId];
+#if defined(TARGET_PC) && defined(TTYD_BACKEND_AURORA)
+        if (cameraId == CAMERA_2D) {
+            portSplitScreenSecondView(); /* split screen: the other players' view, into the other half */
+        }
+        portInterpCamera(cameraId); /* frame interpolation by replay: what follows is this camera's */
+        if (cameraId == CAMERA_2D) {
+            /* (port passes, not the game's: a replay of the frame runs them again here, interp_replay_aurora.c) */
+            portInterpHookBegin();
+            /* Remake maps' sun shadow first (remake_sunshadow_aurora.c), Graphics > Ray-traced lighting
+               (rt_lighting_aurora.c), Graphics > Remaster (remaster_aurora.c), unless a fade on the 3D camera ran
+               them under it (dispdrv.h); then Graphics > Bloom: over the 3D scene, under the HUD (bloom_aurora.c) */
+            if (!covered) {
+                portScenePasses();
+            }
+            portInterpHookEnd(PORT_INTERP_HOOK_LIGHT_BLOOM);
+            portDispDrawAfterPost(); /* the overlays those passes must not shade (dispdrv.h) */
+            portSplitScreenDivider(); /* split screen: the line between the views, over those passes */
+        }
+        if (covered && cameraId < CAMERA_2D) {
+            continue;
+        }
+#endif
+        if (!(camera->flags & CAM_FLAG_HIDDEN)) {
+            currentCamNo = cameraId;
+            GXSetViewport(camera->viewport[0], camera->viewport[1], camera->viewport[2], camera->viewport[3],
+                          camera->viewport[4], camera->viewport[5]);
+            GXSetScissor(camera->scissor[0], camera->scissor[1], camera->scissor[2], camera->scissor[3]);
+            if ((camera->flags & CAM_FLAG_EVAL_NEAR_FAR) && camera->projType == GX_PERSPECTIVE) {
+                camEvalNearFar(camera);
+                MTXPerspective(camera->projection, camera->fovY, camera->aspect, camera->near, camera->far);
+            }
+#if defined(TARGET_PC) && defined(TTYD_BACKEND_AURORA)
+            portWidescreenCamera(cameraId);
+            portStereoCamera(cameraId);
+            portSplitScreenCamera(cameraId);
+#endif
+            GXSetProjection(camera->projection, camera->projType);
+            dispDraw(cameraId);
+            sysDummyDraw(camera->view);
+        }
+    }
+#if defined(TARGET_PC) && defined(TTYD_BACKEND_AURORA)
+    portUiShadePass(); /* Skip any scene's shade over every camera, the ring over it (ui_kit_pc.c) */
+    portStereoEyeEnd(eye, eyes);
+    }
+    portSplitScreenFrameEnd();
+#endif
+#ifdef TARGET_PC
+    portViewEnd(); /* the game's own camera again */
+#endif
+#if defined(TARGET_PC) && defined(TTYD_BACKEND_AURORA)
+    portWidescreenCameraDone();
+#endif
+    dispReInit();
+}
+
+#ifdef TARGET_PC
+/* PC port (port/ui_kit.h portUiHeldPass): one camera's pass of its own, outside a game frame: the callback drawn
+ * through camera cameraId's viewport, scissor and projection (widescreen's too), as camDraw draws its entries.
+ * While the game is held (frame advance, photo mode, a lost controller) the held frame is drawn again and the
+ * kit draws what it shows then over it with this. */
+void portCamDrawOne(CameraId cameraId, DispCallback callback);
+void portCamDrawOne(CameraId cameraId, DispCallback callback) {
+    CameraEntry* camera = camPtrTbl[cameraId];
+    const CameraId was = currentCamNo;
+    if (camera == NULL || callback == NULL || (camera->flags & CAM_FLAG_HIDDEN)) {
+        return;
+    }
+    currentCamNo = cameraId;
+    GXSetViewport(camera->viewport[0], camera->viewport[1], camera->viewport[2], camera->viewport[3],
+                  camera->viewport[4], camera->viewport[5]);
+    GXSetScissor(camera->scissor[0], camera->scissor[1], camera->scissor[2], camera->scissor[3]);
+#ifdef TTYD_BACKEND_AURORA
+    portWidescreenCamera(cameraId);
+#endif
+    GXSetProjection(camera->projection, camera->projType);
+    /* (the callback alone, with dispDraw's render mode 1: not through the draw list, whose entries the held
+       frame's redraw has drawn already: drawn again they blacked the picture) */
+    GXSetColorUpdate(GX_TRUE);
+    GXSetAlphaUpdate(GX_TRUE);
+    GXSetZScaleOffset(1.0f, 0.0f);
+    GXSetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+    GXSetZCompLoc(GX_FALSE);
+    GXSetAlphaCompare(GX_GEQUAL, 0x80, GX_AOP_OR, GX_NEVER, 0);
+    GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
+    callback(cameraId, NULL);
+#ifdef TTYD_BACKEND_AURORA
+    portWidescreenCameraDone();
+#endif
+    currentCamNo = was;
+}
+#endif
+
+/**
+ * Starts the field camera on a map's camera road file (the hit data that steers the camera along the map),
+ * mode 1; without a road file the camera falls back to mode 3.
+ * Resets the field of view, roll, offset and transitions. Called by the map driver when a map loads.
+ */
+void camLoadRoad(CameraId cameraId, const char* filename) {
+    CameraEntry* camera = camGetPtr(cameraId);
+    camera->flags &= ~CAM_FLAG_FOLLOW_Y_OFF;
+    camera->blendPos.z = 0.0f;
+    camera->blendPos.y = 0.0f;
+    camera->blendPos.x = 0.0f;
+    if (camRoadSetup(filename)) {
+        camera->flags |= CAM_FLAG_ROAD_LOADED;
+        camGetPtr(cameraId)->mode = 1;
+    } else {
+        camera->flags &= ~CAM_FLAG_ROAD_LOADED;
+        camGetPtr(cameraId)->mode = 3;
+    }
+    camera->fovY = 25.0f;
+    camera->rollAngle = 0.0f;
+    camera->viewOffset.z = 0.0f;
+    camera->viewOffset.y = 0.0f;
+    camera->viewOffset.x = 0.0f;
+    camera->stateA = 0;
+    camera->curveA = 11;
+    camera->progressA = 0.0f;
+    camera->curveB = 11;
+    camera->progressB = 0.0f;
+    camera->marioPos.z = 0.0f;
+    camera->marioPos.y = 0.0f;
+    camera->marioPos.x = 0.0f;
+}
+
+/** Drops the camera road (mode 0) and resets the field of view, roll, offset and pending projection adjustment. */
+void camUnLoadRoad(CameraId cameraId) {
+    CameraEntry* camera = camGetPtr(cameraId);
+    camera->flags &= ~CAM_FLAG_ROAD_LOADED;
+    camGetPtr(cameraId)->mode = 0;
+    camera->stateA = 0;
+    camera->progressA = 0.0f;
+    camera->fovY = 25.0f;
+    camera->rollAngle = 0.0f;
+    camera->viewOffset.z = 0.0f;
+    camera->viewOffset.y = 0.0f;
+    camera->viewOffset.x = 0.0f;
+    camera->flags &= ~CAM_FLAG_PROJ_ADJUST;
+}
+
+/** Returns camera cameraId's entry. */
+CameraEntry* camGetPtr(CameraId cameraId) {
+    return camPtrTbl[cameraId];
+}
+
+/** Returns the camera being drawn right now (set by camDraw), for draw callbacks that work on any camera. */
+CameraEntry* camGetCurPtr(void) {
+    return camPtrTbl[currentCamNo];
+}
+
+/** Returns the id of the camera being drawn right now. */
+CameraId camGetCurNo(void) {
+    return currentCamNo;
+}
+
+/** Sets which camera counts as being drawn. */
+void camSetCurNo(CameraId cameraId) {
+    currentCamNo = cameraId;
+}
+
+/**
+ * Update callback of the main 3D camera, skipped while CAM_FLAG_CTRL_OFF is set.
+ * Mode 1 (field): advances its two timed transitions,
+ * follows Mario's camera target and blends towards anchor points,
+ * then runs the camera shift and camera road code to place the camera. Mode 2 (battle): runs the battle camera.
+ * Afterwards offscreen camera 2 copies its view and projection.
+ */
+static void cam3dMain(CameraEntry* camera) {
+    if (camera->flags & CAM_FLAG_CTRL_OFF) {
+        return;
+    }
+
+    switch (camera->mode) {
+        case 1:
+            switch (camera->stateA) {
+                case 1:
+                    if (camera->durationA > 0) {
+                        camera->progressA = 1.0f - (f32)(gp->renderTime - camera->startTimeA) / (f32)camera->durationA;
+                        if (camera->progressA < 0.0f) {
+                            camera->progressA = 0.0f;
+                            camera->stateA = 0;
+                        }
+                    } else {
+                        camera->progressA = 0.0f;
+                        camera->stateA = 0;
+                    }
+                    break;
+                case 2:
+                case 3:
+                    if (camera->durationA > 0) {
+                        camera->progressA = (f32)(gp->renderTime - camera->startTimeA) / (f32)camera->durationA;
+                        if (camera->progressA > 1.0f) {
+                            camera->progressA = 1.0f;
+                            camera->stateA = 0;
+                        }
+                    } else {
+                        camera->progressA = 1.0f;
+                        camera->stateA = 0;
+                    }
+                    break;
+
+                case 0:
+                    break;
+            }
+
+            switch (camera->stateB) {
+                case 1:
+                    if (camera->durationB > 0) {
+                        camera->progressB = 1.0f - (f32)(gp->renderTime - camera->startTimeB) / (f32)camera->durationB;
+                        if (camera->progressB < 0.0f) {
+                            camera->progressB = 0.0f;
+                            camera->stateB = 0;
+                        }
+                    } else {
+                        camera->progressB = 0.0f;
+                        camera->stateB = 0;
+                    }
+                    break;
+
+                case 2:
+                case 3:
+                    if (camera->durationB > 0) {
+                        camera->progressB = (f32)(gp->renderTime - camera->startTimeB) / (f32)camera->durationB;
+                        if (camera->progressB > 1.0f) {
+                            camera->progressB = 1.0f;
+                            camera->stateB = 0;
+                        }
+                    } else {
+                        camera->progressB = 1.0f;
+                        camera->stateB = 0;
+                    }
+                    break;
+
+                case 0:
+                    break;
+            }
+
+            if (!(camera->flags & CAM_FLAG_FOLLOW_Y_OFF)) {
+                camera->marioPos.y +=
+                    (((1.0f + marioGetPtr()->camTarget.y) - camera->marioPos.y) * marioGetCamFollowRate());
+            }
+            camera->marioPos.x = 0.01f + marioGetPtr()->camTarget.x;
+            camera->marioPos.z = marioGetPtr()->camTarget.z;
+            camera->dollyStart = 0.0f;
+            camera->marioAt.x = marioGetPtr()->camCollision.x;
+            camera->marioAt.y = 1.0f + marioGetPtr()->camCollision.y;
+            camera->marioAt.z = marioGetPtr()->camCollision.z;
+#ifdef TARGET_PC
+            /* co-op online: a guest's road taken where its own character is (coop_camera_pc.c) */
+            portCoopCameraProbe(&camera->marioAt.x, &camera->marioAt.y, &camera->marioAt.z);
+#endif
+
+            {
+                f32 t, it;
+                t = intplGetValue(camera->curveB, 0.0f, 1.0f, (s32)(100000.0f * camera->progressB), 100000);
+                it = 1.0f - t;
+                switch (camera->stateB) {
+                    case 0:
+                    case 1:
+                    case 2:
+                        camera->blendPos.x = (camera->anchor.x * t) + (camera->marioPos.x * it);
+                        camera->blendPos.y = (camera->anchor.y * t) + (camera->marioPos.y * it);
+                        camera->blendPos.z = (camera->anchor.z * t) + (camera->marioPos.z * it);
+                        camera->blendAt.x = (camera->anchor.x * t) + (camera->marioAt.x * it);
+                        camera->blendAt.y = (camera->anchor.y * t) + (camera->marioAt.y * it);
+                        camera->blendAt.z = (camera->anchor.z * t) + (camera->marioAt.z * it);
+                        camera->dollyPercent = (camera->dollyEnd * t) + (camera->dollyStart * it);
+                        break;
+                    case 3:
+                        camera->blendPos.x = (camera->anchor.x * t) + (camera->anchorPrev.x * it);
+                        camera->blendPos.y = (camera->anchor.y * t) + (camera->anchorPrev.y * it);
+                        camera->blendPos.z = (camera->anchor.z * t) + (camera->anchorPrev.z * it);
+                        camera->blendAt.x = camera->blendPos.x;
+                        camera->blendAt.y = camera->blendPos.y;
+                        camera->blendAt.z = camera->blendPos.z;
+                        camera->dollyPercent = (camera->dollyEnd * t) + (camera->dollyStartAlt * it);
+                        break;
+                }
+            }
+
+            {
+                CameraParams work;
+                CameraParams work2;
+
+                work.fovY = 25.0f;
+                work.aspect = 1.0f;
+                work.far = 32768.0f;
+                work.pos.x = camera->storedPos.x;
+                work.pos.y = camera->storedPos.y;
+                work.pos.z = camera->storedPos.z;
+                work.at.x = camera->storedAt.x;
+                work.at.y = camera->storedAt.y;
+                work.at.z = camera->storedAt.z;
+
+                switch (camera->stateA) {
+                    case 0:
+                    case 1:
+                    case 2:
+                        if (camera->flags & CAM_FLAG_ROAD_LOADED) {
+                            MarioWork* mario = marioGetPtr();
+                            f32 bank = 0.0f;
+                            f32 dolly;
+                            f32 oldx, oldy, oldz;
+
+                            camShiftMain(camera, mario, &bank);
+                            camRoadMain(&work2, camera->blendPos.x, camera->blendPos.y, camera->blendPos.z,
+                                        camera->blendAt.x, camera->blendAt.y, camera->blendAt.z, bank);
+                            dolly = camera->dollyPercent;
+                            oldx = work2.pos.x;
+                            oldy = work2.pos.y;
+                            oldz = work2.pos.z;
+
+                            work2.pos.x = oldx + (work2.at.x - oldx) * dolly / 100.0f;
+                            work2.pos.y = oldy + (work2.at.y - oldy) * dolly / 100.0f;
+                            work2.pos.z = oldz + (work2.at.z - oldz) * dolly / 100.0f;
+#ifdef TARGET_PC
+                            /* co-op: pulled back a little to fit everyone (coop_camera_pc.c) */
+                            portCoopCameraZoom(&work2.pos.x, &work2.pos.y, &work2.pos.z, work2.at.x, work2.at.y,
+                                               work2.at.z, camera->blendPos.x, camera->blendPos.z);
+#endif
+                        } else {
+                            work2 = work;
+                        }
+                        break;
+
+                    case 3:
+                        work2.fovY = work.fovY;
+                        work2.aspect = work.aspect;
+                        work2.far = work.far;
+                        work2.pos.x = camera->presetPos.x;
+                        work2.pos.y = camera->presetPos.y;
+                        work2.pos.z = camera->presetPos.z;
+                        work2.at.x = camera->presetAt.x;
+                        work2.at.y = camera->presetAt.y;
+                        work2.at.z = camera->presetAt.z;
+                        break;
+                }
+
+                camShiftPostMain();
+
+                {
+                    f32 t, it;
+                    t = intplGetValue(camera->curveA, 0.0f, 1.0f, (s32)(100000.0f * (1.0f - camera->progressA)), 100000);
+                    it = 1.0f - t;
+                    camera->cameraAt.x = (work.at.x * it) + (work2.at.x * t);
+                    camera->cameraAt.y = (work.at.y * it) + (work2.at.y * t);
+                    camera->cameraAt.z = (work.at.z * it) + (work2.at.z * t);
+                    camera->cameraPos.x = (work.pos.x * it) + (work2.pos.x * t);
+                    camera->cameraPos.y = (work.pos.y * it) + (work2.pos.y * t);
+                    camera->cameraPos.z = (work.pos.z * it) + (work2.pos.z * t);
+                }
+            }
+#ifdef TARGET_PC
+            /* Tippi's Flip to 3D: the eye and target turned round Mario before the yaw is taken (flip3d.h) */
+            portFlip3dCamera(camera);
+#endif
+
+            camera->viewDistance = VECDistance(&camera->cameraPos, &camera->cameraAt);
+            camera->viewYaw =
+                angleABf(camera->cameraPos.x, camera->cameraPos.z, camera->cameraAt.x, camera->cameraAt.z);
+#ifdef TARGET_PC
+            {
+                /* $TTYD_CAM_FRAMELOG=1: the field camera every frame, with Mario's feet (a test's per-frame check
+                   of the camera's follow: stair jumps, the remake_cam_gon04_stairs rows) */
+                static int frameLog = -1;
+                if (frameLog < 0) {
+                    const char* e = getenv("TTYD_CAM_FRAMELOG");
+                    frameLog = e != NULL && e[0] == '1';
+                }
+                if (frameLog) {
+                    /* a jerk: the eye's height changing speed by more than 6 units in a frame (a smooth follow
+                       changes it by a fraction of one), not within 10 frames of Mario being placed */
+                    static f32 lastY, lastDy, lastMario[3];
+                    static s32 have, settle;
+                    MarioWork* mw = marioGetPtr();
+                    const f32 dy = camera->cameraPos.y - lastY;
+                    const f32 mdx = mw->position.x - lastMario[0], mdy = mw->position.y - lastMario[1],
+                              mdz = mw->position.z - lastMario[2];
+                    if (mdx * mdx + mdy * mdy + mdz * mdz > 30.0f * 30.0f) {
+                        settle = 10;
+                    }
+                    printf("[camframe] %u eye %.2f %.2f %.2f at %.2f %.2f %.2f mario %.2f %.2f %.2f\n",
+                           (unsigned)gp->renderFieldTime, camera->cameraPos.x, camera->cameraPos.y,
+                           camera->cameraPos.z, camera->cameraAt.x, camera->cameraAt.y, camera->cameraAt.z,
+                           mw->position.x, mw->position.y, mw->position.z);
+                    if (have >= 2 && settle == 0 && (dy - lastDy > 6.0f || lastDy - dy > 6.0f)) {
+                        printf("[camframe] jerk: eye height %+.2f in a frame after %+.2f\n", dy, lastDy);
+                    }
+                    if (settle > 0) {
+                        settle--;
+                    }
+                    lastDy = dy;
+                    lastY = camera->cameraPos.y;
+                    lastMario[0] = mw->position.x;
+                    lastMario[1] = mw->position.y;
+                    lastMario[2] = mw->position.z;
+                    have = have < 2 ? have + 1 : 2;
+                }
+            }
+#endif
+            if (camera->projType == GX_PERSPECTIVE) {
+                MTXPerspective(camera->projection, camera->fovY, 1.2666666f, camera->near, camera->far);
+            } else {
+                f32 h, w;
+
+                h = camera->viewDistance * (f32)tan(DEG_TO_RAD_12_5__2);
+                w = 608.0f * h / 480.0f;
+                MTXOrtho(camera->projection, h, -h, -w, w, camera->near, camera->far);
+            }
+            break;
+
+        case 2:
+            if (gp->inBattle) {
+                battleCameraMain();
+                camera->viewDistance = VECDistance(&camera->cameraPos, &camera->cameraAt);
+                camera->viewYaw =
+                    angleABf(camera->cameraPos.x, camera->cameraPos.z, camera->cameraAt.x, camera->cameraAt.z);
+                if (camera->projType == GX_PERSPECTIVE) {
+                    MTXPerspective(camera->projection, camera->fovY, 1.2666666f, camera->near, camera->far);
+                } else {
+                    f32 h, w;
+
+                    h = camera->viewDistance * (f32)tan(DEG_TO_RAD_12_5__2);
+                    w = 608.0f * h / 480.0f;
+                    MTXOrtho(camera->projection, h, -h, -w, w, camera->near, camera->far);
+                }
+            }
+            break;
+        case 0:
+        case 3:
+            break;
+    }
+
+    MTXCopy(camGetPtr(CAMERA_3D)->view, camGetPtr(CAMERA_OFFSCREEN2)->view);
+    MTX44Copy(camGetPtr(CAMERA_3D)->projection, camGetPtr(CAMERA_OFFSCREEN2)->projection);
+    camGetPtr(CAMERA_OFFSCREEN2)->projType = camGetPtr(CAMERA_3D)->projType;
+}
+
+/**
+ * Update callback of the 3D image camera: rebuilds its projection from its current field of view,
+ * aspect and planes.
+ */
+static void cam3dImgMain(CameraEntry* camera) {
+    MTXPerspective(camera->projection, camera->fovY, camera->aspect, camera->near, camera->far);
+}
+
+/**
+ * Update callback of the two 3D effect cameras:
+ * copies the main 3D camera's position, target and up vector so effects draw from the same viewpoint.
+ * The JP and later releases also rebuild the projection each frame.
+ */
+static void camEffMain(CameraEntry* camera) {
+    CameraEntry* camera3D = camGetPtr(CAMERA_3D);
+
+    camera->cameraPos = camera3D->cameraPos;
+    camera->cameraUp = camera3D->cameraUp;
+    camera->cameraAt = camera3D->cameraAt;
+    camera->viewDistance = VECDistance(&camera->cameraPos, &camera->cameraAt);
+    camera->viewYaw = angleABf(camera->cameraPos.x, camera->cameraPos.z, camera->cameraAt.x, camera->cameraAt.z);
+#if VERSION >= VERSION_JP
+    MTXPerspective(camera->projection, camera->fovY, camera->aspect, camera->near, camera->far);
+#endif
+}
+
+/**
+ * Sets a camera's update mode (for the 3D camera: 1 field with a camera road, 2 battle, 3 field without one);
+ * the battle sequence switches the 3D camera to battle mode.
+ */
+void camSetMode(CameraId cameraId, u16 mode) {
+    camPtrTbl[cameraId]->mode = mode;
+}
+
+/** Shows a camera: its draw callbacks run again. */
+void camDispOn(CameraId cameraId) {
+    camPtrTbl[cameraId]->flags &= ~CAM_FLAG_HIDDEN;
+}
+
+/** Hides a camera: camDraw skips it and its draw callbacks. */
+void camDispOff(CameraId cameraId) {
+    camPtrTbl[cameraId]->flags |= CAM_FLAG_HIDDEN;
+}
+
+/** Gives the camera back to its update callback (e.g. after a scripted camera move). */
+void camCtrlOn(CameraId cameraId) {
+    camPtrTbl[cameraId]->flags &= ~CAM_FLAG_CTRL_OFF;
+}
+
+/** Freezes a camera's automatic update so scripts (evt_cam) or the map change sequence can place it directly. */
+void camCtrlOff(CameraId cameraId) {
+    camPtrTbl[cameraId]->flags |= CAM_FLAG_CTRL_OFF;
+}
+
+/** Switches a camera to a perspective projection. */
+void camSetTypePersp(CameraId cameraId) {
+    camPtrTbl[cameraId]->projType = GX_PERSPECTIVE;
+}
+
+/** Switches a camera to an orthographic projection; used by the evt_cam helpers. */
+void camSetTypeOrtho(CameraId cameraId) {
+    camPtrTbl[cameraId]->projType = GX_ORTHOGRAPHIC;
+}
+
+/**
+ * Projects world position model through the 3D camera to screen coordinates centred on the screen (x right, y
+ * up, in 608x480 pixels), keeping depth in z. Used to place message balloons and effects over 3D objects.
+ */
+void getScreenPoint(Vec* model, Vec* screen) {
+    CameraEntry* camera;
+    f32 projection[GX_PROJECTION_SZ];
+    f32 viewport[GX_VIEWPORT_SZ];
+    f32 orig[GX_PROJECTION_SZ];
+
+    GXGetProjectionv(orig);
+    camera = camGetPtr(CAMERA_3D);
+    GXSetProjection(camera->projection, camera->projType);
+    GXGetProjectionv(projection);
+    GXGetViewportv(viewport);
+    GXProject(model->x, model->y, model->z, camera->view, projection, viewport, &screen->x, &screen->y, &screen->z);
+    GXSetProjectionv(orig);
+    screen->x -= 304.0f;
+    screen->y = 240.0f - screen->y;
+}
+
+#ifdef TARGET_PC
+/* PC port: the bars an in-between frame draws (portCamLetterBoxInBetween), between two game frames' */
+static struct {
+    BOOL active;
+    f32 top, bottom;
+    s16 alpha;
+} sLetterBoxBlend;
+#endif
+
+/**
+ * Draws the black letterbox bars across the top and bottom of the screen at the 2D camera's current bar heights
+ * and alpha, unless globally disabled.
+ */
+static void camLetterBoxDraw(CameraId cameraId, void* param) {
+    CameraEntry* camera = camGetPtr(CAMERA_2D);
+    f32 viewport[GX_VIEWPORT_SZ];
+    f32 projection[GX_PROJECTION_SZ];
+    u32 left, top, width, height;
+#ifdef TARGET_PC
+    /* PC port: an in-between frame's bars at their blend (in fractions of a pixel); the game's own frames at
+     * the camera's, drawn the same in floats */
+    const f32 barTop = sLetterBoxBlend.active ? sLetterBoxBlend.top : camera->letterBoxTop;
+    const f32 barBottom = sLetterBoxBlend.active ? sLetterBoxBlend.bottom : camera->letterBoxBottom;
+    const s16 barAlpha = sLetterBoxBlend.active ? sLetterBoxBlend.alpha : camera->letterBoxAlpha;
+#endif
+
+#ifdef TARGET_PC
+    if (!(gp->flags & GLOBAL_FLAG_NO_LETTER_BOX) && barAlpha != 0) {
+#else
+    if (!(gp->flags & GLOBAL_FLAG_NO_LETTER_BOX) && camera->letterBoxAlpha != 0) {
+#endif
+        GXGetViewportv(viewport);
+        GXGetProjectionv(projection);
+        GXGetScissor(&left, &top, &width, &height);
+        GXSetProjection(camera->projection, camera->projType);
+        GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+        GXSetZCompLoc(GX_TRUE);
+        GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
+        GXSetZMode(GX_DISABLE, GX_LEQUAL, GX_DISABLE);
+        GXSetNumChans(1);
+#ifdef TARGET_PC
+        GXSetChanMatColor(GX_COLOR0A0, (GXColor){0, 0, 0, (u8)barAlpha});
+#else
+        GXSetChanMatColor(GX_COLOR0A0, (GXColor){0, 0, 0, camera->letterBoxAlpha});
+#endif
+        GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, 0, GX_DF_NONE, GX_AF_NONE);
+        GXSetFog(GX_FOG_NONE, 0.0f, 0.0f, 0.0f, 0.0f, (GXColor){255, 255, 255, 255});
+        GXSetNumTexGens(0);
+        GXSetNumTevStages(1);
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+        GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+        GXSetCullMode(GX_CULL_NONE);
+        GXClearVtxDesc();
+        GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+#ifdef TARGET_PC
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+        GXLoadPosMtxImm(camera->view, 0);
+        GXSetCurrentMtx(0);
+        GXBegin(GX_QUADS, GX_VTXFMT0, 8);
+        GXPosition3f32(WIDE_X(-304.0f), 240.0f, 0.0f);
+        GXPosition3f32(WIDE_X(304.0f), 240.0f, 0.0f);
+        GXPosition3f32(WIDE_X(304.0f), 240.0f - barTop, 0.0f);
+        GXPosition3f32(WIDE_X(-304.0f), 240.0f - barTop, 0.0f);
+        GXPosition3f32(WIDE_X(-304.0f), barBottom - 240.0f, 0.0f);
+        GXPosition3f32(WIDE_X(304.0f), barBottom - 240.0f, 0.0f);
+        GXPosition3f32(WIDE_X(304.0f), -240.0f, 0.0f);
+        GXPosition3f32(WIDE_X(-304.0f), -240.0f, 0.0f);
+#else
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S16, 0);
+        GXLoadPosMtxImm(camera->view, 0);
+        GXSetCurrentMtx(0);
+        GXBegin(GX_QUADS, GX_VTXFMT0, 8);
+        GXPosition3s16(WIDE_X(-304), 240, 0);
+        GXPosition3s16(WIDE_X(304), 240, 0);
+        GXPosition3s16(WIDE_X(304), 240 - camera->letterBoxTop, 0);
+        GXPosition3s16(WIDE_X(-304), 240 - camera->letterBoxTop, 0);
+        GXPosition3s16(WIDE_X(-304), camera->letterBoxBottom - 240, 0);
+        GXPosition3s16(WIDE_X(304), camera->letterBoxBottom - 240, 0);
+        GXPosition3s16(WIDE_X(304), -240, 0);
+        GXPosition3s16(WIDE_X(-304), -240, 0);
+#endif
+        GXSetViewport(viewport[0], viewport[1], viewport[2], viewport[3], viewport[4], viewport[5]);
+        GXSetProjectionv(projection);
+        GXSetScissor(left, top, width, height);
+    }
+}
+
+/**
+ * Once per frame: shows the letterbox while the game is in a cutscene (Mario has no control and no partner is
+ * being used, outside door transitions) and hides it otherwise.
+ * The bars slide in 3 pixels per frame to 49 (top) and 44 (bottom) and fade out when done;
+ * also sets the idle sound mix while they are up.
+ */
+#ifdef TARGET_PC
+int portStateSyncSceneShown(void); /* port/statesync.h: a scene on this screen (online: the host's, for a guest) */
+#endif
+static void camLetterBox(void) {
+    CameraEntry* camera = camPtrTbl[CAMERA_2D];
+    PartyEntry* party = partyGetPtr(0);
+    if (!(camera->flags & CAM_FLAG_LETTER_BOX_DISABLE) && !(bero_get_BeroEXEC() & 1)) {
+#ifdef TARGET_PC
+        /* (online, a co-op guest's or a watcher's Mario has no keys all along: the bars come with the host's
+           scenes only, not for the whole session) */
+        if ((seqGetSeq() == SEQ_GAME) && portStateSyncSceneShown() &&
+#else
+        if ((seqGetSeq() == SEQ_GAME) && (!marioChkKey() || !marioChkCtrl()) &&
+#endif
+            (!party || (party && !(party->flags & PARTY_FLAG_IS_BEING_USED)))) {
+            if (!(camera->flags & CAM_FLAG_LETTER_BOX)) {
+                camera->flags |= CAM_FLAG_LETTER_BOX;
+                psndSetFlag(PSND_FLAG_IDLE_MIX);
+                camera->letterBoxAlpha = 0xFF;
+                camera->letterBoxTop = 0;
+                camera->letterBoxBottom = 0;
+                camera->letterBoxCamId = CAMERA_2D;
+            }
+        } else if (seqGetSeq() != SEQ_MAP_CHANGE) {
+            camera->flags &= ~CAM_FLAG_LETTER_BOX;
+            psndClearFlag(PSND_FLAG_IDLE_MIX);
+        }
+    }
+    if (camera->flags & CAM_FLAG_LETTER_BOX) {
+        camera->letterBoxAlpha = 0xFF;
+        camera->letterBoxTop += +3;
+        if (camera->letterBoxTop > 0x31) {
+            camera->letterBoxTop = 0x31;
+        }
+        camera->letterBoxBottom += 3;
+        if (camera->letterBoxBottom > 0x2C) {
+            camera->letterBoxBottom = 0x2C;
+        }
+        if (camera->flags & CAM_FLAG_LETTER_BOX_SNAP) {
+            camera->flags &= ~CAM_FLAG_LETTER_BOX_SNAP;
+            camera->letterBoxTop = 0x31;
+            camera->letterBoxBottom = 0x2C;
+        }
+    } else {
+        camera->letterBoxAlpha -= ((0xFF / gp->framerate) * 2);
+        if (camera->letterBoxAlpha < 0) {
+            camera->letterBoxAlpha = 0;
+        }
+        if (camera->flags & CAM_FLAG_LETTER_BOX_SNAP) {
+            camera->flags &= ~CAM_FLAG_LETTER_BOX_SNAP;
+            camera->letterBoxAlpha = 0;
+        }
+    }
+    dispEntry(camera->letterBoxCamId, 0.0f, 3, &camLetterBoxDraw, NULL);
+}
+
+#ifdef TARGET_PC
+/*
+ * PC port: the cutscene bars on an in-between frame (port/src/aurora/interp_aurora.c), t of the way from the
+ * game frame just shown to the next. camLetterBox queues the bars from camDraw itself, so the draw list an
+ * in-between frame repeats (the next frame's, queued by the logic) never had them: they showed only on the
+ * game's own frames and flashed at every rate above 60. The next frame's bars are camLetterBox's test and
+ * step worked out from what the logic left (the same reads, nothing changed), so sliding in and fading out
+ * move between the two frames' bars. Queued into the draw list, which the in-between frame puts back after.
+ */
+void portCamLetterBoxInBetween(f32 t) {
+    extern s32 entry_n; /* dispdrv.c */
+    CameraEntry* camera = camPtrTbl[CAMERA_2D];
+    PartyEntry* party = partyGetPtr(0);
+    BOOL on = (camera->flags & CAM_FLAG_LETTER_BOX) != 0;
+    f32 top0 = camera->letterBoxTop, bottom0 = camera->letterBoxBottom, alpha0 = camera->letterBoxAlpha;
+    s32 top1 = camera->letterBoxTop, bottom1 = camera->letterBoxBottom, alpha1 = camera->letterBoxAlpha;
+
+    if (entry_n >= 1024) { /* DISP_MAX_ENTRIES: no room */
+        return;
+    }
+    /* camLetterBox's test, the same call (online, a co-op guest's or a watcher's Mario has no keys all along: with
+       marioChkKey here every in-between frame drew the bars starting to slide in, a few pixels top and bottom, and
+       the game's own frames none, so they flashed) */
+    if (!(camera->flags & CAM_FLAG_LETTER_BOX_DISABLE) && !(bero_get_BeroEXEC() & 1)) {
+        if ((seqGetSeq() == SEQ_GAME) && portStateSyncSceneShown() &&
+            (!party || (party && !(party->flags & PARTY_FLAG_IS_BEING_USED)))) {
+            if (!on) {
+                /* the bars start over: from none, opaque */
+                on = TRUE;
+                top0 = 0.0f;
+                bottom0 = 0.0f;
+                alpha0 = 255.0f;
+                top1 = bottom1 = 0;
+            }
+        } else if (seqGetSeq() != SEQ_MAP_CHANGE) {
+            on = FALSE;
+        }
+    }
+    /* and its step */
+    if (on) {
+        alpha1 = 0xFF;
+        top1 = top1 + 3 > 0x31 ? 0x31 : top1 + 3;
+        bottom1 = bottom1 + 3 > 0x2C ? 0x2C : bottom1 + 3;
+        if (camera->flags & CAM_FLAG_LETTER_BOX_SNAP) {
+            top1 = 0x31;
+            bottom1 = 0x2C;
+        }
+    } else {
+        alpha1 -= (0xFF / gp->framerate) * 2;
+        if (alpha1 < 0 || (camera->flags & CAM_FLAG_LETTER_BOX_SNAP)) {
+            alpha1 = 0;
+        }
+    }
+    sLetterBoxBlend.active = TRUE;
+    sLetterBoxBlend.top = top0 + ((f32)top1 - top0) * t;
+    sLetterBoxBlend.bottom = bottom0 + ((f32)bottom1 - bottom0) * t;
+    sLetterBoxBlend.alpha = (s16)(alpha0 + ((f32)alpha1 - alpha0) * t + 0.5f);
+    dispEntry(camera->letterBoxCamId, 0.0f, 3, &camLetterBoxDraw, NULL);
+}
+
+/* the in-between frame drawn: the game's own frames draw the camera's bars */
+void portCamLetterBoxInBetweenDone(void) {
+    sLetterBoxBlend.active = FALSE;
+}
+#endif
+
+/** A zero vector; unused leftover helper. */
+inline Vec unknownVec0(void) {
+    return (Vec){0.0f, 0.0f, 0.0f};
+}
+
+/** Builds a Vec from three components; camInit uses it to place the fixed cameras. */
+inline Vec makeVecByValue(f32 x, f32 y, f32 z) {
+    Vec v = (Vec){0.0f, 0.0f, 0.0f};
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    return v;
+}
+
+/** A zero vector; unused leftover helper. */
+inline Vec unknownVec2(void) {
+    return (Vec){0.0f, 0.0f, 0.0f};
+}

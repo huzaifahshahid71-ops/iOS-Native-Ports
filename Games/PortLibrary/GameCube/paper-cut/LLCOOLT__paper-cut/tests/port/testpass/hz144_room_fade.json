@@ -1,0 +1,62 @@
+{
+ "desc": "144 Hz, a room's fade out and in (a player's report, 0.6.0 on a 144 Hz handheld: the transitions choppy, glitches walking Boggly Woods): the screen fades' progress wasn't blended in the in-between frames, so at 144 Hz each fade stepped by the game frames' uneven 2 and 3 frames shown (3.5, 0, 3.5, 0, 0 of brightness). Twilight Trail (gra_00) walked off to the right into gra_01, every frame shown captured through the fade out and in and Goombella's speech bubble: the change from frame to frame even (jitter at most 0.6 over any 24 frames, pace_check)",
+ "groups": [
+  "interp",
+  "hz144",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_FRAMERATE": 144,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_MAP": "gra_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_USER_SHOT": "@fade:300"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "hold right 125",
+  "shot fade",
+  "hold right 40",
+  "wait 150",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[burst\\] done: 300 frames \\(0 failed\\)",
+  "^\\[input\\] where: map 'gra_01'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400,
+ "shots_unchecked": true,
+ "pace_check": {
+  "dir": "burst",
+  "frames": 280,
+  "max_jitter": 0.6,
+  "min_moving": 60
+ }
+}

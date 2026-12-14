@@ -1,0 +1,44 @@
+{
+ "desc": "A tablet or Chromebook with a keyboard and a mouse (the touch build, no controller): the touch controls show; a key that plays (A as the keyboard binds it) hides them, as a controller does; a touch brings them back and counts (B pressed on them); the keyboard's Start hides them again (a mouse click does too: not scriptable here, dev back skips SDL)",
+ "groups": ["flows", "platforms"],
+ "versions": ["us"],
+ "build": "touch",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TOUCH_DEVICE": "1920x1080@370"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "dev wait 300",
+  "dev state boot",
+  "dev expect touch shown",
+  "dev key a 6",
+  "dev wait 10",
+  "dev expect touch hidden",
+  "dev touch b 6",
+  "dev wait 10",
+  "dev expect touch shown",
+  "dev key start 4",
+  "dev until menu 60",
+  "dev expect touch hidden",
+  "dev key b 4",
+  "dev until nomenu 120",
+  "dev wait 30",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[flows\\] ok: touch hidden",
+  "^\\[flows\\] ok: touch shown"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "STUCK"
+ ],
+ "new": true
+}

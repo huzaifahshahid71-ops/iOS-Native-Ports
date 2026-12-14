@@ -1,0 +1,117 @@
+{
+ "desc": "The badges menu's softlock (a RecompLauncher report, 0.6.0), the Aurora build's page: in Frankly's badge lesson (gor_02, story 19, the lesson taken) on the Badges tab, the mouse over the Loadouts button and a click on it. Before: the loadouts page opened over the list and the lesson's key mask never let B through, so nothing got out of it (Start too was the page's); now the pointer is left alone, the lesson's four A and Start play on and the story goes on to 20 with Mario free",
+ "groups": [
+  "badges",
+  "badgestuck"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "walk_to A_ie_02_doa02 stop 600",
+  "hold down 8",
+  "press a",
+  "press_until_choice a 3000",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "dev hover btn:loadouts",
+  "wait 20",
+  "dev click btn:loadouts",
+  "wait 30",
+  "dev click btn:loadouts",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "wait 60",
+  "press_until_story a+start 20 3000",
+  "press_until_control a 3000",
+  "expect control 150",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[win\\] badge lesson: on",
+  "^\\[menu\\] a tap or click left alone: the badge lesson has the menu",
+  "^\\[win\\] badge lesson: step 5$",
+  "^\\[win\\] badge lesson: step 10$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [],
+ "timeout": 600,
+ "settings": {
+  "badge_loadouts": 1
+ }
+}

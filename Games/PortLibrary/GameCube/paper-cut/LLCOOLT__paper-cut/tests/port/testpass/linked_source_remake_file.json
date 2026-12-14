@@ -1,0 +1,47 @@
+{
+ "desc": "A remembered remake folder gone wrong at the start (a Discord report, 0.6.0 on Android: a folder linked, its files moved, and every start closed): remake_music_folder.txt names a file where the folder was. The launcher shows, the remake's line says so with Pick again / Unlink, Play, and the game reaches the title. Shot launcher",
+ "groups": [
+  "linked_sources",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_PLAY_AT": 4,
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_LAUNCHER_SHOT": "2.5:remake_file"
+ },
+ "settings": {
+  "launcher_skip": 0
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_linked_source.py",
+   "dest": "remake_music_folder.txt",
+   "args": [
+    "file"
+   ]
+  }
+ ],
+ "expect_shots": [
+  "remake_file"
+ ],
+ "log_must": [
+  "^\\[remake\\] the linked folder is a file, not a folder: \\S*linked_source; left out",
+  "^\\[launcher\\] your games: .*the remake not found",
+  "^\\[launcher\\] the remake folder's note: Your remake folder wasn't found",
+  "^\\[launcher\\] TTYD_LAUNCHER_PLAY_AT: Play",
+  "^\\[title\\] cast: "
+ ],
+ "log_must_not": [
+  "^\\*\\*\\* crash",
+  "OSPanic",
+  "STUCK",
+  "\\[crash\\] the last run's report"
+ ],
+ "timeout": 150
+}

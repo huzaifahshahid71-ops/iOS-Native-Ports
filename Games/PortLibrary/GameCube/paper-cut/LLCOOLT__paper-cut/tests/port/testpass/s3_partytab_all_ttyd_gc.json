@@ -1,0 +1,102 @@
+{
+ "desc": "The Party tab with all seven Thousand-Year Door partners and no other game linked, GameCube look at 16:9: no games' strip and no L or R (the game's own page), the wheel lowered clear of the one key, Looks... (no Partners: On switch); the cursor on each partner in turn; Y with only one look (no {Y} hint, the buzzer); up onto Looks...; L and R do nothing.",
+ "groups": [
+  "s3",
+  "s3_gametabs",
+  "s3_partytab"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "pm64_partners": 0,
+  "pixls": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "shot ttyd_open",
+  "shot ttyd_0",
+  "press right",
+  "wait 20",
+  "shot ttyd_1",
+  "press right",
+  "wait 20",
+  "shot ttyd_2",
+  "press right",
+  "wait 20",
+  "shot ttyd_3",
+  "press right",
+  "wait 20",
+  "shot ttyd_4",
+  "press right",
+  "wait 20",
+  "shot ttyd_5",
+  "press right",
+  "wait 20",
+  "shot ttyd_6",
+  "press right",
+  "wait 20",
+  "press y",
+  "wait 20",
+  "shot ttyd_y",
+  "press up",
+  "wait 10",
+  "shot ttyd_key",
+  "press b",
+  "wait 20",
+  "press l",
+  "wait 20",
+  "press r",
+  "wait 20",
+  "shot ttyd_lr",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "ttyd_open",
+  "ttyd_0",
+  "ttyd_1",
+  "ttyd_2",
+  "ttyd_3",
+  "ttyd_4",
+  "ttyd_5",
+  "ttyd_6",
+  "ttyd_y",
+  "ttyd_key",
+  "ttyd_lr"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "^\\[member\\] Party tab: page",
+  "card \\(pad\\)"
+ ],
+ "timeout": 700
+}

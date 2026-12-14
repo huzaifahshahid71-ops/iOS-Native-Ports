@@ -1,0 +1,61 @@
+{
+ "desc": "Luigi's partners join (M3): story 2_25 (112), Goombella joined, Rogueport's plaza (gor_01): the game's own Blooey (キック) stands beside Luigi. Mario walks up and talks (A): the game's line (luigi_npc_01) unchanged, then Blooey's offer and the game's yes/no window; Come along: the fanfare and 'Blooey joined your party!', he joins and is put out in Goombella's place at the next free frame, and the game's Blooey steps away. Shots: line, ask, go, joined, after. Needs portLuigiJoinRegister() called from portLuigiPartnerRegister (M1's luigi_partners_pc.c) and the friends' setting headless (M1); if headless can't run the talk yet, the row waits for headless.",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "lpm_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "112",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot room",
+  "walk_to npc sjis:834c8362834e 600",
+  "wait 20",
+  "press_until_choice a 1800",
+  "wait 20",
+  "shot ask",
+  "press a",
+  "until choice closed 300",
+  "wait 30",
+  "shot go",
+  "press_until_control a 1800",
+  "wait 120",
+  "where after",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] join: Blooey's talk in gor_01 wrapped$",
+  "^\\[luigi\\] join: talking to Blooey \\(gor_01, the game's NPC\\): the offer$",
+  "^\\[luigi\\] join: Blooey: Come along$",
+  "^\\[luigi\\] Blooey joined \\(talk\\)$",
+  "^\\[luigi\\] join: the game's Blooey steps away from gor_01 \\(joined\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "no floor at"
+ ],
+ "timeout": 360,
+ "backend": "headless"
+}

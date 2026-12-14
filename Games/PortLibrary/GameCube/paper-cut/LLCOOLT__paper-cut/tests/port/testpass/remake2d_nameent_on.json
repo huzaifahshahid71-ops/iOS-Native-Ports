@@ -1,0 +1,78 @@
+{
+ "desc": "Remake 2D art ON: a new game's name entry (src/nameent.c; the remake's keyboard: its keyboard window, keys and buttons): the grid, M typed by the pointer (clicked twice, then A: to go to it, again to type it), End the same, then Yes on its question: the file is made and the prologue starts. Shots: the grid, the name typed, the question",
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_EXIT_FRAMES": 12000,
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a                       # \"no file on the card: create one?\" yes",
+  "wait 600",
+  "press a                       # \"file created\" closed",
+  "wait 300",
+  "press a                       # file 1: new game",
+  "dev until naming 900",
+  "dev wait 150                  # (the curtain up off the grid first: r2d9a's grid shot had it over the top)",
+  "shot grid",
+  "dev click name:M",
+  "dev wait 20",
+  "dev click name:M",
+  "dev wait 20",
+  "press a",
+  "dev wait 20",
+  "shot typed",
+  "dev click name:end",
+  "dev wait 20",
+  "dev click name:end",
+  "dev wait 20",
+  "dev wait 40",
+  "dev until asking 120",
+  "dev wait 30",
+  "shot question",
+  "dev click name:yes",
+  "dev wait 20",
+  "dev click name:yes",
+  "dev wait 20",
+  "dev wait 60",
+  "wait 600",
+  "press a",
+  "wait_map aaa_00 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "grid",
+  "typed",
+  "question"
+ ],
+ "log_must": [
+  "^\\[remake ui\\] set registered: ",
+  "^\\[menu\\] name entry: tap on \\d+, \\d+ \\(chosen\\)$",
+  "^\\[menu\\] name entry's question: tap on row 0 \\(selected: 0\\), chosen$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "STUCK"
+ ],
+ "timeout": 500
+}

@@ -1,0 +1,54 @@
+{
+ "desc": "One-switch play (one_switch 1, a 600 ms scan): a Petal Meadows battle (hei_01, battle 0); a press of A (the switch) at once picks Jump on Mario's wheel, a second press attacks, the action command done for him (TTYD_AC_LOG auto 1); on Goombella's turn her wheel scans right on its own, and a long hold of A is back (B), not a pick",
+ "groups": [
+  "access",
+  "t_battle"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "one_switch": 1,
+  "one_switch_scan_ms": 600
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_command mario",
+  "wait 10",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait_command partner",
+  "wait 50",
+  "shot scanned",
+  "hold a 70",
+  "wait 30",
+  "shot held",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "scanned",
+  "held"
+ ],
+ "log_must": [
+  "\\[one switch\\] battle command: scanning right every 36 frames",
+  "\\[one switch\\] pick: A \\(battle command\\)",
+  "\\[ac\\] command \\d+ of unit kind \\d+: result \\d+ \\(success\\), auto 1",
+  "\\[one switch\\] step right \\(battle command\\)",
+  "\\[one switch\\] held: B \\(battle command\\)"
+ ],
+ "timeout": 200
+}

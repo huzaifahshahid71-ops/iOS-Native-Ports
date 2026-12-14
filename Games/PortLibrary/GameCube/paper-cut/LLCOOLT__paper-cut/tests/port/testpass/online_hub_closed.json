@@ -1,0 +1,48 @@
+{
+ "desc": "Hub lobbies (0.6.0): the relay's day past the hubs' share (the stand-in's --hub-closed, the relay's 429): joining stops at once with the translated note that hubs are closed for today and rooms with friends still work, and the game asks no more",
+ "groups": [
+  "online",
+  "hub"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 600,
+  "TTYD_HUB_JOIN": "gor",
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "relay_args": [
+   "--hub-closed"
+  ],
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 500"
+    ],
+    "env": {
+     "TTYD_SYNC_HOST_ROOM": null
+    },
+    "log_must": [
+     "\\[hub\\] joining gor1",
+     "\\[hub\\] stopped: The hub lobbies are closed for today"
+    ],
+    "log_must_not": [
+     "\\[hub\\] joining gor2",
+     "\\[hub\\] joined"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 200
+}

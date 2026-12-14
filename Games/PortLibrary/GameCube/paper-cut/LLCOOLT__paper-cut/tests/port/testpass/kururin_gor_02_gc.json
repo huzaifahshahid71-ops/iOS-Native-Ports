@@ -1,0 +1,42 @@
+{
+ "desc": "The Star Piece flip panel by the fence in gor_02 (kururin1 at -220,0,50), GameCube look: Mario stands on it and it lies flat in the floor (nothing upright there). The upright can a tester saw by the fence is the room's own trash (map group S_g_kan: tin cans on the fence posts), the same can the remake's room has; not this panel",
+ "groups": [
+  "kururin"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "goto -220 0 130",
+  "wait 60",
+  "where",
+  "where mobjs",
+  "shot on_panel",
+  "end"
+ ],
+ "expect_shots": [
+  "on_panel"
+ ],
+ "log_must": [
+  "where hits: on 'MOBJ_kururin1'",
+  "where mobj 0: 'kururin1' \\(MOBJ_KururinFloor\\) at -220 0 50, state 0",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600
+}

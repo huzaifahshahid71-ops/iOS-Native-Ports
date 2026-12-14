@@ -1,0 +1,43 @@
+{
+ "desc": "Continue with several files, 2 of 3: file 2 (the same save put in as file 2) played after file 1: saved at once, then walked on without saving and the window closed ($TTYD_QUIT_AT); quick resume's save is file 2's, from after the save",
+ "groups": [
+  "saves",
+  "resume",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "continue_files_a",
+ "settings": {
+  "quick_resume": 1
+ },
+ "env": {
+  "TTYD_LOAD_SAVE": "{repo}/tests/port/upgrade/0.4.1/card1.gci",
+  "TTYD_LOAD_SAVE_SLOT": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_QUIT_AT": "2200"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 60",
+  "save",
+  "wait 60",
+  "where",
+  "hold right 60",
+  "wait 120",
+  "where",
+  "wait 3000"
+ ],
+ "log_must": [
+  "^\\[warp\\] save card1\\.gci .*as file 2",
+  "^\\[resume\\] file 2 saved in ",
+  "^\\[resume\\] written: .*, file 2 \\(synced\\)",
+  "^\\[quit\\] test: the window"
+ ],
+ "exit": "any",
+ "timeout": 300
+}

@@ -1,0 +1,68 @@
+{
+ "desc": "PM64 badges alone (Dizzy Stomp, Mega Jump, Mega Smash, Mega Quake, Triple Dip): each move shows and charges Paper Mario 64's own FP, as its text says (2, 6, 6, 7, 6), not its TTYD copies' doubling (Mega Quake was 12); Power Smash (Mega Smash) charged",
+ "groups": [
+  "pm64",
+  "pm64_battle",
+  "pm64_fp",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_FP_LOG": 1,
+  "TTYD_BADGES": "0x1A5,0x1A6,0x1A7,0x1A9,0x1AA",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "pm64_badges": 1,
+  "ac_attack_assist": 2
+ },
+ "input": [
+  "wait 60",
+  "maxfp 60",
+  "fp 60",
+  "battle 4",
+  "until battle menu 1800",
+  "wait 30",
+  "shot menu",
+  "press_until_holds right battle cursor=hammer 300",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 15",
+  "shot list",
+  "press a",
+  "wait 30",
+  "shot targets",
+  "press a",
+  "wait 120",
+  "shot after",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "menu",
+  "list"
+ ],
+ "log_must": [
+  "^\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[fp\\] shown Power\\ Jump: 6 FP \\(TTYD-priced copies 0, PM64 FP 6, Flower Saver 0\\)$",
+  "^\\[fp\\] shown Sleepy\\ Stomp: 2 FP \\(TTYD-priced copies 0, PM64 FP 2, Flower Saver 0\\)$",
+  "^\\[fp\\] shown Power\\ Smash: 6 FP \\(TTYD-priced copies 0, PM64 FP 6, Flower Saver 0\\)$",
+  "^\\[fp\\] shown Quake\\ Hammer: 7 FP \\(TTYD-priced copies 0, PM64 FP 7, Flower Saver 0\\)$",
+  "^\\[fp\\] shown Triple\\ Dip: 6 FP \\(TTYD-priced copies 0, PM64 FP 6, Flower Saver 0\\)$",
+  "^\\[fp\\] shown Double\\ Dip: 4 FP \\(TTYD-priced copies 2, PM64 FP 0, Flower Saver 0\\)$",
+  "^\\[fp\\] paid 6 FP for item 0xf7 "
+ ],
+ "log_must_not": [
+  "\\[input\\] .*: refused"
+ ],
+ "timeout": 240
+}

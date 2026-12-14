@@ -1,0 +1,45 @@
+{
+ "desc": "Your TTYD Wrapped on demand (TTYD_CURTAIN_TEST=wrapped, as the Journal's X, the Modes tab and its form ask): the card over the paused field with the file's numbers; X saves a picture (the buttons hidden while it's taken), A closes it and the field goes on",
+ "groups": [
+  "postgame",
+  "settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3",
+  "TTYD_CURTAIN_TEST": "wrapped",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot wrapped_card",
+  "press x",
+  "wait 60",
+  "shot wrapped_saved",
+  "press a",
+  "wait 60",
+  "shot wrapped_closed",
+  "end"
+ ],
+ "expect_shots": [
+  "wrapped_card",
+  "wrapped_saved",
+  "wrapped_closed"
+ ],
+ "log_must": [
+  "^\\[wrapped\\] card: ",
+  "^\\[wrapped\\] picture asked for",
+  "^\\[wrapped\\] closed"
+ ],
+ "log_must_not": [
+  "\\[wrapped\\] test refused",
+  "OSPanic"
+ ],
+ "timeout": 150
+}

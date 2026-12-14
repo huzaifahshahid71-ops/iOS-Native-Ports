@@ -1,0 +1,60 @@
+{
+ "desc": "gon_04 re-entered with both bridge switches pressed but the story at 48 (the left switch first, then the right one's 48 written back; or a save between a press and the story's step): both bridges stay unfolded, drawn and solid (before: the left one hidden with no collision and its switch down for good); remake rooms",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gon_04,e_bero_3",
+  "TTYD_STORY": "48",
+  "TTYD_PARTY": "2",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_GSWF": "1483,1484"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "walk_to 550 -60 200",
+  "walk_to 450 -100 300",
+  "wait 20",
+  "shot right",
+  "walk_to 80 -100 400",
+  "wait 20",
+  "shot middle",
+  "walk_to 0 -110 300",
+  "wait 20",
+  "shot left",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "right",
+  "middle",
+  "left"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] linklead gon_04: "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "no bone \\S+ to follow tuuro_02"
+ ],
+ "timeout": 600
+}

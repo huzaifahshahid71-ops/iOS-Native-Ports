@@ -1,0 +1,61 @@
+{
+ "desc": "Pixls easy to find: a player who turned the Pixls off (settings.txt pixls=0) keeps them off after the link: Super Paper Mario linked at start ($PAPERCUT_SPM_DISC; skipped without it), two partners (Goombella out, Koops); no notice, Goombella herself in the field, and the Party tab has no looks row (stills of the field and the tab)",
+ "groups": [
+  "cov_060",
+  "pixlux"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1,2",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 7000
+ },
+ "settings": {
+  "pixls": 0,
+  "pm64_partners": 0,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 200",
+  "shot 01_field_no_notice",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev pad 1 right 4",
+  "dev wait 50",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot 02_party_no_row",
+  "dev pad 1 y 4",
+  "dev wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_field_no_notice",
+  "02_party_no_row"
+ ],
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[pixl\\] notice",
+  "^\\[spm\\] Pixl \\S+: in the field",
+  "^\\[pixl\\] Party tab",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 420
+}

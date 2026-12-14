@@ -1,0 +1,63 @@
+{
+ "desc": "PM64 partner commands as their text says (the help line against the command and PM64's tip): Watt's Mega Shock: A and B pressed again and again (its help, Smooch's \"Alternately tap A and B!\"; PM64's \"Press A and B together repeatedly!\", which TTYD's gauge can't ask: A and B both, every other frame, serves both). The gauge fills: success. Rogueport Sewers (tik_01, battle 25), Ultra rank, the move swept with no assist, the presses the row's own (TTYD_P1_PRESS). Offscreen Aurora: the PM64 moves are worn only there (pm64_aurora.c), headless runs TTYD's own",
+ "groups": [
+  "pm64",
+  "pm64_cmd"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_WHEEL_TEST": "13,90",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_ONLY": "Mega Shock",
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_MOVE_SWEEP_IMMUNE": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P1_PRESS": "a+mash@acstart+170,b+mash@acstart+170"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "ac_attack_assist": 0,
+  "ac_guard_assist": 0,
+  "hold_to_mash": 0
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 25",
+  "wait_seq 4 2500",
+  "wait_battle 7000",
+  "wait_seq 2 3000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "^\\[movesweep\\] \\S+ 'Mega Shock' \\(row \\d+ of \\d+, rank 2\\): used$",
+  "^\\[ac\\] command 6 of unit kind (?!222)\\d+: result 2 \\(success\\), auto 0, out \\d+ 100 "
+ ],
+ "log_must_not": [
+  "\\[achelp\\] MISMATCH",
+  "\\[story\\] STUCK",
+  "\\[movesweep\\] .*STUCK"
+ ],
+ "timeout": 600
+}

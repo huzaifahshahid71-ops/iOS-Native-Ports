@@ -1,0 +1,80 @@
+{
+ "desc": "the host hand-off in a relay room (statesync_handoff_pc.inc): the host passes the room to its guest at a calm moment (the Multiplayer page's Pass the room, 'online handoff 2'); the guest's game loads the host's save, takes the relay's host place with the host's session and ticket (the old host's connection told 'Replaced'), and hosts on; the old host joins it as a guest in the guest's old place; the new host takes Mario's seat and the old host the guest's seat 2, and both play on: items and coins after the hand-off cross both ways, the same progress at the end, nobody shown a room's end",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "give 148",
+     "coins 150",
+     "wait 1400",
+     "online handoff 2",
+     "wait 2400",
+     "give 149",
+     "coins 20",
+     "wait 1900"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 6000
+    },
+    "log_must": [
+     "\\[input\\] online handoff 2: asked",
+     "handoff: the save and the room offered to player 2",
+     "handoff: player 2 says yes",
+     "handoff: this game's host place is taken \\(the relay: another game took it\\)",
+     "handoff: into player 2's old place as a guest \\(the guest's\\): on",
+     "handoff: in the new host's room as player 2: done",
+     "handoff: said: Test Guest takes the room: you're a guest now\\."
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "handoff: player 2's game never hosted the room",
+     "co-op: the host leaves: the guests told"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 3900",
+     "give 150",
+     "coins 7",
+     "wait 1900"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 6000
+    },
+    "log_must": [
+     "handoff: the host offers this game the room \\(waiting for the go\\): yes",
+     "handoff: the go: this game takes the room",
+     "handoff: the room's save taken into the game \\(card slot 4 is the player's own again\\)",
+     "handoff: the room's save loaded and the room hosted with the host's session",
+     "net: resuming the session this game had when it closed \\(its session id and the relay's ticket\\)",
+     "handoff: the old host is in this room as player 2|handoff: the room is this game's \\(the old host is in it\\)",
+     "handoff: the room's save loaded and the room hosted with the host's session \\(the old host's seat this game's, players 2-4 to seats 2 0 0, this game's 1\\): on",
+     "co-op: player 2 is back: seat 2 again"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "That room already has a host"
+    ]
+   }
+  ],
+  "check": {
+   "names": false
+  }
+ },
+ "timeout": 400
+}

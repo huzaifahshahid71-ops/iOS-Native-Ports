@@ -1,0 +1,47 @@
+{
+ "desc": "the Paper Mario 64 partners on in one game only: refused with the PM64 link note (protocol 13: the guest has no ROM linked)",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_SYNC_MODS": "pm64",
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "Paper Mario 64 linked"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 800"
+    ],
+    "log_must": [
+     "Paper Mario 64 linked"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

@@ -1,0 +1,68 @@
+{
+ "desc": "The Star Beam on Paper Mario 64's Bowser (pm64_bosses_aurora.c, port/pm64_spirits.h), as in Paper Mario: the boss rush started at his fight, every Crystal Star had; once his Star Rod barrier is up the auto battler fires the Star Beam, which fails on it (his taunt, the partner's line, the Spirits' 'Power up the Star Beam!!'); from then it's the Peach Beam (Twink with the Spirits), which breaks the barrier",
+ "groups": [
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_MODE_STEP": 26,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "pm64_bosses": 1,
+  "pm64_star_beam": 1
+ },
+ "input": [
+  "wait_command mario 6000",
+  "stars 0xFF",
+  "maxsp 800",
+  "sp 800",
+  "wait_vfx StarBeamFire 20000",
+  "wait 30",
+  "shot star_beam_fire",
+  "wait_vfx StarBeamScatter 4000",
+  "wait 20",
+  "shot star_beam_scatter",
+  "wait_vfx StarBeamAppear 20000",
+  "wait 60",
+  "shot peach_ring",
+  "wait_vfx StarBeamFire 6000",
+  "wait 30",
+  "shot peach_fire",
+  "wait 600",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "star_beam_fire",
+  "star_beam_scatter",
+  "peach_ring",
+  "peach_fire",
+  "after"
+ ],
+ "log_must": [
+  "\\[pm64\\] boss: Bowser raises the Star Rod barrier",
+  "\\[starbeam\\] the Star Beam \\(0 SP\\)",
+  "Star Rod barrier: the Star Beam can't \\(its taunt\\)",
+  "the Star Beam becomes the Peach Beam for this battle",
+  "\\[starbeam\\] the Peach Beam \\(0 SP\\)",
+  "Star Rod barrier: the Peach Beam breaks it",
+  "\\[pm64\\] boss: Bowser's barrier breaks"
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 2400
+}

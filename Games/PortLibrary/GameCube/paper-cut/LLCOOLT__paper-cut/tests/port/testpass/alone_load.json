@@ -1,0 +1,52 @@
+{
+ "desc": "Mario alone kept in the save (2 of 2): alone_save's file loaded from the title in a new launch: Mario alone (Goombella only remembered), nobody follows him out of the room",
+ "groups": [
+  "alone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "quick_resume": 0
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "press_until_seq a 2 3000",
+  "press_until_control b 1500",
+  "where",
+  "wait 60",
+  "shot loaded",
+  "hold right 120",
+  "wait 30",
+  "shot loaded_walk",
+  "end"
+ ],
+ "expect_shots": [
+  "loaded",
+  "loaded_walk"
+ ],
+ "log_must": [
+  "^\\[alone\\] the file is alone: partner 1 stays away",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\*\\*\\* crash",
+  "font: no glyph for",
+  "^\\[alone\\] alone ends: a partner came out \\(partner [1-7]\\)"
+ ],
+ "timeout": 300,
+ "user_from": "alone_save"
+}

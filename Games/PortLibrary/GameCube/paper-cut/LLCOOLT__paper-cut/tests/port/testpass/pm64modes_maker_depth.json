@@ -1,0 +1,42 @@
+{
+ "desc": "The Enemy maker's Paper Mario 64 Goomba (enemies.txt, g=1; Use my enemies on) is armed at the depth of the fight it's in: the Pit's floor 51 (jon_01, GSW 1321 = 50: the floor is the counter + 1, and 50 is a rest floor with no enemy; the floor's enemy fought by the battle step; depth 1 + 51 x 7 / 100 = 4), its HP and attack Paper Mario's scaled to chapter 4 with the code's own changes on top (pm64_enemy_maker: Petal Meadows, depth 1, as before)",
+ "groups": [
+  "pm64",
+  "pm64modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "enemy_variants": 1
+ },
+ "user_files": [
+  "tests/port/testpass/modes/enemies_pm64/enemies.txt"
+ ],
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_MAP": "jon_01",
+  "TTYD_STORY": 405,
+  "TTYD_GSW": "1321:50",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "input": [
+  "until still 1840",
+  "wait 20",
+  "battle",
+  "wait_seq 4 1840",
+  "wait 60",
+  "shot battle",
+  "end"
+ ],
+ "expect_shots": [
+  "battle"
+ ],
+ "log_must": [
+  "\\[battlex\\] my enemies: 1 armed \\(depth 4\\)"
+ ],
+ "timeout": 200
+}

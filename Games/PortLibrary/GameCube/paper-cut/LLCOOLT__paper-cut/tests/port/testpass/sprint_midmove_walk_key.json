@@ -1,0 +1,40 @@
+{
+ "desc": "Sprint pressed mid-walk (it only worked from standing): Mario walks, Left Shift (Sprint's default key) pressed and held while he walks: within a few frames he walks 150% fast (speed 1.50); let go while still walking: back to 1.00",
+ "groups": [
+  "sprint_midmove"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 60",
+  "expect control 120",
+  "where",
+  "through stick 50 0",
+  "expect motion walk 30",
+  "key Left_Shift 40",
+  "wait 3",
+  "expect moved 14 10",
+  "wait 40",
+  "expect motion walk 10",
+  "release",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[input\\] key Left_Shift down: sent",
+  "expect moved 14: \\d+ units in \\d+ frames \\(motion \\d+, speed 1\\.50",
+  "(?s)expect moved 14: .*expect motion walk: ok after \\d+ frames \\(motion \\d+, speed 1\\.00"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 150
+}

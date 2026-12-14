@@ -1,0 +1,107 @@
+{
+ "desc": "Lab boss_rush2 from the world, by a controller (16:9): Mario put beside the Glitz Pit clerk's stand-in pc_we_clerk in tou_02 (goto, the stick towards it: setup), talked to (A; the speech's pages by A), Boss Rush 2.0 picked from his offers (down x3, A), 'How hard a remix?' answered Hard (down, A): led to the door, Boss Rush 2.0 starts and the first boss's remix begins at Hard.",
+ "groups": [
+  "cov_060",
+  "lab_boss_rush2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tou_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_dungeon_master": "1",
+  "TTYD_SET_mode_on_leaderboards": "1",
+  "TTYD_SET_mode_on_pit_coop": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "dev until settled 3000",
+  "wait 60",
+  "goto 215 0 60",
+  "wait 30",
+  "hold right 4",
+  "wait 40",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot 01_talk",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot 02_offers",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 24",
+  "shot 03_picked",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until choice 900",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot 04_question",
+  "dev pad 1 down 4",
+  "dev wait 24",
+  "shot 05_hard",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "wait_seq 4 6000",
+  "wait_command mario 4000",
+  "dev wait 60",
+  "shot 06_started",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_talk",
+  "02_offers",
+  "03_picked",
+  "04_question",
+  "05_hard",
+  "06_started"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_clerk: talk",
+  "\\[world\\] pc_we_clerk: Remixed rush \\(answer 1\\) to start",
+  "\\[world\\] pc_we_clerk: the mode started",
+  "\\[modes\\] boss rush 2\\.0 started \\(from tou_02",
+  "\\[bossrush2\\] .*: the remix begins \\(Hard\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[world\\] the request lapsed",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Boss Rush 2.0 from the Glitz Pit's clerk",
+  "shows": "the clerk's offers, Boss Rush 2.0, 'How hard a remix?' answered Hard, the run begins",
+  "frames": 12000,
+  "window": "640x480",
+  "max_mb": 10
+ }
+}

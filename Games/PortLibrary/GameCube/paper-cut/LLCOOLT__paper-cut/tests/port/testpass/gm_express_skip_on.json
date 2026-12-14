@@ -1,0 +1,92 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Excess Express skips Riverside turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the cabin bed asking whether to stop at Riverside, and the ride straight through (first run: the car entered by a warp at story 405 must take the bed's kick; on, the map after is hom_10 (ridden past Riverside, as leaving it); off, hom_11 (the stop itself)) (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Maps and places, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "rsh_02_a",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_STORY_KICK": "rel_rsh__evt_nidome_bed",
+  "TTYD_STORY_KICK_AFTER": "1100",
+  "TTYD_AUTO_CHOICE": "stg6_yado_02_yn:0,*:1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Maps and places"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_express_skip": 0,
+  "remake_warp_pipes": 0,
+  "remake_shortcut_pipes": 0,
+  "remake_pipe_room": 0,
+  "remake_chapter_shortcuts": 0,
+  "remake_keelhaul": 0,
+  "remake_steeple_stairs": 0,
+  "remake_twilight": 0,
+  "remake_blocks": 0,
+  "remake_ambushes": 0,
+  "remake_merchants": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "wait_map hom_10 4000",
+  "press_until_control a 2500",
+  "wait 30",
+  "where",
+  "shot 03_after",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[remake\\] rsh_02_a asks remake_express_skip: on"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Excess Express skips Riverside (on)",
+  "shows": "Start menu > Settings > Remake > Excess Express skips Riverside turned on -> the cabin bed asking whether to stop at Riverside, and the ride straight through"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^remake_express_skip=1$"
+  ]
+ }
+}

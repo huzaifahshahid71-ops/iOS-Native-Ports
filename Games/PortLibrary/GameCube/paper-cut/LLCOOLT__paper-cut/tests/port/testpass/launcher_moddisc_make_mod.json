@@ -1,0 +1,70 @@
+{
+ "desc": "A modded disc's notice answered with the mouse: Make it a mod clicked runs the whole-disc route on it: compared with the player's own US disc from the library, only msg/US/aaa_00.txt kept as a disc-file mod, the REL counted, not kept; the player's own disc chosen in its place; the Mods tab shows how it went",
+ "groups": [
+  "menus",
+  "launcher",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "library": [
+  "us"
+ ],
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_ADD": "1:{out}/user/discs/modded.iso",
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_INPUT": "3:shot:moddisc_pad_notice,4:click:mod_make",
+  "TTYD_LAUNCHER_SHOT": "60:moddisc_made_mod"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modded_disc.py",
+   "dest": "discs/modded.iso",
+   "args": [
+    "{repo}",
+    "{version}"
+   ]
+  }
+ ],
+ "expect_shots": [
+  "moddisc_pad_notice",
+  "moddisc_made_mod"
+ ],
+ "log_must": [
+  "^\\[launcher\\] modded disc notice: modded\\.iso",
+  "\\[launcher\\] test input: click mod_make at \\d+,\\d+\n(?:.*\n)*?\\[launcher\\] modded disc: Make it a mod: modded\\.iso",
+  "^\\[launcher\\] modded disc: your own disc chosen in its place: ",
+  "^\\[mods\\] whole disc modded\\.iso: 1 files, 1 code, 0 removed",
+  "^\\[mods\\] install done: .*Installed as a disc-file mod \\(1 files\\)\\. From its code files: 1 data changes and 0 code tweaks apply\\."
+ ],
+ "log_must_not": [
+  "no such item",
+  "modded disc: Play anyway",
+  "\\[mods\\] install failed"
+ ],
+ "file_must": {
+  "user/mods/modded/overlay/msg/US/aaa_00.txt": [
+   ""
+  ],
+  "user/disc_code.txt": [
+   "\t1\t30\t1\t.*modded\\.iso"
+  ]
+ },
+ "file_must_not": {
+  "user/mods/modded/overlay/rel/aaa.rel": [
+   ""
+  ]
+ },
+ "exit": "any",
+ "timeout": 240,
+ "disc": false
+}

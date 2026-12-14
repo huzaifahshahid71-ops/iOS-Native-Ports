@@ -1,0 +1,67 @@
+{
+ "desc": "Remake 2D art OFF: The Journal's world map (gor_01, story 400): chapter 8: every place, the seven Crystal Stars, the Thousand-Year Door open; the map as it opens, then the cursor on las, aji, moo, sin, eki, dou (off: the GameCube's map and dots; on: the remake's map and discs)",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "400",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "press_until_menu start 600",
+  "press_until_tab right 4 600",
+  "press_until_journal_map a 600",
+  "wait_journal_map - 600",
+  "shot map_open",
+  "wait_journal_map las 600",
+  "shot map_las",
+  "wait_journal_map aji 600",
+  "shot map_aji",
+  "wait_journal_map moo 600",
+  "shot map_moo",
+  "wait_journal_map sin 600",
+  "shot map_sin",
+  "wait_journal_map eki 600",
+  "shot map_eki",
+  "wait_journal_map dou 600",
+  "shot map_dou",
+  "where windows",
+  "end"
+ ],
+ "expect_shots": [
+  "map_open",
+  "map_las",
+  "map_aji",
+  "map_moo",
+  "map_sin",
+  "map_eki",
+  "map_dou"
+ ],
+ "groups": [
+  "remake_2d",
+  "remake_2d_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "log_must": [],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "\\[remake icons\\] set registered",
+  "\\[remake ui\\] set registered",
+  "\\[remake ui\\] world map: "
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,83 @@
+{
+ "desc": "PM64 bosses in their chapters, the chapter fight started by talking: Petal Meadows after the story; Mario walks up to Jr. Troopa by a controller and A talks to him (not a bump): an ordinary battle on his NPC on Petal Meadows' stage. Stills of the battle's ring and Mario's Tactics list (Run Away is offered: the docs' 'no running away' does not hold, reported apart)",
+ "groups": [
+  "cov_060",
+  "lab_pm64_bosses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 120,
+  "TTYD_LABS": "pm64_bosses",
+  "TTYD_P1_PRESS": "a@ac",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_bosses": 1,
+  "pm64_boss_places": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 240",
+  "goto -120 25 -60",
+  "until still 600",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 up 3",
+  "dev wait 10",
+  "dev pad 1 a 4",
+  "wait_seq 4 3000",
+  "dev until battle menu mario 3000",
+  "dev wait 45",
+  "shot 01_ring",
+  "dev pad 1 left 4",
+  "dev wait 45",
+  "shot 02_ring_tactics",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "shot 03_tactics",
+  "dev pad 1 b 4",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_ring",
+  "02_ring_tactics",
+  "03_tactics"
+ ],
+ "log_must": [
+  "\\[pm64\\] story boss: Jr\\. Troopa met \\(talk\\) in hei_00: an ordinary battle on its NPC",
+  "^\\[battle\\] ring: Tactics \\(\\d+ of \\d+\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Jr\\. Troopa met \\(bump\\)",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 20000,
+  "window": "640x480",
+  "feature": "PM64 bosses",
+  "shows": "Jr. Troopa met by talking: his fight starts"
+ },
+ "timeout": 600
+}

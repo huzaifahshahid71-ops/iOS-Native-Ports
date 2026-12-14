@@ -1,0 +1,113 @@
+{
+ "desc": "The badges menu's softlock, Skip any scene on Automatic: Frankly's badge lesson (gor_02, story 19, the lesson taken) played by its presses. Taken for a scene, it skipped itself (the player's keys held back, the skip waiting for Mario's control the lesson never gives); now the scenes round it skip and the lesson does not: its Start closes it, the story on to 20 with Mario free",
+ "groups": [
+  "badges",
+  "badgestuck"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "walk_to A_ie_02_doa02 stop 600",
+  "hold down 8",
+  "press a",
+  "press_until_choice a 3000",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "press start",
+  "wait 30",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 90",
+  "wait 60",
+  "press_until_story a+start 20 3000",
+  "press_until_control a 3000",
+  "expect control 150",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[win\\] badge lesson: on",
+  "^\\[win\\] badge lesson: step 5$",
+  "^\\[win\\] badge lesson: step 10$",
+  "^\\[input\\] end$",
+  "^\\[sceneskip\\] skipping from map 'gor_02' \\(automatic\\)",
+  "^\\[win\\] badge lesson: step 9$"
+ ],
+ "log_must_not": [],
+ "timeout": 600,
+ "settings": {
+  "badge_loadouts": 1,
+  "skip_any_scene": 2
+ }
+}

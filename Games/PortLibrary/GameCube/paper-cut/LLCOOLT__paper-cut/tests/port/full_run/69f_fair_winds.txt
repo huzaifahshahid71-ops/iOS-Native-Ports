@@ -1,0 +1,118 @@
+#start map=gor_00 story=270 party=3,1,2,4,5,6 level=14 hp=30 fp=25 coins=150 maxsp=500 sp=500 stars=31 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE,ITEM_BOAT_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR,ITEM_GOLD_STAR,ITEM_RUBY_STAR,ITEM_SAPPHIRE_STAR flags=@rogueport_open,@ch2_sewers_cleared,GSWF_TIK04_SWITCH_PRESSED
+#end story=272 map=gor_02
+#env TTYD_GOD_POWER=4
+# Full run, segment 69f: chapter 5's end (270 -> 272). Rogueport's harbour after Peach's mail (gor_00): round the
+# west of the water by the gap between the cargo stacks (x -232) and up the diagonal stairs (A_kaidan) to n_bero:
+# the plaza (gor_01), east to the west side (gor_02), Frankly's pipe (-190 329, 30 high) down to the sewers (tik_01),
+# then segment 59e's way: the pit, the north walkway and its moving platform, the pipe to tik_15, the high walkway,
+# the big block (hammered), the pipe to tik_04, the paper stairs and the plane panel to the west ledge: tik_05. The
+# pedestal (a_dai): the Sapphire Star (271), then Frankly's (gor_02, 272).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to -232 200 600             # (60's way, the other way round) the corridor between the cargo stacks
+walk_to -232 100 600
+walk_to -232 -200 600
+walk_to -232 -305 600
+walk_to 0 -305 600
+walk_to 340 -400 600             # the stairs up (A_kaidan: diagonal, rising to the north-west)
+walk_to 200 -545 600
+walk_to 100 -560 600
+walk_to n_bero 900               # gor_01
+press_until_map a gor_01 900
+press_until_control a 3000
+where
+walk_to 0 50 900
+walk_to e_bero 1800              # gor_02, the west side
+press_until_map a gor_02 900
+press_until_control a 3000
+where
+walk_to -250 200 900             # to the gap where the fence was (x -300..-200)
+walk_to -250 345 600             # through it, south of Frankly's
+walk_to -232 340 300
+hold a+right 6                   # jump east onto the pipe (-190 329; 30 high)
+stick 100 26 14
+wait 20
+where
+walk_to -190 329 120
+hold down 30                     # down the pipe: tik_01
+press_until_map a tik_01 900
+press_until_control a 3000
+where
+walk_to 0 0 900                  # the pit, then 03's way: its east ramp
+walk_to 20 0 600
+walk_to 60 0 300                 # the east floor (y 75)
+walk_to 210 -20 600              # east, to the gap in the railing (x 200..220)
+walk_to 210 -90 300              # through it, onto the north walkway
+walk_to 15 -100 600              # west along it, to its end
+wait_hit a_ugo_yuka_1 x >= -45   # the moving platform (x -160..-42, top y 75) come alongside
+walk_to -45 -100 60              # onto it
+wait_hit a_ugo_yuka_1 x <= -158  # ridden west, beside the walkway below the pipe
+walk_to -240 -100 300            # off it, onto the walkway below the pipe to tik_15
+walk_to -250 -100 120            # close to the pipe (dokan_1, -280 -100, top at y 105)
+stick -100 0 10 a                # jump west onto it (30 up, 30 across)
+stick -100 0 4
+wait 15
+walk_to -280 -100 120            # its middle
+where
+hold down 30                     # down the pipe
+press_until_map a tik_15 900
+press_until_control a 3000
+where
+walk_to 0 -110 900               # east along the high walkway (y 125)
+walk_to 300 -110 900
+walk_to 300 40 600               # down the ramp at its east end, to the floor
+walk_to -370 30 900              # west along the floor
+walk_to -330 -20 200             # east of the big block (block00, -370 -25; it is back on every visit)
+hold left 4                      # facing it
+wait 10
+press b                          # the hammer: it breaks
+wait 40
+walk_to -395 -40 300             # in, under the walkway, before the pipe (dokan_1, -395 -100, top at y 30)
+walk_to -395 -55 120             # close to it
+stick 0 100 12 a                 # a jump north onto it
+stick 0 0 4
+wait 15
+walk_to -395 -100 60             # its middle
+where
+hold down 30                     # down the pipe
+press_until_map a tik_04 900
+press_until_control a 3000
+where
+walk_to -200 0 600               # tik_04: down to the floor
+walk_to 540 70 900               # east to the foot of the stairs
+walk_to 540 35 200
+walk_to 390 34 300               # up them
+walk_to 381 -11 200
+walk_to 415 -40 200
+walk_to 300 -74 300              # the top (y 250)
+walk_to 248 -74 300
+walk_to 240 0 300
+walk_to 75 0 300                 # the plane panel (75 250 0)
+wait 20
+press y                          # Plane Mode
+wait 60
+hold right 30                    # five nose-up pulses carry the glide to the west ledge
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+wait 90
+where
+walk_to w_bero 600               # tik_05
+press_until_map a tik_05 600
+press_until_control a 3000
+where
+walk_to a_dai stop 1800          # the pedestal: the Sapphire Star (271), then Frankly's (gor_02, 272)
+press_until_story a 271 9000
+press_until_map a gor_02 9000
+press_until_story a 272 6000
+press_until_control a 9000
+where
+save
+end

@@ -1,0 +1,58 @@
+{
+ "desc": "Smarter enemies off (the default): the fight of smartfoes_ref_vanilla on this build, every enemy pick logged ($TTYD_FOES_LOG): each is the game's own, nothing reweighed or retargeted, and the turns, the hits and Mario's HP after it come out as on the build without the option (log_same_as: off is the original game)",
+ "groups": [
+  "smart_foes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_CLOCK_DATE": "2026-11-01",
+  "TTYD_FOES_LOG": "1"
+ },
+ "settings": {
+  "smart_foes": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_seq 2 7200",
+  "wait 120",
+  "press_until_control b 1500",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[foes\\] \\S+ targets \\S+ \\(the game's\\)$",
+  "^\\[recap\\] battle won: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "\\[foes\\] .*(smart pick|\\(weaker|heals .* \\(the most hurt|keeps its item|uses its item now)"
+ ],
+ "log_same_as": {
+  "scenario": "smartfoes_ref_vanilla",
+  "lines": [
+   "^\\[recap\\] (hit \\d+|battle won): .*",
+   "^\\[versus\\] the computer(: |'s target: ).*",
+   "HP \\d+(?=, partner \\d)"
+  ]
+ },
+ "timeout": 600
+}

@@ -1,0 +1,89 @@
+{
+ "desc": "Playtest (#playtest-reports 2026-12-06, 'partner menu error'): the Start menu's Party tab, GameCube look at 1920x1080, with all seven TTYD partners, every Paper Mario 64 partner and Pixl met, Super Paper Mario and Sticker Star linked and the Ultra Stone found (GSWF 1186). Stills of each game's page: TTYD, PM64 (the Ultra Stone's line clear of the HP card, the eight partners spaced on the wheel), SPM pages 1 and 2 (the Pixls spaced, never on a TTYD partner), Sticker Star; the PM64 page again after a wait (a long description turns its page by itself, the more-arrow steady)",
+ "groups": [
+  "pmenu",
+  "pm64",
+  "lab_spm_pixl_party",
+  "sticker_star",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_GSWF": "1186",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "spm_link,spm_pixl_party,ss_link,ss_kersti"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1920,
+  "window_h": 1080,
+  "widescreen": 1,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "spm_pixl_met_all": 1,
+  "ss_kersti": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 60",
+  "shot p0_ttyd",
+  "press r",
+  "wait 60",
+  "shot p1_pm64",
+  "press right",
+  "wait 40",
+  "shot p1_pm64_next",
+  "wait 260",
+  "shot p1_pm64_help2",
+  "press r",
+  "wait 60",
+  "shot p2_spm1",
+  "press r",
+  "wait 60",
+  "shot p3_spm2",
+  "press r",
+  "wait 60",
+  "shot p4_ss",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "p0_ttyd",
+  "p1_pm64",
+  "p1_pm64_next",
+  "p1_pm64_help2",
+  "p2_spm1",
+  "p3_spm2",
+  "p4_ss"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "OSPanic"
+ ],
+ "timeout": 700
+}

@@ -1,0 +1,41 @@
+{
+ "desc": "Instant replay of stylish turns with every Lab off (TTYD_LABS=none): the same stylish battle as turn_replay_stylish (hei_00, battle 4, Auto Command, the computer playing) keeps no turn and offers nothing",
+ "groups": [
+  "turn_replay",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "none",
+  "TTYD_MAP": "hei_00",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TURN_REPLAY_LOG": "1",
+  "TTYD_TURN_REPLAY_MIN": "2",
+  "TTYD_TURN_REPLAY_AUTO": "pad",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 60",
+  "practice wear 0x14B",
+  "audience 100",
+  "stars 1",
+  "battle 4",
+  "until battle menu 8000",
+  "wait 20",
+  "shot battle",
+  "end"
+ ],
+ "log_must_not": [
+  "\\[turnreplay\\]"
+ ],
+ "expect_shots": [
+  "battle"
+ ],
+ "timeout": 200
+}

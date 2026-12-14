@@ -1,0 +1,83 @@
+{
+ "desc": "Adventure setup step 2, a restart made from inside a file's load is safe: file 1 (Luigi, seed S5FILEA, Hard) and file 2 (its own block) on the card, the player's randomizer S5FILEB. File 1 from the file select: the game starts again for its run from inside the load (PORT_RESTART_KEEP, TTYD_RESTART_WAIT); the second program loads file 1 by itself and saves it (tests/port/input/s5_after_restart_save.txt by TTYD_RESTART_SET). No crash; file 1's block keeps its id and run with its settings; file 2's block is untouched; randomizer.json and the other settings are the player's as before; next_run.txt and next_run.gci are gone",
+ "groups": [
+  "saves",
+  "settings3"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/s5_card.py",
+   "args": [
+    "02_frankly",
+    "--file",
+    "id=00000000a5a50201|char=luigi|s.playable_luigi=1|s.difficulty=2|run.rando=PC1-000000F-S5FILEA|run.ap=-",
+    "--file",
+    "id=00000000a5a50202|char=peach|s.playable_luigi=2|s.difficulty=1|run.rando=PC1-000000F-S5FILEB|run.ap=-"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "user_files": [
+  "tests/port/testpass/files/s5/randomizer_b.json>randomizer.json"
+ ],
+ "settings": {
+  "settings_per_file": 1,
+  "playable_luigi": 0,
+  "difficulty": 0,
+  "volume": 73
+ },
+ "env": {
+  "TTYD_RESTART_WAIT": 1,
+  "TTYD_RESTART_SET": "TTYD_INPUT={repo}/tests/port/input/s5_after_restart_save.txt",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "press_until_seq a 2 3000",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[restart\\] .* \\(for a save file\\)",
+  "^\\[s5\\] this start is file 1's \\(randomizer PC1-000000F-S5FILEA",
+  "^\\[s5\\] file 1 loaded: hero 1,",
+  "^\\[s5\\] file 1: its run is this start's \\(randomizer PC1-000000F-S5FILEA",
+  "^\\[savefiles\\] file 00000000a5a50201 saved with its own settings",
+  "^\\[s5\\] block for file 00000000a5a50201: \\d+ of 2032 bytes, with its run"
+ ],
+ "log_must_not": [
+  "^\\[s5\\] block full",
+  "could not be made at this start"
+ ],
+ "file_must": {
+  "user/USA/Card A/01-G8ME-mariost_save_file.gci": [
+   "id=00000000a5a50201\nchar=luigi\n",
+   "s\\.difficulty=2\n",
+   "s\\.playable_luigi=1\n",
+   "run\\.rando=PC1-000000F-S5FILEA\nrun\\.ap=-\n",
+   "id=00000000a5a50202\nchar=peach\ns\\.playable_luigi=2\ns\\.difficulty=1\nrun\\.rando=PC1-000000F-S5FILEB\nrun\\.ap=-\n\u0000"
+  ],
+  "user/randomizer.json": [
+   "\"seed\": *\"S5FILEB\""
+  ],
+  "user/settings.txt": [
+   "(?m)^volume=73$",
+   "(?m)^difficulty=2$"
+  ]
+ },
+ "file_must_not": {
+  "user/Save files/USA/next_run.txt": [
+   "."
+  ],
+  "user/Save files/USA/next_run.gci": [
+   "."
+  ]
+ },
+ "timeout": 300
+}

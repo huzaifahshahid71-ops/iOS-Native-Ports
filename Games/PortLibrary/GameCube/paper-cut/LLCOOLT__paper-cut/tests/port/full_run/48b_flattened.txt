@@ -1,0 +1,164 @@
+#start map=tou_08 story=153 party=4,1,2,5 level=9 hp=20 fp=15 coins=268 maxsp=300 sp=300 stars=7 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR flags=@rogueport_open,@ch2_sewers_cleared,18,37,46,250,1187,1188,1189,1191,1197,1212,1213,1339,1343,1344,2392,2394,2395,2396,2397,2398,2402,2405,2406,2407,2408,2409,2410,2411,2412,2413,2416,2425,2426,2435,2438,2439,2440,2442,2443,2446,2448,2466,2467,2468,2469,2470,2471,2472,2473,2474,2475,2476,2477,2478,2479,2480,2481,2482,2483,2484,2486,2509,2510,2511,2512,2522,2529,2530,2532 gsw=8:10,9:252,10:91,11:154,12:128,501:8,503:1,504:255,505:1,506:9,507:8,511:10,512:231,513:181,514:92,515:136,519:249,521:211,523:188,525:178,527:162,529:157,531:142,533:131,535:116,537:117,539:96,541:82,543:86,545:63,547:56,549:42,551:40,553:29,555:19,557:22,561:4,580:1
+#end story=156 map=tou_12
+#env TTYD_GOD_POWER=2 TTYD_GLITZ_RULE=none TTYD_AUTO_CHOICE=stg3_tou_297_yn_doku:1
+# Full run, segment 48b: rank 1 (tou_08, 153). Out to the lobby (tou_02): up the west stairs, steps of ~30 (the disc:
+# 0 -> 29 at z 42, 59 at z 2, 89 at z -38, 119 at z -78 on x -400..-360; then east 140 at x -322, 170 at -275, 200
+# at -235): a jump up each (48b-1's walk stood at the first step: the lobby Toad pacing z 75 kept walk_to from
+# hopping). On the balcony (y 200) Flurrie (swap_to 5) blows poster 8 (a_p_m_8: x -145..-75, y 220..300 on the back
+# wall z -200) off: the storage key (evt_key, 154; X's mail; the posters are up only at rank 1). Back through the
+# corridor (tou_04) to the storage room (tou_06): up the hidden stairs to its upper floor (y 200); the padlock (95 210
+# 50) opens with the key (155); its door w_bero (x 100) to the back room (tou_12). tou_12 (the disc): crates 50 high
+# wall the door's half (x -180..-70) off from the block's (x 0..): x -60..-15 the whole depth; on the door's side a
+# 30 crate (x -180..-155, z -75..-55) in front of a 50 one (z -105..-85). Up both (Mario jumps 37), Yoshi (swap_to
+# 4) ridden there flutters east over the 95 gap onto the crate wall, then down east to the floor: the huge block aa
+# (125 0 0, Super Hammer spin) hides the flattened fighters (156).
+wait_seq 2 3000
+press_until_control a 3000
+where
+swap_to 5                        # Flurrie
+wait 30
+walk_to n_bero stop 600          # the corridor door
+hold up 4
+press_until_map a tou_04 600
+press_until_control a 3000
+walk_to e_bero stop 1200         # the lobby door (-550 550)
+hold up 4
+press_until_map a tou_02 600
+press_until_control a 3000
+where
+walk_to -575 -130 300            # round the rope's west end (a_kinsi_2, x -537..-426, z -55)
+walk_to -555 45 300
+walk_to -380 70 600              # the foot of the west stairs (x -400..-360)
+walk_to -380 55 120
+stick 0 127 14 a                 # up: 29 (z 42..2)
+wait 30
+where
+walk_to -380 12 120
+stick 0 127 14 a                 # 59 (z 2..-38)
+wait 30
+walk_to -380 -28 120
+stick 0 127 14 a                 # 89 (z -38..-78)
+wait 30
+walk_to -380 -68 120
+stick 0 127 14 a                 # 119: the landing (z -78..-175)
+wait 30
+where
+walk_to -335 -130 300            # east along the landing (it ends at x -322)
+stick 127 0 14 a                 # 140 (x -322..-275)
+wait 30
+walk_to -285 -130 120
+stick 127 0 14 a                 # 170 (x -275..-235)
+wait 30
+walk_to -245 -130 120
+stick 127 0 14 a                 # 200: the balcony
+wait 30
+where
+walk_to -110 -185 900            # under poster 8, against the back wall
+hold up 6                        # facing it
+where
+hold x 240                       # Flurrie's gust: poster 8 off, the key out
+wait 120
+where items
+walk_to item key 900             # the storage key (154; X's mail)
+press_until_story a 154 3000
+press_until_control a 3000
+where
+walk_to -245 -130 600            # back down: west along the balcony and off its steps
+walk_to -380 -130 600
+walk_to -380 70 600              # south off the stairs' steps
+walk_to -555 45 300
+walk_to -575 -130 300
+walk_to n_bero_3 stop 600        # the corridor door
+hold up 4
+press_until_map a tou_04 600
+press_until_control a 3000
+walk_to -560 -300 900            # down the west corridor
+walk_to -550 -500 600
+walk_to 0 -525 1200
+walk_to s_bero_4 stop 300        # the storage room
+hold down 4
+press_until_map a tou_06 600
+press_until_control a 3000
+where
+walk_to -40 -125 300             # the hidden stairs (48's route)
+walk_to -30 30 300
+walk_to -80 75 300
+walk_to -175 75 300
+walk_to -175 125 300
+walk_to 10 125 600
+where                            # the upper floor (y 200)
+walk_to 50 50 600                # west of the padlock (95 210 50) on the door w_bero (x 100, z 25..75)
+walk_to 75 50 120
+hold right 6                     # facing it
+where
+press a                          # the key list: the storage key
+wait 60
+press a
+press_until_story a 155 600      # unlocked (155)
+press_until_control a 3000
+walk_to w_bero 900               # its door: the back room (tou_12)
+press_until_map a tou_12 900
+press_until_control a 3000       # Jolene runs out (evt_kinoshikowa)
+where
+swap_to 4                        # Yoshi
+wait 30
+walk_to -168 -40 300             # south of the 30 crate (x -180..-155, z -75..-55)
+stick 0 127 14 a                 # up onto it
+wait 30
+where
+walk_to -168 -62 60
+stick 0 127 14 a                 # up onto the 50 one (z -105..-85)
+wait 30
+where
+press x                          # Yoshi: ride
+wait 60
+stick -127 0 4                   # west to the crate's west end (the wall at -185)
+stick 127 0 5                    # east, a run-up
+stick 127 0 10 a                 # A while still on the crate: the flutter, east over the gap (x -155..-60)
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+wait 30
+where                            # on the crate wall (x -60..-15, y 50)?
+press b                          # off Yoshi
+wait 60
+walk_to 20 -95 300               # east off it to the floor (x -10..45)
+walk_to 20 0 300
+walk_to 30 0 300                 # west of the huge block aa (125 0 0)
+walk_to 125 0 60                 # against it (east)
+where
+hold b 20                        # the Super Hammer: B held, the stick round, B let go
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 0 0 2 b
+wait 120
+press_until_story a 156 3000     # the flattened fighters; Jolene (156)
+press_until_control a 3000
+where
+save
+end

@@ -1,0 +1,70 @@
+{
+ "desc": "Remake rooms, stairs walked up and down: Rogueport's plaza: the south steps (the GameCube's 12-high steps, z 340..300) (gor_01), stills mid-stair. GameCube collision stays the only collision; Mario's feet are drawn on the remake's treads by its own foot rule (remake_autofit.inc footRule: on the tread under him, up onto the next at each riser), never held over the GameCube ramp or sunk into a tread. The feet probe's 'seen' (the feet as drawn over the tread the remake would stand him on) must stay within float 6 / sink 1 on the stairs' GameCube parts; the stills show the feet on the treads",
+ "groups": [
+  "stairs_fit",
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_FEETLOG": "1",
+  "TTYD_REMAKE_FEETLOG_EVERY": "6"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait_map gor_01 900",
+  "wait 90",
+  "expect control 4000",
+  "until still 900",
+  "goto 0 3 385",
+  "wait 30",
+  "until still 300",
+  "walk_to 0 360 240",
+  "walk_to 0 322 240",
+  "where",
+  "shot up_mid",
+  "walk_to 0 275 240",
+  "walk_to 0 318 240",
+  "where",
+  "shot down_mid",
+  "walk_to 0 380 240",
+  "wait 20",
+  "end"
+ ],
+ "expect_shots": [
+  "up_mid",
+  "down_mid"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] feet at .*; gc hit (polySurface87[36]_q0000[56]);.*; seen -?\\d+\\.\\d",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remake3d\\] feet at (?!0\\.0 \\S+ 0\\.0:).*; gc hit (polySurface87[36]_q0000[56]);.*; seen -?\\d+\\.\\d over",
+  "\\[input\\] FAIL",
+  "\\*\\*\\* crash",
+  "OSPanic"
+ ],
+ "timeout": 900
+}

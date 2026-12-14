@@ -1,0 +1,73 @@
+{
+ "desc": "A run posted to a leaderboard, against the real relay worker run locally (tools/port/relay_http_standin.py, $TTYD_RELAY_HTTP): Boss rush (mid) holds three others' runs (5, 6 and 7 minutes); this game posts a run of 20000 frames (between the first two) as Check and upload posts a checked one ($TTYD_BOARD_POST_TEST: the same request and answer, a stand-in replay's bytes; the check's playback is the replay tests'), the worker takes it at number 2 and the game says so; then See the board shows four runs with Test Runner second. Checked: the upload's answer, the board fetched with 4 entries, and the worker's own lines",
+ "groups": [
+  "modes",
+  "boards",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/relay_http_standin.py",
+   "args": [
+    "--port",
+    "38461",
+    "--seconds",
+    "600",
+    "--fill",
+    "bossrush-mid=3"
+   ],
+   "dest": "relay_standin.log"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_RELAY_HTTP": "http://127.0.0.1:38461",
+  "TTYD_BOARD_POST_TEST": "0:20000",
+  "TTYD_PAUSE_ROW": "Modes/Runs/See the board",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 400",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 240",
+  "shot clip_end",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Leaderboards",
+  "shows": "the board's page after the upload: four runs, Test Runner second"
+ },
+ "log_must": [
+  "^\\[boards\\] test: a run of 20000 frames to board 0$",
+  "^\\[boards\\] Uploaded: number 2 on the board\\.$",
+  "^\\[boards\\] board 0: fetched, 4 entries$",
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Modes/Runs/See the board': the cursor on it",
+  "^\\[pause\\] page open: Leaderboards$"
+ ],
+ "file_must": {
+  "user/relay_standin.log": [
+   "POST /board\\?board=bossrush-mid&game=G8ME01&v=\\S+&frames=20000 -> 200 ok [0-9a-f]{12} 2",
+   "GET /board\\?board=bossrush-mid&game=G8ME01&v=\\S+ -> 200 board 4"
+  ]
+ },
+ "timeout": 300,
+ "new": true
+}

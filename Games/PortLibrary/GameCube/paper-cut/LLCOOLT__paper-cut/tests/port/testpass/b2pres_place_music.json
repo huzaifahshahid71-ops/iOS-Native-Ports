@@ -1,0 +1,55 @@
+{
+ "desc": "Places' music (ballot #80): the remake's soundtrack chosen (the tester's own files), a code pasted (its test) giving Rogueport's square its game's own track: in gor_01 the disc's music plays there, then a warp to gor_00 and back, the Start menu opened and closed",
+ "groups": [
+  "b2pres"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_LABS": "remake_music",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_PLACE_MUSIC_CODE": "PCPLACES1 remake STG0_GOR1==",
+  "TTYD_EXIT_FRAMES": "3000"
+ },
+ "settings": {
+  "remake_music": 1,
+  "place_music": 1
+ },
+ "timeout": 600,
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "practice warp gor_00",
+  "wait_map gor_00 900",
+  "press_until_control b 900",
+  "wait 60",
+  "practice warp gor_01",
+  "wait_map gor_01 900",
+  "press_until_control b 900",
+  "wait 60",
+  "dev pad 1 attach",
+  "dev wait 20",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev until control 900",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[places\\] code read: remake, 1 picks \\(0 left out\\)",
+  "^\\[places\\] \\S*GOR1: the game's own"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ]
+}

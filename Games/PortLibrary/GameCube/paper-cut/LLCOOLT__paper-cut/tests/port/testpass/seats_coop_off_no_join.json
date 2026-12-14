@@ -1,0 +1,42 @@
+{
+ "desc": "Co-op off (playtest-3 report: turning off co-op didn't): a second controller plugged in (port 2) presses Start, then Players' Choose player 2's controller and A on it: nobody joins, no \"{START} to join\" bar, one playing, and its A/B/Start do nothing seat-related. Shot: alone (no players' bars)",
+ "groups": [
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1400,
+  "TTYD_SEATS_TEST": "1:attach@430,1:a@460,2:attach@500,report@540,2:start@580,2:a@620,report@660,choose@700,2:a@740,report@800"
+ },
+ "settings": {
+  "second_player": 0
+ },
+ "input": [
+  "wait 850",
+  "shot alone",
+  "end"
+ ],
+ "expect_shots": [
+  "alone"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "\\[seats\\] 540: port 1 pad 1, port 2 pad 2; player 2 nobody; 1 playing; .*co-op setting 0",
+  "\\[seats\\] 660: port 1 pad 1, port 2 pad 2; player 2 nobody; 1 playing; .*co-op setting 0",
+  "\\[seats\\] 800: port 1 pad 1, port 2 pad 2; player 2 nobody; 1 playing; .*co-op setting 0"
+ ],
+ "log_must_not": [
+  "\\[coop\\] controller 2 pressed Start",
+  "\\[coop\\] player 2: ",
+  "\\[playermenu\\] bars up",
+  "Player 2 joined"
+ ]
+}

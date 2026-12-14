@@ -1,0 +1,41 @@
+{
+ "desc": "Remake sound effects: the cutscenes the remake plays as one recorded stream (its sound/stream files, read by the remake music's stream reader) and an ambience part, played once each by $TTYD_REMAKE_SFX_PLAY in Rogueport (gor_01): the Black Skull's entrance, the Glitz Pit's crystal star and the sea; from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only; audio.wav holds the mix)",
+ "groups": [
+  "remake_sfx",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_PLAY": "SFX_OFF5_SHIP_APPEAR1,SFX_STG3_STARSTONE_ROUND1,SFX_AMB_SEA1",
+  "TTYD_GOD": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "25",
+  "TTYD_EXIT_FRAMES": 1600,
+  "TTYD_REMAKE_SFX_COVERAGE": "1"
+ },
+ "input": [
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] test plays SFX_OFF5_SHIP_APPEAR1",
+  "^\\[remake sfx\\] SFX_OFF5_SHIP_APPEAR1 -> #hc9916a008ca84e17",
+  "^\\[remake sfx\\] SFX_STG3_STARSTONE_ROUND1 -> #hea051b3431f86118",
+  "^\\[remake sfx\\] SFX_AMB_SEA1 -> #h9aa3c48391c1f846",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive"
+ ],
+ "timeout": 300
+}

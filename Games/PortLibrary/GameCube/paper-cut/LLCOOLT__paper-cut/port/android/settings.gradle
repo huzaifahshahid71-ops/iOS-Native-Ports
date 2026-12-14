@@ -1,0 +1,22 @@
+// Android app for Paper Cut (docs/TECHNICAL.md, "Android").
+// Gradle 8.12 or newer: `gradle wrapper --gradle-version 8.12` makes ./gradlew.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "ttyd-android"
+include ":app"
+// the released app: every version's game library in one APK (dev.ttyd.port.us), made from :app's flavors
+include ":universal"
+// the small one-time updates of the old Paper Cut (JP) and (EU) apps that move their files into it
+include ":bridge"

@@ -1,0 +1,53 @@
+{
+ "desc": "GitHub #81: with \"Rest in Mario's top bunk\" off (the default), the bunk bed does nothing on a visit",
+ "groups": [
+  "places_060",
+  "gh81",
+  "special",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "fast_travel": 1,
+  "mario_bunk": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "special 0",
+  "wait_map aaa_00 1200",
+  "wait 200",
+  "hp 3",
+  "goto -135 30 -330",
+  "wait 30",
+  "stick 0 127 30",
+  "wait 20",
+  "where",
+  "shot k01_bed",
+  "press a",
+  "wait 30",
+  "shot k02_ask",
+  "wait 300",
+  "shot k03_bunk",
+  "wait 600",
+  "where",
+  "shot k04_morning",
+  "end"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "^\\[bunk\\] not there",
+  "^\\[input\\] where: map 'aaa_00', .*story 405, sequence 2, control 1, coins 100, HP 3,"
+ ],
+ "log_must_not": [
+  "\\[bunk\\] lying"
+ ],
+ "start": "gor_01.s405"
+}

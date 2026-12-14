@@ -1,0 +1,35 @@
+{
+ "desc": "replay saved as a video: video_export_record's replay exported at 720p with the system's encoder (Media Foundation on Windows; on Linux a system ffmpeg, else the PNG sequence): an MP4 of exactly its 360 frames, 6 s at 60 fps, 1280x720, with a sound track as long",
+ "groups": [
+  "replay",
+  "video_export"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "video_export_record",
+ "env": {
+  "TTYD_REPLAY_PLAY": "{repo}/local-docs/testpass/{run}/video_export_record/{version}/short.replay",
+  "TTYD_REPLAY_EXIT": "1",
+  "TTYD_VIDEO_EXPORT": "{out}/export.mp4",
+  "TTYD_VIDEO_HEIGHT": "720"
+ },
+ "log_must": [
+  "^\\[video\\] exporting .* \\(360 frames\\) to .*export\\.mp4 at 1280x720, 60 fps",
+  "^\\[video\\] encoder: ",
+  "^\\[video\\] done: 360 frames, 1280x720 at 60 fps"
+ ],
+ "log_must_not": [
+  "didn't begin",
+  "out of step",
+  "^\\[video\\] failed"
+ ],
+ "video_check": {
+  "path": "export.mp4",
+  "frames": 360,
+  "fps": 60,
+  "width": 1280,
+  "height": 720
+ },
+ "timeout": 240
+}

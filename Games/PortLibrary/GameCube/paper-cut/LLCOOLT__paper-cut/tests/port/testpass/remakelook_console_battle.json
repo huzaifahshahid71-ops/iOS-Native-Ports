@@ -1,0 +1,87 @@
+{
+ "desc": "Console-accurate mode holds the remake look off, in a battle (hei_01, battle 0, every remake look part on): the command menu in the remake look; Console-accurate mode on mid-battle: the GameCube stage, models, effects and 2D at once, Mario's attack in it; off again: the remake's stage back; the battle won and the field in the remake look, the player's remake choices unchanged (the log's parts the same on and off)",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_AUTO_BATTLE_HOLD": "120",
+  "TTYD_GOD": "1",
+  "TTYD_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "console_accurate": 0,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "bind_remake_look_key": 14
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 120",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "wait 60",
+  "shot battle_remake",
+  "wait 10",
+  "setting console_accurate 1",
+  "wait 90",
+  "shot battle_ca",
+  "wait 10",
+  "foe_hp 30",
+  "wait_battle 2400",
+  "wait 20",
+  "shot battle_ca_attack",
+  "wait 10",
+  "wait_command mario 3000",
+  "setting console_accurate 0",
+  "wait 90",
+  "shot battle_remake_back",
+  "wait 10",
+  "foe_hp 1",
+  "wait_seq 2 30000",
+  "wait 120",
+  "shot field_after",
+  "wait 10",
+  "where windows",
+  "end"
+ ],
+ "expect_shots": [
+  "battle_remake",
+  "battle_ca",
+  "battle_ca_attack",
+  "battle_remake_back",
+  "field_after"
+ ],
+ "timeout": 900,
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "log_must": [
+  "^\\[remake look\\] console-accurate on: the GameCube look held \\(frame \\d+, seq 4, map hei_01, parts 7\\)",
+  "^\\[remake look\\] console-accurate off: the player's remake choices back \\(frame \\d+, seq 4, map hei_01, parts 7\\)",
+  "^\\[remake look\\] state: map hei_01 .* battle 1$"
+ ],
+ "log_must_not": [
+  "^\\[remake look\\] (gamecube|remake) \\(frame",
+  "\\[remake look\\] not now",
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ]
+}

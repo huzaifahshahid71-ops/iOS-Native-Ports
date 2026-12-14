@@ -1,0 +1,76 @@
+{
+ "desc": "Audio oracle, O'Chunks's fight (spmb_fight_ochunks's, the music heard): btl_dodontas all through it, looped, never twice, with no gap or restart at the switch, and the field's music back after (kBoss in spm_bosses_aurora.c)",
+ "groups": [
+  "audio",
+  "aoracle_boss",
+  "aoracle_spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPMB_TEST": "0",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SURROUND_WAV": "{out}/audio.wav",
+  "TTYD_MUSIC_LOG": 1
+ },
+ "settings": {
+  "spm_bosses": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "talk pc_spmb_0 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "wait_battle 2700",
+  "wait_battle 2700",
+  "wait_battle 2700",
+  "wait_seq 2 90000",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spmb\\] test: Mario with chapter [0-9]'s kit",
+  "^\\[spmb\\] O'Chunks waits in Star Haven",
+  "^\\[spmb\\] O'Chunks: the fight is set",
+  "^\\[spmb\\] O'Chunks: won.*\\(battle result 1\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "\\[spmb\\] O'Chunks: the model a/(?!.*isn.t a texture palette)",
+  "TWICE: "
+ ],
+ "timeout": 2400,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "hold": [
+   {
+    "file": "/btl_dodontas[^/]*\\.brstm$",
+    "min_s": 20,
+    "returns": true
+   }
+  ]
+ }
+}

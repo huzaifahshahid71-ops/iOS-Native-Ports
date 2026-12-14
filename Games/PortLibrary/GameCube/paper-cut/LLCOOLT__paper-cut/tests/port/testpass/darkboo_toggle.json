@@ -1,0 +1,62 @@
+{
+ "desc": "Atomic Dark Boo's in-world entrance follows its setting (port/include/port/dark_boo.h: every world entrance appears and disappears with its own switch): in Creepy Steeple's hall after the story with the Atomic Boo beaten it floats there; the setting turned off in the room takes it away at once (no talk, no body), on again brings it back in the same visit (the hall's own Boos may start a field battle meanwhile: fought out, the check made once Mario is free) The hall's six Boos are parked under the floor first (npc_pin; field battles would cut in).",
+ "groups": [
+  "darkboo",
+  "world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "jin_00",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "2226",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "npc_pin 11 510 -1000 300",
+  "npc_pin 12 520 -1000 300",
+  "npc_pin 13 530 -1000 300",
+  "npc_pin 14 540 -1000 300",
+  "npc_pin 15 550 -1000 300",
+  "npc_pin 16 560 -1000 300",
+  "wait 30",
+  "until still 900",
+  "wait 60",
+  "where npcs",
+  "setting pg_dark_boo 0",
+  "wait 60",
+  "press_until_control b 3000",
+  "wait 120",
+  "where npcs",
+  "setting pg_dark_boo 1",
+  "wait 60",
+  "press_until_control b 3000",
+  "wait 120",
+  "where npcs",
+  "end"
+ ],
+ "log_must": [
+  "^\\[darkboo\\] in jin_00: waits here$",
+  "^\\[darkboo\\] set in jin_00 at .* \\(1 this visit\\)$",
+  "^\\[darkboo\\] taken away from jin_00 \\(off\\)$",
+  "^\\[darkboo\\] set in jin_00 at .* \\(2 this visit\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 360,
+ "settings": {
+  "pg_dark_boo": 1
+ }
+}

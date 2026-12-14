@@ -1,0 +1,61 @@
+{
+ "desc": "Pixls join: Join with their partner (spm_pixl_join 0) keeps the old way: no boss to beat. Goombella and Koops joined on a story-jump file (no save loaded, so no Pixl kept as joined before): each partner's Pixls join with it at once (told by the partners' own notices, never 'joined too'), and the field says 'A Pixl can take Goombella's place now', then Koops'",
+ "groups": [
+  "pixl_v2",
+  "pixljoin",
+  "pixlboss"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_MAP": "hei_01",
+  "TTYD_PARTY": "1,2",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "pm64_join": 0,
+  "pixls_told": 1,
+  "pixls_told_hosts": 1,
+  "spm_pixl_on_1": 0,
+  "spm_pixl_on_2": 0,
+  "background_input": 1,
+  "spm_pixl_join": 0
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "until still 900",
+  "wait 1400",
+  "where told",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[pixl\\] join: this file's first look \\(no save loaded\\): none kept$",
+  "^\\[pixl\\] join: Tippi joins with partner 1$",
+  "^\\[pixl\\] join: Thoreau joins with partner 2$",
+  "^\\[pixl\\] join: Tiptron joins with partner 1$",
+  "^\\[pixl\\] join: Barry joins with partner 2$",
+  "^\\[pixl\\] notice: a Pixl can take partner 1's place now \\(buttons\\)$",
+  "^\\[pixl\\] notice: a Pixl can take partner 2's place now \\(buttons\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "notice: the Pixls are here",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[story\\] STUCK",
+  "its boss beaten",
+  "joined too",
+  "^\\[pixl\\] join: (Boomer|Slim|Carrie|Fleep|Dottie)"
+ ],
+ "timeout": 600
+}

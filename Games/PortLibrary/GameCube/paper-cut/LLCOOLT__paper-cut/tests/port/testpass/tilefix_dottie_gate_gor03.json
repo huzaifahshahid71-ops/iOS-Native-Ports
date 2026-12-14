@@ -1,0 +1,61 @@
+{
+ "desc": "Rogueport's west side (gor_03) with Super Paper Mario linked ({spmdisc}) and Dottie out in Ms. Mowz's place, as on an iPhone that showed a developer's 32x32 test sign (a black 'front' kanji on a cream square) floating over the street's drain. It was Dottie's gate 1 at its placeholder 0 0 0 (the drain), drawn as Super Paper Mario's bare paper-door rig a/OFF_doorL (its texture that test picture). Now the gate stands at its place on the street (148 0 -218) and the rig is dressed with TTYD's own door picture at run time (OFF_doorL@nok_01/nok_doa_02): nothing at the drain, no bare SPM door rig given to the game, no test picture refused or drawn; stills of the drain and of the door",
+ "groups": [
+  "lab_spm_pixl_party",
+  "spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_MAP": "gor_03",
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_7": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev wait 60",
+  "shot drain",
+  "where here",
+  "goto 148 20 -168",
+  "dev wait 60",
+  "shot door",
+  "where door",
+  "end"
+ ],
+ "expect_shots": [
+  "drain",
+  "door"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Dottie: gate 1 \\(OFF_doorL@nok_01/nok_doa_02 kind \\d+\\) placed at 148 0 -218$",
+  "^\\[spm\\] model a/OFF_doorL@nok_01/nok_doa_02: .* given to the game as a/spm_OFF_doorL_nok_doa_02$",
+  "where: map 'gor_03', .*partner 7 "
+ ],
+ "log_must_not": [
+  "placed at 0 0 0",
+  "^\\[spm\\] model a/OFF_door[^@]*: ",
+  "test picture",
+  "not given to the game",
+  "^\\[file watch\\] /?a/(MOBJ_)?nakayama_test",
+  "OSPanic",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 420
+}

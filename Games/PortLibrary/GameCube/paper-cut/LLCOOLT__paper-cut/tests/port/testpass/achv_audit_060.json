@@ -1,0 +1,44 @@
+{
+ "desc": "Achievements, the 0.6.0 sweep: every achievement's name and note translated in every language, each mode's counter written somewhere, each goal within what the game has (tools/port/check_achievements.py, its table in the user folder's achv_audit.txt); then a game at story 405 counted as file 1 lists 0.6.0's new ones (Roguelike, Pit of 1000, Box Office, Bros. Attacks, Spin Dash, Legend rank) with their goals, and the Super Paper Mario ones stay unlisted with no disc linked",
+ "groups": [
+  "achievements"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/check_achievements.py",
+   "dest": "achv_audit.txt"
+  }
+ ],
+ "settings": {
+  "achievements": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_EXIT_FRAMES": 400
+ },
+ "input": [
+  "wait 360",
+  "end"
+ ],
+ "log_must": [
+  "\\[achievement\\] Happily Ever After \\(already done\\)",
+  "\\[achievement\\] Rave Reviews: 0 of 1$",
+  "\\[achievement\\] Encore!: 0 of 3$",
+  "\\[achievement\\] Deeper Still: 0 of 100$",
+  "\\[achievement\\] Front Row Seat: 0 of 1$",
+  "\\[achievement\\] Every Bros. Attack: 0 of 7$",
+  "\\[achievement\\] Spin Cycle: 0 of 100$",
+  "\\[achievement\\] Legendary: 0 of 1$"
+ ],
+ "log_must_not": [
+  "\\[achievement\\] Pixl Pal",
+  "\\[achievement\\] A New Dimension"
+ ],
+ "timeout": 120
+}

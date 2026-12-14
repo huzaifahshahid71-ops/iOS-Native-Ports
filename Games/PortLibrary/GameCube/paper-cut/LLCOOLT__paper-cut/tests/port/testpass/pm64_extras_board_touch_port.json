@@ -1,0 +1,80 @@
+{
+ "desc": "The Paper Mario 64 bosses: list's board (Experimental tag pm64_extras) by touch on a phone held upright (the on-screen A reads it; fingers on its text and rows): read, the first page of fights, the page turn to the second, then out; the board's rows as on the pad's row",
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_GSW": "2024:2",
+  "TTYD_TOUCH_DEVICE": "1170x2532@460,0,141,0,102"
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_badges": 1,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 300 0 470",
+  "wait 40",
+  "shot corner",
+  "goto 270 0 445",
+  "wait 80",
+  "hold up 15",
+  "wait 10",
+  "dev touch a 4",
+  "dev wait 20",
+  "dev ifnot choice then finger 0.5 0.5 4",
+  "dev wait 40",
+  "dev ifnot choice then finger 0.5 0.5 4",
+  "dev wait 40",
+  "dev ifnot choice then finger 0.5 0.5 4",
+  "dev wait 40",
+  "dev ifnot choice then finger 0.5 0.5 4",
+  "dev wait 40",
+  "dev ifnot choice then finger 0.5 0.5 4",
+  "dev wait 40",
+  "dev ifnot choice then finger 0.5 0.5 4",
+  "dev wait 40",
+  "dev expect choice",
+  "dev wait 20",
+  "shot page1",
+  "dev finger choice:6 4",
+  "dev wait 60",
+  "dev expect choice",
+  "shot page2",
+  "dev finger choice:last 4",
+  "dev wait 60",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "corner",
+  "page1",
+  "page2",
+  "after"
+ ],
+ "ui_shots": true,
+ "timeout": 400,
+ "groups": [
+  "pm64",
+  "tag_pm64_extras",
+  "input_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "log_must": [
+  "\\[flows\\] finger choice:6: at ",
+  "\\[flows\\] finger choice:last: at ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "new": true,
+ "build": "touch"
+}

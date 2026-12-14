@@ -1,0 +1,65 @@
+{
+ "desc": "Action commands at 144 Hz as played (four game frames in five undrawn, $TTYD_TEST_GRID_UNDRAWN: as without $TTYD_FAST, #117): Mario's Jump and Koops's Shell Toss as ac_hz_attacks_144, both succeed, and the in-between frames draw the command as the game frame shown (portBattleAcHold) though no game draw copied it: at a game frame's end each held region is copied for the next (interp_aurora.c holdsAhead); before, an undrawn game frame's in-between frames drew the gauge and the arrow live, up to a frame early (live: the command's first game frame only, whose in-between frames at 144 Hz are 2 or 3: 144/60 = 2.4)",
+ "groups": [
+  "ac_hz",
+  "interp",
+  "hz144",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AC_LOG": "1",
+  "TTYD_FRAMERATE": 144,
+  "TTYD_P1_PRESS": "a@ac,left+full@acstart..zone",
+  "TTYD_TEST_GRID_UNDRAWN": 1
+ },
+ "input": [
+  "wait 60",
+  "maxhp 99",
+  "maxfp 50",
+  "fp 50",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait_command partner 3600",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait_command mario 3600",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[ac\\] command 1 of unit kind \\d+: result 2 \\(success\\)",
+  "^\\[ac\\] command 19 of unit kind \\d+: result 2 \\(success\\)",
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[ac\\] command 1 drawn between frames: [1-9]\\d* as the frame shown, [0-3] live$",
+  "^\\[ac\\] command 19 drawn between frames: [1-9]\\d* as the frame shown, [0-3] live$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "^\\[ac\\] command (1|19) of unit kind \\d+: result 0",
+  "^\\[ac\\] command \\d+ drawn between frames: 0 as the frame shown"
+ ],
+ "timeout": 420
+}

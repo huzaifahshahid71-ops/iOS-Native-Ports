@@ -1,0 +1,38 @@
+{
+ "desc": "Find your way by sound off (the default): the same plaza and the same asked-for reading as ideas_sound_guide_on, and nothing at all from the guide: no room looked at, no reading, no sound",
+ "groups": [
+  "next_access",
+  "sound_guide",
+  "sound_guide_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SOUND_GUIDE_WHERE": "240",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "settings": {
+  "background_input": 1,
+  "sound_guide": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[soundguide\\] ",
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 300
+}

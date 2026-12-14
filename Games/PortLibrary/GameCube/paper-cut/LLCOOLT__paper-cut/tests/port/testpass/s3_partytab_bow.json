@@ -1,0 +1,103 @@
+{
+ "desc": "Bow on the Party tab (all eight Paper Mario 64 partners met, linked ROM {pm64rom}, the TTYD look on): on the Thousand-Year Door's page Y puts no other game's partner on (Vivian stays Vivian); R to Paper Mario 64's page, left onto Bow (the eighth, the one past the seven TTYD places' first pick), drawn in her TTYD look (c_resaresa_pc) at the others' size, Y refused there too (no Next Look hint), A swaps her out (on Vivian's place) and she follows in her TTYD look; the tab again: it opens on Paper Mario 64's page with Bow out, L to the Thousand-Year Door's page shows Vivian as herself and Y there still puts nobody on.",
+ "groups": [
+  "s3",
+  "s3_gametabs",
+  "s3_partytab",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_POSES": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_join": 0,
+  "pixls": 0,
+  "pm64_paper_look": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "press y",
+  "wait 30",
+  "shot tt_y",
+  "press r",
+  "wait 40",
+  "press left",
+  "wait 60",
+  "shot pm64_bow",
+  "press y",
+  "wait 30",
+  "shot pm64_bow_y",
+  "press a",
+  "wait 120",
+  "until still 900",
+  "wait 60",
+  "shot field_bow",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "shot pm64_bow_out",
+  "press l",
+  "wait 40",
+  "press y",
+  "wait 30",
+  "shot tt_vivian",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "tt_y",
+  "pm64_bow",
+  "pm64_bow_y",
+  "field_bow",
+  "pm64_bow_out",
+  "tt_vivian"
+ ],
+ "log_must": [
+  "^\\[pm64\\] models: 8 of 8 partners' TTYD models made from the disc$",
+  "^\\[member\\] Party tab: page Paper Mario 64 \\(pad\\)$",
+  "^\\[member\\] Party tab: no next look on Thousand-Year Door's page \\(Y\\)$",
+  "^\\[pm64\\] TTYD look: Bow drawn as a TTYD model \\(menu\\)$",
+  "^\\[member\\] Party tab: no next look on Paper Mario 64's page \\(Y\\)$",
+  "^\\[member\\] Party tab: Bow out \\(engine 6\\)$",
+  "^\\[pm64\\] TTYD look: Bow drawn as a TTYD model \\(field\\)$",
+  "^\\[member\\] Party tab: page Thousand-Year Door \\(pad\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "^\\[(pm64|pixl)\\] Party tab: .* \\(Y\\)$"
+ ],
+ "timeout": 800
+}

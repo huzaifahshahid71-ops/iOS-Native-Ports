@@ -1,0 +1,44 @@
+{
+ "desc": "Setup codes, share: this setup (big heads, the colour-blind filter, bigger HUD and text) written as a code (TTYD_PRESET_TEST, as the row's Copy the code), the page shown",
+ "groups": [
+  "general",
+  "presets"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {
+  "fun_big_heads": 1,
+  "colorblind": 1,
+  "hud_scale": 120,
+  "text_scale": 120
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_SEARCH": "settings presets",
+  "TTYD_PRESET_TEST": "{out}/user/preset_code.txt",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot presets_share_row",
+  "end"
+ ],
+ "expect_shots": [
+  "presets_share_row_ui"
+ ],
+ "file_must": {
+  "user/preset_code.txt": [
+   "\\S{8,}"
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "timeout": 120
+}

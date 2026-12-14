@@ -1,0 +1,55 @@
+{
+ "desc": "A mod that changes Mario (overlay/a/a_mario-: the tester's disc's own textures, made at test time, never committed) with Remake characters on: the remake's Mario drawn over it, so the game says it once this start, a notice at the top naming Settings > Graphics > Remake look and HD (the log and the shot); the Ralsei report (#support, 11-29: Remake characters on hid a disc-file skin)",
+ "groups": [
+  "modrows",
+  "mods",
+  "remake_anim",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "remake_models_on": 1
+ },
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "remakechar",
+    "{tree}"
+   ],
+   "dest": "mods"
+  }
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "until still 900",
+  "wait 30",
+  "shot notice",
+  "wait 450",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] a_mario(_r)?: the mod test\\.modrows\\.remakechar's character, drawn over by Remake characters \\(notice\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "expect_shots": [
+  "notice",
+  "after"
+ ],
+ "timeout": 300,
+ "new": true
+}

@@ -1,0 +1,94 @@
+{
+ "desc": "Experimental graduation, transitions: 'Map pins and quests' (quests) kept in the save across launches: grad_quests_through's file 1 loaded from the title's file select in a new launch (Petal Meadows): the file's pins read again (1, its own save's), the Quests book lists it, and the Journal's map shows its flag over Rogueport; Y there puts pin 2 at the glove (Petal Meadows, where Mario is). Shots: the book, the map with both flags",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_quests",
+  "labs_through"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "grad_quests_through",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "background_input": 1,
+  "quick_resume": 0
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "press_until_seq a 2 3000",
+  "press_until_control b 1500",
+  "where",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right journal 600",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "shot map_loaded",
+  "press y",
+  "wait 70",
+  "shot map_two",
+  "press b",
+  "wait 40",
+  "press_until_log up quests 300",
+  "wait 30",
+  "press a",
+  "wait_page 300",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot quests_loaded",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "map_loaded",
+  "map_two",
+  "quests_loaded"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'hei_00'",
+  "^\\[journal\\] file 1: 1 pins read$",
+  "\\[journal\\] pin 2 at -?\\d+,-?\\d+ \\(hei\\)",
+  "\\[journal\\] quests book: \\d+ pages, 2 pins",
+  "^\\[input\\] frame \\d+: expect control: back after",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[journal\\] .*pins of .* dropped",
+  "\\[journal\\] pin \\d+ taken away",
+  "STUCK",
+  "OSPanic"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Map pins and quests",
+  "shows": "the pin back after a reload, a second one put beside it"
+ }
+}

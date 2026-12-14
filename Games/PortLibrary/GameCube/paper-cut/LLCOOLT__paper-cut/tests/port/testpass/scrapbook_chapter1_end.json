@@ -1,0 +1,87 @@
+{
+ "desc": "Scrapbook and Adventure in numbers (0.6.0 Labs, only these two on): chapter 1 near its end in Rogueport; the Diamond Star got (its picture), the story past the chapter's end (its picture, then the chapter's card, put away with A); the Journal's Scrapbook: the two pictures, then the card; A copies the picked picture to Pictures. Shots: the card, the Scrapbook's two spreads",
+ "groups": [
+  "journal",
+  "labs060"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "scrapbook,adventure_numbers,-progress_hub",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 300",
+  "give 114",
+  "wait 240",
+  "story_played 70",
+  "wait 200",
+  "shot numbers_card",
+  "press a",
+  "wait 60",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot journal_list",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot scrapbook_spread1",
+  "press a",
+  "wait 30",
+  "shot scrapbook_copied",
+  "press x",
+  "wait 40",
+  "press r",
+  "wait 40",
+  "shot scrapbook_spread2",
+  "end"
+ ],
+ "expect_shots": [
+  "numbers_card",
+  "scrapbook_spread1",
+  "scrapbook_spread2"
+ ],
+ "log_must": [
+  "^\\[scrapbook\\] picture file\\d/066_1_114\\.png: ",
+  "^\\[scrapbook\\] picture file\\d/070_3_1\\.png: End of chapter 1 \\(chapter 1, story 70\\)",
+  "^\\[numbers\\] chapter 1 card: time \\d+:\\d\\d:\\d\\d, stylish \\d+, superguards \\d+, coins spent \\d+, battles \\d+, partner ",
+  "^\\[numbers\\] card closed",
+  "^\\[scrapbook\\] journal: 2 leaves \\(2 pictures\\)",
+  "^\\[scrapbook\\] exported .*Paper Cut Scrapbook ",
+  "^\\[progress\\] open: \\d+ of \\d+ plaques, \\d+ notes, 1 cards",
+  "^\\[progress\\] tab Numbers$"
+ ],
+ "file_must": {
+  "user/Scrapbook/G8ME01/file4/book.txt": [
+   "(?m)^pic 70 3 1 1 070_3_1\\.png$",
+   "(?m)^c 1 [1-9]\\d* .* 1$"
+  ],
+  "user/Scrapbook/G8ME01/file4/070_3_1.png": []
+ },
+ "log_must_not": [
+  "OSPanic",
+  "\\[scrapbook\\] cannot"
+ ],
+ "timeout": 240,
+ "start": "gor_01.s66.p1-2"
+}

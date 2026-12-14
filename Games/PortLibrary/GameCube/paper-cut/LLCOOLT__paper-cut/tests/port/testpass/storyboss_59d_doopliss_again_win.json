@@ -1,0 +1,70 @@
+{
+ "desc": "The story's boss fight, Doopliss (his second fight), fought for real (TTYD_HANDS: no god mode, no auto-battle, the action commands pressed on their cue), segment 59d_doopliss_again on Aurora off screen from its checkpoint: every fight in pictures, each story step in pictures, and a review clip of the finish of the boss fight; written by tools/port/gen_fullrun_scenarios.py",
+ "groups": [
+  "storyboss"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "59d_doopliss_again",
+    "--hands"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "59d_doopliss_again",
+    "--hands"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_HANDS": 1,
+  "TTYD_P1_PRESS": "a@ac,left+full@acstart..zone",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_AUTO_BATTLE_TURNS": 120,
+  "TTYD_AUTO_BATTLE_FRAMES": 7200,
+  "TTYD_HANDS_GUARD": 1,
+  "TTYD_HANDS_GUARD_PCT": 70,
+  "TTYD_HANDS_HEAL": 35,
+  "TTYD_AUTO_BATTLE_ITEMS": 1,
+  "TTYD_AUTO_CHOICE": "peach_aji_175_sel:1,peach_aji_179_sel:0,peach_aji_183_sel:2,peach_aji_185_sel:1,peach_aji_187_sel:2,pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_BATTLE_SHOTS": 900,
+  "TTYD_STORY_SHOTS": 1
+ },
+ "input": "tests/port/full_run/59d_doopliss_again.txt",
+ "log_must": [
+  "^\\[story\\] test hooks: hands",
+  "^\\[story\\] battle \\d+ \\(no running away: a boss\\)",
+  "^\\[burst\\] \\S*boss_end: until frame",
+  "^\\[input\\] save: slot \\d+, map 'kpa_03'.*, story 216\\b",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[hands\\] .*the computer enters it"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 3600,
+ "clip": {
+  "from": "@boss_won",
+  "to": "@boss_end",
+  "frames": 600,
+  "step": 4,
+  "width": 480,
+  "max_mb": 12,
+  "feature": "The story: Doopliss (his second fight) (the finish)",
+  "shows": "Doopliss (his second fight)'s fight won: the last hit, the win's poses and the star points"
+ }
+}

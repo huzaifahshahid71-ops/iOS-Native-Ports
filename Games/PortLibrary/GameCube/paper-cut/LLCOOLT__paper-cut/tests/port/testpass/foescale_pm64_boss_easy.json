@@ -1,0 +1,55 @@
+{
+ "desc": "Difficulty scaling, Easy (HP 75%, attack 50%): a Paper Mario 64 boss: the boss rush's Jr. Troopa (step 17, late-game loadout). Its max HP as it enters ([battle] unit) and its hits on Mario ([story] damage, god mode's log of the hit before it takes it away; no guards, no items), to compare across the difficulties and with TTYD's own foes (foescale_ttyd_*)",
+ "groups": [
+  "foescale"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_MODE_STEP": 17,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_GOD": 1,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_BATTLE_UNIT_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": "0",
+  "TTYD_AUTO_BATTLE_ITEMS": "-1",
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "pm64_bosses": 1,
+  "difficulty": 1
+ },
+ "input": [
+  "wait 900",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle",
+  "wait 2400",
+  "end"
+ ],
+ "expect_shots": [
+  "battle"
+ ],
+ "log_must": [
+  "^\\[battle\\] unit .+: \\d+ HP \\(its kind's \\d+\\)",
+  "^\\[story\\] damage: unit \\d+ hits unit \\d+ \\(kind 222, HP \\d+\\): [1-9]",
+  "\\[pm64\\] boss: Jr\\. Troopa"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\bassert"
+ ],
+ "timeout": 900
+}

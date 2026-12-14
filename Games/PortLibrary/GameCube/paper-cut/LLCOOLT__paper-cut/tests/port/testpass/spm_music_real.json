@@ -1,0 +1,34 @@
+{
+ "desc": "Link your Super Paper Mario (a Lab) on the tester's own disc ($PAPERCUT_SPM_DISC: a Dolphin-extracted folder or an RVZ/WIA; skipped without it): linked by $TTYD_SPM_SOURCE, the default track map made from its streams' names (field tracks from its map_ themes, battles from btl_), and with the Soundtrack on Super Paper Mario's, Rogueport's track plays one of its map_ themes at the rate the game plays it (a stream marked 44100 Hz at 22050: Super Paper Mario sets its pitch to 0.5) and its own loop, the mixed sound in audio.wav",
+ "groups": [
+  "audio",
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "spm_music": 1
+ },
+ "log_must": [
+  "^\\[spm\\] linked: (Dolphin folder|RVZ|WIA) R8P\\w\\d\\d \\w+ v\\d+, \\d+ files, \\d+ models, \\d+ music tracks",
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[music\\] BGM_STG0_GOR1: Super Paper Mario: map_\\S+ \\(\\d+ Hz, its loop\\)"
+ ],
+ "log_must_not": [
+  "can't be played",
+  "Super Paper Mario: \\S+ \\(44100 Hz",
+  "\\[spm\\] link refused"
+ ],
+ "timeout": 180,
+ "new": true
+}

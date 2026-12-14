@@ -1,0 +1,50 @@
+{
+ "desc": "Still: Rogueport Underground (tik_02, the basement water: F0 1 waves in the bake's shade) with the remake on at High: the near water draws blue, not a flat white sheet (the specular cube shaded by the bake's sun, as the remake's after_reflection pass does; $TTYD_REMAKE_DEF_SPECVIS=0 shows the old white)",
+ "groups": [
+  "remake_flicker"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tik_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "960x540",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_QUALITY": "high"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait_map tik_02 900",
+  "wait 180",
+  "shot water",
+  "wait 30",
+  "end"
+ ],
+ "flat_max": 0.08,
+ "hue_check": {
+  "water": [
+   {"what": "blue water in the lower third", "box": [0.0, 0.7, 1.0, 1.0], "hue": [180, 250], "sat": 0.25,
+    "light": [0.08, 0.85], "min": 0.3}
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] look tik_02: specular ibl"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}
