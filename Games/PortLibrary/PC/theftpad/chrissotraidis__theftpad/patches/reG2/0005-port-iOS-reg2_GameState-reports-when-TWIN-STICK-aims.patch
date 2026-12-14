@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Chris Sotraidis <56282582+chrissotraidis@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 19:47:39 -0600
+Subject: [PATCH 5/6] port: iOS reg2_GameState reports when TWIN STICK aims
+
+---
+ port/compat/ios_host.h       | 1 +
+ port/compat/src/ios_host.cpp | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/port/compat/ios_host.h b/port/compat/ios_host.h
+index 8a436bf78..caf486b01 100644
+--- a/port/compat/ios_host.h
++++ b/port/compat/ios_host.h
+@@ -22,6 +22,7 @@ enum
+     REG2_STATE_PAUSED = 1 << 2, // the pause menu is open
+     REG2_STATE_FRONTEND = 1 << 3, // the start menu
+     REG2_STATE_TYPING = 1 << 4, // a name is being typed
++    REG2_STATE_AIMS = 1 << 5, // TWIN STICK aims: on foot, or in a vehicle with a roof gun
+ };
+ 
+ typedef int (*Reg2MainFn)(int argc, char** argv);
+diff --git a/port/compat/src/ios_host.cpp b/port/compat/src/ios_host.cpp
+index 335d1801e..cad0795bd 100644
+--- a/port/compat/src/ios_host.cpp
++++ b/port/compat/src/ios_host.cpp
+@@ -43,6 +43,7 @@ extern "C" int reg2_GameState(void)
+         state |= REG2_STATE_IN_GAME;
+         state |= port_Driving() ? REG2_STATE_DRIVING : 0;
+         state |= PortPauseMenu::IsOpen() ? REG2_STATE_PAUSED : 0;
++        state |= port_TwinStickAims() ? REG2_STATE_AIMS : 0;
+     }
+     if (port_FrontendActive())
+     {

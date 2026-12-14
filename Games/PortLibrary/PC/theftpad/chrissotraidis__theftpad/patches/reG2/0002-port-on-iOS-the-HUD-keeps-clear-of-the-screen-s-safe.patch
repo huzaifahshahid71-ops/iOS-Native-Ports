@@ -1,0 +1,88 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Chris Sotraidis <56282582+chrissotraidis@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 09:05:07 -0600
+Subject: [PATCH 2/6] port: on iOS the HUD keeps clear of the screen's safe
+ area
+
+SAFE AREA's margin is at least the largest of the window's safe-area insets
+(SDL_GetWindowSafeArea), as a fraction of its width or height: the HUD stays
+clear of an iPhone's sensor housing, rounded corners and home indicator.
+---
+ port/compat/src/ios_host.cpp      | 20 ++++++++++++++++++++
+ port/compat/src/port_platform.hpp |  2 ++
+ port/src/settings.cpp             | 12 +++++++++++-
+ 3 files changed, 33 insertions(+), 1 deletion(-)
+
+diff --git a/port/compat/src/ios_host.cpp b/port/compat/src/ios_host.cpp
+index 206b582a7..ca3bde77f 100644
+--- a/port/compat/src/ios_host.cpp
++++ b/port/compat/src/ios_host.cpp
+@@ -41,6 +41,26 @@ void port_IosWindowCreated(SDL_Window* pWindow)
+     }
+ }
+ 
++float port_IosSafeAreaFraction()
++{
++    SDL_Window* pWindow = port_MainSDLWindow();
++    SDL_Rect safe;
++    int w = 0;
++    int h = 0;
++    if (!pWindow || !SDL_GetWindowSafeArea(pWindow, &safe) || !SDL_GetWindowSize(pWindow, &w, &h) || w <= 0 || h <= 0)
++    {
++        return 0.0f;
++    }
++    const float insets[] = {static_cast<float>(safe.x) / w, static_cast<float>(w - safe.x - safe.w) / w,
++                            static_cast<float>(safe.y) / h, static_cast<float>(h - safe.y - safe.h) / h};
++    float largest = 0.0f;
++    for (float inset : insets)
++    {
++        largest = inset > largest ? inset : largest;
++    }
++    return largest;
++}
++
+ // iOS ends an app that draws with OpenGL ES in the background. From WILL_ENTER_BACKGROUND until DID_ENTER_FOREGROUND
+ // the game waits here; the window lost its focus before, which paused the sound. The other events that come meanwhile
+ // (a controller disconnected) are queued again for the game.
+diff --git a/port/compat/src/port_platform.hpp b/port/compat/src/port_platform.hpp
+index c01310f33..41b0ea5af 100644
+--- a/port/compat/src/port_platform.hpp
++++ b/port/compat/src/port_platform.hpp
+@@ -37,6 +37,8 @@ SDL_Window* port_MainSDLWindow();
+ // compat/src/ios_host.cpp
+ void port_IosWindowCreated(SDL_Window* pWindow);
+ void port_IosWaitForForeground();
++// The largest of the window's safe-area insets, as a fraction of its width or height (the HUD's minimum margin).
++float port_IosSafeAreaFraction();
+ #endif
+ 
+ // The player's window size (gta2_registry.ini), and the game resolution: the window's or, in full
+diff --git a/port/src/settings.cpp b/port/src/settings.cpp
+index 3972b3f70..75d871938 100644
+--- a/port/src/settings.cpp
++++ b/port/src/settings.cpp
+@@ -1,5 +1,8 @@
+ #include "settings.hpp"
+ #include <stdlib.h>
++#if defined(GTA2_PORT_IOS)
++float port_IosSafeAreaFraction(); // compat/src/ios_host.cpp
++#endif
+ #include "frame_loop.hpp"
+ #include "Camera.hpp"
+ #include "Frontend.hpp"
+@@ -966,7 +969,14 @@ f32 HudScale()
+ 
+ f32 SafeArea()
+ {
+-    return SafeAreaPercent() / 100.0f;
++    const f32 chosen = SafeAreaPercent() / 100.0f;
++#if defined(GTA2_PORT_IOS)
++    // At least the screen's own: the HUD clear of an iPhone's sensor housing, rounded corners and home indicator.
++    const f32 screen = port_IosSafeAreaFraction();
++    return chosen > screen ? chosen : screen;
++#else
++    return chosen;
++#endif
+ }
+ 
+ Id Requirement(Id id)

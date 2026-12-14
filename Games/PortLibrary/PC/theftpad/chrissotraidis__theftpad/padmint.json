@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "id": "theftpad",
+  "name": "TheftPad",
+  "game": "Grand Theft Auto 2",
+  "kind": "upstream-engine",
+  "status": "experimental",
+  "inputs": [
+    {
+      "type": "gta2-pc-data",
+      "when": "in-app",
+      "formats": [],
+      "description": "Import your own GTA2 PC installation in TheftPad after installing (Steam, 1999 CD, or 2004 Rockstar Classics installer)."
+    }
+  ],
+  "targets": {
+    "ios": {
+      "hosts": {
+        "macos-arm64": "experimental"
+      },
+      "output": "ipa",
+      "check": "ipa",
+      "steps": [
+        {
+          "stage": "dependencies",
+          "command": [
+            "{repo}/scripts/bootstrap-dependencies.sh"
+          ]
+        },
+        {
+          "stage": "engine",
+          "command": [
+            "{repo}/scripts/ios-build-engine.sh",
+            "device"
+          ]
+        },
+        {
+          "stage": "app",
+          "command": [
+            "{repo}/scripts/ios-build-app.sh",
+            "device",
+            "Release"
+          ]
+        },
+        {
+          "stage": "package",
+          "command": [
+            "{repo}/scripts/package-ios.sh",
+            "{repo}/build/ios-app/device/DerivedData/Build/Products/Release-iphoneos/TheftPad.app",
+            "{output}"
+          ]
+        }
+      ]
+    }
+  },
+  "requirements": {
+    "disk_gb": 5,
+    "tools": [
+      {
+        "name": "git",
+        "version_args": [
+          "--version"
+        ]
+      },
+      {
+        "name": "xcodebuild",
+        "version_args": [
+          "-version"
+        ],
+        "player": true,
+        "hosts": [
+          "macos-arm64"
+        ],
+        "note": "Install full Xcode and its iOS platform (Command Line Tools alone are not enough). Complete first-launch setup, then select Xcode in Xcode > Settings > Locations > Command Line Tools."
+      },
+      {
+        "name": "xcrun",
+        "label": "Xcode iOS SDK",
+        "version_args": [
+          "--sdk",
+          "iphoneos",
+          "--show-sdk-path"
+        ],
+        "player": true,
+        "hosts": [
+          "macos-arm64"
+        ],
+        "note": "Install Xcode's iOS platform and select full Xcode in Xcode > Settings > Locations > Command Line Tools, then run PadMint again."
+      },
+      {
+        "name": "cmake",
+        "version_args": [
+          "--version"
+        ],
+        "player": true,
+        "hosts": [
+          "macos-arm64"
+        ],
+        "note": "Install Homebrew (brew.sh), then run brew install cmake ninja xcodegen in Terminal."
+      },
+      {
+        "name": "ninja",
+        "version_args": [
+          "--version"
+        ],
+        "player": true,
+        "hosts": [
+          "macos-arm64"
+        ],
+        "note": "Install Homebrew (brew.sh), then run brew install cmake ninja xcodegen in Terminal."
+      },
+      {
+        "name": "xcodegen",
+        "version_args": [
+          "--version"
+        ],
+        "player": true,
+        "hosts": [
+          "macos-arm64"
+        ],
+        "note": "Install Homebrew (brew.sh), then run brew install cmake ninja xcodegen in Terminal."
+      }
+    ]
+  },
+  "notes": "PadMint fetches the pinned reG2 engine sources, applies TheftPad's port patches, builds SDL3, OpenAL Soft, reg2.framework and TheftPad.app on the player's Apple silicon Mac, and audits the unsigned IPA. Game data is not used during the build: import your own PC copy in TheftPad.",
+  "publication": {
+    "public_binaries": false,
+    "reason": "TheftPad publishes its source and PadMint recipe, not compiled IPAs. PadMint builds the app on your own Apple silicon Mac; the built IPA contains compiled decompiled game code and stays personal. See docs/LEGAL_AND_PROVENANCE.md."
+  }
+}
