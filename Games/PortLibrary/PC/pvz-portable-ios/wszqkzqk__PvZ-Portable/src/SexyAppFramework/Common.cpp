@@ -1,0 +1,357 @@
+/*
+ * Portions of this file are based on the PopCap Games Framework
+ * Copyright (C) 2005-2009 PopCap Games, Inc.
+ *
+ * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
+ *
+ * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
+ *
+ * This file is part of PvZ-Portable.
+ *
+ * PvZ-Portable is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * PvZ-Portable is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include "Common.h"
+#include "misc/Log.h"
+#include "FileSystem.h"
+#include "misc/MTRand.h"
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <fstream>
+#include <mutex>
+#include <SDL3/SDL.h>
+
+bool Sexy::gDebug = false;
+static Sexy::MTRand gMTRand;
+
+static inline bool IsUnicodeSpace(char32_t theChar)
+{
+	switch (theChar)
+	{
+	case 0x0085: case 0x00A0: case 0x1680:
+	case 0x2000: case 0x2001: case 0x2002: case 0x2003:
+	case 0x2004: case 0x2005: case 0x2006: case 0x2007:
+	case 0x2008: case 0x2009: case 0x200A:
+	case 0x2028: case 0x2029: case 0x202F: case 0x205F:
+	case 0x3000:
+		return true;
+	default:
+		return theChar < 0x80 && std::isspace(static_cast<unsigned char>(theChar));
+	}
+}
+
+static std::ofstream gLogFileSink;
+static std::mutex gLogFileSinkMutex;
+
+void Sexy::RegisterLogFileSink(std::string_view thePath)
+{
+	InvalidateFileCache();
+	gLogFileSink.open(PathFromU8(thePath), std::ios::app | std::ios::binary);
+	if (!gLogFileSink)
+		LogErrorLn("Failed to open log file '{}'", thePath);
+}
+
+void Sexy::DispatchLogLn(SexyLogPriority thePriority, std::string_view theText)
+{
+	if (theText.empty())
+		return;
+
+	SDL_LogMessage(SDL_LOG_CATEGORY_APPLICATION, thePriority == SexyLogPriority::Error ? SDL_LOG_PRIORITY_ERROR : SDL_LOG_PRIORITY_INFO, "%.*s", static_cast<int>(theText.size()), theText.data());
+
+	std::scoped_lock aLock(gLogFileSinkMutex);
+	if (gLogFileSink.is_open())
+	{
+		gLogFileSink << theText << '\n' << std::flush;
+		if (!gLogFileSink)
+		{
+			SDL_LogMessage(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_ERROR, "%s", "Failed to write to log file");
+			gLogFileSink.close();
+		}
+	}
+}
+
+int Sexy::Rand()
+{
+	return gMTRand.Next();
+}
+
+int Sexy::Rand(int range)
+{
+	return gMTRand.Next(static_cast<uint32_t>(range));
+}
+
+float Sexy::Rand(float range)
+{
+	return gMTRand.Next(range);
+}
+
+void Sexy::SRand(uint32_t theSeed)
+{
+	gMTRand.SRand(theSeed);
+}
+
+std::string Sexy::StringToUpper(std::string_view theString)
+{
+	std::string aString(theString);
+	std::transform(aString.begin(), aString.end(), aString.begin(),
+		[](unsigned char c) { return (char)std::toupper(c); });
+	return aString;
+}
+
+std::string Sexy::StringToLower(std::string_view theString)
+{
+	std::string aString(theString);
+	std::transform(aString.begin(), aString.end(), aString.begin(),
+		[](unsigned char c) { return (char)std::tolower(c); });
+	return aString;
+}
+
+std::string Sexy::Trim(std::string_view theString)
+{
+	if (theString.empty())
+		return std::string(theString);
+
+	size_t start = 0;
+	while (start < theString.size())
+	{
+		size_t aOffset = start;
+		char32_t aChar = 0;
+		if (!UTF8DecodeNext(theString, aOffset, aChar))
+			break;
+		if (!IsUnicodeSpace(aChar))
+			break;
+		start = aOffset;
+	}
+
+	if (start >= theString.size())
+		return std::string();
+
+	size_t end = theString.size();
+	while (end > start)
+	{
+		size_t aCharStart = end - 1;
+		while (aCharStart > start && (static_cast<unsigned char>(theString[aCharStart]) & 0xC0) == 0x80)
+			--aCharStart;
+		size_t aOffset = aCharStart;
+		char32_t aChar = 0;
+		if (!UTF8DecodeNext(theString, aOffset, aChar) || aOffset != end)
+			break;
+		if (!IsUnicodeSpace(aChar))
+			break;
+		end = aCharStart;
+	}
+
+	return std::string(theString.substr(start, end - start));
+}
+
+bool Sexy::StringToInt(const std::string& theString, int* theIntVal)
+{
+	if (theIntVal == nullptr)
+		return false;
+
+	*theIntVal = 0;
+	if (theString.empty())
+		return false;
+
+	const char* start = theString.c_str();
+	char* end = nullptr;
+	long value = std::strtol(start, &end, 0);
+	if (end != start + theString.size())
+		return false;
+	*theIntVal = (int)value;
+	return true;
+}
+
+bool Sexy::StringToDouble(const std::string& theString, double* theDoubleVal)
+{
+	if (theDoubleVal == nullptr)
+		return false;
+
+	*theDoubleVal = 0.0;
+	if (theString.empty())
+		return false;
+
+	const char* start = theString.c_str();
+	char* end = nullptr;
+	double value = std::strtod(start, &end);
+	if (end != start + theString.size())
+		return false;
+	*theDoubleVal = value;
+	return true;
+}
+
+// TODO: Use <locale> for localization of number output?
+std::string Sexy::CommaSeperate(int theValue)
+{
+	if (theValue == 0)
+		return "0";
+
+	bool isNeg = theValue < 0;
+	unsigned int aCurValue = isNeg ? (unsigned int)(-theValue) : (unsigned int)theValue;
+
+	std::string aCurString;
+
+	int aPlace = 0;
+	while (aCurValue > 0)
+	{
+		if ((aPlace != 0) && (aPlace % 3 == 0))
+			aCurString = ',' + aCurString;
+		aCurString = static_cast<char>('0' + (aCurValue % 10)) + aCurString;
+		aCurValue /= 10;
+		aPlace++;
+	}
+
+	if (isNeg)
+		aCurString = '-' + aCurString;
+
+	return aCurString;
+}
+
+std::string Sexy::Evaluate(std::string_view theString, const DefinesMap& theDefinesMap)
+{
+	std::string anEvaluatedString(theString);
+
+	for (;;)
+	{
+		size_t aPercentPos = anEvaluatedString.find('%');
+
+		if (aPercentPos == std::string::npos)
+			break;
+
+		size_t aSecondPercentPos = anEvaluatedString.find('%', aPercentPos + 1);
+		if (aSecondPercentPos == std::string::npos)
+			break;
+
+		std::string aName = anEvaluatedString.substr(aPercentPos + 1, aSecondPercentPos - aPercentPos - 1);
+
+		std::string aValue;
+		DefinesMap::const_iterator anItr = theDefinesMap.find(aName);
+		if (anItr != theDefinesMap.end())
+			aValue = anItr->second;
+		else
+			aValue = "";
+
+		anEvaluatedString.replace(aPercentPos, aSecondPercentPos - aPercentPos + 1, aValue);
+	}
+
+	return anEvaluatedString;
+}
+
+std::string Sexy::XMLDecodeString(std::string_view theString)
+{
+	std::string aNewString;
+	aNewString.reserve(theString.size());
+
+	if (theString.find('&') == std::string::npos)
+		return std::string(theString);
+
+	for (size_t i = 0; i < theString.length(); i++)
+	{
+		char c = theString[i];
+
+		if (c == '&')
+		{
+			size_t aSemiPos = theString.find(';', i);
+
+			if (aSemiPos != std::string::npos)
+			{
+				std::string anEntName(theString.substr(i+1, aSemiPos-i-1));
+				i = aSemiPos;
+
+				if (anEntName == "lt")
+					c = '<';
+				else if (anEntName == "amp")
+					c = '&';
+				else if (anEntName == "gt")
+					c = '>';
+				else if (anEntName == "quot")
+					c = '"';
+				else if (anEntName == "apos")
+					c = '\'';
+				else if (anEntName == "nbsp")
+					c = ' ';
+				else if (anEntName == "cr")
+					c = '\n';
+			}
+		}
+
+		aNewString += c;
+	}
+
+	return aNewString;
+}
+
+std::string Sexy::XMLEncodeString(std::string_view theString)
+{
+	std::string aNewString;
+	aNewString.reserve(theString.size() * 2);
+
+	bool hasSpace = false;
+
+	for (size_t i = 0; i < theString.length(); i++)
+	{
+		char c = theString[i];
+
+		if (c == ' ')
+		{
+			if (hasSpace)
+			{
+				aNewString += "&nbsp;";
+				continue;
+			}
+
+			hasSpace = true;
+		}
+		else
+			hasSpace = false;
+
+		switch (c)
+		{
+		case '<':
+			aNewString += "&lt;";
+			break;
+		case '&':
+			aNewString += "&amp;";
+			break;
+		case '>':
+			aNewString += "&gt;";
+			break;
+		case '"':
+			aNewString += "&quot;";
+			break;
+		case '\'':
+			aNewString += "&apos;";
+			break;
+		case '\n':
+			aNewString += "&cr;";
+			break;
+		default:
+			aNewString += c;
+			break;
+		}
+	}
+
+	return aNewString;
+}
+
+std::string Sexy::Upper(std::string_view _data)
+{
+	return StringToUpper(_data);
+}
+
+std::string Sexy::Lower(std::string_view _data)
+{
+	return StringToLower(_data);
+}

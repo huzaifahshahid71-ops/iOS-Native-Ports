@@ -1,0 +1,14 @@
+--- a/src/util/windows.hpp
++++ b/src/util/windows.hpp
+@@ -53,7 +53,11 @@
+ 
+ } // namespace util
+ 
++// clang refuses the using-declaration beside io.h's own isatty (MinGW-w64's headers declare it
++// there; GCC lets the two be): the library takes the CRT's, which answers the same for 0, 1 and 2.
++#if !defined(__clang__)
+ using util::isatty;
++#endif
+ 
+ #endif // defined(_WIN32)
+ 

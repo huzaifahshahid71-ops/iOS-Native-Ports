@@ -1,0 +1,5 @@
+# Vendored copy of salzanoo/pocketorio
+
+Source: https://github.com/Salzanoo/Pocketorio @ `0dcfd59100f4bbce87a9ef8b945742f24172c413` (copied 2026-12-15).
+
+Copied from the upstream repository's default branch. The upstream license file(s) in this folder apply to this code. Game files are not included; files matching proprietary game formats, keys/certificates, apparent recompiler output generated from game binaries, and files over 45 MB were excluded (see `reports/portlibrary-vendoring-2026-12-15.json`). Git submodules were not fetched.

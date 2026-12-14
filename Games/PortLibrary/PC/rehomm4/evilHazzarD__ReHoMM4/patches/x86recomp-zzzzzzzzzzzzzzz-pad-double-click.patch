@@ -1,0 +1,52 @@
+--- a/src/runtime/hle/user32_window.cpp
++++ b/src/runtime/hle/user32_window.cpp
+@@ -1625,7 +1625,18 @@
+     FromPad() { g_from_pad = true; }
+     ~FromPad() { g_from_pad = false; }
+   } from_pad;
+-  if (!g_pad_on) return;  // (a button held then is released once it is on again)
++  struct Click {
++    uint64_t time = 0;
++    SDL_WindowID window = 0;
++    uint8_t button = 0;
++    float x = 0, y = 0;
++    uint8_t count = 1;
++  };
++  static Click clicks[int(PadButton::Count)] = {};
++  if (!g_pad_on) {
++    for (auto& click : clicks) click.time = 0;
++    return;  // A held button is released once the gamepad is enabled again.
++  }
+   static SDL_Gamepad* pad = nullptr;
+   static bool init = false;
+   if (!init) {
+@@ -1633,6 +1644,7 @@
+     SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+   }
+   if (pad && !SDL_GamepadConnected(pad)) {
++    for (auto& click : clicks) click.time = 0;
+     SDL_CloseGamepad(pad);
+     pad = nullptr;
+   }
+@@ -1736,8 +1748,19 @@
+     const PadAction& m = did[i];
+     if (m.mouse) {
+       Motion(x, y);
+-      Button(m.mouse, down);
+-    } else if (m.key != SDL_SCANCODE_UNKNOWN) {
++      Click& click = clicks[i];
++      if (down) {
++        constexpr float kPadDoublePt = 4.0f;
++        const bool pair = click.time && now - click.time <= kDoubleNs &&
++                          click.window == g_window && click.button == m.mouse &&
++                          std::hypot(x - click.x, y - click.y) <= kPadDoublePt;
++        click = {pair ? 0 : now, g_window, m.mouse, x, y, uint8_t(pair ? 2 : 1)};
++      }
++      Button(m.mouse, down, click.count);
++      continue;
++    }
++    clicks[i].time = 0;
++    if (m.key != SDL_SCANCODE_UNKNOWN) {
+       if (down && m.mod != SDL_SCANCODE_UNKNOWN) Key(m.mod, true);
+       Key(m.key, down);
+       if (!down && m.mod != SDL_SCANCODE_UNKNOWN) Key(m.mod, false);

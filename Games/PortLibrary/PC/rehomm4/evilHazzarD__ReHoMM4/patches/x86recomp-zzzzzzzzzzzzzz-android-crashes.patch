@@ -1,0 +1,210 @@
+diff --git a/src/runtime/watchdog.h b/src/runtime/watchdog.h
+--- a/src/runtime/watchdog.h
++++ b/src/runtime/watchdog.h
+@@ -11,8 +11,17 @@
+ namespace recomp {
+ 
+ void StartWatchdog();
+-// Call on each host thread that runs guest code, once, at its start.
+-void RegisterGuestHostThread(const char* name, unsigned tid);
++// Keep the host thread registered only while it can run guest code.
++class WatchdogThreadRegistration {
++ public:
++  WatchdogThreadRegistration(const char* name, unsigned tid);
++  ~WatchdogThreadRegistration();
++  WatchdogThreadRegistration(const WatchdogThreadRegistration&) = delete;
++  WatchdogThreadRegistration& operator=(const WatchdogThreadRegistration&) = delete;
++
++ private:
++  unsigned tid_;
++};
+ // Called by the main thread whenever it services the window system.
+ void WatchdogHeartbeat();
+ // Called on every presented frame. A minimized/inactive game presents
+diff --git a/src/runtime/process.cpp b/src/runtime/process.cpp
+--- a/src/runtime/process.cpp
++++ b/src/runtime/process.cpp
+@@ -289,7 +289,7 @@
+   t_current = t;
+   CheckHostFp();
+   InstallSignalStack();
+-  RegisterGuestHostThread("guest", t->tid);
++  WatchdogThreadRegistration watchdog("guest", t->tid);
+   uint32_t r;
+   try {
+     r = uint32_t(param ? CallGuest(t->ctx, entry, {*param}) : CallGuest(t->ctx, entry, {}));
+@@ -341,7 +341,7 @@
+   t_current = s->t;
+   CheckHostFp();
+   InstallSignalStack();
+-  RegisterGuestHostThread("service", s->t->tid);
++  WatchdogThreadRegistration watchdog("service", s->t->tid);
+   hle::t_hle_depth = 1;
+   s->fn();
+   return nullptr;
+diff --git a/src/runtime/watchdog.cpp b/src/runtime/watchdog.cpp
+--- a/src/runtime/watchdog.cpp
++++ b/src/runtime/watchdog.cpp
+@@ -5,7 +5,8 @@
+ thread_local const char* t_wd_hle_name = nullptr;
+ thread_local uint64_t t_wd_hle_ret = 0;
+ void StartWatchdog() {}
+-void RegisterGuestHostThread(const char*, unsigned) {}
++WatchdogThreadRegistration::WatchdogThreadRegistration(const char*, unsigned tid) : tid_(tid) {}
++WatchdogThreadRegistration::~WatchdogThreadRegistration() = default;
+ void WatchdogHeartbeat() {}
+ void WatchdogFrame() {}
+ void WatchdogAppActive(bool) {}
+@@ -20,6 +21,7 @@
+ #include <signal.h>
+ #include <unistd.h>
+ 
++#include <algorithm>
+ #include <atomic>
+ #include <chrono>
+ #include <cstdio>
+@@ -122,7 +124,15 @@
+     WriteAll(fd, buf);
+     g_dump_fd.store(fd);
+     g_dump_done.store(false);
+-    if (pthread_kill(t.th, SIGUSR2) != 0) {
++    bool sent = false;
++    {
++      // A detached thread can exit between taking the snapshot and sending.
++      std::lock_guard<std::mutex> l(g_mu);
++      const auto live = std::find_if(g_threads.begin(), g_threads.end(),
++                                     [&](const HostThread& thread) { return thread.tid == t.tid; });
++      sent = live != g_threads.end() && pthread_kill(live->th, SIGUSR2) == 0;
++    }
++    if (!sent) {
+       WriteAll(fd, "(thread gone)\n");
+       continue;
+     }
+@@ -153,14 +163,15 @@
+     last_beat = beat;  // one sample per stall
+     if (now - window >= 1000) window = now, in_window = 0;
+     if (++in_window > 5) continue;
+-    pthread_t th;
+     {
+       std::lock_guard<std::mutex> l(g_mu);
+-      if (g_threads.empty()) continue;
+-      th = g_threads.front().th;
+-    }
+-    g_sample_n.store(-2);
+-    if (pthread_kill(th, SIGUSR2) != 0) continue;
++      if (g_threads.empty() || !g_beat.load()) continue;
++      g_sample_n.store(-2);
++      if (pthread_kill(g_threads.front().th, SIGUSR2) != 0) {
++        g_sample_n.store(-1);
++        continue;
++      }
++    }
+     for (int i = 0; i < 40 && g_sample_n.load() < 0; i++)
+       std::this_thread::sleep_for(std::chrono::milliseconds(1));
+     const int n = g_sample_n.exchange(-1);
+@@ -225,9 +236,19 @@
+   std::thread(HitchMain).detach();
+ }
+ 
+-void RegisterGuestHostThread(const char* name, unsigned tid) {
++WatchdogThreadRegistration::WatchdogThreadRegistration(const char* name, unsigned tid)
++    : tid_(tid) {
+   std::lock_guard<std::mutex> l(g_mu);
+   g_threads.push_back({pthread_self(), name, tid});
++}
++
++WatchdogThreadRegistration::~WatchdogThreadRegistration() {
++  std::lock_guard<std::mutex> l(g_mu);
++  if (!g_threads.empty() && g_threads.front().tid == tid_) {
++    g_beat.store(0);
++    g_frame.store(0);
++  }
++  std::erase_if(g_threads, [this](const HostThread& t) { return t.tid == tid_; });
+ }
+ 
+ void WatchdogHeartbeat() { g_beat.store(NowMs()); }
+diff --git a/src/runtime/gfx/gpu_device.cpp b/src/runtime/gfx/gpu_device.cpp
+--- a/src/runtime/gfx/gpu_device.cpp
++++ b/src/runtime/gfx/gpu_device.cpp
+@@ -2561,15 +2561,17 @@
+     Present(cmd, sc, sw, sh);
+   }
+ 
+-  // The presenting thread: blocks for a drawable outside the lock, then
+-  // draws the latest front buffer into it.
++  // The presenting thread owns the drawable from acquisition to submission.
++  // ResetSwapChain must wait until that whole transaction has finished.
+   void PresentLoop() {
+     for (;;) {
++      uint64_t deadline;
+       {
+         std::unique_lock<std::recursive_mutex> l(mu_);
+         present_cv_.wait_for(l, std::chrono::milliseconds(50), [this] { return pending_ || quit_; });
+         if (quit_) return;
+         if (!pending_) continue;
++        deadline = next_show_ns_;
+       }
+       if (SDL_GetWindowFlags(window_) &
+           (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED)) {
+@@ -2582,9 +2584,12 @@
+       // One sleep to a millisecond before the slot, the last one precise
+       // (SDL_DelayPrecise alone sleeps a millisecond at a time: up to eight
+       // wake-ups a frame).
+-      if (next_show_ns_ > now + 1000000) SDL_DelayNS(next_show_ns_ - now - 1000000);
++      if (deadline > now + 1000000) SDL_DelayNS(deadline - now - 1000000);
+       now = SDL_GetTicksNS();
+-      if (next_show_ns_ > now) SDL_DelayPrecise(next_show_ns_ - now);
++      if (deadline > now) SDL_DelayPrecise(deadline - now);
++
++      std::unique_lock<std::recursive_mutex> l(mu_);
++      if (quit_) return;
+       now = SDL_GetTicksNS();
+       next_show_ns_ = next_show_ns_ && now < next_show_ns_ + refresh_ns_ ? next_show_ns_ + refresh_ns_
+                                                                           : now + refresh_ns_;
+@@ -2594,18 +2599,16 @@
+       Uint32 sw = 0, sh = 0;
+       if (!SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window_, &sc, &sw, &sh) || !sc) {
+         SDL_SubmitGPUCommandBuffer(cmd);
++        l.unlock();
+         SDL_Delay(1);
+         continue;
+       }
+-      {
+-        std::lock_guard<std::recursive_mutex> l(mu_);
+-        SyncOverlays();
+-        SyncCursor();
+-        Flush();
+-        Present(cmd, sc, sw, sh);
+-        NoteShown(SDL_GetTicksNS());
+-      }
++      SyncOverlays();
++      SyncCursor();
++      Flush();
++      Present(cmd, sc, sw, sh);
+       SDL_SubmitGPUCommandBuffer(cmd);
++      NoteShown(SDL_GetTicksNS());
+     }
+   }
+ 
+diff --git a/src/runtime/hle/kernel32_seh.cpp b/src/runtime/hle/kernel32_seh.cpp
+--- a/src/runtime/hle/kernel32_seh.cpp
++++ b/src/runtime/hle/kernel32_seh.cpp
+@@ -226,8 +226,16 @@
+ HLE("kernel32.dll", UnhandledExceptionFilter, 1) {
+   uint32_t ptrs = Arg(c, 0);
+   uint32_t rec = Rd32(ptrs);
+-  FatalF("UnhandledExceptionFilter: exception %08X at %08X%s", Rd32(rec),
+-         Rd32(rec + 0x0C), DescribeCxxException(rec).c_str());
++  const uint32_t code = Rd32(rec);
++  const uint32_t address = Rd32(rec + 0x0C);
++  if (code == 0xC0000005 && Rd32(rec + 0x10) >= 2) {
++    const uint32_t access = Rd32(rec + 0x14);
++    FatalF("UnhandledExceptionFilter: exception %08X at %08X (%s at guest address %08X)",
++           code, address, access == 1 ? "write" : access == 8 ? "execute" : "read",
++           Rd32(rec + 0x18));
++  }
++  FatalF("UnhandledExceptionFilter: exception %08X at %08X%s", code, address,
++         DescribeCxxException(rec).c_str());
+ }
+ 
+ // Host pages larger than the guest's 4 KiB (16 KiB on Apple Silicon) are

@@ -1,0 +1,50 @@
+# Contains code from HoMM4Deadware (https://github.com/LeoDeadware/HoMM4Deadware): Copyright (c) 2026 LeoDeadware, MIT License.
+# Exceptions to tools/release/publish_check.py: glob + "# reason" (secrets are never allowed).
+HOMM4-extra-assets.zip:*  # owner's decision 2026-11-02: our own Ukrainian-localization files (combat-wing collages, voice-over) stay in releases; the localization does not work without them
+Heroes IV.dmg:Heroes IV.app/Contents/Resources/wings/*  # owner's decision 2026-11-02 (as HOMM4-extra-assets.zip): our own combat-wing collages
+HeroesIV-*macos-*.dmg:ReHoMM4.app/Contents/Resources/wings/*  # owner's decision 2026-11-02 (as Heroes IV.dmg): our own combat-wing collages, in the release apps too
+reHoMM4-*macos-*.dmg:ReHoMM4.app/Contents/Resources/wings/*  # as the HeroesIV-* line above: the release files' name from 0.3 on
+HeroesIV-*android_arm64.apk:assets/wings/*  # the same collages in the Android app
+reHoMM4-*android_arm64.apk:assets/wings/*  # as the HeroesIV-* line above: the release files' name from 0.3 on
+HeroesIV-*ios.ipa:Payload/Heroes IV.app/wings/*  # the same collages in the iOS app
+reHoMM4-*ios.ipa:Payload/ReHoMM4.app/wings/*  # as the HeroesIV-* line above: the release files' name from 0.3 on
+*/ReHoMM4/wings/*  # the same collages in the Linux app
+HeroesIV-*android_arm64.apk:lib/arm64-v8a/libmain.so  # the app itself: the runtime, SDL3 and ffmpeg in one library
+reHoMM4-*android_arm64.apk:lib/arm64-v8a/libmain.so  # as the HeroesIV-* line above: the release files' name from 0.3 on
+HeroesIV-*ios.ipa:Payload/Heroes IV.app/Heroes IV  # the app itself (static: runtime, SDL3, ffmpeg)
+reHoMM4-*ios.ipa:Payload/ReHoMM4.app/ReHoMM4  # as the HeroesIV-* line above: the release files' name from 0.3 on
+HeroesIV*.nro  # the Switch app itself (static), its romfs with the collages
+reHoMM4-*.nro  # as the HeroesIV-* line above: the release files' name from 0.3 on
+*/ReHoMM4/ReHoMM4  # the Linux app itself (static)
+HeroesIV-*android_arm64.apk:res/*.png  # the app icon: the project's own shield (assets/icon), drawn at build time
+reHoMM4-*android_arm64.apk:res/*.png  # as the HeroesIV-* line above: the release files' name from 0.3 on
+HeroesIV-*ios.ipa:Payload/Heroes IV.app/AppIcon*.png  # the same icon
+reHoMM4-*ios.ipa:Payload/ReHoMM4.app/AppIcon*.png  # as the HeroesIV-* line above: the release files' name from 0.3 on
+*/ReHoMM4/ReHoMM4.png  # the same icon
+docs/gog_files.jpg  # a screenshot of the GOG library page (which installer files to download), not game data
+assets/icon/rehomm4.png  # owner's decision 2026-11-23: the app icon, our own picture (nothing from the game)
+assets/icon/ios/rehomm4-ios.png  # owner's decision 2026-11-23: the same icon, opaque for iOS
+reHoMM4-*web.zip:ReHoMM4/wings/*  # the same collages in the browser version
+reHoMM4-*web.zip:ReHoMM4/heroes4.wasm  # the browser version itself: the runtime, SDL3 and ffmpeg in one module
+reHoMM4-*web.zip:ReHoMM4/icon.png  # the same icon
+reHoMM4-*windows-x86_64.zip:ReHoMM4/wings/*  # the same collages in the Windows app
+reHoMM4-*windows-x86_64.zip:ReHoMM4/ReHoMM4.exe  # the Windows app itself, as the Linux one (SDL3 beside it)
+reHoMM4-*windows-x86_64.zip:ReHoMM4/SDL3.dll  # SDL3 (zlib license, in THIRD_PARTY_NOTICES.txt)
+reHoMM4-*windows-x86_64.zip:ReHoMM4/libwinpthread-1.dll  # MinGW-w64's threads library (its license in THIRD_PARTY_NOTICES.txt)
+docs/random_map_*.jpg  # owner's decision 2026-11-24: screenshots of the random map generator in README (our panel over the game's menu)
+reHoMM4-*windows-x86_64.zip:wings/*  # the Windows zip is flat from 0.5 on (unpacked into the GOG game's folder): the same collages
+reHoMM4-*windows-x86_64.zip:ReHoMM4.exe  # as the ReHoMM4/ReHoMM4.exe line above, the flat zip from 0.5 on
+reHoMM4-*windows-x86_64.zip:SDL3.dll  # as the ReHoMM4/SDL3.dll line above, the flat zip from 0.5 on
+reHoMM4-*windows-x86_64.zip:libwinpthread-1.dll  # as the ReHoMM4/libwinpthread-1.dll line above, the flat zip from 0.5 on
+reHoMM4-*windows-arm64.zip:wings/*  # the Windows on ARM zip (from 0.5.7), as the flat windows-x86_64 one: the same collages
+reHoMM4-*windows-arm64.zip:ReHoMM4.exe  # the Windows on ARM app itself, as the windows-x86_64 one
+reHoMM4-*windows-arm64.zip:SDL3.dll  # as the windows-x86_64 SDL3.dll line
+reHoMM4-*windows-arm64.zip:libwinpthread-1.dll  # llvm-mingw's threads library (MinGW-w64's winpthreads, its license in THIRD_PARTY_NOTICES.txt)
+h4/fonts/*.ttf  # Noto Sans fonts for the app's own text (SIL OFL 1.1, h4/fonts/OFL.txt), not game data
+rehomm4-web/wings/*  # the GitHub Pages site (web-pages workflow): the same combat-wing collages
+rehomm4-web/heroes4.wasm  # the GitHub Pages site: the game-code-free runtime, SDL3 and ffmpeg in one module
+rehomm4-web/icon.png  # the GitHub Pages site: the same icon
+rehomm4-web/icon-*.png  # the GitHub Pages site: the same icon at the web app's sizes (manifest.webmanifest)
+rehomm4-web/apple-touch-icon.png  # the GitHub Pages site: the same icon, opaque (iOS's home screen)
+reHoMM4-*web.zip:ReHoMM4/icon-*.png  # as the rehomm4-web/icon-*.png line above, in the release's web zip
+reHoMM4-*web.zip:ReHoMM4/apple-touch-icon.png  # as the rehomm4-web/apple-touch-icon.png line above
