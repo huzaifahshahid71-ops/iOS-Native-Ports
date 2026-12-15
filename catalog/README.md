@@ -5,6 +5,7 @@ This catalogue extends the existing Xbox 360 static-recompilation imports in `Ga
 - Machine-readable index: [ports.json](ports.json)
 - Discovery source: [PortLibrary](https://portlibrary.com/library/)
 - Additional directory: [Native Ports](https://ports.matheusbrauna.com.br/)
+- Community discovery register: [community-sources.json](community-sources.json) — includes r/NativePortsOniOS, r/LazarusPortable, NativeiOSPorts and Lazarus Portable leads.
 
 ## Integration policy
 
