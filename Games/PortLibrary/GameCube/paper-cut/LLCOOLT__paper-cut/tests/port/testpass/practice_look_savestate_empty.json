@@ -1,0 +1,49 @@
+{
+ "desc": "Save states: loading a slot never saved says so (\"That slot is empty\") and nothing changes",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "input": [
+  "wait 200",
+  "shot clip_start",
+  "state load 3",
+  "wait 20",
+  "shot notice",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "dither": "none",
+  "feature": "Practice: save states (empty slot)",
+  "shows": "a load of slot 3 -> its notice"
+ },
+ "expect_shots": [
+  "notice"
+ ],
+ "log_must": [
+  "^\\[savestate\\] That slot is empty",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "^\\[savestate\\] Loaded state"
+ ],
+ "timeout": 420,
+ "new": true
+}

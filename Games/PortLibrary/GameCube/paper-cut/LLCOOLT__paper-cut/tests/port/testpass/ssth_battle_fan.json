@@ -1,0 +1,61 @@
+{
+ "desc": "Sticker Star's Fan in battle (Rogueport Sewers, tik_01, an ambush as Mario arrives): used from the item list on every foe, its model from the linked game hovers before Mario playing its animation, its cue in place of the battle music; 3 to each foe, a chance to blow them away. Stills: the Fan out, its gust landing",
+ "groups": [
+  "ss_things",
+  "ss_things_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_ITEMS": "0x1E0",
+  "TTYD_EXIT_FRAMES": 4600
+ },
+ "settings": {
+  "ss_things": 1
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "until battle menu 1800",
+  "wait 20",
+  "shot start",
+  "press_until_holds left battle cursor=item 300",
+  "wait 10",
+  "press a",
+  "wait 40",
+  "shot item_list",
+  "press a",
+  "wait 30",
+  "shot target",
+  "press a",
+  "wait 90",
+  "shot thing_out",
+  "wait 120",
+  "shot thing_hit",
+  "wait 400",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "item_list",
+  "thing_out",
+  "thing_hit"
+ ],
+ "log_must": [
+  "\\[input\\] battle with ",
+  "^\\[ssthings\\] Fan: model a/\\S+, animation ",
+  "^\\[ssthings\\] Fan out on the stage \\(its model",
+  "^\\[ssthings\\] Fan out on the stage \\(its model, its cue\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "couldn't be made"
+ ],
+ "timeout": 240
+}

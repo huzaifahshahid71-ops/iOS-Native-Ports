@@ -1,0 +1,74 @@
+{
+ "desc": "Sticker Star looks, the mouse alone: turned on with a click on its row (Games and mods, Your games; $TTYD_PAUSE_ROW), tagged Experimental, the menu closed by right clicks; then the same Goomba fight draws them as Sticker Star's. Still: fight",
+ "groups": [
+  "ss_looks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_SS_SOURCE": "{ssdisc}",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Sticker Star looks",
+  "TTYD_GOD": "1"
+ },
+ "settings": {
+  "ss_looks": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot row_before",
+  "dev click row:Sticker_Star_looks",
+  "dev wait 120",
+  "shot row_after",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "battle 4",
+  "wait_command mario 1800",
+  "wait 30",
+  "shot fight",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] set Sticker Star looks: .*\\(1\\)$",
+  "^\\[ss-looks\\] Goomba KUR_\\w+: ",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "expect_shots": [
+  "row_before",
+  "row_after",
+  "fight"
+ ],
+ "timeout": 420,
+ "backend": "offscreen"
+}

@@ -1,0 +1,46 @@
+{
+ "desc": "UI style sweep (uis13): paper notes' quick wheel (pad_parity_notes_wheel's set-up, no relay): the wheel and its phrase chips up, then the 'Leaving your note...' line over Mario and the answer after it once L is let go with the stick up, at 16:9",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "paper_notes": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "400 0 0 12 0 1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_NOTES_TEST_AFTER": "300"
+ },
+ "input": [
+  "wait 380  # timed: the test's notes are placed 300 field frames in (TTYD_NOTES_TEST_AFTER)",
+  "through l",
+  "wait 40  # dwell: L held until the wheel is up (through: no let-go between the steps)",
+  "stick 0 72 12",
+  "shot w01_wheel",
+  "release",
+  "stick 0 72 6",
+  "wait 2",
+  "shot w02_leaving",
+  "wait 20",
+  "shot w03_leaving_b",
+  "wait 40",
+  "shot w04_answer",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "w01_wheel",
+  "w02_leaving"
+ ],
+ "timeout": 300
+}

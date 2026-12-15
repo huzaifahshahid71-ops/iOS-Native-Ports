@@ -1,0 +1,100 @@
+{
+ "desc": "Lab title_modes, a title-started mode lost, by the keyboard alone (16:9): Your own rules (enemies at 300% HP and attack, a Guard does nothing: setup). The title's Modes button: the hub on Battles > Start a run (TTYD_PAUSE_ROW); Space, Space: the roguelike run; its tour map, Space: floor 1's battle, fought by the auto-battler without god mode and lost: the Game Over, back to the title's Modes list. Nothing saved.",
+ "groups": [
+  "cov_060",
+  "lab_title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_TITLE_MENU": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Modes/Runs/Start a run",
+  "TTYD_MODERUN": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_LABS": "title_modes,rogue"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "rogue_seed": 4242,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 300,
+  "difficulty_enemy_attack": 300,
+  "challenge_guard": 1,
+  "gameover_retry": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "dev wait 420",
+  "shot clip_start",
+  "dev key start 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 20",
+  "shot 00_modes_button",
+  "dev key a 4",
+  "dev wait 150",
+  "shot 01_hub",
+  "dev key a 4",
+  "dev wait 14",
+  "dev key a 4",
+  "dev wait 14",
+  "dev mash key b nomenu 600",
+  "dev until pick 30000",
+  "dev wait 40",
+  "shot 02_run",
+  "dev key a 4",
+  "dev wait 20",
+  "dev until battle 6000",
+  "wait_command mario 4000",
+  "wait 20",
+  "shot 03_floor1",
+  "wait_battle 30000",
+  "dev wait 200",
+  "shot 04_gameover",
+  "wait_seq 1 12000",
+  "dev wait 400",
+  "shot 05_list",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_hub",
+  "02_run",
+  "03_floor1",
+  "04_gameover",
+  "05_list"
+ ],
+ "log_must": [
+  "\\[title\\] Modes: Roguelike on",
+  "\\[rogue\\] run over: lost on floor 1",
+  "\\[title\\] the hold room left",
+  "\\[title\\] Modes: back on the list",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 1200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 20000,
+  "window": "640x480",
+  "max_mb": 10,
+  "feature": "Modes from the title: a lost run",
+  "shows": "a title-started roguelike run lost on floor 1, back on the title's list, nothing saved"
+ }
+}

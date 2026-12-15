@@ -1,0 +1,55 @@
+{
+ "desc": "Every day from the Start menu's Settings tab (Modes, Every day): This week's Everything and the boards (TTYD_PAUSE_ROW; Lab this_week, on by the house Labs) opens its page, the week's raid boss, today's puzzle and run's code and the boards asked for (a test game's services point at nothing: each board not fetched); B back, down to the Daily seed's Today's seed, whose page shows the day's seed and its rules. Checked: the page of them all logged, the three boards fetched and each answered (not fetched)",
+ "groups": [
+  "modes",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Modes/Daily/Everything and the boards",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 300",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 300",
+  "press b",
+  "wait 40",
+  "press down",
+  "wait 30",
+  "press a",
+  "wait 240",
+  "shot clip_end",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Every day: This week and the daily seed",
+  "shows": "Start menu, Modes, Every day -> This week's page -> today's seed"
+ },
+ "log_must": [
+  "\\[thisweek\\] the page of them all: raid boss \\S.*, puzzle \\d+, run [0-9A-Z]{3}-[0-9A-Z]{3}",
+  "\\[thisweek\\] boards: fetching the raid's, the daily seed's and the daily run's",
+  "\\[thisweek\\] board \\d+: not fetched",
+  "\\[pause\\] row 'Modes/Daily/Everything and the boards': the cursor on it",
+  "^\\[pause\\] page open: This week$"
+ ],
+ "timeout": 300,
+ "new": true
+}

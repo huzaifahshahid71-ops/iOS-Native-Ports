@@ -1,0 +1,45 @@
+{
+ "desc": "Partner voices, a quick swap to Koops in Rogueport's plaza (gor_01): his voice is his shell spin (SFX_BTL_NOKO_SHUBIBIN1), a loop in its move that only the move's script stops; played as a voice it spun on until the room changed, whichever sounds play (the game's or the remake's). The voice keeps its handle and stops after its length (or as the partner out changes): five seconds on none plays, nor after swapping back",
+ "groups": [
+  "audio",
+  "partner_voices"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "quick_swap": 1,
+  "volume_partner_voices": 100
+ },
+ "env": {
+  "TTYD_GOD": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 120",
+  "swap_to 2",
+  "wait 300",
+  "where sfx",
+  "swap_to 1",
+  "wait 120",
+  "where sfx",
+  "end"
+ ],
+ "log_must": [
+  "^\\[voices\\] Koops \\(swapped in\\)$",
+  "^\\[voices\\] Koops's voice stopped \\(",
+  "^\\[input\\] where sfx: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[input\\] where sfx: .*SFX_BTL_NOKO_SHUBIBIN1",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

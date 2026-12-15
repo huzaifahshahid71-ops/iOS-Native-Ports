@@ -1,0 +1,64 @@
+{
+ "desc": "PM64 partners in pictures (the TTYD look): Lakilester's Spiny Surge mashed at a person's pace (left+full+mash3): a spiny lifted as the stick goes over and thrown as it comes back, each flying on its own, a stream (PM64's SPINY_SURGE_HOLD and _THROW); in the TTYD look TTYD's own curled Spiny, the egg its Lakitus throw (c_jugemu JGM_P_1), not a walking Spiny or PM64's sprite; a still every 3 frames of the fight. Written by tools/port/gen_pm64ac.py",
+ "groups": [
+  "pm64",
+  "pm64ac"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_WHEEL_TEST": "15,90",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PM64_POSES": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_ONLY": "Spiny Surge",
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_MOVE_SWEEP_IMMUNE": 1,
+  "TTYD_BATTLE_SHOTS": 3,
+  "TTYD_P1_PRESS": "left+full+mash3@acstart+400"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "hold_to_mash": 0,
+  "ac_attack_assist": 0
+ },
+ "input": [
+  "wait_live",
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 25",
+  "wait_seq 4 2500",
+  "wait_seq 2 30000",
+  "wait 30",
+  "end"
+ ],
+ "shots_partial": true,
+ "expect_shots": [
+  "battle_01_start"
+ ],
+ "log_must": [
+  "^\\[movesweep\\] \\S+ 'Spiny Surge' \\(row \\d+ of \\d+, rank 2\\): the move took \\d+ frames$"
+ ],
+ "log_must_not": [
+  "\\[movesweep\\] .*STUCK",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 900
+}

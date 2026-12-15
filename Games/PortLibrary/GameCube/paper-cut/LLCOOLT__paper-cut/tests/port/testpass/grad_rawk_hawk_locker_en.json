@@ -1,0 +1,76 @@
+{
+ "desc": "Rawk Hawk in the locker room (Experimental rawk_hawk_locker; its setting on, After-the-story touches), after the ending (story 405), played as a player meets him: Mario in the major-league locker room (tou_08), Rawk Hawk by the lockers, Mario walks up and A: his after-the-ending line page by page, control back. What it shows: Rawk Hawk, the old champion, standing in the Glitz Pit's major-league locker room (tou_08) once chapter 3 is over (Mario the champion), on the east side clear of the fighters, the door and the bed; A at him is a talk with a line of Paper Cut's own: \"Well, well, if it ain't the new champ...\" until the ending, \"Yo, champ! Heard you saved the whole world...\" after it. He is not at the ending's own scene there, in the Glitz Pit career, a mode's run, or as Bowser or Peach. No log or Journal entry is made. Variant en: English, 16:9, a controller",
+ "groups": [
+  "grad_d",
+  "grad_rawk_hawk_locker",
+  "grad_d_en",
+  "t_postgame"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "fast_travel": 1,
+  "pg_rawk_hawk": 1
+ },
+ "start": "tou_08.s405.p1-2-3",
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "where npcs",
+  "shot room",
+  "where hits a_b_H",
+  "walk_to npc pg_rawk_hawk",
+  "until still 600",
+  "wait 10",
+  "shot beside_him",
+  "press a",
+  "wait 90",
+  "shot talk_1",
+  "press a",
+  "wait 60",
+  "shot talk_2",
+  "press a",
+  "wait 60",
+  "expect control 600",
+  "where",
+  "shot control_back",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "clip_start",
+  "room",
+  "beside_him",
+  "talk_1",
+  "talk_2",
+  "control_back",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[postgame\\] pg_rawk_hawk set in tou_08",
+  "\\[worldnpc\\] pg_rawk_hawk in tou_08 at .*: clear",
+  "\\[message log\\] .*Yo, champ",
+  "^\\[input\\] where: map 'tou_08', .*story 405, sequence 2, control 1,",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[worldnpc\\] OVERLAP pg_rawk_hawk",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for",
+  "\\*\\*\\* crash"
+ ]
+}

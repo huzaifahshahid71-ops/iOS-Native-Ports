@@ -1,0 +1,45 @@
+{
+ "desc": "Paper Mario 64 enemies in the modes, every fight, in the endless Glitz Pit ($TTYD_MODE_TEST=pit on a finished file; round 7 by $TTYD_MODE_STEP: depth 3 + 7 / 3 = 5): the team's fighters with a cousin as their Paper Mario cousins (the Glitz Pit's Goombas as Shy Guys, Bandits, Pokeys, Spinies...), at depth 5, or a newcomer with its own moves beside them; the match's condition and the round's scaling go on as ever; the auto-battler with god mode plays it",
+ "groups": [
+  "pm64",
+  "pm64modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_enemies": 1,
+  "pm64_enemies_mix": 3
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_MODE_TEST": "pit",
+  "TTYD_MODE_STEP": "7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "input": [
+  "wait 2400",
+  "shot glitz",
+  "wait 1200",
+  "shot glitz_later",
+  "end"
+ ],
+ "expect_shots": [
+  "glitz"
+ ],
+ "log_must": [
+  "\\[modes\\] endless pit started",
+  "\\[pm64\\] modes: glitz pit fight \\(depth 5\\) picked"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 300
+}

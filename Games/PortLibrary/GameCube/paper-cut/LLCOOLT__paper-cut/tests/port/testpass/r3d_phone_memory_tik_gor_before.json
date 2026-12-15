@@ -1,0 +1,71 @@
+{
+ "desc": "r3d_phone_memory_tik_gor_after's walk the old way, to measure against: every common set and the last room's baked maps kept across the room change (TTYD_REMAKE_KEEPSETS=all), the G-buffer maps sent at once (TTYD_REMAKE_DEFERRED_HOLD_MB=0) and no memory budget (TTYD_REMAKE_BUDGET=0). The log's peaks are the before numbers",
+ "groups": [
+  "remake_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tik_07",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_WINDOW_SIZE": "1920x1080",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_REMAKE_PERF": "1",
+  "TTYD_MEM_GUARD": "1",
+  "TTYD_MEM_GUARD_LIMIT": "3375",
+  "TTYD_REMAKE_KEEPSETS": "all",
+  "TTYD_REMAKE_DEFERRED_HOLD_MB": "0",
+  "TTYD_REMAKE_BUDGET": "0"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "supersample": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 600",
+  "shot tik07",
+  "practice warp gor_03",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "shot gor03",
+  "practice warp gor_01",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "practice warp gor_04",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "shot gor04",
+  "end"
+ ],
+ "expect_shots": [
+  "tik07",
+  "gor03",
+  "gor04"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[practice\\] warp: gor_04 ",
+  "^\\[memory\\] peak over the run: \\d+ MB in use \\(\\d+% of this app's limit, 3375 MB\\)",
+  "memory peak before gor_03: \\d+ MB",
+  "memory peak before gor_04: \\d+ MB"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "warp refused"
+ ],
+ "timeout": 900,
+ "new": true
+}

@@ -1,0 +1,72 @@
+{
+ "desc": "The game's Mono (game_sound_mode 0) with a mod's sound pack (generated tones for Mario's jump and landing): Mario jumps in Rogueport's plaza; the sound pack bus is heard and the whole mix has left and right the same (every '[bus-balance] mix' line and audio.wav within 0.5 dB)",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_mono",
+  "monosweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_SOUND_PACK_LOG": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_BUS_BALANCE": 1
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "game_sound_mode": 0
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_sound_pack_fixture.py",
+   "args": [
+    "SFX_MARIO_JUMP1",
+    "SFX_MARIO_LANDING1"
+   ],
+   "dest": "mods/test-sound-pack"
+  }
+ ],
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "sfx SFX_MARIO_JUMP1",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[audio\\] mono on",
+  "^\\[bus-balance\\] pack#\\d+: left/right ",
+  "^\\[soundpack\\] played SFX_MARIO_JUMP1",
+  "^\\[bus-balance\\] mix#\\d+: left/right [+-]0\\.[0-4] dB",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bus-balance\\] mix#\\d+: left/right [+-](0\\.[5-9]|[1-9]\\d*\\.\\d|nan|inf)",
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 360,
+ "audio_oracle": {
+  "music": false,
+  "balance": {
+   "max_db": 0.5,
+   "min_dbfs": -50
+  }
+ }
+}

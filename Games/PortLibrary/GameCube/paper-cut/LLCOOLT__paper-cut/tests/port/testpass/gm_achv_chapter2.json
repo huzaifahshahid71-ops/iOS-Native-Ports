@@ -1,0 +1,69 @@
+{
+ "desc": "Achievements: Tree Hugger (chapter2) earned by the story itself: the full run's segment 40_glitzville played from its checkpoint (file 1 as real play left it), Aurora off screen: the achievement's line as the story reaches it, its toast, and a clip of the toast over the scene it comes up in; the segment's own end checks too",
+ "groups": [
+  "gameplay_matrix",
+  "gm_achv",
+  "gm_achv_play"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "40_glitzville"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "40_glitzville"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_GLITZ_RULE": "none",
+  "TTYD_AUTO_CHOICE": "pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ACHIEVEMENT_SHOTS": 1
+ },
+ "input": "tests/port/full_run/40_glitzville.txt",
+ "log_must": [
+  "^\\[achievement\\] Tree Hugger$",
+  "^\\[achievement\\] toast shown: Tree Hugger$",
+  "^\\[burst\\] \\S*achv_chapter2_end: until frame",
+  "^\\[input\\] save: slot \\d+, map 'tou_10'.*, story 134\\b",
+  "^\\[input\\] end"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 3600,
+ "new": true,
+ "settings": {
+  "achievements": 1
+ },
+ "log_must_not": [
+  "^\\[achievement\\] Tree Hugger \\(already done\\)$"
+ ],
+ "clip": {
+  "from": "@achv_chapter2",
+  "to": "@achv_chapter2_end",
+  "step": 4,
+  "frames": 2400,
+  "window": "640x480",
+  "feature": "Achievement toast: Tree Hugger (real play)",
+  "shows": "Tree Hugger earned as the story reaches it (the full run's 40_glitzville): its toast"
+ }
+}

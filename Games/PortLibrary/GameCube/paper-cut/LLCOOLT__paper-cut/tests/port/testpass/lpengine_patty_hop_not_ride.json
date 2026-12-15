@@ -1,0 +1,59 @@
+{
+ "desc": "Who is really out: Petal Meadows (hei_04), Patty in Yoshi's place. X standing with no gap ahead: his own Hop (in place, or onto a foe) on Yoshi's entry, his steps his own (never the entry's use motion: 200..202 read as Yoshi's ride state 5): yoshiGetStatus answers 0 (the host's state reads neutral), Mario's keys still held through the Hop (marioChkKey), Luigi in control after it, never on Yoshi's back",
+ "groups": [
+  "luigi_partners",
+  "lpengine"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "practice member 34 join",
+  "practice member 34 wear",
+  "practice member 34 show",
+  "wait 30",
+  "goto 250 0 -52",
+  "wait 2",
+  "until still 300",
+  "wait 20",
+  "press x",
+  "wait 90",
+  "press_until_control b 600",
+  "wait 30",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] practice member 34 wear: joined 1, .*worn 1",
+  "^\\[patty\\] Hop",
+  "^\\[host_jobs\\] Patty on Yoshi's engine: his own move, the host's state reads neutral$",
+  "where: map 'hei_04', .*control 1, .*partner 4 "
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\bassert",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached",
+  "^\\[host_jobs\\] Patty on Yoshi's engine: the host's job",
+  "Spin Ride"
+ ],
+ "timeout": 300,
+ "backend": "headless"
+}

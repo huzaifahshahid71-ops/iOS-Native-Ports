@@ -1,0 +1,74 @@
+{
+ "desc": "Hammer Bro in the field with Sticker Star looks (pair: hbthrow_gc_field_hammer; playtest 4 report 'the bros still threw their look'): tik_07 after chapter 5's X-Nauts retreat, settings at their defaults, Sticker Star linked and its looks on. Mario walks up to the room's Hammer Bro: it is drawn as Sticker Star's Hammer Bro, and its spinning hammer (helper slave_0, the same file c_burosu_h playing BRO_A_1B) stays the game's hammer, logged once as a part of its unit, never matched to HBR_A_1B (before the fix a whole Sticker Star Hammer Bro flew in its arc). Stills every 8 frames over the throw",
+ "groups": [
+  "ss_looks",
+  "hbthrow"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "tik_07",
+  "TTYD_STORY": 270,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SS_SOURCE": "{ssdisc}"
+ },
+ "settings": {
+  "background_input": 1,
+  "ss_looks": 1
+ },
+ "input": [
+  "until still 900",
+  "where npcs",
+  "shot t00",
+  "wait 1260",
+  "walk_to 40 120 120",
+  "walk_to 160 120 150",
+  "shot t01",
+  "wait 8",
+  "shot t02",
+  "wait 8",
+  "shot t03",
+  "wait 8",
+  "shot t04",
+  "wait 8",
+  "shot t05",
+  "wait 8",
+  "shot t06",
+  "wait 8",
+  "shot t07",
+  "wait 8",
+  "shot t08",
+  "wait 8",
+  "shot t09",
+  "wait 8",
+  "shot t10",
+  "wait_seq 4 1500",
+  "wait 120",
+  "shot battle",
+  "end"
+ ],
+ "expect_shots": [
+  "t00",
+  "t05",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[fbat\\] the enemy struck first",
+  "^\\[input\\] end$",
+  "^\\[ss-looks\\] Hammer Bro BRO_S_1: HBR_S_1$",
+  "^\\[ss-looks\\] Hammer Bro BRO_A_1B \\(a part of its unit, not the foe\\): the game's own$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[input\\] FAIL",
+  "^\\[ss-looks\\] (Hammer|Fire|Boomerang) Bro BRO_A_1B: "
+ ],
+ "timeout": 600
+}

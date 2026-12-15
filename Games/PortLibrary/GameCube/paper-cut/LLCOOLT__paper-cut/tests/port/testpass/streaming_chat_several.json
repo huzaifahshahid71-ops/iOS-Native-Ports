@@ -1,0 +1,70 @@
+{
+ "desc": "Streaming mode's chat from several sites at once (Chat from: Several at once, the Chat from other sites Lab): Twitch, Kick, Pomf.tv and YouTube recordings (TTYD_CROWD_FAKE_<SITE>: no network) read together, each through its own reading code, into one audience: all four join, their viewers' !gift reaches the battle under the one cooldown (one taken), the harmful ones refused, the sites with no channel (Rumble, Social Stream Ninja) not started",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 5,
+  "lab_chat_platforms": 1,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500
+ },
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_CROWD_FAKE_TWITCH": "{repo}/tests/port/chat/twitch.txt",
+  "TTYD_CROWD_CHANNEL_TWITCH": "papercuttest",
+  "TTYD_CROWD_FAKE_KICK": "{repo}/tests/port/chat/kick.txt",
+  "TTYD_CROWD_CHANNEL_KICK": "papercuttest",
+  "TTYD_CROWD_FAKE_POMF": "{repo}/tests/port/chat/pomf.txt",
+  "TTYD_CROWD_CHANNEL_POMF": "PaperCutTest",
+  "TTYD_CROWD_FAKE_YOUTUBE": "{repo}/tests/port/chat/youtube.txt",
+  "TTYD_CROWD_CHANNEL_YOUTUBE": "PCtestVid01",
+  "TTYD_CROWD_YOUTUBE_KEY": "PAPERCUTFAKEYTKEY0001"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 10000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] chat from twitch \\(a recording\\)",
+  "^\\[crowd\\] chat from kick \\(a recording\\)",
+  "^\\[crowd\\] chat from pomf \\(a recording\\)",
+  "^\\[crowd\\] chat from youtube \\(a recording\\)",
+  "^\\[crowd\\] status: Reading the chat of #papercuttest\\.$",
+  "^\\[crowd\\] status: Reading the Kick chat of papercuttest\\.$",
+  "^\\[crowd\\] status: Reading the Pomf\\.tv chat of PaperCutTest\\.$",
+  "^\\[crowd\\] status: Reading the YouTube chat of PaperCutTest\\.$",
+  "^\\[crowd\\] heard !gift from (twitchviewer|KickViewer|PomfViewer|YouTubeViewer) \\(cooldown 5 s, harmful 0\\)",
+  "^\\[crowd\\] command 0\\b",
+  "^\\[crowd\\] !rock refused: the harmful ones aren't allowed",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] heard !star",
+  "^\\[crowd\\] heard \\S+ from [Cc]hatter",
+  "^\\[crowd\\] status: Not connected",
+  "^\\[crowd\\] chat from (rumble|ssn)",
+  "PAPERCUTFAKEYTKEY0001"
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01.s70"
+}

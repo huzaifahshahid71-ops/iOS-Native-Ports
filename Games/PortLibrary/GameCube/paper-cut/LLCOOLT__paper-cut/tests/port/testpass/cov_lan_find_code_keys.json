@@ -1,0 +1,149 @@
+{
+ "desc": "Rooms on your network (the Lab lan_find alone on), a room on the stand-in relay: the host (in a relay room, TTYD_SYNC_PICK) turns Show my room on this network on by the keyboard (Start > Settings > Multiplayer, its row) and says its relay room on the local network by its code; the guest, not linked, opens Start > Multiplayer > Online... by the keyboard, sees the room under On this network and joins it from that row: by its code, no typing",
+ "groups": [
+  "cov_060",
+  "lab_lan_find",
+  "online"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_LABS": "lan_find"
+ },
+ "online": {
+  "link": "relay",
+  "check": {
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_LAN_PORT": "{port}",
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_PAUSE_ROW": "Multiplayer/Online/Show my room on this network"
+    },
+    "input": [
+     "wait 900",
+     "dev key start 4",
+     "wait 60",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key a 4",
+     "wait 40",
+     "wait 30",
+     "dev key a 4",
+     "wait 90",
+     "shot show_on",
+     "dev key b 4",
+     "wait 20",
+     "dev key b 4",
+     "wait 20",
+     "dev key b 4",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait_peer here 6000",
+     "wait 900"
+    ],
+    "expect_shots": [
+     "show_on"
+    ],
+    "log_must": [
+     "\\[pause\\] set Show my room on this network: On \\(1\\)",
+     "^\\[lan\\] showing the room on this network: a room by its code$"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "env": {
+     "TTYD_LAN_PORT": "{port}",
+     "TTYD_ONLINE_ROW": "Online...>Test Host",
+     "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}"
+    },
+    "input": [
+     "wait 300",
+     "shot clip_start",
+     "dev key start 4",
+     "wait 60",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key a 4",
+     "wait 40",
+     "dev key a 4",
+     "wait 60",
+     "shot no_rooms",
+     "dev until lan rooms 1 20000",
+     "wait 60",
+     "shot room_found",
+     "dev key a 4",
+     "dev until nomenu 600",
+     "wait_peer here 6000",
+     "wait 30",
+     "shot joined",
+     "dev ifnot menu closed then key b 4",
+     "dev wait 20",
+     "dev ifnot menu closed then key b 4",
+     "dev wait 20",
+     "dev ifnot menu closed then key b 4",
+     "dev wait 20",
+     "dev until nomenu 120",
+     "wait 40",
+     "shot field_joined",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "no_rooms",
+     "room_found",
+     "joined"
+    ],
+    "log_must": [
+     "\\[lan\\] listening for rooms on this network \\(port \\d+\\)",
+     "^\\[lan\\] found a room on this network: by its code, \\d of 4 playing",
+     "^\\[online\\] joining a room found on this network \\(by its code\\)",
+     "^\\[online\\] test: the cursor on 'Test Host'"
+    ],
+    "log_must_not": [
+     "another version",
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen"
+   }
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

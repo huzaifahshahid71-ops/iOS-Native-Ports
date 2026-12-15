@@ -1,0 +1,74 @@
+{
+ "desc": "Emblem Mario in the GameCube look (the twin of remakelook_emblem_l) (the L Emblem worn, TTYD_BADGES): hei_00's field facing front (after the HUD settles), walking away (the back file), the Start menu's Mario page, a battle's command menu (b_mario_l). Every still shows the GameCube's emblem model.",
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_AUTO_BATTLE_HOLD": "120",
+  "TTYD_GOD": "1",
+  "TTYD_BADGES": "0x147",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "goto -100 27 50",
+  "wait 150",
+  "shot field_front",
+  "stick 0 60 30",
+  "shot field_back",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 60",
+  "shot menu_mario",
+  "press b",
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "wait 60",
+  "shot battle",
+  "foe_hp 1",
+  "wait_seq 2 30000",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "field_front",
+  "field_back",
+  "menu_mario",
+  "battle"
+ ],
+ "timeout": 900,
+ "log_must": [
+  "^\\[badges\\] TTYD_BADGES: .* worn",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "desc": "The keyboard's default keys, one action each (0.6.0 code read: Q was both the game's Z and Partner quick-swap, and the game's key won, so Q never swapped): at start no default key is shared (the built table, as pad_parity.py's key_problems), then in Rogueport V held is Partner quick-swap alone and Q held is the game's Z alone (TTYD_BINDINGS_PARITY's key log)",
+ "groups": [
+  "menus",
+  "bindings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BINDINGS_PARITY": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "timeout": 300,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "key V 20",
+  "wait 30",
+  "key Q 20",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[bindings\\] parity: \\d+ default keys, 0 shared$",
+  "^\\[bindings\\] keys: quick_swap down \\(V\\)$",
+  "^\\[bindings\\] keys: quick_swap up \\(Q\\)$",
+  "^\\[bindings\\] keys: Z down \\(Q\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bindings\\] parity: default key ",
+  "^\\[bindings\\] keys: (?!quick_swap ).* down \\(V\\)$",
+  "^\\[bindings\\] keys: (?!Z ).* down \\(Q\\)$",
+  "OSPanic"
+ ]
+}

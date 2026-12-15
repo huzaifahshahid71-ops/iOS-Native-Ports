@@ -1,0 +1,95 @@
+{
+ "desc": "Lab playbill off: the Box Office's usher is not in Rogueport's west side street (gor_03) and the Modes hub has no Box Office row (Start, the Settings tab, A on Modes > Every day > Box Office: not found), by the keyboard (16:9). Every other Lab on, the world entrances on.",
+ "groups": [
+  "cov_060",
+  "lab_playbill"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "all,-playbill,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_PAUSE_ROW": "Modes/Daily/Box Office"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "dev wait 240",
+  "dev until settled 3000",
+  "dev wait 30",
+  "shot 01_street",
+  "shot clip_start",
+  "dev key start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev key a 4",
+  "dev wait 90",
+  "dev expect page=settings",
+  "dev wait 20",
+  "shot 02_modes_no_box_office",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key b 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_street",
+  "02_modes_no_box_office"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Modes/Daily/Box Office(\\|[^']*)?': not found",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[playbill\\] usher set",
+  "^\\[playbill\\] usher:",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 500,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "The Playbill off",
+  "shows": "gor_03 with no usher; no Box Office row"
+ },
+ "start": "gor_03.s405"
+}

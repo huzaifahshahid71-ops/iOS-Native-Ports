@@ -1,0 +1,48 @@
+{
+ "groups": [
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 700
+ },
+ "input": [
+  "wait 300",
+  "shot hd",
+  "hold right 60",
+  "shot walked",
+  "end"
+ ],
+ "expect_shots": [
+  "hd",
+  "walked"
+ ],
+ "timeout": 240,
+ "log_must_not": [
+  "(?i)validation error",
+  "(?i)device lost",
+  "(?i)out of memory"
+ ],
+ "desc": "HD textures (Labs hd_textures, Smooth 4x): a set of Mario's and Rogueport's plaza textures made at test time from the tester's disc by hd_tool (the launcher's preparing code: keys, classes, the classic scaler, BC7) into user/textures/_hd/classic-4x-r3; the game registers it below the player's packs and draws it: the captures show the plaza and Mario sharper",
+ "user_gen": [
+  {
+   "script": "tests/port/hd_gen_set.py",
+   "args": [
+    "{tree}",
+    "classic",
+    "4",
+    "a/a_mario,m/gor_01/"
+   ],
+   "dest": "textures/_hd/classic-4x-r3"
+  }
+ ],
+ "settings": {
+  "texture_hd": 2
+ },
+ "log_must": [
+  "Loaded [1-9]\\d* texture replacement registrations from .*_hd.classic-4x-r3"
+ ],
+ "start": "gor_01.s0"
+}

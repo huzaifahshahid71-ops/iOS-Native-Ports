@@ -1,0 +1,117 @@
+{
+ "desc": "Experimental graduation, transitions: Scrapbook (Lab scrapbook alone) through a battle, a room change and a save. 06_petalburg's card loaded as file 1, warped to Petal Meadows (hei_00): a battle (4) begun, the Diamond Star put in the pouch during it: its picture waits for the field (never over a battle) and is taken once the battle is over and the field steady; warped to Petalburg (nok_00, a room change); the Journal's Scrapbook: 1 picture; saved as a Save Block does, for grad_e_scrapbook_reload",
+ "groups": [
+  "grad_e",
+  "grad_scrapbook",
+  "labs_through"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "06_petalburg"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/USA/Card A/01-G8ME-mariost_save_file.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "scrapbook,-progress_hub,-adventure_numbers"
+ },
+ "settings": {
+  "background_input": 1,
+  "quick_resume": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_control a 3000",
+  "wait 60",
+  "shot clip_start",
+  "practice warp hei_00",
+  "wait_map hei_00 900",
+  "wait 120",
+  "press_until_control b 1500",
+  "battle 4",
+  "wait_seq 4 1500",
+  "give 114",
+  "wait_seq 2 7200",
+  "wait 240",
+  "shot after_battle",
+  "practice warp nok_00",
+  "wait_map nok_00 900",
+  "wait 120",
+  "press_until_control b 1500",
+  "where",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 40",
+  "press_until_tab right journal 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log down progress 300",
+  "wait 30",
+  "shot journal_list",
+  "press a",
+  "wait 60",
+  "shot scrapbook_spread",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "wait 30",
+  "save",
+  "wait 120",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "after_battle",
+  "journal_list",
+  "scrapbook_spread"
+ ],
+ "log_must": [
+  "(?s)\\[input\\] battle with .*\\[scrapbook\\] picture file1/\\d+_1_114\\.png: ",
+  "^\\[input\\] where: map 'nok_00'",
+  "^\\[scrapbook\\] journal: 1 leaves \\(1 pictures\\)",
+  "^\\[input\\] save: slot 0, map 'nok_00'",
+  "^\\[input\\] frame \\d+: expect control: back after",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[numbers\\]",
+  "\\[scrapbook\\] cannot",
+  "\\[scrapbook\\] new book",
+  "OSPanic"
+ ],
+ "file_must": {
+  "user/Scrapbook/G8ME01/file1/book.txt": [
+   "(?m)^pic \\d+ 1 114 \\d+ \\d+_1_114\\.png$"
+  ]
+ },
+ "timeout": 700,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 16,
+  "width": 360,
+  "feature": "Scrapbook",
+  "shows": "a picture held through a battle, then the book after a room change",
+  "frames": 8000
+ }
+}

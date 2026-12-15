@@ -1,0 +1,49 @@
+{
+ "desc": "A settings fold's header clicked where the pointer had only just arrived (input parity: a tap's or a test's click, no hover the frame before): the full settings page open on Modes > Runs, the Roguelike row (a fold, AllowOverlap) clicked opens its panel. A click on the page's title first: a page opened from the start takes its first click as focus (mod_notes_page_mouse), and the row's click then still comes with the pointer's jump",
+ "groups": [
+  "modes_panels",
+  "menus",
+  "press_after_move"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0
+ },
+ "env": {
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Modes/Runs",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "dev click 0.13 0.115",
+  "wait 20",
+  "dev click srow:Roguelike",
+  "wait 40",
+  "shot after_click",
+  "end"
+ ],
+ "expect_shots": [
+  "after_click_ui"
+ ],
+ "log_must": [
+  "^\\[ui\\] press where the pointer had just come: taken ",
+  "^\\[settings\\] panel opened: Roguelike$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[settings\\] panel closed: Roguelike",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 200,
+ "start": "gor_01.s21",
+ "ui_shots": true
+}

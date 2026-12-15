@@ -1,0 +1,54 @@
+{
+ "desc": "Shared storage (Lab shared_storage alone), part 2 of 2: grad_shared_storage_play's user folder (its box: file 1's stored item), and another save file loaded as file 2 (0.4.1's card's file, TTYD_LOAD_SAVE_SLOT=1) with Shared storage on: it joins the box (its own stored items in, with file 1's), its storage the shared one (the test mod counts it); saved: the box's file has both files as members",
+ "groups": [
+  "grad_e",
+  "grad_shared_storage",
+  "grad_e_play"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "grad_shared_storage_play",
+ "env": {
+  "TTYD_LOAD_SAVE": "{repo}/tests/port/upgrade/0.4.1/card1.gci",
+  "TTYD_LOAD_SAVE_SLOT": "1",
+  "TTYD_LABS": "shared_storage",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "shared_storage": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 400",
+  "where",
+  "shot field",
+  "save",
+  "wait 120",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "field"
+ ],
+ "log_must": [
+  "^\\[warp\\] save card1\\.gci \\(file slot \\d\\), as file 2",
+  "^\\[sharedstorage\\] file 2 joined: \\d+ items in, \\d+ put aside; [1-9]\\d* shared",
+  "test-items: held \\d+ stored [1-9]",
+  "^\\[sharedstorage\\] file 2 saved: the shared storage written, [1-9]\\d* items"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[sharedstorage\\] file \\d can't join"
+ ],
+ "file_must": {
+  "user/shared_storage_us.txt": [
+   "(?m)^box=\\d+",
+   "(?m)^member=[0-9a-z]+\nmember=[0-9a-z]+$"
+  ]
+ }
+}

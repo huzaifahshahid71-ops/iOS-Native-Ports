@@ -1,0 +1,173 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from cosmetics_look_stickers: Wardrobe stickers (docs/COSTUMES.md): a save file loaded as file 1 (the 05_blooper checkpoint) with every sticker unlocked; Stick it here twice a few steps apart (the second sticker the next one), Peel the nearest once, then in the next room Peel with none there: its reason in the help box, not just",
+ "groups": [
+  "remake_feat",
+  "remake_feat_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_PARTY": "1",
+  "TTYD_STICKERS_ALL": "1",
+  "TTYD_WARDROBE_ROW": "Stick it here",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot row_stick",
+  "press a",
+  "wait 30",
+  "shot stuck_1",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 40",
+  "stick 127 0 20",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press up",
+  "wait 15",
+  "press right",
+  "wait 20",
+  "shot next_sticker",
+  "press down",
+  "wait 15",
+  "press a",
+  "wait 30",
+  "shot stuck_2",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 40",
+  "stick -127 0 30",
+  "wait 20",
+  "stick 0 -127 20",
+  "wait 30",
+  "shot field_two",
+  "press start",
+  "wait 60",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 15",
+  "shot row_peel",
+  "press a",
+  "wait 30",
+  "shot peeled",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 40",
+  "wait 30",
+  "shot field_one",
+  "practice warp gor_00",
+  "wait_map gor_00 900",
+  "wait 120",
+  "press start",
+  "wait 60",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 15",
+  "press a",
+  "wait 30",
+  "shot peel_none",
+  "shot clip_end",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "dither": "light",
+  "feature": "Wardrobe: stickers",
+  "shows": "Stick it here -> the sticker in the field -> a second -> Peel the nearest -> a peel with none: the reason"
+ },
+ "expect_shots": [
+  "stuck_1",
+  "stuck_2",
+  "field_two",
+  "peeled",
+  "peel_none"
+ ],
+ "log_must": [
+  "^\\[warp\\] save \\S+ \\(file slot 1\\)",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 420,
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "file_must": {
+  "user/Stickers/G8ME01/file1.txt": [
+   "^name=",
+   "^stick \\w+ \\d+ \\d+ "
+  ]
+ },
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

@@ -1,0 +1,22 @@
+# Pokemon Red, Blue & Yellow
+
+PortLibrary listing: <https://portlibrary.com/port/gen1recomp/> · Platform: GB
+
+> **Copied upstream source.** Each linked repository's code is copied into this repository at the audited commit (paths below). Excluded: game data, IPAs, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries, files over 45 MB, git submodules. Repositories that track IPAs or console executables are not copied. Build with your own legally obtained game files. Nothing below has been built or tested by this repository's maintainers.
+
+## Versions
+
+### Gen1Recomp / G1R Deluxe
+
+- Developer: bryanthaboi
+- Upstream: [bryanthaboi/gen1recomp](https://github.com/bryanthaboi/gen1recomp)
+- Copied source: [`bryanthaboi__gen1recomp`](bryanthaboi__gen1recomp/) (12912 files copied, 0 excluded)
+- Classification: `engine-reimplementation` (engine reimplementation (Lua/LOVE))
+- Listed version: 0.4.12
+- Repository license file: GPL-3.0
+- Build status: source with iOS build files and macOS CI workflow (CI results not checked)
+- iOS deployment target(s) in build files: 10.0, 11.0, 12.1
+- Developer claims — min iOS: —; architecture: —; devices: —
+- Notes (claimed): Needs own ROM (SHA-1 checked)
+
+Full evidence: [`port.json`](port.json) · audit: [report](../../../../reports/portlibrary-audit-2026-12-15.md)

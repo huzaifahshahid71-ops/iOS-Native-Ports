@@ -1,0 +1,60 @@
+{
+ "desc": "Labs graduation, OFF: 'Storage shared by every file' (shared_storage) with every Lab off (TTYD_LABS=none) and its settings saved as if chosen before: the file keeps its own storage. The play: Shared storage (0.6.0) on: the file played joins the shared storage as the game starts in the field (its stored items in, none put aside), and the box file is written",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_shared_storage",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "shared_storage": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "none",
+  "TTYD_PAUSE_ROW": "Helpers/Saving and collecting/Shared storage"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "until still 1600",
+  "wait 20",
+  "shot clip_start",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Helpers/Saving and collecting/Shared storage': not found"
+ ],
+ "timeout": 270,
+ "log_must_not": [
+  "\\[sharedstorage\\] file \\d+ joined",
+  "STUCK"
+ ],
+ "expect_shots": [
+  "labs_off"
+ ],
+ "start": "gor_01.s405"
+}

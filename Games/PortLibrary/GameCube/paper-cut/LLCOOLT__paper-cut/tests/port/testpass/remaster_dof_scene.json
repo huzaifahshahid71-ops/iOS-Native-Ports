@@ -1,0 +1,54 @@
+{
+ "desc": "Graphics > Remaster > Depth of field in a scene: Rogueport's harbour arrival (gor_00, story 2), Mario held by the event: the depth of field eases in, focused on what the camera looks at (compare with remaster_off_unchanged_scene's captures)",
+ "groups": [
+  "remaster",
+  "looks"
+ ],
+ "new": true,
+ "settings": {
+  "remaster_shadows": 0,
+  "remaster_ssao": 0,
+  "remaster_dof": 1,
+  "remaster_grading": 0,
+  "remaster_rim": 0
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot arrive",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "shot talk",
+  "press a",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "arrive",
+  "talk"
+ ],
+ "log_must": [
+  "depth of field 1,",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "remaster: the screen-space upgrades aren't supported",
+  "remaster: the device refused",
+  "(?i)validation error",
+  "(?i)WGSL",
+  "(?i)shader.*(error|failed)",
+  "(?i)device lost",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 150,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "start": "gor_00.s2"
+}

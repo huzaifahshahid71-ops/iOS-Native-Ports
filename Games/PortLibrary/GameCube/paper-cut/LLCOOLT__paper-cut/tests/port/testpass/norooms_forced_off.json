@@ -1,0 +1,73 @@
+{
+ "desc": "Remake rooms stashed in 0.6.0 (labs.h PORT_REMAKE_ROOMS): an old settings.txt with Remake rooms On, lighter and $TTYD_REMAKE_MAPS=1 too: the rooms stay off (no remake room read, placed or probed, the 'not in this build: off' line), the remake's characters on the GameCube's plaza, and the Graphics page has no Remake rooms row ($TTYD_PAUSE_ROW on it: not found)",
+ "groups": [
+  "remake_split",
+  "stash"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_PAUSE_ROW": "Graphics/Remake look and HD/Remake rooms"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 0,
+  "remake_rooms": 3
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 30",
+  "shot field",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot page",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "press_until_control b 900",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "page"
+ ],
+ "log_must": [
+  "^\\[remake look\\] Remake rooms is not in this build: off$",
+  "\\[pause\\] row 'Graphics/Remake look and HD/Remake rooms': not found",
+  "^\\[remake3d\\] MAR\\.bfres\\.zst: \\d+ bones",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[remake3d\\] placement: ",
+  "\\[remake3d\\] probes: ",
+  "\\[remake3d\\] gor_01\\.bfres",
+  "^\\[remake look\\] rooms (on|custom)",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 420
+}

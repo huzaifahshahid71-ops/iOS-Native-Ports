@@ -1,0 +1,85 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_translations",
+  "labs_parity"
+ ],
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "General/Language/Translation"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "timeout": 420,
+ "user_gen": [
+  {
+   "script": "tests/port/translation_gen.py",
+   "dest": "translations/papercut-test",
+   "args": [
+    "{tree}"
+   ]
+  }
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot labs_off",
+  "dev click row:Translation",
+  "dev wait 20",
+  "dev wait 20",
+  "shot labs_on",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'General/Language/Translation': the cursor on it",
+  "\\[pause\\] set Translation: Paper Cut test \\(capitals\\).*\\(1\\)$",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on"
+ ],
+ "desc": "Experimental graduation, input parity (the mouse alone (a right click Start and Back, clicks on the tab and the row)): Experimental graduation, play (translations): a translation made at test time from the tester's own disc (tests/port/translation_gen.py: the old Toad's line in capitals) chosen in Language > Translation; from the next start its files lie over the disc and the old Toad speaks in capitals (this run: the choice; grad_translations_next: the next start)",
+ "backend": "offscreen",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "gor_01.s405"
+}

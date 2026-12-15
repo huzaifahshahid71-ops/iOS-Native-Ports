@@ -1,0 +1,78 @@
+{
+ "desc": "HD textures on (Smooth 4x: a set of every character's and the plaza's textures made at test time from the tester's disc by hd_tool, tests/port/hd_gen_set.py, into user/textures/_hd) with the memory guard on and little memory left (its steps let the textures go mid-scene: supersampling off, texture upscaling down, texture pack memory Low; the suspected 0.6.0 cause): Skip any scene (Automatic) on Zess T. cooking a Mushroom (story 405, lens delivered, cookbook given; her whole stove scene, skip scenes off): every part skipped as it starts; the room after (skipzess_cook_play's last shot beside it) must look the same: textures steady, nothing swapped or garbled",
+ "groups": [
+  "skipzess",
+  "skipzess_hd",
+  "scene_skip"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "skip_any_scene": 2,
+  "zess_orders": 0,
+  "skip_scenes": 0,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "texture_upscale": 2,
+  "supersample": 1,
+  "texture_pack_memory": 3,
+  "texture_hd": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "1188,5392",
+  "TTYD_ITEMS": "0x94,0x84",
+  "TTYD_STORY_KICK": "talk:rel_gor__nancy_talk",
+  "TTYD_STORY_KICK_ROUNDS": "1",
+  "TTYD_MEM_GUARD": 1,
+  "TTYD_MEM_GUARD_RAM": 8192,
+  "TTYD_MEM_GUARD_ROOM": 100,
+  "TTYD_MEM_GUARD_GAP_MS": 1000,
+  "AURORA_REPLACEMENT_VERIFY": "1"
+ },
+ "input": [
+  "wait 1300",
+  "shot t1300",
+  "wait 700",
+  "shot t2000",
+  "wait 700",
+  "where",
+  "shot t2700",
+  "wait 600",
+  "shot t3300",
+  "wait 900",
+  "shot t4200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[sceneskip\\] skipping from map 'gor_01' \\(automatic\\)",
+  "^\\[sceneskip\\] done: control back",
+  "Loaded [1-9]\\d* texture replacement registrations from .*_hd.classic-4x-r3",
+  "^\\[memory\\] .*step 1"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[texverify\\] MISMATCH"
+ ],
+ "timeout": 900,
+ "user_gen": [
+  {
+   "script": "tests/port/hd_gen_set.py",
+   "args": [
+    "{tree}",
+    "classic",
+    "4",
+    "a/,m/gor_01/"
+   ],
+   "dest": "textures/_hd/classic-4x-r3"
+  }
+ ]
+}

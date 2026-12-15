@@ -1,0 +1,78 @@
+name: Bug Report
+description: Report a crash, launch failure, graphics glitch, audio issue, or touch HUD bug on iOS
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Filling in the details below (especially `mc3ios.log`) helps diagnose problems much faster.
+
+  - type: input
+    id: device
+    attributes:
+      label: iPhone / iPad Model
+      placeholder: e.g. iPhone 15 Pro Max, iPhone 13, iPad Pro M2
+    validations:
+      required: true
+
+  - type: input
+    id: ios_version
+    attributes:
+      label: iOS / iPadOS Version
+      placeholder: e.g. iOS 18.2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: sideload_method
+    attributes:
+      label: Sideloading Method
+      options:
+        - AltStore
+        - SideStore
+        - TrollStore
+        - Sideloadly
+        - Feather / ESign / LiveContainer
+        - Xcode
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: release_version
+    attributes:
+      label: App Release Version
+      placeholder: e.g. v0.3
+    validations:
+      required: true
+
+  - type: dropdown
+    id: launcher_status
+    attributes:
+      label: Launcher File Status
+      description: Check what the green status box shows in the launcher before tapping PLAY GAME.
+      options:
+        - "default.xbe (Verified Retail)"
+        - "default.xbe (Valid XBE)"
+        - "Not detected / Error shown"
+        - "Not sure"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and the steps to reproduce it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: mc3ios.log (Required for crashes / boot issues)
+      description: Open the iOS Files app → On My iPhone → MC3 Remix → attach or paste `mc3ios.log` here.
+      placeholder: Paste relevant lines from mc3ios.log or drag-and-drop the file here...
+    validations:
+      required: false

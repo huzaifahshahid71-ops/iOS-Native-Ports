@@ -1,0 +1,57 @@
+{
+ "desc": "Options on the speedrun timer, by the mouse (no pad button there: it shows all the time): the timer in the top right corner (speedrun_timer 2, 960x720), a left click on it opens the Options window (Speedrun timer, Load removal, Start with a new file, Splits); right on the first row moves the timer to the bottom left (said in the log), B closes it. Stills: the timer, the window, the timer moved",
+ "groups": [
+  "s3",
+  "s3_options",
+  "s3_options_things"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "all"
+ },
+ "settings": {
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0,
+  "background_input": 1,
+  "speedrun_timer": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "shot timer",
+  "dev click 0.89 0.07",
+  "dev wait 60",
+  "shot options",
+  "press right",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "shot timer_moved",
+  "end"
+ ],
+ "expect_shots": [
+  "timer",
+  "options",
+  "timer_moved"
+ ],
+ "log_must": [
+  "^\\[s3\\] options: Speedrun timer opened \\(4 rows\\)$",
+  "^\\[s3\\] options: Speedrun timer -> Bottom left$",
+  "^\\[s3\\] options: Speedrun timer closed \\(by B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

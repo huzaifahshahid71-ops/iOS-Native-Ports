@@ -1,0 +1,69 @@
+{
+ "desc": "Gameplay matrix, view: Start menu > Settings > Enhancements > Field > Boost key opened from its row: the Boost key's key and button, as bound; walked down, stills",
+ "groups": [
+  "gameplay_matrix",
+  "gm_view"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Helpers/Travel and maps/Boost key"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press a",
+  "wait 60",
+  "shot 02_open",
+  "shot clip_end",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_open"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 3600,
+  "window": "640x480",
+  "feature": "Boost key",
+  "shows": "Enhancements > Field > Boost key: the Boost key's key and button, as bound"
+ }
+}

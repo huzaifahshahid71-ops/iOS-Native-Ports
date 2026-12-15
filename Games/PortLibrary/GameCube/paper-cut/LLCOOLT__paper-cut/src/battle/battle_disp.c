@@ -1,0 +1,1600 @@
+// Battle drawing helpers: 2D and textured-quad drawing, pose lookup and unit item display.
+#pragma optimize_for_size on
+// no automatic inlining in this unit, as in the original (the object differs without it)
+#pragma auto_inline off
+#ifdef TARGET_PC
+#include "port/platform.h"
+#endif
+#include "port_hook.h"
+#include "version.h"
+#include "battle/battle_disp.h"
+#include "pc_call.h"
+#include "battle/battle.h"
+#include "battle/battle_menu_disp.h"
+#include "battle/battle_unit.h"
+#include "sdk/texPalette.h"
+#include "driver/animdrv.h"
+#include "driver/camdrv.h"
+#include "driver/dispdrv.h"
+#include "driver/icondrv.h"
+#include "data/item_data.h"
+#include "battle/battle_sub.h"
+#include "system.h"
+#include <string.h>
+#include "icon_ids.h"
+#include "battle/battle_seq_command.h"
+#include "driver/shadowdrv.h"
+#include "unit/unit_koura.h"
+#include "unit/party/unit_party_vivian.h"
+#include <dolphin/gx.h>
+#include <dolphin/mtx.h>
+#ifdef PORT_MODS
+#include "port/hooks/src_battle_battle_disp.h"
+#endif
+#ifdef TARGET_PC /* Play as Luigi: the parts' draws go through Luigi's stand-in (port/include/port/luigi.h) */
+#include "wide_x.h"
+#include "port/luigi.h"
+#include "port/versus.h"
+#include "port/brothers.h"
+#include "port/fire_breath.h" /* Bowser's breath stood off: his shadow with him */
+#include "port/pm64.h" /* Bow's Outta Sight: her veiled body drawn, see-through */
+#include "port/view.h"  /* mirror mode: btlGetScreenPoint */
+#include "port/remake_look.h" /* Remake characters' Custom: a unit on the enemies' side is an enemy's draw */
+/* and a part thrown apart from its unit (no main part, untargetable, placed in the world: a Hammer Bro's hammers, a
+   Magikoopa's magic, a Dry Bones' bones, a Yux's rings, Mario's thrown hammer) is a projectile's draw: Remake
+   characters keeps it the GameCube's (remake_look.h portRemakeDrawAsThrown) */
+#define REMAKE_THROWN_PART(p) \
+    (((p)->attributes & (PART_ATTR_MAIN | PART_ATTR_NOT_TARGETABLE | PART_ATTR_WORLD_POSITION)) == \
+     (PART_ATTR_NOT_TARGETABLE | PART_ATTR_WORLD_POSITION))
+#define animPoseDrawMtx(id, m, x, r, s) \
+    (portRemakeDrawAsEnemy(part->owner != NULL && part->owner->alliance == 1), \
+     portRemakeDrawAsThrown(REMAKE_THROWN_PART(part)), portLuigiDrawMtx(id, m, x, r, s), portRemakeDrawAsThrown(0), \
+     portRemakeDrawAsEnemy(0))
+#endif
+
+// FAKE: battle_disp.c calls iconDispGx through this prototype (the types it was compiled with) instead of the one in driver/icondrv.h; same registers, behaviour-identical.
+typedef void (*IconDispGxArgOrderFn)(f32, Vec*, s16, u16);
+// FAKE: battle_disp.c calls BtlUnit_CheckStatus through this prototype (the types it was compiled with) instead of the one in battle/battle_unit.h; same registers, behaviour-identical.
+typedef BOOL (*BtlUnit_CheckStatusS8Fn)(BattleUnit*, s8);
+
+#define PART_GRAVITY(p) ((p)->gravityTimer)
+#define PART_FLOAT(p) ((p)->floatTimer)
+#define PART_POSENAME(p) ((p)->poseName)
+#define PART_ANIMSPEED(p) ((p)->animSpeed)
+#define PART_ANIMSPEED2(p) ((p)->animSpeed2)
+#define PART_POSESTATE(p) ((p)->poseState)
+#define PART_POSETYPE(p) ((p)->poseType)
+#define PART_POSETIMER(p) ((p)->poseTimer)
+
+//.sdata
+s32 _status_pose_table[] = {
+    STATUS_INSTANT_KILL,
+#if VERSION <= VERSION_DEMO_JP
+    STATUS_SLEEP,
+    STATUS_STOP,
+    STATUS_FREEZE,
+#else
+    STATUS_STOP,
+    STATUS_FREEZE,
+    STATUS_SLEEP,
+#endif
+    STATUS_POISON,
+    STATUS_CONFUSE,
+    STATUS_DIZZY,
+    -1
+};
+
+// local prototypes
+const char* searchPoseTbl(PoseTableEntry* table, s32 poseId);
+static void btlDispGXInit2DSub(void);
+static void btlDispTexPlaneInit(void);
+static void btlDispTexPlainGX(u32 id, GXColor color0, GXColor color1, GXColor color2, GXColor color3);
+void btlDispGetTexSize(u32 id, u16* width, u16* height);
+static void _partsBlurControl(BattleUnitPart* part, s32 flags, Mtx orientation, GXColor color, f32 rotation);
+static void btlUnitItemDisp(CameraId camId, BattleUnit* unit);
+static void _pose_def(BattleUnitPart* part);
+static void _pose_one_pattern(BattleUnitPart* part);
+static void _pose_two_pattern(BattleUnitPart* part);
+static void _btlDispTex4(u32 id, Vec pos, Vec scale, Vec rot, Vec pos2, Vec scale2, GXColor color);
+static void _btlStockExpDisp(CameraId camId, void* param);
+
+/**
+ * Returns the animation name for a pose type from a unit part's pose table:
+ * the first entry that matches poseId or is the BTL_POSE_NORMAL fallback. NULL for no table.
+ */
+const char* searchPoseTbl(PoseTableEntry* table, s32 poseId) {
+    int i;
+
+    if (!table)
+        return NULL;
+    for (i = 0; i < BTL_POSE_NORMAL; i++, table++) {
+        if (table->poseType == poseId || table->poseType == BTL_POSE_NORMAL) {
+            return table->poseName;
+        }
+    }
+    return NULL;
+}
+
+/**
+ * Shared 2D render state for the battle overlays:
+ * no culling, alpha blending, Z test always passing without writes, one vertex-colour channel.
+ */
+static void btlDispGXInit2DSub(void) {
+    GXSetCullMode(GX_CULL_NONE);
+    GXSetZCompLoc(GX_TRUE);
+    GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
+    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_NOOP);
+    GXSetZMode(GX_TRUE, GX_ALWAYS, GX_FALSE);
+    GXClearVtxDesc();
+    GXSetNumChans(1);
+    GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_VTX, GX_SRC_VTX, 0, GX_DF_CLAMP, GX_AF_NONE);
+}
+
+/**
+ * Sets up GX for flat-coloured 2D quads (position and colour, no texture);
+ * action command gauges use it before btlDispGXQuads2DRasta.
+ */
+void PORT_HOOKABLE(btlDispGXInit2DRasta)(void) {
+    btlDispGXInit2DSub();
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GXSetNumTexGens(0);
+    GXSetNumTevStages(1);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_RASC);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_RASA);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+}
+
+/** Sets up GX for textured 2D quads (texture times vertex colour); the battle menu uses it before btlDispGXQuads2D. */
+void PORT_HOOKABLE(btlDispGXInit2D)(void) {
+    btlDispGXInit2DSub();
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    GXSetNumTexGens(1);
+    GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
+    GXSetNumTevStages(1);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+}
+
+static void BattleStockExpDisp(void);
+void btlDispAnimeSpeed(BattleUnitPart* part, f32 speed);
+static void btlUnitPartsBlurControl(BattleUnitPart* part, s32 unused, Mtx orientation, GXColor color, f32 rotation);
+static void floatOffsetControl(BattleUnitPart* part);
+f32 getFloatDispOffset(BattleUnitPart* part);
+f32 getGravityDispOffset(BattleUnitPart* part);
+static void gravityOffsetControl(BattleUnitPart* part);
+static void statusPoseControl(BattleUnitPart* part);
+/** Emits one vertex of a flat-coloured quad at (x, y) on the 2D plane. */
+void PORT_HOOKABLE(btlDispGXPoint2DRasta)(f32 x, f32 y, u8 r, u8 g, u8 b, u8 a) {
+    GXPosition3f32(x, y, 0.0f);
+    GXColor4u8(r, g, b, a);
+}
+
+/** Draws a flat-coloured rectangle from (x0, y0) to (x1, y1); used for action command gauges and bars. */
+void PORT_HOOKABLE(btlDispGXQuads2DRasta)(f32 x0, f32 y0, f32 x1, f32 y1, u8 r, u8 g, u8 b, u8 a) {
+    GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+    btlDispGXPoint2DRasta(x0, y0, r, g, b, a);
+    btlDispGXPoint2DRasta(x1, y0, r, g, b, a);
+    btlDispGXPoint2DRasta(x1, y1, r, g, b, a);
+    btlDispGXPoint2DRasta(x0, y1, r, g, b, a);
+}
+
+/** Emits one textured vertex at (x, y) with texture coordinate (s, t). */
+void btlDispGXPoint2D(f32 x, f32 y, u8 r, u8 g, u8 b, u8 a, f32 s, f32 t) {
+    GXPosition3f32(x, y, 0.0f);
+    GXColor4u8(r, g, b, a);
+    GXTexCoord2f32(s, t);
+}
+
+/** Draws a textured rectangle from (x0, y0) to (x1, y1) with the full texture mapped on it. */
+void PORT_HOOKABLE(btlDispGXQuads2D)(f32 x0, f32 y0, f32 x1, f32 y1, u8 r, u8 g, u8 b, u8 a) {
+    GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+    btlDispGXPoint2D(x0, y0, r, g, b, a, 0.0f, 0.0f);
+    btlDispGXPoint2D(x1, y0, r, g, b, a, 1.0f, 0.0f);
+    btlDispGXPoint2D(x1, y1, r, g, b, a, 1.0f, 1.0f);
+    btlDispGXPoint2D(x0, y1, r, g, b, a, 0.0f, 1.0f);
+}
+/**
+ * GX state for the battle texture planes: textured, vertex colour from the vertices,
+ * alpha from the material register.
+ */
+static void btlDispTexPlaneInit(void) {
+    GXSetCullMode(GX_CULL_NONE);
+    GXClearVtxDesc();
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    GXSetNumChans(1);
+    GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, 0, GX_DF_CLAMP, GX_AF_NONE);
+    GXSetNumTexGens(1);
+    GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
+}
+
+/**
+ * Draws texture id of the battle menu texture palette as a quad centred on the loaded matrix,
+ * sized to the texture, with one colour per corner.
+ * Intensity (I4) textures are drawn as a colour mask, others are modulated.
+ */
+static void btlDispTexPlainGX(u32 id, GXColor color0, GXColor color1, GXColor color2, GXColor color3) {
+    GXTexObj texobj;
+    f32 x, y;
+
+    TEXGetGXTexObjFromPalette(*_battleWorkPointer->menuTex->data, &texobj, id);
+    GXLoadTexObj(&texobj, GX_TEXMAP0);
+    switch (GXGetTexObjFmt(&texobj)) {
+        case GX_TF_I4:
+            GXSetNumTevStages(1);
+            GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+            GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_RASC);
+            GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+            GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
+            GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+            break;
+        default:
+            GXSetNumTevStages(1);
+            GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+            GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+            GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+            GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+            break;
+    }
+
+    x = 0.5f * (f32)GXGetTexObjWidth(&texobj);
+    y = 0.5f * (f32)GXGetTexObjHeight(&texobj);
+    GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+
+    GXPosition3f32(-x, y, 0.0f);
+    GXColor4u8(color0.r, color0.g, color0.b, color0.a);
+    GXTexCoord2f32(0.0f, 0.0f);
+
+    GXPosition3f32(x, y, 0.0f);
+    GXColor4u8(color1.r, color1.g, color1.b, color1.a);
+    GXTexCoord2f32(1.0f, 0.0f);
+
+    GXPosition3f32(x, -y, 0.0f);
+    GXColor4u8(color2.r, color2.g, color2.b, color2.a);
+    GXTexCoord2f32(1.0f, 1.0f);
+
+    GXPosition3f32(-x, -y, 0.0f);
+    GXColor4u8(color3.r, color3.g, color3.b, color3.a);
+    GXTexCoord2f32(0.0f, 1.0f);
+}
+
+/**
+ * Draws a battle menu texture as a flat plane in the 3D scene at (tX, tY, tZ), scaled by (sX, sY);
+ * used for action command signs, status icons, the Yoshi gauge and similar in-world markers.
+ */
+void PORT_HOOKABLE(btlDispTexPlane)(u32 id, GXColor color, s32 unused, f32 tX, f32 tY, f32 tZ, f32 sX, f32 sY) {
+    CameraEntry* camera;
+    Mtx scale, trans, mtx;
+
+    btlDispTexPlaneInit();
+    camera = camGetCurPtr();
+    PSMTXScale(scale, sX, sY, 1.0f);
+    PSMTXTrans(trans, tX, tY, tZ);
+    PSMTXConcat(trans, scale, mtx);
+    PSMTXConcat(camera->view, mtx, mtx);
+    GXLoadPosMtxImm(mtx, 0);
+    btlDispTexPlainGX(id, color, color, color, color);
+}
+
+/** Draws a battle menu texture with a caller-built model matrix, in camera space. */
+void PORT_HOOKABLE(btlDispTexPlane2)(Mtx mtx, u32 id, GXColor color, s32 unused) {
+    CameraEntry* camera;
+    Mtx mtx2;
+
+    btlDispTexPlaneInit();
+    MTXCopy(mtx, mtx2);
+    camera = camGetCurPtr();
+    MTXConcat(camera->view, mtx2, mtx2);
+    GXLoadPosMtxImm(mtx2, 0);
+    btlDispTexPlainGX(id, color, color, color, color);
+}
+
+/** Like btlDispTexPlane2 with a separate colour for each corner (used by a Star Power special move's display). */
+void PORT_HOOKABLE(btlDispTexPlane3)(Mtx mtx, u32 id, GXColor color0, GXColor color1, GXColor color2, GXColor color3, s32 unused) {
+    CameraEntry* camera;
+    Mtx mtx2;
+
+    btlDispTexPlaneInit();
+    PSMTXCopy(mtx, mtx2);
+    camera = camGetCurPtr();
+    PSMTXConcat(camera->view, mtx2, mtx2);
+    GXLoadPosMtxImm(mtx2, 0);
+    btlDispTexPlainGX(id, color0, color1, color2, color3);
+}
+
+/** Returns the width and height in texels of a texture in the battle menu texture palette. */
+void btlDispGetTexSize(u32 id, u16* width, u16* height) {
+    GXTexObj texobj;
+
+    TEXGetGXTexObjFromPalette(*_battleWorkPointer->menuTex->data, &texobj, id);
+    *width = GXGetTexObjWidth(&texobj);
+    *height = GXGetTexObjHeight(&texobj);
+}
+
+/**
+ * Battle display setup at battle start: the battle cameras, the menu display, and BATTLE_DISP_FLAG_STAR_POINTS,
+ * which turns on the Star Point counter.
+ */
+void PORT_HOOKABLE(btlDispInit)(void) {
+    BattleWork* wp = _battleWorkPointer;
+
+    battleCameraInit();
+    battleMenuDispInit();
+    wp->dispFlags |= BATTLE_DISP_FLAG_STAR_POINTS;
+}
+
+/**
+ * Picks the status pose for a unit: the KO pose when it is inactive,
+ * else the first status it has from _status_pose_table (the demos check sleep before stop and freeze,
+ * retail checks it after), else BTL_POSE_NORMAL.
+ */
+BattlePoseType PORT_HOOKABLE(_GetStatusPoseType)(BattleUnit* unit) {
+    s32* table = _status_pose_table;
+    StatusEffectType type;
+
+    if (unit->attributeFlags & UNIT_ATTR_INACTIVE) {
+        return (BattlePoseType)STATUS_INSTANT_KILL;
+    }
+    while (1) {
+        type = *table;
+        if (*table == -1)
+            break;
+        if (PCCALL(((BtlUnit_CheckStatusS8Fn)BtlUnit_CheckStatus)(unit, type), BtlUnit_CheckStatus(unit, type))) {
+            return (BattlePoseType)type;
+        }
+        table++;
+    }
+    return BTL_POSE_NORMAL;
+}
+
+typedef void (*PartsDispCb)(BattleUnitPart*, s32);
+static void BattleStockExpDisp(void);
+void btlDispAnimeSpeed(BattleUnitPart* part, f32 speed);
+static void gravityOffsetControl(BattleUnitPart* part);
+static void floatOffsetControl(BattleUnitPart* part);
+static void statusPoseControl(BattleUnitPart* part);
+f32 getGravityDispOffset(BattleUnitPart* part);
+f32 getFloatDispOffset(BattleUnitPart* part);
+static void btlUnitPartsBlurDisp(CameraId camId, BattleUnitPart* part);
+static void btlUnitItemDisp2(CameraId camId, BattleUnit* unit);
+static void btlUnitStolenItemDisp(CameraId camId, void* param);
+static void btlUnitPartsBlurControl(BattleUnitPart* part, s32 unused, Mtx orientation, GXColor color, f32 rotation);
+
+/**
+ * Battle per-frame display update for every unit:
+ * moves Koops' shell shield after its owner, eases the moveColorLv shading,
+ * applies Tiny (down to half size) and Huge (up to double) to the size, runs status effects and icons,
+ * chooses each part's pose (status, peril, danger, defend), sets the animation speed for Fast and Slow,
+ * picks normal, translucent (invisible) or dodgy draw types, queues the part,
+ * blur and shadow draws and held-item icons, then the Star Point counter, stage, command menu,
+ * audience and break slot. Retail drops the shell to the floor height.
+ */
+void PORT_HOOKABLE(btlDispMain)(void) {
+    BattleUnit* unit;
+    BattleUnitPart* part;
+    BattleWork* wp = _battleWorkPointer;
+    s32 i;
+    const char* poseName;
+    BattleUnit* target;
+    s32 loop;
+    s32 type;
+    BattleUnit* partner;
+    f32 h;
+    f32 scale;
+    f64 dist;
+    Vec tpos;
+    s32 xlu;
+    Vec pos;
+    Vec zpos;
+    Vec ppos;
+    Vec spos;
+    Vec vpos;
+    Vec viv;
+    f32 wx;
+    f32 wy;
+    f32 wz;
+    s8 turns;
+    s8 strength;
+
+    for (i = 0; i < BATTLE_UNIT_MAX; i++) {
+        unit = BattleGetUnitPtr(_battleWorkPointer, i);
+        if (!unit)
+            continue;
+        if (unit->currentKind == UNIT_SHELL_SHIELD && unit->work[UW_KOURA_FOLLOWS_UNIT] != 0) {
+            target = BattleGetUnitPtr(wp, unit->work[UW_KOURA_SHIELDED_UNIT]);
+            if (target) {
+                if (target->attackEventId && evtCheckID(target->attackEventId)) {
+                    if (!((u32)target->attackEventFlags & ATTACK_EVENT_SHELL_FOLLOWS))
+                        goto next;
+                }
+                if (target->damageEventId && evtCheckID(target->damageEventId))
+                    goto next;
+                BtlUnit_GetPos(unit, &pos.x, &pos.y, &pos.z);
+                BtlUnit_GetPos(target, &tpos.x, &tpos.y, &tpos.z);
+#if VERSION <= VERSION_DEMO_JP
+                tpos.z += 5.0f;
+#else
+                tpos.z += 7.0f;
+#endif
+#if VERSION >= VERSION_JP
+                // retail puts the shell on the floor; the demo keeps it at the target's height
+                h = BattleGetFloorHeight(wp, tpos.x, tpos.y, tpos.z);
+#endif
+                switch (unit->work[UW_KOURA_FOLLOWS_UNIT]) {
+                    case KOURA_FOLLOW_TRAIL:
+                        dist = __fabs(pos.x - tpos.x);
+                        if (dist > 10.0) {
+                            if (tpos.x > pos.x) {
+                                pos.x = pos.x + ((tpos.x - pos.x) - 10.0f);
+                            } else {
+                                pos.x = pos.x - ((pos.x - tpos.x) - 10.0f);
+                            }
+                        }
+                        BtlUnit_SetPos(unit, pos.x, tpos.y, tpos.z);
+                        break;
+                    case KOURA_FOLLOW_SLIDE:
+                        if (__fabs(pos.x - tpos.x) < 1.0) {
+#if VERSION <= VERSION_DEMO_JP
+                            BtlUnit_SetPos(unit, tpos.x, tpos.y, tpos.z);
+#else
+                            BtlUnit_SetPos(unit, tpos.x, h, tpos.z);
+#endif
+                            unit->work[UW_KOURA_FOLLOWS_UNIT] = KOURA_FOLLOW_ON;
+                        } else if (tpos.x > pos.x) {
+                            pos.x += 1.0f;
+#if VERSION <= VERSION_DEMO_JP
+                            BtlUnit_SetPos(unit, pos.x, tpos.y, tpos.z);
+#else
+                            BtlUnit_SetPos(unit, pos.x, h, tpos.z);
+#endif
+                        } else {
+                            pos.x -= 1.0f;
+#if VERSION <= VERSION_DEMO_JP
+                            BtlUnit_SetPos(unit, pos.x, tpos.y, tpos.z);
+#else
+                            BtlUnit_SetPos(unit, pos.x, h, tpos.z);
+#endif
+                        }
+                        break;
+                    default:
+#if VERSION <= VERSION_DEMO_JP
+                        BtlUnit_SetPos(unit, tpos.x, tpos.y, tpos.z);
+#else
+                        BtlUnit_SetPos(unit, tpos.x, h, tpos.z);
+#endif
+                        break;
+                }
+            }
+        }
+    next:
+        loop = unit->moveColorLvDisp;
+        BtlUnit_OffUnitFlag(unit, 2);
+        if (loop != unit->moveColorLv) {
+            BtlUnit_OnUnitFlag(unit, 2);
+            if (unit->moveColorLv > loop) {
+                loop += 12;
+                if (loop > unit->moveColorLv)
+                    loop = unit->moveColorLv;
+            } else {
+                loop -= 2;
+                if (loop < unit->moveColorLv)
+                    loop = unit->moveColorLv;
+            }
+        }
+        unit->moveColorLvDisp = loop;
+        BtlUnit_HpGaugeMain(unit);
+        unit->sizeMultiplier = 1.0f;
+        BtlUnit_GetStatus(unit, STATUS_TINY, &turns, &strength);
+        if (turns > 0 && strength < 0) {
+            scale = 0.5f * strength + 1.0f;
+            if (scale < 0.5f)
+                scale = 0.5f;
+            unit->sizeMultiplier *= scale;
+        }
+        BtlUnit_GetStatus(unit, STATUS_HUGE, &turns, &strength);
+        if (turns > 0 && strength > 0) {
+            scale = 1.0f + strength;
+            if (scale > 2.0f)
+                scale = 2.0f;
+            unit->sizeMultiplier *= scale;
+        }
+        BattleStatusEffectMain(unit);
+        BattleStatusIconMain(unit);
+
+        for (part = unit->parts; part; part = part->nextPart) {
+            if (part->poseId == -1)
+                continue;
+            poseName = PART_POSENAME(part);
+            if (!(part->animFlags & PART_ANIM_MANUAL_POSE)) {
+                type = _GetStatusPoseType(unit);
+                if (unit->currentKind >= UNIT_GOOMBA && unit->currentKind < UNIT_UNUSED_TREE) {
+                    poseName = searchPoseTbl(part->poseTable, type);
+                } else {
+                    if (type == BTL_POSE_NORMAL && !BtlUnit_CheckStatus(unit, STATUS_HOLD_FAST) && (unit->statusFlags & STATUS_FLAG_PERIL)) {
+                        poseName = BtlUnit_GetPoseNameFromType(part, BTL_POSE_PERIL);
+                        if (!poseName)
+                            poseName = searchPoseTbl(part->poseTable, BTL_POSE_NORMAL);
+                    } else if (type == BTL_POSE_NORMAL && !BtlUnit_CheckStatus(unit, STATUS_HOLD_FAST) && (unit->statusFlags & STATUS_FLAG_DANGER)) {
+                        poseName = BtlUnit_GetPoseNameFromType(part, BTL_POSE_DANGER);
+                        if (!poseName)
+                            poseName = searchPoseTbl(part->poseTable, BTL_POSE_NORMAL);
+                    } else {
+                        poseName = searchPoseTbl(part->poseTable, type);
+                    }
+                    if (BtlUnit_CheckStatusFlag(unit, STATUS_FLAG_DEFENDING) && BtlUnit_CanActStatus(unit)) {
+                        poseName = BtlUnit_GetPoseNameFromType(part, BTL_POSE_DEFEND);
+                    }
+                }
+                if (BtlUnit_CheckStatus(unit, STATUS_FAST)) {
+                    btlDispAnimeSpeed(part, 2.0f);
+                } else if (BtlUnit_CheckStatus(unit, STATUS_SLOW)) {
+                    btlDispAnimeSpeed(part, 0.5f);
+                } else {
+                    btlDispAnimeSpeed(part, 1.0f);
+                }
+            } else {
+                btlDispAnimeSpeed(part, 1.0f);
+            }
+            if (part->animFlags & PART_ANIM_CHANGE) {
+                xlu = 0;
+                part->animFlags &= ~PART_ANIM_CHANGE;
+                // BUG: `&=` where `&` was meant: this clears PART_ANIM_RESTART and tests the flags that are left (rlwinm. + stw),
+                // so the pose restarts whenever another flag (normally PART_ANIM_MANUAL_POSE) is set. The only
+                // script that sets PART_ANIM_RESTART (Hooktail, after a pose change) gets the restart anyway: no visible effect.
+                if (part->animFlags &= ~PART_ANIM_RESTART) {
+                    animPoseSetAnim(part->poseId, poseName, TRUE);
+                } else {
+                    animPoseSetAnim(part->poseId, poseName, FALSE);
+                }
+                PART_POSESTATE(part) = 0;
+                if (part->animFlags & PART_ANIM_PERA) {
+                    PART_POSETYPE(part) = 0;
+                } else {
+                    PART_POSETYPE(part) = 1;
+                    if (BtlUnit_CheckStatus(unit, STATUS_INVISIBLE) || part->color.a != 0xFF) {
+                        PART_POSETYPE(part) = 7;
+                        xlu = 1;
+                    }
+                }
+                if (!(part->animFlags & PART_ANIM_MANUAL_POSE) || (part->animFlags & PART_ANIM_HURT_POSE) || (part->animFlags & PART_ANIM_COMMAND_WAIT)) {
+                    PART_POSETYPE(part) = 1;
+                    if (BtlUnit_CheckStatus(unit, STATUS_INVISIBLE) || part->color.a != 0xFF) {
+                        PART_POSETYPE(part) = 7;
+                        xlu = 1;
+                    }
+                    if (BtlUnit_CheckStatus(unit, STATUS_DODGY)) {
+                        PART_POSETYPE(part) = 4;
+                        xlu = 1;
+                    }
+                }
+                if (xlu && (part->attributes & PART_ATTR_NO_TRANSLUCENT_POSE)) {
+                    xlu = 0;
+                    PART_POSETYPE(part) = 0;
+                }
+                if (!(part->animFlags & PART_ANIM_PERA)) {
+                    if (xlu && !(part->animFlags & PART_ANIM_XLU)) {
+                        part->animFlags |= PART_ANIM_XLU;
+                    } else if (!xlu && (part->animFlags & PART_ANIM_XLU)) {
+                        part->animFlags &= ~PART_ANIM_XLU;
+                    }
+                }
+            }
+            gravityOffsetControl(part);
+            floatOffsetControl(part);
+            statusPoseControl(part);
+            BtlUnit_GetPartsWorldPos(part, &wx, &wy, &wz);
+            animPoseMain(part->poseId);
+#ifdef TARGET_PC /* Play as Luigi: Mario's unit's body; a versus battle's Luigi (port/include/port/versus.h) */
+            if (portBrothersLuigiUnit(unit) && part->kindPartParams->partNum == 1) {
+                portLuigiUpdate(PORT_LUIGI_VERSUS, part->poseId, TRUE); /* Brothers mode's Luigi (port/include/port/brothers.h) */
+            } else if (unit->currentKind == UNIT_MARIO && unit->alliance == 0 && part->kindPartParams->partNum == 1) {
+                portLuigiUpdate(PORT_LUIGI_BATTLE, part->poseId, !portVersusOn());
+            } else if (unit->currentKind == UNIT_MARIO && unit->alliance == 0 && part->kindPartParams->partNum == 3) {
+                /* Hammer Throw's hammer: the pick's own thrown thing (port/include/port/luigi.h) */
+                portPlayAsThrown(part->poseId,
+                                 !(unit->attributeFlags & UNIT_ATTR_HIDDEN) && !(part->attributes & PART_ATTR_HIDDEN),
+                                 wx, wy, wz);
+            } else if (unit->currentKind == UNIT_MARIO && unit->alliance == 1 && part->kindPartParams->partNum == 1) {
+                portLuigiUpdate(PORT_LUIGI_VERSUS, part->poseId, TRUE);
+            } else if (unit->currentKind != UNIT_MARIO && !portVersusOn()) {
+                /* Play as Bowser (or Peach): their own units, Bowser's boss fights, are Mario */
+                portLuigiNpcUpdate(part->poseId);
+            }
+#endif
+            zpos = (Vec){wx, wy, wz + part->dispZOffset};
+            part->dispColor.a = part->kindPartParams->baseAlpha;
+            if (BtlUnit_CheckStatus(unit, STATUS_INVISIBLE) || (unit->attributeFlags & UNIT_ATTR_INTANGIBLE)) {
+                part->dispColor.a = (part->dispColor.a << 7) / 255;
+            }
+            part->dispColor.a = part->dispColor.a * part->color.a / 255;
+            part->dispColor.r = part->color.r;
+            part->dispColor.g = part->color.g;
+            part->dispColor.b = part->color.b;
+            if (!(unit->attributeFlags & UNIT_ATTR_HIDDEN) && !(part->attributes & PART_ATTR_HIDDEN)) {
+#ifdef TARGET_PC
+                if (!(part->attributes & PART_ATTR_MAIN) || !(unit->attributeFlags & UNIT_ATTR_VEILED) ||
+                    portPm64DrawVeiled(unit)) {
+#else
+                if (!(part->attributes & PART_ATTR_MAIN) || !(unit->attributeFlags & UNIT_ATTR_VEILED)) {
+#endif
+                    if (part->dispColor.a < 0xFF || animPoseTestXLU(part->poseId)) {
+                        if (!(part->animFlags & PART_ANIM_NO_DISP)) {
+                            dispEntry(CAMERA_3D, dispCalcZ(&zpos), 2, (DispCallback)btlUnitPartsDisp, part);
+                        }
+                    } else {
+                        if (!(part->animFlags & PART_ANIM_NO_DISP)) {
+                            dispEntry(CAMERA_3D, dispCalcZ(&zpos), 1, (DispCallback)btlUnitPartsDisp, part);
+                        }
+                    }
+                }
+                if (part->attributes & PART_ATTR_BLUR) {
+                    dispEntry(CAMERA_3D, wz, 2, (DispCallback)btlUnitPartsBlurDisp, part);
+                }
+            }
+            if (!(unit->attributeFlags & UNIT_ATTR_NO_SHADOW) && !(part->attributes & PART_ATTR_NO_SHADOW)) {
+                BtlUnit_GetPartsWorldPos(part, &ppos.x, &ppos.y, &ppos.z);
+                spos = ppos;
+                if ((unit->flags & UNIT_FLAG_SHARED_SHADOW) && (partner = BattleGetPartnerPtr(wp, unit)) != NULL) {
+                    BtlUnit_GetPos(partner, &vpos.x, &vpos.y, &vpos.z);
+                    spos.x += vpos.x;
+                    spos.x *= 0.5f;
+                    spos.y += vpos.y;
+                    spos.y *= 0.5f;
+                    spos.z += vpos.z;
+                    spos.z *= 0.5f;
+                }
+#ifdef TARGET_PC /* Bowser breathing in a hammer move's place is drawn back from his unit (port/include/port/fire_breath.h) */
+                if (unit->currentKind == UNIT_MARIO && unit->alliance == 0 && part->kindPartParams->partNum == 1) {
+                    spos.x += portFireBreathStandOff();
+                    ppos.y += portFireBreathLift(); /* (up in his stomp: the shadow shrinks under him) */
+                }
+#endif
+                spos.y = BattleGetFloorHeight(wp, spos.x, spos.y, spos.z);
+                h = spos.y;
+                if (ppos.y <= h) {
+                    scale = 1.0f;
+                } else {
+                    scale = (100.0f - (ppos.y - h)) / 100.0f;
+                }
+                if (scale > 1.0)
+                    scale = 1.0f;
+                if (scale < 0.1f)
+                    scale = 0.1f;
+                scale = scale * ((f32)part->shadowSize * unit->scale.x * part->scale.x * unit->sizeMultiplier);
+                scale = scale * part->shadowScale;
+                if ((unit->flags & UNIT_FLAG_SHARED_SHADOW) && scale < 16.0f)
+                    scale = 16.0f;
+                if (scale < 10.0f)
+                    scale = 8.0f;
+                shadowEntry(spos.x, 10.0f + h, spos.z, scale);
+            }
+            {
+                s32 k = unit->currentKind;
+                if (k == UNIT_VIVIAN || k == UNIT_DOOPLISS_CHAPTER8_VIVIAN || k == UNIT_MARILYN_CHAPTER8 || (u32)(k - UNIT_BELDAM_CHAPTER2) <= 2 ||
+                    (u32)(k - UNIT_UNUSED_BELDAM2) <= 4 || k == UNIT_BELDAM_CHAPTER8) {
+                    viv.x = unit->work[UW_VIVIAN_SHADOW_X];
+                    viv.y = unit->work[UW_VIVIAN_SHADOW_Y];
+                    viv.z = unit->work[UW_VIVIAN_SHADOW_Z];
+                    animPoseVivianMain(part->poseId, &viv);
+                }
+            }
+            BtlUnit_ControlPoseSoundMain(part);
+        }
+        if (unit->heldItem) {
+            if ((unit->flags & UNIT_FLAG_HOLDING_STOLEN_ITEM) && !(unit->flags & UNIT_FLAG_HIDE_HELD_ITEM)) {
+                dispEntry(CAMERA_3D, 0.0f, 2, (DispCallback)btlUnitStolenItemDisp, unit);
+            } else if ((!(unit->flags & UNIT_FLAG_TURN_SKIPPED) || (unit->flags & UNIT_FLAG_FORCE_SHOW_ITEM)) && !(unit->flags & UNIT_FLAG_HIDE_HELD_ITEM)) {
+                dispEntry(CAMERA_3D, 0.0f, 2, (DispCallback)btlUnitItemDisp, unit);
+            }
+        } else if (wp->flags & BATTLE_FLAG_SHOW_HELD_ITEMS) {
+            dispEntry(CAMERA_3D, 0.0f, 2, (DispCallback)btlUnitItemDisp2, unit);
+        }
+    }
+    BattleStockExpDisp();
+    BattleStageDisp();
+    BattleCommandDisplay(wp);
+    BattleAudience_Disp();
+    BattleBreakSlot_Disp();
+    if (wp->flags & BATTLE_FLAG_SHOW_ALL_STATUS_ICONS)
+        wp->flags &= ~BATTLE_FLAG_SHOW_ALL_STATUS_ICONS;
+    if (wp->flags & BATTLE_FLAG_SHOW_HELD_ITEMS)
+        wp->flags &= ~BATTLE_FLAG_SHOW_HELD_ITEMS;
+}
+
+#define MTX_TRANS_NEG(m, v) PSMTXTrans(m, -(v).x, -(v).y, -(v).z)
+#define MTX_TRANS(m, v) PSMTXTrans(m, (v).x, (v).y, (v).z)
+#define CAMDIR(c) angleABf((c)->cameraPos.x, (c)->cameraPos.z, (c)->cameraAt.x, (c)->cameraAt.z)
+
+/**
+ * Draw callback for one unit part: builds the model matrix from the unit's and part's position,
+ * rotation (in the part's rotation order), scale and size multiplier,
+ * mirrors it when the part faces away from the camera,
+ * then draws the pose tinted by its colour (black when blackened, green-tinted for poison,
+ * dimmed by moveColorLv) with the Charge shine. Also records the matrix for the blur trail.
+ */
+void PORT_HOOKABLE(btlUnitPartsDisp)(CameraId camId, BattleUnitPart* param) {
+    Mtx uMtx;
+    Mtx drawMtx;
+    Mtx pS2;
+    Mtx blurMtx;
+    Mtx uM;
+    Mtx pPos2;
+    Mtx pTN2;
+    Mtx pT2;
+    Mtx pRx2;
+    Mtx pRy2;
+    Mtx pRz2;
+    Mtx pM;
+    Mtx uPos;
+    Mtx uDisp;
+    Mtx uRx;
+    Mtx uRy;
+    Mtx uRz;
+    Mtx uTN;
+    Mtx uT;
+    Mtx uS;
+    Mtx pPos;
+    Mtx pDisp;
+    Mtx pRx;
+    Mtx pRy;
+    Mtx pRz;
+    Mtx pTN;
+    Mtx pT;
+    Mtx pS;
+    Mtx mT5;
+    BattleWork* wp;
+    BattleUnitPart* part;
+    BattleUnit* unit;
+    s32 gz;
+    CameraEntry* cam;
+    f32 rotY;
+    f32 ex;
+    f32 ey;
+    f32 ez;
+    f32 x, y, z;
+    f32 angle;
+    f32 dir;
+    f32 camAngle;
+    f32 a;
+    f32 zscale;
+    GXColor* color;
+    part = param;
+    wp = _battleWorkPointer;
+    zscale = 1.0f;
+    unit = part->owner;
+    if (part->poseId < 0)
+        return;
+    // FAKE: dead int guard (COLOURING W). part becomes a multi-def named local (not folded back into the param), so it
+    // numbers above unit, and gz adds wp's missing neighbour; the arm is deleted after colouring and leaves no code.
+    gz = 0;
+    if (gz != 0)
+        part = (BattleUnitPart*)unit;
+
+    MTX_TRANS_NEG(uTN, unit->rotationOffset);
+    MTX_TRANS(uT, unit->rotationOffset);
+    MTX_TRANS(uDisp, unit->displayOffset);
+    MTX_TRANS(uPos, unit->position);
+    PSMTXRotRad(uRx, 'x', 0.017453292f * (unit->rotation.x + unit->baseRotation.x));
+    PSMTXRotRad(uRy, 'y', 0.017453292f * (unit->rotation.y + unit->baseRotation.y));
+    PSMTXRotRad(uRz, 'z', 0.017453292f * (unit->rotation.z + unit->baseRotation.z));
+    PSMTXScale(uS, unit->sizeMultiplier * (unit->baseScale.x * unit->scale.x), unit->sizeMultiplier * (unit->baseScale.y * unit->scale.y), unit->baseScale.z * unit->scale.z);
+    PSMTXIdentity(uM);
+    PSMTXConcat(uS, uM, uM);
+    PSMTXConcat(uTN, uM, uM);
+    PSMTXConcat(uRy, uM, uM);
+    PSMTXConcat(uRz, uM, uM);
+    PSMTXConcat(uRx, uM, uM);
+    PSMTXConcat(uT, uM, uMtx);
+    PSMTXConcat(uDisp, uMtx, uMtx);
+
+    angle = 270.0f;
+    if (part->attributes & PART_ATTR_WORLD_POSITION) {
+        if (part->faceDirection >= 0)
+            angle = 90.0f;
+        x = part->position.x;
+        y = part->position.y + getGravityDispOffset(part) + getFloatDispOffset(part);
+        z = part->position.z;
+        cam = camGetCurPtr();
+        a = CAMDIR(cam);
+        dir = reviseAngle(a - angleABf(cam->cameraPos.x, cam->cameraPos.z, x, z));
+        MTX_TRANS_NEG(pTN2, part->rotationOffset);
+        MTX_TRANS(pT2, part->rotationOffset);
+        PSMTXRotRad(pRx2, 'x', 0.017453292f * (part->rotation.x + part->baseRotation.x));
+        PSMTXRotRad(pRy2, 'y', 0.017453292f * (dir + (part->rotation.y + part->baseRotation.y)));
+        PSMTXRotRad(pRz2, 'z', 0.017453292f * (part->rotation.z + part->baseRotation.z));
+        PSMTXTrans(pPos2, x, y, z);
+        rotY = reviseAngle(-1.0f * angle - 90.0f);
+        z = reviseAngle(part->baseRotation.y + (rotY + part->rotation.y));
+        cam = camGetCurPtr();
+        camAngle = CAMDIR(cam);
+        a = reviseAngle(z + camAngle);
+        if (a >= 90.0f && a <= 270.0f) {
+            zscale *= -1.0f;
+            PSMTXRotRad(pRy2, 'y', 0.017453292f * ((dir + (part->rotation.y + part->baseRotation.y)) - 2.0f * (180.0f - (a - camAngle))));
+        }
+        if (part->attributes & PART_ATTR_IGNORE_UNIT_SCALE) {
+            PSMTXScale(pS2, part->baseScale.x * part->scale.x, part->baseScale.y * part->scale.y, zscale * (part->baseScale.z * part->scale.z));
+        } else {
+            PSMTXScale(pS2, unit->sizeMultiplier * (part->baseScale.x * part->scale.x), unit->sizeMultiplier * (part->baseScale.y * part->scale.y), zscale * (part->baseScale.z * part->scale.z));
+        }
+        PSMTXIdentity(pM);
+        PSMTXConcat(pS2, pM, pM);
+        PSMTXConcat(pTN2, pM, pM);
+        PSMTXConcat(pRz2, pM, pM);
+        PSMTXConcat(pRx2, pM, pM);
+        PSMTXConcat(pRy2, pM, pM);
+        PSMTXConcat(pT2, pM, pM);
+        PSMTXConcat(pPos2, pM, drawMtx);
+        PSMTXCopy(drawMtx, blurMtx);
+        PSMTXTrans(mT5, 0.0f, 0.0f, -5.0f);
+        PSMTXConcat(mT5, blurMtx, blurMtx);
+    } else {
+        if (unit->faceDirection >= 0)
+            angle = 90.0f;
+        dir = part->faceDirection;
+        if (dir > 0.0f) {
+            dir = 1.0f;
+        } else if (dir < 0.0f) {
+            dir = -1.0f;
+        } else {
+            dir = wp->alliances[unit->alliance].attackDirection;
+        }
+        ex = part->positionOffset.x * dir + unit->position.x;
+        ey = unit->position.y + part->positionOffset.y + getGravityDispOffset(part) + getFloatDispOffset(part);
+        ez = unit->position.z + part->positionOffset.z;
+        dir = 0.0f;
+        if (part->owner->attributeFlags & UNIT_ATTR_BILLBOARD) {
+            cam = camGetCurPtr();
+            a = CAMDIR(cam);
+            dir = reviseAngle(a - angleABf(cam->cameraPos.x, cam->cameraPos.z, ex, ez));
+        }
+        MTX_TRANS_NEG(pTN, part->rotationOffset);
+        MTX_TRANS(pT, part->rotationOffset);
+        PSMTXRotRad(pRx, 'x', 0.017453292f * (part->rotation.x + part->baseRotation.x));
+        PSMTXRotRad(pRy, 'y', 0.017453292f * (dir + (part->rotation.y + part->baseRotation.y)));
+        PSMTXRotRad(pRz, 'z', 0.017453292f * (part->rotation.z + part->baseRotation.z));
+        PSMTXTrans(pPos, ex, ey, ez);
+        MTX_TRANS(pDisp, part->displayOffset);
+        rotY = reviseAngle(-1.0f * angle - 90.0f);
+        if (!(part->owner->flags & UNIT_FLAG_NO_BACKFACE_FLIP)) {
+            a = reviseAngle(rotY + unit->rotation.y + part->rotation.y + unit->baseRotation.y + part->baseRotation.y);
+            cam = camGetCurPtr();
+            a = reviseAngle(a + CAMDIR(cam));
+            if (a >= 90.0f && a <= 270.0f) {
+                PSMTXScale(uS, unit->sizeMultiplier * (unit->baseScale.x * unit->scale.x), unit->sizeMultiplier * (unit->baseScale.y * unit->scale.y), -1.0f * (unit->baseScale.z * unit->scale.z));
+                PSMTXIdentity(uM);
+                PSMTXConcat(uS, uM, uM);
+                PSMTXConcat(uTN, uM, uM);
+                switch (part->rotationOrder) {
+                    case 0:
+                        PSMTXConcat(uRy, uM, uM);
+                        PSMTXConcat(uRz, uM, uM);
+                        PSMTXConcat(uRx, uM, uM);
+                        break;
+                    case 1:
+                        PSMTXConcat(uRy, uM, uM);
+                        PSMTXConcat(uRx, uM, uM);
+                        PSMTXConcat(uRz, uM, uM);
+                        break;
+                    case 2:
+                        PSMTXConcat(uRx, uM, uM);
+                        PSMTXConcat(uRy, uM, uM);
+                        PSMTXConcat(uRz, uM, uM);
+                        break;
+                    case 3:
+                        PSMTXConcat(uRx, uM, uM);
+                        PSMTXConcat(uRz, uM, uM);
+                        PSMTXConcat(uRy, uM, uM);
+                        break;
+                    case 4:
+                        PSMTXConcat(uRz, uM, uM);
+                        PSMTXConcat(uRx, uM, uM);
+                        PSMTXConcat(uRy, uM, uM);
+                        break;
+                    case 5:
+                        PSMTXConcat(uRz, uM, uM);
+                        PSMTXConcat(uRy, uM, uM);
+                        PSMTXConcat(uRx, uM, uM);
+                        break;
+                }
+                PSMTXConcat(uT, uM, uMtx);
+                PSMTXConcat(uDisp, uMtx, uMtx);
+            }
+        }
+        PSMTXScale(pS, part->baseScale.x * part->scale.x, part->baseScale.y * part->scale.y, zscale * (part->baseScale.z * part->scale.z));
+        PSMTXIdentity(uM);
+        PSMTXConcat(uMtx, uM, uM);
+        PSMTXConcat(pS, uM, uM);
+        PSMTXConcat(pTN, uM, uM);
+        switch (part->rotationOrder) {
+            case 0:
+                PSMTXConcat(pRy, uM, uM);
+                PSMTXConcat(pRz, uM, uM);
+                PSMTXConcat(pRx, uM, uM);
+                break;
+            case 1:
+                PSMTXConcat(pRy, uM, uM);
+                PSMTXConcat(pRx, uM, uM);
+                PSMTXConcat(pRz, uM, uM);
+                break;
+            case 2:
+                PSMTXConcat(pRx, uM, uM);
+                PSMTXConcat(pRy, uM, uM);
+                PSMTXConcat(pRz, uM, uM);
+                break;
+            case 3:
+                PSMTXConcat(pRx, uM, uM);
+                PSMTXConcat(pRz, uM, uM);
+                PSMTXConcat(pRy, uM, uM);
+                break;
+            case 4:
+                PSMTXConcat(pRz, uM, uM);
+                PSMTXConcat(pRx, uM, uM);
+                PSMTXConcat(pRy, uM, uM);
+                break;
+            case 5:
+                PSMTXConcat(pRz, uM, uM);
+                PSMTXConcat(pRy, uM, uM);
+                PSMTXConcat(pRx, uM, uM);
+                break;
+        }
+        PSMTXConcat(pT, uM, uM);
+        PSMTXConcat(pPos, uM, drawMtx);
+        PSMTXConcat(pDisp, drawMtx, drawMtx);
+        PSMTXCopy(drawMtx, blurMtx);
+        PSMTXTrans(mT5, 0.0f, 0.0f, -5.0f);
+        PSMTXConcat(mT5, blurMtx, blurMtx);
+    }
+
+    color = &part->drawColor;
+    *color = part->dispColor;
+    if (part->animFlags & PART_ANIM_BLACKEN) {
+        color->r = 0;
+        color->g = 0;
+        color->b = 0;
+    }
+    if (part->animFlags & PART_ANIM_BLACKEN_EVT) {
+        color->r = 0;
+        color->g = 0;
+        color->b = 0;
+    }
+    if (color->r == 0xFF && color->g == 0xFF && color->b == 0xFF) {
+        if (BtlUnit_CheckStatus(unit, STATUS_POISON)) {
+            color->r = color->r * 160 / 255;
+            color->b = color->r * 160 / 255;
+        }
+        color->r = color->r * unit->moveColorLvDisp / 255;
+        color->g = color->g * unit->moveColorLvDisp / 255;
+        color->b = color->b * unit->moveColorLvDisp / 255;
+    }
+    animPoseSetMaterialEvtColor(part->poseId, *color);
+    animPoseSetMaterialFlagOn(part->poseId, ANIM_MATERIAL_FLAG_EVT_COLOR);
+    if (part->dispCallback) {
+        part->dispCallback(part, 0);
+    }
+    if (BtlUnit_CheckStatus(unit, STATUS_CHARGE)) {
+        animPoseSetMaterialFlagOn(part->poseId, ANIM_MATERIAL_FLAG_CHARGE_SHINE);
+    } else {
+        animPoseSetMaterialFlagOff(part->poseId, ANIM_MATERIAL_FLAG_CHARGE_SHINE);
+    }
+    animPoseDrawMtx(part->poseId, drawMtx, 1, rotY, 2.0f);
+    animPoseDrawMtx(part->poseId, drawMtx, 2, rotY, 2.0f);
+    animPoseDrawMtx(part->poseId, drawMtx, 3, rotY, 2.0f);
+    if (part->dispCallback) {
+        part->dispCallback(part, 1);
+    }
+    btlUnitPartsBlurControl(part, 0, blurMtx, *color, rotY);
+}
+
+#pragma push
+// dead assignments optimisation off for btlUnitItemDisp, btlUnitItemDisp2, btlUnitStolenItemDisp and 15 more: the original register allocation and scheduling need it
+#pragma opt_dead_assignments off
+/**
+ * Draws the enemy's held item icon above its head when it is an item the enemy can use;
+ * with BATTLE_FLAG_SHOW_HELD_ITEMS a Mushroom stands in when it has none usable.
+ */
+static void btlUnitItemDisp(CameraId camId, BattleUnit* unit) {
+    BattleWork* wp = _battleWorkPointer;
+    s32 item;
+    f32 height;
+    Vec pos;
+
+    height = BtlUnit_GetHeight(unit);
+
+    item = BtlUnit_EnemyItemCanUseCheck(unit->heldItem);
+    if (wp->flags & BATTLE_FLAG_SHOW_HELD_ITEMS && !item) {
+        item = 0x94;
+    }
+    if (item) {
+        BtlUnit_GetPos(unit, &pos.x, &pos.y, &pos.z);
+        pos.x += unit->heldItemBaseOffset.x;
+        pos.y += unit->heldItemBaseOffset.y;
+        pos.z += unit->heldItemBaseOffset.z;
+        pos.x += unit->heldItemOffset.x;
+        pos.y += unit->heldItemOffset.y;
+        pos.z += unit->heldItemOffset.z;
+        PCCALL(((IconDispGxArgOrderFn)iconDispGx)(1.0f, &pos, 0, itemDataTable[item].icon_id), iconDispGx(&pos, (s16)ICON_FLAG_PORT_ITEM, itemDataTable[item].icon_id, 1.0f));
+#if defined(TARGET_PC) && defined(TTYD_BACKEND_AURORA)
+        /* PC port: a solid icon drawn see-through: its depth too, for a pass that reads it (dispdrv.h) */
+        if (portDispDepthPassBegin(camId)) {
+            iconDispGx(&pos, (s16)ICON_FLAG_PORT_ITEM, itemDataTable[item].icon_id, 1.0f);
+            portDispDepthPassEnd();
+        }
+#endif
+    }
+}
+#pragma pop
+
+/**
+ * Held-item draw for units with no held item while BATTLE_FLAG_SHOW_HELD_ITEMS is set;
+ * only for enemy kinds (below 0xD8, 0xDE-0xDF and 0xE0-0xE6).
+ */
+static void btlUnitItemDisp2(CameraId camId, BattleUnit* unit) {
+    BattleWork* wp = _battleWorkPointer;
+    s32 kind = unit->currentKind;
+
+    if (kind >= UNIT_GOOMBA && kind < UNIT_UNUSED_TREE)
+        goto disp;
+    if (kind >= UNIT_MARIO && kind < UNIT_GOOMBELLA)
+        goto disp;
+    if (kind < UNIT_GOOMBELLA || kind >= UNIT_MAX)
+        return;
+disp:
+    if (wp->flags & BATTLE_FLAG_SHOW_HELD_ITEMS) {
+        btlUnitItemDisp(camId, unit);
+    } else {
+        wp->flags |= BATTLE_FLAG_SHOW_HELD_ITEMS;
+        btlUnitItemDisp(camId, unit);
+        wp->flags &= ~BATTLE_FLAG_SHOW_HELD_ITEMS;
+    }
+}
+
+/** Draws an item stolen from Mario (by a Bandit or similar) floating above the thief's head. */
+static void btlUnitStolenItemDisp(CameraId camId, void* param) {
+    BattleUnit* unit = param;
+    Vec pos;
+    s32 item = unit->heldItem;
+
+    BtlUnit_GetPos(unit, &pos.x, &pos.y, &pos.z);
+    pos.y += 5.0f + unit->sizeMultiplier * (f32)BtlUnit_GetHeight(unit);
+    PCCALL(((IconDispGxArgOrderFn)iconDispGx)(1.0f, &pos, 0, itemDataTable[item].icon_id), iconDispGx(&pos, (s16)ICON_FLAG_PORT_ITEM, itemDataTable[item].icon_id, 1.0f));
+#if defined(TARGET_PC) && defined(TTYD_BACKEND_AURORA)
+    if (portDispDepthPassBegin(camId)) { /* (as btlUnitItemDisp) */
+        iconDispGx(&pos, (s16)ICON_FLAG_PORT_ITEM, itemDataTable[item].icon_id, 1.0f);
+        portDispDepthPassEnd();
+    }
+#endif
+}
+
+/** Records this frame's blur entry for a part, active only for parts with PART_ATTR_BLUR. */
+static void btlUnitPartsBlurControl(BattleUnitPart* part, s32 unused, Mtx orientation, GXColor color, f32 rotation) {
+#ifdef TARGET_PC
+    portInterpKeep(&part->blurWork, sizeof(part->blurWork)); /* the trail steps in each draw */
+#endif
+
+    if (part->attributes & PART_ATTR_BLUR) {
+        _partsBlurControl(part, 1, orientation, color, rotation);
+    } else {
+        _partsBlurControl(part, 0, orientation, color, rotation);
+    }
+}
+
+/**
+ * Shifts the part's 10-entry blur history down one and stores this frame's matrix,
+ * colour and blur colours in entry 0.
+ */
+static void _partsBlurControl(BattleUnitPart* part, s32 flags, Mtx orientation, GXColor color, f32 rotation) {
+    BattleWorkUnitPartBlur* blur;
+    int i;
+
+    blur = &part->blurWork;
+    for (i = 9; i > 0; i--) { // shift all slots forward one
+        blur->work[i] = blur->work[i - 1];
+    }
+    blur->work[0].flags = flags;
+    MTXCopy(orientation, blur->work[0].orientation);
+    blur->work[0].rotation = rotation;
+    blur->work[0].base = color;
+    blur->work[0].blurColor[0] = blur->color[0];
+    blur->work[0].blurColor[1] = blur->color[1];
+    if (blur->flags & 1 && blur->work[1].flags & 1) {
+        blur->work[0].flags &= ~1;
+    }
+}
+
+/**
+ * Draws the part's afterimage trail: each history entry is redrawn with the base colour faded between the two
+ * blur colours along the trail.
+ */
+static void btlUnitPartsBlurDisp(CameraId camId, BattleUnitPart* part) {
+    BattleWorkUnitPartBlur* blur;
+    BattleWorkUnitPartBlurEntry* entry;
+    GXColor color;
+    GXColor* c;
+    s32 i;
+
+    blur = &part->blurWork;
+    for (i = 0; i < 10; i++) {
+        entry = &blur->work[i];
+        color = entry->base;
+        if (entry->flags & 1) {
+            c = entry->blurColor;
+            color.r = color.r * (u8)((c[0].r * (10 - i)) / 10 + (c[1].r * i) / 10) / 255;
+            color.g = color.g * (u8)((c[0].g * (10 - i)) / 10 + (c[1].g * i) / 10) / 255;
+            color.b = color.b * (u8)((c[0].b * (10 - i)) / 10 + (c[1].b * i) / 10) / 255;
+            color.a = color.a * (u8)((c[0].a * (10 - i)) / 10 + (c[1].a * i) / 10) / 255;
+            if (color.a) {
+                animPoseSetMaterialEvtColor(part->poseId, color);
+                animPoseSetMaterialFlagOn(part->poseId, ANIM_MATERIAL_FLAG_EVT_COLOR);
+                animPoseDrawMtx(part->poseId, entry->orientation, 1, entry->rotation, 2.0f);
+                animPoseDrawMtx(part->poseId, entry->orientation, 2, entry->rotation, 2.0f);
+                animPoseDrawMtx(part->poseId, entry->orientation, 3, entry->rotation, 2.0f);
+            }
+        }
+    }
+}
+
+/**
+ * Creates the animation pose for every part of a unit from its model name, starting in its normal pose;
+ * parts without a pose table or model get poseId -1.
+ */
+void PORT_HOOKABLE(btlDispEntAnime)(BattleUnit* unit) {
+    BattleUnitPart* part;
+    const char* name;
+
+    for (part = unit->parts; part; part = part->nextPart) {
+        if (!part->poseTable) {
+            part->poseId = -1;
+        } else {
+            name = part->kindPartParams->modelName;
+            if (!name) {
+                part->poseId = -1;
+            } else {
+                strcpy(PART_POSENAME(part), searchPoseTbl(part->poseTable, BTL_POSE_NORMAL));
+                part->poseId = animPoseEntry(name, 1);
+            }
+        }
+    }
+}
+
+/**
+ * Plays a named animation on a part, taking manual control of its pose (status poses no longer override it).
+ * flag marks it as a hurt pose, which keeps the status draw types.
+ */
+void PORT_HOOKABLE(btlDispChangeAnime)(BattleUnitPart* part, const char* name, BOOL flag) {
+#ifdef TARGET_PC
+    /* a pose the part has none for (BtlUnit_SetAnimType on a part without
+     * it: a versus fight's Mario or partner under Earth Tremor): as it is */
+    if (name == NULL) {
+        return;
+    }
+#endif
+    strcpy(PART_POSENAME(part), name);
+    part->animFlags |= PART_ANIM_MANUAL_POSE;
+    part->animFlags |= PART_ANIM_CHANGE;
+    part->animFlags &= ~PART_ANIM_COMMAND_WAIT;
+    part->animFlags &= ~PART_ANIM_RESTART;
+    part->animFlags &= ~PART_ANIM_BLACKEN;
+    if (flag) {
+        part->animFlags |= PART_ANIM_HURT_POSE;
+    } else {
+        part->animFlags &= ~PART_ANIM_HURT_POSE;
+    }
+}
+
+/** Plays a paper effect animation (pera) on a part, for flattened and similar effects, with the plain draw type. */
+void PORT_HOOKABLE(btlDispChangePeraAnime)(BattleUnitPart* part, const char* name) {
+    part->animFlags |= PART_ANIM_PERA;
+    PART_POSETYPE(part) = 0;
+    animPoseSetEffectAnim(part->poseId, name, 1);
+}
+
+/**
+ * Hands a part's pose back to automatic status-based selection, clearing manual, blackened,
+ * command-wait and pera states.
+ */
+void PORT_HOOKABLE(btlDispPoseAnime)(BattleUnitPart* part) {
+    part->animFlags &= ~(PART_ANIM_MANUAL_POSE | PART_ANIM_BLACKEN);
+    part->animFlags |= PART_ANIM_CHANGE;
+    part->animFlags &= ~PART_ANIM_COMMAND_WAIT;
+    part->animFlags &= ~PART_ANIM_PERA;
+}
+
+/**
+ * Advances the zero-gravity bob timer of a part
+ * while the battle is in zero gravity (and the unit does not float on its own),
+ * and eases it back to rest when it ends; the cycle is 120 frames.
+ */
+static void gravityOffsetControl(BattleUnitPart* part) {
+    BOOL active = TRUE;
+    BattleWork* wp = _battleWorkPointer;
+    BattleUnit* unit = part->owner;
+
+    if (!(wp->flags & BATTLE_FLAG_ZERO_GRAVITY)) {
+        active = FALSE;
+    } else if (unit->attributeFlags & (UNIT_ATTR_FLOATING | UNIT_ATTR_NO_GRAVITY_BOB)) {
+        active = FALSE;
+    }
+    if (active) {
+        PART_GRAVITY(part)
+        ++;
+    } else if (PART_GRAVITY(part)) {
+        PART_GRAVITY(part) %= 120;
+        if (PART_GRAVITY(part) >= 60) {
+            PART_GRAVITY(part)
+            ++;
+        } else if (PART_GRAVITY(part)) {
+            PART_GRAVITY(part)
+            --;
+        }
+    }
+}
+
+/** Vertical display offset from zero gravity: 0 to 8 units, following the bob timer. */
+f32 getGravityDispOffset(BattleUnitPart* part) {
+    return 4.0f * sinfd((PART_GRAVITY(part) * 3 + 270) % 360) + 4.0f;
+}
+
+/**
+ * Advances the float bob timer while the unit floats (UNIT_FLAG_FLOAT and active, not KO),
+ * easing back to rest otherwise; the cycle is 90 frames.
+ */
+static void floatOffsetControl(BattleUnitPart* part) {
+    BOOL active = TRUE;
+    BattleUnit* unit = part->owner;
+
+    if (!(unit->flags & UNIT_FLAG_FLOAT)) {
+        active = FALSE;
+    } else if (!(unit->flags & UNIT_FLAG_FLOAT_ACTIVE)) {
+        active = FALSE;
+    } else if (BtlUnit_CheckStatus(unit, STATUS_INSTANT_KILL)) {
+        active = FALSE;
+    }
+    if (active) {
+        PART_FLOAT(part)
+        ++;
+    } else if (PART_FLOAT(part)) {
+        PART_FLOAT(part) %= 90;
+        if (PART_FLOAT(part) >= 45) {
+            PART_FLOAT(part)
+            ++;
+        } else if (PART_FLOAT(part)) {
+            PART_FLOAT(part)
+            --;
+        }
+    }
+}
+
+/** Vertical display offset from floating: 0 to 4 units, following the float timer. */
+f32 getFloatDispOffset(BattleUnitPart* part) {
+    return 2.0f * sinfd((PART_FLOAT(part) * 4 + 270) % 360) + 2.0f;
+}
+
+/**
+ * Runs the per-frame effect animation for the part's draw type:
+ * one-shot effects for types 2, 3 and 7, cycling effects for 4 to 6, default (no effect) otherwise.
+ */
+static void statusPoseControl(BattleUnitPart* part) {
+    switch (PART_POSETYPE(part)) {
+        case 0:
+            break;
+        case 2:
+        case 3:
+        case 7:
+            _pose_one_pattern(part);
+            break;
+        case 4:
+        case 5:
+        case 6:
+            _pose_two_pattern(part);
+            break;
+        default:
+            _pose_def(part);
+            break;
+    }
+}
+
+/** Clears the part's effect animation once; paper-craft units (no backface flip) also get the paper-craft light. */
+static void _pose_def(BattleUnitPart* part) {
+    switch (PART_POSESTATE(part)) {
+        case 0:
+            PART_POSESTATE(part) = 1;
+            animPoseSetEffect(part->poseId, NULL, 0);
+            if (part->owner->flags & UNIT_FLAG_NO_BACKFACE_FLIP) {
+                animPoseSetMaterialLightFlagOn(part->poseId, ANIM_MATERIAL_LIGHT_PAPER_CRAFT);
+            }
+            break;
+    }
+}
+
+/**
+ * Starts a one-shot "p_b_st" effect animation for the draw type: PM_Y_1A for translucent (type 7).
+ * Types 2 and 3 (PM_C_1A, PM_F_1A) are never set:
+ * the draw code and btlevtcmd only give a part types 0, 1, 4 and 7.
+ * Guess: C and F are a stone-like and a frozen look, from the effect names.
+ */
+static void _pose_one_pattern(BattleUnitPart* part) {
+    switch (PART_POSESTATE(part)) {
+        case 0:
+            PART_POSESTATE(part) = 1;
+            switch (PART_POSETYPE(part)) {
+                case 2:
+                    animPoseSetEffect(part->poseId, "p_b_st", 1);
+                    animPoseSetEffectAnim(part->poseId, "PM_C_1A", 1);
+                    break;
+                case 3:
+                    animPoseSetEffect(part->poseId, "p_b_st", 1);
+                    animPoseSetEffectAnim(part->poseId, "PM_F_1A", 1);
+                    break;
+                case 7:
+                    animPoseSetEffect(part->poseId, "p_b_st", 1);
+                    animPoseSetEffectAnim(part->poseId, "PM_Y_1A", 1);
+                    break;
+            }
+            break;
+    }
+}
+
+/**
+ * Cycles a "p_b_st" effect animation: type 4 (Dodgy) replays PM_Y_1B every 2.2 seconds;
+ * types 5 and 6 hold PM_C_1A or PM_F_2 for a random while,
+ * then play PM_C_1B or PM_F_1B for 22 frames and start over.
+ */
+static void _pose_two_pattern(BattleUnitPart* part) {
+    switch (PART_POSESTATE(part)) {
+        case 0:
+            PART_POSESTATE(part) = 1;
+            switch (PART_POSETYPE(part)) {
+                case 4:
+                    animPoseSetEffect(part->poseId, "p_b_st", 1);
+                    animPoseSetEffectAnim(part->poseId, "PM_Y_1B", 1);
+                    PART_POSETIMER(part) = sysMsec2Frame(2200);
+                    break;
+                case 5:
+                    animPoseSetEffect(part->poseId, "p_b_st", 1);
+                    animPoseSetEffectAnim(part->poseId, "PM_C_1A", 1);
+                    PART_POSETIMER(part) = (irand(4) + 6) * sysMsec2Frame(2200);
+                    break;
+                case 6:
+                    animPoseSetEffect(part->poseId, "p_b_st", 1);
+                    animPoseSetEffectAnim(part->poseId, "PM_F_2", 1);
+                    PART_POSETIMER(part) = (irand(4) + 7) * 22;
+                    break;
+            }
+            break;
+        case 1:
+            switch (PART_POSETYPE(part)) {
+                case 4:
+                    PART_POSETIMER(part)
+                    --;
+                    if (PART_POSETIMER(part) == 0) {
+                        animPoseSetEffectAnim(part->poseId, "PM_Y_1B", 1);
+                        PART_POSETIMER(part) = sysMsec2Frame(2200);
+                    }
+                    break;
+                case 5:
+                    PART_POSETIMER(part)
+                    --;
+                    if (PART_POSETIMER(part) == 0) {
+                        PART_POSESTATE(part) = 2;
+                        animPoseSetEffectAnim(part->poseId, "PM_C_1B", 1);
+                        PART_POSETIMER(part) = 22;
+                    }
+                    break;
+                case 6:
+                    PART_POSETIMER(part)
+                    --;
+                    if (PART_POSETIMER(part) == 0) {
+                        PART_POSESTATE(part) = 2;
+                        animPoseSetEffectAnim(part->poseId, "PM_F_1B", 1);
+                        PART_POSETIMER(part) = 22;
+                    }
+                    break;
+            }
+            break;
+        case 2:
+            switch (PART_POSETYPE(part)) {
+                case 4:
+                    PART_POSETIMER(part)
+                    --;
+                    if (PART_POSETIMER(part) == 0) {
+                        PART_POSESTATE(part) = 0;
+                        _pose_two_pattern(part);
+                    }
+                    break;
+                case 5:
+                    PART_POSETIMER(part)
+                    --;
+                    if (PART_POSETIMER(part) == 0) {
+                        PART_POSESTATE(part) = 0;
+                        _pose_two_pattern(part);
+                    }
+                    break;
+                case 6:
+                    PART_POSETIMER(part)
+                    --;
+                    if (PART_POSETIMER(part) == 0) {
+                        PART_POSESTATE(part) = 0;
+                        _pose_two_pattern(part);
+                    }
+                    break;
+            }
+            break;
+    }
+}
+
+#pragma push
+// dead assignments optimisation off for btlDispAnimeSpeed, btlGetScreenPoint, btlDispTex4 and 3 more: the original register allocation and scheduling need it
+#pragma opt_dead_assignments off
+/** Sets a part's status animation speed (2 for Fast, 0.5 for Slow) and applies it times its scripted speed. */
+void btlDispAnimeSpeed(BattleUnitPart* part, f32 speed) {
+    f32 unusedOne = 1.0f; // unused; kept because the original emits its initialiser
+    PART_ANIMSPEED(part) = speed;
+    animPoseSetLocalTimeRate(part->poseId, PART_ANIMSPEED(part) * PART_ANIMSPEED2(part));
+}
+#pragma pop
+
+/** Projects a 3D battle position to 2D screen coordinates (the 608x480 2D camera space centred on the screen). */
+void PORT_HOOKABLE(btlGetScreenPoint)(Vec* in, Vec* out) {
+    CameraEntry* camera = camGetPtr(CAMERA_3D);
+    Vec v;
+
+    v.x = in->x;
+    v.y = in->y;
+    v.z = in->z;
+
+    PSMTXMultVec(camera->view, &v, &v);
+    PSMTX44MultVec(camera->projection, &v, &v);
+    out->x = 304.0f * v.x;
+    out->y = 240.0f * v.y;
+    out->z = 0.0f;
+#ifdef TARGET_PC
+    /* mirror mode: where the flipped 3D shows it on the unflipped 2D layer,
+     * which every caller but Showstopper's copy rect (sac_suki.c) draws on:
+     * the command ring, the target hand, HP bars, status icons, the sights */
+    if (portViewMirrored()) {
+        out->x = -out->x;
+    }
+#endif
+}
+
+/**
+ * Draws a battle menu texture four times, mirrored into the four quadrants around pos,
+ * so one corner texture makes a full symmetrical sight;
+ * used by aiming action commands (Tattle and shot targets).
+ */
+void PORT_HOOKABLE(btlDispTex4)(u32 id, Vec pos, Vec scale, Vec rot, GXColor color) {
+    u16 width, height;
+    f32 hw, hh;
+    Vec off;
+    Vec unused;
+    unused.x = 0.0f;
+    unused.y = 0.0f;
+    unused.z = 0.0f;
+
+    off.z = 0.0f;
+
+    btlDispGetTexSize(id, &width, &height);
+    hw = 0.5f * ((f32)width * scale.x);
+    hh = 0.5f * ((f32)height * scale.y);
+    off.x = -hw;
+    off.y = hh;
+    _btlDispTex4(id, pos, scale, rot, off, (Vec){1.0f, 1.0f, 1.0f}, color);
+    off.x = hw;
+    off.y = hh;
+    _btlDispTex4(id, pos, scale, rot, off, (Vec){-1.0f, 1.0f, 1.0f}, color);
+    off.x = hw;
+    off.y = -hh;
+    _btlDispTex4(id, pos, scale, rot, off, (Vec){-1.0f, -1.0f, 1.0f}, color);
+    off.x = -hw;
+    off.y = -hh;
+    _btlDispTex4(id, pos, scale, rot, off, (Vec){1.0f, -1.0f, 1.0f}, color);
+}
+
+/**
+ * Draws one quadrant of btlDispTex4: offset by pos2, mirrored by scale2, then scaled,
+ * rotated (Z, X, Y) and placed at pos.
+ */
+static void _btlDispTex4(u32 id, Vec pos, Vec scale, Vec rot, Vec pos2, Vec scale2, GXColor color) {
+    Mtx mtx, trans, scl, rotX, rotY, rotZ, trans2, scl2;
+
+    PSMTXIdentity(mtx);
+    PSMTXTrans(trans, pos.x, pos.y, pos.z);
+    PSMTXTrans(trans2, pos2.x, pos2.y, pos2.z);
+    PSMTXScale(scl, scale.x, scale.y, scale.z);
+    PSMTXScale(scl2, scale2.x, scale2.y, scale2.z);
+    PSMTXRotRad(rotX, 'x', 0.017453292f * rot.x);
+    PSMTXRotRad(rotY, 'y', 0.017453292f * rot.y);
+    PSMTXRotRad(rotZ, 'z', 0.017453292f * rot.z);
+    PSMTXConcat(scl, mtx, mtx);
+    PSMTXConcat(scl2, mtx, mtx);
+    PSMTXConcat(trans2, mtx, mtx);
+    PSMTXConcat(rotZ, mtx, mtx);
+    PSMTXConcat(rotX, mtx, mtx);
+    PSMTXConcat(rotY, mtx, mtx);
+    PSMTXConcat(trans, mtx, mtx);
+    btlDispTexPlane2(mtx, id, color, 0);
+}
+
+/**
+ * Counts the displayed Star Points up towards the ones earned
+ * so far this battle (one per frame after a 4-frame delay) and queues the counter draw
+ * while BATTLE_DISP_FLAG_STAR_POINTS is on.
+ */
+static void BattleStockExpDisp(void) {
+    BattleWork* wp = _battleWorkPointer;
+
+    if (wp->stockExp > wp->stockExpDisp) {
+        wp->stockExpTimer++;
+        if (wp->stockExpTimer >= 4) {
+            wp->stockExpDisp++;
+        }
+    }
+    if (wp->dispFlags & BATTLE_DISP_FLAG_STAR_POINTS) {
+        dispEntry(CAMERA_2D, 901.0f, 1, _btlStockExpDisp, NULL);
+    }
+}
+
+#ifdef TARGET_PC
+/* PC port, widescreen HUD at the edges: the earned Star Points at the frame's right edge, not the 4:3 picture's */
+#define STOCK_EXP_RIGHT (308.0f + WIDE_HUD_EDGE_DX(1))
+#else
+#define STOCK_EXP_RIGHT 308.0f
+#endif
+
+/**
+ * Draws the earned Star Points in the lower right as star icons:
+ * a large one per ten and a small one per unit, up to 100.
+ */
+static void _btlStockExpDisp(CameraId camId, void* param) {
+    static f32 y;
+    static f32 x;
+    s32 exp;
+    s32 tens;
+    s32 ones;
+    s32 i;
+    s32 n;
+
+    exp = _battleWorkPointer->stockExpDisp;
+    if (exp > 0) {
+        n = exp;
+        if (exp > 100) {
+            n = 100;
+        }
+        tens = n / 10;
+        ones = n - tens * 10;
+        for (i = 0; i < ones; i++) {
+            Vec pos = {0.0f, 0.0f, -100.0f};
+            pos.x = STOCK_EXP_RIGHT + x - 3.5f - 13.0f * i;
+            pos.y = y - 220.0f;
+            iconDispGx(&pos, ICON_DISP_2D, ICON_18C, 0.35f);
+        }
+        for (i = 0; i < tens; i++) {
+            Vec pos = {0.0f, 0.0f, -100.0f};
+            pos.x = 4.0f + (STOCK_EXP_RIGHT + x - 10.0f - 20.0f * i);
+            pos.y = 16.0f + (y - 220.0f);
+            iconDispGx(&pos, ICON_DISP_2D, ICON_18C, 0.5f);
+        }
+    }
+}
+
+#ifdef PORT_MODS
+#include "port/hooks/src_battle_battle_disp.inc"
+#endif

@@ -1,0 +1,40 @@
+{
+ "desc": "A remembered Super Paper Mario link gone wrong at the start: spm/source.txt names a folder of junk files. The link can't be read (logged, still shown so it can be unlinked) and the game reaches the title",
+ "groups": [
+  "linked_sources"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_PLAY_AT": 4,
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "launcher_skip": 0
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_linked_source.py",
+   "dest": "spm/source.txt",
+   "args": [
+    "junk"
+   ]
+  }
+ ],
+ "log_must": [
+  "^\\[spm\\] the linked Super Paper Mario can't be read now: ",
+  "^\\[launcher\\] TTYD_LAUNCHER_PLAY_AT: Play",
+  "^\\[link guard\\] the title reached"
+ ],
+ "log_must_not": [
+  "^\\*\\*\\* crash",
+  "OSPanic",
+  "STUCK",
+  "\\[crash\\] the last run's report"
+ ],
+ "timeout": 150
+}

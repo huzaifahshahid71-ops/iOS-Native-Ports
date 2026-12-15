@@ -1,0 +1,96 @@
+{
+ "desc": "The game's Mono (game_sound_mode 0), the game's own sound alone (MusyX: its music, sound effects, ambience and their stereo reverb) through the scene row's rooms and battle, nothing linked: the whole mix has left and right the same (every '[bus-balance] mix' line and audio.wav within 0.5 dB)",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_mono",
+  "monosweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "hei_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_BUS_BALANCE": 1
+ },
+ "settings": {
+  "sfx_volume": 100,
+  "ambience_volume": 100,
+  "game_sound_mode": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "foe_hp 1",
+  "wait_seq 2 6000",
+  "until still 900",
+  "wait 600",
+  "practice warp hei_03",
+  "wait_map hei_03 1200",
+  "until still 900",
+  "wait 300",
+  "practice warp hei_04",
+  "wait_map hei_04 1200",
+  "until still 900",
+  "wait 300",
+  "practice warp hei_02",
+  "wait_map hei_02 1200",
+  "until still 900",
+  "wait 300",
+  "press start",
+  "wait 120",
+  "press b",
+  "wait 120",
+  "pause 500",
+  "wait 300",
+  "practice warp gor_01",
+  "wait_map gor_01 1200",
+  "until still 900",
+  "wait 400",
+  "practice warp gor_02",
+  "wait_map gor_02 1200",
+  "until still 900",
+  "wait 400",
+  "practice warp tik_01",
+  "wait_map tik_01 1200",
+  "until still 900",
+  "wait 400",
+  "practice warp gor_01",
+  "wait_map gor_01 1200",
+  "until still 900",
+  "wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[audio\\] mono on",
+  "^\\[bus-balance\\] mix#\\d+: left/right [+-]0\\.[0-4] dB",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bus-balance\\] mix#\\d+: left/right [+-](0\\.[5-9]|[1-9]\\d*\\.\\d|nan|inf)",
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 1200,
+ "audio_oracle": {
+  "music": false,
+  "balance": {
+   "max_db": 0.5,
+   "min_dbfs": -50
+  }
+ }
+}

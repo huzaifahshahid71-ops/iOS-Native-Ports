@@ -1,0 +1,21 @@
+{
+ "desc": "A start with no disc image and no launcher ($TTYD_NO_LAUNCHER: the game ends at once, no frame drawn): Direct3D 12 made its device, so the starting line is gone before the disc is looked for, and the exit (main's return) is a clean one; gpu_start.txt names no API starting, so nothing is passed over next time (gpu_start_no_disc_next). A playtest's no-disc start had left starting=d3d12 and the next start used Vulkan",
+ "groups": ["gpu", "platform", "recovery"],
+ "versions": ["us"],
+ "disc": false,
+ "log_must": [
+  "\\[gpu\\] starting Direct3D 12",
+  "\\[gpu\\] Direct3D 12 made its device",
+  "\\[gpu\\] closed on purpose before the first frame: no graphics API passed over"
+ ],
+ "log_must_not": [
+  "passed over this start",
+  "\\*\\*\\* crash"
+ ],
+ "file_must_not": {
+  "user/gpu_start.txt": ["starting=", "skip="]
+ },
+ "exit": [1],
+ "timeout": 60,
+ "new": true
+}

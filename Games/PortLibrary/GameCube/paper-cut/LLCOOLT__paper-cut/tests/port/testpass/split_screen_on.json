@@ -1,0 +1,51 @@
+{
+ "desc": "Multiplayer > Split screen on, a 16:9 picture: in Rogueport's plaza (Mario put at 240 0 20) player 2 walks the partner far left while Mario stands; past what one picture can fit the screen splits side by side, player 2's view sliding from the shared picture to the partner, a line fading in between, each tag in its own view and an HP line at the top of each. Shots: splitting (on the way), split (settled: Mario in his half, the partner in the other)",
+ "groups": [
+  "coop",
+  "split_screen"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "widescreen": 1,
+  "split_screen": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_P2_PRESS": "left+full@320+260",
+  "TTYD_SPLIT_STATS": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "until still 1680",
+  "wait 420 # timed: the scripted controllers press from frame 320 of the script",
+  "shot splitting",
+  "wait 300",
+  "shot split",
+  "end"
+ ],
+ "expect_shots": [
+  "splitting",
+  "split"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "player 2 takes their character",
+  "^\\[split\\] the screen splits: side by side",
+  "^\\[split\\] draw: .*, [1-9][0-9]* of 300 frames split"
+ ],
+ "log_must_not": [
+  "is back at Mario's side",
+  "held at the picture's edge",
+  "^\\[drawonce\\] FAIL"
+ ]
+}

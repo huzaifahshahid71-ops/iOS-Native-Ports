@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Heroes IV (ReHoMM4 @H4_VERSION@)</title>
+<link rel="icon" href="icon.png">
+<!-- Installable as an app (Chrome/Edge: Install; Safari: Add to Home Screen / Add to Dock):
+     its own window, full screen, no browser bars. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ReHoMM4">
+<meta name="theme-color" content="#000000">
+<script>
+  // iOS and iPadOS (an iPad says it is a Mac): the Home Screen app's top strip (#h4top).
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+    document.documentElement.classList.add('h4-ios');
+</script>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #000; color: #f3e6c4;
+               font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  /* Touch screens: every gesture on the game is the game's (the runtime makes them its mouse,
+     right click, scrolling and zoom), none the browser's (scrolling, zooming the page, the
+     long-press menu, text selection). */
+  /* (the visible part of the page: 100vh on iOS is as high as the page with Safari's bars hidden,
+     and the bottom of the game was under them) */
+  #canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh;
+            display: block; outline: none;
+            background: #000; image-rendering: auto; touch-action: none; user-select: none;
+            -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { overscroll-behavior: none; }
+  /* Installed to the Home Screen: iOS 27 blurs the top of the app (under the status bar), and
+     drops the blur over an opaque fixed element across the top more than about 10px high. That
+     strip is the game's top margin: the canvas starts below it (the runtime takes its height
+     off the page's, #h4top). Elsewhere (Safari's tab, landscape: no top inset) it is not there. */
+  #h4top { display: none; position: fixed; left: 0; right: 0; top: 0; z-index: 5;
+           height: max(env(safe-area-inset-top), 12px); background: #000; pointer-events: none; }
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    @supports (top: env(safe-area-inset-top)) {
+      .h4-ios #h4top { display: block; }
+      .h4-ios #canvas { top: max(env(safe-area-inset-top), 12px); height: auto; bottom: 0; }
+    }
+  }
+  /* The on-screen keyboard's field: focused to bring the keyboard up, never seen (16px: iOS
+     zooms the page into smaller fields). */
+  #kbd { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0;
+         padding: 0; font-size: 16px; z-index: -1; }
+  /* Scrolls when the card is taller than the window (a phone on its side); centred when not
+     (margin: auto, not align-items: center, which would cut its top off). */
+  #panel { position: fixed; inset: 0; display: flex; overflow-y: auto; overscroll-behavior: contain;
+           -webkit-overflow-scrolling: touch; padding: 1rem; box-sizing: border-box;
+           background: radial-gradient(ellipse at center, #2a1d0c 0%, #000 75%); z-index: 2; }
+  #panel > .card { margin: auto; }
+  #panel.hidden { display: none; }
+  .card { max-width: 34rem; padding: 2rem 2.2rem; border: 1px solid #8a6a32; border-radius: 10px;
+          background: rgba(20, 13, 5, .92); box-shadow: 0 0 40px rgba(0,0,0,.8); }
+  h1 { margin: 0 0 .2rem; font-size: 1.6rem; color: #e5c16f; letter-spacing: .02em; }
+  .sub { margin: 0 0 1.2rem; color: #b89c64; }
+  p { margin: .6rem 0; }
+  button { font: inherit; font-weight: 600; color: #1b1205; background: #d6ab57; border: 0;
+           border-radius: 6px; padding: .65rem 1.4rem; cursor: pointer; }
+  button:hover { background: #e8c272; }
+  button.link { background: none; color: #b89c64; padding: 0; font-weight: 400; text-decoration: underline; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-top: 1.2rem; }
+  /* The settings' two rows; Start at the card's bottom */
+  .setup { margin-top: 1.2rem; }
+  .start-row { justify-content: center; }
+  .foot { justify-content: center; font-size: .85rem; }
+  [hidden] { display: none !important; }  /* (over .row's flex) */
+  #state { color: #e5c16f; }
+  #support { margin-top: 1.2rem; }
+  #support summary { cursor: pointer; }
+  #support p { margin: .45rem 0; }
+  a { color: #e5c16f; }
+  .start-row button { min-width: 12rem; }
+  .settings { display: grid; gap: .65rem; flex: 1 1 auto; min-width: 0; }
+  /* Two rows, always: the check boxes in one, the lists in the other (their words wrap instead) */
+  .settings-row { display: flex; gap: 1rem; align-items: center; flex-wrap: nowrap; }
+  .settings-row > .fs { flex: 1 1 0; min-width: 0; white-space: normal; }
+  .settings-row select { max-width: 100%; }
+  .bad { color: #ff9b7a; }
+  .small { font-size: .85rem; color: #9c8558; }
+  #toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 3;
+           background: rgba(20,13,5,.94); border: 1px solid #8a6a32; border-radius: 8px;
+           padding: .6rem 1rem; display: none; max-width: 90vw; }
+  .fs { font-size: .9rem; color: #cbb98f; white-space: nowrap; }
+  #logcopy { padding: .1rem .6rem; margin-left: .5rem; font-size: .8rem; min-width: 0; }
+  #log { max-height: 40vh; overflow: auto; font-size: .75rem; white-space: pre-wrap; color: #cbb98f; }
+  progress { width: 100%; height: .6rem; accent-color: #d6ab57; }
+  #rotate { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center;
+            background: #000; padding: 1.5rem; text-align: center; }
+  #rotate[hidden] { display: none; }
+  /* The game started again (a new language): one click anywhere, for full screen again */
+  #resume { position: fixed; inset: 0; z-index: 3; width: 100%; border-radius: 0; background: #000;
+            color: #e5c16f; font-weight: 400; font-size: 1.3rem; line-height: 2; }
+  #resume:hover { background: #0a0703; }
+</style>
+</head>
+<body>
+<div id="h4top"></div>
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<input id="kbd" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+       enterkeyhint="done" aria-hidden="true">
+
+<div id="panel"><div class="card">
+  <h1>Heroes of Might and Magic IV</h1>
+  <p class="sub">ReHoMM4 @H4_VERSION@ in your browser: @H4_WHAT@</p>
+  <div id="intro">
+    <p>You need your own <b>Heroes of Might and Magic IV: Complete</b> from GOG. The first time,
+      the game asks for GOG's offline installer
+      (<code>setup_heroes_of_might_and_magic_4_complete_…exe</code> and its <code>-1.bin</code>,
+      from your GOG library) or the folder of an installed copy, and keeps the game files in this
+      browser's own storage (about 1&nbsp;GB). Nothing is uploaded anywhere.</p>
+    <p class="small">Current Chrome, Edge, Firefox or Safari (an iPad's too), with about
+      1.7&nbsp;GB of memory for this tab. @H4_FIRST_LOAD@</p>
+  </div>
+  <p id="state" hidden></p>
+  <p id="problem" class="bad" hidden></p>
+  <div id="loading" hidden><p id="loadtext">Loading…</p><progress id="loadbar"></progress></div>
+  <details id="logbox" hidden><summary class="small"><span id="logtitle">The game's log</span>
+    <button id="logcopy" type="button" class="small">Copy the log</button></summary><pre id="log"></pre></details>
+  <div class="row start-row">
+    <button id="start">Start</button>
+  </div>
+  <details id="support" class="small">
+    <summary>Languages and other builds</summary>
+    <p><b>Game languages.</b> GOG's English, German, French, Italian and Spanish installers work as
+      they are; Polish, Russian and Czech ones need GOG's English <code>heroes4.exe</code> picked with
+      them. A game installed in another language than English is played in it.</p>
+    <p><b>Translations</b> (of the English game, chosen in the game's settings, ⚙): <span id="translations">none
+      available here now</span>, from
+      <a href="https://github.com/evilHazzarD/ReHoMM4-translations" target="_blank" rel="noopener">ReHoMM4-translations</a>.</p>
+    <p><b>This page</b> plays in a desktop browser: current Chrome, Edge, Firefox or Safari.</p>
+    <p><b>As an app</b>, in its own full-screen window: Chrome or Edge's <i>Install</i> (in the address
+      bar or the menu), Safari's <i>Add to Dock</i>, or on an iPad <i>Share → Add to Home Screen</i>.
+      The app keeps its own game files (on an iPad the installer is picked again in the app).</p>
+    <p><b>Apps</b> (on the <a href="https://github.com/evilHazzarD/ReHoMM4/releases/latest" target="_blank"
+      rel="noopener">releases page</a>): Mac (macOS 13+, Apple chip or Intel), iPhone and iPad (iOS 17+),
+      Android phones, tablets and TVs (64-bit, Android 10+), Windows PC (64-bit, 10 or 11), Linux
+      PC (x86-64, 64-bit ARM) and Steam Deck, Nintendo Switch and Switch 2 (homebrew).</p>
+  </details>
+  <div class="row foot" id="resetrow" hidden>
+    <button id="reset" class="link">Delete the game files kept in this browser</button>
+  </div>
+</div></div>
+<div id="toast"></div>
+<button id="resume" hidden>The game's language is changed.<br><b>Click to go on</b></button>
+<div id="rotate" role="status" hidden>Rotate your phone sideways to play.</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const canvas = $('canvas');
+const phone = /iPhone|iPod|Windows Phone|Android.*Mobile/i.test(navigator.userAgent) ||
+  navigator.userAgentData?.mobile === true;
+const portrait = matchMedia('(orientation: portrait)');
+const portraitBlocked = () => phone && portrait.matches;
+function updateOrientation() {
+  const blocked = portraitBlocked();
+  $('rotate').hidden = !blocked;
+  $('panel').inert = blocked;
+  canvas.inert = blocked;
+}
+portrait.addEventListener('change', updateOrientation);
+updateOrientation();
+
+// The canvas's own pixels: the screen's (its CSS size times devicePixelRatio, so a Retina screen
+// shows the frame at its own sharpness). SDL sets them when the game's window is made, from the
+// window's size, not the page's, and again only on a resize: at the start the canvas was a fraction
+// of the screen's pixels, stretched (pixelated) until the first full-screen switch. A resize event
+// whenever they disagree has SDL size it from the page (once: then they agree).
+let canvasFixes = 0;  // (a few: SDL setting the same size again must not loop)
+setInterval(() => { canvasFixes = 0; }, 2000);
+new MutationObserver(() => {
+  const want = Math.round(canvas.clientWidth * devicePixelRatio);
+  if (canvas.clientWidth > 0 && Math.abs(canvas.width - want) > 1 && canvasFixes++ < 3)
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 0);
+}).observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
+
+// The page's size changes without a resize event SDL sees in time: iOS Safari animates going in
+// and out of full screen, and its bars coming and going, and says the new size late (the game
+// kept the old one: a part of it off the screen). Resize events then, and again once it settled.
+function resizeSoon() {
+  for (const ms of [0, 150, 400, 900]) setTimeout(() => window.dispatchEvent(new Event('resize')), ms);
+}
+for (const type of ['fullscreenchange', 'webkitfullscreenchange', 'orientationchange'])
+  document.addEventListener(type, resizeSoon);
+// (in the log: each full-screen change and the page's size a moment after it)
+let fullLogged = null;
+for (const type of ['fullscreenchange', 'webkitfullscreenchange'])
+  document.addEventListener(type, () => {
+    const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (on === fullLogged) return;
+    fullLogged = on;
+    setTimeout(() => logLine(false, 'h4-web: ' + (on ? 'full screen' : 'out of full screen') + ', the page ' +
+      innerWidth + 'x' + innerHeight + ', the canvas ' + canvas.clientWidth + 'x' + canvas.clientHeight +
+      ' (' + canvas.width + 'x' + canvas.height + ')'), 1000);
+  });
+window.addEventListener('orientationchange', resizeSoon);
+window.visualViewport?.addEventListener('resize', () => {
+  if (Math.abs(canvas.clientHeight - window.visualViewport.height) > 1 ||
+      Math.abs(canvas.width - Math.round(canvas.clientWidth * devicePixelRatio)) > 1)
+    resizeSoon();
+});
+
+// Shared memory (threads) needs cross-origin isolation. A server that does not send the headers
+// gets them from the service worker (coi-sw.js), which needs one reload to take over.
+async function isolate() {
+  if (window.crossOriginIsolated) return true;
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return false;
+  if (navigator.serviceWorker.controller) return false;  // the worker is there and did not help
+  await navigator.serviceWorker.register('coi-sw.js');
+  await navigator.serviceWorker.ready;
+  if (sessionStorage.getItem('h4-coi-reload')) return false;  // reloaded once already: no good
+  sessionStorage.setItem('h4-coi-reload', '1');
+  location.reload();
+  return new Promise(() => {});
+}
+
+function problem(text, folded) {
+  const p = $('problem');
+  p.textContent = text;
+  p.hidden = false;
+  logLine(true, 'page: ' + text);
+  showLog(!folded);
+}
+// The log under the page's box: its lines so far (the game's, the converter's, the page's errors).
+function showLog(open, title) {
+  $('log').textContent = logLines.join('\n');
+  if (title) $('logtitle').textContent = title;
+  $('logbox').hidden = false;
+  if (open) $('logbox').open = true;
+}
+
+let toastTimer = 0;
+function toast(text, ms) {
+  const t = $('toast');
+  t.textContent = text;
+  t.style.display = text ? 'block' : 'none';
+  clearTimeout(toastTimer);
+  if (ms) toastTimer = setTimeout(() => (t.style.display = 'none'), ms);
+}
+
+async function check() {
+  const why = [];
+  if (!window.isSecureContext) why.push('The page must be served over HTTPS (or from localhost).');
+  else if (!(await isolate()))
+    why.push('This server does not allow shared memory (cross-origin isolation): serve the page with ' +
+             'web/serve.py, or with the headers Cross-Origin-Opener-Policy: same-origin and ' +
+             'Cross-Origin-Embedder-Policy: require-corp.');
+  // Tail calls: only the game code built in (the converter's code has none; Safari before 18.2,
+  // as on an iPad that stays on iPadOS 17, has none).
+  if (typeof WebAssembly !== 'object')
+    why.push('This browser has no WebAssembly: update it.');
+  else if ('@H4_DYNAMIC@' !== 'ON' && !WebAssembly.validate(new Uint8Array(
+      [0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 6, 1, 4, 0, 18, 0, 11])))
+    why.push('This browser has no WebAssembly tail calls: update it.');
+  if (!navigator.storage || !navigator.storage.getDirectory)
+    why.push('This browser has no origin private file system: the game cannot keep its files.');
+  if (why.length) problem(why.join(' '));
+  else sessionStorage.removeItem('h4-coi-reload');
+  $('start').disabled = why.length > 0;
+}
+
+// The game's log from its workers (web_pre.js): the console, and the last lines kept.
+const logLines = [];
+let logTimer = 0;
+function logLine(err, t) {
+  (err ? console.warn : console.log)(t);
+  logLines.push(t);
+  if (logLines.length > 400) logLines.shift();
+  if (!logTimer) logTimer = setTimeout(() => {
+    logTimer = 0;
+    $('log').textContent = logLines.join('\n');
+    // Kept for the next visit: a tab the browser closes (iOS, out of memory) says nothing more.
+    try { localStorage.setItem('h4-last-log', logLines.slice(-200).join('\n')); } catch {}
+  }, 500);
+}
+window.addEventListener('error', (e) => logLine(true, 'page error: ' + (e.message || e) +
+  (e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : '')));
+window.addEventListener('unhandledrejection', (e) => logLine(true, 'page error: ' + (e.reason?.message || e.reason)));
+$('logcopy').addEventListener('click', (e) => {
+  e.preventDefault();
+  const text = `ReHoMM4 @H4_VERSION@, ${navigator.userAgent}\n` + logLines.join('\n');
+  navigator.clipboard?.writeText(text).then(() => toast('The log is copied.', 3000),
+                                             () => toast('The log could not be copied.', 5000));
+});
+// The log of before this page's own reload (the game's code prepared after installing): on.
+{
+  const carried = sessionStorage.getItem('h4-log-carry');
+  sessionStorage.removeItem('h4-log-carry');
+  if (carried) logLines.push(...carried.split('\n'), sessionStorage.getItem('h4-compile-after-reload')
+    ? '— the page reloaded (to prepare the game\'s code) —' : '— the page reloaded (the game\'s code is ready) —');
+}
+// A game that was running when this page was last left without the page knowing (the browser
+// closed or reloaded the tab: iOS does when memory runs short): its log, under the box.
+if (localStorage.getItem('h4-running') === '1') {
+  const last = localStorage.getItem('h4-last-log');
+  if (last) {
+    logLines.push('— the last run, which ended unexpectedly —', ...last.split('\n'));
+    showLog(false, 'The last run\'s log (it ended unexpectedly)');
+  }
+}
+localStorage.removeItem('h4-running');
+window.addEventListener('pagehide', () => localStorage.removeItem('h4-running'));
+if (typeof BroadcastChannel === 'function')
+  new BroadcastChannel('h4-log').onmessage = (e) => logLine(e.data.err, e.data.t);
+
+// Where the player is, from what this browser keeps (the origin private file system):
+//   none     no game yet: the game's own installer comes first (GOG's offline installer, or the
+//            folder of an installed copy);
+//   prepare  the game is here, its code not yet (the converter's site: made here, once);
+//   ready    the game and its code are here: Play.
+// The page shows only that step: its text, and one button for it.
+const CONVERTER = '@H4_DYNAMIC@' === 'ON';
+let pageState = { kind: 'none' };
+async function gameState() {
+  let exe;
+  try {
+    exe = await (await (await opfsDir(['ReHoMM4', 'game'], false)).getFileHandle('heroes4.exe')).getFile();
+  } catch (e) { return { kind: 'none' }; }
+  if (!CONVERTER) return { kind: 'ready' };
+  const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await exe.arrayBuffer()))]
+    .map((b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    await (await opfsDir(['ReHoMM4'], false)).getFileHandle(`code-3-${digest}.wasm`);
+    return { kind: 'ready' };
+  } catch (e) { return { kind: 'prepare', digest }; }
+}
+function showState(s, note) {
+  pageState = s;
+  const served = new URLSearchParams(location.search).get('game');
+  $('intro').hidden = s.kind !== 'none' || !!served;
+  $('resetrow').hidden = s.kind === 'none';
+  $('state').hidden = s.kind === 'none' && !note;
+  $('state').textContent = note || (s.kind === 'prepare'
+    ? 'The game is installed in this browser. Before the first game its code is made from your copy, ' +
+      'here (a minute or two).'
+    : 'The game is installed in this browser.');
+  $('start').textContent = s.kind === 'none' ? (served ? 'Copy the game and start' : 'Install the game')
+                         : s.kind === 'prepare' ? 'Prepare the game' : 'Play';
+}
+
+// What the game's threads tell the page (web_main.cpp, web_pre.js).
+let exited = false;
+let compilingLiftedCode = false;
+async function compileLiftedCode(digest) {
+  if (compilingLiftedCode) return;
+  compilingLiftedCode = true;
+  if (window.h4Module) {
+    // The installer's game still holds its memory (well over a gigabyte, kept until the page
+    // goes): the converter, which needs most of one more, ran out of it on an iPad ("Unreachable
+    // code should not be executed"). The page again first, the code prepared there.
+    logLine(false, 'converter: the page again first (the installer\'s memory freed)');
+    sessionStorage.setItem('h4-compile-after-reload', '1');
+    try { sessionStorage.setItem('h4-log-carry', logLines.slice(-200).join('\n')); } catch {}
+    setTimeout(() => location.reload(), 300);
+    return;
+  }
+  if (document.fullscreenElement) leaveFullscreen();
+  $('panel').classList.remove('hidden');
+  $('loading').hidden = false;
+  $('intro').hidden = true;
+  $('state').hidden = true;
+  $('problem').hidden = true;
+  $('loadtext').textContent = 'Preparing the game’s code from your copy…';
+  $('loadbar').value = 0;
+  $('start').disabled = true;
+  let worker;
+  try {
+    const root = await navigator.storage.getDirectory();
+    const app = await root.getDirectoryHandle('ReHoMM4');
+    const game = await app.getDirectoryHandle('game');
+    const exe = await (await game.getFileHandle('heroes4.exe')).getFile();
+    const began = performance.now();
+    logLine(false, 'converter: preparing the game code');
+    worker = new Worker('./converter/emit_worker.mjs', {type: 'module'});
+    await new Promise((resolve, reject) => {
+      worker.onmessage = ({data}) => {
+        if (data.type === 'progress') {
+          $('loadbar').value = data.fraction;
+          $('loadtext').textContent = `Preparing the game’s code from your copy… ${Math.round(data.fraction * 100)}%`;
+        } else if (data.type === 'done') {
+          logLine(false, `converter: ${(data.size / 1048576).toFixed(0)} MB of code in ` +
+                         `${((performance.now() - began) / 1000).toFixed(1)} s`);
+          resolve();
+        }
+        else if (data.type === 'error') reject(new Error(data.message));
+      };
+      worker.onerror = () => reject(new Error('The browser converter failed to load.'));
+      worker.postMessage({type: 'emit', exe, expectedDigest: digest});
+    });
+    if (window.h4Module || gameStarted) {
+      // The game asked for it (just installed): it has stopped; the page again, at Play.
+      sessionStorage.setItem('h4-start-after-compile', '1');
+      try { sessionStorage.setItem('h4-log-carry', logLines.slice(-200).join('\n')); } catch {}
+      location.reload();
+      return;
+    }
+    compilingLiftedCode = false;
+    $('loading').hidden = true;
+    $('start').disabled = false;
+    showState({ kind: 'ready' }, 'The game is installed and its code is ready.');
+    $('start').focus();
+  } catch (error) {
+    $('loading').hidden = true;
+    problem(error.message);
+    $('start').textContent = 'Try again';
+    $('start').onclick = () => location.reload();
+    $('start').disabled = false;
+  } finally {
+    worker?.terminate();
+  }
+}
+
+function status(kind, a, b) {
+  if (kind === 'copy') toast(`Copying ${b} into the browser's storage… ${Math.floor(a * 100)}%`);
+  else if (kind === 'copy-done') toast('');
+  else if (kind === 'error') toast(a, 15000);
+  else if (kind === 'compile') void compileLiftedCode(a);
+  // The game is installed (installer.cpp): the converter's site prepares its code at once, here
+  // (the game asks for that too, once its installer has closed: whichever comes first).
+  else if (kind === 'installed' && CONVERTER && !window.h4Module) {
+    void gameState().then((s) => { if (s.kind === 'prepare') return compileLiftedCode(s.digest); })
+      .catch((e) => console.error(e));
+  }
+  // The game's Options dialog: its "full screen" box (resolution.cpp).
+  else if (kind === 'fullscreen') {
+    logLine(false, 'h4-web: the game asks for ' + (a ? 'full screen' : 'a window'));
+    if (a) enterFullscreen(); else leaveFullscreen();
+  }
+  else if (kind === 'storage' && !a)
+    toast('This browser gives no storage to the page (a private window?): nothing will be kept.', 12000);
+  else if (kind === 'exit') {
+    if (exited || compilingLiftedCode) return;
+    exited = true;
+    // Its sound stops with it; out of full screen, back to the page.
+    if (window.h4Module && h4Module.recompAudio) h4Module.recompAudio.close().catch(() => {});
+    if (document.fullscreenElement) leaveFullscreen();
+    $('panel').classList.remove('hidden');
+    $('intro').hidden = true;
+    $('loading').hidden = true;
+    // (its log below, folded: opened by a tap when wanted)
+    problem(a ? `The game stopped (code ${a}): its log is below.` : 'The game has ended.', true);
+    localStorage.removeItem('h4-running');
+    showLog(false);
+    $('logbox').open = false;
+    $('start').textContent = 'Back';
+    $('start').disabled = false;
+    $('start').onclick = () => location.reload();
+  }
+}
+
+// index.html?game=<folder on this server> (web/serve.py --game: a server of your own, or
+// testing): that installed game is copied into the browser's storage, in place of the installer.
+// The game then finds it as the app finds a "game" folder put in by hand. Complete when every
+// file the server lists is there at its size: a copy cut short is finished, its missing files
+// only. The files are written by a worker through sync access handles (no moves, no writable
+// streams: Safari's refused those with "the state had changed since it was read from disk").
+const COPY_WORKER = `
+onmessage = async (e) => {
+  for (let i = 0; ; i++) {  // (Safari's stale handles: tried again from the root)
+    const err = await copy(e.data);
+    if (!err) return postMessage({ end: true });
+    if (err.name !== 'InvalidStateError' || i >= 3) return postMessage({ error: String(err.message || err) });
+    await new Promise((r) => setTimeout(r, 300 * (i + 1)));
+  }
+};
+const copy = async ({ path, url }) => {
+  let h = null;
+  try {
+    let d = await navigator.storage.getDirectory();
+    for (const p of path.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: true });
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    h = await (await d.getFileHandle(path[path.length - 1], { create: true })).createSyncAccessHandle();
+    await h.truncate(0);
+    const reader = res.body.getReader();
+    let at = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      for (let off = 0; off < value.length;) off += h.write(value.subarray(off), { at: at + off });
+      at += value.length;
+      postMessage({ bytes: value.length });
+    }
+    await h.flush();
+    await h.close();
+    h = null;
+    return null;
+  } catch (err) {
+    try { if (h) await h.close(); } catch (e2) { /* closed */ }
+    return err || new Error('failed');
+  }
+};`;
+
+// A folder of the origin private file system, from its root each time: Safari's handles go stale
+// once something below them changed ("...the state had changed since it was read from disk"),
+// and that refusal is tried again a few times.
+async function opfsDir(parts, create) {
+  for (let i = 0; ; i++) {
+    try {
+      let d = await navigator.storage.getDirectory();
+      for (const p of parts) d = await d.getDirectoryHandle(p, { create });
+      return d;
+    } catch (e) {
+      if (!e || e.name !== 'InvalidStateError' || i >= 4) throw e;
+      await new Promise((r) => setTimeout(r, 250 * (i + 1)));
+    }
+  }
+}
+
+async function copyServedGame(served) {
+  const base = new URL(served.replace(/\/?$/, '/'), location.href).href;
+  const step = async (what, fn) => {
+    try { return await fn(); } catch (e) { throw new Error(`${what}: ${(e && e.message) || e}`); }
+  };
+  const list = await step('its list (index.json)',
+                          async () => (await fetch(base + 'index.json', { cache: 'no-store' })).json());
+  // (game.part: earlier pages' copy, moved into game/ at its end)
+  try { await (await opfsDir(['ReHoMM4'], true)).removeEntry('game.part', { recursive: true }); } catch (e) { /* none */ }
+  await step('the browser storage', () => opfsDir(['ReHoMM4', 'game'], true));
+  const total = list.files.reduce((n, f) => n + f.size, 0);
+  let done = 0;
+  const todo = [];
+  $('loadtext').textContent = 'Checking the game files in this browser…';
+  // Each folder opened once (from the root again only when Safari found its handle stale).
+  const dirs = new Map();
+  const sizeOf = async (parts) => {
+    for (let i = 0; i < 2; i++) {
+      const key = parts.slice(0, -1).join('/');
+      try {
+        if (!dirs.has(key)) dirs.set(key, await opfsDir(['ReHoMM4', 'game', ...parts.slice(0, -1)], false));
+        return (await (await dirs.get(key).getFileHandle(parts[parts.length - 1])).getFile()).size;
+      } catch (e) {
+        dirs.delete(key);
+        if (!e || e.name !== 'InvalidStateError') return -1;  // not there
+      }
+    }
+    return -1;
+  };
+  for (const f of list.files) {
+    const size = await sizeOf(f.path.split('/'));
+    if (size === f.size) done += f.size;
+    else todo.push(f);
+  }
+  if (!todo.length) return;
+  const show = () => {
+    $('loadbar').max = total;
+    $('loadbar').value = done;
+    $('loadtext').textContent = `Copying the game into this browser… ${(done / 1048576).toFixed(0)} of ${(total / 1048576).toFixed(0)} MB`;
+  };
+  show();
+  const worker = new Worker(URL.createObjectURL(new Blob([COPY_WORKER], { type: 'text/javascript' })));
+  try {
+    for (const f of todo) {
+      const start = done;
+      await new Promise((resolve, reject) => {
+        worker.onmessage = (e) => {
+          if (e.data.error) reject(new Error(`${f.path}: ${e.data.error} (open in another tab of the game? ` +
+                                             'close it and reload this page)'));
+          else if (e.data.end) resolve();
+          else { done += e.data.bytes; show(); }
+        };
+        worker.onerror = (e) => reject(new Error(`${f.path}: ${e.message || 'the copying worker failed'}`));
+        worker.postMessage({ path: ['ReHoMM4', 'game', ...f.path.split('/')],
+                             url: base + f.path.split('/').map(encodeURIComponent).join('/') });
+      });
+      done = start + f.size;
+    }
+  } finally {
+    worker.terminate();
+  }
+}
+
+// Full screen is the page's: SDL leaves it on its own whenever it hides or shows a window it does
+// not take for a full screen one (the game makes its windows hidden first), which took the page
+// out of full screen right after Start. Only the page's own leaving (Alt+Enter, the game's end)
+// and the browser's (Escape, its menu) do.
+// Never the canvas itself: SDL asks for it when the game makes a full-screen window (at the
+// start, while the tap on Start still counts as the player's), and a full-screen canvas covers
+// everything else on the page (the installer's file picker button, the toasts, the keyboard's
+// field). Only the page goes full screen, when asked for (below).
+for (const k of ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen'])
+  if (canvas[k]) canvas[k] = () => Promise.resolve();
+const realExit = { std: document.exitFullscreen && document.exitFullscreen.bind(document),
+                   webkit: document.webkitExitFullscreen && document.webkitExitFullscreen.bind(document) };
+let leaving = false;
+if (realExit.std) document.exitFullscreen = () => (leaving ? realExit.std() : Promise.resolve());
+if (realExit.webkit) document.webkitExitFullscreen = () => (leaving ? realExit.webkit() : undefined);
+function leaveFullscreen() {
+  leaving = true;
+  try {
+    const p = realExit.std ? realExit.std() : (realExit.webkit && realExit.webkit(), Promise.resolve());
+    return Promise.resolve(p).catch(() => {});
+  } finally {
+    leaving = false;
+  }
+}
+
+// Full screen, when asked for (Alt+Enter, the game's Options). The game picks its screen size
+// once, from the page's size when it starts (wide screens fill the page); later changes keep that
+// size and add bars. In full screen, Escape stays the game's (Chrome's keyboard
+// lock: holding Escape leaves full screen); Alt+Enter switches, as in Windows games.
+async function enterFullscreen() {
+  const el = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  const ask = el.requestFullscreen ? () => el.requestFullscreen({ navigationUI: 'hide' })
+    : el.webkitRequestFullscreen ? () => el.webkitRequestFullscreen() : null;
+  if (!ask) { logLine(true, 'h4-web: this browser has no full screen for a page'); return; }
+  try {
+    await ask();
+  } catch (e) {
+    // refused (no user gesture, or not allowed here): the game runs in the page
+    logLine(true, 'h4-web: full screen refused: ' + ((e && e.message) || e));
+    return;
+  }
+  if (phone && screen.orientation?.lock) {
+    try { await screen.orientation.lock('landscape'); } catch {}
+  }
+  if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
+  // Wait for the page to take its new size.
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.altKey) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (document.fullscreenElement || document.webkitFullscreenElement) leaveFullscreen();
+  else enterFullscreen();
+}, true);
+// The game's language, the intro movies and the side panels are in the game's settings (⚙), as in
+// the apps. This page's earlier choices of them (older versions chose them here) are given to it
+// while it has none of its own (H4_LANG, H4_SKIP_INTRO, H4_SIDE_PANELS).
+const earlier = {};
+async function readOpfs(path) {  // a small text file in the origin private file system, or null
+  try {
+    const parts = path.split('/');
+    let d = await navigator.storage.getDirectory();
+    for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p);
+    return (await (await d.getFileHandle(parts[parts.length - 1])).getFile()).text();
+  } catch (e) { return null; }
+}
+async function loadLanguages() {
+  // The translations: the site's own list (web/build.sh: translations/languages.json), else the
+  // translations repository's GitHub Pages site on this origin (web_platform.cpp reads the packs
+  // there too; build.sh fills its address in from the release list's).
+  for (const url of ['translations/languages.json', '@H4_TRANSLATIONS_SITE_LIST@']) {
+    if (url.startsWith('@')) continue;  // (no translations release)
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const names = ((await res.json()).languages || []).filter((l) => l.code && l.code !== 'en')
+        .map((l) => l.name || l.english || l.code);
+      if (names.length) $('translations').textContent = names.join(', ');
+      break;
+    } catch (e) { /* the next, else none */ }
+  }
+  // One chosen on this page by an older version, while the game has no choice of its own.
+  const chosen = localStorage.getItem('h4-language');
+  if (chosen && (await readOpfs('ReHoMM4/player/language')) === null) earlier.H4_LANG = chosen;
+}
+async function loadSettings() {
+  if ((await readOpfs('ReHoMM4/player/skip_intro')) === null && localStorage.getItem('h4-skip-intro') !== null)
+    earlier.H4_SKIP_INTRO = localStorage.getItem('h4-skip-intro') === '1' ? '1' : '0';
+  // The side panels: the pictures (wings), as in the apps, unless black was chosen on this page by
+  // an older version. Those versions also saved black as the game's setting when nothing was
+  // chosen: that setting is dropped once (the pictures then), a choice made since is kept.
+  const chosenPanels = localStorage.getItem('h4-side-panels');
+  if (chosenPanels === 'black' || chosenPanels === 'wings') {
+    if ((await readOpfs('ReHoMM4/player/side-panels.txt')) === null) earlier.H4_SIDE_PANELS = chosenPanels;
+  } else if (!localStorage.getItem('h4-side-panels-wings')) {
+    if ((await readOpfs('ReHoMM4/player/side-panels.txt'))?.trim() === 'black') {
+      try {
+        const root = await navigator.storage.getDirectory();
+        const player = await (await root.getDirectoryHandle('ReHoMM4')).getDirectoryHandle('player');
+        await player.removeEntry('side-panels.txt');
+      } catch (e) { /* none */ }
+    }
+  }
+  try { localStorage.setItem('h4-side-panels-wings', '1'); } catch (e) { /* none kept */ }
+  await loadLanguages();
+}
+const settingsLoaded = loadSettings();
+
+let gameStarted = false;
+async function start() {
+  if (portraitBlocked()) return;
+  if (pageState.kind === 'prepare') return compileLiftedCode(pageState.digest);
+  gameStarted = true;
+  try { localStorage.setItem('h4-running', '1'); } catch {}
+  $('start').disabled = true;
+  $('intro').hidden = true;
+  $('state').hidden = true;
+  // Not full screen at the start: the page as it is (Alt+Enter, the browser's own, or the game's
+  // Options box switch it).
+  $('loading').hidden = false;
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  const served = new URLSearchParams(location.search).get('game');
+  if (served) {
+    try {
+      await copyServedGame(served);
+    } catch (e) {
+      console.error(e);
+      problem('The game could not be copied from this server: ' + e.message);
+      $('start').disabled = false;
+      return;
+    }
+  }
+  await settingsLoaded;
+  while (portraitBlocked()) {
+    await new Promise(resolve => portrait.addEventListener('change', resolve, { once: true }));
+  }
+  $('loadtext').textContent = 'Loading the game\'s code…';
+  $('loadbar').removeAttribute('value');
+  const script = document.createElement('script');
+  script.src = 'heroes4.js';
+  script.onerror = () => problem('heroes4.js could not be loaded.');
+  script.onload = async () => {
+    // Its memory refused (a RangeError "Out of memory"): on a reload iOS still holds the last
+    // game's for a while; tried again after a few seconds, a few times.
+    for (let attempt = 0; ; attempt++) {
+    try {
+      // The module, for the browser's console (debugging): h4Module.FS, ...
+      window.h4Module = await createHeroes4({
+        canvas,
+        h4Status: status,
+        h4Env: {
+          ...earlier,
+          ...Object.fromEntries((new URLSearchParams(location.search).get('env') || '').split(',')
+            .filter((kv) => kv.includes('=')).map((kv) => [kv.slice(0, kv.indexOf('=')), kv.slice(kv.indexOf('=') + 1)])),
+        },
+        print: (t) => logLine(false, t),
+        printErr: (t) => logLine(true, t),
+        setStatus: (t) => {
+          const m = /\((\d+(?:\.\d+)?)\/(\d+)\)/.exec(t);
+          if (m) { $('loadbar').max = +m[2]; $('loadbar').value = +m[1]; }
+          $('loadtext').textContent = t ? t.replace(/\(.*\)/, '').trim() || 'Loading…' : 'Starting…';
+        },
+        monitorRunDependencies: () => {},
+        onRuntimeInitialized: () => {
+          $('panel').classList.add('hidden');
+          canvas.focus();
+        },
+        onAbort: (what) => status('exit', 1, what),
+        // The game quit (ExitProcess: the runtime ends the process, main() never returns).
+        onExit: (code) => status('exit', code),
+        recompScreenKeyboard: (on) => Module_screenKeyboard(on),
+      });
+      return;
+    } catch (e) {
+      console.error(e);
+      const memory = /memory/i.test(String(e));
+      if (memory && attempt < 5) {
+        $('loadtext').textContent = 'Waiting for the browser to free the memory of the last game…';
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+        continue;
+      }
+      $('panel').classList.remove('hidden');
+      problem('The game could not start: ' + (e && e.message ? e.message : e) +
+              (memory ? ' (the browser did not give the game the 1.7 GB of memory it needs: close ' +
+                        'other tabs, or close this one and open the page again)' : ''));
+      return;
+    }
+    }
+  };
+  document.body.appendChild(script);
+}
+
+async function reset() {
+  if (!confirm('Delete the game files, saves and settings kept in this browser?')) return;
+  // Each file on its own: one the browser will not let go (open in the game, in another tab of
+  // this page) leaves the rest deleted, and is named.
+  const root = await navigator.storage.getDirectory();
+  const kept = [];
+  async function clear(dir, path) {
+    const names = [];
+    for await (const name of dir.keys()) names.push(name);
+    for (const name of names) {
+      try {
+        await dir.removeEntry(name, { recursive: true });
+      } catch (e) {
+        let sub = null;
+        try { sub = await dir.getDirectoryHandle(name); } catch (e2) { /* a file */ }
+        if (sub) {
+          await clear(sub, path + name + '/');
+          try { await dir.removeEntry(name); } catch (e3) { /* not empty: named below */ }
+        } else {
+          kept.push(path + name);
+        }
+      }
+    }
+  }
+  await clear(root, '');
+  if (kept.length)
+    throw new Error(`${kept.length} file(s) in use (${kept.slice(0, 2).join(', ')}${kept.length > 2 ? ', …' : ''}): ` +
+                    'close the game\'s other tabs and windows, reload this page and try again.');
+  toast('Deleted.', 4000);
+  showState({ kind: 'none' });
+}
+
+// Touch screens. Safari zooms the page on a pinch even with touch-action: none on the canvas.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+
+// The on-screen keyboard (three fingers tapped: the runtime asks for it, Module.recompScreenKeyboard).
+// What is typed into the hidden field goes to the game as key presses on the canvas, where SDL
+// listens (it takes the key from KeyboardEvent.code; the game makes its characters from the keys,
+// a US layout).
+const kbd = $('kbd');
+const shifted = { '!': '1', '@': '2', '#': '3', '$': '4', '%': '5', '^': '6', '&': '7', '*': '8', '(': '9',
+                  ')': '0', '_': '-', '+': '=', '{': '[', '}': ']', '|': '\\', ':': ';', '"': "'", '<': ',',
+                  '>': '.', '?': '/', '~': '`' };
+const codes = { '-': 'Minus', '=': 'Equal', '[': 'BracketLeft', ']': 'BracketRight', '\\': 'Backslash',
+                ';': 'Semicolon', "'": 'Quote', ',': 'Comma', '.': 'Period', '/': 'Slash', '`': 'Backquote',
+                ' ': 'Space' };
+function sendKey(code, key, shift) {
+  const fire = (type, c, k) => canvas.dispatchEvent(new KeyboardEvent(type, { code: c, key: k, shiftKey: shift,
+                                                                             bubbles: true, cancelable: true }));
+  if (shift) fire('keydown', 'ShiftLeft', 'Shift');
+  fire('keydown', code, key);
+  fire('keyup', code, key);
+  if (shift) fire('keyup', 'ShiftLeft', 'Shift');
+}
+function typeChar(ch) {
+  let base = ch, shift = false;
+  if (/[A-Z]/.test(ch)) { base = ch.toLowerCase(); shift = true; }
+  else if (shifted[ch]) { base = shifted[ch]; shift = true; }
+  const code = /[a-z]/.test(base) ? 'Key' + base.toUpperCase() : /[0-9]/.test(base) ? 'Digit' + base : codes[base];
+  if (code) sendKey(code, ch, shift);  // others (letters outside the US layout): the game has no key for them
+}
+kbd.addEventListener('beforeinput', (e) => {
+  e.preventDefault();  // the field stays empty: every change is a key
+  if (e.inputType === 'deleteContentBackward') sendKey('Backspace', 'Backspace', false);
+  else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') sendKey('Enter', 'Enter', false);
+  else if (e.data) for (const ch of e.data) typeChar(ch);
+});
+// Real keys (a hardware keyboard, or keyboards that send them: Enter, Backspace): on to the canvas.
+for (const type of ['keydown', 'keyup']) {
+  kbd.addEventListener(type, (e) => {
+    if (e.key === 'Unidentified' || e.keyCode === 229 || e.isComposing) return;  // text: beforeinput
+    if (e.key.length === 1) return;  // characters: beforeinput (shift and the layout there)
+    e.preventDefault();
+    canvas.dispatchEvent(new KeyboardEvent(type, { code: e.code, key: e.key, shiftKey: e.shiftKey,
+                                                   ctrlKey: e.ctrlKey, altKey: e.altKey, bubbles: true }));
+  });
+}
+let kbdWanted = false;
+var Module_screenKeyboard;
+Module_screenKeyboard = (on) => {
+  kbdWanted = on;
+  if (on) kbd.focus({ preventScroll: true });
+  else { kbd.blur(); canvas.focus({ preventScroll: true }); }
+};
+
+$('start').onclick = start;
+$('reset').onclick = () => reset().catch((e) => toast('Not deleted: ' + e.message, 8000));
+// A tap on the game keeps the on-screen keyboard's field focused while it is wanted (the canvas
+// taking the focus would close the keyboard at every tap).
+canvas.addEventListener('pointerdown', () => (kbdWanted ? kbd : canvas).focus({ preventScroll: true }));
+void check().then(async () => {
+  const s = await gameState().catch(() => ({ kind: 'none' }));
+  const compiled = sessionStorage.getItem('h4-start-after-compile');
+  const restarted = sessionStorage.getItem('h4-restart');
+  sessionStorage.removeItem('h4-start-after-compile');
+  sessionStorage.removeItem('h4-restart');
+  // Reloaded to prepare the game's code (compileLiftedCode): now, in this fresh page.
+  if (sessionStorage.getItem('h4-compile-after-reload')) {
+    sessionStorage.removeItem('h4-compile-after-reload');
+    if (s.kind === 'prepare') { void compileLiftedCode(s.digest); return; }
+  }
+  // (Not started by itself: without the player's click the browser gives the game neither the
+  // focus, so no cursor, nor full screen.)
+  showState(s, compiled && s.kind === 'ready' ? 'The game is installed and its code is ready.' : '');
+  // Started again from its settings (RestartApp, web_main.cpp): the browser left full screen with
+  // the page, and gives it back only for a click; any click on the black screen starts it again.
+  if (restarted && s.kind === 'ready' && !$('start').disabled) {
+    $('resume').hidden = false;
+    $('resume').focus();
+    $('resume').onclick = () => { $('resume').hidden = true; void start(); };
+    return;
+  }
+  if (!$('start').disabled) $('start').focus();
+});
+</script>
+</body>
+</html>

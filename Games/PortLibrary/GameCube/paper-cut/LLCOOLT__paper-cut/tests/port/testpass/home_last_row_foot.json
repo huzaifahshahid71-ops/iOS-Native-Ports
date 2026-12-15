@@ -1,0 +1,84 @@
+{
+ "desc": "The Settings home at the default window: the last rows of both columns selected (Tools, General) sit clear of the foot row's 'Full settings page' (0.5.1 media, 11-14: the selected last row overlapped it). Stills left_last (on Tools), left_foot (down onto Full settings page), right_last (on General), foot (down off General)",
+ "groups": [
+  "s3",
+  "s3_home"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 30",
+  "shot left_last",
+  "press down",
+  "wait 30",
+  "shot left_foot",
+  "press right",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 30",
+  "press down",
+  "wait 12",
+  "press down",
+  "wait 30",
+  "shot right_last",
+  "press down",
+  "wait 30",
+  "shot foot",
+  "end"
+ ],
+ "expect_shots": [
+  "left_last",
+  "left_foot",
+  "right_last",
+  "foot"
+ ],
+ "log_must": [
+  "^.s3. home: shown .[0-9]+ buttons.$",
+  "^.s3. home cursor: Tools$",
+  "^.s3. home cursor: General$",
+  "^.s3. home cursor: Full settings page[.][.][.]$",
+  "^.input. end$"
+ ],
+ "timeout": 300
+}

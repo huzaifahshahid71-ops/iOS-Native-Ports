@@ -1,0 +1,75 @@
+{
+ "desc": "Gameplay matrix, the file screen, on: Enhancements > Story > New Game+ on in the settings, the title, the file select with a played file 1 (the full run's 91_shadow_queen checkpoint): a new file made in file 2 beside the played one: Mario's level, HP, FP and BP carried over from file 1 (off: a new file as the game makes it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_file"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "91_shadow_queen"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "env": {
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "new_game_plus": 1,
+  "new_game_plus_from": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "shot clip_start",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "shot f0_files",
+  "press right",
+  "wait 30",
+  "shot f1_file2",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 30",
+  "press start",
+  "wait 120 # timed",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait_map aaa_00 3000",
+  "wait 200",
+  "where",
+  "shot f2_new_file",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "f0_files"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "New Game+ on the file screen (on)",
+  "shows": "a new file made in file 2 beside the played one: Mario's level, HP, FP and BP carried over from file 1 (off: a new file as the game makes it)"
+ },
+ "log_must": [
+  "^\\[gameplus\\] new game\\+: level \\d+ from file 1"
+ ]
+}

@@ -1,0 +1,101 @@
+{
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_GSW": "2024:1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PAUSE_ROW": "Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 bosses",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7"
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1,
+  "pm64_badges": 1,
+  "pm64_bosses": 1,
+  "pm64_story_bosses": 1,
+  "pm64_haven_bosses": 0,
+  "pm64_boss_places": 0,
+  "menu_language": 6,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "timeout": 900,
+ "desc": "Labs B, pm64_integration: Star Haven: the Paper Mario 64 partners' room and its bosses as memories, in ja, played with only its Lab on: Start > Settings > Enhancements > Paper Mario 64 > Paper Mario 64 bosses changed by the player's presses, the menu closed with the stick held through it, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_pm64_integration",
+  "labs_b_look"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "press right",
+  "wait 30",
+  "shot row_set",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "goto 350 60 410",
+  "wait 40",
+  "shot pipe",
+  "hold down 40",
+  "wait_map tik_hv 900",
+  "until still 900",
+  "until message waiting 900",
+  "wait 20",
+  "shot arrive_0",
+  "press_until_control a 1800",
+  "wait 60",
+  "shot room",
+  "hold left 60",
+  "wait 30",
+  "shot back_row",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set",
+  "pipe",
+  "arrive_0",
+  "room",
+  "back_row"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 bosses': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set .*\\(3\\)$",
+  "^\\[pm64\\] haven pipe: placed at \\(350, -?\\d+, 410\\) in gor_01, gold",
+  "^\\[pm64\\] haven: the arrival scene$",
+  "^\\[pm64\\] haven: the arrival scene is over$",
+  "^\\[pm64\\] haven: [1-8] partners waiting$",
+  "\\[pm64\\] story boss: Jr\\. Troopa waits in tik_hv at 270 -?\\d+ -150 \\(Star Haven",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ]
+}

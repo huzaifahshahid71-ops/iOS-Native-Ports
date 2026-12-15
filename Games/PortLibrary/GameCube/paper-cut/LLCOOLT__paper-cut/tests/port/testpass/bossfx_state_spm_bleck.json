@@ -1,0 +1,66 @@
+{
+ "desc": "The state checks of bleck's moves (spm, the GameCube look): spmb_sweep_bleck's sweep with $TTYD_BOSSFX_CHECK=1 (port/include/port/bossfx_check.h): each move's animation leaves its pose and plays, its effects are the table's (tests/port/bossfx_expect.txt), alive long enough and, where marked, fly from the boss to its target on the screen, and the boss is drawn at a size; one passing [bossfx] line per move, no FAIL. Written by tools/port/gen_bossfx_state.py",
+ "groups": [
+  "bossfx_state"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPMB_TEST": "7",
+  "TTYD_SPMB_SWEEP": "1",
+  "TTYD_BOSSFX_CHECK": "1",
+  "TTYD_BOSSFX_EXPECT": "{repo}/tests/port/bossfx_expect.txt"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "spm_bosses": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "talk pc_spmb_7 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "shot battle",
+  "wait_seq 2 50000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spmb\\] Count Bleck: the fight is set",
+  "^\\[spmb\\] sweep: Count Bleck plays move",
+  "^\\[spmb\\] sheet: Count Bleck move 1 c_hit",
+  "^\\[bossfx\\] expected table: [1-9]",
+  "^\\[bossfx\\] Count\\ Bleck move 1: anim ok / fx .* ok / visible ok",
+  "^\\[bossfx\\] Count\\ Bleck move 2: anim ok / fx .* ok / visible ok",
+  "^\\[bossfx\\] Count\\ Bleck move 3: anim ok / fx .* ok / visible ok",
+  "^\\[bossfx\\] Count\\ Bleck move 4: anim ok / fx .* ok / visible ok",
+  "^\\[bossfx\\] Count\\ Bleck move 5: anim ok / fx .* ok / visible ok"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "^\\[bossfx\\] .*FAIL"
+ ],
+ "timeout": 2700,
+ "expect_shots": [
+  "battle"
+ ]
+}

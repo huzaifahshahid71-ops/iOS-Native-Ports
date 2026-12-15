@@ -1,0 +1,97 @@
+{
+ "desc": "A host's Hide... by touch, and a host leaving with its last mode: the raid's poster (tou_01) offers Raid boss, Hide... and Never mind. The touch A reads it; a finger on Hide..., then on Raid boss in its list: hidden, the poster says where to turn it back on, and once Mario has the controls the poster is taken away (the GameCube menu look, a phone held sideways, the touch build)",
+ "groups": [
+  "s3",
+  "s3_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_MAP": "tou_01,a_door_mon",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "walk_to npc キノピオ1 900",
+  "wait 40",
+  "shot host",
+  "dev touch a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "dev ifnot choice then touch a 4",
+  "dev wait 30",
+  "dev ifnot choice then touch a 4",
+  "dev wait 30",
+  "dev ifnot choice then touch a 4",
+  "dev wait 30",
+  "dev ifnot choice then touch a 4",
+  "dev wait 30",
+  "dev ifnot choice then touch a 4",
+  "dev wait 30",
+  "dev ifnot choice then touch a 4",
+  "dev wait 30",
+  "dev ifnot choice then touch a 4",
+  "dev wait 30",
+  "dev ifnot choice then touch a 4",
+  "dev wait 30",
+  "dev expect choice open",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot choice",
+  "dev finger choice:1",
+  "dev wait 20",
+  "dev expect choice open",
+  "dev finger choice:1",
+  "dev wait 30",
+  "dev until choice 900",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot hide_list",
+  "dev finger choice:0",
+  "dev wait 40",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot hidden",
+  "dev touch a 4",
+  "dev wait 30",
+  "dev until control 1800",
+  "dev wait 90",
+  "shot host_gone",
+  "end"
+ ],
+ "expect_shots": [
+  "host",
+  "choice",
+  "hide_list",
+  "hidden",
+  "host_gone"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_raid: talk",
+  "^\\[s3\\] modes: host raid asks which to hide \\(1\\)$",
+  "(?s)\\[s3\\] modes: host raid hides raid\\n.*\\[world\\] pc_we_raid in tou_01: the game's own host, its offer off",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[world\\] .*not placed"
+ ],
+ "timeout": 900
+}

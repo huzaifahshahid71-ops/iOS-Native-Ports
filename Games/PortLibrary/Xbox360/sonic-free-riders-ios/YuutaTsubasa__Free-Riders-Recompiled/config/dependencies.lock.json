@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "dependencies": [
+    {
+      "name": "XenonRecomp",
+      "url": "https://github.com/hedge-dev/XenonRecomp.git",
+      "commit": "ddd128bcca99fe8bfbb99bea583c972351fa6ace",
+      "path": "tools/XenonRecomp",
+      "license": "MIT",
+      "submodules": [
+        {
+          "path": "thirdparty/fmt",
+          "commit": "873670ba3f9e7bc77ec2c1c94b04f1f8bef77e9f"
+        },
+        {
+          "path": "thirdparty/libmspack",
+          "commit": "305907723a4e7ab2018e58040059ffb5e77db837"
+        },
+        {
+          "path": "thirdparty/simde",
+          "commit": "a532a12ca9bbdc5e6547eb602e6256b71a5377d4"
+        },
+        {
+          "path": "thirdparty/tiny-AES-c",
+          "commit": "23856752fbd139da0b8ca6e471a13d5bcc99a08d"
+        },
+        {
+          "path": "thirdparty/tomlplusplus",
+          "commit": "c4369ae1d8955cae20c4ab40b9813ef4b60e48be"
+        },
+        {
+          "path": "thirdparty/xxHash",
+          "commit": "2bf8313b934633b2a5b7e8fd239645b85e10c852"
+        }
+      ]
+    },
+    {
+      "name": "XenosRecomp",
+      "url": "https://github.com/sonicnext-dev/XenosRecomp.git",
+      "commit": "fb32631ee398e46f2a113d8f9103201dbaa000b4",
+      "path": "tools/XenosRecomp",
+      "license": "MIT",
+      "submodules": [
+        { "path": "thirdparty/dxc-bin", "commit": "737ac9f51c3d06f0cd1ee7e14dc065bafd52310d" }
+      ],
+      "rationale": "Translation-only build uses the already pinned XenonRecomp fmt headers. Its pinned dxc-bin submodule (prebuilt DXC with SPIR-V code generation, which the Windows SDK DXC lacks) compiles the Vulkan shaders; the other compiler and cache submodules are not needed."
+    },
+    {
+      "name": "Plume",
+      "url": "https://github.com/renderbag/plume.git",
+      "commit": "11926860e878e68626ea99ec88562ce2b8badc4f",
+      "path": "tools/Plume",
+      "license": "MIT",
+      "patches": ["patches/plume-optional-extensions.patch", "patches/plume-pipeline-cache.patch", "patches/plume-swapchain-usage.patch", "patches/plume-swapchain-image-count.patch", "patches/plume-buffer-device-address-khr.patch", "patches/plume-dynamic-constant-buffers.patch", "patches/plume-descriptor-indexing-test-switch.patch", "patches/plume-optional-scalar-layout-device-address.patch", "patches/plume-d24s8-depth.patch", "patches/plume-bundled-vulkan-driver.patch", "patches/plume-present-result-layer-size.patch", "patches/plume-clear-load-ops.patch", "patches/plume-astc-4x4.patch", "patches/plume-sdl-linux-surface.patch"],
+      "patch_rationale": "Makes VK_EXT_robustness2 and VK_KHR_sampler_mirror_clamp_to_edge optional (Plume already has fallbacks for null descriptors), as some Android Vulkan drivers, including the emulator's, lack them; and frees the null-descriptor placeholder buffer before the allocator it came from. Adds an optional device-owned pipeline cache and a generation counter for application-managed persistence. Restricts swap-chain image usages to surface capabilities, stops creation after a failed capability query, and logs creation parameters on failure. Preserves the requested swap-chain image count across resizes instead of accumulating driver-provided extra images, and reapplies current surface count limits. Takes buffer device addresses through the KHR entry point where the core one is null (a Vulkan 1.1 device with VK_KHR_buffer_device_address, Issue #85). Adds dynamic uniform-buffer descriptor ranges so shader constants are bound per draw by offset instead of read through buffer addresses, which lets the Adreno compiler move them into its preamble. Adds a test switch that creates the device without the descriptor-indexing features, so the renderer's fallback for drivers without them (Issue #134) can run, and be checked by the validation layer, on a GPU that has them. Makes VK_EXT_scalar_block_layout and VK_KHR_buffer_device_address optional (no shader or buffer of the renderer needs them; a Vulkan 1.1 Mali-G76 lacks both, Issue #169), with test switches that leave them disabled and one that asks for a Vulkan 1.1 instance. Adds the D24_UNORM_S8_UINT depth format (appended to RenderFormat), for drivers without D32_SFLOAT_S8_UINT such as an old Mali's. Lets the app hand the Vulkan interface the vkGetInstanceProcAddr of a driver it loaded itself, so the macOS/iOS app uses its bundled MoltenVK even where a Vulkan SDK put a loader in /usr/local/lib (Issue #207). Keeps the VkResult of the last present and acquire for the application to log, and on macOS sizes the swap chain from the window's Metal layer (bounds times contents scale, as MoltenVK does) instead of the window's backing scale, which made every present suboptimal on Retina and scaled displays (Issue #191). Lets the application fold a clear of a whole attachment, recorded before its render pass begins, into the pass's LOAD_OP_CLEAR (a compatible render pass per cleared-attachment mask), so a tiling GPU need not load an attachment only to clear it; and setting the same framebuffer again before its pass began no longer ends anything (Issue #176). With SDL on Linux, takes the window surface extension SDL names instead of always requiring VK_KHR_xlib_surface, so the game can draw into a native Wayland window (Issue #365).",
+      "submodules": [
+        { "path": "contrib/D3D12MemoryAllocator", "commit": "9ef66bc14edd10dee0de3a545b98578363552f66" },
+        { "path": "contrib/Vulkan-Headers", "commit": "89268a6d17fc87003b209a1422c17ab288be99a0" },
+        { "path": "contrib/VulkanMemoryAllocator", "commit": "29b35ea4232688c0f42cdff0c10848290760a417" },
+        { "path": "contrib/volk", "commit": "be3dbd49bf77052665e96b6c7484af855e7e5f67" }
+      ]
+    },
+    {
+      "name": "imgui",
+      "url": "https://github.com/ocornut/imgui.git",
+      "commit": "f5befd2d29e66809cd1110a152e375a7f1981f06",
+      "path": "tools/imgui",
+      "license": "MIT",
+      "submodules": []
+    },
+    {
+      "name": "SDL",
+      "url": "https://github.com/libsdl-org/SDL.git",
+      "commit": "98d1f3a45aae568ccd6ed5fec179330f47d4d356",
+      "path": "tools/SDL",
+      "license": "Zlib",
+      "submodules": [],
+      "rationale": "SDL 2.32.8 (release-2.32.8), built from source for Android: its Java activity, window, input and audio. Desktop Linux uses the system SDL2."
+    },
+    {
+      "name": "libusb",
+      "url": "https://github.com/libusb/libusb.git",
+      "commit": "87a55632db62c9bdc58cd31d3ccfa673f1bb017f",
+      "path": "tools/libusb",
+      "license": "LGPL-2.1",
+      "submodules": [],
+      "rationale": "v1.0.30. The USB library libfreenect drives a Kinect v1 through on macOS (#305); its sources are compiled by this project's CMake there, nowhere else."
+    },
+    {
+      "name": "libfreenect",
+      "url": "https://github.com/OpenKinect/libfreenect.git",
+      "commit": "09a1f098040d00e6070c18174904547ec31d2774",
+      "path": "tools/libfreenect",
+      "license": "Apache-2.0 OR GPL-2.0 (used under Apache-2.0)",
+      "submodules": [],
+      "rationale": "master after v0.6.4 (its CMake works with current CMake). The Kinect v1 on macOS, where the Kinect for Windows runtime does not exist (#305), and fakenect, which plays a recording back as a sensor; compiled on macOS only."
+    },
+    {
+      "name": "libfreenect2",
+      "url": "https://github.com/OpenKinect/libfreenect2.git",
+      "commit": "fd64c5d9b214df6f6a55b4419357e51083f15d93",
+      "path": "tools/libfreenect2",
+      "license": "Apache-2.0 OR GPL-2.0 (used under Apache-2.0)",
+      "submodules": [],
+      "rationale": "v0.2.1, its newest. The Kinect v2 on macOS (#305): depth decoded on the CPU, colour through VideoToolbox; its sources are compiled by this project's CMake on macOS only."
+    }
+  ],
+  "references": [
+    {
+      "name": "Xenia-loader-ABI",
+      "commit": "95a5c3ee250f80c3b9d139658649d9ffb6db3eec",
+      "url": "https://github.com/xenia-project/xenia"
+    },
+    {
+      "name": "MarathonRecomp",
+      "commit": "bd9c0bbd8a99bcc2c0fabdf9521462e75e0ae7d8",
+      "url": "https://github.com/sonicnext-dev/MarathonRecomp"
+    },
+    {
+      "name": "UnleashedRecomp",
+      "commit": "cf829a9eca8fb680fba4b0409ddeb6ca92f22e3c",
+      "url": "https://github.com/hedge-dev/UnleashedRecomp"
+    },
+    {
+      "name": "Marathon-XenonRecomp",
+      "commit": "c3714b8d7d35d202df293c4965b52bd74ae9df02",
+      "url": "https://github.com/sonicnext-dev/XenonRecomp"
+    }
+  ]
+}

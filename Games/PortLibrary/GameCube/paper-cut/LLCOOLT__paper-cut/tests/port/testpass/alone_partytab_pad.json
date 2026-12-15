@@ -1,0 +1,77 @@
+{
+ "desc": "Mario alone from the Start menu's Party tab (pad): Goombella out and in front, the plate reads Go Alone; A sends her to rest (the menu closes, she goes, nobody comes); Mario walks alone; the tab again: A on Koops brings him",
+ "groups": [
+  "alone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "remake_menus": 0
+ },
+ "input": [
+  "until still 1320",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 1 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot plate_go_alone",
+  "press a",
+  "wait 200",
+  "shot alone",
+  "hold right 60",
+  "wait 30",
+  "shot alone_walk",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 1 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press right",
+  "wait 40",
+  "shot menu_koops",
+  "press a",
+  "wait 200",
+  "shot koops_back",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "plate_go_alone",
+  "alone",
+  "alone_walk",
+  "menu_koops",
+  "koops_back"
+ ],
+ "log_must": [
+  "^\\[alone\\] Party tab: Goombella rests \\(A\\)",
+  "^\\[alone\\] Mario goes alone: the partner rests \\(partner 1\\)",
+  "^\\[alone\\] alone ends: a partner came out \\(partner [1-7]\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\*\\*\\* crash",
+  "font: no glyph for"
+ ],
+ "timeout": 300
+}

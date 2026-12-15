@@ -1,0 +1,42 @@
+{
+ "desc": "GitHub #94 on a 0.5.1 record: jin_05 visited as Mario but with no way into it on the record (0.5.1 kept only the ways walked between two rooms of the tables, and the player's way into jin_05 was not one). The travel sweep reads the record as it is (TTYD_TRAVEL_SWEEP_RECORD=1, the steeple only). jin_05 should get its first way (s_bero), as a visited room with none has, and the trip should go. jin_00, whose record has its west way, should go too.",
+ "groups": [
+  "travel",
+  "gh94",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_MAP": "gra_06",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_gh94.txt",
+  "TTYD_TRAVEL_SWEEP": "1",
+  "TTYD_TRAVEL_SWEEP_RECORD": "1",
+  "TTYD_TRAVEL_SWEEP_AREA": "jin",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": [
+  "wait 18000",
+  "end"
+ ],
+ "log_must": [
+  "\\[areamaps\\] record .* read",
+  "^\\[travel\\] sweep jin_05 s_bero: ok",
+  "^\\[travel\\] sweep jin_00 \\S+: ok",
+  "^\\[travel\\] sweep done"
+ ],
+ "log_must_not": [
+  "^\\[travel\\] sweep jin_05: (NO WAY IN|refused)",
+  "STUCK"
+ ],
+ "timeout": 900
+}

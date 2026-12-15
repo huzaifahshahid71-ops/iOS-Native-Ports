@@ -1,0 +1,96 @@
+#include "debug.h"
+#include "matrixDrive.h"
+#include <libvu0.h>
+#include "fuzio.h"
+#include <stdlib.h>
+
+void fzShowV(float *p)
+{
+    int i = 3;
+    do {
+        debug_StdPrintfDummy("%10.3f ", *p);
+        p++;
+        i--;
+    } while (i >= 0);
+    debug_StdPrintfDummy("\n");
+}
+
+void fzShowM(float *p)
+{
+    int i = 0;
+    do {
+        debug_StdPrintfDummy("[%d]: ", i);
+        i++;
+        fzShowV(p);
+        p += 4;
+    } while (i < 4);
+}
+
+float fzMagnitude2f(float x, float z)
+{
+    return FSqrt(x * x + z * z);
+}
+
+float fzMagnitude3f(float x, float y, float z)
+{
+    return FSqrt(x * x + y * y + z * z);
+}
+
+float fzMagnitudefv(float *v)
+{
+    return FSqrt(sceVu0InnerProduct(v, v));
+}
+
+float fzMagnitude2fv(float *p0, float *p1)
+{
+    sceVu0FVECTOR d = {p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]};
+    return FSqrt(sceVu0InnerProduct(d, d));
+}
+
+float fzMagnitudeByLine(float *p0, float *p1, float *p2)
+{
+    float a, b, c, mdret;
+    int ci;
+
+    a = -(p1[0] - p0[0]);
+    b = p1[2] - p0[2];
+    c = p0[2] * p1[0] - p0[0] * p1[2];
+    mdret = FSqrt(b * b + a * a);
+    ci = (int)(b * p2[0] + a * p2[2] + c);
+    ci = abs(ci);
+    return (float)ci / mdret;
+}
+
+float fzMagnitudeByLineSeg(float *p0, float *p1, float *p2)
+{
+    float d1[4];
+    float d2[4];
+    float r1, r2;
+    float a, b, c, mdret;
+    int ci;
+
+    d1[0] = p1[0] - p0[0];
+    d1[2] = p1[2] - p0[2];
+    d1[1] = 0.0f;
+    d2[0] = p2[0] - p0[0];
+    d2[2] = p2[2] - p0[2];
+    d2[1] = 0.0f;
+    r1 = sceVu0InnerProduct(d1, d2);
+    if (r1 < 0.0f) {
+        return FSqrt(sceVu0InnerProduct(d2, d2));
+    }
+    d2[0] = p2[0] - p1[0];
+    d2[1] = 0.0f;
+    d2[2] = p2[2] - p1[2];
+    r2 = sceVu0InnerProduct(d1, d2);
+    if (-r2 < 0.0f) {
+        return FSqrt(sceVu0InnerProduct(d2, d2));
+    }
+    a = -(p1[0] - p0[0]);
+    b = p1[2] - p0[2];
+    c = p0[2] * p1[0] - p0[0] * p1[2];
+    mdret = FSqrt(b * b + a * a);
+    ci = (int)(b * p2[0] + a * p2[2] + c);
+    ci = abs(ci);
+    return (float)ci / mdret;
+}

@@ -1,0 +1,73 @@
+{
+ "desc": "Online co-op (the supported feature) in a relay room, both screens recorded side by side: the host picks the adventure, the guest plays seat 2 (the partner); once linked, Mario walks left across Rogueport's plaza on the host while the guest walks its partner right, away from him, then both come back; each screen's camera follows its own character, the other player's character moves smoothly on it (no snaps, no stutter), names and the connection icon where they belong",
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 4200
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "hold left 240",
+     "wait 120",
+     "hold right 240",
+     "wait 300",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "log_must": [
+     "co-op: seat 2.s character walked by player 2.s own game"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "hold right 300",
+     "wait 120",
+     "hold left 300",
+     "wait 180",
+     "shot clip_end",
+     "wait 600"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 1800,
+  "step": 3,
+  "feature": "Online co-op: walking together",
+  "shows": "linked -> each player walks their own character apart and back"
+ },
+ "timeout": 500,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "online",
+  "review"
+ ]
+}

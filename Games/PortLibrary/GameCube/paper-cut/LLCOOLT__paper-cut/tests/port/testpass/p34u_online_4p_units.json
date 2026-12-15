@@ -1,0 +1,155 @@
+{
+ "desc": "Online, four games (host and three guests) in a shared battle in Petal Meadows (hei_01, story 70, the area's battle 0): players 3 and 4's companions fight as their own units (Go extras 3, the same extras at the same unit ids in every game, no role mismatch), each takes its own turns (every game auto-plays its own place's commands), the battle is won and all four are back in the field together. Run with the online_soak group and netmatrix. Every game offscreen (Aurora): players 3 and 4's battle units are the Aurora build's (coop_extras_aurora.c), a headless game has none",
+ "groups": [
+  "p34",
+  "p34_units",
+  "online",
+  "online_soak",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_SET_second_player": "1",
+  "TTYD_GOD": 1,
+  "TTYD_STORY": "70",
+  "TTYD_MAP": "hei_01",
+  "TTYD_PARTY": "1,2,5,4",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 1,
+  "coop_moves": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_BATTLE_LOG": 1
+    },
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control b 3000",
+     "wait_peer coop3 20000",
+     "until still 900",
+     "wait 20",
+     "battle 0",
+     "wait_seq 4 1500",
+     "wait_peer battle3 6000",
+     "wait_seq 2 12000",
+     "wait_peer field3 6000",
+     "where coop 2400",
+     "wait 1500",
+     "end"
+    ],
+    "log_must": [
+     "\\[extras\\] P3's .* in the battle",
+     "\\[extras\\] P4's .* in the battle",
+     "Go extras 3",
+     "\\[extras\\] P3's turn: .* acts",
+     "\\[extras\\] P4's turn: .* acts",
+     "battle \\d+: all 4 games load the battle",
+     "battle \\d+: step \\d+: player 3's choice for unit \\d+ taken",
+     "battle \\d+: step \\d+: player 4's choice for unit \\d+ taken"
+    ],
+    "log_must_not": [
+     "unit \\d+'s role \\d+ here"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "start_delay": 0.33,
+    "env": {
+     "TTYD_SYNC_BATTLE_LOG": 1
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 20000",
+     "wait_peer battle 60000",
+     "wait_peer !battle 60000",
+     "wait 120",
+     "where coop 2400",
+     "end"
+    ],
+    "log_must": [
+     "Go extras 3",
+     "\\[extras\\] P3's .* in the battle"
+    ],
+    "log_must_not": [
+     "unit \\d+'s role \\d+ here"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest2",
+    "start_delay": 0.66,
+    "env": {
+     "TTYD_SYNC_BATTLE_LOG": 1
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 20000",
+     "wait_peer battle 60000",
+     "wait_peer !battle 60000",
+     "wait 120",
+     "where coop 2400",
+     "end"
+    ],
+    "log_must": [
+     "Go extras 3"
+    ],
+    "log_must_not": [
+     "unit \\d+'s role \\d+ here"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest3",
+    "start_delay": 1.0,
+    "env": {
+     "TTYD_SYNC_BATTLE_LOG": 1
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 20000",
+     "wait_peer battle 60000",
+     "wait_peer !battle 60000",
+     "wait 120",
+     "where coop 2400",
+     "end"
+    ],
+    "log_must": [
+     "Go extras 3"
+    ],
+    "log_must_not": [
+     "unit \\d+'s role \\d+ here"
+    ],
+    "backend": "offscreen"
+   }
+  ],
+  "check": {
+   "linked": true,
+   "drift": true,
+   "same_where": true,
+   "battle_ended": true
+  }
+ },
+ "log_must": [],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "font: no glyph for"
+ ],
+ "timeout": 900
+}

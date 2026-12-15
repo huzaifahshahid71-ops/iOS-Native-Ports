@@ -1,0 +1,42 @@
+{
+ "desc": "smaller updates: release 0.0.2 put together from an 0.0.1 install's unchanged files and the delta's three changed ones (a changed program, a new library, an empty file), every file checked against the manifest, then marked ready for the next start",
+ "groups": [
+  "updates",
+  "update_delta"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/update_delta_fixture.py",
+   "args": [],
+   "dest": "update_test/fixture.txt"
+  }
+ ],
+ "env": {
+  "TTYD_UPDATE_DELTA_TEST": "{out}/user/update_test"
+ },
+ "log_must": [
+  "^\\[update\\] delta test: staged 0\\.0\\.2 \\(3 files from the delta, 3 kept\\)"
+ ],
+ "log_must_not": [
+  "delta test: failed"
+ ],
+ "exit": [
+  0
+ ],
+ "timeout": 60,
+ "new": true,
+ "file_must": {
+  "user/update_test/stage/ready": [
+   "0\\.0\\.2"
+  ],
+  "user/update_test/stage/new/ttyd-us.exe": [
+   "new program"
+  ],
+  "user/update_test/stage/new/SDL3.dll": [
+   "library"
+  ]
+ }
+}

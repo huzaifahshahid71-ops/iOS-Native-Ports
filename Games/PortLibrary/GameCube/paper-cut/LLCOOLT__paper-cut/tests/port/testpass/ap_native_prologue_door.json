@@ -1,0 +1,82 @@
+{
+ "desc": "Archipelago without the mod, the prologue's way to the Thousand-Year Door (0.6.0 Discord report: 'can't get to the Thousand-Year Door to put Frankly away'): the apworld has no prologue, so a seed puts anything at tik_04's Black Key and tik_19's black chest (here this slot's Mushrooms), and the key's word gave the Mushroom, the chest stayed shut, no Plane Mode, no flight to the door. While the file is in its prologue the two give the game's own: from the full run's segment 04 start (story 13) the switch, the Black Key, the chest opens and the plane lesson plays to story 15; both places are still checked (their items the server's). gh60_plane_lecture's route",
+ "groups": [
+  "archipelago",
+  "ap_native"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "04_plane"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "04_plane"
+   ],
+   "dest": "start.gci"
+  },
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "",
+    "--slot-data",
+    "{\"goal\":1,\"remote_items\":0,\"death_link\":0}",
+    "--missing",
+    "78780136,78780153",
+    "--placements",
+    "78780136:77772120:1,78780153:77772120:1"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_CHOICE": "mac_majin_17:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "input": "tests/port/input/gh60_plane_lecture.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: Rogueport Sewers Black Key Room: Black Key: the game's own while the prologue lasts",
+  "archipelago: Rogueport Sewers Black Chest Room: Plane Mode: the game's own while the prologue lasts",
+  "^\\[input\\] where: map 'tik_19'.*story (1[5-9])\\b",
+  "^\\[input\\] end"
+ ],
+ "file_must": {
+  "user/ap_server.jsonl": [
+   "\"cmd\": \"LocationChecks\", \"locations\": \\[[^\\]]*\\b78780136\\b",
+   "\"cmd\": \"LocationChecks\", \"locations\": \\[[^\\]]*\\b78780153\\b"
+  ]
+ },
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 700
+}

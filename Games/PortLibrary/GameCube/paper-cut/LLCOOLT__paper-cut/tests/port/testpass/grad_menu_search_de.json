@@ -1,0 +1,68 @@
+{
+ "desc": "Labs graduation, look (de): Graduated, play: 'Find in item and badge menus' (menu_search), no switch of its own (on as a player has it, nothing to set), played: Find an item (0.6.0): a Mushroom, a Honey Syrup and a Fire Flower put in the bag in that order (the game puts each new item on top: the Mushroom is the third, place 2); the Start menu's Items, Y opens Find; down to Show, right: Heals HP (the Mushroom only); down to it, A: back on the list with the cursor on it. Shots: the page, the filter, the list",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_menu_search",
+  "labs_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1600,
+  "TTYD_LABS": null
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press y",
+  "wait 30",
+  "shot page",
+  "press down",
+  "wait 10",
+  "press right",
+  "wait 20",
+  "shot filter",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot list",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "filter",
+  "list"
+ ],
+ "log_must": [
+  "\\[search\\] open \\(items\\): 3 of 3 shown",
+  "\\[search\\] to item 148 \\(place 2\\)",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 320,
+ "settings": {
+  "background_input": 1,
+  "menu_language": 2
+ },
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "start": "gor_01.s405.xa7e6cf"
+}

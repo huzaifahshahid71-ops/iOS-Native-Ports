@@ -1,0 +1,93 @@
+{
+ "desc": "Remake movies ON: the opening (dmo_00, after the boot logos) plays the remake's opening movie (movie/opening.webm, VP9 + Vorbis, 108 s) in place of the desk, the book and the pictures, with its own music (no BGM_DEMO1) and the game's narration windows over it at its pages; it fades into Rogueport and the Peach scene follows, then the remake's title (its stage, its logo, PRESS START blinking in one of title_a/b/c) with no remake room behind it. Stills about every 10 s. From remake2d_prepare's user folder (the remake menus and windows set made)",
+ "groups": [
+  "remake_movies",
+  "remake_movies_on",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MOVIE_SHOTS": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1920x1080"
+ },
+ "settings": {
+  "skip_intro": 0,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1
+ },
+ "input": [
+  "wait 300",
+  "press a",
+  "wait 200",
+  "shot movie000",
+  "wait 600",
+  "shot movie010",
+  "wait 600",
+  "shot movie020",
+  "wait 600",
+  "shot movie030",
+  "wait 600",
+  "shot movie040",
+  "wait 600",
+  "shot movie050",
+  "wait 600",
+  "shot movie060",
+  "wait 600",
+  "shot movie070",
+  "wait 600",
+  "shot movie080",
+  "wait 600",
+  "shot movie090",
+  "wait 600",
+  "shot movie100",
+  "wait 600",
+  "shot movie110",
+  "until movie over 12000",
+  "until message up 4000",
+  "wait 150",
+  "shot peach_scene",
+  "until movie over 9000",
+  "press_until_seq a 1 4800",
+  "wait 480",
+  "shot title_a",
+  "wait 40",
+  "shot title_b",
+  "wait 40",
+  "shot title_c",
+  "end"
+ ],
+ "expect_shots": [
+  "movie000",
+  "movie030",
+  "movie060",
+  "movie090",
+  "opening_mid",
+  "opening_end",
+  "opening_after",
+  "peach_scene",
+  "title_a",
+  "title_b",
+  "title_c"
+ ],
+ "log_must": [
+  "^\\[remake ui\\] set registered: ",
+  "^\\[movie\\] opening: playing \\(1600x900, ",
+  "^\\[movie\\] opening: ended$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[movie\\] opening: (not|couldn't|stopped)"
+ ],
+ "exit": "any",
+ "new": true,
+ "timeout": 600
+}

@@ -1,0 +1,82 @@
+{
+ "desc": "Modes matrix: Boss rush with Bosses: Remixed (what was Boss Rush 2.0) started from the Start menu's Modes tab (Battles > Boss rush), played to its end, its results screen left; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Battles/Start the boss rush",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "settings": {
+  "boss_rush_bosses": 1,
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_seq 4 4000",
+  "wait_command mario 4000",
+  "wait 20",
+  "shot 02_first_boss",
+  "shot clip_end",
+  "wait 600",
+  "wait_map gor_01 260000",
+  "wait 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[modes\\] boss rush 2\\.0 started",
+  "\\[bossrush2\\] Lord Crump: phase 2 at turn",
+  "\\[modes\\] boss rush 2\\.0 won at step 16",
+  "\\[moderun\\] Boss rush started",
+  "\\[moderun\\] Boss rush over after",
+  "\\[moderun\\] control back after Boss rush: ",
+  "\\[moderun\\] check after Boss rush: .*story same",
+  "\\[moderun\\] done"
+ ],
+ "timeout": 2000,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Boss Rush 2.0",
+  "shows": "Start menu > Modes > Battles > Start Boss Rush 2.0 -> its end"
+ }
+}

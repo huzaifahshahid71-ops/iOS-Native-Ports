@@ -1,0 +1,119 @@
+#start map=dou_03,e_bero_1 story=248 party=4,3,1,2,5,6 level=13 hp=30 fp=25 coins=150 maxsp=500 sp=500 stars=31 items=ITEM_SUPER_BOOTS,ITEM_SUPER_HAMMER,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch2_sewers_cleared
+#end story=249 map=dou_11
+#env TTYD_GOD_POWER=4
+# Full run, segment 69: through the floodgate to the waves. dou_03 (by the winch, 248) east to dou_05, 66's rock
+# stairs up, the water gap onto mod_03, w_bero_3 (the big door, open since 245): dou_03's top walkway, its boat
+# panel (Ship_Change 100..200, z -490..-390, y 265; Y). The boat east to x 250 (the pool's edge at z -260, no lip
+# slope there), over it onto the lower water, west along z -150 to x 100 (between mod_04, east end 52.5, and
+# mod_06, west end 145; the floodgate swept the barrel away), south through the raised gate (s_bero 50..150, z 150):
+# dou_09's water. North of its ship (x 4..106) east to x 207, south between the barrels (134..185, 229..280), east
+# along z 100 to e_bero_1 (600, z 65..135): dou_10 (249 on entering), the waves (wave_dodge: S_nami1..15 read each
+# frame, a lane no wave will reach), out by e_bero (1250, z -50..50): dou_11, north round its middle to its dock.
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to e_bero_1 900             # dou_05
+press_until_control a 3000
+where
+walk_to 0 -10 300                # 66's rock stairs, a jump a step
+stick 0 127 4
+stick 0 127 20 a
+wait 10
+walk_to -10 -75 100
+stick 127 0 4
+stick 127 0 16 a
+wait 10
+walk_to 45 -90 100
+stick 127 0 4
+stick 127 0 16 a
+wait 10
+walk_to 85 -125 100
+stick -90 90 4
+stick -90 90 16 a
+wait 10
+walk_to 15 -145 100
+stick -127 0 4
+stick -127 0 16 a
+wait 10
+walk_to 15 -145 100
+stick -127 0 2
+stick -127 0 2
+stick -127 0 20 a
+wait 10
+walk_to -40 -163 100
+stick 0 127 2
+stick 0 127 16 a
+wait 10
+walk_to -20 -185 100
+stick 127 0 2
+stick 127 0 16 a
+wait 10
+walk_to 60 -180 100
+stick 127 0 2
+stick 127 0 16 a
+wait 10
+walk_to 150 -180 100
+stick 127 0 2
+stick 127 0 16 a
+wait 10
+walk_to 180 -195 100
+stick 0 127 30                   # the top (280)
+where
+walk_to 160 -350 300
+walk_to 160 -555 300
+stick -127 0 2
+stick -127 0 20 a                # over the water onto mod_03
+wait 10
+walk_to 30 -570 200
+where
+walk_to w_bero_3 600             # dou_03's top walkway
+press_until_control a 3000
+where
+walk_to 300 -470 300             # west to the boat panel
+walk_to 230 -545 300
+walk_to 150 -545 300
+walk_to 150 -440 200
+where
+wait 20
+press y                          # Boat Mode
+wait 150
+where
+walk_to 250 -300 900             # the pool's east part
+walk_to 250 -200 300             # over its edge: down to the lower water
+wait 60
+where
+walk_to 100 -150 600             # west, north of the walkways
+walk_to 100 100 600              # south between mod_04 and mod_06
+where
+walk_to s_bero 600               # through the raised gate: dou_09
+wait_map dou_09 900
+where
+walk_to 0 -130 600               # dou_09: north of its ship
+walk_to 207 -130 600
+walk_to 207 100 600              # south between the first two barrels
+walk_to 500 100 600
+where
+walk_to e_bero_1 600             # dou_10: the waves (249)
+wait_map dou_10 900
+wait 60
+where
+wave_dodge 1150 9000             # east through the waves
+where
+walk_to e_bero 900               # dou_11
+wait_map dou_11 900
+press_until_control a 3000       # the stranded sailors' scene (torinoko_suifu)
+where
+where npcs
+walk_to -760 -127 600            # dou_11: north of mod_02's block (z -50..50) and the barrels A_taru01/03
+walk_to 300 -127 1200            # (the invisible fune_atari, 100..121 z -92..90, and the wreck south of here)
+walk_to 480 -127 400             # past the pipe dokan_7 (384..416, z -84..-56)
+walk_to 478 0 400                # east of the dock (Ship_Change_01, 350..450, z -50..50)
+stick -127 0 3                   # facing it
+wait 20
+where
+press b                          # docked: onto the panel (y 15)
+wait 120
+press_until_control a 600
+where
+save
+end

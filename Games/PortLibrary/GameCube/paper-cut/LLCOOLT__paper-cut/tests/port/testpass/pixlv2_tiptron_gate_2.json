@@ -1,0 +1,60 @@
+{
+ "desc": "Pixls v2: Tiptron's gate 2 in aji_05, a hidden ? block (MOBJ_hidden_hatena_block) only a scan finds, at -100 60 -10 over the panel floor (like the room's own badge block at -75 60 -125): Mario on the safe plate beside the key chest (-228 10 25; the panels shock until the card key is taken), X: Tiptron's ring passes it, it shows and drops its reward",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_tiptron"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "aji_05",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "goto -228 10 25",
+  "wait 30",
+  "until still 600",
+  "where before",
+  "wait 10",
+  "shot gate_before",
+  "press x",
+  "wait 50",
+  "shot gate_frame",
+  "wait 80",
+  "shot gate_after",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Tiptron: scan pulse$",
+  "^\\[pixl\\] Tiptron: gate 2 solved"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "start": "aji_05.s405.p1-2-3-4-5-6-7.atm250_m10"
+}

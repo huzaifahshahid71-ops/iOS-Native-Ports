@@ -1,0 +1,56 @@
+{
+ "desc": "Lua dev mode (0.6.0): a folder Lua mod (mods/lua-dev) counts frames; its main.lua is edited twice while the game runs ($TTYD_LUA_DEV_SWAP): first with a typo (it stops, its error on screen, the game goes on), then fixed. The fixed version gets the count the first one handed over with ttyd.on_reload, through the broken edit. Shot: the dev panel with the typo's file, line and message",
+ "groups": [
+  "mods",
+  "tools"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/files/luadev/mods"
+ ],
+ "settings": {
+  "lua_dev": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_LUA_DEV_SWAP": "300:broken.lua,700:v2.lua"
+ },
+ "input": [
+  "until still 2000",
+  "wait 20",
+  "shot clip_start",
+  "shot d1_error_panel",
+  "wait 400",
+  "shot d2_fixed",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "d1_error_panel"
+ ],
+ "log_must": [
+  "lua: \\[dev\\.ttyd\\.lua-dev\\] lua-dev: v1 started, dev mode true",
+  "lua: test: dev\\.ttyd\\.lua-dev's lua/broken\\.lua copied over its main\\.lua",
+  "lua: dev\\.ttyd\\.lua-dev stopped: .*main\\.lua",
+  "lua: \\[dev\\.ttyd\\.lua-dev\\] lua-dev: v2 started",
+  "lua: \\[dev\\.ttyd\\.lua-dev\\] lua-dev: v2 got count [1-9]\\d+ from v1",
+  "lua: dev\\.ttyd\\.lua-dev: reloaded, its state carried over",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "log_must_not": [
+  "lua-dev: broken started"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Lua dev mode",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

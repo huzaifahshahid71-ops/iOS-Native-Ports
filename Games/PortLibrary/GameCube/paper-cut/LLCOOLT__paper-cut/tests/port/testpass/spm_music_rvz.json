@@ -1,0 +1,41 @@
+{
+ "desc": "Link your Super Paper Mario from an RVZ file (a Lab): a synthetic RVZ made at test time (tools/port/make_spm_test.py --rvz: compression none, its partition's data stored decrypted as RVZ keeps it; no game data, no keys) linked by $TTYD_SPM_SOURCE; Rogueport's track plays from its BRSTM",
+ "groups": [
+  "audio",
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_spm_test.py",
+   "args": [
+    "--rvz",
+    "--seconds",
+    "3"
+   ],
+   "dest": "spm_test.rvz"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{out}/user/spm_test.rvz",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "spm_music": 1
+ },
+ "log_must": [
+  "^\\[spm\\] linked: RVZ R8PE01 US v0, 3 files, 1 models, 1 music tracks",
+  "^\\[music\\] BGM_STG0_GOR1: Super Paper Mario: bgm_test_field \\(32000 Hz, its loop\\)"
+ ],
+ "log_must_not": [
+  "can't be played"
+ ],
+ "timeout": 180,
+ "new": true
+}

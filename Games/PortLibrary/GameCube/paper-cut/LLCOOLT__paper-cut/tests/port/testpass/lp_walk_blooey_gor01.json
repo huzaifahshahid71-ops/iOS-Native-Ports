@@ -1,0 +1,74 @@
+{
+ "desc": "Hayzee float fix (12-09): Luigi (Play as Luigi) walking west along Rogueport's plaza (gor_01, x 260 to 0 at z 60, clear of the gallows) with Blooey following, a hop on the way; a review clip of the follow (mid-stride frames with --keep-clip) and stills before and after the walk",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_walk"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LUIGI_JOINED": 2,
+  "TTYD_LUIGI_WORN": "1",
+  "TTYD_CLEAN_FRAME": 1,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "2560x1440"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "walk_to 260 60 300",
+  "wait 10",
+  "hold left 3",
+  "wait 90",
+  "shot walk_start",
+  "hold left 40",
+  "hold left+a 18",
+  "hold left 30",
+  "walk_to 0 60 300",
+  "shot walk_end",
+  "wait 60",
+  "shot walk_after",
+  "where p0",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Blooey in partner slot 1$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "pose name not found"
+ ],
+ "expect_shots": [
+  "walk_start",
+  "walk_end",
+  "walk_after"
+ ],
+ "timeout": 500,
+ "start": "gor_01.s405.p1-2-3-4-5-6-7",
+ "clip": {
+  "from": "@walk_start",
+  "to": "@walk_end",
+  "step": 2,
+  "width": 1280,
+  "max_mb": 24,
+  "feature": "Luigi's partners: Blooey follows on foot",
+  "shows": "Luigi walks west across the plaza and hops; Blooey follows"
+ }
+}

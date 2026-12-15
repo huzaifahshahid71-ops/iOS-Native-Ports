@@ -1,0 +1,51 @@
+{
+ "desc": "Luigi's partners as members, the members layout 3 -> 4: a 0.7.0 playtest file (layout 3) played with luigi_partners 1 (\"Selectable\"), Goombella, Koops and Bobbery joined. Each friend whose host has joined (Blooey, Torque, Jerry) is joined as a member of his own, none worn; Hayzee, Screamy and Patty (hosts not joined) are not; the layout is 4",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_members"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3",
+  "TTYD_GSW": "2020:3",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait 300",
+  "where flag 7241 7242 7243 7244 7245 7246",
+  "where gsw 2012 2013 2014 2020 2044",
+  "end"
+ ],
+ "log_must": [
+  "^\\[member\\] migrated: Luigi's partner Blooey joined rank \\d$",
+  "^\\[member\\] migrated: Luigi's partner Jerry joined rank \\d$",
+  "^\\[member\\] migrated: Luigi's partner Torque joined rank \\d$",
+  "^\\[member\\] migrated: \\d+ members joined, layout 4$",
+  "^\\[input\\] where flag - \\(7241\\) = 1$",
+  "^\\[input\\] where flag - \\(7242\\) = 1$",
+  "^\\[input\\] where flag - \\(7243\\) = 1$",
+  "^\\[input\\] where flag - \\(7244\\) = 0$",
+  "^\\[input\\] where flag - \\(7245\\) = 0$",
+  "^\\[input\\] where flag - \\(7246\\) = 0$",
+  "^\\[input\\] where gsw - \\(2012\\) = 0$",
+  "^\\[input\\] where gsw - \\(2013\\) = 0$",
+  "^\\[input\\] where gsw - \\(2014\\) = 0$",
+  "^\\[input\\] where gsw - \\(2020\\) = 4$",
+  "^\\[input\\] where gsw - \\(2044\\) = 0$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Luigi's partner (Hayzee|Screamy|Patty) joined",
+  "OSPanic"
+ ],
+ "timeout": 180
+}

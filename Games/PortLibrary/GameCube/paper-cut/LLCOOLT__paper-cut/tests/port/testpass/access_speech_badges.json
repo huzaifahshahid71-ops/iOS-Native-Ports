@@ -1,0 +1,54 @@
+{
+ "desc": "Read text aloud, Messages and menus: the Start menu's Badges page reads the badge under the cursor whole (its name, its BP cost, its help), not its help alone; Power Jump and Multibounce given, the page opened by controller",
+ "groups": [
+  "access",
+  "platform"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_SPEECH_LOG": "{out}/speech.txt",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "settings": {
+  "tts": 2,
+  "background_input": 1
+ },
+ "input": [
+  "dev pad 1 attach",
+  "give 240",
+  "give 241",
+  "dev wait 30",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "dev pad 1 right 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot badges_page",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "dev pad 1 down 4",
+  "dev wait 40",
+  "shot badges_list",
+  "end"
+ ],
+ "expect_shots": [
+  "badges_page"
+ ],
+ "timeout": 200,
+ "file_must": {
+  "speech.txt": [
+   "(?m)^[^\\n]+, \\d+ BP\\. "
+  ]
+ }
+}

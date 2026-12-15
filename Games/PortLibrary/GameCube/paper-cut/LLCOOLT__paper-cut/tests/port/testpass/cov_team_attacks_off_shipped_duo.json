@@ -1,0 +1,72 @@
+{
+ "desc": "Lab team_attacks off (TTYD_LABS=none) with its own setting saved on: Bobbery's Blast Bounce still plays as the shipped duo move (Duo moves Always; the move picked by TTYD_AUTO_DUO, both mash commands pressed): the move starts and its partner half hits with power, but no job is attached (no [duo] role line). Stills of the battle and the move",
+ "groups": [
+  "cov_060",
+  "lab_team_attacks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_FOE_HP": 20,
+  "TTYD_AUTO_DUO": "blast_bounce",
+  "TTYD_P1_PRESS": "a+mash@acstart+90,b+mash@acbstart+90",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "none"
+ },
+ "settings": {
+  "duo_moves": 2,
+  "ac_attack_assist": 0,
+  "lab_team_attacks": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "start": "hei_01.s70.p3.x0ac069",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 1500",
+  "shot clip_start",
+  "shot battle",
+  "wait 90",
+  "shot duo",
+  "wait_duo 1 3000",
+  "wait 30",
+  "shot after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "battle",
+  "duo",
+  "after"
+ ],
+ "log_must": [
+  "^\\[duo\\] blast_bounce \\(",
+  "^\\[duo\\] half 1 hits: power [1-9]",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[duo\\] role "
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Lab team_attacks off",
+  "shows": "the shipped Blast Bounce duo move with the Lab off, no job"
+ },
+ "timeout": 400
+}

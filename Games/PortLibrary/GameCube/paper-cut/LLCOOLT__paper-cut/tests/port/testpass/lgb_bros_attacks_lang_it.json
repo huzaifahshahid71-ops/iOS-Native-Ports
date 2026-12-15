@@ -1,0 +1,94 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BROS": "leapfrog",
+  "TTYD_P1_PRESS": "a@ac,b@ac",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "bros_attacks",
+  "TTYD_PAUSE_ROW": "Multiplayer/Brothers and teams/Bros. Attacks"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 0,
+  "ac_attack_assist": 0,
+  "menu_language": 5,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "timeout": 700,
+ "desc": "Labs B, bros_attacks: Bros. Attacks in a Brothers mode fight, in it, played with only its Lab on: Start > Settings > Multiplayer > Bros. Attacks changed by the player's presses, the menu closed with the stick held through it, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_bros_attacks",
+  "labs_b_look"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "press right",
+  "wait 30",
+  "shot row_set",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "foe_hp 1",
+  "wait 20",
+  "shot battle",
+  "wait 400",
+  "shot bros",
+  "wait_seq 2 6000",
+  "stick 0 -100 4",
+  "through",
+  "wait 30",
+  "expect control 900",
+  "release",
+  "wait 30",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set",
+  "battle",
+  "bros"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Multiplayer/Brothers and teams/Bros\\. Attacks': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set .*\\(2\\)$",
+  "^\\[bros\\] leapfrog \\((Mario|Luigi)'s turn, one player\\)",
+  "^\\[bros\\] beat 1: (Mario|Luigi) \\w+ [12]",
+  "^\\[bros\\] hit: power [1-9]",
+  "^\\[bros\\] leapfrog ends: [1-9] of [1-9] beats good",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "start": "hei_01@w_bero.s25.xc7a2e0"
+}

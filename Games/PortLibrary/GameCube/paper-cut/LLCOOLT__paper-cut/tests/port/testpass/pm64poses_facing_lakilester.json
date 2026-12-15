@@ -1,0 +1,61 @@
+{
+ "desc": "PM64 poses (TTYD look, $TTYD_PM64_POSES): Lakilester as the posed TTYD model following Mario left, then right, across Rogueport's plaza: stills at each turn, turning with his travel direction",
+ "groups": [
+  "pm64",
+  "pm64_integration",
+  "pm64poses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "15,40",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_POSES": "1"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot start",
+  "hold left 12",
+  "shot turn_left_a",
+  "hold left 8",
+  "shot turn_left_b",
+  "hold left 50",
+  "shot left",
+  "hold right 12",
+  "shot turn_right_a",
+  "hold right 8",
+  "shot turn_right_b",
+  "hold right 50",
+  "shot right",
+  "end"
+ ],
+ "expect_shots": [
+  "start",
+  "turn_left_a",
+  "left",
+  "turn_right_a",
+  "right"
+ ],
+ "log_must": [
+  "\\[pm64\\] Lakilester in 5's place",
+  "\\[pm64\\] TTYD look: Lakilester drawn as a TTYD model \\(field\\)"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] field facing: "
+ ],
+ "timeout": 180,
+ "new": true
+}

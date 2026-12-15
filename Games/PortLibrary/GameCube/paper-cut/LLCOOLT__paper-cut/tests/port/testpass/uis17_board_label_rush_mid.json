@@ -1,0 +1,51 @@
+{
+ "desc": "UI style: a leaderboard run's label (boards.cpp label(): the game's edged text top left, under the replay's Recording line) while a run is recorded for board 0, the boss rush's clock running. Recorded from the full run's segment 5 save (TTYD_BOARD_RUN arms the board as the Leaderboards page's Play for the board does). Judge: gold edged game font, under the replay label, inside the safe edge, nothing over it",
+ "groups": [
+  "boards",
+  "uistyle",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_REPLAY_RECORD": "1",
+  "TTYD_REPLAY_FRAMES": "1500",
+  "TTYD_REPLAY_EXIT": "1",
+  "TTYD_REPLAY_NO_GHOST": "1",
+  "TTYD_REPLAY_OUT": "{out}/board.replay",
+  "TTYD_BOARD_RUN": "0"
+ },
+ "input": [
+  "wait 500",
+  "shot b01_label",
+  "wait 500",
+  "shot b02_label",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[boards\\] run armed: bossrush-mid",
+  "^\\[replay\\] recording from a save"
+ ],
+ "timeout": 300,
+ "new": true
+}

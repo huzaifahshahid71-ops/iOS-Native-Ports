@@ -1,0 +1,92 @@
+{
+ "desc": "Experimental graduation, transitions: Scrapbook kept across launches: grad_e_scrapbook_through's file 1 loaded from the title's file select in a new launch: the same book (no new one), its Diamond Star picture in the Journal's Scrapbook and copied to Pictures (A)",
+ "groups": [
+  "grad_e",
+  "grad_scrapbook",
+  "labs_through"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "grad_e_scrapbook_through",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "scrapbook,-progress_hub"
+ },
+ "settings": {
+  "background_input": 1,
+  "quick_resume": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "press_until_seq a 2 3000",
+  "press_until_control b 1500",
+  "where",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 40",
+  "press_until_tab right journal 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log down progress 300",
+  "wait 30",
+  "shot journal_list",
+  "press a",
+  "wait 60",
+  "shot scrapbook_spread",
+  "press a",
+  "wait 30",
+  "shot scrapbook_copied",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "journal_list",
+  "scrapbook_spread",
+  "scrapbook_copied"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'nok_00'",
+  "^\\[scrapbook\\] journal: 1 leaves \\(1 pictures\\)",
+  "^\\[scrapbook\\] exported .*Paper Cut Scrapbook ",
+  "^\\[input\\] frame \\d+: expect control: back after",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[scrapbook\\] new book",
+  "\\[scrapbook\\] cannot",
+  "OSPanic"
+ ],
+ "file_must": {
+  "user/Scrapbook/G8ME01/file1/book.txt": [
+   "(?m)^pic \\d+ 1 114 \\d+ \\d+_1_114\\.png$"
+  ]
+ },
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Scrapbook",
+  "shows": "the book back after a reload"
+ }
+}

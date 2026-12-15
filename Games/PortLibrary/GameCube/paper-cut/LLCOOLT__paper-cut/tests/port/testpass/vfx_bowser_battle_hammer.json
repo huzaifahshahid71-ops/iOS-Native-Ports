@@ -1,0 +1,62 @@
+{
+ "desc": "Bowser's plain battle Hammer drawn as a fire breath (Play as Bowser, hei_01: Goomba x2, Spiky Goomba, Paragoomba): the Hammer list's first move, its command done for you; the wind-up his inhale, the swing a short jet of flame at the one struck, drawn back at his Fire Breath's distance (80 from the one struck, not the hammer's 35); captured once the flame has been drawn (wait_vfx)",
+ "groups": [
+  "vfx",
+  "firebreath"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "playable_luigi": 3,
+  "ac_attack_assist": 2
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 60",
+  "maxfp 20",
+  "fp 20",
+  "battle 4",
+  "until battle menu 1800",
+  "press_until_holds right battle cursor=hammer 300",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot h0_list",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot h1_inhale",
+  "wait_vfx GonbabaBreath 600",
+  "wait 4",
+  "shot h2_flame",
+  "wait 10",
+  "shot h3_flame",
+  "wait 40",
+  "shot h4_after",
+  "wait 200",
+  "shot h5_next",
+  "end"
+ ],
+ "expect_shots": [
+  "h0_list",
+  "h2_flame",
+  "h3_flame"
+ ],
+ "log_must": [
+  "^\\[firebreath\\] battle hammer stands off 45 further \\(the breath's 80\\)",
+  "^\\[firebreath\\] battle hammer M_H_1C: flame 7 \\(hammer 1\\)",
+  "^\\[vfx\\] GonbabaBreath drawn: type 7, \\d+ shown",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "has no KPA_A",
+  "wait_vfx .* not reached"
+ ],
+ "timeout": 200,
+ "start": "hei_01.s25"
+}

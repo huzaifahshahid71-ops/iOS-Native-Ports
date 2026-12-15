@@ -1,0 +1,62 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from tattles_plus_field_trophy: Tattles of Paper Cut's own (the Lab tattles_plus): Goombella's room Tattle in the trophy room (tik_t0, a map of Paper Cut's own: TTYD_TROPHY_TEST takes Mario there) is the room's own, not the 'can't tell you much' line; its log line and a capture of the text box (TTYD_TATTLE_SHOT)",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_TROPHY_TEST": 1,
+  "TTYD_LABS": "tattles_plus,remake_maps",
+  "TTYD_TATTLE_SHOT": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "input": [
+  "wait_map tik_t0 1500",
+  "until still 300",
+  "wait 40",
+  "shot clip_start",
+  "wait 120",
+  "tattle_all 900",
+  "wait 60",
+  "shot after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "tp_field_tik_t0"
+ ],
+ "log_must": [
+  "^\\[trophy\\] visit from gor_01",
+  "^\\[tattles\\+\\] field: tik_t0 pc_tp_place_trophy",
+  "\\[input\\] tattle_all: \\d+ run"
+ ],
+ "log_must_not": [
+  "No messages",
+  "\\[msg\\] missing"
+ ],
+ "timeout": 640,
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

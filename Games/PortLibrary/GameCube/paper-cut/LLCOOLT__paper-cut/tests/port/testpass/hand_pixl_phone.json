@@ -1,0 +1,53 @@
+{
+ "desc": "The Start menu's hand cursor on the Party tab with Super Paper Mario's Pixls as the partners (Labs spm_link, spm_pixl_party; the tester's own disc, $PAPERCUT_SPM_DISC; skipped without it), the GameCube menu look, a phone held sideways (touch build): the tab (t_party), its page (p_party) and the next Pixl (p_party_next): the hand at what is chosen",
+ "groups": [
+  "hand_sweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_QUIT_TO_LAUNCHER": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "pm64_partners": 0
+ },
+ "build": "touch",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "shot t_party",
+  "press a",
+  "wait 50",
+  "shot p_party",
+  "press right",
+  "wait 50",
+  "shot p_party_next",
+  "end"
+ ],
+ "expect_shots": [
+  "t_party",
+  "p_party",
+  "p_party_next"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,65 @@
+{
+ "desc": "Named practice states (Lab practice_states alone) by the touch controls alone (phone build): the Start menu's Settings tab on Practice states, A opens the full settings page on that section (its folder and name fields, Save here). The run ends on the page; saving and loading are the controller's and keyboard's scenarios'. Way in (0.6.0): the Practice tab is the full settings page's, never in the Start menu's Settings tab, so a controller and the mouse go Start > Settings > Full settings page..., the keyboard F1, touch the three-bar button; the page opens on Practice with the row in focus (TTYD_SETTINGS_TAB, TTYD_SETTINGS_FOCUS) and the device's own press sets it ([settings] set).",
+ "groups": [
+  "labs_grad",
+  "grad_practice_states",
+  "tools",
+  "saves",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1170,
+  "window_h": 540
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PAUSE_ROW": "Full settings page",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_LABS": "practice_states",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_FOCUS": "Named states",
+  "TTYD_SETTINGS_TABS_LOG": 1
+ },
+ "timeout": 300,
+ "ui_shots": true,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "dev touch menu 4",
+  "wait 90",
+  "shot page_empty",
+  "dev finger srow:Close",
+  "wait 40",
+  "dev until nomenu 300",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page_empty"
+ ],
+ "log_must": [
+  "^\\[settings\\] focus: Named states$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Named practice states",
+  "shows": "the page from the Start menu"
+ },
+ "build": "touch",
+ "start": "gor_01@s_bero.s405"
+}

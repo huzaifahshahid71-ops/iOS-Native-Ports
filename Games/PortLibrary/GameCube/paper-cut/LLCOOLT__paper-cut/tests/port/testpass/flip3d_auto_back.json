@@ -1,0 +1,76 @@
+{
+ "desc": "Flip to 3D (Experimental): flipped in hei_01, a battle with the nearest foe flips back at once; flipped again after it, walking out of the room (the stick down: toward the turned camera, west, into w_bero, to hei_13) flips back at once too. Both flip backs are logged as the controls taken (the game takes Mario's keys as a battle starts and as he walks out)",
+ "groups": [
+  "flip3d"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_MAP": "hei_01"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 40",
+  "dev pad 1 x 40",
+  "dev wait 40",
+  "shot flipped",
+  "battle",
+  "wait_seq 4 600",
+  "wait 60",
+  "shot battle",
+  "wait_battle 3000",
+  "wait 120",
+  "press_until_control b 1500",
+  "dev wait 30",
+  "shot after_battle",
+  "dev pad 1 x 40",
+  "dev wait 40",
+  "shot flipped_again",
+  "where flipped_again",
+  "stick 0 -127 400",
+  "wait_map hei_13 600",
+  "wait 60",
+  "shot next_room",
+  "where next_room",
+  "end"
+ ],
+ "expect_shots": [
+  "flipped",
+  "battle",
+  "after_battle",
+  "flipped_again",
+  "next_room"
+ ],
+ "log_must": [
+  "^\\[flip3d\\] flipped \\(hei_01\\)$",
+  "^\\[flip3d\\] back to 2D at once \\(the controls taken: a scene, a talk or a menu\\)$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached",
+  "^\\[pixl\\] Tippi: pointer out$"
+ ],
+ "timeout": 600
+}

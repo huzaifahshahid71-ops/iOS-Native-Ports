@@ -1,0 +1,32 @@
+{
+ "desc": "GitHub #67: the before number for companion_fps_67. The same run with TTYD_COMPANION_ONE_IN_FLIGHT=1 (the old readback: a copy asked for only once the last came back). The '[companion] menu fps' lines are the before rate; expected well under companion_fps_67's",
+ "groups": ["menus", "companion"],
+ "versions": ["us"],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "menu",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_COMPANION_ONE_IN_FLIGHT": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "until still 1200",
+  "wait 200",
+  "companion button a",
+  "wait 700",
+  "where",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[companion\\] window open",
+  "\\[companion\\] menu fps: ",
+  "\\[input\\] where: "
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash"
+ ]
+}

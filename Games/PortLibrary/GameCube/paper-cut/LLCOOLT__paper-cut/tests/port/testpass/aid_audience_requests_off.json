@@ -1,0 +1,51 @@
+{
+ "desc": "Audience requests off (the default), even with a wish forced ($TTYD_CROWD_REQUEST=6): the crowd calls nothing",
+ "groups": [
+  "battle_aids",
+  "aid_audience_requests"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_CROWD_REQUEST": "6"
+ },
+ "settings": {
+  "audience_requests": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 60",
+  "shot ring",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] ",
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "ring"
+ ]
+}

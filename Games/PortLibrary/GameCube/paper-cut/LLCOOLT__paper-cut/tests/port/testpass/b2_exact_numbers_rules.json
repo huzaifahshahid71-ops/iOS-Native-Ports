@@ -1,0 +1,89 @@
+{
+ "desc": "Exact numbers (#32) follow the rules as set: Balanced badges on (one Power Rush counts: its help says one counts) and the remake's Sleepy Sheep (3 turns of sleep, the weapon's data as the rule set it). The Start menu's Items list (Sleepy Sheep's numbers) and Badges list (down twice past Defend Plus and HP Plus, the newest first, to Power Rush's). Shots: each help's numbers",
+ "groups": [
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "exact_numbers": 1,
+  "balanced_badges": 1,
+  "rules_sleepy_sheep": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BADGES": "0x10C,0x10C,0x116,0x112",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_ITEMS": "138"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 2 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "wait 240",
+  "shot sheep_numbers",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press right",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 40",
+  "press down",
+  "wait 40",
+  "wait 240",
+  "shot rush_numbers",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "sheep_numbers",
+  "rush_numbers"
+ ],
+ "log_must": [
+  "^\\[exact numbers\\] msg_nemure_yoikoyo \\(item 0x8a\\): all enemies, Sleep \\(3 turns, 95%\\)$",
+  "^\\[exact numbers\\] menu_pinch_de_ganbaru \\(item 0x10c\\): In Danger \\(5 HP or less\\):,? Attack \\+2,? one counts$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Exact numbers with Balanced badges and a remake rule",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

@@ -1,0 +1,90 @@
+{
+ "desc": "Adventure setup step 2, the gate's upgrade: a 0.5.1 user folder (tests/port/upgrade/0.5.1/user: its randomizer on with seed UPGRADE051, Archipelago's server, mods) and a file 0.5.1 saved (its block: an id and 0.5.1's per-file settings, no hero, Mirror, Director's Cut, remake rules nor run; tools/port/s5_card.py). The one question waits (the randomizer was on), so the file plays as before: no restart, the switch's randomizer; the settings it lacks keep the device's values (Luigi, Mirror, Director's Cut on), its own come back (difficulty Hard). Saved: the block now holds them and the remake rules' line, still no run, and randomizer.json is untouched",
+ "groups": [
+  "saves",
+  "upgrade",
+  "settings3",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/upgrade/0.5.1/user/"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/s5_card.py",
+   "args": [
+    "02_frankly",
+    "--file",
+    "id=00000000b0510001|char=mario|s.quick_swap=1|s.bigger_bag=1|s.difficulty=2|s.fast_battle_menus=1|s.coin_multiplier=2|s.coin_cap=1"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "settings": {
+  "settings_per_file": 1,
+  "difficulty": 0,
+  "playable_luigi": 1,
+  "mirror_mode": 1,
+  "directors_cut": 1,
+  "remake_pipe_a": 1
+ },
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "press_until_seq a 2 3000",
+  "wait 300",
+  "save",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[s5\\] the randomizer is on: which file from before is the randomizer file is asked",
+  "^\\[s5\\] file 1 loaded: hero 1, mirror 1, director's cut 1,",
+  "^\\[s5\\] file 1: from before, follows the Randomizer switch as before \\(not asked yet\\)",
+  "^\\[savefiles\\] file 00000000b0510001 saved with its own settings",
+  "^\\[s5\\] block for file 00000000b0510001: \\d+ of 2032 bytes, no run \\(the switch's\\)"
+ ],
+ "log_must_not": [
+  "^\\[restart\\]",
+  "^\\[s5\\] file \\d plays in ",
+  "^\\[s5\\] block full",
+  "its run stamped"
+ ],
+ "file_must": {
+  "user/USA/Card A/01-G8ME-mariost_save_file.gci": [
+   "id=00000000b0510001",
+   "s\\.difficulty=2",
+   "s\\.playable_luigi=1",
+   "s\\.mirror_mode=1",
+   "s\\.directors_cut=1",
+   "s\\.remake_rules_060=[0-9a-f]{8}:[0-9-]+"
+  ],
+  "user/settings.txt": [
+   "(?m)^difficulty=2$",
+   "(?m)^playable_luigi=1$"
+  ],
+  "user/randomizer.json": [
+   "\"enabled\": *true",
+   "\"seed\": *\"UPGRADE051\""
+  ]
+ },
+ "file_must_not": {
+  "user/USA/Card A/01-G8ME-mariost_save_file.gci": [
+   "run\\.rando=",
+   "run\\.ap="
+  ],
+  "user/Save files/USA/randomizer_files.txt": [
+   "asked"
+  ]
+ },
+ "timeout": 300
+}

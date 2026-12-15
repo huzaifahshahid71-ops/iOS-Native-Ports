@@ -1,0 +1,58 @@
+{
+ "desc": "Rank-up preview on (the default): Merlon's table talk (A through his greeting until his list is up) (gor_02, a finished file, Goombella and Koops at Normal rank, 3 Shine Sprites) opens his partner list; beside it, under the list's title, a window of the game's: the title tab 'Super Rank', Rally Wink's icon, name and FP cost, and what it does; Down to Koops: his Super Rank move (Power Shell) instead; Up, back to Goombella; B closes the list and the window closes with it. Stills of both partners' windows",
+ "groups": [
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_PARTY_RANK": 0,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_STORY_KICK": "rel_gor__powerupya_table_talk",
+  "TTYD_STORY_KICK_AFTER": "300"
+ },
+ "settings": {
+  "rankup_preview": 1,
+  "skip_scenes": 1
+ },
+ "input": [
+  "wait 200",
+  "practice stat shines 3",
+  "press_until_holds a list 1500",
+  "wait 30",
+  "shot 01_goombella",
+  "press down",
+  "wait 40",
+  "shot 02_koops",
+  "press up",
+  "wait 40",
+  "shot 03_goombella_again",
+  "press b",
+  "wait 200",
+  "shot 04_closed",
+  "end"
+ ],
+ "expect_shots": [
+  "01_goombella",
+  "02_koops",
+  "04_closed"
+ ],
+ "log_must": [
+  "^\\[rankup\\] party 1 at Super Rank: \\S+, \\d+ FP$",
+  "^\\[rankup\\] party 2 at Super Rank: \\S+, \\d+ FP$",
+  "party 2 at Super Rank[\\s\\S]*party 1 at Super Rank",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300
+}

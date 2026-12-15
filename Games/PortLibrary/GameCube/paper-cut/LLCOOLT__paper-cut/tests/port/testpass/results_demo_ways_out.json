@@ -1,0 +1,62 @@
+{
+ "desc": "Results screen, every way out at 16:9 in English: an Xbox controller's B, a right click, Esc, a click outside the window (each Leave), then the controller's A on Retry",
+ "groups": [
+  "results"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RESULTS_DEMO": "lost",
+  "TTYD_RESULTS_DEMO_FRAME": 200,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_RESULTS_DEMO_REPEAT": "1"
+ },
+ "settings": {
+  "widescreen": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720,
+  "menu_language": 1
+ },
+ "input": [
+  "dev pad 1 attach xbox",
+  "wait 180",
+  "shot clip_start",
+  "wait 120",
+  "dev pad 1 b 4",
+  "dev wait 330",
+  "dev back",
+  "dev wait 330",
+  "dev key esc 4",
+  "dev wait 330",
+  "dev click 0.03 0.5",
+  "dev wait 330",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot clip_end",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[results\\] closed: leave \\(B\\)",
+  "\\[results\\] closed: leave \\(pointer\\)",
+  "\\[results\\] closed: retry \\(A\\)"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "results screen",
+  "shows": "Results screen, every way out at 16"
+ },
+ "timeout": 240
+}

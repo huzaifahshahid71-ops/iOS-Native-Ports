@@ -1,0 +1,72 @@
+{
+ "desc": "Settings 3 book, Modes tab: with Boss rush's page entered, R closes it and turns to the next tab page, L back (the remake's look, touch build)",
+ "groups": [
+  "s3",
+  "s3_book"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 6 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "dev finger row:sub:Battles",
+  "wait 40",
+  "dev finger row:Boss rush",
+  "wait 30",
+  "dev finger row:(cursor)",
+  "wait 50",
+  "shot panel_open",
+  "press r",
+  "wait 50",
+  "shot after_r",
+  "press l",
+  "wait 50",
+  "shot after_l",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "panel_open",
+  "after_r",
+  "after_l"
+ ],
+ "log_must": [
+  "^\\[book\\] right page: Boss\\ rush \\(\\d+ rows\\)",
+  "^\\[s3\\] modes: page Boss\\ rush ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 600
+}

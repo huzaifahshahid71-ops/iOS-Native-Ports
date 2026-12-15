@@ -1,0 +1,70 @@
+{
+ "desc": "Phase 4 (the last stand) is the old raid's: Raid 2.0 has three acts. Raid 2.0's Lab off (TTYD_SET_lab_raid_v2=0), the old raid. Modes matrix: Raid boss: phase 4 begins (one player) started from the Start menu's Modes hub (Party games > Raid boss), played to its end; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Modes/Party/Raid boss",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_RAID_SOLO": "1",
+  "TTYD_MODERUN_RAID_GUARD": "1",
+  "TTYD_RAID_SHOTS": "1",
+  "TTYD_LABS": "all,-pm64_integration,-badge_stall,-cards_stage,-paper_tower2,-progress_hub,-raid_v2"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "duo_moves": 0
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_seq 4 4000",
+  "wait 33000",
+  "shot 02_phase4",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[raid\\] phase 4 at turn",
+  "^\\[burst\\] \\S*raid_phase4: from frame"
+ ],
+ "timeout": 1200,
+ "clip": {
+  "from": "@raid_phase4",
+  "step": 4,
+  "frames": 900,
+  "window": "640x480",
+  "feature": "Raid boss: phase 4 begins (one player)",
+  "shows": "Start menu > Modes > Party games > Raid boss -> the blow that takes the boss to its line, phase 4's name large over the raid's box for three seconds, the box's new line, the last stand (duo moves do double), and the first turns of the phase"
+ }
+}

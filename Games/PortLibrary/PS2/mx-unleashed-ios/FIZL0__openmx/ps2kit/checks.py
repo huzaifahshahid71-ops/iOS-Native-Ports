@@ -1,0 +1,768 @@
+"""The test gate and the wrap-up, summarised to something an agent can read.
+
+Two commands, both of which exist because of how an agent reads output:
+
+`./kit check` runs the port's test command and prints *one line* when it passes. A passing `cargo test` is
+300 lines of noise, and an agent re-reads its whole conversation every turn, so those 300 lines are paid for
+again on every later turn of the session. When it fails it prints only the failure, and — this is the part
+that matters most — it says plainly whether the **build** broke or a **test** failed. Those two call for
+opposite next moves (fix a compile error you just introduced vs. go and look at the thing you are porting),
+and an agent that cannot tell them apart will happily "fix" a passing port to satisfy a type error.
+
+`./kit done` is the wrap-up every task ends with: tests, then tick (or block), then commit, in one call. One
+call because three calls means three chances to commit work that does not build, and because the tick and the
+commit belong to the same decision. On failure it changes nothing at all.
+
+`./kit audit` is the third, and it is a gate inside `./kit done` rather than something you remember to
+run: it greps every committed file for the addresses in `research/oracle.txt` and for Ghidra's
+placeholder names, because "no retail address in the port" is a rule that needs a check. A rule without
+one survives exactly as long as nobody is in a hurry.
+
+    ./kit check [--all] [extra args passed to the test command]
+    ./kit done <ID> "<commit message>" [--blocked "<why + what unblocks it>"] [--skip-audit]
+    ./kit audit
+
+Both honour a concurrency gate and a build-directory size cap; see `_slot` and `_cap_build_dirs`.
+"""
+from __future__ import annotations
+
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+from contextlib import contextmanager, nullcontext
+from pathlib import Path
+
+from ps2kit.config import cfg, ROOT
+from ps2kit import platform_ as plat
+
+MAX_LINES = 60
+MAX_COLS = 300
+PASS_PATTERNS = (r'(\d+) passed', r'(\d+) tests? ran', r'Ran (\d+) tests?', r'(\d+) tests?,? ok',
+                 r'ok \| (\d+) passed')
+# Lines worth showing when a *test* failed rather than the build. Deliberately a union of the common
+# runners' shapes: cargo, pytest, ctest, meson, go, catch2.
+FAIL_LINE = re.compile(r'^(?:\s*---- .+ ----|thread .+ panicked|panicked at|assertion .+failed|'
+                       r'\s*(?:FAILED|FAIL|ERROR|E)\b.*|.*\bAssertionError\b.*|.*\bassert\b.*|'
+                       r'test .+ \.\.\. FAILED|.*Test #\d+: .+Failed.*|\s*--- FAIL:.*|'
+                       r'left:.*|right:.*|\s+at .+:\d+|.*\.rs:\d+:\d+:.*|.*\.py:\d+:.*)$')
+# cargo's own "a test binary failed" lines start `error:` like a compile error, but the build was fine.
+CARGO_TEST_FAILED = re.compile(r'^error: (test failed, to rerun pass|\d+ targets failed:)')
+
+
+# --- the concurrency gate ------------------------------------------------------
+
+def _slots() -> int:
+    try:
+        return max(1, int(os.environ.get('KIT_CHECK_SLOTS', '3')))
+    except ValueError:
+        return 3
+
+
+def _slot(block: bool = True, first: bool = False):
+    """Take one of KIT_CHECK_SLOTS test slots, shared across the main checkout and every worktree.
+
+    `first`: the run's merge gate (`./kit check --all`). Every finished task waits on that one gate, so it
+    takes the next slot that comes free ahead of the slots' own checks, which hold off while it waits (the
+    `check-first` lock), and it runs with twice a slot's share of the cores (`_jobs`).
+
+    Why a gate at all: an unattended run has N agents in N worktrees, and every one of them thinks it owns
+    the machine. Five uncapped `cargo test -j$(nproc)` at once on the same box took about thirty minutes
+    each — six times longer than running them one after another — because they fight over cores and the
+    linker. One at a time is also wrong: a single run leaves the machine idle through every link step and
+    every long single-threaded test. Two or three, each told to use its share of the cores, is the sweet
+    spot, so each run takes a slot and is given `cores / slots` jobs.
+    """
+    n = _slots()
+    ahead = _check_lock('check-first', 'another merge gate, which goes first')
+    if first and not ahead.take(block=block):
+        return None
+    waited = False
+    try:
+        while True:
+            if first or not ahead.held_by_other():
+                for i in range(n):
+                    l = _check_lock(f'check{i}')
+                    if l.take(block=False):
+                        return l
+            if not block:
+                return None
+            if not waited:
+                print(f'waiting: {n} test runs already going (KIT_CHECK_SLOTS={n})' +
+                      ('' if first or not ahead.held_by_other() else ', and a merge gate goes first'),
+                      file=sys.stderr, flush=True)
+                waited = True
+            time.sleep(5)
+    finally:
+        if first:
+            ahead.release()
+
+
+def _check_lock(name: str, note: str = '') -> plat.Lock:
+    l = plat.Lock(name, note)
+    # Deliberately override the path: plat.Lock() suffixes the per-agent instance (KIT_PCSX2), which is
+    # right for the emulator — each agent has its own — and wrong here, where the whole point is that every
+    # worktree on this machine queues in the *same* N slots.
+    l.path = plat.rt(f'kit-{name}.lock')
+    return l
+
+
+# The check slot this process holds, if it took one: `alone` gives it up and takes another after.
+_HOLD: list[plat.Lock] = []
+_FIRST = [False]  # this process is the merge gate: `_slot(first=True)`, and twice the jobs
+_NICED: list[bool] = []
+
+
+def _take_slot(first: bool | None = None) -> None:
+    if first is not None:
+        _FIRST[0] = first
+    # Every finished task waits on the merge gate; a slot's own check gives it the cores first (nice 10,
+    # once: it adds up, and the builds and tests it starts inherit it).
+    if not _FIRST[0] and not _NICED and hasattr(os, 'nice'):
+        os.nice(10)
+        _NICED.append(True)
+    _HOLD[:] = [_slot(first=_FIRST[0])]
+
+
+def _release_slot() -> None:
+    for l in _HOLD:
+        l.release()
+    _HOLD.clear()
+
+
+@contextmanager
+def alone():
+    """Every check slot at once, so a binary that times itself (gate.toml's `[alone]`) and failed gets its
+    rerun on a machine no other test run is loading — not just after this gate's own pool, while two other
+    worktrees' gates go on. Only on a failure: holding the machine stalls every other gate till theirs end.
+
+    Deadlock-free by never waiting for a lock while holding another: this process's own slot is given up
+    first; then the `check-alone` lock, which queues gates that reach this point at the same time; then
+    every slot in index order. A plain gate holds one slot and waits on nothing while it does, so each slot
+    comes free when that gate ends. After, the slots go back and this process takes one again.
+
+    A process that holds no slot (`./kit check --no-gate`) asked for no queueing, and gets none here.
+    """
+    if not _HOLD:
+        yield
+        return
+    _release_slot()
+    turn = _check_lock('check-alone', "another gate's time-budget tests")
+    taken: list[plat.Lock] = []
+    try:
+        turn.take()
+        waited = False
+        for i in range(_slots()):
+            l = _check_lock(f'check{i}')
+            if not l.take(block=False):
+                if not waited:
+                    print('waiting: the time-budget tests run with no other test run going',
+                          file=sys.stderr, flush=True)
+                    waited = True
+                l.take()
+            taken.append(l)
+        yield
+    finally:
+        for l in taken:
+            l.release()
+        turn.release()
+        _take_slot()
+
+
+def _alone_wanted() -> bool:
+    """Another process's gate waits in `alone` for every check slot (cargo_gate.GiveWay)."""
+    return bool(_HOLD) and _check_lock('check-alone').held_by_other()
+
+
+def _give_way() -> None:
+    """Give this process's check slot to the gate waiting in `alone`, until its lone rerun ends: queue on
+    `check-alone` behind it, holding no slot (so never a lock while waiting on another), then take one again."""
+    t = time.monotonic()
+    print("waiting: another gate's lone rerun has the machine; this one goes on after it", file=sys.stderr, flush=True)
+    _release_slot()
+    turn = _check_lock('check-alone', "another gate's time-budget tests")
+    try:
+        turn.take()
+    finally:
+        turn.release()
+        _take_slot()
+    NOTES.append(f"paused {time.monotonic() - t:.0f}s for another gate's lone rerun")
+
+
+def _jobs() -> int:
+    cores = os.cpu_count() or 2
+    share = max(1, cores // _slots())
+    return min(cores, share * 2) if _FIRST[0] and _slots() > 1 else share
+
+
+# --- the build-directory size cap ---------------------------------------------
+
+def _cap_build_dirs(cwd: Path) -> list[str]:
+    """Clean a build directory that has grown past KIT_BUILD_CAP_GB (default 80 GB), and say so.
+
+    Incremental build directories only ever grow: no build system deletes the artifacts of a dependency
+    version, a feature set or a target you no longer use. In the project this kit comes from, one checkout's
+    `target/` reached 230 GB and the eight parallel worktrees together 1.2 TB, which is how an unattended run
+    ends at four in the morning with a full disk and nothing committed. Starting one over is cheap when a
+    compiler cache (sccache, ccache) is in play.
+
+    Configure with `[build] dirs = ["target", "target-*"]` and `[build] clean = "cargo clean --target-dir
+    {dir}"`. Set `dirs = []` (or KIT_BUILD_CAP_GB=0) to switch the whole feature off.
+    """
+    try:
+        cap = float(os.environ.get('KIT_BUILD_CAP_GB', '80'))
+    except ValueError:
+        cap = 80.0
+    if cap <= 0:
+        return []
+    build = cfg(False).raw.get('build', {})
+    pats = build.get('dirs', ['target', 'target-*'])
+    clean = build.get('clean', 'cargo clean -q --target-dir {dir}')
+    if not pats or not clean:
+        return []
+    said = []
+    for pat in pats:
+        for d in sorted(cwd.glob(pat)):
+            if not d.is_dir():
+                continue
+            gb = _du_gb(d)
+            if gb <= cap:
+                continue
+            said.append(f'{d.name} is {gb:.0f} GB (cap {cap:.0f}): cleaning it before the tests')
+            print(said[-1], flush=True)
+            subprocess.run(clean.format(dir=str(d)), shell=True, cwd=str(cwd),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return said
+
+
+def _du_gb(d: Path) -> float:
+    r = subprocess.run(['du', '-s', '--block-size=1G', str(d)], capture_output=True, text=True)
+    if r.returncode == 0 and r.stdout.split():
+        return float(r.stdout.split()[0])
+    total = 0
+    for dirpath, _, files in os.walk(d):  # no du (Windows): walk it, which is slower but rare
+        for f in files:
+            try:
+                total += os.stat(os.path.join(dirpath, f)).st_size
+            except OSError:
+                pass
+    return total / 1e9
+
+
+# --- running and summarising ---------------------------------------------------
+
+def _log_path() -> Path:
+    """notes/check.log, or notes/check-<worktree>.log in a worktree (s1, merge, ...): the worktrees share the
+    main checkout's context/ through a symlink, and two runs at once wrote over each other's log."""
+    log = cfg(False).ctx('notes/check.log')
+    here = Path(__file__).resolve().parent.parent
+    if here != log.resolve().parent.parent.parent:
+        log = log.with_name(f'check-{here.name}.log')
+    return log
+
+
+# What the last whole-workspace run left out or reran (see ps2kit/cargo_gate.py), said under its verdict.
+NOTES: list[str] = []
+
+
+def _run(cmd: str, extra: list[str], cwd: Path, log: Path, env=None, all_slow: bool = False,
+         since: str | None = None) -> int:
+    """`_run_shown`, with every window the tests open on a private headless display (gate.toml `[display]`)
+    instead of the desktop's compositor, and a note when that compositor's GPU memory grew over the run.
+
+    K16 (2026-10-30): Hyprland held 105 GiB of GTT after ten days of runs and the kernel OOM-killed the runner.
+    The note reads the whole desktop, so other slots' work beside this run counts in it too."""
+    from ps2kit import cargo_gate
+    d = cargo_gate.gate_config(cwd).get('display') or {}
+    before = plat.compositor_gtt_mib()
+    shown = plat.PrivateDisplay(str(d.get('size', '1920x1080'))) if d.get('private') else None
+    with shown or nullcontext({}) as denv:
+        rc = _run_shown(cmd, extra, cwd, log, {**(env or {}), **denv}, all_slow, since)
+    if shown and not denv:
+        NOTES.append(f'test windows went to the desktop\'s display: no private one ({shown.why})')
+    grew = {k: v - before.get(k, 0.0) for k, v in plat.compositor_gtt_mib().items()}
+    if big := {k: g for k, g in grew.items() if g > float(d.get('grew_mib', 1024))}:
+        NOTES.append('the desktop compositor\'s GPU memory grew over this run: ' +
+                     ', '.join(f'{k} +{g:.0f} MiB' for k, g in big.items()) + ' (K16; ~/.local/state/gtt-watch.log)')
+    return rc
+
+
+def _run_shown(cmd: str, extra: list[str], cwd: Path, log: Path, env=None, all_slow: bool = False,
+               since: str | None = None) -> int:
+    """Run a configured command with the extra args appended, everything into `log`. A whole run picks the
+    tests the work can reach since it left the shared branch, or since `since` (a commit) when given."""
+    jobs = _jobs()
+    if '{jobs}' in cmd:
+        cmd = cmd.replace('{jobs}', str(jobs))
+    full = cmd + (' ' + ' '.join(shlex.quote(a) for a in extra) if extra else '')
+    e = plat.with_env({**os.environ, 'KIT_JOBS': str(jobs), 'RUST_TEST_THREADS': os.environ.get('RUST_TEST_THREADS', str(jobs)),
+         'CARGO_BUILD_JOBS': os.environ.get('CARGO_BUILD_JOBS', str(jobs))}, env or {})
+    from ps2kit import cargo_gate
+    NOTES.clear()
+    if cargo_gate.applies(cmd, extra):
+        if since:
+            ref = since
+        else:
+            remote = cfg(False).push_remote or 'origin'
+            shared = shared_name(cwd, remote)
+            ref = f'{remote}/{shared}' if not _git(cwd)('rev-parse', '-q', '--verify', f'{remote}/{shared}').returncode \
+                else shared
+        rc, notes = cargo_gate.run(cmd, cwd, e, jobs, log, ref, all_slow or os.environ.get('KIT_CHECK_ALL') == '1',
+                                   cfg(False).ctx('notes/check-times.json'), alone=alone, keep_slow=bool(since),
+                                   way=cargo_gate.GiveWay(_alone_wanted, _give_way))
+        NOTES.extend(notes)
+        return rc
+    with open(log, 'w', encoding='utf-8') as f:
+        f.write(f'$ {full}\n(cwd {cwd}, {jobs} jobs)\n\n')
+        f.flush()
+        return subprocess.run(full, shell=True, cwd=str(cwd), stdout=f, stderr=subprocess.STDOUT, env=e).returncode
+
+
+def _passed_count(text: str) -> int | None:
+    for pat in PASS_PATTERNS:
+        hits = [int(m) for m in re.findall(pat, text)]
+        if hits:
+            return sum(hits)
+    return None
+
+
+def _cap(lines: list[str]) -> list[str]:
+    out = [l[:MAX_COLS] for l in lines if l.strip()][:MAX_LINES]
+    if len(lines) > MAX_LINES:
+        out.append(f'… ({len(lines) - MAX_LINES} more lines in the log)')
+    return out
+
+
+def summarise(rc: int, log: Path, what: str = 'TESTS') -> list[str]:
+    """What `./kit check` prints. One line on success; on failure, build errors *or* test failures, never both."""
+    text = log.read_text(encoding='utf-8', errors='replace') if log.exists() else ''
+    if rc == 0:
+        n = _passed_count(text)
+        return [f'{what} PASSED: {n} tests' if n else f'{what} PASSED', *[f'  ({x})' for x in NOTES]]
+    errs = [l for l in text.splitlines() if cfg(False).build_error_re.search(l) and not CARGO_TEST_FAILED.match(l)]
+    from ps2kit.cargo_gate import LINK_FAILED
+    if errs and LINK_FAILED in text:
+        # The compiler was happy and the linker was not, twice: a broken toolchain or machine as often as the
+        # code, and not a test to make robust (K80-K85 were filed as flaky after a link failure).
+        said = [l for l in text.splitlines() if l.startswith('  = note: ') and not l.startswith('  = note:  "')]
+        return [f'LINK FAILED (the code compiled, the linker failed, and again on a relink; no tests ran):',
+                *_cap([l for l in text.splitlines() if l in errs or l in said]), f'(full log: {_rel(log)})']
+    if errs:
+        # A build failure means "you broke the code you just wrote" — a completely different next move from a
+        # failing test, so it gets its own unmissable headline and the test output is not shown at all.
+        return [f'BUILD FAILED (treat this as a build failure, no tests ran):', *_cap(errs),
+                f'(full log: {_rel(log)})']
+    body = _failures(text)
+    # which test binary failed, as cargo says it: the runner's [run] failures reads it to rerun it alone
+    rerun = [l for l in text.splitlines() if CARGO_TEST_FAILED.match(l)]
+    return [f'{what} FAILED (this is a test result, the build is fine):', *_cap(body), *rerun[:4],
+            *[f'({x})' for x in NOTES], f'(full log: {_rel(log)})']
+
+
+def _failures(text: str) -> list[str]:
+    """Just the failure messages. Prefers a runner's own failures block, else the failure-shaped lines."""
+    lines = text.splitlines()
+    block, out = False, []
+    for l in lines:  # cargo/pytest style: a "failures:" section listing each panic
+        if re.match(r'^(failures:|FAILED tests:|=+ FAILURES =+)\s*$', l.strip()):
+            block = True
+            continue
+        if block:
+            if re.match(r'^(test result:|=+ (short test )?summary|note: run with)', l.strip()):
+                block = False
+                continue
+            out.append(l)
+    out = [l for l in out if l.strip()]
+    if out:
+        return out
+    out = [l for l in lines if FAIL_LINE.match(l)]
+    return out or lines[-40:]
+
+
+def _rel(p: Path) -> str:
+    try:
+        return str(Path(p).relative_to(ROOT))
+    except ValueError:
+        return str(p)
+
+
+# --- ./kit check ---------------------------------------------------------------
+
+def cmd_check(argv: list[str]) -> int:
+    from ps2kit.cli import parser  # function-local: nothing in the kit imports cli at module level
+    ap = parser('check', __doc__)
+    ap.add_argument('extra', nargs='*', metavar='ARG',
+                    help='passed through to [build] test, e.g. ./kit check -p sim --test flights')
+    ap.add_argument('--no-gate', action='store_true', help='skip the concurrency gate (one-off, interactive)')
+    ap.add_argument('--all', action='store_true',
+                    help="also gate.toml's [[slow]] binaries the work did not touch (a run's merge check)")
+    # extend + nargs='+': the run's retest passes every failed binary after one --rerun, each a quoted string
+    # (`--rerun '-p a --test x' '-p b --test y'`); with append, all but the first landed in `extra` unsplit.
+    ap.add_argument('--rerun', action='extend', nargs='+', default=[], metavar='ARGS',
+                    help="failed test binaries as the summary's \"to rerun pass\" lines give them, each one quoted "
+                         "string (the run's retest of a load flake)")
+    # agent-runner 0.24.0's [run] test_since: a merge's gate tests what changed since {base}, a commit that
+    # passed a gate already (the shared branch only moves on one), and its full `test` (--all) runs daily (K50).
+    ap.add_argument('--since', metavar='REV',
+                    help="only the tests what changed since REV can reach (gate.toml [select]), as `done` does "
+                         "against its base; a run's merge gate between its daily --all")
+    a, unknown = ap.parse_known_args(argv)
+    if a.since and a.all:
+        a.since = None  # --all is the whole of it anyway
+    if a.since:
+        r = _git(Path.cwd())('rev-parse', '-q', '--verify', f'{a.since}^{{commit}}')
+        if r.returncode:
+            print(f'check --since: {a.since} is no commit here; testing everything', file=sys.stderr)
+            a.all, a.since = True, None
+        else:
+            a.since = r.stdout.strip()
+    extra = a.extra + unknown + [w for r in a.rerun for w in shlex.split(r)]
+
+    c = cfg(False)
+    if not c.test_cmd:
+        print('No test command configured. Set [build] test in kit.toml, e.g.\n'
+              '    [build]\n    test = "cargo test -q"\n'
+              'Until then there is no test gate, and `./kit done` will refuse to commit.', file=sys.stderr)
+        return 2
+    cwd = Path.cwd() if (Path.cwd() / '.git').exists() else ROOT
+    log = _log_path()
+    if not a.no_gate:
+        _take_slot(first=a.all or bool(a.since))  # the run's merge gate, which every finished task waits on
+    try:
+        _cap_build_dirs(cwd)
+        if len(a.rerun) > 1:
+            # One cargo run each: a gate.toml [[variant]] binary's args carry its features, target directory
+            # and name filter, which in one shared command would reach every other binary too.
+            rc, text, notes = 0, '', []
+            for r in a.rerun:
+                one = _run(c.test_cmd, a.extra + unknown + shlex.split(r), cwd, log, all_slow=a.all)
+                text += log.read_text(encoding='utf-8', errors='replace') if log.exists() else ''
+                notes += NOTES
+                rc = rc or one
+            log.write_text(text, encoding='utf-8')
+            NOTES[:] = notes
+        else:
+            rc = _run(c.test_cmd, extra, cwd, log, all_slow=a.all, since=a.since)
+    finally:
+        _release_slot()
+    for l in summarise(rc, log):
+        print(l)
+    return 0 if rc == 0 else 1
+
+
+# --- ./kit audit ---------------------------------------------------------------
+
+# Ghidra's placeholder names, the shapes it generates for unnamed things.
+DECOMP_NAME = re.compile(r'\b(?:FUN|DAT|SUB|LAB|UNK|OFF)_[0-9a-fA-F]{6,8}\b')
+# Where a port's source might plausibly live. The audit reads text, so this keeps it off binaries.
+CODE_SUFFIX = {'.rs', '.c', '.h', '.cc', '.cpp', '.hpp', '.cs', '.py', '.go', '.java', '.kt', '.ts',
+               '.js', '.zig', '.swift', '.lua', '.nim', '.odin', '.d', '.m', '.mm'}
+# The kit's own modules, its Ghidra scripts and its tests *parse* dumps whose format is literally
+# `FUN_…` lines, so a placeholder name there is subject matter, not a leak.
+TOOL_DIRS = ('ps2kit/', 'tests/', 'ghidra_scripts/')
+
+
+def _address_re(addrs: list[int]) -> re.Pattern | None:
+    """One pattern matching any of these addresses however it is spelled: `0x0035bc50`, `35bc50`,
+    `0X35BC50`. The lookarounds stop `0x1004c00` from counting as a hit on `0x1004c0`."""
+    if not addrs:
+        return None
+    alts = '|'.join(sorted({f'{a:x}' for a in addrs}, key=len, reverse=True))
+    return re.compile(r'(?<![0-9a-zA-Z_])(?:0x)?0*(' + alts + r')(?![0-9a-zA-Z_])', re.I)
+
+
+def audit(root: Path, files: list[str], known: dict[int, str]) -> list[str]:
+    """`path:line: what` for every leak of a retail address or a decompiler-generated name into the
+    files that get committed. Addresses come from the project's own address file, which is the only
+    place that knows which numbers are real: an address nobody wrote down cannot be recognised, and
+    guessing from the shape of a hex literal would flag every bitmask in the port.
+
+    Addresses are looked for everywhere except the research notes and the journal, because that is
+    exactly the rule — they belong there and nowhere else. Placeholder names are looked for in source
+    files only, since prose that explains what to do about a `FUN_…` has to be able to name one."""
+    hits, addr_re = [], _address_re(list(known))
+    for rel in files:
+        if rel.startswith('research/') or rel.startswith('context/'):
+            continue
+        p = root / rel
+        try:
+            text = p.read_text(errors='strict')
+        except (OSError, UnicodeDecodeError):
+            continue                        # binary, a symlink to nowhere, gone since `git ls-files`
+        code = p.suffix.lower() in CODE_SUFFIX and not rel.startswith(TOOL_DIRS)
+        for n, line in enumerate(text.splitlines(), 1):
+            if addr_re:
+                for m in addr_re.finditer(line):
+                    a = int(m.group(1), 16)
+                    hits.append(f'{rel}:{n}: {m.group(0)} is {known[a]} ({a:#010x})')
+            if code:
+                for m in DECOMP_NAME.finditer(line):
+                    hits.append(f'{rel}:{n}: {m.group(0)} is a decompiler placeholder name')
+    return hits
+
+
+def _known_addresses() -> dict[int, str]:
+    """Every address this project has written down: the address file, then `kit.toml`'s `[symbols]`."""
+    from ps2kit import oracle
+    c = cfg(False)
+    known = {}
+    try:
+        for name, program, addr, _note in oracle.entries():
+            known.setdefault(addr, f'{name} ({program})' if program else name)
+    except SystemExit:
+        pass                                # no address file yet: then there is nothing to leak
+    for name, addr in c.symbols.items():
+        known.setdefault(addr, name)
+    return known
+
+
+def _tracked(cwd: Path) -> list[str]:
+    """Everything that is committed or about to be: `./kit done` audits *before* it stages, so a brand
+    new file — the likeliest place for a fresh leak — has to be in this list."""
+    out = []
+    for args in (['git', 'ls-files'], ['git', 'ls-files', '--others', '--exclude-standard']):
+        r = subprocess.run(args, cwd=str(cwd), capture_output=True, text=True)
+        out += [l for l in r.stdout.splitlines() if l]
+    return out
+
+
+def run_audit(cwd: Path, quiet: bool = False) -> list[str]:
+    """The audit, printed the way `check` prints: one line when it is clean."""
+    known = _known_addresses()
+    hits = audit(cwd, _tracked(cwd), known)
+    if not hits:
+        if not quiet:
+            n = len(known)
+            print(f'AUDIT ok    no retail address ({n} written down) and no decompiler name outside '
+                  f'research/')
+        return hits
+    print(f'AUDIT FAILED  {len(hits)} leak(s) into committed files:', file=sys.stderr)
+    for h in hits[:MAX_LINES]:
+        print(f'  {h}', file=sys.stderr)
+    if len(hits) > MAX_LINES:
+        print(f'  … and {len(hits) - MAX_LINES} more', file=sys.stderr)
+    print('\nAddresses belong in research/oracle.txt and journal entries; in the port, say what the\n'
+          'function does instead. Rename the placeholders to what they are.', file=sys.stderr)
+    return hits
+
+
+def cmd_audit(argv: list[str]) -> int:
+    from ps2kit.cli import parser
+    ap = parser('audit', 'Check that no retail address or decompiler name reached a committed file.')
+    ap.add_argument('--quiet', action='store_true', help='print nothing when it is clean')
+    a = ap.parse_args(argv)
+    cwd = Path.cwd() if (Path.cwd() / '.git').exists() else ROOT
+    return 1 if run_audit(cwd, a.quiet) else 0
+
+
+# --- ./kit done ----------------------------------------------------------------
+
+def _git(cwd: Path):
+    def g(*a: str):
+        return subprocess.run(['git', *a], cwd=str(cwd), capture_output=True, text=True)
+    return g
+
+
+def shared_name(cwd: Path, remote: str) -> str:
+    """The name of the branch everybody reads here: what the remote's HEAD points at, or `main`.
+
+    A clone writes `refs/remotes/<remote>/HEAD`, and that is the honest answer when it is there. A repo
+    that was `git init`-ed locally has no such ref, so the conventional names stand in.
+    """
+    g = _git(cwd)
+    r = g('symbolic-ref', '--short', f'refs/remotes/{remote}/HEAD')
+    if not r.returncode and (head := r.stdout.strip()):
+        return head.split('/', 1)[-1]
+    for name in ('main', 'master', 'trunk'):
+        if not g('rev-parse', '--verify', '-q', f'refs/heads/{name}').returncode:
+            return name
+    return 'main'
+
+
+def shared_branch(cwd: Path, remote: str, branch: str) -> bool:
+    """Is `branch` the one everybody reads, rather than one task's own?
+
+    Two ways to be that branch. It is what the remote's HEAD points at — or, *seen from a worktree*, it
+    is whatever branch the main checkout has out, which is the target a `./kit run` will merge this work
+    into whatever it is called. That second one is deliberately not applied in the main checkout itself:
+    there, the branch you have out is simply the branch you are working on, and a human on a topic branch
+    is on their own branch. Everything that is not one of those two belongs to the work that is on it.
+    """
+    if branch == shared_name(cwd, remote):
+        return True
+    if Path(cwd).resolve() == ROOT.resolve():
+        return False
+    here = _git(ROOT)('branch', '--show-current').stdout.strip()
+    return bool(here) and branch == here
+
+
+def push(cwd: Path, branch: str, shared: bool = False) -> str:
+    """Push `branch` to the remote `[git] push` names, merging the remote in first if it has moved.
+
+    **Only ever the branch the work itself is on.** A shared branch — the remote's default, or whatever
+    the main checkout has out — is left alone, so publishing to the branch other people read stays a
+    thing somebody chooses to do. That is the whole asymmetry here: an unpushed `task/<ID>` is work that
+    exists on one disk and nobody is watching, while an unpushed `main` is a merge its author can still
+    look at before the world sees it.
+
+    Returns one line to print, or '' when there is nothing to say: pushing is off, this repo has no such
+    remote, or the branch is a shared one. **Never fatal.** The commit is safe in the local repo either
+    way, and a push that could not be made now is made by the next `./kit done` — so a dropped network
+    does not turn a finished task into a failed one.
+
+    `shared=True` is the one exception: a `./kit run` publishing a merge that passed its test gate, when
+    `[git] push_merge` is on (agent-runner tests every merge).
+
+    It merges rather than rebases when the remote has moved: the worktree branches of a `./kit run` are
+    based on these commits, and rebasing the branch they came from turns every later merge into a fight.
+    """
+    remote = cfg(False).push_remote
+    if not remote:
+        return ''
+    g = _git(cwd)
+    if g('remote', 'get-url', remote).returncode:
+        return ''  # no remote of that name: nothing to push to, and nothing worth saying about it
+    if not shared and shared_branch(cwd, remote, branch):
+        return ''  # yours to publish; `cmd_done` says so where somebody is reading
+    if not g('push', '-q', remote, branch).returncode:
+        return f'pushed {branch} → {remote}'
+    if g('branch', '--show-current').stdout.strip() != branch:
+        return f'! {branch} did not push (it is committed locally; push it by hand)'
+    g('fetch', '-q', remote)
+    if g('merge', '--no-edit', f'{remote}/{branch}').returncode:
+        g('merge', '--abort')
+        return (f'! {branch} did not push: {remote}/{branch} has moved and merging it conflicts. '
+                f'Nothing is lost — resolve it by hand, then push.')
+    if g('push', '-q', remote, branch).returncode:
+        return f'! {branch} did not push (it is committed locally; push it by hand)'
+    return f'pushed {branch} → {remote}, after merging {remote}/{branch} into it'
+
+def drop_if_merged(cwd: Path, branch: str) -> str:
+    """Drop `branch` from the remote, but only once the remote can be seen to hold it.
+
+    The ordering is the whole reason this is not a plain delete. Nothing auto-pushes the shared branch
+    any more, so just after a local merge the remote has no copy of that merge — deleting the task
+    branch then would take with it the only copy of that work the remote has. So it stays until the
+    remote's shared branch actually contains it, at which point it is redundant and goes. What is left
+    on the remote is therefore "work the shared branch has not published yet", which is a more useful
+    list than "merges that went wrong" and is never a list with something missing from it.
+    """
+    remote = cfg(False).push_remote
+    if not remote:
+        return ''
+    g = _git(cwd)
+    if g('remote', 'get-url', remote).returncode:
+        return ''
+    g('fetch', '-q', remote)
+    ref = f'refs/remotes/{remote}/{branch}'
+    if g('rev-parse', '--verify', '-q', ref).returncode:
+        return ''  # the remote never had it, so there is nothing to drop and nothing to report
+    shared = shared_name(cwd, remote)
+    if g('merge-base', '--is-ancestor', ref, f'refs/remotes/{remote}/{shared}').returncode:
+        return f'kept {branch} on {remote}: {remote}/{shared} does not have the merge yet'
+    if g('push', '-q', remote, '--delete', branch).returncode:
+        return ''
+    return f'dropped {branch} from {remote}: {remote}/{shared} has the merge now'
+
+
+def cmd_done(argv: list[str]) -> int:
+    from ps2kit.cli import parser
+    ap = parser('done', __doc__)
+    ap.add_argument('id', metavar='ID', help='the task, as in plan/TODO.md')
+    ap.add_argument('message', metavar='MSG', help='the commit message')
+    ap.add_argument('--blocked', metavar='WHY',
+                    help='mark the task [~] instead of done: why, and what would unblock it')
+    ap.add_argument('--after', metavar='IDS', default=None,
+                    help='with --blocked: the tasks it waits on, comma-separated; a run reopens it once they '
+                         'are all done (left out, they are read off WHY)')
+    ap.add_argument('--skip-audit', action='store_true',
+                    help='commit even though the address audit found something (say why in the journal)')
+    a = ap.parse_args(argv)
+
+    from ps2kit import plan  # function-local: it needs agent-runner, which only the plan commands do
+    c = cfg(False)
+    cwd = Path.cwd() if (Path.cwd() / '.git').exists() else ROOT
+
+    # Under a run (KIT_RUN=1) the merge gate tests every finished task together, so a task's own wrap-up only
+    # builds the tests ([build] run_test): testing here as well held a slot an hour for a gate that runs anyway.
+    in_run = os.environ.get('KIT_RUN') == '1' and bool(c.run_test_cmd)
+    if in_run:
+        _cap_build_dirs(cwd)
+        log = _log_path()
+        with open(log, 'w', encoding='utf-8') as fh:
+            rc = subprocess.run(c.run_test_cmd, shell=True, cwd=str(cwd), stdout=fh, stderr=subprocess.STDOUT).returncode
+        for l in summarise(rc, log, what='BUILD'):
+            print(l)
+        if rc:
+            print(f'\nNothing ticked, nothing committed. Fix the build, or commit what is solid by hand and\n'
+                  f'    ./kit done {a.id} "<msg>" --blocked "<why + what unblocks it>"', file=sys.stderr)
+            return 1
+        print('(a run: the tests run in the merge gate, with the other finished tasks)')
+    elif c.test_cmd:
+        _take_slot()
+        try:
+            _cap_build_dirs(cwd)
+            log = _log_path()
+            rc = _run(c.test_cmd, [], cwd, log)
+            for l in summarise(rc, log):
+                print(l)
+            if rc:
+                print(f'\nNothing ticked, nothing committed. Fix it, or commit what is solid by hand and\n'
+                      f'    ./kit done {a.id} "<msg>" --blocked "<why + what unblocks it>"', file=sys.stderr)
+                return 1
+            if c.lint_cmd:  # only when the tests passed: a lint failure on top of a test failure is noise
+                llog = c.ctx('notes/lint.log')
+                lrc = _run(c.lint_cmd, [], cwd, llog)
+                for l in summarise(lrc, llog, what='LINT'):
+                    print(l)
+                if lrc:
+                    print('\nNothing ticked, nothing committed (the lint is a gate too).', file=sys.stderr)
+                    return 1
+        finally:
+            _release_slot()
+    else:
+        print('! no [build] test in kit.toml: committing without a test gate', file=sys.stderr)
+
+    if run_audit(cwd) and not a.skip_audit:
+        print('\nNothing ticked, nothing committed. Move those into research/oracle.txt or the journal,\n'
+              f'or, if this one is deliberate, ./kit done {a.id} "<msg>" --skip-audit', file=sys.stderr)
+        return 1
+
+    if a.blocked:
+        plan.block(a.id, a.blocked, after=None if a.after is None else [t for t in a.after.split(',') if t])
+        print(f'blocked {a.id}')
+    else:
+        plan.tick(a.id)
+        print(f'ticked {a.id}')
+
+    if subprocess.run(['git', 'add', '-A'], cwd=str(cwd)).returncode:
+        print('git add failed', file=sys.stderr)
+        return 1
+    if not subprocess.run(['git', 'diff', '--cached', '--quiet'], cwd=str(cwd)).returncode:
+        print('nothing to commit (the tick was already committed?)')
+        return 0
+    if subprocess.run(['git', 'commit', '-qm', a.message], cwd=str(cwd)).returncode:
+        print('git commit failed', file=sys.stderr)
+        return 1
+    print(subprocess.run(['git', 'log', '-1', '--oneline'], cwd=str(cwd),
+                         capture_output=True, text=True).stdout.strip())
+    # Pushed here, not by hand: a task branch nobody ever pushed is work that exists on one disk, and the
+    # one that gets left behind is always the one whose merge went wrong. The shared branch is the
+    # exception and `push` enforces it — but silently, so say it here, where somebody is reading.
+    here = subprocess.run(['git', 'branch', '--show-current'], cwd=str(cwd),
+                          capture_output=True, text=True).stdout.strip()
+    if here and (line := push(cwd, here)):
+        print(line)
+    elif here and (remote := cfg(False).push_remote) and shared_branch(cwd, remote, here):
+        print(f'{here} is not pushed: a wrap-up only pushes a task branch. Push it yourself when the '
+              f'merge is one you want everyone to have:  git push {remote} {here}')
+    if not a.blocked:
+        print(f'Journal: `./kit journal state {a.id}` — an entry whose newest file is still -PART means you '
+              f'left something for the next session.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(cmd_check(sys.argv[1:]))

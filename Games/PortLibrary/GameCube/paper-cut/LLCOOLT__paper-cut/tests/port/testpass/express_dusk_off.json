@@ -1,0 +1,49 @@
+{
+ "desc": "Dusk rides on the Excess Express (#95; Experimental express_dusk) OFF (pg_express_dusk 0, the default): the same ride from Rogueport Station after the ending boards the morning car (rsh_02_a), as in the GameCube game. Still: the cabin.",
+ "groups": [
+  "t_postgame",
+  "express_dusk"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "pg_express_dusk": 0
+ },
+ "timeout": 600,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "give 0x35",
+  "wait 10",
+  "goto -300 80 100",
+  "wait 20",
+  "walk_to npc sjis:897788F5 600",
+  "press a",
+  "press_until_map a rsh_02_a 3600",
+  "press_until_control a 3000",
+  "wait 30",
+  "where",
+  "shot morning_cabin",
+  "end"
+ ],
+ "expect_shots": [
+  "morning_cabin"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'rsh_02_a'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL",
+  "^\\[express\\] dusk ride"
+ ],
+ "start": "gor_04.s405"
+}

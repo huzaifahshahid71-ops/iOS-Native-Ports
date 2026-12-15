@@ -1,0 +1,55 @@
+{
+ "desc": "Results screen, won, by touch on a phone held upright (the touch build, an iPhone's 1170 x 2532, notch and home bar): the window fits the picture; a finger taps Retry by name",
+ "groups": [
+  "results",
+  "tag_results_screen"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RESULTS_DEMO": "won",
+  "TTYD_RESULTS_DEMO_FRAME": 200,
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_TOUCH_DEVICE": "1170x2532@460,0,141,0,102"
+ },
+ "settings": {
+  "widescreen": 1,
+  "menu_language": 1
+ },
+ "input": [
+  "wait 180",
+  "shot clip_start",
+  "until results 1800",
+  "wait 40",
+  "shot phone_summary",
+  "dev finger results:Retry 4",
+  "dev wait 30",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "phone_summary",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[results\\] shown: demo",
+  "\\[flows\\] finger results:Retry: at ",
+  "\\[results\\] closed: retry"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "results screen",
+  "shows": "Results screen, won, touch on a phone held upright"
+ },
+ "timeout": 240,
+ "build": "touch"
+}

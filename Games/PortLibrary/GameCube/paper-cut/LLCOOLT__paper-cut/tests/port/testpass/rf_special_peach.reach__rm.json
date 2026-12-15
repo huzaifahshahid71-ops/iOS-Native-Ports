@@ -1,0 +1,60 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from special_v2_sweep_peach: Special places v2 (#48): the sweep visits Peach's rooms as Peach (rows 25-29, staged 230) and comes home from each, Mario again",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_LABS": "special_peach,remake_maps",
+  "TTYD_SPECIAL_SWEEP": "25-29",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "special_peach": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 240",
+  "wait 60",
+  "where",
+  "wait 39400",
+  "where",
+  "shot reach",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] sweep over",
+  "^\\[special\\] home: save words as before the visit",
+  "^\\[special\\] (playing as Peach|Mario again)"
+ ],
+ "log_must_not": [
+  "\\[special\\] sweep .*: stuck",
+  "\\[special\\] sweep .*: skipped",
+  "save words DIFFER",
+  "\\[special\\] refused"
+ ],
+ "timeout": 2400,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

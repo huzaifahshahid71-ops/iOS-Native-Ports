@@ -1,0 +1,74 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "spm_link",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Link Super Paper Mario"
+ },
+ "settings": {},
+ "timeout": 400,
+ "desc": "Labs B, spm_link: your own Super Paper Mario linked for its music: its Settings row found and set and its form used, the menu closed, by the mouse alone, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_spm_link",
+  "labs_b_parity"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev click tab:settings",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 40",
+  "shot row",
+  "dev wait 30",
+  "shot row_set",
+  "dev wait 60",
+  "shot form",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set",
+  "form"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Link Super Paper Mario': (the cursor on it|found on the [^']+ page)",
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked$",
+  "^\\[spm\\] linked: ",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "^\\[flows\\] FAIL"
+ ],
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "gor_01.s405"
+}

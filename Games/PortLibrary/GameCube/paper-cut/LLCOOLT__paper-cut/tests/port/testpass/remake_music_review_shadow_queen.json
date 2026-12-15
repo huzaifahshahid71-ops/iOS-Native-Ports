@@ -1,0 +1,48 @@
+{
+ "desc": "Review clip with sound: the remake's soundtrack from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR), the Shadow Queen's first battle (las_01, battle 16: BGM_BOSS_STG8_WITCH -> the Shadow Queen battle theme) (docs/REMAKE_MUSIC.md)",
+ "groups": [
+  "remake_music",
+  "review_remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "remake_music": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 60",
+  "shot clip_start",
+  "battle 16",
+  "wait 720",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "audio": true,
+  "gif": false,
+  "feature": "Remake music: the Shadow Queen",
+  "shows": "the battle's entry -> the Shadow Queen battle theme, twelve seconds of it"
+ },
+ "log_must": [
+  "^\\[music\\] BGM_BOSS_STG8_WITCH: Remake: #hc534568ad50d9aa5",
+  "^\\[audio\\] wav from frame \\d+",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "can't be played"
+ ],
+ "timeout": 600,
+ "start": "las_01.s0.p1-2"
+}

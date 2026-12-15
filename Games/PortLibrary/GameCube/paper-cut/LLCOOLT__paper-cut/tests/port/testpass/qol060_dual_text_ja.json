@@ -1,0 +1,52 @@
+{
+ "desc": "Two languages at once (0.6.0): the Japanese game with English as the second language, the US disc in the library: its texts read at start; the old Toad in Rogueport's plaza (his line is the disc's, gor_01_019_08; Charlieton's lines are Paper Cut's own, no disc has them in another language) shows the English under the window (talked to, the window pictured while it is up). Shot: the window with the English under it. (Until 11-27 the US game with Japanese under it: refused since, the US font has no Japanese letters: dual_text.cpp portDualTextChoiceOff)",
+ "groups": [
+  "text",
+  "qol"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "library": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_text": 1,
+  "mode_on_cards": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "talk キノじい 40  # his own (the disc's) line: he stands up on the plaza's ledge (310 154 -190), walk_to never reached him",
+  "wait 90",
+  "shot window",
+  "press_until_control b 600",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "window"
+ ],
+ "log_must": [
+  "\\[dualtext\\] English: [1-9]\\d* texts here, [1-9]\\d* there",
+  "\\[dualtext\\] a window: [1-9]\\d* pages under it",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 220,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Two languages at once",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

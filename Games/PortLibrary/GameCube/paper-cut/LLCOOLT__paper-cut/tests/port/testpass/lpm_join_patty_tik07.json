@@ -1,0 +1,65 @@
+{
+ "desc": "Luigi's partners join (M3): Patty, the disc's unused sixth (c_lp_hannya), waits in Rogueport Sewers (tik_07) from the start (join regardless: story 112, Yoshi not joined). Talk: his own line (nobody put him in Luigi's book), the offer, Come along: joined, out on Yoshi's engine, his NPC gone. His spot (-200 0 150) is reached on foot from the room's entry. Shots: room, line, ask, go, joined, after. Needs portLuigiJoinRegister() called from portLuigiPartnerRegister (M1's luigi_partners_pc.c) and the friends' setting headless (M1); if headless can't run the talk yet, the row waits for headless. (The wild Spanias of tik_07 may run into Mario: the auto battle plays them out.)",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "lpm_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "tik_07",
+  "TTYD_STORY": "112",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot room",
+  "walk_to npc pc_lp_patty 600",
+  "wait 20",
+  "press_until_choice a 1800",
+  "wait 20",
+  "shot ask",
+  "press a",
+  "until choice closed 300",
+  "wait 30",
+  "shot go",
+  "press_until_control a 1800",
+  "wait 120",
+  "where after",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[party\\] partner 4 drawn as c_lp_hannya ",
+  "^\\[luigi\\] join: in tik_07: Patty waits here$",
+  "^\\[luigi\\] join: Patty waits in tik_07 at ",
+  "^\\[luigi\\] join: talking to Patty \\(tik_07, wait NPC\\): the offer$",
+  "^\\[luigi\\] Patty joined \\(talk\\)$",
+  "^\\[luigi\\] join: Patty leaves tik_07 \\(joined\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "no floor at",
+  "pose name not found: .* in 'c_babyyoshi"
+ ],
+ "timeout": 360,
+ "backend": "headless"
+}

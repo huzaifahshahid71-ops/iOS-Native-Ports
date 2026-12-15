@@ -1,0 +1,128 @@
+ENGLISH TRANSLATION PROFILES
+
+The port requires the reader's own game installation. No game archive,
+translation archive, extracted UI artwork or dialogue font ships in the app.
+Theme images are decoded into a disposable cache from imported game resources.
+
+Open Translations in Game Setup or Options → Mobile → System in the game.
+Import en.pak or a patch ZIP through Files. A first verified patch is installed
+as en.pak in the selected edition. Existing en.pak files are preserved;
+additional packs live in translations/<profile>/en.pak in that edition.
+A supported ZIP can also supply matching supplementary subtitles. No executable inside a patch
+is run or installed. The MAO release link opens the project's own download page.
+
+Verified main-game revisions:
+Todokanai TL en.pak:
+671408427341185c1331731e4cdc0e3d793b9754beb8e4c1e77e89d3db21ddf3
+MAO TL 2.1.0 en.pak:
+1eadc347e90e2886e979515e6ed855b8a5192645d4c9ac82d92fe63a817278e8
+
+Verified Special Contents revisions (Wa2SC):
+Todokanai TL en.pak:
+c13ecdf5a43d1e42f32400c491189aa2a39386a468d3b12e226211affe31da99
+MAO TL 2.1.0 en.pak:
+2c6372af56a53939c950ba18a703eb61ac4703d074a1f54f7552e36669183ddc
+
+Choose the companion edition before importing its patch. A combined ZIP is
+searched for that edition's archive. At the companion catalog, switching to
+another provider also switches its story saves and drama playback positions.
+The two English editions use different formats for the digital novels. The
+shared-save behavior described for the main story does not extend to them.
+
+The tested MAO release ZIP has SHA-256 bf65c6a44b00d6be483143104f73be42fcdeeddc3beafd1adbacbb24dd2fc8f3.
+This differs from the older checksum printed in the project's README.
+Source: https://github.com/MAO-TLs/white-album-2/releases/tag/v2.1.0
+
+Compatibility evidence:
+- Identical 206 BNR executable scripts, byte for byte.
+- Identical text-slot counts in all 205 text files: 165,297 slots.
+- Identical four font resources.
+- 69,302 text slots differ; 295 slots have different page-break counts.
+- A local real-resource test loads Todokanai saves under MAO and MAO saves
+  under Todokanai, including a changed page-break case. Script position,
+  variables, route flags and voice references survive both directions; current
+  text and joined history change to the selected translation.
+
+Select a translation, then choose Apply & reload in Options. During ordinary
+reading, the app writes an atomic translation-resume.sav checkpoint, retires
+the entire previous game scene, refreshes dependent fonts/resources and loads
+that passage under the new patch. Numbered saves are unchanged. At the title
+or launcher it reloads to the title; manual save/load remains available.
+Active and Selected are shown separately until the reload completes.
+If checkpoint creation fails, the live game remains intact. If a later reload
+fails, it attempts to restore the previous translation and checkpoint.
+Version 2 of the existing history extension records script-bank references for
+current dialogue, speaker names and retained history. On load, these resolve
+against the selected patch without replaying script commands. The same English
+save directory, route flags, read flags and voice-replay references are retained.
+
+If page-break counts differ, the current passage reopens at its first page,
+with its wait/next-page state updated. This avoids silently skipping wording.
+History respects the saved page boundary. The engine retains roughly 50 recent
+history entries; this feature does not reconstruct the entire previously read
+story or create a permanent transcript.
+
+Older saves remain readable and are never rewritten merely by loading. With
+both verified packs installed, a bounded comparison recovers old references
+only when all matching bank slots/concatenations agree in both translations.
+Unknown or ambiguous passages stay as saved and the phone reports that some
+wording could not be converted. Long legacy dialogue can be recovered from the
+full final history entry when its prefix matches the old truncated field.
+A later manual save records recovered references with the existing checksum,
+atomic-write and previous-copy protection. New full-text fields also avoid the
+legacy 512-character dialogue / 8-character speaker truncation.
+
+An existing installation patched with either verified revision is identified
+automatically. Unknown installed English revisions can still use the normal
+installed-patch path, but cross-patch switching/import is blocked until audited.
+Do not rename an arbitrary patch to a verified profile to bypass this check.
+
+Supplementary subtitles follow the selected profile. Importing a bare en.pak
+does not include that patch's separate subtitle file. Movie subtitles baked
+into imported videos cannot change with a text-profile selection; movies must
+be prepared separately from the reader's own originals. A full movie-variant
+switcher is not implemented in this release.
+
+Validation limits: these are bounded integration tests, not a full route-by-
+route playthrough. Device installation, visual review, audio interruptions and
+long reading sessions must be checked separately from compilation.
+
+Reading continuity:
+The verified BNR corpus contains 2,832 inserted, consecutive message calls across
+188 scripts without an intervening argument clear. Earlier versions of the port read
+the first operand triplet again, repeating the previous sentence and omitting the
+inserted one. Message functions now use their latest triplet while retaining the
+serialized VM stack. The exact reported 1002 passage advances through text slots
+694, 886 and 695 under both patches; no text-based deduplication is performed.
+
+Those added calls reuse message ID zero. Their read status therefore uses stable
+script/text-slot addresses in atomic versioned sidecars under read-status, with
+shared and patch-specific copies. Original message-zero semantics, route flags
+and the existing manual-save format remain intact. Old generic read flags cannot
+prove these omitted pages were read, so they initially remain unread.
+
+On loading an old save, the current view is repaired only when verified bytecode,
+saved operands, position and origin metadata unambiguously identify this exact
+repetition defect. The script is not replayed and the source save is not rewritten.
+This does not reconstruct every older repeated entry in historical backlogs.
+The correction remains subject to physical iPhone acceptance and route testing.
+
+SPECIAL CONTENTS EDITION
+
+The following fingerprints apply only to the separate companion installation:
+
+Todokanai companion en.pak:
+c13ecdf5a43d1e42f32400c491189aa2a39386a468d3b12e226211affe31da99
+MAO TL 2.1.0 companion en.pak:
+2c6372af56a53939c950ba18a703eb61ac4703d074a1f54f7552e36669183ddc
+
+The companion uses a separate save folder, and each selected English patch in
+Special Contents keeps its own saves. Switch from the catalog after saving
+manually. Add another translation through the importer to keep the base archive
+with its existing save namespace. Main-game cross-patch save verification does
+not apply to the companion. The legacy companion includes two user-supplied PDFs
+and seven titles provided in web format. The mobile catalog opens the supplied
+PDFs and reads the text saved in each local HTML file. Three HTML files contain
+an excerpt and links to further material outside the installation. Japanese
+and MAO use in-engine novels. Import the companion patch for each provider
+you want to select. A main-game patch alone supplies no companion translation.

@@ -1,0 +1,74 @@
+{
+ "desc": "Layout B prototype (settings_subtabs 1): the Start menu's Settings tab, Graphics as sub-tabs on a 16:9 window (1280x720), the remake menu look (remake_look 1 with a remake linked), Large text off. The page opens on Quality with the cursor on its first row (still row_focus); up puts the cursor on the strip (still strip_focus); ZR (the game's R) turns to each of the other four sub-tabs (a still each), every one a page with no scrolling (the remake's 2D sets made into the user folder first: remake2d_prepare, so its menus and windows are the remake's)",
+ "groups": [
+  "subtabs_b"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PAUSE_ROW": "Graphics/Quality/Internal resolution",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_focus",
+  "press up",
+  "wait 30",
+  "shot strip_focus",
+  "press down",
+  "wait 20",
+  "press r",
+  "wait 40",
+  "shot page2",
+  "press r",
+  "wait 40",
+  "shot page3",
+  "press r",
+  "wait 40",
+  "shot page4",
+  "press r",
+  "wait 40",
+  "shot page5",
+  "end"
+ ],
+ "expect_shots": [
+  "row_focus",
+  "strip_focus",
+  "page2",
+  "page3",
+  "page4",
+  "page5"
+ ],
+ "log_must": [
+  "^\\[pause\\] sub-tab Remake look and HD \\(by pad\\): \\d+ of \\d+ rows' room$",
+  "^\\[pause\\] sub-tab Loading and drivers \\(by pad\\): \\d+ of \\d+ rows' room$",
+  "^\\[pause\\] sub-tab Remaster and light \\(by pad\\): \\d+ of \\d+ rows' room$",
+  "^\\[pause\\] sub-tab Paper and 3D \\(by pad\\): \\d+ of \\d+ rows' room$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600,
+ "user_from": "remake2d_prepare"
+}

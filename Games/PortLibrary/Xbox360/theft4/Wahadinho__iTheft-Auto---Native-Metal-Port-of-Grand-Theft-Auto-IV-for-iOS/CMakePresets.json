@@ -1,0 +1,83 @@
+{
+    "version": 8,
+    "configurePresets": [
+        {
+            "name": "linux-x64-dev",
+            "displayName": "Linux x64 dev",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/linux-x64-dev",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+                "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/toolchains/linux-clang.cmake",
+                "VCPKG_TARGET_TRIPLET": "x64-linux",
+                "VCPKG_TARGET_ARCHITECTURE": "x64",
+                "RELIBERTY_DEBUG_TOOLS": "ON"
+            },
+            "environment": { "VCPKG_ROOT": "${sourceDir}/thirdparty/vcpkg" },
+            "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+        },
+        {
+            "name": "linux-x64-prod",
+            "displayName": "Linux x64 prod",
+            "inherits": "linux-x64-dev",
+            "binaryDir": "${sourceDir}/build/linux-x64-prod",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
+                "RELIBERTY_DEBUG_TOOLS": "OFF"
+            }
+        },
+        {
+            "name": "linux-arm64-dev",
+            "displayName": "Linux arm64 dev",
+            "inherits": "linux-x64-dev",
+            "binaryDir": "${sourceDir}/build/linux-arm64-dev",
+            "cacheVariables": {
+                "VCPKG_TARGET_TRIPLET": "arm64-linux-clang",
+                "VCPKG_TARGET_ARCHITECTURE": "arm64",
+                "CMAKE_C_FLAGS": "-march=armv8.2-a+crc+fp16+dotprod",
+                "CMAKE_CXX_FLAGS": "-march=armv8.2-a+crc+fp16+dotprod"
+            }
+        },
+        {
+            "name": "linux-arm64-prod",
+            "displayName": "Linux arm64 prod",
+            "inherits": "linux-arm64-dev",
+            "binaryDir": "${sourceDir}/build/linux-arm64-prod",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
+                "RELIBERTY_DEBUG_TOOLS": "OFF"
+            }
+        },
+        {
+            "name": "windows-x64-dev",
+            "displayName": "Windows x64 dev",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/windows-x64-dev",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+                "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/toolchains/windows-mingw.cmake",
+                "VCPKG_TARGET_TRIPLET": "x64-mingw-static",
+                "VCPKG_TARGET_ARCHITECTURE": "x64",
+                "VCPKG_HOST_TRIPLET": "x64-linux",
+                "RELIBERTY_DEBUG_TOOLS": "ON",
+                "VCPKG_APPLOCAL_DEPS": "OFF"
+            },
+            "environment": { "VCPKG_ROOT": "${sourceDir}/thirdparty/vcpkg" }
+        },
+        {
+            "name": "windows-x64-prod",
+            "displayName": "Windows x64 prod",
+            "inherits": "windows-x64-dev",
+            "binaryDir": "${sourceDir}/build/windows-x64-prod",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
+                "RELIBERTY_DEBUG_TOOLS": "OFF"
+            }
+        }
+    ]
+}

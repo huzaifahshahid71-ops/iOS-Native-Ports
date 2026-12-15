@@ -1,0 +1,65 @@
+{
+ "desc": "Flurrie's Dress Red, the rest her own (playtest 1: a lavender patch stayed between her necklace and her arm): her shoulders and upper arms in the Dress too, her forearms, hands and face her own; following in the Rogueport Sewers (tik_01), on the Start menu's Party tab, and in a battle there",
+ "groups": [
+  "cosmetics_look",
+  "cosmetics",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "tik_01",
+  "TTYD_PARTY": "5",
+  "TTYD_COSMETIC_DUMP": "{out}",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "cosmetic_flurrie_dress": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "stick 0 -127 30",
+  "wait 20",
+  "shot field_front",
+  "stick -127 0 40",
+  "wait 20",
+  "shot field_side",
+  "press start",
+  "wait 60",
+  "press_until_tab right 1 600",
+  "wait 30",
+  "shot party_tab",
+  "press b",
+  "wait 40",
+  "battle",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "wait 30",
+  "shot battle",
+  "stick -127 0 3",
+  "wait 20",
+  "shot battle_tactics",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "field_front",
+  "party_tab",
+  "battle"
+ ],
+ "log_must": [
+  "\\[cosmetics\\] dump ",
+  "^\\[input\\] frame \\d+: wait_command mario",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 420,
+ "new": true
+}

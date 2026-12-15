@@ -1,0 +1,50 @@
+{
+ "desc": "The white/see-through checks' own test: every third pack picture fully transparent (gen_texpack_real.py clearsome), what dropped draws of broken pack pictures look like; the hue_check rows whitetex_oom_pack_win_00 passes on must see it (its rows here inverted: those surfaces gone)",
+ "groups": [
+  "whitetex",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_STORY": 405
+ },
+ "texpack_from": "whitetex_texdump_win_00",
+ "texpack_scale": 1,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_texpack_real.py",
+   "dest": "textures",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/whitetex_texdump_win_00/{version}/cache/texture_dumps",
+    "clearsome",
+    "4"
+   ]
+  }
+ ],
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot arrive",
+  "wait 300",
+  "shot later",
+  "end"
+ ],
+ "expect_shots": [
+  "arrive",
+  "later"
+ ],
+ "timeout": 200,
+ "new": true,
+ "hue_check": {
+  "arrive": [
+   {"what": "Mario's overalls gone", "box": [0.45, 0.48, 0.56, 0.66], "hue": [200, 250], "sat": 0.4, "light": [0.2, 0.8], "max": 0.035}
+  ],
+  "later": [
+   {"what": "Mario's overalls gone", "box": [0.45, 0.48, 0.56, 0.66], "hue": [200, 250], "sat": 0.4, "light": [0.2, 0.8], "max": 0.035}
+  ]
+ }
+}

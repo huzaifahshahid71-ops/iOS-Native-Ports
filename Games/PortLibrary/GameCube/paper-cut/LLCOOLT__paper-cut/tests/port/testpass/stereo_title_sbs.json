@@ -1,0 +1,47 @@
+{
+ "desc": "Stereoscopic 3D: the title screen and the title menu, side by side (stereo_3d=1), widescreen",
+ "groups": [
+  "platform",
+  "stereo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_TITLE_MENU": 1
+ },
+ "settings": {
+  "stereo_3d": 1,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 900",
+  "shot title",
+  "press start",
+  "until menu 600",
+  "wait 30",
+  "shot title_menu",
+  "end"
+ ],
+ "expect_shots": [
+  "title",
+  "title_menu"
+ ],
+ "log_must_not": [
+  "(?i)validation error",
+  "(?i)WGSL",
+  "(?i)shader.*(error|failed)",
+  "(?i)device lost",
+  "stereo: no custom draws"
+ ],
+ "timeout": 150,
+ "stereo_check": {
+  "layout": "sbs",
+  "shots": [
+   "title",
+   "title_menu"
+  ],
+  "depth": false,
+  "max_moving": 1.0
+ }
+}

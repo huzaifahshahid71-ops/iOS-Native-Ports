@@ -1,0 +1,88 @@
+{
+ "desc": "PM64 partners in Star Haven, the X in their Tattle (0.7.0 playtest 3, 'x is missed place'): after the arrival scene ($TTYD_PM64_HAVEN_TEST=2) Mario stands beside Goombario (pc_hv_1), Goombella out; her Tattle (X) of him is PM64's own partner menu words, 'Press [X] to have him tell you about everything nearby'. The X drawn in the bubble's line, in the gap after 'Press' (it had been a line low and to the right, over 'e[X]verything'; on Bombette's a page's X showed on the next page's first line). Checked by the text-fit icon check (TTYD_TEXT_FIT: each button picture in a message window against the game's own bubble X, '[fit] msg icon ...: inline'), and pictured: both pages. Shots: beside, tattle_1, tattle_2",
+ "groups": [
+  "pm64",
+  "pm64_integration"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_badges": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_PM64_HAVEN_TEST": "2",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "wait_map tik_hv 2000",
+  "wait 220",
+  "press a",
+  "wait 15",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 15",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 15",
+  "press a",
+  "until control 900",
+  "wait 60",
+  "hold left 3",
+  "wait 10",
+  "shot beside",
+  "press x",
+  "wait 60",
+  "until message typed 900",
+  "wait 20",
+  "shot tattle_1",
+  "press a",
+  "wait 20",
+  "until message typed 900",
+  "wait 20",
+  "shot tattle_2",
+  "dev mash key b control 900",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "beside",
+  "tattle_1",
+  "tattle_2"
+ ],
+ "log_must": [
+  "\\[pm64\\] haven: the arrival scene is over",
+  "\\[pm64\\] haven test: Mario beside pc_hv_1",
+  "^\\[pm64\\] partner menu line 6 of Goombario as pc_np_tattle1: \\d+ pages",
+  "^\\[fit\\] msg icon <icon PAD_X_ON 0\\.50 -20 35 -10>: -?\\d+ up and -?\\d+ right of the game's own bubble X: inline$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "^\\[fit\\] msg icon .*OFF ITS LINE"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^icon\\t"
+  ]
+ },
+ "timeout": 300
+}

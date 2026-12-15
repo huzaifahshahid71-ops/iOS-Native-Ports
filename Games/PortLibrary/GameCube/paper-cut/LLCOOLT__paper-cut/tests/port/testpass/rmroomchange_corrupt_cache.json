@@ -1,0 +1,54 @@
+{
+ "desc": "A damaged cache database is moved aside and a new one made in the same run, on any failed read or write, with one line in the log (owner's PC 11-30: 'Failed to upsert pipeline cache row: database disk image is malformed', every pipeline built again on every run). The fresh user folder's cache holds a damaged dawn_cache.db (it opens and passes its schema check; its cache table's root page is overwritten, so the first shader stored fails, as on a disk-damaged file: gen_corrupt_cache.py) and a damaged pipeline_cache.db (its open check finds it); $AURORA_TEST_CACHE_DAMAGE=1 fails the run's first pipeline write as on a damaged file (the damage found mid-run, after a clean open). Each is moved aside as <name>.corrupt-<date-time> with one line, a new one made, and the writes go on into it: the new files are there at the end",
+ "groups": [
+  "remake_roomchange",
+  "cache"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_corrupt_cache.py",
+   "args": [
+    "dawn"
+   ],
+   "dest": "cache/dawn_cache.db"
+  },
+  {
+   "script": "tools/port/gen_corrupt_cache.py",
+   "args": [
+    "pipeline"
+   ],
+   "dest": "cache/pipeline_cache.db"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 900,
+  "AURORA_TEST_CACHE_DAMAGE": "1",
+  "TTYD_CACHE_DIR": "{out}/user/cache"
+ },
+ "input": [
+  "press_until_control b 600",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "Pipeline cache database is damaged \\(its check at open\\): moved aside as pipeline_cache\\.db\\.corrupt-\\d{8}-\\d{6}, a new one made",
+  "Pipeline cache database is damaged \\(Failed to upsert pipeline cache row \\(AURORA_TEST_CACHE_DAMAGE\\)\\): moved aside as pipeline_cache\\.db\\.corrupt-\\d{8}-\\d{6}, a new one made",
+  "Dawn cache database is damaged \\(Failed to insert row\\): moved aside as dawn_cache\\.db\\.corrupt-\\d{8}-\\d{6}, a new one made"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "Failed to upsert pipeline cache row: database disk image is malformed",
+  "Failed to insert row: database disk image is malformed",
+  "the cache is off until the next start"
+ ],
+ "timeout": 300,
+ "shots_unchecked": true
+}

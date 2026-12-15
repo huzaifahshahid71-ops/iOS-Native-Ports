@@ -1,0 +1,1451 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 06ed692..c54851f 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,61 +1,38 @@
+ cmake_minimum_required(VERSION 3.20)
+-
+-# ============================================================================
+-# YOUR_GAME_NAME - Static Recompilation
+-#
+-# Copy this template to your game project root and customize:
+-#   1. Change the project name below
+-#   2. Set XBOXRECOMP_DIR to where you cloned xboxrecomp
+-#   3. Adjust source file lists as you add game-specific code
+-#   4. Add any game-specific compile definitions or link libraries
+-# ============================================================================
+-
+ project(ghostrecon2 C CXX)
+ 
+-# The C/C++ runtime is linked into the exe (/MT), for every target -- the
+-# toolkit, SDL2, glslang and the rest -- so the release needs no Visual C++
+-# Redistributable (and runs in a bare Wine/Proton prefix). Set before any
+-# target exists; SDL2 declares an old policy level and needs its own switch.
+-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+-set(SDL_FORCE_STATIC_VCRT ON CACHE BOOL "" FORCE)
++if(MSVC)
++    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
++    set(SDL_FORCE_STATIC_VCRT ON CACHE BOOL "" FORCE)
++endif()
+ 
+ set(CMAKE_C_STANDARD 11)
+ set(CMAKE_C_STANDARD_REQUIRED ON)
++set(CMAKE_CXX_STANDARD 17)
++set(CMAKE_CXX_STANDARD_REQUIRED ON)
+ 
+-# Common definitions
+-add_compile_definitions(
+-    WIN32_LEAN_AND_MEAN
+-    NOMINMAX
+-)
++if(WIN32)
++    add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX)
++else()
++    include_directories(BEFORE ${CMAKE_CURRENT_SOURCE_DIR}/src/port/macos_shim)
++endif()
+ 
+-# ── xboxrecomp toolkit ──────────────────────────────────────────
+-#
+-# Option A: xboxrecomp as a subdirectory (simplest)
+-#   Place xboxrecomp/ next to your game project and use a relative path.
+-#
+-# Option B: find_package (if you install xboxrecomp system-wide)
+-#   find_package(xboxrecomp REQUIRED)
+-#
+-# Adjust this path to point to your xboxrecomp clone:
+ set(XBOXRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../xboxrecomp" CACHE PATH
+     "Path to the xboxrecomp toolkit root directory")
+ 
+-# Add xboxrecomp as a subdirectory -- this builds all 6 runtime libraries
+-# and provides the 'xboxrecomp' umbrella target to link against.
++if(IOS)
++    include_directories("${CMAKE_CURRENT_SOURCE_DIR}/../deps-ios/SDL2-2.30.9/include")
++    add_library(SDL2::SDL2 STATIC IMPORTED GLOBAL)
++    set_target_properties(SDL2::SDL2 PROPERTIES
++        IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/../deps-ios/SDL2-build-ios/libSDL2.a"
++        INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../deps-ios/SDL2-2.30.9/include"
++    )
++    add_library(SDL2::SDL2-static ALIAS SDL2::SDL2)
++endif()
+ add_subdirectory(${XBOXRECOMP_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
+ 
+-# ── Recompiled game executable ──────────────────────────────────
+-
+-# Collect generated recompiled code.
+-# The recomp pipeline outputs files into src/recomp/gen/.
+-# With --split 1000, you get gen_0000.c, gen_0001.c, etc.
+-# CONFIGURE_DEPENDS so re-running the recompiler picks up added/removed files
+-# without a manual re-configure. A plain GLOB is evaluated once at configure
+-# time, so a newly generated file (an extra chunk, recomp_stubs_unresolved.c)
+-# is silently left out of the build and shows up as unresolved externals.
+ file(GLOB RECOMP_GEN_SOURCES CONFIGURE_DEPENDS "src/recomp/gen/*.c")
+ 
+-# Core game sources
+ set(GAME_SOURCES
+     src/main.c
+     src/recomp_manual.c
+@@ -63,72 +40,73 @@ set(GAME_SOURCES
+     src/gr2_debug.c
+     src/gr2_widescreen.c
+     src/gr2_mouse.c
+-    # Add game-specific sources here, e.g.:
+-    # src/asset_loader.c
+-    # src/custom_renderer.c
+ )
+ 
+-# The recomp pipeline also generates a dispatch header and function declarations.
+-# These are included by the generated .c files:
+-#   src/recomp/gen/recomp_funcs.h    - extern declarations for all recompiled functions
+-#   src/recomp/recomp_dispatch.h     - binary search dispatch table
+-#   src/recomp/recomp_types.h        - register model, ICALL macros, MEM helpers
+-
+-add_executable(${PROJECT_NAME} WIN32
+-    ${GAME_SOURCES}
+-    res/ghostrecon2.rc    # icon and version information
+-    ${RECOMP_GEN_SOURCES}
+-)
++if(WIN32)
++    add_executable(${PROJECT_NAME} WIN32
++        ${GAME_SOURCES}
++        res/ghostrecon2.rc
++        ${RECOMP_GEN_SOURCES}
++    )
++else()
++    add_executable(${PROJECT_NAME}
++        ${GAME_SOURCES}
++        ${RECOMP_GEN_SOURCES}
++    )
++endif()
+ 
+-# Link against the xboxrecomp umbrella target (all 6 runtime libraries)
+-target_link_libraries(${PROJECT_NAME} PRIVATE xboxrecomp)
++target_link_libraries(${PROJECT_NAME} PRIVATE xboxrecomp xbox_video platform)
+ 
+-# Include paths for generated recomp headers
+ target_include_directories(${PROJECT_NAME} PRIVATE
+     ${CMAKE_CURRENT_SOURCE_DIR}/src
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/recomp
+     ${XBOXRECOMP_DIR}/include
++    ${XBOXRECOMP_DIR}/src/platform
+ )
+ 
+-# Windows SDK libraries needed at link time
+-target_link_libraries(${PROJECT_NAME} PRIVATE
+-    d3d11
+-    dxgi
+-    dxguid
+-    xinput
+-    winmm
+-    # Lets the fault handler resolve the host RIP back to the generated
+-    # function's symbol, i.e. to the guest function that faulted.
+-    dbghelp
+-)
++if(NOT WIN32)
++    target_include_directories(${PROJECT_NAME} BEFORE PRIVATE
++        ${CMAKE_CURRENT_SOURCE_DIR}/src/port/macos_shim
++    )
++endif()
+ 
+-# MSVC-specific: large address aware, increase section limit for big generated files
+-if(MSVC)
+-    target_link_options(${PROJECT_NAME} PRIVATE
+-        /LARGEADDRESSAWARE
++if(WIN32)
++    target_link_libraries(${PROJECT_NAME} PRIVATE
++        d3d11 dxgi dxguid xinput winmm dbghelp
+     )
+-    # The generated code files can be very large. Increase object file section limit.
+-    target_compile_options(${PROJECT_NAME} PRIVATE /bigobj)
++elseif(IOS)
++    enable_language(OBJCXX)
++    set(DEPS_IOS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../deps-ios")
++    target_sources(${PROJECT_NAME} PRIVATE LiquidGlassGamepad/ios_virtual_pad.mm)
++    set_source_files_properties(LiquidGlassGamepad/ios_virtual_pad.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
++    target_include_directories(${PROJECT_NAME} PRIVATE
++        ${CMAKE_CURRENT_SOURCE_DIR}/LiquidGlassGamepad
++        ${DEPS_IOS_DIR}/SDL2-2.30.9/include
++    )
++    target_link_libraries(${PROJECT_NAME} PRIVATE
++        "-framework UIKit" "-framework Foundation" "-framework QuartzCore" "-framework Metal"
++        "-framework CoreGraphics" "-framework CoreAudio" "-framework AudioToolbox"
++        "-framework AVFoundation" "-framework GameController" "-framework CoreHaptics"
++        "-framework CoreMotion" "-framework IOSurface" "-framework Security" "-framework OpenGLES" "-framework CoreBluetooth" "-Wl,-rpath,@executable_path/Frameworks"
++    )
++elseif(APPLE)
++    find_library(COCOA_LIB Cocoa REQUIRED)
++    find_library(IOKIT_LIB IOKit REQUIRED)
++    find_library(COREVIDEO_LIB CoreVideo REQUIRED)
++    find_library(METAL_LIB Metal REQUIRED)
++    find_library(QUARTZCORE_LIB QuartzCore REQUIRED)
++    target_link_libraries(${PROJECT_NAME} PRIVATE
++        ${COCOA_LIB} ${IOKIT_LIB} ${COREVIDEO_LIB} ${METAL_LIB} ${QUARTZCORE_LIB}
++    )
++endif()
+ 
+-    # Debug info for the runtime and the host, so crash reports name real
+-    # functions. Not for the generated chunks: 3.3 M lines of /Zi would
+-    # multiply build time and PDB size for frames that are named sub_X anyway.
+-    set_source_files_properties(src/main.c src/recomp_manual.c src/gr2_d3d.c
+-        src/gr2_debug.c PROPERTIES COMPILE_OPTIONS "/Zi")
+-    foreach(_lib xbox_kernel xbox_d3d8 xbox_dsound xbox_input xbox_usb
+-                 xbox_apu xbox_nv2a xbox_video)
+-        if(TARGET ${_lib})
+-            target_compile_options(${_lib} PRIVATE /Zi)
+-        endif()
+-    endforeach()
+-    target_link_options(${PROJECT_NAME} PRIVATE /DEBUG:FULL /OPT:REF /OPT:ICF
+-        /MAP:$<TARGET_FILE_DIR:${PROJECT_NAME}>/ghostrecon2.map)
++if(MSVC)
++    target_link_options(${PROJECT_NAME} PRIVATE /LARGEADDRESSAWARE)
++    target_compile_options(${PROJECT_NAME} PRIVATE /bigobj)
++else()
++    target_compile_options(${PROJECT_NAME} PRIVATE -O2 -fdeclspec -Wno-unused-value -Wno-parentheses-equality)
+ endif()
+ 
+-# ── Port layer: SDL2 window + Vulkan (docs/VULKAN_PLAN.md) ──────
+-#
+-# Fetched at configure time at pinned versions, so no SDK install is needed:
+-# volk loads vulkan-1.dll (shipped with the GPU driver) at runtime.
+ include(FetchContent)
+ set(FETCHCONTENT_QUIET OFF)
+ 
+@@ -137,19 +115,18 @@ set(SDL_STATIC ON  CACHE BOOL "" FORCE)
+ set(SDL_TEST   OFF CACHE BOOL "" FORCE)
+ set(SDL2_DISABLE_SDL2MAIN ON CACHE BOOL "" FORCE)
+ FetchContent_Declare(sdl2
+-    GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
++    GIT_REPOSITORY https://github.com
+     GIT_TAG        release-2.30.9
+     GIT_SHALLOW    TRUE)
+ FetchContent_Declare(vulkan_headers
+-    GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
++    GIT_REPOSITORY https://github.com
+     GIT_TAG        vulkan-sdk-1.3.290.0
+     GIT_SHALLOW    TRUE)
+ FetchContent_Declare(volk
+-    GIT_REPOSITORY https://github.com/zeux/volk.git
++    GIT_REPOSITORY https://github.com
+     GIT_TAG        vulkan-sdk-1.3.290.0
+     GIT_SHALLOW    TRUE)
+-# glslang: GLSL -> SPIR-V at runtime, for shaders generated from the
+-# title's combiner / vertex-program state (as xemu does).
++
+ set(ENABLE_OPT OFF CACHE BOOL "" FORCE)
+ set(ENABLE_GLSLANG_BINARIES OFF CACHE BOOL "" FORCE)
+ set(ENABLE_HLSL OFF CACHE BOOL "" FORCE)
+@@ -158,11 +135,20 @@ set(GLSLANG_TESTS OFF CACHE BOOL "" FORCE)
+ set(GLSLANG_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+ set(BUILD_EXTERNAL OFF CACHE BOOL "" FORCE)
+ FetchContent_Declare(glslang
+-    GIT_REPOSITORY https://github.com/KhronosGroup/glslang.git
++    GIT_REPOSITORY https://github.com
+     GIT_TAG        14.3.0
+     GIT_SHALLOW    TRUE)
+-FetchContent_MakeAvailable(sdl2 glslang)
+-# Headers and volk.c only: compiled into the game below, no CMake of theirs.
++if(IOS)
++    
++
++    FetchContent_MakeAvailable(glslang)
++elseif(APPLE)
++    find_package(SDL2 REQUIRED)
++    FetchContent_MakeAvailable(glslang)
++else()
++    FetchContent_MakeAvailable(sdl2 glslang)
++endif()
++
+ FetchContent_GetProperties(vulkan_headers)
+ if(NOT vulkan_headers_POPULATED)
+     FetchContent_Populate(vulkan_headers)
+@@ -171,10 +157,9 @@ FetchContent_GetProperties(volk)
+ if(NOT volk_POPULATED)
+     FetchContent_Populate(volk)
+ endif()
+-# Dear ImGui (MIT): the port options overlay (docs/PORT_MENU_PLAN.md).
+-# Sources only, compiled into the game below.
++
+ FetchContent_Declare(imgui
+-    GIT_REPOSITORY https://github.com/ocornut/imgui.git
++    GIT_REPOSITORY https://github.com
+     GIT_TAG        v1.93.0
+     GIT_SHALLOW    TRUE)
+ FetchContent_GetProperties(imgui)
+@@ -189,7 +174,6 @@ target_sources(${PROJECT_NAME} PRIVATE
+     src/port/vk_psh_gen.c
+     src/port/vk_post.c
+     ${volk_SOURCE_DIR}/volk.c
+-    # SDL keycodes -> the shared key table (built only on POSIX by xbox_input)
+     ${XBOXRECOMP_DIR}/src/input/keyboard_sdl.c
+ )
+ target_include_directories(${PROJECT_NAME} PRIVATE
+@@ -198,17 +182,24 @@ target_include_directories(${PROJECT_NAME} PRIVATE
+     ${XBOXRECOMP_DIR}/src/input
+     ${XBOXRECOMP_DIR}/src/video
+ )
+-target_compile_definitions(${PROJECT_NAME} PRIVATE
+-    VK_NO_PROTOTYPES VK_USE_PLATFORM_WIN32_KHR SDL_MAIN_HANDLED)
+-target_link_libraries(${PROJECT_NAME} PRIVATE SDL2::SDL2-static
+-    glslang glslang-default-resource-limits SPIRV)
+-if(MSVC)
+-    set_source_files_properties(src/port/vk_window.c src/port/vk_backend.c src/port/vk_glsl.c
+-        PROPERTIES COMPILE_OPTIONS "/Zi")
++
++if(WIN32)
++    target_compile_definitions(${PROJECT_NAME} PRIVATE
++        VK_NO_PROTOTYPES VK_USE_PLATFORM_WIN32_KHR SDL_MAIN_HANDLED)
++elseif(IOS)
++    target_compile_definitions(${PROJECT_NAME} PRIVATE
++        VK_NO_PROTOTYPES VK_USE_PLATFORM_METAL_EXT SDL_MAIN_HANDLED)
++elseif(APPLE)
++    target_compile_definitions(${PROJECT_NAME} PRIVATE
++        VK_NO_PROTOTYPES VK_USE_PLATFORM_METAL_EXT SDL_MAIN_HANDLED)
++else()
++    target_compile_definitions(${PROJECT_NAME} PRIVATE
++        VK_NO_PROTOTYPES VK_USE_PLATFORM_XLIB_KHR SDL_MAIN_HANDLED)
+ endif()
+-# The port options menu (Dear ImGui) and its settings file. ImGui's include
+-# path and defines go on these files only: target-wide they would rebuild
+-# every generated chunk.
++
++target_link_libraries(${PROJECT_NAME} PRIVATE $<IF:$<TARGET_EXISTS:SDL2::SDL2-static>,SDL2::SDL2-static,SDL2::SDL2>
++    glslang glslang-default-resource-limits SPIRV)
++
+ set(PORT_MENU_SOURCES
+     src/port/port_menu.cpp
+     ${imgui_SOURCE_DIR}/imgui.cpp
+@@ -219,11 +210,9 @@ set(PORT_MENU_SOURCES
+     ${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp)
+ target_sources(${PROJECT_NAME} PRIVATE ${PORT_MENU_SOURCES} src/port/port_settings.c
+     src/port/port_controls.c src/port/gr2_paths.c)
+-# SMAA (iryoku/smaa, MIT): the window's anti-aliasing pass (vk_post.c). The
+-# shader source goes in as a byte array, compiled at runtime like the rest;
+-# its area and search textures are C headers already.
++
+ FetchContent_Declare(smaa
+-    GIT_REPOSITORY https://github.com/iryoku/smaa.git
++    GIT_REPOSITORY https://github.com
+     GIT_TAG        71c806a838bdd7d517df19192a20f0c61b3ca29d)
+ FetchContent_GetProperties(smaa)
+ if(NOT smaa_POPULATED)
+@@ -233,11 +222,9 @@ file(READ ${smaa_SOURCE_DIR}/SMAA.hlsl SMAA_HEX HEX)
+ string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," SMAA_HEX "${SMAA_HEX}")
+ file(WRITE ${CMAKE_BINARY_DIR}/generated/smaa_hlsl.h
+     "/* SMAA.hlsl, generated by CMakeLists.txt */\nstatic const char SMAA_HLSL[] = {${SMAA_HEX} 0};\n")
+-# FSR 1 (GPUOpen-Effects/FidelityFX-FSR, MIT): EASU upscaling + RCAS
+-# sharpening in the same pass chain. Its GLSL headers go in as byte arrays;
+-# the C side includes them for the constants (A_CPU).
++
+ FetchContent_Declare(fsr1
+-    GIT_REPOSITORY https://github.com/GPUOpen-Effects/FidelityFX-FSR.git
++    GIT_REPOSITORY https://github.com
+     GIT_TAG        v1.0.2
+     GIT_SHALLOW    TRUE)
+ FetchContent_GetProperties(fsr1)
+@@ -257,24 +244,6 @@ set_source_files_properties(src/port/vk_post.c PROPERTIES
+ set_source_files_properties(${PORT_MENU_SOURCES} PROPERTIES
+     INCLUDE_DIRECTORIES "${imgui_SOURCE_DIR};${imgui_SOURCE_DIR}/backends"
+     COMPILE_DEFINITIONS IMGUI_IMPL_VULKAN_USE_VOLK)
+-# nv2a_backend.h for the renderer only: a target-wide include would rebuild
+-# every generated chunk.
++
+ set_source_files_properties(src/port/vk_backend.c PROPERTIES
+     INCLUDE_DIRECTORIES ${XBOXRECOMP_DIR}/src/kernel)
+-
+-# ── Game-specific additions ─────────────────────────────────────
+-#
+-# Add any game-specific libraries, loaders, or custom renderers below.
+-# Examples:
+-#
+-# # Custom texture loader for your game's format
+-# target_sources(${PROJECT_NAME} PRIVATE src/texture_loader.c)
+-#
+-# # If your game uses RenderWare, you may need a RW bridge layer
+-# target_sources(${PROJECT_NAME} PRIVATE src/rw_bridge.c)
+-#
+-# # Additional compile definitions for debugging
+-# target_compile_definitions(${PROJECT_NAME} PRIVATE
+-#     ENABLE_ICALL_TRACE=1
+-#     VERBOSE_KERNEL_LOG=1
+-# )
+diff --git a/src/main.c b/src/main.c
+index f02c6b0..830f092 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -83,7 +83,7 @@ extern ptrdiff_t g_xbox_mem_offset;
+  * Run: py -3 -m tools.xbe_parser game/default.xbe
+  */
+ #define YOUR_GAME_ENTRY_POINT   0x0001DF71  /* Ghost Recon 2 (Title ID 0x55530005) */
+-#define YOUR_GAME_XBE_PATH      "game\\default.xbe"
++#define YOUR_GAME_XBE_PATH      "game/default.xbe"
+ #define YOUR_GAME_DIR            "game"
+ 
+ /* ── Forward declarations ──────────────────────────────────── */
+@@ -129,6 +129,7 @@ extern void xbe_entry_point(void);
+  *
+  * Requires linking dbghelp and keeping the .pdb beside the .exe.
+  */
++#ifdef _WIN32
+ static void print_guest_context(void *rip)
+ {
+     /* SYMBOL_INFO is variable-length: the name is written past the struct, so
+@@ -476,6 +477,22 @@ static void sampler_start(void)
+                                          : "samples.bin");
+ }
+ 
++#else
++#include <signal.h>
++extern void *g_apu_state;
++extern int recomp_dispatch_init(void);
++static void posix_mmio_handler(int sig, siginfo_t *si, void *ucv)
++{
++    uintptr_t fault_addr = si ? (uintptr_t)si->si_addr : 0;
++    if (xbox_PosixMmioFault(ucv, fault_addr)) return;
++    fprintf(stderr, "[CRASH] Signal %d at fault addr=0x%llX\n", sig, (unsigned long long)fault_addr);
++    fprintf(stderr, "  Xbox regs: eax=0x%08X ecx=0x%08X edx=0x%08X esp=0x%08X\n", g_eax, g_ecx, g_edx, g_esp);
++    fprintf(stderr, "  Xbox regs: ebx=0x%08X esi=0x%08X edi=0x%08X\n", g_ebx, g_esi, g_edi);
++    fflush(stderr); signal(sig, SIG_DFL); raise(sig);
++}
++static void sampler_start(void) {}
++#endif
++
+ /* ── WinMain ───────────────────────────────────────────────── */
+ 
+ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
+@@ -525,9 +542,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
+     /* Load symbols up front rather than from inside the handler: at fault
+      * time the process is already in a bad way, and SymInitialize
+      * allocates. Failure is not fatal -- the handler prints no name. */
++#ifdef _WIN32
+     SymSetOptions(SYMOPT_DEFERRED_LOADS | SYMOPT_UNDNAME);
+     SymInitialize(GetCurrentProcess(), NULL, TRUE);
+     AddVectoredExceptionHandler(1, veh_handler);
++#else
++    { struct sigaction sa; memset(&sa, 0, sizeof(sa)); sa.sa_sigaction = posix_mmio_handler; sa.sa_flags = SA_SIGINFO | SA_NODEFER; sigaction(SIGBUS, &sa, NULL); sigaction(SIGSEGV, &sa, NULL); }
++#endif
+ 
+     /* Step 1: Load XBE */
+     if (!load_xbe(YOUR_GAME_XBE_PATH, &xbe_data, &xbe_size)) {
+@@ -639,6 +660,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
+      * or by looking for the CRT's __active_heap global in the data section.
+      */
+ 
++    {
++        uint8_t *m = (uint8_t *)g_xbox_mem_offset;
++        uint32_t hdr = *(uint32_t *)(m + 0x10118);
++        if (hdr >= 0x10000 && hdr < 0x04000000) {
++            strcpy((char *)(m + 0x10300), "\\??\\D:\\default.xbe"); *(uint32_t *)(m + hdr + 0x104) = 0x10300;
++            printf("Patched XBE image path at 0x%08X\n", hdr + 0x104);
++        }
++    }
++
+     printf("\n=== Initialization complete ===\n");
+     printf("Entry point: 0x%08X\n", YOUR_GAME_ENTRY_POINT);
+     printf("ESP: 0x%08X\n", g_esp);
+@@ -723,9 +753,140 @@ static BOOL load_xbe(const char *path, void **out_data, size_t *out_size)
+ }
+ 
+ /* Console entry point (for debugging -- lets you see printf output) */
++#ifdef __APPLE__
++#include <pthread.h>
++extern void gr2_window_init_sync(void);
++extern void gr2_window_run_main(void);
++static void *apple_guest_thread(void *arg)
++{
++    (void)arg;
++    int rc = WinMain(GetModuleHandle(NULL), NULL, GetCommandLineA(), SW_SHOW);
++    _exit(rc);
++    return NULL;
++}
++#if defined(__APPLE__) && TARGET_OS_IOS
++#include <SDL.h>
++#include <signal.h>
++#include <execinfo.h>
++#include <fcntl.h>
++#include <unistd.h>
++extern void *objc_getClass(const char *name);
++extern void *sel_registerName(const char *str);
++extern void *objc_msgSend(void *self, void *op, ...);
++
++static int g_ios_log_fd = -1;
++static void ios_crash_handler(int sig) {
++    if (g_ios_log_fd >= 0) {
++        dprintf(g_ios_log_fd, "\n[CRASH] Caught fatal signal %d\n", sig);
++        void *frames[32];
++        int n = backtrace(frames, 32);
++        backtrace_symbols_fd(frames, n, g_ios_log_fd);
++        fsync(g_ios_log_fd);
++    }
++    _exit(128 + sig);
++}
++
++__attribute__((constructor(101)))
++static void ios_early_ctor(void) {
++    setenv("MVK_CONFIG_LOG_LEVEL", "1", 1);
++    setenv("MVK_CONFIG_DEBUG", "1", 1);
++    const char *home = getenv("HOME");
++    if (home) {
++        char logpath[512];
++        snprintf(logpath, sizeof(logpath), "%s/Documents/gr2_ios_boot.log", home);
++        g_ios_log_fd = open(logpath, O_CREAT | O_WRONLY | O_TRUNC, 0644);
++        if (g_ios_log_fd >= 0) {
++            dup2(g_ios_log_fd, STDOUT_FILENO);
++            dup2(g_ios_log_fd, STDERR_FILENO);
++            dprintf(g_ios_log_fd, "[IOS-CTOR] Early constructor reached! HOME=%s\n", home);
++            fsync(g_ios_log_fd);
++        }
++    }
++    signal(SIGSEGV, ios_crash_handler);
++    signal(SIGABRT, ios_crash_handler);
++    signal(SIGBUS,  ios_crash_handler);
++    signal(SIGILL,  ios_crash_handler);
++    signal(SIGTRAP, ios_crash_handler);
++}
++
++static int gr2_ios_main_body(int argc, char **argv);
++
++int main(int argc, char **argv) {
++    if (g_ios_log_fd >= 0) {
++        dprintf(g_ios_log_fd, "[IOS-MAIN] Entered main()! Checking UIApplication...\n");
++        fsync(g_ios_log_fd);
++    }
++    void *sharedApp = ((void *(*)(void *, void *))objc_msgSend)(objc_getClass("UIApplication"), sel_registerName("sharedApplication"));
++    if (sharedApp != NULL) {
++        if (g_ios_log_fd >= 0) {
++            dprintf(g_ios_log_fd, "[IOS-MAIN] UIApplication already running (LiveContainer), calling SDL_SetMainReady()\n");
++            fsync(g_ios_log_fd);
++        }
++        SDL_SetMainReady();
++        return gr2_ios_main_body(argc, argv);
++    }
++    if (g_ios_log_fd >= 0) {
++        dprintf(g_ios_log_fd, "[IOS-MAIN] Standalone launch, calling SDL_UIKitRunApp()\n");
++        fsync(g_ios_log_fd);
++    }
++    return SDL_UIKitRunApp(argc, argv, gr2_ios_main_body);
++}
++
++static int gr2_ios_main_body(int argc, char **argv)
++{
++    setvbuf(stdout, NULL, _IONBF, 0);
++    setvbuf(stderr, NULL, _IONBF, 0);
++    fprintf(stderr, "[IOS-BOOT] gr2_ios_main_body started! g_xbox_mem_offset=0x%llx\n",
++            (unsigned long long)g_xbox_mem_offset);
++#else
++int main(int argc, char **argv)
++{
++#endif
++    (void)argc; (void)argv;
++    setenv("RECOMP_WINDOW", "sdl", 1);
++    gr2_window_init_sync();
++    pthread_t th;
++    pthread_attr_t attr;
++    pthread_attr_init(&attr);
++    pthread_attr_setstacksize(&attr, 16 * 1024 * 1024);
++    pthread_create(&th, &attr, apple_guest_thread, NULL);
++    pthread_attr_destroy(&attr);
++    gr2_window_run_main();
++    if (g_ios_log_fd >= 0) { dprintf(g_ios_log_fd, "[IOS-MAIN] gr2_window_run_main() returned! Exiting cleanly.\n"); fsync(g_ios_log_fd); }
++    return 0;
++}
++#else
++#ifdef __APPLE__
++#include <pthread.h>
++extern void gr2_window_init_sync(void);
++extern void gr2_window_run_main(void);
++static void *apple_guest_thread(void *arg)
++{
++    (void)arg;
++    int rc = WinMain(GetModuleHandle(NULL), NULL, GetCommandLineA(), SW_SHOW);
++    _exit(rc);
++    return NULL;
++}
++int main(int argc, char **argv)
++{
++    (void)argc; (void)argv;
++    setenv("RECOMP_WINDOW", "sdl", 1);
++    gr2_window_init_sync();
++    pthread_t th;
++    pthread_attr_t attr;
++    pthread_attr_init(&attr);
++    pthread_attr_setstacksize(&attr, 16 * 1024 * 1024);
++    pthread_create(&th, &attr, apple_guest_thread, NULL);
++    pthread_attr_destroy(&attr);
++    gr2_window_run_main();
++    return 0;
++}
++#else
+ int main(int argc, char **argv)
+ {
+     (void)argc;
+     (void)argv;
+     return WinMain(GetModuleHandle(NULL), NULL, GetCommandLineA(), SW_SHOW);
+ }
++#endif
++#endif
+diff --git a/src/port/gr2_paths.c b/src/port/gr2_paths.c
+index d4f4bfa..f675a13 100644
+--- a/src/port/gr2_paths.c
++++ b/src/port/gr2_paths.c
+@@ -1,3 +1,4 @@
++#include <dirent.h>
+ /**
+  * Ghost Recon 2 port - where things live, and running without a launcher.
+  *
+@@ -29,7 +30,7 @@ const char *gr2_data_dir(void)
+     if (!s_data[0]) {
+         char base[MAX_PATH];
+         if (SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_LOCAL_APPDATA, NULL, 0, base)))
+-            snprintf(s_data, sizeof s_data, "%s\\GhostRecon2", base);
++            snprintf(s_data, sizeof s_data, "%s/GhostRecon2", base);
+         else
+             snprintf(s_data, sizeof s_data, "GhostRecon2");
+         SHCreateDirectoryExA(NULL, s_data, NULL);
+@@ -52,8 +53,8 @@ static void open_log(const char *logs)
+ 
+     if (h && h != INVALID_HANDLE_VALUE && GetFileType(h) != FILE_TYPE_UNKNOWN)
+         return;
+-    snprintf(path, sizeof path, "%s\\ghostrecon2.log", logs);
+-    snprintf(old, sizeof old, "%s\\ghostrecon2.old.log", logs);
++    snprintf(path, sizeof path, "%s/ghostrecon2.log", logs);
++    snprintf(old, sizeof old, "%s/ghostrecon2.old.log", logs);
+     MoveFileExA(path, old, MOVEFILE_REPLACE_EXISTING);
+     if (freopen(path, "w", stderr))
+         setvbuf(stderr, NULL, _IONBF, 0);
+@@ -68,11 +69,11 @@ static void save_dir(char *out, size_t n)
+ {
+     char base[MAX_PATH], shared[MAX_PATH];
+ 
+-    snprintf(out, n, "%s\\SaveData", gr2_data_dir());
++    snprintf(out, n, "%s/SaveData", gr2_data_dir());
+     if (GetFileAttributesA(out) != INVALID_FILE_ATTRIBUTES)
+         return;
+     if (SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_LOCAL_APPDATA, NULL, 0, base))) {
+-        snprintf(shared, sizeof shared, "%s\\xboxrecomp", base);
++        snprintf(shared, sizeof shared, "%s/xboxrecomp", base);
+         if (GetFileAttributesA(shared) != INVALID_FILE_ATTRIBUTES) {
+             if (MoveFileExA(shared, out, 0))
+                 fprintf(stderr, "[PORT] saves moved from %s to %s\n", shared, out);
+@@ -91,21 +92,86 @@ const char *gr2_save_dir(void)
+     return s_save;
+ }
+ 
++#include <signal.h>
++#include <execinfo.h>
++static FILE *s_btrace = NULL;
++void gr2_btrace(const char *msg) {
++    if (!s_btrace) {
++        const char *h = getenv("HOME");
++        char p[512];
++        if (h) snprintf(p, sizeof p, "%s/Documents/boot_trace.log", h);
++        else snprintf(p, sizeof p, "boot_trace.log");
++        s_btrace = fopen(p, "w");
++    }
++    if (s_btrace) { fprintf(s_btrace, "%s\n", msg); fflush(s_btrace); }
++}
++static void gr2_crash_sig(int sig) {
++    gr2_btrace(sig == SIGSEGV ? "CRASH: SIGSEGV" : sig == SIGABRT ? "CRASH: SIGABRT" : "CRASH: SIGBUS");
++    void *bt[32];
++    int n = backtrace(bt, 32);
++    if (s_btrace) { backtrace_symbols_fd(bt, n, fileno(s_btrace)); fflush(s_btrace); }
++    _exit(128 + sig);
++}
++
++
+ void gr2_startup(void)
+ {
++    gr2_btrace("1. gr2_startup entered");
++#if TARGET_OS_IOS
++#endif
++#if TARGET_OS_IOS
++#endif
+     char exe[MAX_PATH], logs[MAX_PATH], klog[MAX_PATH], *slash;
+ 
+     /* <exe dir> as the working directory: game\ and relative paths resolve
+      * there however the exe was started. */
+-    if (GetModuleFileNameA(NULL, exe, MAX_PATH) && (slash = strrchr(exe, '\\'))) {
++    if (GetModuleFileNameA(NULL, exe, MAX_PATH) && (slash = (strrchr(exe, '/') ? strrchr(exe, '/') : strrchr(exe, '\\')))) {
+         *slash = '\0';
+         SetCurrentDirectoryA(exe);
+     }
++#include <TargetConditionals.h>
++#if TARGET_OS_IOS
++    if (GetFileAttributesA("game/default.xbe") == INVALID_FILE_ATTRIBUTES) {
++        const char *home = getenv("HOME");
++        if (home) {
++            char docs[MAX_PATH];
++            snprintf(docs, sizeof docs, "%s/Documents", home);
++            SetCurrentDirectoryA(docs);
++        }
++    }
++#endif
+ 
+-    snprintf(logs, sizeof logs, "%s\\logs", gr2_data_dir());
++#if TARGET_OS_IOS
++    {
++        const char *_files[] = {
++            "game/sound/music.xwb",
++            "game/media/Sound.xsb",
++            "game/media/sound.xsb",
++            "game/shell/art/UI_STARTBkgd_US.xpr",
++            "game/shell/art/STARTscreen.xpr",
++            "game/cubicmaps/envmap_BK.xpr",
++            "game/video/shellmovie.xmv",
++            NULL
++        };
++        for (int _i = 0; _files[_i]; _i++) {
++            FILE *_tf = fopen(_files[_i], "rb");
++            char _msg[256];
++            if (_tf) {
++                fseek(_tf, 0, SEEK_END);
++                long _sz = ftell(_tf);
++                fclose(_tf);
++                snprintf(_msg, sizeof _msg, "[CHECK-ASSETS] OK %s (%ld bytes)", _files[_i], _sz);
++            } else {
++                snprintf(_msg, sizeof _msg, "[CHECK-ASSETS] MISSING %s", _files[_i]);
++            }
++            gr2_btrace(_msg);
++        }
++    }
++#endif
++    snprintf(logs, sizeof logs, "%s/logs", gr2_data_dir());
+     SHCreateDirectoryExA(NULL, logs, NULL);
+     open_log(logs);
+-    snprintf(klog, sizeof klog, "%s\\xbox_kernel.log", logs);
++    snprintf(klog, sizeof klog, "%s/xbox_kernel.log", logs);
+     set_default("XBOX_KERNEL_LOG", klog);
+ 
+     /* What run_gr2_sinlimite.bat set: the Vulkan renderer in the SDL
+@@ -117,17 +183,27 @@ void gr2_startup(void)
+     set_default("RECOMP_WINDOW", "sdl");
+     set_default("RECOMP_RENDERER", "vk");
+     set_default("RECOMP_AC97_READY", "1");
++    set_default("RECOMP_KEYBOARD", "1");
+     set_default("RECOMP_MKB", "1");
++    set_default("RECOMP_TITLE_KEVENTS", "1");
++#ifdef __APPLE__
++    set_default("VK_ICD_FILENAMES", "/opt/homebrew/etc/vulkan/icd.d/MoltenVK_icd.json");
++    set_default("VK_DRIVER_FILES", "/opt/homebrew/etc/vulkan/icd.d/MoltenVK_icd.json");
++    set_default("SDL_VULKAN_LIBRARY", "/opt/homebrew/lib/libvulkan.dylib");
++#endif
+     /* The mouse reaches the stick's full throw at 4 counts a frame (the
+      * toolkit's 8 turned the camera barely at all at desk speeds). */
+     set_default("RECOMP_MKB_FULL", "4");
+     set_default("RECOMP_USB", "1");
+     set_default("RECOMP_VBLANK", "1");
++    set_default("RECOMP_VK_NOCULL", "1");
+     set_default("RECOMP_TRACE_BUDGET", "0");
+     set_default("RECOMP_NV2A_KICK_SPIN", "1");
+-    set_default("RECOMP_PB_THREADS", "2");
+-    set_default("RECOMP_GR2_FRAME_MS", "0");
+-    set_default("RECOMP_AUDIO_VOLUME", "80");
++        set_default("RECOMP_PB_THREADS", "2");
++    set_default("RECOMP_GR2_FRAME_MS", "16.667");
++        set_default("RECOMP_AUDIO_VOLUME", "100");
++    set_default("RECOMP_AUDIO_MIXDOWN", "1");
++    set_default("SDL_AUDIO_SAMPLES", "2048");
+ 
+     save_dir(s_save, sizeof s_save);
+ }
+diff --git a/src/port/port_controls.c b/src/port/port_controls.c
+index 6242699..39a1702 100644
+--- a/src/port/port_controls.c
++++ b/src/port/port_controls.c
+@@ -65,7 +65,7 @@ void port_controls_defaults(void)
+         { MKB_DPAD_DOWN,  VK_LCONTROL, VK_DOWN },
+         { MKB_DPAD_LEFT,  'Q', VK_LEFT },
+         { MKB_DPAD_RIGHT, 'E', VK_RIGHT },
+-        { MKB_START,      VK_ESCAPE, 0 },
++        { MKB_START,      VK_RETURN, VK_ESCAPE },
+         { MKB_BACK,       VK_TAB, 0 },
+     };
+     int a, s, i;
+diff --git a/src/port/port_menu.cpp b/src/port/port_menu.cpp
+index bc75838..ae5f05c 100644
+--- a/src/port/port_menu.cpp
++++ b/src/port/port_menu.cpp
+@@ -92,6 +92,7 @@ extern "C" void pmenu_set_image_count(uint32_t n)
+         ImGui_ImplVulkan_SetMinImageCount(n < 2 ? 2 : n);
+ }
+ 
++extern "C" void pmenu_toggle(void) { set_open(!s_open); }
+ extern "C" int pmenu_is_open(void)
+ {
+     return s_open;
+@@ -124,10 +125,10 @@ extern "C" int pmenu_event(const SDL_Event *ev)
+     if (s_open && s_cap_action >= 0
+         && (ev->type == SDL_KEYDOWN || ev->type == SDL_KEYUP || ev->type == SDL_TEXTINPUT
+             || ev->type == SDL_MOUSEBUTTONDOWN || ev->type == SDL_MOUSEBUTTONUP
+-            || ev->type == SDL_MOUSEWHEEL))
++            || ev->type == SDL_MOUSEWHEEL || ev->type == SDL_FINGERDOWN || ev->type == SDL_FINGERUP || ev->type == SDL_FINGERMOTION))
+         return 1;
+     if (ev->type == SDL_KEYDOWN && !ev->key.repeat
+-        && (ev->key.keysym.sym == SDLK_DELETE || ev->key.keysym.sym == SDLK_HOME)) {
++        && (ev->key.keysym.sym == SDLK_F1 || ev->key.keysym.sym == SDLK_DELETE || ev->key.keysym.sym == SDLK_HOME)) {
+         set_open(!s_open);
+         return 1;
+     }
+diff --git a/src/port/port_settings.c b/src/port/port_settings.c
+index ec727d9..ec88746 100644
+--- a/src/port/port_settings.c
++++ b/src/port/port_settings.c
+@@ -32,11 +32,11 @@ static void ini_path(void)
+     extern const char *gr2_data_dir(void);
+     char old[MAX_PATH], *slash;
+ 
+-    snprintf(s_path, sizeof s_path, "%s\\gr2.ini", gr2_data_dir());
++    snprintf(s_path, sizeof s_path, "%s/gr2.ini", gr2_data_dir());
+     if (GetFileAttributesA(s_path) != INVALID_FILE_ATTRIBUTES)
+         return;
+     GetModuleFileNameA(NULL, old, MAX_PATH);
+-    slash = strrchr(old, '\\');
++    slash = (strrchr(old, '/') ? strrchr(old, '/') : strrchr(old, '\\'));
+     if (!slash)
+         return;
+     strcpy(slash + 1, "gr2.ini");
+@@ -183,27 +183,20 @@ int port_settings_save(void)
+ void port_settings_restart(void)
+ {
+     char exe[MAX_PATH], buf[16];
+-    STARTUPINFOA si;
+-    PROCESS_INFORMATION pi;
+-
+-    /* The child inherits this environment: make it carry the new language,
+-     * not the one this process started with. */
+-    snprintf(buf, sizeof buf, "%d", s_cur.language);
+-    _putenv_s("RECOMP_LANGUAGE", buf);
+-    GetModuleFileNameA(NULL, exe, MAX_PATH);
+-    memset(&si, 0, sizeof si);
+-    si.cb = sizeof si;
++    
++    if (!GetModuleFileNameA(NULL, exe, MAX_PATH)) return;
++#if defined(_WIN32) && !defined(__APPLE__)
++    STARTUPINFOA si; PROCESS_INFORMATION pi;
++    memset(&si, 0, sizeof si); si.cb = sizeof si;
+     si.dwFlags = STARTF_USESTDHANDLES;
+     si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+     si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+     si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+-    fprintf(stderr, "[PORT] restarting\n");
+-    fflush(stderr);
+-    if (CreateProcessA(exe, GetCommandLineA(), NULL, NULL, TRUE, 0, NULL, NULL,
+-                       &si, &pi)) {
+-        CloseHandle(pi.hThread);
+-        CloseHandle(pi.hProcess);
+-        _exit(0);
++    if (CreateProcessA(exe, GetCommandLineA(), NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) {
++        CloseHandle(pi.hProcess); CloseHandle(pi.hThread); ExitProcess(0);
+     }
+-    fprintf(stderr, "[PORT] restart failed (%lu)\n", GetLastError());
++#else
++    char *argv[] = { exe, NULL };
++    execv(exe, argv);
++#endif
+ }
+diff --git a/src/port/vk_backend.c b/src/port/vk_backend.c
+index 04b8d8f..29d0e54 100644
+--- a/src/port/vk_backend.c
++++ b/src/port/vk_backend.c
+@@ -36,10 +36,17 @@
+ #include "nv2a_vsh_interp.h"
+ 
+ #define VKB_FRAMES        2
++#ifdef GR2_IPAD_A12_OPT
++#define VKB_VBUF_BYTES    (24u << 20)          /* vertex ring per frame (4GB RAM A12+ safe) */
++#define VKB_UBUF_BYTES    (4u << 20)           /* combiner-state ring per frame */
++#define VKB_MAX_SURFACES  48
++#define VKB_MAX_TEXTURES  384
++#else
+ #define VKB_VBUF_BYTES    (48u << 20)          /* vertex ring per frame */
+ #define VKB_UBUF_BYTES    (8u << 20)           /* combiner-state ring per frame */
+ #define VKB_MAX_SURFACES  48
+ #define VKB_MAX_TEXTURES  1024
++#endif
+ #define VKB_MAX_PIPELINES 8192
+ 
+ typedef struct {
+@@ -756,6 +763,28 @@ static int upload_texture(Tex *t, const Nv2aTexture *src)
+     VkBufferImageCopy c;
+     VkDeviceSize soff = 0;
+     size_t bytes = (size_t)src->width * src->height * 4;
++    VkFormat vk_fmt = VK_FORMAT_B8G8R8A8_UNORM;
++    int is_bc_raw = 0;
++    const uint8_t *bc_src = NULL;
++#ifdef GR2_IPAD_A12_OPT
++    if ((src->color == 0x0C || src->color == 0x0E || src->color == 0x0F)
++        && src->width >= 4 && src->height >= 4
++        && !(src->width & 3u) && !(src->height & 3u) && src->offset) {
++        uint32_t blk = (src->color == 0x0C) ? 8u : 16u;
++        size_t bc_bytes = (size_t)(src->width / 4u) * (src->height / 4u) * blk;
++        const uint8_t *gmem = (const uint8_t *)xbox_GetMemoryOffset();
++        uint32_t mask = 0x03FFFFFFu;
++        uint32_t off = src->offset & mask;
++        if (gmem && (size_t)off + bc_bytes <= (size_t)mask + 1u) {
++            bytes = bc_bytes;
++            vk_fmt = (src->color == 0x0C) ? VK_FORMAT_BC1_RGBA_UNORM_BLOCK
++                   : (src->color == 0x0E) ? VK_FORMAT_BC2_UNORM_BLOCK
++                                          : VK_FORMAT_BC3_UNORM_BLOCK;
++            is_bc_raw = 1;
++            bc_src = gmem + off;
++        }
++    }
++#endif
+ #define VKB_STAGE_RING (16u << 20)
+ 
+     if (!f->sring && !make_buffer(VKB_STAGE_RING, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+@@ -800,8 +829,11 @@ static int upload_texture(Tex *t, const Nv2aTexture *src)
+                     src->offset, src->width, src->height, src->color, src->pitch,
+                     src->levels, B.frame_no);
+     }
+-    if (!nv2a_backend_decode_texture(src, argb))
++    if (is_bc_raw) {
++        memcpy(map, bc_src, bytes);
++    } else if (!nv2a_backend_decode_texture(src, argb)) {
+         memset(argb, 0xFF, bytes);             /* unsupported: white, as the CPU path */
++    }
+     {
+         /* RECOMP_VK_DUMP_TEX=<va>: write that texture as uploaded. */
+         static uint32_t want = 1;
+@@ -824,7 +856,7 @@ static int upload_texture(Tex *t, const Nv2aTexture *src)
+         f->stage_mem[f->nstage++] = sm;
+     }
+ 
+-    if (!t->img && !make_image(src->width, src->height, VK_FORMAT_B8G8R8A8_UNORM,
++    if (!t->img && !make_image(src->width, src->height, vk_fmt,
+                                VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                                0, &t->img, &t->mem, &t->view))
+         return 0;
+diff --git a/src/port/vk_window.c b/src/port/vk_window.c
+index 91628b8..a3c38f5 100644
+--- a/src/port/vk_window.c
++++ b/src/port/vk_window.c
+@@ -1,3 +1,16 @@
++#define VK_ENABLE_BETA_EXTENSIONS 1
++#if defined(__APPLE__)
++#include <mach-o/dyld.h>
++#include <libgen.h>
++#endif
++#include <TargetConditionals.h>
++#if TARGET_OS_IOS
++#include <dlfcn.h>
++#include <SDL_metal.h>
++#endif
++#ifndef _WIN32
++#include <unistd.h>
++#endif
+ /**
+  * Ghost Recon 2 port - SDL2 window presented through Vulkan (phase 2a).
+  *
+@@ -50,6 +63,26 @@
+ 
+ #define VKW_MAX_IMAGES 8
+ 
++#include <stdarg.h>
++static void gfx_log(const char *fmt, ...)
++{
++    static FILE *gf = NULL;
++    if (!gf) {
++        const char *home = getenv("HOME");
++        char path[1024];
++        if (home) snprintf(path, sizeof path, "%s/Documents/gfx_debug.log", home);
++        else snprintf(path, sizeof path, "gfx_debug.log");
++        gf = fopen(path, "w");
++    }
++    if (gf) {
++        va_list ap;
++        va_start(ap, fmt);
++        vfprintf(gf, fmt, ap);
++        va_end(ap);
++        fflush(gf);
++    }
++}
++
+ static struct {
+     SDL_Window      *win;
+     VkInstance       inst;
+@@ -141,13 +174,37 @@ static int create_device(void)
+     VkPhysicalDevice devs[8];
+     uint32_t n_dev = 8, d;
+ 
++#if defined(__APPLE__) && TARGET_OS_IOS
++    {
++        char exe_path[1024];
++        uint32_t sz = sizeof(exe_path);
++        void *mvk = NULL;
++        if (_NSGetExecutablePath(exe_path, &sz) == 0) {
++            char dir_buf[1024];
++            snprintf(dir_buf, sizeof(dir_buf), "%s", exe_path);
++            char *app_dir = dirname(dir_buf);
++            char fw_path[1024];
++            snprintf(fw_path, sizeof(fw_path), "%s/Frameworks/MoltenVK.framework/MoltenVK", app_dir);
++            dprintf(2, "[VKW-TRACE] 1: dlopen(%s)...\n", fw_path);
++            mvk = dlopen(fw_path, RTLD_NOW | RTLD_GLOBAL);
++            if (!mvk) dprintf(2, "[VKW-TRACE] dlopen failed: %s\n", dlerror());
++        }
++        if (!mvk) mvk = dlopen("@rpath/MoltenVK.framework/MoltenVK", RTLD_NOW | RTLD_GLOBAL);
++        PFN_vkGetInstanceProcAddr pfn = mvk ? (PFN_vkGetInstanceProcAddr)dlsym(mvk, "vkGetInstanceProcAddr") : NULL;
++        dprintf(2, "[VKW-TRACE] 2: mvk=%p pfn=%p\n", mvk, (void *)pfn);
++        if (!pfn) return 0;
++        volkInitializeCustom(pfn);
++        *exts = "VK_KHR_surface";
++        *(exts + 1) = "VK_EXT_metal_surface";
++        n_ext = 2;
++    }
++#else
+     VKCHECK(volkInitialize(), "volkInitialize (is a Vulkan driver installed?)");
+     if (!SDL_Vulkan_GetInstanceExtensions(V.win, &n_ext, exts)) {
+         fprintf(stderr, "[VKW] SDL_Vulkan_GetInstanceExtensions: %s\n", SDL_GetError());
+         return 0;
+     }
+     {
+-        /* VK_EXT_full_screen_exclusive needs this on the instance. */
+         VkExtensionProperties ip[64];
+         uint32_t n_ip = 64, k;
+         if (vkEnumerateInstanceExtensionProperties(NULL, &n_ip, ip) >= 0)
+@@ -157,20 +214,54 @@ static int create_device(void)
+                     exts[n_ext++] = VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME;
+                     V.has_surf_caps2 = 1;
+                 }
++                else if (!strcmp(ip[k].extensionName, "VK_KHR_portability_enumeration")) {
++                    exts[n_ext++] = "VK_KHR_portability_enumeration";
++                    ici.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
++                }
+     }
++    exts[n_ext++] = "VK_KHR_portability_enumeration";
++    ici.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
++#endif
+     app.pApplicationName = "Ghost Recon 2 (recompiled)";
+-    app.apiVersion = VK_API_VERSION_1_3;
++    app.apiVersion = VK_API_VERSION_1_1;
+     ici.pApplicationInfo = &app;
+     ici.enabledExtensionCount = n_ext;
+     ici.ppEnabledExtensionNames = exts;
+-    VKCHECK(vkCreateInstance(&ici, NULL, &V.inst), "vkCreateInstance");
++    {
++        setenv("MVK_CONFIG_LOG_LEVEL", "4", 1);
++#if TARGET_OS_IOS
++        setenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS", "0", 1);
++        setenv("MVK_CONFIG_FULL_IMAGE_VIEW_SWIZZLE", "1", 1);
++#else
++        setenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS", "1", 1);
++#endif
++        setenv("MVK_CONFIG_FAST_MATH_ENABLED", "0", 1);
++        dprintf(2, "[VKW-TRACE] Calling vkCreateInstance(n_ext=%u)...\n", n_ext);
++        VkResult ir = vkCreateInstance(&ici, NULL, &V.inst);
++        dprintf(2, "[VKW-TRACE] vkCreateInstance -> %d (inst=%p)\n", (int)ir, (void *)V.inst);
++        if (ir != VK_SUCCESS) return 0;
++    }
+     volkLoadInstance(V.inst);
+ 
++#if defined(__APPLE__) && TARGET_OS_IOS
++    {
++        extern void *ios_create_metal_layer(SDL_Window *win);
++        void *mlayer = ios_create_metal_layer(V.win);
++        PFN_vkCreateMetalSurfaceEXT pfnMetalSurf =
++            (PFN_vkCreateMetalSurfaceEXT)vkGetInstanceProcAddr(V.inst, "vkCreateMetalSurfaceEXT");
++        VkMetalSurfaceCreateInfoEXT mci = { VK_STRUCTURE_TYPE_METAL_SURFACE_CREATE_INFO_EXT };
++        mci.pLayer = (const CAMetalLayer *)mlayer;
++        if (!mlayer || !pfnMetalSurf) return 0;
++        if (pfnMetalSurf(V.inst, &mci, NULL, &V.surf) != VK_SUCCESS) return 0;
++    }
++#else
+     if (!SDL_Vulkan_CreateSurface(V.win, V.inst, &V.surf)) {
+         fprintf(stderr, "[VKW] SDL_Vulkan_CreateSurface: %s\n", SDL_GetError());
+         return 0;
+     }
++#endif
+ 
++    dprintf(2, "[VKW-TRACE] Enumerating physical devices...\n");
+     VKCHECK(vkEnumeratePhysicalDevices(V.inst, &n_dev, devs), "vkEnumeratePhysicalDevices");
+     /* The first device with a queue that can draw and present; a discrete
+      * GPU is preferred if there are several. */
+@@ -208,17 +299,35 @@ static int create_device(void)
+         /* Swapchain for the window; push descriptors and (core 1.3)
+          * dynamic rendering for the renderer, which binds a new set of
+          * textures and a new target per batch. */
+-        const char *dev_ext[3] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+-                                   VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME, NULL };
++        const char *dev_ext[12] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME,
++                                   VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME, NULL, NULL };
+         uint32_t n_dev_ext = 2;
+         VkDeviceQueueCreateInfo qci = { VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO };
+         VkDeviceCreateInfo dci = { VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO };
+-        VkPhysicalDeviceVulkan13Features f13 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
+         VkPhysicalDeviceFeatures2 f2 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
+-
++#if defined(__APPLE__) && TARGET_OS_IOS
++        VkPhysicalDeviceDynamicRenderingFeaturesKHR dr_feat = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES_KHR };
++        VkPhysicalDeviceSynchronization2FeaturesKHR s2_feat = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES_KHR };
++        VkPhysicalDevicePortabilitySubsetFeaturesKHR port_feat = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR };
++        dr_feat.pNext = &s2_feat;
++        s2_feat.pNext = &port_feat;
++        f2.pNext = &dr_feat;
++        if (vkGetPhysicalDeviceFeatures2)
++            vkGetPhysicalDeviceFeatures2(V.phys, &f2);
++        else if (vkGetPhysicalDeviceFeatures2KHR)
++            vkGetPhysicalDeviceFeatures2KHR(V.phys, &f2);
++        dr_feat.dynamicRendering = VK_TRUE;
++        s2_feat.synchronization2 = VK_TRUE;
++        dev_ext[n_dev_ext++] = VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME;
++        dev_ext[n_dev_ext++] = VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME;
++        dev_ext[n_dev_ext++] = VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME;
++        dev_ext[n_dev_ext++] = VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME;
++#else
++        VkPhysicalDeviceVulkan13Features f13 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
+         f13.dynamicRendering = VK_TRUE;
+         f13.synchronization2 = VK_TRUE;
+         f2.pNext = &f13;
++#endif
+         f2.features.samplerAnisotropy = VK_TRUE;
+         f2.features.depthClamp = VK_TRUE;
+         qci.queueFamilyIndex = V.qfam;
+@@ -227,21 +336,47 @@ static int create_device(void)
+         dci.pNext = &f2;
+         dci.queueCreateInfoCount = 1;
+         dci.pQueueCreateInfos = &qci;
++        {
++            VkExtensionProperties dp2[256];
++            uint32_t n_dp2 = 256, k2;
++            if (vkEnumerateDeviceExtensionProperties(V.phys, NULL, &n_dp2, dp2) >= 0)
++                for (k2 = 0; k2 < n_dp2; k2++)
++                    if (!strcmp(dp2[k2].extensionName, "VK_KHR_portability_subset"))
++                        dev_ext[n_dev_ext++] = "VK_KHR_portability_subset";
++        }
+         if (V.has_surf_caps2) {
+             VkExtensionProperties dp[256];
+             uint32_t n_dp = 256, k;
+             if (vkEnumerateDeviceExtensionProperties(V.phys, NULL, &n_dp, dp) >= 0)
+                 for (k = 0; k < n_dp; k++)
++(void)k;
++#ifdef VK_EXT_FULL_SCREEN_EXCLUSIVE_EXTENSION_NAME
+                     if (!strcmp(dp[k].extensionName,
+                                 VK_EXT_FULL_SCREEN_EXCLUSIVE_EXTENSION_NAME)) {
+                         dev_ext[n_dev_ext++] = VK_EXT_FULL_SCREEN_EXCLUSIVE_EXTENSION_NAME;
+                         V.fse = 1;
+                     }
++#endif
+         }
+         dci.enabledExtensionCount = n_dev_ext;
+         dci.ppEnabledExtensionNames = dev_ext;
+-        VKCHECK(vkCreateDevice(V.phys, &dci, NULL, &V.dev), "vkCreateDevice");
++        dprintf(2, "[VKW-TRACE] Calling vkCreateDevice(n_dev_ext=%u)...\n", n_dev_ext);
++        {
++            VkResult drc = vkCreateDevice(V.phys, &dci, NULL, &V.dev);
++            fprintf(stderr, "[VKW-IOS] vkCreateDevice(n_dev_ext=%u) -> %d (dev=%p)\n", n_dev_ext, (int)drc, (void *)V.dev);
++            fflush(stderr);
++            if (drc != VK_SUCCESS) return 0;
++        }
++        dprintf(2, "[VKW-TRACE] vkCreateDevice OK! Calling volkLoadDevice...\n");
+         volkLoadDevice(V.dev);
++#if defined(__APPLE__) && TARGET_OS_IOS
++        if (!vkCmdBeginRendering) vkCmdBeginRendering = vkCmdBeginRenderingKHR;
++        if (!vkCmdEndRendering) vkCmdEndRendering = vkCmdEndRenderingKHR;
++        if (!vkCmdPipelineBarrier2) vkCmdPipelineBarrier2 = vkCmdPipelineBarrier2KHR;
++        if (!vkQueueSubmit2) vkQueueSubmit2 = vkQueueSubmit2KHR;
++        dprintf(2, "[VKW-TRACE] vkCmdBeginRendering=%p vkCmdPipelineBarrier2=%p vkCmdPushDescriptorSetKHR=%p\n",
++                (void *)vkCmdBeginRendering, (void *)vkCmdPipelineBarrier2, (void *)vkCmdPushDescriptorSetKHR);
++#endif
+         vkGetDeviceQueue(V.dev, V.qfam, 0, &V.queue);
+         fprintf(stderr, "[VKW] full-screen exclusive control: %s\n",
+                 V.fse ? "yes (borderless stays a window)" : "not offered by the driver");
+@@ -271,6 +406,10 @@ static int create_device(void)
+         VKCHECK(vkCreateSemaphore(V.dev, &sci, NULL, &V.sem_acquire), "vkCreateSemaphore");
+         VKCHECK(vkCreateSemaphore(V.dev, &sci, NULL, &V.sem_done), "vkCreateSemaphore");
+     }
++    fprintf(stderr, "[VKW-IOS] create_device() complete!\n");
++    fflush(stderr);
++    fprintf(stderr, "[VKW-IOS] create_device() complete!\n");
++    fflush(stderr);
+     return 1;
+ }
+ 
+@@ -344,11 +483,13 @@ static int create_swapchain(void)
+         sci.imageColorSpace = fmts[0].colorSpace;
+ 
+     sci.presentMode = VK_PRESENT_MODE_FIFO_KHR;
++#if !(defined(__APPLE__) && TARGET_OS_IOS)
+     if (!vsync)
+         for (i = 0; i < n_mode; i++)
+             if (modes[i] == VK_PRESENT_MODE_MAILBOX_KHR
+                 || modes[i] == VK_PRESENT_MODE_IMMEDIATE_KHR)
+                 sci.presentMode = modes[i];
++#endif
+ 
+     sci.surface = V.surf;
+     sci.minImageCount = caps.minImageCount + 1;
+@@ -368,6 +509,7 @@ static int create_swapchain(void)
+      * behaved like old exclusive mode -- no taskbar over it, Alt+Tab
+      * switching the display. Windowed and borderless are disallowed;
+      * exclusive fullscreen leaves it to the driver. */
++#ifdef VK_EXT_FULL_SCREEN_EXCLUSIVE_EXTENSION_NAME
+     VkSurfaceFullScreenExclusiveInfoEXT fsi = {
+         VK_STRUCTURE_TYPE_SURFACE_FULL_SCREEN_EXCLUSIVE_INFO_EXT };
+     if (V.fse) {
+@@ -376,6 +518,7 @@ static int create_swapchain(void)
+             : VK_FULL_SCREEN_EXCLUSIVE_DISALLOWED_EXT;
+         sci.pNext = &fsi;
+     }
++#endif
+     VKCHECK(vkCreateSwapchainKHR(V.dev, &sci, NULL, &V.swap), "vkCreateSwapchainKHR");
+     if (old)
+         vkDestroySwapchainKHR(V.dev, old, NULL);
+@@ -399,6 +542,9 @@ static int create_swapchain(void)
+     }
+     pmenu_set_image_count(V.swap_count);
+     V.swap_dirty = 0;
++    gfx_log("[SWAPCHAIN] created %ux%u fmt=%d images=%u flags=0x%X\n",
++            V.swap_ext.width, V.swap_ext.height, (int)V.swap_fmt, V.swap_count,
++            (unsigned)SDL_GetWindowFlags(V.win));
+     if (getenv("RECOMP_WINDOW_TRACE")) {
+         fprintf(stderr, "[VKW] t=%u swapchain %ux%u, %u images, mode %d\n",
+                 SDL_GetTicks(), V.swap_ext.width, V.swap_ext.height,
+@@ -506,9 +652,11 @@ static int present(int upload)
+         return 1;
+     /* Exclusive fullscreen in the background: presenting would take the
+      * display back (see release_swapchain). */
++#if !(defined(__APPLE__) && TARGET_OS_IOS)
+     if (port_settings()->window_mode == PS_FULLSCREEN
+         && !(SDL_GetWindowFlags(V.win) & SDL_WINDOW_INPUT_FOCUS))
+         return 1;
++#endif
+     if (V.swap_dirty && !create_swapchain())
+         return 0;
+     if (!V.swap || !V.swap_ext.width)
+@@ -727,12 +875,23 @@ static int present(int upload)
+     pi.pImageIndices = &idx;
+     r = vkQueuePresentKHR(V.queue, &pi);
+     vkw_queue_unlock();
++    {
++        static unsigned pcnt = 0;
++        pcnt++;
++        if (pcnt == 1 || pcnt == 30 || pcnt == 120 || r != VK_SUCCESS)
++            gfx_log("[PRESENT] frame=%u res=%d swap=%ux%u gpu_img=%p\n",
++                    pcnt, (int)r, V.swap_ext.width, V.swap_ext.height, (void *)gpu_img);
++    }
+     if (r != VK_SUCCESS && getenv("RECOMP_WINDOW_TRACE")) {
+         fprintf(stderr, "[VKW] t=%u present -> %d\n", SDL_GetTicks(), (int)r);
+         fflush(stderr);
+     }
++#if defined(__APPLE__) && TARGET_OS_IOS
++    if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT)
++#else
+     if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_SUBOPTIMAL_KHR
+         || r == VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT)
++#endif
+         V.swap_dirty = 1;
+     else if (r != VK_SUCCESS)
+         return vk_fail("vkQueuePresentKHR", r);
+@@ -826,23 +985,53 @@ static int window_thread(void *unused)
+             ww = 640 * scale;
+             wh = 480 * scale;
+         }
++#if defined(__APPLE__) && TARGET_OS_IOS
++        {
++            extern void *ios_create_sdl_window_on_main(int w, int h);
++            V.win = (SDL_Window *)ios_create_sdl_window_on_main(ww, wh);
++        }
++#else
+         V.win = SDL_CreateWindow("Ghost Recon 2", SDL_WINDOWPOS_CENTERED,
+                                  SDL_WINDOWPOS_CENTERED, ww, wh,
+                                  SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE);
++#endif
+     }
+     if (!V.win) {
+         fprintf(stderr, "[VKW] SDL_CreateWindow: %s\n", SDL_GetError());
+         return 1;
+     }
++    fprintf(stderr, "[VKW-STEP] SDL_CreateWindow OK win=%p\n", (void *)V.win); fflush(stderr);
++    SDL_RaiseWindow(V.win);
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#if TARGET_OS_IOS
++    { extern void ios_vpad_attach_to_window(SDL_Window *win); ios_vpad_attach_to_window(V.win); }
++#endif
++#endif
+     xbox_InputSdlInit();
+-    if (!create_device() || !create_swapchain()) {
++    {
++        extern void xbox_InputInit(void);
++        extern void xbox_InputSetMainPump(int on);
++        xbox_InputInit();
++        xbox_InputSetMainPump(1);
++    }
++    dprintf(2, "[VKW-TRACE] Entering create_device()...\n");
++    if (!create_device()) { dprintf(2, "[VKW-TRACE] create_device() returned 0!\n"); SDL_DestroyWindow(V.win); return 1; }
++    dprintf(2, "[VKW-TRACE] create_device() OK, entering create_swapchain()...\n");
++    if (!create_swapchain()) {
+         fprintf(stderr, "[VKW] Vulkan unavailable; no window\n");
+         SDL_DestroyWindow(V.win);
+         return 1;
+     }
+-    fprintf(stderr, "[VKW] window up: %ux%u, swapchain %u images\n",
+-            V.swap_ext.width, V.swap_ext.height, V.swap_count);
++    dprintf(2, "[VKW-TRACE] window up: %ux%u, calling vkp_init...\n",
++            V.swap_ext.width, V.swap_ext.height);
++    #if defined(__APPLE__) && TARGET_OS_IOS
++    port_settings()->upscaler = 0;
++#endif
++    dprintf(2, "[VKW-TRACE] Calling vkp_init...\n");
+     s_post_ok = vkp_init(V.dev, V.swap_fmt);
++    dprintf(2, "[VKW-TRACE] vkp_init -> %d, calling pmenu_init...\n", s_post_ok);
++    dprintf(2, "[VKW-TRACE] vkp_init -> %d, calling pmenu_init...\n", s_post_ok);
+     {
+         PortMenuInit mi;
+         memset(&mi, 0, sizeof mi);
+@@ -856,7 +1045,9 @@ static int window_thread(void *unused)
+         mi.image_count = V.swap_count;
+         mi.set_window_mode = set_window_mode;
+         mi.set_vsync = set_vsync;
+-        if (!pmenu_init(&mi))
++        int pm_ok = pmenu_init(&mi);
++        dprintf(2, "[VKW-TRACE] pmenu_init -> %d\n", pm_ok);
++        if (!pm_ok)
+             fprintf(stderr, "[VKW] options menu unavailable\n");
+     }
+     fullscreen = port_settings()->window_mode != PS_WINDOWED;
+@@ -870,6 +1061,34 @@ static int window_thread(void *unused)
+         int upload = 0;
+ 
+         while (SDL_PollEvent(&ev)) {
++            if (pmenu_is_open() && (ev.type == SDL_FINGERDOWN || ev.type == SDL_FINGERMOTION || ev.type == SDL_FINGERUP)) {
++                int ww = 0, wh = 0;
++                SDL_GetWindowSize(V.win, &ww, &wh);
++                if (ww > 0 && wh > 0) {
++                    int mx = (int)(ev.tfinger.x * (float)ww);
++                    int my = (int)(ev.tfinger.y * (float)wh);
++                    SDL_Event mev;
++                    memset(&mev, 0, sizeof(mev));
++                    mev.type = SDL_MOUSEMOTION;
++                    mev.motion.windowID = SDL_GetWindowID(V.win);
++                    mev.motion.x = mx;
++                    mev.motion.y = my;
++                    pmenu_event(&mev);
++                    if (ev.type == SDL_FINGERDOWN || ev.type == SDL_FINGERUP) {
++                        SDL_Event bev;
++                        memset(&bev, 0, sizeof(bev));
++                        bev.type = (ev.type == SDL_FINGERDOWN) ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
++                        bev.button.windowID = SDL_GetWindowID(V.win);
++                        bev.button.button = SDL_BUTTON_LEFT;
++                        bev.button.state = (ev.type == SDL_FINGERDOWN) ? SDL_PRESSED : SDL_RELEASED;
++                        bev.button.clicks = 1;
++                        bev.button.x = mx;
++                        bev.button.y = my;
++                        pmenu_event(&bev);
++                    }
++                }
++                continue;
++            }
+             if (ev.type == SDL_WINDOWEVENT && getenv("RECOMP_WINDOW_TRACE")) {
+                 fprintf(stderr, "[VKW] t=%u window event %d flags=%08X menu=%d\n",
+                         SDL_GetTicks(), ev.window.event,
+@@ -941,8 +1160,15 @@ static int window_thread(void *unused)
+                 && (ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED
+                     || ev.window.event == SDL_WINDOWEVENT_RESIZED))
+                 V.swap_dirty = 1;
++            { extern void mkb_sdl_event(const SDL_Event *ev); mkb_sdl_event(&ev); }
+             xbox_InputSdlEvent(&ev);
+         }
++        {
++            extern void mkb_sdl_pump_main(void);
++            mkb_sdl_pump_main();
++        }
++
++
+ 
+         {
+             /* The pointer hides over the window after 2 s without moving,
+@@ -952,6 +1178,8 @@ static int window_thread(void *unused)
+             extern int mkb_capturing(void);
+             int show = pmenu_is_open()
+                        || (!mkb_capturing() && SDL_GetTicks() - last_mouse < 2000);
++            if (pmenu_is_open() && SDL_GetRelativeMouseMode())
++                SDL_SetRelativeMouseMode(SDL_FALSE);
+             if (show != cursor_shown) {
+                 SDL_ShowCursor(show ? SDL_ENABLE : SDL_DISABLE);
+                 cursor_shown = show;
+@@ -1005,16 +1233,36 @@ static int window_thread(void *unused)
+ 
+ /* Called from main() before the guest starts. Returns 1 if the window is
+  * being opened (RECOMP_WINDOW=sdl). */
++#ifdef __APPLE__
++void gr2_window_init_sync(void)
++{
++    if (!s_lock) {
++        SDL_SetMainReady();
++        s_lock = SDL_CreateMutex();
++        s_qlock = SDL_CreateMutex();
++    }
++}
++void gr2_window_run_main(void)
++{
++    gr2_window_init_sync();
++    window_thread(NULL);
++}
++#endif
++
+ int gr2_window_start(void)
+ {
+     const char *w = getenv("RECOMP_WINDOW");
+ 
+     if (!w || strcmp(w, "sdl") != 0)
+         return 0;
++#ifdef __APPLE__
++    gr2_window_init_sync();
++#else
+     SDL_SetMainReady();
+     s_lock = SDL_CreateMutex();
+     s_qlock = SDL_CreateMutex();
+     SDL_CreateThread(window_thread, "gr2-window", NULL);
++#endif
+     return 1;
+ }
+ 
+diff --git a/src/recomp_manual.c b/src/recomp_manual.c
+index d9f419f..dd96772 100644
+--- a/src/recomp_manual.c
++++ b/src/recomp_manual.c
+@@ -140,8 +140,45 @@ static void icall_top(uint32_t va)
+     }
+ }
+ 
++
++extern uint32_t g_esp;
++extern uint32_t g_eax;
++static void stub_00022B35_mount_z(void)
++{
++    uint8_t *m = (uint8_t *)g_xbox_mem_offset;
++    uint32_t ret = *(uint32_t *)(m + g_esp);
++    g_esp += 8; /* pop ret + 1 stdcall arg */
++    g_eax = 1;  /* TRUE: Z: utility drive mounted */
++    fprintf(stderr, "[MANUAL] XMountUtilityDrive(0x00022B35) -> TRUE (ret=0x%08X)\n", ret);
++}
++
++static void stub_00492169_trace(void)
++{
++    uint8_t *m = (uint8_t *)g_xbox_mem_offset;
++    fprintf(stderr, "=== CALL STACK AT 0x00492169 (esp=0x%08X) ===\n", g_esp);
++    for (uint32_t a = 0x00F7F280; a < 0x00F7FFF0; a += 4) {
++        uint32_t v = *(uint32_t *)(m + a);
++        if (v >= 0x00011000 && v < 0x00505000)
++            fprintf(stderr, "  [0x%08X] = 0x%08X\n", a, v);
++    }
++    extern void sub_00492169(void);
++    sub_00492169();
++}
++
++
++extern uint32_t g_eax, g_esp;
++static void stub_00022B35_ok(void)
++{
++    /* XMountUtilityDrive(fFormatClean): Z: cache partition already mounted */
++    g_eax = 1;
++    g_esp += 8; /* pop retaddr + 1 stdcall arg */
++}
++
+ recomp_func_t recomp_lookup_manual(uint32_t xbox_va)
+ {
++    if (xbox_va == 0x00022B35u) return stub_00022B35_ok;
++    if (xbox_va == 0x00022B35u) return stub_00022B35_mount_z;
++    if (xbox_va == 0x00492169u) return stub_00492169_trace;
+     icall_top(xbox_va);
+     return (recomp_func_t)0;
+ }

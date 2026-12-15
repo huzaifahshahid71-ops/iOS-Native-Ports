@@ -1,0 +1,38 @@
+{
+ "desc": "This week with its Lab (this_week) off, every other Lab on: the settings page open on Modes lists Daily seed (Every day stays) but no This week row (TTYD_SETTINGS_TABS_LOG), and nothing of This week runs: no page of them all, no boards fetched for it",
+ "groups": [
+  "modes",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Modes",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all,-pm64_integration,-this_week"
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "shot modes_rows",
+  "end"
+ ],
+ "expect_shots": [
+  "modes_rows"
+ ],
+ "log_must": [
+  "\\[settings\\] Modes rows: .*\\| Daily seed \\|"
+ ],
+ "log_must_not": [
+  "\\[settings\\] Modes rows: .*\\| This week \\|",
+  "\\[thisweek\\] the page of them all",
+  "\\[thisweek\\] boards: "
+ ],
+ "timeout": 150,
+ "new": true,
+ "start": "gor_01.s405"
+}

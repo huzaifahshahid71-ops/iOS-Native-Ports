@@ -1,0 +1,67 @@
+{
+ "desc": "Ideas 2, A corner map (corner_map, off by default and in Things to try; Top right here): Mario walks from Rogueport's plaza down to the harbour (gor_00; back up by a warp: its stairs aren't walkable by the script), then through the plaza to the east side (gor_02) and the west side (gor_03, by a warp: the plaza's west way is blocked to the script), walking back from it to the plaza: the compact map (160x120 at 720p) sits in the picture's top right corner inside the safe area, its rooms filling it: the four visited as cards with the ways walked inked, the station (gor_04, not visited) an outline its way leads to, the plaza the large card with its exits and Mario's dot, the room's name small. Judge: in the very corner, readable, the rooms filling the panel",
+ "groups": [
+  "ideas2",
+  "ideas2_b2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "corner_map": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "walk_to s_bero 1800",
+  "wait_map gor_00 1200",
+  "press_until_control b 1500",
+  "wait 60",
+  "shot harbour",
+  "practice warp gor_01",
+  "wait_map gor_01 1200",
+  "press_until_control b 1500",
+  "walk_to e_bero 1800",
+  "wait_map gor_02 1200",
+  "press_until_control b 1500",
+  "wait 60",
+  "shot east",
+  "walk_to w_bero 1800",
+  "wait_map gor_01 1200",
+  "press_until_control b 1500",
+  "practice warp gor_03",
+  "wait_map gor_03 1200",
+  "press_until_control b 1500",
+  "walk_to e_bero 1800",
+  "wait_map gor_01 1200",
+  "press_until_control b 1500",
+  "wait 90",
+  "shot plaza",
+  "end"
+ ],
+ "expect_shots": [
+  "harbour_ui",
+  "east_ui",
+  "plaza_ui"
+ ],
+ "log_must": [
+  "^\\[explore\\] corner map: top right$",
+  "^\\[explore\\] corner map: room gor_00 ",
+  "^\\[explore\\] corner map: room gor_03 ",
+  "^\\[explore\\] corner map drawn: ",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 500,
+ "ui_shots": true,
+ "log_must_not": [
+  "walk_to \\S+: not reached"
+ ]
+}

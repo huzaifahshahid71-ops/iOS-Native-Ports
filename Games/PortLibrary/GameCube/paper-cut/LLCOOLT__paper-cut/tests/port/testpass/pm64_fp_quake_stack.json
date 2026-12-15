@@ -1,0 +1,62 @@
+{
+ "desc": "A TTYD Quake Hammer and a PM64 Mega Quake: each its own, 3 + 7 = 10 FP shown and charged (was 24), the power four levels",
+ "groups": [
+  "pm64",
+  "pm64_battle",
+  "pm64_fp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_FP_LOG": 1,
+  "TTYD_BADGES": "0xF8,0x1A9",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "pm64_badges": 1,
+  "ac_attack_assist": 2
+ },
+ "input": [
+  "wait 60",
+  "maxfp 60",
+  "fp 60",
+  "battle 4",
+  "until battle menu 1800",
+  "wait 30",
+  "shot menu",
+  "press_until_holds right battle cursor=hammer 300",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 15",
+  "shot list",
+  "press a",
+  "wait 30",
+  "shot targets",
+  "press a",
+  "wait 120",
+  "shot after",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "menu",
+  "list"
+ ],
+ "log_must": [
+  "^\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[fp\\] shown Quake\\ Hammer: 10 FP \\(TTYD-priced copies 1, PM64 FP 7, Flower Saver 0\\)$",
+  "^\\[fp\\] paid 10 FP for item 0xf8 "
+ ],
+ "log_must_not": [
+  "\\[input\\] .*: refused"
+ ],
+ "timeout": 240
+}

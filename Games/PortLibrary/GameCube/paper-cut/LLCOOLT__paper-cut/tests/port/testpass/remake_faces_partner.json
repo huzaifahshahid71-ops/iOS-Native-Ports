@@ -1,0 +1,63 @@
+{
+ "desc": "Remake characters: the partner's face beside Mario in Rogueport, standing (idle, a blink) and talking (Partner hint, H): every layer of the face drawn (eye whites, pupils, lids, brows, mouth), none missing or under another; Flurrie by default, $TTYD_PARTY picks another (the faces sweep)",
+ "groups": [
+  "remake_look",
+  "remake_faces"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "5",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": null,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "2560x1440"
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "partner_hint": 1,
+  "playable_luigi": 0,
+  "window_w": 2560,
+  "window_h": 1440,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 1500",
+  "wait 120",
+  "stick -127 -40 40",
+  "wait 90",
+  "shot idle",
+  "wait 37",
+  "shot idle_b",
+  "key H 4",
+  "wait 50",
+  "shot talk",
+  "wait 9",
+  "shot talk_b",
+  "press_until_control a 2000",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "idle",
+  "idle_b",
+  "talk",
+  "talk_b"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "timeout": 900
+}

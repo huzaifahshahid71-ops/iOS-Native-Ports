@@ -1,0 +1,82 @@
+{
+ "desc": "Archipelago without the mod, a seed file with a server (0.6.0 Discord report: 'full run away meter and other YAML settings don't work'): the patch file's options.json has the options the slot data doesn't carry; with it chosen they are played: Full Run Bar (option 3), Permanent Peekaboo (2), 0 BP First Attack (4), Experience Multiplier 200 (7), and no 'patch-file options' notice (ttyd_ap.cpp applyRules)",
+ "groups": [
+  "archipelago",
+  "ap_native"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tests/port/ap_test_seed.py",
+   "args": [
+    "--opt=full_run_bar=1",
+    "--opt=peekaboo=1",
+    "--opt=first_attack=1",
+    "--opt=experience_multiplier=200"
+   ],
+   "dest": "opts.apttyd"
+  },
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "",
+    "--slot-data",
+    "{\"goal\":1,\"remote_items\":0,\"death_link\":0}",
+    "--missing",
+    "",
+    "--placements",
+    ""
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_AP_SEED": "{out}/user/opts.apttyd",
+  "TTYD_EXIT_FRAMES": 24000
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "archipelago: seed test, Mario",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "^\\[ap\\] option 3: 1$",
+  "^\\[ap\\] option 2: 1$",
+  "^\\[ap\\] option 4: 1$",
+  "^\\[ap\\] option 7: 200$",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "archipelago: the slot data has no patch-file options"
+ ],
+ "timeout": 480
+}

@@ -1,0 +1,76 @@
+{
+ "desc": "Paper Mario 64's Spin Dash (#51) in Rogueport's plaza (no enemies to meet): from a run with the stick held right the whole time (as a player holds it), L spins him away and he runs straight on as the spin ends: control back, the run's motion at the run's pace, ground covered, the stick never let go (0.5.1's Spin Dash needed it let go first); he turns back left still running, jumps on the run, stands once it is let go; then a tap of L from standing spins him; the log gives each spin's distance",
+ "groups": [
+  "pm64",
+  "pm64_spin",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "30",
+  "TTYD_PARTY": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "settings": {
+  "pm64_spin": 1,
+  "pm64_sfx": 1,
+  "pm64_sfx_general": 1
+ },
+ "input": [
+  "wait 200",
+  "goto -300 0 200",
+  "wait 2",
+  "where",
+  "# played through: the stick held right from the run-up to well past the spin's end",
+  "stick 127 0 20",
+  "through",
+  "press l",
+  "watch 62",
+  "expect control 20",
+  "expect motion run 20",
+  "expect moved 20 12",
+  "where",
+  "# a player turning back, the stick still held, then a jump on the run",
+  "through stick -127 0",
+  "expect motion run 30",
+  "press a",
+  "watch 60",
+  "expect control 30",
+  "expect motion run 30",
+  "release",
+  "watch 30",
+  "expect control 30",
+  "expect motion stand 30",
+  "where",
+  "# a tap of L from standing",
+  "stick 60 0 3",
+  "wait 20",
+  "press l",
+  "wait 8",
+  "shot spinning",
+  "watch 70",
+  "expect control 20",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "spinning"
+ ],
+ "log_must": [
+  "\\[spin\\] Mario spins at .*: \\d+ frames",
+  "\\[spin\\] Mario's spin ends \\([^)]*\\): \\d+ units in \\d+ frames",
+  "\\[input\\] frame \\d+: expect motion run: ok",
+  "\\[input\\] frame \\d+: expect control: back after"
+ ],
+ "log_must_not": [
+  "Speedy Spin",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 180
+}

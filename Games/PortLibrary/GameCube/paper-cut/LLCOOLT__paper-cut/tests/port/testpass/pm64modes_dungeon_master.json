@@ -1,0 +1,71 @@
+{
+ "desc": "Paper Mario 64 enemies in the modes (every fight) with a dungeon master (player 2) and Paper Mario 64 enemies in the story OFF: the story's fights are picked by this setting's mix instead (win_00, story 60: Boggly Woods; the battle step fights the nearest enemy that is no Pale Piranha, $TTYD_BATTLE_NPC: a Piranha never gets a newcomer), the field enemy wanders as its Paper Mario cousin, its battle has the cousins at chapter 2's numbers and a Forest Fuzzy or Hyper Goomba joining with its own moves; on that newcomer's turn the dungeon master's menu offers its own moves by name (Jump attack, Gather strength...) and player 2's A picks one (the evt_pm64boss_pick takes the pick)",
+ "groups": [
+  "pm64",
+  "pm64modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "dungeon_master": 1,
+  "pm64_story_enemies": 0,
+  "pm64_enemies": 1,
+  "pm64_enemies_mix": 3
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "win_00",
+  "TTYD_BATTLE_NPC": "!パックン",
+  "TTYD_STORY": 60,
+  "TTYD_P2_PRESS": "a@500,a@560,a@620,a@680,a@740,a@800,a@860,a@920,a@980,a@1040,a@1100,a@1160,a@1220,a@1280,a@1340,a@1400,a@1460,a@1520,a@1580,a@1640,a@1700,a@1760,a@1820,a@1880,a@1940,a@2000,a@2060",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 60 # timed: the room in and Mario posed",
+  "shot field",
+  "battle",
+  "wait 240",
+  "shot battle_0_menu",
+  "press a          # Jump",
+  "wait 30",
+  "press a          # first target",
+  "wait 45",
+  "press a          # action command",
+  "wait 60",
+  "shot battle_2_attack",
+  "until battle cursor=partner 900 # Goombella's turn (the shared pm64_foes input leaves it waiting: the enemies never came)",
+  "press a",
+  "wait 30",
+  "press a  # Headbonk",
+  "wait 30",
+  "press a  # first target",
+  "wait 45",
+  "press a  # action command",
+  "wait 120",
+  "shot battle_3_enemy",
+  "wait 120",
+  "shot battle_4_enemy",
+  "wait 500 # the newcomer acts after the Cleft and the Pale Piranha",
+  "shot battle_5_next",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle_0_menu",
+  "battle_3_enemy"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] story: win_00 \\S.* joins",
+  "\\[pm64\\] story: win_00 \\S.* for kind \\d+, HP \\d+, attack \\d+",
+  "\\[dm\\] [1-9] move\\(s\\) from its own list",
+  "\\[dm\\] \\S.*: (Jump attack|Gather strength|Rush attack|Shot|Attack on everyone|Heal|Charge)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 240
+}

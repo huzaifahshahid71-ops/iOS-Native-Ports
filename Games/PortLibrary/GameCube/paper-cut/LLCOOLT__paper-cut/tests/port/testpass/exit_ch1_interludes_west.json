@@ -1,0 +1,33 @@
+{
+ "desc": "Issue #120: chapter 1's interludes played (Peach, Bowser, each with its save), Koops leaves Petalburg with Mario (nok_01, 62), then west on foot through the town (nok_00) and its west gate to Petal Meadows (hei_01): Peach's mail (63), then on west to hei_13; no crash on the way (tests/port/input/exit_ch1_interludes_west.txt)",
+ "groups": [
+  "exits",
+  "gh_issues",
+  "release"
+ ],
+ "versions": [
+  "jp",
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "aji_16",
+  "TTYD_STORY": "57",
+  "TTYD_PARTY": "0",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_WATCHDOG": 60,
+  "TTYD_EXIT_FRAMES": 60000
+ },
+ "input": "tests/port/input/exit_ch1_interludes_west.txt",
+ "log_must": [
+  "^\\[input\\] save: slot \\d+, map 'nok_01', story 62\\b",
+  "^\\[input\\] where: map 'hei_01'.*story 63\\b",
+  "^\\[input\\] where: map 'hei_13'.*story 63\\b",
+  "^\\[input\\] end"
+ ],
+ "timeout": 900
+}

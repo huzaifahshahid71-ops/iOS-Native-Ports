@@ -1,0 +1,78 @@
+{
+ "desc": "A disc patch that changes main.dol (made up here): tools/port/make_disc_mods.py dol makes a tiny stand-in disc with a made-up main.dol of zeros at the US release's addresses of main() and itemDataTable, and a VCDIFF patch writing a nop in main() and the Mushroom's hp_restored 10, buy_price 3 and name (a new pointer to in_ultra_kinoko); dropped on the window over the game: the code import (port/mods/code_import.cpp) brings the data across as the mod's patches/code_import.txt (the Mushroom's three fields by name, its values; the new name's text claimed by its field, not listed as other data), and lists main() by name and the made-up REL as not applied, in not_imported.txt and the install note; the card says it partly applies; the mod is on with its patches; then Remove",
+ "groups": [
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_disc_mods.py",
+   "dest": "incoming",
+   "args": [
+    "dol"
+   ]
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod drop incoming/ttydplus_dol.xdelta",
+  "until mods idle 30000",
+  "practice mod settle",
+  "practice mod remove local.disc.ttydplus-dol",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] patch .*ttydplus_dol\\.xdelta on .*\\(G8ME01\\): applied",
+  "^\\[mods\\] code import: dol code not applied: main \\(main\\.c\\)$",
+  "^\\[mods\\] page \\d+: local\\.disc\\.ttydplus-dol partly applies: 3 data changes, 0 code tweaks, 2 not running$",
+  "^\\[mods\\] code import: \\d+ bytes changed \\(\\d+ data, 1 code, 0 outside\\): 3 data fields, 0 code tweaks applied; 2 not applied$",
+  "^\\[mods\\] whole disc ttydplus_dol\\.xdelta: 1 files, 1 code, 0 removed, system \\d+, 3 data",
+  "^\\[mods\\] whole disc ttydplus_dol\\.xdelta: not imported:   main \\(main\\.c\\)$",
+  "^\\[mods\\] whole disc ttydplus_dol\\.xdelta: not imported: rel/aaa\\.rel couldn't be read as the game's code",
+  "^\\[mods\\] install done: Installed ttydplus_dol\\. Installed as a disc-file mod \\(1 files\\)\\. From its code files: 3 data changes and 0 code tweaks apply\\. 2 changes don't run in Paper Cut: not_imported\\.txt",
+  "^\\[mods\\] page \\d+: local\\.disc\\.ttydplus-dol on$",
+  "^\\[input\\] practice mod remove local\\.disc\\.ttydplus-dol: done$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[flows\\] FAIL",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used",
+  "code_import\\.txt:\\d+:",
+  "other data not applied"
+ ],
+ "file_must": {
+  "user/mods_old/ttydplus_dol/not_imported.txt": [
+   "main \\(main\\.c\\)",
+   "rel/aaa\\.rel"
+  ],
+  "user/mods_old/ttydplus_dol/mod.json": [
+   "\"id\": \"local\\.disc\\.ttydplus-dol\"",
+   "From its code files: 3 data changes and 0 code tweaks apply; 2 changes don't run"
+  ],
+  "user/mods_old/ttydplus_dol/patches/code_import.txt": [
+   "^itemDataTable\\[148\\]\\.name = \"in_ultra_kinoko\"$",
+   "^itemDataTable\\[148\\]\\.buy_price = 3$",
+   "^itemDataTable\\[148\\]\\.hp_restored = 10$"
+  ]
+ },
+ "file_must_not": {
+  "user/mods_incoming/.mod-applying.iso": [
+   ""
+  ],
+  "user/mods/ttydplus_dol/mod.json": [
+   ""
+  ]
+ },
+ "timeout": 600,
+ "new": true
+}

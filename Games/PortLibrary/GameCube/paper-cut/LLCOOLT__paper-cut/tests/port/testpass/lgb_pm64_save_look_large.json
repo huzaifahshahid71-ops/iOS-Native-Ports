@@ -1,0 +1,109 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "pm64_save,large_text",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Your Paper Mario save"
+ },
+ "settings": {
+  "achievements": 1,
+  "large_text": 4,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "timeout": 800,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_save.py",
+   "args": [
+    "--order",
+    "z64",
+    "--kind",
+    "fla"
+   ],
+   "dest": "pm64/test.fla"
+  }
+ ],
+ "desc": "Labs B, pm64_save look on 16:9: its Settings row in the six menu languages; its screens in each language",
+ "groups": [
+  "labs_b",
+  "labs_b_pm64_save",
+  "labs_b_look"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "setting menu_language 1",
+  "wait 10",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot en_row",
+  "press_until_control b 600",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 40",
+  "shot en_form",
+  "press b",
+  "wait 30",
+  "press_until_control b 600",
+  "wait 30",
+  "setting menu_language 2",
+  "wait 10",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot de_row",
+  "press_until_control b 600",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 40",
+  "shot de_form",
+  "press b",
+  "wait 30",
+  "press_until_control b 600",
+  "wait 30",
+  "setting menu_language 1",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "en_row",
+  "en_form",
+  "de_row",
+  "de_form"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "transition_exempt": "captures only; the play run plays it through",
+ "start": "gor_01.s405"
+}

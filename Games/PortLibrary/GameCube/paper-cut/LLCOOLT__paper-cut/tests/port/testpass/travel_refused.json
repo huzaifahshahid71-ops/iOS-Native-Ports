@@ -1,0 +1,59 @@
+{
+ "desc": "Fast travel refused while a countdown runs: the Great Tree's time bomb (mri_14, story 109, the countdown started) - the help says \"Not while the timer runs.\" and the trip asked for anyway is refused (with the rule off the timer went along to Rogueport and ran out there, playtest2)",
+ "groups": [
+  "travel",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "mri_14",
+  "TTYD_STORY": "109",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GSWF": "2880"
+ },
+ "settings": {
+  "fast_travel": 1
+ },
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "shot t00_journal",
+  "press a",
+  "wait 90",
+  "shot t01_map",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "shot t02_refused_open",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot t03_refused_trip",
+  "end"
+ ],
+ "log_must_not": [
+  "\\[travel\\] trip"
+ ],
+ "expect_shots": [
+  "t02_refused_open",
+  "t03_refused_trip"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[travel\\] map opened; can't leave: Not while the timer runs\\.$",
+  "^\\[warpmap\\] says: Not while the timer runs\\.$"
+ ]
+}

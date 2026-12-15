@@ -1,0 +1,73 @@
+{
+ "desc": "Retry this battle on: a fight's start is kept; Tactics lists Retry just over Battle log (up twice from its top: Battle log is last), the first A asks in the Tactics help window (its help swapped to 'Choose Retry again...'), the second starts the battle over from its first turn, the retry slot loading quietly (no 'Loaded state' over 'This battle starts over.'). Stills: Tactics with Retry, the ask, the battle again",
+ "groups": [
+  "battle_aids",
+  "aid_battle_retry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "battle_retry": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "press left",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 20",
+  "press up",
+  "wait 20",
+  "shot tactics_retry",
+  "press a",
+  "wait 20",
+  "shot asked",
+  "press a",
+  "wait 120",
+  "wait_command mario 3000",
+  "wait 30",
+  "shot again",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] battle_retry on: a battle's start kept for a retry",
+  "^\\[retry\\] this battle's start kept$",
+  "^\\[retry\\] asked$",
+  "^\\[retry\\] the battle starts over$",
+  "^\\[savestate\\] retry state loaded ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[savestate\\] Loaded state"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "tactics_retry",
+  "asked",
+  "again"
+ ]
+}

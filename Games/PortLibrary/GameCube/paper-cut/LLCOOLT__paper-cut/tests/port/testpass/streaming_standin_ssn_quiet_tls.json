@@ -1,0 +1,98 @@
+{
+ "desc": "Streaming: a quiet Social Stream Ninja session on the Mbed TLS WebSocket (ap_tls_socket.cpp: Linux, Android, macOS, iOS; $TTYD_AP_SOCKET=mbedtls). The real server sends nothing while nobody chats and closes a connection that hasn't sent anything for about two minutes; the stand-in (--ssn-idle-drop 45) closes one quiet both ways for 45 s, and the chat starts only after 100 s: the socket's keep-alive (a pong every 30 s) keeps it open, so there is no 'Not connected'. The status waits for chat until the first message, then says it reads it. The session, pasted as a dock link with a dash and a dot (paper-cut.Test9), is joined as Social Stream Ninja makes it (paper_cut_Test9: --ssn-session hears only that one) and is nowhere in the logs",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38433",
+    "--seconds",
+    "900",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "100",
+    "--gap",
+    "1",
+    "--ssn-session",
+    "paper_cut_Test9",
+    "--ssn-idle-drop",
+    "45"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 4,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500,
+  "lab_chat_platforms": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 450000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38433",
+  "TTYD_CROWD_CHANNEL_SSN": "https://socialstream.ninja/dock.html?session=paper-cut.Test9&server2",
+  "TTYD_AP_SOCKET": "mbedtls"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 3 400000",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] stand-in server: ws://127\\.0\\.0\\.1:38433/ssn$",
+  "(?s)^\\[crowd\\] status: Connected to Social Stream Ninja; waiting for chat \\(Send chat messages to API server must be on\\)$.*^\\[crowd\\] status: Reading your Social Stream Ninja session's chat\\.$",
+  "^\\[crowd\\] ssn: chat messages are coming in$",
+  "^\\[crowd\\] heard !(gift|star|cheer|bingo|join) from (giftfan|starfan|cheerfan|bingofan|joinfan) \\(cooldown 5 s, harmful 0\\)",
+  "^\\[crowd\\] heard .*; 3 taken,",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "paper.cut",
+  "Test9",
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] status: Not connected",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "\"conn\": 1, \"event\": \"connect\", \"session_length\": 15, \"session_matches\": true",
+   "\"conn\": 1, \"event\": \"keep-alive\"",
+   "\"conn\": 1, \"event\": \"said\""
+  ]
+ },
+ "file_must_not": {
+  "user/chat_server.jsonl": [
+   "paper.cut",
+   "Test9",
+   "idle dropped",
+   "\"conn\": 2"
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

@@ -1,0 +1,114 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from online_coop_guest_bar: The online co-op guest's own status bar, shot from the guest's screen (the guest drawn offscreen, not headless): two games linked in a relay room (the local stand-in) in Rogueport's plaza, the guest in seat 2 playing the partner. Both stand still until the game's own open-when-still rule opens the b",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 200",
+     "shot clip_start",
+     "wait 600",
+     "shot bar_open",
+     "wait 10",
+     "wait 400",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "bar_open"
+    ],
+    "log_must_not": [
+     "^\\[online\\] this screen's bar is player",
+     "\\[flows\\] FAIL"
+    ],
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 200",
+     "shot clip_start",
+     "wait 600",
+     "shot bar_open",
+     "wait 10",
+     "wait 400",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "bar_open"
+    ],
+    "log_must": [
+     "^\\[online\\] this screen's bar is player 2's: partner 1's face, HP \\d+/\\d+; Mario's under it, HP \\d+/\\d+"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ],
+    "env": {
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 500,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "expect_shots": []
+}

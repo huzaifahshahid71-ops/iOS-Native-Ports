@@ -1,0 +1,65 @@
+{
+ "desc": "The same PM64 badges with a Flower Saver: one FP off each (1, 5, 5, 6, 5; Double Dip 3); Power Jump (Mega Jump) charged 5",
+ "groups": [
+  "pm64",
+  "pm64_battle",
+  "pm64_fp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_FP_LOG": 1,
+  "TTYD_BADGES": "0x1A5,0x1A6,0x1A7,0x1A9,0x1AA,0x119",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "pm64_badges": 1,
+  "ac_attack_assist": 2
+ },
+ "input": [
+  "wait 60",
+  "maxfp 60",
+  "fp 60",
+  "battle 4",
+  "until battle menu 1800",
+  "wait 30",
+  "shot menu",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 15",
+  "shot list",
+  "press a",
+  "wait 30",
+  "shot targets",
+  "press a",
+  "wait 120",
+  "shot after",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "menu",
+  "list"
+ ],
+ "log_must": [
+  "^\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[fp\\] shown Power\\ Jump: 5 FP \\(TTYD-priced copies 0, PM64 FP 6, Flower Saver 1\\)$",
+  "^\\[fp\\] shown Sleepy\\ Stomp: 1 FP \\(TTYD-priced copies 0, PM64 FP 2, Flower Saver 1\\)$",
+  "^\\[fp\\] shown Power\\ Smash: 5 FP \\(TTYD-priced copies 0, PM64 FP 6, Flower Saver 1\\)$",
+  "^\\[fp\\] shown Quake\\ Hammer: 6 FP \\(TTYD-priced copies 0, PM64 FP 7, Flower Saver 1\\)$",
+  "^\\[fp\\] shown Triple\\ Dip: 5 FP \\(TTYD-priced copies 0, PM64 FP 6, Flower Saver 1\\)$",
+  "^\\[fp\\] shown Double\\ Dip: 3 FP \\(TTYD-priced copies 2, PM64 FP 0, Flower Saver 1\\)$",
+  "^\\[fp\\] paid 5 FP for item 0xf0 "
+ ],
+ "log_must_not": [
+  "\\[input\\] .*: refused"
+ ],
+ "timeout": 240
+}

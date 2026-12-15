@@ -1,0 +1,73 @@
+{
+ "desc": "Audio oracle, common sound effects (pm64): jumps, hammer swings, the Start menu opened, stepped through and closed in Rogueport's plaza, music and ambience at 0; every effect the game logs ($TTYD_SFX_LOG) has its onset in the mix, none heard twice",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_sfx",
+  "aoracle_pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_SFX_LOG": 1,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "pm64_sfx": 1,
+  "pm64_sfx_general": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "press b",
+  "wait 60",
+  "press b",
+  "wait 60",
+  "press b",
+  "wait 90",
+  "press start",
+  "wait 90",
+  "press right",
+  "wait 30",
+  "press right",
+  "wait 30",
+  "press left",
+  "wait 30",
+  "press b",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "sfx": true,
+  "sfx_baseline": "aoracle_sfx_gc"
+ }
+}

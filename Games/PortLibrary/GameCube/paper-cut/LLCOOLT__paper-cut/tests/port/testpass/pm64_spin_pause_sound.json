@@ -1,0 +1,67 @@
+{
+ "desc": "Spin Dash's sound across pauses (Discord #support, 2026-11-15): with Paper Mario 64's sounds off TTYD's own sound (0.6.0: Tornado Jump's whirlwind loop, TATUMAKI1; before, the spin hammer's KAITEN loops), which loops until stopped, and the spin never stopped it: paused and unpaused mid-spin, the whoosh played on. Now each spin stops its own sound as it ends, however it ends (spin.c's set_action_state): a spin cut by the Start menu, the menu shut, nothing left playing; a spin through the window's pause (the app in the background), nothing left; a spin into a battle, none in the battle",
+ "groups": [
+  "pm64",
+  "pm64_spin",
+  "bugs",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "pm64_spin": 1,
+  "pm64_sfx": 0
+ },
+ "input": [
+  "wait 160",
+  "where sfx",
+  "stick 127 0 30",
+  "stick 127 0 2 l",
+  "wait 6",
+  "where sfx",
+  "press_until_menu start 120",
+  "wait 60",
+  "press start",
+  "wait 120",
+  "where sfx",
+  "wait 120",
+  "stick -127 0 30",
+  "stick -127 0 2 l",
+  "wait 6",
+  "pause 500",
+  "wait 120",
+  "where sfx",
+  "wait 60",
+  "stick 127 0 2 l",
+  "wait 4",
+  "battle 0",
+  "wait_seq 4 900",
+  "wait 60",
+  "where sfx",
+  "end"
+ ],
+ "log_must": [
+  "\\[spin\\] Mario spins at ",
+  "\\[input\\] where sfx: \\d+ playing: .*JUMP_TATUMAKI1",
+  "\\[spin\\] Mario's spin ends \\(a scene or a battle\\)",
+  "\\[spin\\] Mario's spin sound stopped",
+  "\\[input\\] where sfx: \\d+ playing: SFX_AMB"
+ ],
+ "log_must_not": [
+  "\\[input\\] where sfx: \\d+ playing: .*TATUMAKI.*\\n(?s:.*)\\[input\\] where sfx: \\d+ playing: .*TATUMAKI",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,37 @@
+#ifndef OPENBLOOD_PORT_ENGINE_DEBUG__SDL_TRACESDL_H
+#define OPENBLOOD_PORT_ENGINE_DEBUG__SDL_TRACESDL_H
+
+#include "openblood/engine_types.h"
+
+enum ETraceSDL {
+    TRACE_SCRIPT_CALLS,
+    TRACE_SCRIPT_RUNS,
+    TRACE_SCRIPT_PATCHES,
+    TRACE_MODERN,
+    TRACE_INSTINCT,
+    TRACE_PCMOUSE,
+    TRACE_FRAMERATE,
+    TRACE_MIRRORS,
+    TRACE_DROPS,
+    TRACE_FOG,
+    TRACE_STATIC_SHADOW_MESHES,
+    TRACE_WEATHER,
+    TRACE_SLOW_PRESENT,
+    TRACE_PCMATERIAL,
+    TRACE_DRAW,
+    TRACE_VIEWS,
+    TRACE_DRAWLIST,
+    TRACE_PIPELINES,
+    TRACE_WATER,
+    TRACE_POSTFILTER,
+    TRACE_INPUT_SCRIPT,
+    TRACE_GUIDE_MODELS,
+    TRACE_COUNT
+};
+
+int32 TraceLevelSDL(ETraceSDL eTrace);
+const char *TraceEnvNameSDL(int32 lTrace);
+int32 TraceFindSDL(const char *pszName);
+void TraceSetSDL(int32 lTrace, const char *pszValue);
+
+#endif

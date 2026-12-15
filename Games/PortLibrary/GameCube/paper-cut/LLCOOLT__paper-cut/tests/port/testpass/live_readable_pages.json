@@ -1,0 +1,45 @@
+{
+ "desc": "Readable text turned on and off while playing: Paper Cut's pages' fonts made again at once in Atkinson Hyperlegible and back (once from the next start), frames still drawn after each",
+ "groups": [
+  "settings",
+  "live_settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "readable_font": 0
+ },
+ "input": [
+  "press_until_control b 600",
+  "wait 30",
+  "setting readable_font 1",
+  "wait 40",
+  "shot on",
+  "wait 2",
+  "setting readable_font 0",
+  "wait 40",
+  "shot off",
+  "wait 2",
+  "end"
+ ],
+ "expect_shots": [
+  "on",
+  "off"
+ ],
+ "log_must": [
+  "\\[fonts\\] the pages' fonts made again: Readable text on",
+  "\\[fonts\\] the pages' fonts made again: Readable text off"
+ ],
+ "log_must_not": [
+  "(?i)validation error",
+  "(?i)device lost",
+  "(?i)assert"
+ ],
+ "timeout": 300
+}

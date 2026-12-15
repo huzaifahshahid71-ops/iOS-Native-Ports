@@ -1,0 +1,45 @@
+{
+ "desc": "#118's detector: win_00 at 120 Hz without the wait ($TTYD_INTERP_FIFO_SYNC=0, as before the fix): the check sees in-between frames put back their poses, new puff poses among them, while Aurora's FIFO thread is still drawing (what drew the puffs from their buffers as allocated)",
+ "groups": [
+  "interp",
+  "interp_check",
+  "gh118"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_FRAMERATE": 120,
+  "TTYD_INTERP_FIFO_CHECK": 1,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_INTERP_FIFO_SYNC": 0
+ },
+ "input": [
+  "wait 200",
+  "stick -127 0 60",
+  "stick 0 127 60",
+  "stick 0 -127 60",
+  "stick 127 0 60",
+  "stick -127 0 60",
+  "stick 0 127 60",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^[[]warp[]] frame [0-9]+: to win_00$",
+  "^[[]input[]] end$",
+  "^[[]interp-fifo[]] check on, not waiting",
+  "^[[]interp-fifo[]] [0-9]+ frames put back [(][0-9]+ pose buffers, [0-9]+ new poses[)]: [1-9][0-9]* with Aurora still drawing [(][0-9]+ pose buffers, [1-9][0-9]* new poses"
+ ],
+ "log_must_not": [
+  "[*][*][*] crash",
+  "OSPanic",
+  "[[]drawonce[]] FAIL"
+ ],
+ "timeout": 500
+}

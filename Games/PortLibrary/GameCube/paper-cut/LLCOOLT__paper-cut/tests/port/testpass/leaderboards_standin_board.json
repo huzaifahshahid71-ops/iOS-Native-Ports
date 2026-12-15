@@ -1,0 +1,72 @@
+{
+ "desc": "Leaderboards against the real relay worker run locally (tools/port/relay_http_standin.py, $TTYD_RELAY_HTTP): the Boss rush (mid) board already holds three others' runs; Start menu, Modes, Battles, See the board opens its page and the board is fetched from the worker: its three runs listed fastest first (Runner 1, 2, 3 with their times). Checked: the game's fetch answered with 3 entries, and the worker saw this game's GET for its own disc",
+ "groups": [
+  "modes",
+  "boards",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/relay_http_standin.py",
+   "args": [
+    "--port",
+    "38460",
+    "--seconds",
+    "600",
+    "--fill",
+    "bossrush-mid=3"
+   ],
+   "dest": "relay_standin.log"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_RELAY_HTTP": "http://127.0.0.1:38460",
+  "TTYD_PAUSE_ROW": "Modes/Runs/See the board",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 300",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 240",
+  "shot clip_end",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Leaderboards",
+  "shows": "Start menu, Modes, Battles -> the board's page, three runs listed"
+ },
+ "log_must": [
+  "^\\[boards\\] board 0: fetched, 3 entries$",
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Modes/Runs/See the board': the cursor on it",
+  "^\\[pause\\] page open: Leaderboards$"
+ ],
+ "log_must_not": [
+  "^\\[boards\\] http"
+ ],
+ "file_must": {
+  "user/relay_standin.log": [
+   "GET /board\\?board=bossrush-mid&game=G8ME01&v=\\S+ -> 200 board 3"
+  ]
+ },
+ "timeout": 300,
+ "new": true
+}

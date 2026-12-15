@@ -1,0 +1,80 @@
+{
+ "desc": "Fast travel's map of the Pirate's Grotto after chapter 7 (every room been in): the links routed between the boxes (07 to 08 no longer through 01-02's boxes) and the hand small under the picked room, off its neighbours' numbers (playtest1)",
+ "groups": [
+  "ftmap",
+  "travel",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TRAVEL_AREA": "dou",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch7.txt"
+ },
+ "settings": {
+  "fast_travel": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "shot g1_area",
+  "press right",
+  "wait 40",
+  "press right",
+  "wait 40",
+  "press down",
+  "wait 60",
+  "shot g2_moved",
+  "press right",
+  "wait 40",
+  "press right",
+  "wait 60",
+  "shot g3_moved",
+  "end"
+ ],
+ "expect_shots": [
+  "g1_area",
+  "g2_moved",
+  "g3_moved"
+ ],
+ "log_must": [
+  "^\\[warpmap\\] area dou \\(",
+  "^\\[warpmap\\] links dou: \\d+, \\d+ bends, 0 boxes crossed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[flows\\] FAIL"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true,
+ "handmade": true
+}

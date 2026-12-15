@@ -1,0 +1,74 @@
+{
+ "desc": "The daily seed's results board against the real relay worker run locally (tools/port/relay_http_standin.py, $TTYD_RELAY_HTTP), today's board holding three others' times (20, 21 and 22 minutes): on the settings page (F1, Modes, the Daily seed row) this game sends today's time of 25 minutes as Send my time does ($TTYD_DAILY_SEND_TEST: no daily played to its end) and the board answers with it fourth; then Show the board fetches the day again: four finished, Test Runner's line last and your rank still 4 (a look keeps it). Checked: both answers and the worker's own lines",
+ "groups": [
+  "modes",
+  "daily",
+  "review",
+  "settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "user_gen": [
+  {
+   "script": "tools/port/relay_http_standin.py",
+   "args": ["--port", "38463", "--seconds", "600", "--fill-daily", "3"],
+   "dest": "relay_standin.log"
+  }
+ ],
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_RELAY_HTTP": "http://127.0.0.1:38463",
+  "TTYD_SETTINGS_TAB": "Modes",
+  "TTYD_SETTINGS_SEARCH": "daily seed",
+  "TTYD_LABS": "all,-pm64_integration,-this_week",
+  "TTYD_SETTINGS_PRESS": "daily_board:120",
+  "TTYD_DAILY_SEND_TEST": "1500000",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_CLOCK_DATE": null
+ },
+ "input": [
+  "press_until_control b 600",
+  "shot clip_start",
+  "dev key f1 4",
+  "dev wait 6",
+  "dev wait 84",
+  "shot daily_sent",
+  "dev wait 150",
+  "shot clip_end",
+  "dev key f1 4",
+  "dev wait 30",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Daily seed board",
+  "shows": "the settings page's Daily seed: today's time sent, then the board shown with four times"
+ },
+ "log_must": [
+  "^\\[daily\\] test: today's time sent, 1500000 ms$",
+  "^\\[daily\\] board \\d{8}: fetched, 4 finished, 4 shown, your rank 4$",
+  "^\\[test\\] settings button pressed: daily_board$",
+  "^\\[test\\] settings button pressed: daily_board\\r?$(?:\\n.*)*?\\n\\[daily\\] board \\d{8}: fetched, 4 finished, 4 shown, your rank 4\\r?$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[flows\\] FAIL",
+  "^\\[daily\\] board \\d{8}: not"
+ ],
+ "file_must": {
+  "user/relay_standin.log": [
+   "GET /daily/\\d{8}\\?name=Test%20Runner&ms=1500000&game=G8ME01&v=\\S+ -> 200 daily \\d{8} 4 4"
+  ]
+ },
+ "timeout": 300,
+ "new": true
+}

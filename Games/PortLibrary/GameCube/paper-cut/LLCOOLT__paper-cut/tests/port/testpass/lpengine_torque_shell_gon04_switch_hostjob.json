@@ -1,0 +1,57 @@
+{
+ "desc": "Who is really out, the twin of lpengine_torque_tuneup_gon04_no_switch with no tune point: X is Koops's shell on Torque's entry (the host's job, Koops has joined): nokonokoGetStatus answers from the shell (the host's state live), the shell presses the blue switch, the bridge unfolds (GSWF_GON04_BRIDGE_SWITCH_B 1; its scene over before the check: control back); as lp_gate_torque_gon04_switch, plus the engine's state line",
+ "groups": [
+  "luigi_partners",
+  "lpengine"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "47",
+  "TTYD_PARTY": "2,1",
+  "TTYD_LUIGI_JOINED": 8,
+  "TTYD_LUIGI_WORN": "3"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 80 920 -100",
+  "wait 30",
+  "until still 300",
+  "hold left 4",
+  "wait 20",
+  "press x",
+  "wait 330",
+  "press_until_control b 1800",
+  "where flag GSWF_GON04_BRIDGE_SWITCH_B",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Torque in partner slot 2$",
+  "^\\[host_jobs\\] Torque on Koops's engine: the host's job, the host's state is live$",
+  "\\[input\\] where flag GSWF_GON04_BRIDGE_SWITCH_B \\(\\d+\\) = 1",
+  "where: map 'gon_04', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\bassert",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached",
+  "^\\[host_jobs\\] Torque on Koops's engine: his own move"
+ ],
+ "timeout": 400,
+ "backend": "headless"
+}

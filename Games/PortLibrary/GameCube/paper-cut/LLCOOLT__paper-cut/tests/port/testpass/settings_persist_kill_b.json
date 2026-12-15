@@ -1,0 +1,32 @@
+{
+ "desc": "Settings persist, the next start after an unclean end (settings_persist_kill_a's user folder): Speedrun timer comes back as 2 (the run's settings as loaded, $TTYD_SETTINGS_DUMP), and settings.txt still has it",
+ "groups": [
+  "settings_persist"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "settings_persist_kill_a",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "input": [
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "(?m)^extra\\tspeedrun_timer\\t2\\t"
+  ],
+  "user/settings.txt": [
+   "(?m)^speedrun_timer=2$"
+  ]
+ },
+ "timeout": 200
+}

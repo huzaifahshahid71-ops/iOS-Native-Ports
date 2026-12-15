@@ -1,0 +1,61 @@
+{
+ "desc": "Review clip with sound: the remake's sound effects (and soundtrack) in a boss fight, from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only): Hooktail's fight as the story reaches it (gon_11, story 54), her steps, breath and cries as the remake's (SFX_BOSS_GNB_*), the menus, attacks and ratings, every sound logged with the coverage count",
+ "groups": [
+  "remake_sfx",
+  "review_remake_sfx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_11",
+  "TTYD_STORY": "54",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_COVERAGE": "1",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "remake_music": 1,
+  "remake_sfx_on": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait_seq 4 6000",
+  "wait 60",
+  "shot clip_start",
+  "wait 1800",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "audio": true,
+  "gif": false,
+  "feature": "Remake sound effects: a boss fight (Hooktail)",
+  "shows": "battle entry -> Hooktail's moves and breath -> Mario's menus and attacks -> her cries when hit, thirty seconds"
+ },
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] SFX_BOSS_GNB_\\w+ -> #h[0-9a-f]{16}",
+  "^\\[audio\\] wav from frame \\d+",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive"
+ ],
+ "timeout": 900
+}

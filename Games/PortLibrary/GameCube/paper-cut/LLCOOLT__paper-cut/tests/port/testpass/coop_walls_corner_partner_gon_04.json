@@ -1,0 +1,50 @@
+{
+ "desc": "Multiplayer, a playtest of 0.7.0 (a second player went through Hooktail Castle's walls): player 2 holds the partner (Goombella) into the corner of gon_04's back wall and the decorated block (the reporter's room) for 20 seconds, hopping all the while (A mashed), the stick turned 15 degrees so the corner is met at its angle; it stays on the room's open floor (never past the walls: TTYD_COOP_WALL_KEEP) and is never sent back to Mario. Before: she went into the block along the back wall",
+ "groups": [
+  "coop",
+  "coop_camera",
+  "coop_walls"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "48",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_SET_second_player": "1",
+  "TTYD_COOP_WALL_TRACE": "1",
+  "TTYD_COOP_STICK_YAW": "15",
+  "TTYD_COOP_WALL_KEEP": "-600,-1,-150,150,70",
+  "TTYD_P2_PRESS": "up+full+a+mash9@450+1200"
+ },
+ "input": [
+  "wait 100",
+  "npc_pin 0 3000 -900 3000",
+  "npc_pin 1 3050 -900 3000",
+  "npc_pin 2 3100 -900 3000",
+  "npc_pin 3 3150 -900 3000",
+  "npc_pin 4 3200 -900 3000",
+  "npc_pin 5 3250 -900 3000",
+  "goto -45 0 -125",
+  "wait 1600",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[coopwall\\] slot 1 at ",
+  "^\\[coop\\] player 2 takes their character"
+ ],
+ "log_must_not": [
+  "left the room's open floor",
+  "back beside Mario",
+  "is back at Mario's side",
+  "Luigi is back beside Mario",
+  "fallen at"
+ ],
+ "timeout": 300
+}

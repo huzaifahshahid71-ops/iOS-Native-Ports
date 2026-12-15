@@ -1,0 +1,63 @@
+{
+ "desc": "Remake look, house-group lighting: gor_03 at story 405, Mario goes into the Pianta Parlor; inside, the house's own records draw at the house's light (before: its slot machines, palm, Pianta doll and Game Boy drew as black silhouettes (the town's black blend over them)). Full-size stills (TTYD_SHOT_FINAL, 1280x960); the log's \"house group lit\" lines name the records ($TTYD_REMAKE_HOUSEGROUPLIT=0 is the old look)",
+ "groups": [
+  "remake_houses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x960",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "goto A_ie_02_f1_doa_l02______",
+  "wait 20",
+  "shot door_out",
+  "stick 0 60 4",
+  "wait 2",
+  "press a",
+  "wait 150",
+  "press_until_control b 300",
+  "wait 20",
+  "shot inside",
+  "wait 1",
+  "shot inside_f1",
+  "wait 1",
+  "shot inside_f2",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "door_out",
+  "inside",
+  "inside_f1",
+  "inside_f2"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] house gor_03 #h14984ab24906c85d: unfolded",
+  "^\\[remake3d\\] house group lit gor_03 #h514330913194d3f9 ",
+  "^\\[remake3d\\] house group lit gor_03 #h2e423b71f81386ce "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 900,
+ "new": true
+}

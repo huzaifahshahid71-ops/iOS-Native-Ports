@@ -1,0 +1,42 @@
+{
+ "desc": "Star Spirit moves (#77): with a Paper Mario 64 ROM linked and every Crystal Star had, the Special list has the seven Star Spirits' powers each right after its Crystal Star's move, each with its Spirit's icon made from the ROM, its SP cost and its two-line help; Refresh picked by the controller (left twice, A, down twice, past Earth Tremor), Eldstar over the stage while it runs and Mario's HP and FP back after",
+ "groups": [
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "pm64_spirit_moves": 1,
+  "pm64_star_spirits": 1
+ },
+ "input": "tests/port/input/pm64_spirit_moves_menu.txt",
+ "expect_shots": [
+  "menu",
+  "specials_top",
+  "specials_down1",
+  "specials_down2",
+  "specials_refresh",
+  "spirit_a",
+  "after"
+ ],
+ "log_must": [
+  "\\[spirits\\] the Special list order: Sweet Treat, Earth Tremor, Refresh, Clock Out, Lullaby, Power Lift, Star Storm, Art Attack, Chill Out, Sweet Feast, Smooch, Showstopper, Time Out, Supernova, Up & Away",
+  "\\[spirits\\] the Special list is interleaved \\(7 Star Spirit moves\\)",
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[spirits\\] Eldstar's icon made from the ROM",
+  "\\[spirits\\] Eldstar's Refresh \\(1 SP\\)"
+ ],
+ "timeout": 300,
+ "log_must_not": [
+  "the Special list is NOT interleaved"
+ ]
+}

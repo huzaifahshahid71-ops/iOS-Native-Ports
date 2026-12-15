@@ -1,0 +1,48 @@
+{
+ "desc": "The remake's soundtrack (docs/REMAKE_MUSIC.md), a Palace of Shadow courtyard battle (las_09, battle 42, a room-only line: BGM_ZAKO_BATTLE1@las_09): with synthetic Switch Opus files named as the remake names the chapter 1 battle theme and Battle - Extra (tools/port/make_nx_opus_test.py: no game audio), Extra plays in this room, as the remake's battle table gives the courtyard and tower, where the rest of the Palace has Chapter 1's",
+ "groups": [
+  "audio",
+  "remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": ["--seconds", "2"],
+   "dest": "remake_music/#h5509776e6b2dc627.lopus"
+  },
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": ["--seconds", "2", "--seed", "5"],
+   "dest": "remake_music/#h6421da516b079f2f.lopus"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "las_09",
+  "TTYD_PARTY": "1,2",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 42",
+  "wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake\\] folder: 2 music files, 2 playable",
+  "^\\[music\\] BGM_ZAKO_BATTLE1: Remake: #h6421da516b079f2f \\("
+ ],
+ "log_must_not": [
+  "can't be played",
+  "BGM_ZAKO_BATTLE1: Remake: #h5509776e6b2dc627"
+ ],
+ "timeout": 240
+}

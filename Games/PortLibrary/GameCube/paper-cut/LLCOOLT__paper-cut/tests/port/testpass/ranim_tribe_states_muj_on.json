@@ -1,0 +1,50 @@
+{
+ "desc": "Remake look ON, tribe states (remake_npc_tribe_pc.c): Keelhaul Key (muj_00) at story 405 with its NPCs walking and a talk. Gates: the remake's tribe table is read from the player's files (the [remaketribe] count line), the talk ends, no crash. (The Whacka, whose talk slot takes the remake's talk clip, waits underground for a hammer; the swap line itself is checked in the later test pass)",
+ "groups": [
+  "remake_anim",
+  "remake_tribe"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "muj_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait 150",
+  "wait 20",
+  "where npcs",
+  "talk 21 600",
+  "wait 40",
+  "shot talk",
+  "wait 30",
+  "shot talk2",
+  "wait 200",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "talk"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remaketribe\\] \\d+ remake tribes with a model"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 300,
+ "new": true
+}

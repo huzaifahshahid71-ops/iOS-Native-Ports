@@ -1,0 +1,46 @@
+{
+ "desc": "Leaderboards with no relay (TTYD_ONLINE_RELAY and TTYD_ONLINE_SERVICES blank: a build with none): the Start menu's Settings tab, Modes, Battles has one dimmed Board row under Leaderboards; A on it says Leaderboards need the online relay, and no board is ever fetched (no [boards] line)",
+ "groups": [
+  "modes",
+  "boards"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_ONLINE_RELAY": " ",
+  "TTYD_ONLINE_SERVICES": " ",
+  "TTYD_PAUSE_ROW": "Modes/Runs/Board",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "shot no_relay_row",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "no_relay_row"
+ ],
+ "log_must": [
+  "^\\[pause\\] Leaderboards: Leaderboards need the online relay, which this build has none of\\.$"
+ ],
+ "log_must_not": [
+  "^\\[boards\\] "
+ ],
+ "timeout": 300,
+ "new": true
+}

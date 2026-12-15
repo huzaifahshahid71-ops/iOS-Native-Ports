@@ -1,0 +1,86 @@
+{
+ "desc": "Coverage 0.6.0, place_names: Remake place names ON (saved: setup; the banner off). In the sewers (tik_02, story 405, fast travel on, Rogueport and the sewers open for it: setup), by pad: Start, the Journal tab, its map (shot journal_map, not judged: the Journal map's own name card keeps the game's name), A: fast travel's first area (Rogueport), B, A: the sewers' fast travel map, named 'Rogueport Underground' (the log and shot warp_underground)",
+ "groups": [
+  "cov_060",
+  "lab_place_names"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_TRAVEL_AREA": "gor,tik",
+  "TTYD_LABS": "place_names"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "fast_travel": 1,
+  "area_banner_every": 0,
+  "remake_place_names": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "dev wait 50",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev pad 1 right 4",
+  "dev wait 50",
+  "dev pad 1 right 4",
+  "dev wait 50",
+  "dev pad 1 right 4",
+  "dev wait 50",
+  "dev pad 1 right 4",
+  "dev wait 50",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "dev pad 1 a 4",
+  "dev wait 120",
+  "shot journal_map",
+  "dev pad 1 a 4",
+  "dev wait 120",
+  "dev pad 1 cancel 4",
+  "dev wait 60",
+  "dev pad 1 a 4",
+  "dev wait 120",
+  "shot warp_underground",
+  "dev mash pad 1 cancel nomenu 600",
+  "dev wait 40",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "warp_underground"
+ ],
+ "log_must": [
+  "^\\[warpmap\\] area tik \\(\\d+ rooms\\): Rogueport Underground$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 320,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Remake place names: the maps",
+  "shows": "fast travel's map naming the sewers Rogueport Underground"
+ }
+}

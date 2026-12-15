@@ -1,0 +1,35 @@
+{
+ "desc": "GitHub #67 (AYN Thor): Second screen background set to Black. The second screen's Start menu is drawn on black instead of the purple, with the menu's windows unchanged over it; the window's own backdrop is black too. Look at the stills: black behind the tabs and the page, no purple anywhere",
+ "groups": ["menus", "companion", "release"],
+ "versions": ["us"],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "menu",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_SET_second_screen_bg": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "until still 1200",
+  "wait 200",
+  "companion shot c00_black_tabs",
+  "companion button a",
+  "wait 90",
+  "companion shot c01_black_page",
+  "where",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[companion\\] window open",
+  "\\[companion\\] menu background: black",
+  "\\[input\\] where: "
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[companion\\] menu background: purple"
+ ]
+}

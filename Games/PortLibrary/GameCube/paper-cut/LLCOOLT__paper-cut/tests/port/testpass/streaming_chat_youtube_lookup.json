@@ -1,0 +1,62 @@
+{
+ "desc": "Streaming mode's chat from YouTube found by the channel's @handle (the Chat from other sites Lab), recorded answers (TTYD_CROWD_FAKE: no network): channels.list makes the handle a channel, search.list finds no live stream at first (the status says so, looked at again), then the live video, videos.list its chat; the old message not heard, LookupViewer's !gift taken in the battle; then a 403 (quota used up or the API off): the chat drops with the reason on the status line and each later try waits longer; the API key never in the log",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 6,
+  "lab_chat_platforms": 1,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500
+ },
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_CROWD_FAKE": "{repo}/tests/port/chat/youtube_lookup.txt",
+  "TTYD_CROWD_CHANNEL": "https://www.youtube.com/@PaperCutTest/live",
+  "TTYD_CROWD_YOUTUBE_KEY": "PAPERCUTFAKEYTKEY0001"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 10000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] chat from youtube \\(a recording\\)",
+  "^\\[crowd\\] status: Looking for the YouTube live stream of @PaperCutTest\\.\\.\\.$",
+  "^\\[crowd\\] youtube: @PaperCutTest is channel UCpapercuttest000000000A$",
+  "^\\[crowd\\] status: No live stream on YouTube for @PaperCutTest right now; looking again every 120 seconds\\.$",
+  "^\\[crowd\\] youtube: @PaperCutTest's live video is PCtestVid02$",
+  "^\\[crowd\\] status: Reading the YouTube chat of PaperCutTest\\.$",
+  "^\\[crowd\\] heard !gift from LookupViewer \\(cooldown 5 s, harmful 0\\)",
+  "^\\[crowd\\] command 0\\b",
+  "^\\[crowd\\] youtube: liveChat/messages failed \\(the server answered 403\\)$",
+  "^\\[crowd\\] status: Not connected \\(YouTube said no: the key's quota for today may be used up",
+  "^\\[crowd\\] youtube: waiting 30 s after 1 failures$",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] heard !gift from EarlyViewer",
+  "PAPERCUTFAKEYTKEY0001",
+  "key=",
+  "googleapis"
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01.s70"
+}

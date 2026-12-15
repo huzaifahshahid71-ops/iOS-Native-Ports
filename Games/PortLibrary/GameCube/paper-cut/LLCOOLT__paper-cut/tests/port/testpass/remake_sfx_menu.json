@@ -1,0 +1,50 @@
+{
+ "desc": "Remake sound effects, from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR): the Start menu opened in Petal Meadows, its cursor moved and a page opened and shut; the menus' sounds the remake has play as its own, the rest as the game's, each logged (audio.wav holds the mix)",
+ "groups": [
+  "remake_sfx",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_REMAKE_SFX_COVERAGE": "1"
+ },
+ "input": [
+  "wait 160",
+  "press_until_menu start 120",
+  "wait 40",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press b",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] SFX_\\S+ -> #h[0-9a-f]{16}",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,56 @@
+{
+ "desc": "Graduation 0.7.0 off row for stay_beaten: ideas2_stay_beaten with stay_beaten=0; the input as there, the feature's own lines absent. (Was: Ideas 2, Beaten enemies stay beaten (stay_beaten, on by default): in Petal Meadows (hei_02) Mario walks into the nearest enemy and the fight is won; he goes to hei_01 and back: the beaten foe's record is kept and counted as the first of three visits (it stays away), and Mario has control in the room)",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "level 30",
+  "maxhp 99",
+  "hp 99",
+  "practice warp hei_02",
+  "wait_map hei_02 1200",
+  "wait 120",
+  "fight 3000",
+  "wait 120",
+  "press_until_control b 1500",
+  "practice warp hei_01",
+  "wait_map hei_01 1200",
+  "wait 120",
+  "practice warp hei_02",
+  "wait_map hei_02 1200",
+  "wait 120",
+  "press_until_control b 1500",
+  "expect control",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "stay beaten: hei_02's \\d+ foes back",
+  "beaten foes stay away"
+ ],
+ "timeout": 600,
+ "settings": {
+  "background_input": 1,
+  "stay_beaten": 0
+ }
+}

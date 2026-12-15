@@ -1,0 +1,122 @@
+{
+ "desc": "The online gate's rows (tools/port/online_real.py --matrix): two real games over the relay worker's own WebSocket path, joined through the menus, battles played by each game's controller; the local relay (wrangler dev) shaped by WSL netem at a LAN's, a far friend's and a bad phone link's round trip and loss, then the live relay once. Each row passes when both games stay together, every battle ends on both screens, player 2's outcomes are never taken as misses, nothing drifts, crashes or goes black. The sewers keep a beaten foe away until the area is left, so each session has one battle (tik_01's Spiky Goomba), then field play through the doors to its end; the matrix's sessions add up the battles. drop_3p: three games, the host's Start menu open while guests act, and the network dark for 15 s 20 s into the battle (a tunnel, a Wi-Fi hand-off): everyone must still be in the game and the battle after, never back at the title. area_hei: a second area's foes (Petal Meadows' Goombas, a practice warp before hosting), four battles, out and back by stick. talk_muj: the host in a Keelhaul Key sailor's talk by the shop while the guest acts (the guest is pulled into it and sees its text). scene_hei00: the host in Petal Meadows' story scene while the guest acts.",
+ "rows": [
+  {
+   "name": "clean",
+   "relay": "local",
+   "rtt": 0,
+   "loss": 0,
+   "minutes": 30,
+   "pass": {
+    "battles": 1,
+    "minutes": 29
+   }
+  },
+  {
+   "name": "rtt150_loss2",
+   "relay": "local",
+   "rtt": 150,
+   "loss": 2,
+   "minutes": 30,
+   "pass": {
+    "battles": 1,
+    "minutes": 29
+   }
+  },
+  {
+   "name": "rtt300_loss3",
+   "relay": "local",
+   "rtt": 300,
+   "loss": 3,
+   "minutes": 30,
+   "pass": {
+    "battles": 1,
+    "minutes": 29
+   }
+  },
+  {
+   "name": "live",
+   "relay": "live",
+   "minutes": 15,
+   "pass": {
+    "battles": 1,
+    "minutes": 14
+   }
+  },
+  {
+   "name": "relay_restart",
+   "relay": "local",
+   "rtt": 150,
+   "loss": 2,
+   "minutes": 15,
+   "relay_restart_at": 420,
+   "pass": {
+    "battles": 1,
+    "minutes": 14
+   }
+  },
+  {
+   "name": "drop_3p",
+   "relay": "local",
+   "rtt": 150,
+   "loss": 2,
+   "minutes": 15,
+   "guests": 2,
+   "busy_host": true,
+   "blackout_at": "battle+20",
+   "blackout_secs": 15,
+   "pass": {
+    "battles": 1,
+    "minutes": 14,
+    "misses": 2,
+    "host_takeover": 2,
+    "resync": 8
+   }
+  },
+  {
+   "name": "area_hei",
+   "relay": "local",
+   "rtt": 150,
+   "loss": 2,
+   "minutes": 16,
+   "battles": 4,
+   "pre": "practice warp hei_01",
+   "walk": "right:60;right:60;left:60;left:60;left:60;left:60;right:60;right:60;up:60;down:60;right:60;left:60",
+   "respawn": "dev ifnot battle then pad 1 left 120; dev ifnot battle then pad 1 left 120; dev ifnot battle then pad 1 left 120; dev until settled 900; dev ifnot battle then pad 1 right 120; dev ifnot battle then pad 1 right 120; dev ifnot battle then pad 1 right 120; dev until settled 900",
+   "pass": {
+    "battles": 4,
+    "minutes": 15
+   }
+  },
+  {
+   "name": "talk_muj",
+   "relay": "local",
+   "rtt": 150,
+   "loss": 2,
+   "minutes": 8,
+   "battles": 0,
+   "pre": "practice warp muj_01",
+   "route": "where npcs; walk_to npc 4 1500; where; dev pad 1 a 4; dev wait 240; shot h_shop; dev pad 1 a 4; dev wait 360; shot h_shop2; dev wait 300; shot h_shop3; dev mash pad 1 b field 900; dev until settled 600",
+   "guest_early_act": 1300,
+   "pass": {
+    "battles": 0,
+    "minutes": 7
+   }
+  },
+  {
+   "name": "scene_hei00",
+   "relay": "local",
+   "rtt": 150,
+   "loss": 2,
+   "minutes": 8,
+   "battles": 0,
+   "save": "Ch 1/Petal Meadows Begining.gci",
+   "route": "dev pad 1 right 60; dev pad 1 right 60; dev pad 1 right 60; dev pad 1 right 60; shot h_scene; dev wait 450; shot h_scene2; dev wait 450; shot h_scene3; press_until_control a 3000",
+   "guest_early_act": 1000,
+   "pass": {
+    "battles": 0,
+    "minutes": 7
+   }
+  }
+ ]
+}

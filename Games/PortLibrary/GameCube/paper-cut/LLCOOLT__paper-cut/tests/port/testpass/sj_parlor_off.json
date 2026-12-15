@@ -1,0 +1,48 @@
+{
+ "desc": "Parlor league off: the ranking board as the game has it, no card after it",
+ "groups": [
+  "side_jobs",
+  "sj_parlor"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_STORY_KICK": "case:A_gb_a",
+  "TTYD_STORY_KICK_AFTER": "1100",
+  "TTYD_AUTO_CHOICE": "ranking_mess_01:p"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "parlor_league": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "wait_choice 1500",
+  "wait 20",
+  "press b",
+  "wait 600",
+  "press_until_control b 1500",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL",
+  "^\\[parlor league\\] card"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,59 @@
+{
+ "desc": "Pixls v2: input parity: Thudley's field ability by the touch button (the partner button, nothing new bound), hei_02",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "hei_02",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,2,1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "background_input": 1,
+  "spm_pixl_on_3": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "dev finger 0.5 0.4 2",
+  "dev wait 10",
+  "dev expect touch shown",
+  "dev touch x 4",
+  "dev wait 40",
+  "shot out",
+  "wait 120",
+  "shot after",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Thudley: ",
+  "^\\[pixl\\] Thudley: thud at "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "walk_to \\S+: not reached",
+  "reward refused",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$"
+ ],
+ "timeout": 300,
+ "build": "touch"
+}

@@ -1,0 +1,94 @@
+{
+ "desc": "Tornado Jump (#support 'Torando Jump is just wrong') on a Boo at Creepy Steeple (jin_00, battle 8: the group the fast start picks has one Boo; kept alive with foe_hp 99), the commands done by the automatic assist: the stomp, Mario's bounce and spin, the twister (two Kammy tornadoes spiralling out, _tatsumaki_effect; the stomped foe is never its target). Stills through the move; TTYD_AC_LOG for both commands. Before the fix the twister drew as thin slivers (OSInitFastCast left GQR5 at a Maya effect's 1/64 scale); t170-t230 show it whole",
+ "groups": [
+  "battle_moves"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "ac_attack_assist": 2
+ },
+ "env": {
+  "TTYD_MAP": "jin_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "timeout": 400,
+ "input": [
+  "wait 60",
+  "practice wear 0xF3",
+  "maxfp 50",
+  "fp 50",
+  "battle 8",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "fp 50",
+  "wait 30",
+  "shot ring",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 12",
+  "shot list",
+  "press a",
+  "wait 30",
+  "shot clip_start",
+  "press a",
+  "wait 60",
+  "shot t060",
+  "wait 30",
+  "shot t090",
+  "wait 20",
+  "shot t110",
+  "wait 20",
+  "shot t130",
+  "wait 20",
+  "shot t150",
+  "wait 20",
+  "shot t170",
+  "wait 20",
+  "shot t190",
+  "wait 20",
+  "shot t210",
+  "wait 20",
+  "shot t230",
+  "wait 20",
+  "shot t250",
+  "wait 30",
+  "shot t280",
+  "wait 40",
+  "shot t320",
+  "wait 60",
+  "shot clip_end",
+  "wait_command partner 3000",
+  "shot partner_turn",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "t150",
+  "partner_turn"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 480,
+  "feature": "Tornado Jump on Boos",
+  "shows": "the stomp, the spin and the twister"
+ },
+ "log_must": [
+  "^\\[ac\\] command 10 of unit kind 222: result 2 \\(success\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ]
+}

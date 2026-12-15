@@ -1,0 +1,96 @@
+{
+ "desc": "Choose whom to watch (the Lab spectate) on the local relay, the watcher's screen: a host in hei_03 and a guest in its own game in hei_01; the watcher joins following the host, then R follows the guest (warped after them to hei_01), R again the free camera (the stick and C-stick move and turn it), L back to the guest, L again the host (warped back to hei_03); checked: each choice's line and both warps",
+ "groups": [
+  "online",
+  "review",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_GSWF": "1805",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer <here2 900000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_MAP": "hei_03",
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer <here2 900000"
+    ],
+    "env": {
+     "TTYD_MAP": "hei_01",
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000
+    }
+   },
+   {
+    "role": "watcher",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here2 6000",
+     "wait 600",
+     "shot clip_start",
+     "press r",
+     "wait 900",
+     "press r",
+     "wait 60",
+     "hold up+cright 90",
+     "wait 60",
+     "press l",
+     "wait 600",
+     "press l",
+     "wait 900",
+     "shot clip_end",
+     "wait 300"
+    ],
+    "env": {
+     "TTYD_SYNC_WATCH": 1,
+     "TTYD_MAP": "hei_03"
+    },
+    "log_must": [
+     "watch: this game watches the host's",
+     "\\[spectate\\] following player 2 ",
+     "watch: player 2 \\(followed\\) went to hei_01: after them",
+     "\\[spectate\\] free camera$",
+     "\\[spectate\\] free camera moved: offset",
+     "\\[spectate\\] following player 1 ",
+     "watch: the host went to hei_03: after them"
+    ],
+    "log_must_not": [
+     "\\[spectate\\] player \\d left"
+    ]
+   }
+  ]
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 3000,
+  "step": 4,
+  "feature": "Choose whom to watch",
+  "shows": "watching the host -> R: the guest (to hei_01) -> R: free camera -> L: the guest -> L: the host (to hei_03)"
+ },
+ "timeout": 450,
+ "new": true
+}

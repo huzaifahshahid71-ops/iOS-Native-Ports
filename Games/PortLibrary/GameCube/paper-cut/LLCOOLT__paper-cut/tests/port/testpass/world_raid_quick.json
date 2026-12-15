@@ -1,0 +1,66 @@
+{
+ "desc": "Modes in the world: the raid poster (tou_01): Quick join first; it asks the relay for an open lobby (or opens the player's own), or says why not",
+ "groups": [
+  "world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tou_01,a_door_mon",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all,-pm64_integration"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "walk_to npc キノピオ1 900",
+  "wait 40",
+  "press a",
+  "wait 150",
+  "shot talk",
+  "press_until_choice a 1500",
+  "wait 160",
+  "wait 30",
+  "shot choice",
+  "press a",
+  "wait 160",
+  "shot question",
+  "press a",
+  "wait 60",
+  "wait 600",
+  "shot started",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "question",
+  "started"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_raid in tou_01: the game's own host, its offer on",
+  "\\[world\\] pc_we_raid: talk",
+  "\\[world\\] pc_we_raid: Raid boss \\(answer 0\\) to start",
+  "\\[world\\] pc_we_raid: (the mode started|not started: .+)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

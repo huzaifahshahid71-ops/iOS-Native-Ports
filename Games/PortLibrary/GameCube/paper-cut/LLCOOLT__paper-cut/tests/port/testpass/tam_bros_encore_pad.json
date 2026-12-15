@@ -1,0 +1,82 @@
+{
+ "desc": "Bros. Attacks picked by hand, a controller (the stick turns the ring, A picks): Brothers mode with Luigi as the partner, Bros. Attacks All at once; in a Petal Meadows battle Mario's command ring is turned to Bros., its list to Spotlight Encore, and A on it and on the target start it (no auto battle, no TTYD_AUTO_BROS); its beats are pressed on their cues and it plays to its end",
+ "groups": [
+  "bros_attacks",
+  "team_attacks",
+  "attacks_menu",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_FOE_HP": 20,
+  "TTYD_P1_PRESS": "a@ac,b@ac",
+  "TTYD_PAD_TYPE": "1:gc",
+  "TTYD_SET_lab_curtain_call": "1"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0,
+  "menu_mouse": 1
+ },
+ "start": "hei_01@w_bero.s25.xc7a2e0",
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu mario 1500",
+  "wait 20",
+  "shot clip_start",
+  "press_until_holds right battle cursor=bros 600",
+  "wait 10",
+  "shot 01_ring",
+  "press a",
+  "wait 30",
+  "press_until_holds down battle pick=encore 600",
+  "wait 10",
+  "shot 02_list",
+  "press a",
+  "wait 30",
+  "shot 03_target",
+  "press a",
+  "wait_bros 1 3000",
+  "wait 4",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_ring",
+  "02_list",
+  "03_target"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 6000,
+  "step": 3,
+  "feature": "Bros. Attacks: Spotlight Encore picked from the Bros. list (pad)",
+  "shows": "Mario's ring turned to Bros., the Bros. list down to Spotlight Encore, its help, the target, then the attack to its end"
+ },
+ "log_must": [
+  "^\\[bros\\] encore \\((Mario|Luigi)'s turn, one player\\)",
+  "^\\[bros\\] beat 1: (Mario|Luigi) \\w+ [012]",
+  "^\\[bros\\] hit: power [1-9]",
+  "^\\[bros\\] encore ends: [0-9] of [1-9] beats good"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "^\\[versus\\] the computer",
+  "font: no glyph for",
+  "\\[battle\\] command error"
+ ],
+ "timeout": 700,
+ "new": true
+}

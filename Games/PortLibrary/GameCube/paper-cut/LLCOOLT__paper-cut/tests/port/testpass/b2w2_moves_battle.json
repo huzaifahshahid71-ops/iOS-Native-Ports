@@ -1,0 +1,51 @@
+{
+ "desc": "Partner moves as items (ballot 2 #48), in battle: a file whose partner moves are found as items (GSWF 7192), Goombella at Ultra rank ($TTYD_PARTY_RANK=2) but only her Super rank's move learned (GSWF 7193, Multibonk): the move sweep in the Rogueport Sewers (tik_01, battle 25) finds her list three moves long (Headbonk, Tattle, Multibonk; no Rally Wink though her rank would give it) and uses each. Judge the menu shot: three rows, no gap where Rally Wink was.",
+ "groups": [
+  "rando",
+  "ballot2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_GSWF": "7192,7193",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999
+ },
+ "settings": {
+  "pm64_partners": 0
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "battle 25",
+  "wait_seq 4 2500",
+  "wait 200",
+  "shot moves_menu",
+  "wait_seq 2 30000",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[movesweep\\] rank 2: all 3 moves used$"
+ ],
+ "log_must_not": [
+  "\\[movesweep\\] .*STUCK",
+  "\\[story\\] STUCK"
+ ],
+ "expect_shots": [
+  "moves_menu"
+ ],
+ "timeout": 600
+}

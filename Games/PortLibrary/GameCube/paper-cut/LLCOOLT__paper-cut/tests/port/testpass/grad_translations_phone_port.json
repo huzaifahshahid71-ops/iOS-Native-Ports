@@ -1,0 +1,78 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_translations",
+  "labs_look"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "General/Language/Translation",
+  "TTYD_TOUCH_DEVICE": "1170x2532@460,0,141,0,102"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "timeout": 420,
+ "user_gen": [
+  {
+   "script": "tests/port/translation_gen.py",
+   "dest": "translations/papercut-test",
+   "args": [
+    "{tree}"
+   ]
+  }
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_before",
+  "press right",
+  "wait 30",
+  "wait 20",
+  "shot row_after",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'General/Language/Translation': the cursor on it",
+  "\\[pause\\] set Translation: Paper Cut test \\(capitals\\).*\\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "expect_shots": [
+  "row_before",
+  "row_after"
+ ],
+ "desc": "Experimental graduation, look (a phone held upright, 1170x2532; touch build): Experimental graduation, play (translations): a translation made at test time from the tester's own disc (tests/port/translation_gen.py: the old Toad's line in capitals) chosen in Language > Translation; from the next start its files lie over the disc and the old Toad speaks in capitals (this run: the choice; grad_translations_next: the next start)",
+ "build": "touch"
+}

@@ -1,0 +1,58 @@
+{
+ "desc": "Remake Wardrobe tint, local co-op (tik_01): player 2 plays Goombella; her hair Blue and helmet Luigi green and Mario's purple cap and yellow overalls show on the remake's Goombella and Mario together",
+ "groups": [
+  "remake_look",
+  "remake_tint",
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "build": "touch",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_P2_PRESS": "right@200+30"
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "cosmetic_cap": 4,
+  "cosmetic_overalls": 3,
+  "cosmetic_partner": 6,
+  "cosmetic_goombella_helmet": 2
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "stick -127 0 25",
+  "wait 300",
+  "shot twin",
+  "end"
+ ],
+ "expect_shots": [
+  "twin"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] tint: character/pera/MAR wears 0:6E2896,1:FAD21E,",
+  "^\\[remake3d\\] tint: character/pera/#h783f58df611585da wears 2:2846E6,12:28AA32,",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remake3d\\] tint: (warning: )?[#\\w]+ has no rule"
+ ],
+ "timeout": 900
+}

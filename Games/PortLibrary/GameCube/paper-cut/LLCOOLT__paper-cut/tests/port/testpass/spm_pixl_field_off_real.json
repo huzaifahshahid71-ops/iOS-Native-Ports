@@ -1,0 +1,58 @@
+{
+ "desc": "Super Paper Mario's Pixls as your partners OFF (Lab spm_link only; a disc linked, $PAPERCUT_SPM_DISC; skipped without it): spm_pixl_field_boomer_real's steps with the Pixls' one switch off (pixls=0; on by default since 02f753720): no Pixl anywhere (no model given to the game, no stand-in), Bobbery as himself opens the same wall from the floor in front of it, facing it (goto a_dom_kabe_1 sets Mario on the pipe behind the wall, where his bomb goes off out of reach): the game as before",
+ "groups": [
+  "spm",
+  "spm_pixl_field"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "pixls": 0
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto -558 75 -40",
+  "wait 90",
+  "hold up 4",
+  "wait 20",
+  "shot bobbery_stand",
+  "press x",
+  "wait 240",
+  "shot bobbery_after",
+  "where flag GSWF_TIK01_WALL1_BOMBED",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "\\[input\\] where flag GSWF_TIK01_WALL1_BOMBED \\(\\d+\\) = 1",
+  "where: map 'tik_01', .*control 1, .*partner 3 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "^\\[spm\\] Pixl ",
+  "^\\[spm\\] model a/FRY_"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "bobbery_stand",
+  "bobbery_after"
+ ],
+ "start": "tik_01@dokan_2.s405.p3-1-2-4-5-6-7"
+}

@@ -1,0 +1,59 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "background_input": 1
+ },
+ "timeout": 360,
+ "desc": "Sound packs (idea ballot 2): a mod with sounds/SFX_MARIO_JUMP1.wav and SFX_MARIO_LANDING1.wav (generated tones, 22 kHz stereo and loud) takes the place of Mario's jump and landing: read, made quieter to the cap, resampled to 32 kHz, and played when Mario jumps in the field",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "sound_pack",
+  "mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_SOUND_PACK_LOG": "1"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_sound_pack_fixture.py",
+   "args": [
+    "SFX_MARIO_JUMP1",
+    "SFX_MARIO_LANDING1"
+   ],
+   "dest": "mods/test-sound-pack"
+  }
+ ],
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot jumped",
+  "end"
+ ],
+ "expect_shots": [
+  "jumped"
+ ],
+ "log_must": [
+  "^\\[mods\\] sound packs: 2 sounds replaced",
+  "^\\[soundpack\\] SFX_MARIO_JUMP1: made [0-9.]+ dB quieter",
+  "^\\[soundpack\\] played SFX_MARIO_JUMP1",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ]
+}

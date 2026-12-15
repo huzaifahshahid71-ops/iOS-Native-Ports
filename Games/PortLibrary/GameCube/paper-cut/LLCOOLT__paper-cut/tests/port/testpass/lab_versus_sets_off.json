@@ -1,0 +1,52 @@
+{
+ "desc": "Lab versus_sets off: a set-up saved with a best-of-3 format starts one fight as before (no Showdown, no card, no results card), back in Rogueport with the file as it was",
+ "groups": [
+  "labs_versus"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_LABS": "all,-versus_sets,-exhibition_medals",
+  "TTYD_RESULTS_HOLD": "400",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_VERSUS_TEST": "1",
+  "TTYD_MODERUN_VERSUS_CPU": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60"
+ },
+ "user_files": [
+  "tests/port/testpass/showdown/bo3.txt>versus.txt"
+ ],
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait_seq 4 4000",
+  "wait_seq 2 30000",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "\\[versus\\] the fight starts",
+  "\\[versus\\] .* wins \\(result",
+  "\\[moderun\\] Versus over after",
+  "\\[moderun\\] check after Versus: .*story same"
+ ],
+ "log_must_not": [
+  "\\[versus\\] showdown",
+  "\\[results\\] versus"
+ ],
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

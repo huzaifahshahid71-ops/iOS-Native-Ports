@@ -1,0 +1,46 @@
+{
+ "desc": "Spin Dash in Brothers mode (#51): player 2 walks Luigi right, then taps L: Luigi spins too, by his own controller (Mario stands); again from a run, player 2's stick held right well past the spin's end, as a player holds it; Mario watched the whole time (never stuck, never without control)",
+ "groups": [
+  "pm64",
+  "pm64_spin",
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 700,
+  "TTYD_SET_second_player": "1",
+  "TTYD_SET_brothers_mode": "1",
+  "TTYD_P2_PRESS": "right@200+30,l@240+2,right@300+140,right+l@360+2"
+ },
+ "settings": {
+  "pm64_spin": 1
+ },
+ "input": [
+  "wait 250 # timed: TTYD_P2_PRESS count frames from the script's first step",
+  "shot luigi_spin",
+  "watch 400",
+  "expect control 10",
+  "end"
+ ],
+ "expect_shots": [
+  "luigi_spin"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi spins at .*: \\d+ frames",
+  "\\[brothers\\] Luigi spins at .* toward 90: \\d+ frames",
+  "\\[input\\] frame \\d+: expect control: back after"
+ ],
+ "log_must_not": [
+  "\\[spin\\] Mario spins",
+  "OSPanic"
+ ],
+ "timeout": 150,
+ "transition_exempt": "player 2's Luigi is held through by TTYD_P2_PRESS; the input steps check Mario (player 1) only, so Luigi's control back is not asserted yet (an expect control for player 2: a follow-up step)"
+}

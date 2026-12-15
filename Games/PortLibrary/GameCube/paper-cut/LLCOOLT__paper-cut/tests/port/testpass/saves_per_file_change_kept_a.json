@@ -1,0 +1,58 @@
+{
+ "desc": "Settings per save file, a change while playing (guilt6909's 'settings change between starts', part 1): the full run's 02 checkpoint loaded as file 1 and saved (its block, with its id), then Fast battle menus switched on in play and settings.txt written, with no save of the game since: the change is kept for that file in its library's settings_since_save.txt",
+ "groups": [
+  "saves",
+  "settings_persist"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "settings": {
+  "settings_per_file": 1,
+  "save_library": 1,
+  "fast_battle_menus": 0
+ },
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SETTINGS_SAVE_AT_END": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "save",
+  "wait 400",
+  "setting fast_battle_menus 1",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[savefiles\\] file \\S+ saved with its own settings",
+  "^\\[savefiles\\] file \\S+: fast_battle_menus=1 kept for it until its next save$"
+ ],
+ "file_must": {
+  "user/Save files/USA/settings_since_save.txt": [
+   "(?m)^[0-9a-f]+ fast_battle_menus 1$"
+  ]
+ },
+ "timeout": 240
+}

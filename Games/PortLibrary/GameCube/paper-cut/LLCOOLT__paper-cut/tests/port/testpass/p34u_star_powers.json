@@ -1,0 +1,49 @@
+{
+ "groups": [
+  "coop",
+  "p34",
+  "p34_units"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1
+ },
+ "desc": "Four fighters (T6): with Sweet Treat, Power Lift and Earth Tremor and a full Star Power, the battle's star powers reach players 3 and 4's own fighters as they reach the partner (healed and cured, raised), and Earth Tremor runs with them standing. Auto-played (the auto battle picks the Special moves it can pay for); the extras' HP lines are the check",
+ "backend": "offscreen",
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_SET_four_fighters": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 120,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_P4_PRESS": "start@260",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 300",
+  "join 1",
+  "join 2",
+  "join 3",
+  "special 7",
+  "maxsp 600",
+  "sp 600",
+  "wait 150",
+  "battle 0",
+  "wait_command mario 1500",
+  "extra_hp 1",
+  "wait_seq 2 10000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[extras\\] P3's .* in the battle",
+  "^\\[input\\] extra_hp 1: set on player 3's \\(or 4's\\) own fighter",
+  "^\\[extras\\] after the battle: P3's"
+ ],
+ "timeout": 600
+}

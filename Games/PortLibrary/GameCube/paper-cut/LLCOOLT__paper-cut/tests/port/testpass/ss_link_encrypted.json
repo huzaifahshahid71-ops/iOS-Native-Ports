@@ -1,0 +1,50 @@
+{
+ "desc": "An encrypted 3DS game file picked for the Sticker Star link (Lab ss_link): a made-up NCSD with no game data in it (tools/port/make_ss_test.py), as a dump nobody decrypted: refused with the message that says its game data is encrypted, nothing linked, the game's own music plays (headless, Petal Meadows)",
+ "groups": [
+  "sticker_star",
+  "ss_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_SS_SOURCE": "{out}/user/encrypted.3ds",
+  "TTYD_LABS": "ss_link",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 1800
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_ss_test.py",
+   "args": [],
+   "dest": "encrypted.3ds"
+  }
+ ],
+ "settings": {
+  "ss_music": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ss\\] TTYD_SS_SOURCE: refused: That file's game data is encrypted, so Paper Cut can't read it\\. ",
+  "^\\[music log\\] BGM on: channel \\d asks BGM_STG1_HEI1 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "can't be played",
+  "\\[music\\] \\S+: Sticker Star: ",
+  "^\\[ss\\] linked"
+ ],
+ "timeout": 300
+}

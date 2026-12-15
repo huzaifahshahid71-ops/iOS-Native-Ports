@@ -1,0 +1,102 @@
+{
+ "desc": "Playtest2 (liarsden, cliffordlonghead 11-24): the Party tab's wheel on Paper Mario 64's own page (each game's partners on its own page), TTYD look on (GC look): R to the page, each of the eight selected in turn (Goombario, Kooper, Bombette, Parakarry, Watt, Sushie, Lakilester, Bow). The ones behind are dimmed and still as the Thousand-Year Door's own partners there (0x80 grey, their first frame), every one of them alike (Parakarry and Bow were dimmed, the rest bright and moving); the one in front walks lit, facing right as the TTYD partners do. Timing: every looping posed row of every partner (each one's idle and walk among them) loops on PM64's own clock (its sprite row's waits are 60ths of a second: PM64 steps every other retrace and takes 2 off a wait each step), and the picked one's walk plays one frame a retrace (Parakarry's flap: his walk F2, 22 frames)",
+ "groups": [
+  "pm64",
+  "pm64_paper_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 1,
+  "window_w": 1920,
+  "window_h": 1080,
+  "widescreen": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 30",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "press r",
+  "wait 40",
+  "wait 100",
+  "shot sel_goombario",
+  "press right",
+  "wait 40",
+  "wait 100",
+  "shot sel_kooper",
+  "press right",
+  "wait 40",
+  "wait 100",
+  "shot sel_bombette",
+  "press right",
+  "wait 40",
+  "wait 100",
+  "shot sel_parakarry",
+  "press right",
+  "wait 40",
+  "wait 100",
+  "shot sel_watt",
+  "press right",
+  "wait 40",
+  "wait 100",
+  "shot sel_sushie",
+  "press right",
+  "wait 40",
+  "wait 100",
+  "shot sel_lakilester",
+  "press right",
+  "wait 40",
+  "wait 100",
+  "shot sel_bow",
+  "end"
+ ],
+ "expect_shots": [
+  "sel_goombario",
+  "sel_kooper",
+  "sel_bombette",
+  "sel_parakarry",
+  "sel_watt",
+  "sel_sushie",
+  "sel_lakilester",
+  "sel_bow"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD look: Goombario drawn as a TTYD model \\(menu\\)$",
+  "\\[pm64\\] TTYD look: Kooper drawn as a TTYD model \\(menu\\)$",
+  "\\[pm64\\] TTYD look: Lakilester drawn as a TTYD model \\(menu\\)$",
+  "\\[pm64\\] TTYD look: Parakarry drawn as a TTYD model \\(menu\\)$",
+  "\\[pm64\\] TTYD look: Sushie drawn as a TTYD model \\(menu\\)$",
+  "\\[pm64\\] TTYD look: Bombette drawn as a TTYD model \\(menu\\)$",
+  "\\[pm64\\] TTYD look: Watt drawn as a TTYD model \\(menu\\)$",
+  "\\[pm64\\] TTYD look: Bow drawn as a TTYD model \\(menu\\)$",
+  "\\[pm64\\] Party tab: behind, still and dimmed: Parakarry",
+  "\\[pm64\\] Party tab: behind, still and dimmed: Sushie",
+  "\\[pm64\\] Party tab: behind, still and dimmed: Kooper",
+  "\\[pm64\\] rate: (\\d+) of \\1 looping rows on PM64's own timing",
+  "\\[pm64\\] rate: Parakarry F2 played: model loop \\d+ retraces \\(poses \\d+ frames at 0\\.60x, on time\\)"
+ ],
+ "timeout": 240,
+ "new": true,
+ "log_must_not": [
+  "\\[pm64\\] rate: .* OFF\\)",
+  "\\[pm64\\] rate: off: "
+ ]
+}

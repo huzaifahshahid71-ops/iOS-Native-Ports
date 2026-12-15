@@ -1,0 +1,46 @@
+{
+ "desc": "Vivian's Shade Fist and Veil in battle (tik_01, battle 25) with the remake look on (liarsden, #testers 11-28: 'doesn't extend, her sprite just moves off the ground and hits'): she sinks into her shadow and rises out of it on the remake's own shadow strip, stretching up out of the floor, not the GameCube's flat card wearing the remake's Vivian. Her picks logged: p_bibi's sink and rise by the table. Shots as gh54_vivian_tail_battle's, plus her rise beside the foe",
+ "groups": [
+  "remake_anim",
+  "battles"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "pm64_partners": 0,
+  "remake_models_on": 1
+ },
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_ONLY": "Shade Fist,Veil",
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "input": "tests/port/input/gh54_vivian_tail_battle.txt",
+ "expect_shots": [
+  "shade_fist_a",
+  "veil_a"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] p_bibi c_vivian:PM_B_1 -> .* \\(table\\)$",
+  "^\\[remake3d\\] p_bibi c_vivian:PM_B_2 -> .* \\(table\\)$",
+  "^\\[movesweep\\] \\S+ 'Shade Fist' \\(row \\d+ of \\d+, rank \\d\\): used$",
+  "^\\[movesweep\\] \\S+ 'Veil' \\(row \\d+ of \\d+, rank \\d\\): used$"
+ ],
+ "log_must_not": [
+  "\\[movesweep\\] .*STUCK"
+ ],
+ "timeout": 600
+}

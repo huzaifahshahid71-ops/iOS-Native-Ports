@@ -1,0 +1,95 @@
+{
+ "desc": "Badges v2, the badge folder's stall (Lab badge_stall) by the controller: Mario walks up to the badge folder in Rogueport's plaza, talks (A), picks Fold two badges into one; the Start menu opens on the Badges tab with the builder titled The badge folder's stall; down to Combine, A twice folds Power Jump and Charge into one (coins); B back out. Shots: the talk, the choice, the stall's page, the folded badge; A on until the Badges page is open (the folder's answer runs a page more)",
+ "groups": [
+  "badges_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_lab_badge_stall": "1"
+ },
+ "settings": {
+  "badge_builder": 1,
+  "pc_badges": 1
+ },
+ "input": [
+  "shot clip_start",
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "walk_to npc pc_merchant 600",
+  "wait 30",
+  "press a",
+  "wait 20",
+  "wait 60",
+  "shot talk",
+  "press_until_choice a 1500",
+  "wait 20",
+  "shot choice",
+  "press down",
+  "wait 20",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "wait 60",
+  "press_until_menu a 900",
+  "wait 20",
+  "wait 60",
+  "shot stall_page",
+  "press down",
+  "wait 20",
+  "wait 10",
+  "press down",
+  "wait 20",
+  "wait 10",
+  "press down",
+  "wait 20",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "wait 20",
+  "press a",
+  "wait 20",
+  "wait 40",
+  "shot folded",
+  "press b",
+  "wait 20",
+  "wait 30",
+  "press b",
+  "wait 20",
+  "wait 30",
+  "press b",
+  "wait 20",
+  "wait 30",
+  "press b",
+  "wait 20",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "stall_page",
+  "folded"
+ ],
+ "log_must": [
+  "\\[battlex\\] badge merchant in gor_01: \\d+ badges",
+  "\\[badges\\] stall: fold asked \\(the Badges page next\\)",
+  "\\[badges\\] stall: the builder opened at the stall",
+  "\\[badgebuild\\] combined 0x[0-9a-f]+ \\(\\d+ BP\\) \\+ 0x[0-9a-f]+ \\(\\d+ BP\\): slot 0, item 0x1d0",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[badges\\] stall: the fold request lapsed"
+ ],
+ "timeout": 700,
+ "start": "gor_01.s405.xc659f0"
+}

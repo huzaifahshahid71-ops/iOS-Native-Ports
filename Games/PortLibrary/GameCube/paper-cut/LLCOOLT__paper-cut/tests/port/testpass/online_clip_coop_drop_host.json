@@ -1,0 +1,74 @@
+{
+ "desc": "Online co-op, the host's connection gone 8 seconds (TTYD_NET_FAULTS offline_ms on the host), both screens side by side: the guest's screen says it is waiting for the host to come back (its world held), the host's shows Reconnecting... in the connection icon's place; the link back, the same session goes on with no jump on either screen",
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_NET_FAULTS": "offline_ms:1500-8000"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "hold left 200",
+     "wait 1600",
+     "hold right 200",
+     "wait 400",
+     "shot clip_end",
+     "wait 900"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "hold right 200",
+     "wait 2000",
+     "wait 600",
+     "shot clip_end",
+     "wait 900"
+    ],
+    "log_must": [
+     "co-op: the host's game is gone: waiting",
+     "co-op: the host's game is back after"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 4000,
+  "step": 4,
+  "feature": "Online co-op: the host's connection drops and comes back",
+  "shows": "linked -> the host offline 8 s (waiting / reconnecting on each screen) -> back, the same session"
+ },
+ "timeout": 600,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "online",
+  "review"
+ ]
+}

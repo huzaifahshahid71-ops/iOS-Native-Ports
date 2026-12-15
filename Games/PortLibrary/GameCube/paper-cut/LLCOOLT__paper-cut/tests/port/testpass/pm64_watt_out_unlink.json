@@ -1,0 +1,57 @@
+{
+ "desc": "Paper Mario 64 partners: Watt out in Ms. Mowz's slot (she isn't recruited), then the ROM unlinked while he's out: another joined partner comes out in his place, so an unrecruited Ms. Mowz never follows Mario (nor is saved as out) (the members' log since 766b047c2: \"[member] Mowz slot held by Watt\" / \"[member] Mowz slot put away\"; the partner out after the unlink read by where)",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "13,90",
+  "TTYD_PM64_UNLINK_AT": 600,
+  "TTYD_EXIT_FRAMES": 1400
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait_live",
+  "wait 400 # timed: TTYD_WHEEL_TEST holds the Partner wheel 90 frames from the field's first free frame",
+  "shot watt_out",
+  "wait 500",
+  "shot after_unlink",
+  "where after_unlink",
+  "wait 200",
+  "shot later",
+  "end"
+ ],
+ "expect_shots": [
+  "watt_out",
+  "after_unlink"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[member\\] Mowz slot held by Watt",
+  "\\[pm64\\] Watt in 7's place",
+  "\\[pm64\\] TTYD_PM64_UNLINK_AT: unlinked",
+  "(?s)\\[pm64\\] TTYD_PM64_UNLINK_AT: unlinked.*\\[input\\] where: map 'gor_01', .*partner [1-6] ",
+  "\\[member\\] Mowz slot put away: Ms\\. Mowz not recruited"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] Ms. Mowz joined",
+  "(?s)\\[pm64\\] TTYD_PM64_UNLINK_AT: unlinked.*\\[input\\] where: map 'gor_01', .*partner 7 "
+ ],
+ "timeout": 180,
+ "groups": [
+  "pm64",
+  "pm64_field",
+  "pm64_rpm",
+  "release"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ]
+}

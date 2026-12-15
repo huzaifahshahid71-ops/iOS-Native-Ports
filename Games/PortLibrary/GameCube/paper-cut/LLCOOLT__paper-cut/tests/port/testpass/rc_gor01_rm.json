@@ -1,0 +1,47 @@
+{
+ "desc": "Remake cameras A/B: Rogueport Square (gor_01) with the remake's own camera road (on by default in the remake look): the remake's framing (pivot on the floor, the front curve's limits), same walk as rc_gor01_gc",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 240",
+  "shot stand",
+  "stick 90 0 60",
+  "wait 90",
+  "shot walk",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "stand",
+  "walk"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake-cam\\] gor_01 \\(gor_01\\): \\d+ curves"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "new": true
+}

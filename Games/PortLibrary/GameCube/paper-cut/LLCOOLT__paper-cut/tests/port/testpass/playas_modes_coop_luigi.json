@@ -1,0 +1,94 @@
+{
+ "desc": "Play as Luigi, coop: The Pit in co-op: the pick on Mario's side, a second player on the partner (from moderun_pitcoop; docs/PLAY_AS.md's modes table)",
+ "groups": [
+  "playas_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "playable_luigi": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN_PITCOOP": "2",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "input": [
+  "wait_map jon_00 3000",
+  "wait 120",
+  "where",
+  "fight 3000",
+  "wait 300",
+  "walk_to 0 70 900",
+  "wait 10",
+  "hold up+a 12",
+  "hold up 6",
+  "wait 30",
+  "walk_to 0 0 120",
+  "where",
+  "hold down 60",
+  "wait 400",
+  "where",
+  "fight 3000 any",
+  "until battle over 9000",
+  "until control 1200",
+  "wait 300",
+  "walk_to 0 70 900",
+  "wait 10",
+  "hold up+a 12",
+  "hold up 6",
+  "wait 30",
+  "walk_to 0 0 120",
+  "where",
+  "hold down 60",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "\\[moderun\\] Pit in co-op asked: 2 floors, then leave",
+  "\\[pit\\] co-op run from gor_01",
+  "\\[moderun\\] Pit of 100 Trials in co-op started",
+  "\\[input\\] frame \\d+: fight enemy: beaten after \\d+ frames[\\s\\S]*\\[input\\] frame \\d+: fight enemy: beaten after",
+  "\\[moderun\\] Pit in co-op: floor 3 reached",
+  "\\[moderun\\] Pit of 100 Trials in co-op: leave asked \\(in the field\\)",
+  "\\[modes\\] leave: Pit of 100 Trials in co-op$",
+  "\\[pit\\] co-op run over at floor 3,",
+  "\\[moderun\\] Pit of 100 Trials in co-op over after",
+  "\\[moderun\\] control back after Pit of 100 Trials in co-op: .*lending 0",
+  "\\[moderun\\] check after Pit of 100 Trials in co-op: stats \\w+, partners same, badges same, items \\w+, key items same, coins \\d+ -> \\d+, star points \\d+ -> \\d+, story same",
+  "\\[moderun\\] done",
+  "^\\[play-as\\] battle: Mario \\S+ 1 [A-Za-z]"
+ ],
+ "log_must_not": [
+  "\\[input\\] battle: no enemy NPC",
+  "\\[input\\] fight: no enemy NPC on this map",
+  "\\[input\\] frame \\d+: walk_to .*: not reached",
+  "\\[moderun\\] leave refused",
+  "\\[moderun\\] control not back",
+  "Another mode is running"
+ ],
+ "timeout": 450,
+ "shots": [
+  1500,
+  3000,
+  6000
+ ],
+ "shots_partial": true
+}

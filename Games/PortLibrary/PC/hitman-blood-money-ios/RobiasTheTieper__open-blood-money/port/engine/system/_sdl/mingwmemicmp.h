@@ -1,0 +1,8 @@
+#ifndef OPENBLOOD_PORT_ENGINE_SYSTEM_SDL_MINGWMEMICMP_H
+#define OPENBLOOD_PORT_ENGINE_SYSTEM_SDL_MINGWMEMICMP_H
+
+#define NO_OLDNAMES
+#include <corecrt_memory.h>
+#undef NO_OLDNAMES
+
+#endif

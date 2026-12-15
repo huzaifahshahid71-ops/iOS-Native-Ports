@@ -1,0 +1,100 @@
+{
+ "desc": "Dusk rides on the Excess Express (Experimental express_dusk, its setting on) through its transitions: the ride of express_dusk_ride (cabin 5, the corridor, the dining car, all at dusk: rsh_02_b to rsh_03_b by the cars' doors), the Start menu opened and closed in the dining car, the file saved and loaded again (quick resume's Continue): Mario back in the dusk dining car (rsh_03_b). Stills: the cabin, the corridor, the dining car, the menu, after the reload.",
+ "groups": [
+  "t_postgame",
+  "express_dusk",
+  "grad_c",
+  "grad_c_trans"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000
+ },
+ "settings": {
+  "pg_express_dusk": 1,
+  "quick_resume": 1
+ },
+ "timeout": 1200,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "give 0x35",
+  "wait 10",
+  "shot clip_start",
+  "goto -300 80 100",
+  "wait 20",
+  "walk_to npc sjis:897788F5 600",
+  "press a",
+  "press_until_map a rsh_02_b 3600",
+  "press_until_control a 3000",
+  "wait 30",
+  "where",
+  "shot dusk_cabin",
+  "walk_to a_tobira_5 stop 300",
+  "walk_to -220 -40 8",
+  "press a",
+  "wait 30",
+  "press_until_control a 600",
+  "wait 20",
+  "shot dusk_corridor",
+  "walk_to -370 0 900",
+  "walk_to -380 -100 300",
+  "stick -127 0 30",
+  "press a",
+  "press_until_control a 3000",
+  "wait 30",
+  "where",
+  "shot dusk_dining",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 30",
+  "shot menu_dining",
+  "press b",
+  "wait 30",
+  "dev expect menu closed",
+  "save",
+  "wait 60",
+  "resume_continue",
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "shot reloaded_dining",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "dusk_cabin",
+  "dusk_corridor",
+  "dusk_dining",
+  "menu_dining",
+  "reloaded_dining"
+ ],
+ "log_must": [
+  "^\\[express\\] dusk ride: rsh_02_a -> rsh_02_b \\(story 405, from Rogueport\\)$",
+  "^\\[input\\] where: map 'rsh_02_b'",
+  "^\\[input\\] where: map 'rsh_03_b'",
+  "^\\[input\\] where: map 'rsh_03_b'",
+  "^\\[flows\\] ok: menu open",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL",
+  "\\[mapchange\\] no map"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Dusk rides on the Excess Express",
+  "shows": "Rogueport Station: a ride; the Excess Express at dusk: cabin 5, the corridor, the dining car, a menu, a reload"
+ },
+ "start": "gor_04.s405"
+}

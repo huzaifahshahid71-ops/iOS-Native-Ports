@@ -1,0 +1,71 @@
+{
+ "desc": "Paper notes by the touch controls, 0.5.1's way (the default: Read paper notes with A off; the touch build, a phone's screen sideways; Paper Mario's Spin Dash on, a ROM linked; TTYD_NOTES_TEST, no relay; Rogueport's harbour): the stick turns Mario to the gold note, no \"!\" over it, the balloon saying \"Tap: Read\"; the touch A by it is the game's (a jump), the note stays shut; the touch L by it opens it (no spin), the touch B closes it; the touch Spin Dash button by the note spins him (the swirl is the Spin Dash's own, never the notes')",
+ "groups": [
+  "notes",
+  "notes_input",
+  "touch",
+  "touchspin",
+  "pm64_spin"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "build": "touch",
+ "settings": {
+  "paper_notes": 1,
+  "pm64_spin": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 8 5 4;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "300",
+  "TTYD_TOUCH_DEVICE": "1920x1080@370",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "input": [
+  "wait 380",
+  "dev touch stick-right 2",
+  "wait 12",
+  "shot faced",
+  "dev touch a 4",
+  "wait 60",
+  "shot jumped",
+  "dev touch l 4",
+  "wait 20",
+  "shot opened",
+  "dev touch b 4",
+  "wait 30",
+  "dev touch spin 4",
+  "wait 20",
+  "shot spun",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "faced",
+  "jumped",
+  "opened",
+  "spun"
+ ],
+ "timeout": 280,
+ "log_must": [
+  "^\\[notes\\] drawn: .*balloon t0; text 'A Star Piece hidden here\\?'; text '\\+4'; prompt 'Tap: Read'",
+  "^\\[notes\\] A by t0 was the game's: motion \\d+",
+  "^\\[notes\\] read t0 by L$",
+  "^\\[notes\\] closed t0 \\(B\\)$",
+  "\\[touch\\] spin button pressed \\(port 0\\)",
+  "\\[spin\\] Mario spins at .*: \\d+ frames"
+ ],
+ "log_must_not": [
+  "^\\[notes\\] A opens t0",
+  "^\\[notes\\] read t0 by A$",
+  "^\\[notes\\] drawn: .*mark t0",
+  "\\[spin\\] Mario spins at(?:.*\\n)*?\\[notes\\] read t0 by L",
+  "\\[input\\] FAIL"
+ ],
+ "new": true
+}

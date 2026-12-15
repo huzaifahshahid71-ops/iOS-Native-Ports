@@ -1,0 +1,53 @@
+{
+ "desc": "Paper Mario 64 partners: Watt's electrified body (PM64's ACTOR_EVENT_FLAG_ELECTRIFIED): eki_02's battle 7 Spiky Parabuzzies (contact dives, random targets, no electric resistance) take 1 each time they touch her and their hit still lands; Mario's side is never shocked. Watt worn by her GSW word (2018 = 5); no god mode or guard assist, foes at 999 HP, Mario and Watt at 99 HP",
+ "groups": [
+  "pm64",
+  "pm64_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "eki_02",
+  "TTYD_STORY": 330,
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 80,
+  "TTYD_FOE_HP": 999,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "gsw 2018 5",
+  "maxhp 99",
+  "practice partner 7 maxhp 99",
+  "practice partner 7 hp 99",
+  "battle 7",
+  "wait 600",
+  "shot battle",
+  "wait 9000",
+  "end"
+ ],
+ "expect_shots": [
+  "battle"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] Watt's body: \\S+ touches her: shocked",
+  "\\[pm64\\] Watt hit by \\S+ \\(not electric\\): [1-9]\\d* damage",
+  "\\[pm64\\] Watt's body shocked \\S+: 1 damage"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] Watt's body shocked \\S+: (0|[2-9]|\\d\\d+) damage"
+ ],
+ "new": true,
+ "timeout": 500
+}

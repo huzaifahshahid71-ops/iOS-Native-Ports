@@ -1,0 +1,66 @@
+{
+ "desc": "A versus battle from the title, no file: the hub over the title on the Party games page's Versus battle (shown over the title too); A opens its set-up page, up goes round to Fight!, A keeps the fight (the set-up kept as chosen), the menu closes, the hidden hold room starts it in the Glitz Pit's ring, left 600 frames in (TTYD_MODERUN_LEAVE), back in the hidden hold room and straight to the title's Modes list; nothing is saved",
+ "groups": [
+  "modes",
+  "title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PAUSE_ROW": "Modes/Party/Versus battle",
+  "TTYD_MODERUN": 1,
+  "TTYD_MODERUN_LEAVE": 1200,
+  "TTYD_EXIT_FRAMES": 7000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "press start",
+  "wait 40",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 150",
+  "press a",
+  "wait 60",
+  "shot 01_versus_setup_over_title",
+  "press up",
+  "wait 20",
+  "press a",
+  "wait_seq 4 3000",
+  "until battle menu 3000",
+  "wait 20",
+  "shot 02_the_fight",
+  "dev until menu 4000",
+  "dev wait 120",
+  "shot 03_back_on_the_list",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_versus_setup_over_title",
+  "02_the_fight",
+  "03_back_on_the_list"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "(?s)^\\[title\\] Modes: Versus battle picked: into it from the hold room.*^\\[title\\] Modes: Versus battle: \\(started\\).*^\\[title\\] Modes: Versus battle on.*^\\[moderun\\] leave asked.*^\\[title\\] Modes: back to the title.*^\\[title\\] Modes: back on the list"
+ ],
+ "log_must_not": [
+  "the hold room shown",
+  "hidden too long",
+  "didn't start",
+  "Mario never free",
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "STUCK"
+ ]
+}

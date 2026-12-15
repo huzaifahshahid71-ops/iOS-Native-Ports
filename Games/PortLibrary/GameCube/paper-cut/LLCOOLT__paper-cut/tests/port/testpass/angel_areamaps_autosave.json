@@ -1,0 +1,57 @@
+{
+ "desc": "Player report (Discord, 0.6.0 EU Android: Fast Travel forgot places already visited): a file loaded from the file select reads its area maps as of the card save (file<N>.saved.txt), which only a Save Block save wrote; autosave wrote the card without it, so a load after autosaves forgot every room seen since the last Save Block (and the next write put that over the whole record). The plaza file walked east into gor_02, autosaved there: the save copy has gor_02 as a room Mario has been in",
+ "groups": [
+  "player_reports",
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "settings": {
+  "autosave": 1
+ },
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LOAD_SAVE_SLOT": "0"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "walk_to 0 50 900",
+  "walk_to e_bero 1800",
+  "until still 2400",
+  "press_until_control a 1800",
+  "wait 60",
+  "wait 20",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[autosave\\] file 1 saved in gor_02"
+ ],
+ "timeout": 240,
+ "file_must": {
+  "user/AreaMaps/G8ME01/file1.saved.txt": [
+   "(?m)^m gor_02\\r?$"
+  ]
+ }
+}

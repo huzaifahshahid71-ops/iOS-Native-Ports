@@ -1,0 +1,49 @@
+{
+ "desc": "Launcher, Mods > Browse with no connection and the list kept an hour ago (mods_browse_cache.json): that list shown, said so with its date",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_MODS_VIEW": "browse",
+  "TTYD_MODBROWSE_API": "{out}/user/no_listing_here.json",
+  "TTYD_LAUNCHER_SHOT": "3:modbrowse_offline_kept"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "cache"
+   ],
+   "dest": "mods_browse_cache.json"
+  }
+ ],
+ "log_must": [
+  "^\\[modbrowse\\] offline: no connection \\(the test's listing isn't there\\) \\(showing the list kept before\\)$",
+  "^\\[modbrowse\\] showing 2 of 2 "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod"
+ ],
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_offline_kept"
+ ]
+}

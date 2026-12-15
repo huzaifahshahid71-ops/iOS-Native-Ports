@@ -1,0 +1,68 @@
+{
+ "desc": "\"Previously on...\" (port/include/port/story_recap.h) on a chapter 6 save (74_ghost_diary's checkpoint, the Excess Express) loaded as ten days away: right turns to the party page, left back a page, a right click (B) closes it",
+ "groups": [
+  "recap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "74_ghost_diary"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_LABS": "recap",
+  "TTYD_RECAP_AGE_DAYS": "10",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "shot clip_start",
+  "wait 360",
+  "shot recap_ch6_page1",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 30",
+  "shot recap_ch6_page3",
+  "press left",
+  "wait 30",
+  "shot recap_ch6_page2",
+  "back",
+  "wait 60",
+  "shot recap_ch6_closed",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "recap_ch6_page1",
+  "recap_ch6_page3",
+  "recap_ch6_page2",
+  "recap_ch6_closed"
+ ],
+ "log_must": [
+  "^\\[recap\\] built: story (29\\d|30\\d), chapter 6, map rsh_",
+  "^\\[recap\\] shown \\(after days away\\)",
+  "^\\[recap\\] page 3",
+  "^\\[recap\\] closed \\(skipped, on page 2\\)",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "\"Previously on...\"",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "settings": {
+  "recap_on": 1
+ }
+}

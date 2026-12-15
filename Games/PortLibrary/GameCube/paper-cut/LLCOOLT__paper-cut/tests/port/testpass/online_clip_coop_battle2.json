@@ -1,0 +1,79 @@
+{
+ "desc": "Online co-op shared battle, both screens side by side: in hei_03 the host (Mario) starts the four Goombas' script battle with the guest playing the partner (the auto battler on both); the battle's entry, every turn, the hits and the end back in the field look the same on both screens at the same moments, with each player's own command menu on their own screen only",
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_BATTLE_LOG": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 200",
+     "shot clip_start",
+     "give 148",
+     "battle 4",
+     "wait_seq 4 3000",
+     "wait_seq 2 7000",
+     "until still 900",
+     "wait 20",
+     "shot clip_end",
+     "wait 600"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_BATTLE_LOG": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 200",
+     "shot clip_start",
+     "wait_peer battle 8000",
+     "wait_peer !battle 8000",
+     "wait 180",
+     "shot clip_end",
+     "wait 600"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true,
+   "same_hits": true,
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 8000,
+  "step": 4,
+  "feature": "Online co-op: a shared battle",
+  "shows": "the battle started by the host -> every turn on both screens -> back in the field"
+ },
+ "timeout": 700,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "online",
+  "review"
+ ]
+}

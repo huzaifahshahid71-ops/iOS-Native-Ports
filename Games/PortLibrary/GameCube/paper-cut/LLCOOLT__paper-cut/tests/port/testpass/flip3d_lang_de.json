@@ -1,0 +1,61 @@
+{
+ "desc": "Flip to 3D (Experimental) in German menus (US disc): with Tippi out no on-screen Flip button is drawn; in gor_01 (every room flips now) the held partner button flips",
+ "groups": [
+  "flip3d",
+  "flip3d_lang"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "menu_language": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 40",
+  "shot button_de",
+  "dev pad 1 x 40",
+  "dev wait 50",
+  "shot flipped_de",
+  "dev wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "button_de",
+  "flipped_de"
+ ],
+ "log_must": [
+  "^\\[flip3d\\] to 3D in gor_01 \\(Tippi: the partner button held\\)$",
+  "^\\[flip3d\\] flipped \\(gor_01\\)$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached",
+  "^\\[pixl\\] Tippi: pointer out$",
+  "^\\[flip3d\\] refused"
+ ],
+ "timeout": 600
+}

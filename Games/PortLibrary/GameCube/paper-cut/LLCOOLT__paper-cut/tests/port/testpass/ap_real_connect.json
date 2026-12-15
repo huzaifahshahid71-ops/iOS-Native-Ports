@@ -1,0 +1,63 @@
+{
+ "desc": "Archipelago built in against a REAL server (Archipelago 0.6.8's MultiServer.py with the TTYD apworld 0.14.1: the ap-rig folder, tools/port/ap_real_server.py, seed ttyd_smoke: Mario's TTYD slot and Checker's ChecksFinder slot): the client connects with no seed file as slot Mario, takes the room's seed by LocationScouts, is given the slot's starting items (2 Fire Flowers, a Mushroom, 10 Coins, Koops) in the field with control, and sends the Old Letter's location; the server's own log shows the join and the find",
+ "groups": [
+  "ap_real",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "needs_ap_rig": [
+  "ttyd_smoke"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "ttyd_smoke",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "300"
+   ],
+   "dest": "ap_server.log"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": "tests/port/input/ap_real_connect.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "archipelago: the server's seed: \\d+ placements",
+  "archipelago: gave item 77772059 \\(game item 0x[0-9A-F]+\\), 1 of 5",
+  "archipelago: gave item 77772059 \\(game item 0x[0-9A-F]+\\), 2 of 5",
+  "archipelago: gave item 77772120 \\(game item 0x[0-9A-F]+\\), 3 of 5",
+  "archipelago: gave item 77772000 \\(game item 0x[0-9A-F]+\\), 4 of 5",
+  "archipelago: gave item 77772104 \\(game item 0x[0-9A-F]+\\), 5 of 5",
+  "archipelago: 1 location\\(s\\) checked",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "file_must": {
+  "user/ap_server.log": [
+   "Notice \\(all\\): Mario \\(Team #1\\) playing Paper Mario: The Thousand-Year Door has joined",
+   "\\(Team #1\\) Mario sent .* \\(Rogueport Center: Old Letter\\)"
+  ]
+ },
+ "timeout": 300
+}

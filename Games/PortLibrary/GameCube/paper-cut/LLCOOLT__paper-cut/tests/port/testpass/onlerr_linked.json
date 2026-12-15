@@ -1,0 +1,56 @@
+{
+ "desc": "the Paper Mario 64 partners on in one game only: 'Your linked games don't match.' and 'Link Paper Mario 64 to join this game: Settings, Games and mods, Your games.' (protocol 13: the guest has no ROM linked) in the guest's join window; Aurora, captured. The headless host stays 24000 frames (onlerr_full's): at 9000 it ran out in 36 s under TTYD_FAST, before the Aurora guest got to the room",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all",
+  "TTYD_MIX_BACKENDS": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 23900"
+    ],
+    "env": {
+     "TTYD_SYNC_MODS": "pm64",
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_EXIT_FRAMES": 24000
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "aurora",
+    "input": [
+     "wait 1500"
+    ],
+    "shots": [
+     1100,
+     1500
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 1600
+    },
+    "log_must": [
+     "fail: shown linked \\(join\\): Your linked games don't match\\. \\| Link Paper Mario 64 to join this game: Settings, Games and mods, Your games\\."
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

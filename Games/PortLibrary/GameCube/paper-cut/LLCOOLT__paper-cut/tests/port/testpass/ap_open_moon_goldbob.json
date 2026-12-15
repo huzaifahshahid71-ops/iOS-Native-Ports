@@ -1,0 +1,72 @@
+{
+ "desc": "Archipelago, chapters in any order, the moon's way: chapter 7 at Mayor Dour's hunt (354) and the Goldbob Guide from the server: General White is awake, the Guide is Goldbob's go-ahead and the story moves to the cannon's (355) as the next room is entered (bom_01: a way in's story jump is made as a room is entered, never under its running scenes); the apworld's moon needs no visit to other chapters' towns (tools/port/ap_open_check.py)",
+ "groups": [
+  "archipelago",
+  "ap_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "77772076",
+    "--slot-data",
+    "{\"goal\":1,\"remote_items\":0,\"death_link\":0}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "bom_02",
+  "TTYD_OPEN_TRACKS": "7:354"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 400",
+  "practice warp bom_01",
+  "wait 240",
+  "press_until_control a 3000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] archipelago file: seed 'APWAYS'",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[open\\] archipelago: General White's hunt: he's awake",
+  "\\[open\\] archipelago: chapter 7: story 354 -> 355 \\(the cannon's go-ahead\\)",
+  "archipelago: gave item \\d+ \\(game item 0x[0-9A-F]+\\), 1 of 1"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 480
+}

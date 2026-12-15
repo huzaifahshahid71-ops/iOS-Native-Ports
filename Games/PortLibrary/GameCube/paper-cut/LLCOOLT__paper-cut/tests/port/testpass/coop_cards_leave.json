@@ -1,0 +1,59 @@
+{
+ "desc": "A player leaves and their seat fades back out: 2P joined by Start (a third controller there that hasn't joined keeps the row up); 2P's controller is pulled out for good, the seat is kept for a moment (\"Seat kept\", $TTYD_SEAT_HOLD_FRAMES short), then frees: 2P's bar fades out, face and name as they were, to the faint join line. Shots: joined, kept, left",
+ "groups": [
+  "together",
+  "coop",
+  "coop_bars",
+  "coop_cards",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_SCRIPT_PADS_JOIN": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_UI_OVERLAP": 1,
+  "TTYD_P2_PRESS": "start@200",
+  "TTYD_P3_PRESS": "x@5000",
+  "TTYD_PAD_UNPLUG": "2@420",
+  "TTYD_SEAT_HOLD_FRAMES": 40
+ },
+ "settings": {
+  "widescreen": 1
+ },
+ "input": [
+  "wait 400",
+  "shot clip_start",
+  "wait 40",
+  "shot kept",
+  "wait 60",
+  "shot left",
+  "wait 60",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 300,
+  "step": 2,
+  "feature": "A player leaves: their seat fades back out",
+  "shows": "2P joined -> controller out, seat kept -> the seat frees, 2P's bar fades to the faint join line"
+ },
+ "log_must": [
+  "\\[playermenu\\] seat 2's bar fades out \\(unused\\)",
+  "\\[coop\\] player 2's seat frees"
+ ],
+ "log_must_not": [
+  "\\[ui-overlap\\]"
+ ],
+ "timeout": 300
+}

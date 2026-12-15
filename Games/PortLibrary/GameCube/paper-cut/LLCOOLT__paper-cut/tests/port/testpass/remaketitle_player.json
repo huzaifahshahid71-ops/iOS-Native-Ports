@@ -1,0 +1,78 @@
+{
+ "desc": "Remake title as a player gets it: the remake linked and its 2D sets made (remake2d_prepare's folder), Remake menus at its default, no test waits and no forced furthest file: the remake's title scene, logo and characters show from the title's first frames, then Play onto the file select",
+ "groups": [
+  "remake_2d",
+  "remake_title"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 2",
+  "shot clip_start",
+  "wait_seq 1 2000",
+  "wait 60",
+  "shot title_first",
+  "wait 240",
+  "shot title",
+  "wait 300",
+  "shot title_settled",
+  "press start",
+  "wait 120",
+  "shot title_menu",
+  "press a",
+  "wait 30",
+  "shot curtain",
+  "wait_seq 6 900",
+  "wait 60",
+  "dev until message none 1200",
+  "wait 60",
+  "shot file_select",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "title_first",
+  "title",
+  "title_settled",
+  "title_menu",
+  "curtain",
+  "file_select"
+ ],
+ "log_must": [
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake layout\\] ui/demo/#hdbf7db944c2ea8c5.bfres.zst: read",
+  "^\\[remake title\\] the pillars' sways from the title script: read",
+  "^\\[remake title\\] on the stage: [1-9][0-9]* of [0-9]+ characters"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 1280,
+  "max_mb": 60,
+  "audio": true,
+  "feature": "Remake title (player boot)",
+  "shows": "boot -> title -> Play -> file select"
+ },
+ "black_ok": [
+  "clip_start"
+ ]
+}

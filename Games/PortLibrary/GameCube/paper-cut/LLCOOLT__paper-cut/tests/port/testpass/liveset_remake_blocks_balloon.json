@@ -1,0 +1,40 @@
+{
+ "desc": "New Save and Heart Blocks turned off in the room takes the Heart Block's price balloon with it (0.5.1 media: the coin tag stayed floating where the block had been): gra_03 with the remake's blocks on, Mario beside the Heart Block (40 60 -100) and its balloon, then the setting off. Stills on (block and balloon), off (neither)",
+ "groups": [
+  "settings",
+  "maps_remake"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gra_03",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "remake_blocks": 1
+ },
+ "input": [
+  "until still 600",
+  "wait 20",
+  "goto 10 0 -40",
+  "wait 90",
+  "where",
+  "shot on",
+  "setting remake_blocks 0",
+  "wait 90",
+  "shot off",
+  "end"
+ ],
+ "expect_shots": [
+  "on",
+  "off"
+ ],
+ "timeout": 200,
+ "log_must": [
+  "\\[map edits\\] gra_03: heart_block",
+  "\\[input\\] setting remake_blocks = 0[\\s\\S]*\\[mobj\\] \\S+ deleted: its price balloon with it[\\s\\S]*\\[map edits\\] gra_03: the remake's changes: [1-9]\\d* taken away"
+ ]
+}

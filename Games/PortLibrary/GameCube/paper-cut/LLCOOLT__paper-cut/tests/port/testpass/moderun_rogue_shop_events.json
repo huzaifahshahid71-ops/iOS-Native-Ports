@@ -1,0 +1,75 @@
+{
+ "desc": "Roguelike shops, events and the run profile (docs/ROGUELIKE.md, R5 and R7): seed 4242, 10 floors, Normal, from Rogueport's gor_01 on a finished file. The profile starts with 40 medals (TTYD_ROGUE_MEDALS) and the test asks for a second revive (refused: it needs the first) and the coin purse (bought: 30 medals left), so the run starts with 20 coins. Floors forced by TTYD_ROGUE_FLOORS: 2 a shop (its four wares; the test buys what the coins pay for, left to right, then leaves), 3 the heal fountain, 4 the gamble, 5 the travelling merchant, 6 a Toad's Trouble, 7 a partner who asks to join; every battle won brings coins. Each event takes its first choice when it can (else it is passed by). Floor 9 a rest, 10 a boss; the run is won, medals added to the profile, and the file's stats, partners, items and coins as they were (TTYD_MODERUN's check).",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ROGUE_TEST": "4242,10,1",
+  "TTYD_ROGUE_PICK": "30",
+  "TTYD_ROGUE_MEDALS": "40",
+  "TTYD_ROGUE_UNLOCK": "revive2,coin_purse",
+  "TTYD_ROGUE_FLOORS": "2:shop,3:event:0,4:event:1,5:event:2,6:event:3,7:event:5,8:battle",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 90000
+ },
+ "log_must": [
+  "\\[rogue\\] test: 40 medals",
+  "\\[rogue\\] test: revive2 not unlocked: Unlock the one before it first\\.",
+  "\\[rogue\\] unlocked coin_purse for \\d+ (medals|tickets) \\(\\d+ left\\)",
+  "\\[rogue\\] unlocks for the run: 0x1 \\(20 coins, 0 revives\\)",
+  "\\[rogue\\] extras: 2 shop 3 event 0 4 event 1 5 event 2 6 event 3 7 event 5",
+  "\\[rogue\\] floor 1: \\+\\d+ coins \\(2\\d\\)",
+  "\\[rogue\\] floor 2 of 10: shop \\(shop, battle -1\\)",
+  "\\[rogue\\] shop on floor 2: 0:\\d+ for \\d+, 0:\\d+ for \\d+, 1:\\d+ for \\d+, 3:\\d for \\d+ \\(2\\d coins\\)",
+  "\\[rogue\\] shop: bought \\d:\\d+ for \\d+ \\(\\d+ coins left, test\\)",
+  "\\[rogue\\] shop left \\(test, \\d+ coins\\)",
+  "\\[rogue\\] floor 3 of 10: event",
+  "\\[rogue\\] event on floor 3: 0,",
+  "\\[rogue\\] event 0 taken",
+  "\\[rogue\\] event on floor 4: 1,",
+  "\\[rogue\\] event 1 (taken|passed by)",
+  "\\[rogue\\] event on floor 5: 2,",
+  "\\[rogue\\] event 2 (taken|passed by)",
+  "\\[rogue\\] event on floor 6: 3,",
+  "\\[rogue\\] event 3 (taken|passed by)",
+  "\\[rogue\\] event on floor 7: 5, 2:\\d,",
+  "\\[rogue\\] event 5 taken",
+  "\\[rogue\\] floor 8 of 10: battle",
+  "\\[rogue\\] floor 9 of 10: rest",
+  "\\[rogue\\] floor 10 of 10: boss",
+  "\\[rogue\\] run over: won on floor 10 of 10",
+  "\\[rogue\\] medals: \\+\\d+ \\(\\d+ now, \\d+ earned in all\\)",
+  "\\[rogue\\] the file's pouch back",
+  "\\[moderun\\] check after Roguelike: stats same, partners same, badges same, items same, key items same, coins (\\d+) -> \\1, star points (\\d+) -> \\2, story same",
+  "\\[moderun\\] done"
+ ],
+ "log_must_not": [
+  "\\[rogue\\] test start refused",
+  "\\[rogue\\] run over: (lost|left)",
+  "\\[rogue\\] the run couldn't be kept",
+  "\\[rogue\\] the profile couldn't be written",
+  "\\[rogue\\] floor [2-7]: battle \\d+",
+  "\\[moderun\\] control not back"
+ ],
+ "timeout": 1500
+}

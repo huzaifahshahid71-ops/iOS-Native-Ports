@@ -1,0 +1,47 @@
+{
+ "desc": "Remake look, Rogueport Station (gor_04) with the Excess Express parked, as on a phone (TTYD_REMAKE_PHONE=1, lighter) at the phone's 2.17:1 shape: the train's per-placement baked maps (graphics/textures/dispos/gor_04.bntx) light its cream car with the navy starred roof as the remake does, not near black",
+ "groups": [
+  "remake_flicker",
+  "remake_train"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_04",
+  "TTYD_STORY": "120",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "868x400",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_PHONE": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "remake_look": 2,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 90",
+  "shot train",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "train"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "shots_unchecked": true
+}

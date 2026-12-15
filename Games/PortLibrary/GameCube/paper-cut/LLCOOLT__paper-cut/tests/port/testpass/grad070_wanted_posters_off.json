@@ -1,0 +1,55 @@
+{
+ "desc": "Graduation 0.7.0 off row for wanted_posters (wanted_posters=0): after the story no Toad by gor_01's posters ([wanted] the Toad set absent), and in Petal Meadows (hei_03) no bounty Grand Goomba (pc_wp_bounty) among the NPCs",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "wanted_posters": 0
+ },
+ "timeout": 900,
+ "input": [
+  "wait_seq 2 3000",
+  "until still 600",
+  "wait 60",
+  "practice warp hei_03",
+  "wait_map hei_03 900",
+  "until still 900",
+  "wait 90",
+  "shot bounty_room",
+  "where npcs",
+  "end"
+ ],
+ "expect_shots": [
+  "bounty_room"
+ ],
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "Assertion",
+  "OSPanic",
+  "font: no glyph for",
+  "^\\[wanted\\] the Toad set",
+  "^\\[wanted\\] Grand Goomba placed",
+  "pc_wp_bounty"
+ ]
+}

@@ -1,0 +1,1916 @@
+diff --git a/XenonRecomp/main.cpp b/XenonRecomp/main.cpp
+index 12c6d8c..3a52938 100644
+--- a/XenonRecomp/main.cpp
++++ b/XenonRecomp/main.cpp
+@@ -30,7 +30,7 @@ int main(int argc, char* argv[])
+         auto entry = recompiler.image.symbols.find(recompiler.image.entry_point);
+         if (entry != recompiler.image.symbols.end())
+         {
+-            entry->name = "_xstart";
++            entry->name = recompiler.config.symbolPrefix + "_xstart";
+         }
+ 
+         const char* headerFilePath =
+diff --git a/XenonRecomp/recompiler.cpp b/XenonRecomp/recompiler.cpp
+index fa91527..3992bd5 100644
+--- a/XenonRecomp/recompiler.cpp
++++ b/XenonRecomp/recompiler.cpp
+@@ -104,7 +104,7 @@ void Recompiler::Analyse()
+                 auto& restgpr = functions.emplace_back();
+                 restgpr.base = config.restGpr14Address + (i - 14) * 4;
+                 restgpr.size = (32 - i) * 4 + 12;
+-                image.symbols.emplace(Symbol{ fmt::format("__restgprlr_{}", i), restgpr.base, restgpr.size, Symbol_Function });
++                image.symbols.emplace(Symbol{ fmt::format("{}__restgprlr_{}", config.symbolPrefix, i), restgpr.base, restgpr.size, Symbol_Function });
+             }
+ 
+             if (config.saveGpr14Address != 0)
+@@ -112,7 +112,7 @@ void Recompiler::Analyse()
+                 auto& savegpr = functions.emplace_back();
+                 savegpr.base = config.saveGpr14Address + (i - 14) * 4;
+                 savegpr.size = (32 - i) * 4 + 8;
+-                image.symbols.emplace(fmt::format("__savegprlr_{}", i), savegpr.base, savegpr.size, Symbol_Function);
++                image.symbols.emplace(fmt::format("{}__savegprlr_{}", config.symbolPrefix, i), savegpr.base, savegpr.size, Symbol_Function);
+             }
+ 
+             if (config.restFpr14Address != 0)
+@@ -120,7 +120,7 @@ void Recompiler::Analyse()
+                 auto& restfpr = functions.emplace_back();
+                 restfpr.base = config.restFpr14Address + (i - 14) * 4;
+                 restfpr.size = (32 - i) * 4 + 4;
+-                image.symbols.emplace(fmt::format("__restfpr_{}", i), restfpr.base, restfpr.size, Symbol_Function);
++                image.symbols.emplace(fmt::format("{}__restfpr_{}", config.symbolPrefix, i), restfpr.base, restfpr.size, Symbol_Function);
+             }
+ 
+             if (config.saveFpr14Address != 0)
+@@ -128,7 +128,7 @@ void Recompiler::Analyse()
+                 auto& savefpr = functions.emplace_back();
+                 savefpr.base = config.saveFpr14Address + (i - 14) * 4;
+                 savefpr.size = (32 - i) * 4 + 4;
+-                image.symbols.emplace(fmt::format("__savefpr_{}", i), savefpr.base, savefpr.size, Symbol_Function);
++                image.symbols.emplace(fmt::format("{}__savefpr_{}", config.symbolPrefix, i), savefpr.base, savefpr.size, Symbol_Function);
+             }
+ 
+             if (config.restVmx14Address != 0)
+@@ -136,7 +136,7 @@ void Recompiler::Analyse()
+                 auto& restvmx = functions.emplace_back();
+                 restvmx.base = config.restVmx14Address + (i - 14) * 8;
+                 restvmx.size = (32 - i) * 8 + 4;
+-                image.symbols.emplace(fmt::format("__restvmx_{}", i), restvmx.base, restvmx.size, Symbol_Function);
++                image.symbols.emplace(fmt::format("{}__restvmx_{}", config.symbolPrefix, i), restvmx.base, restvmx.size, Symbol_Function);
+             }
+ 
+             if (config.saveVmx14Address != 0)
+@@ -144,7 +144,7 @@ void Recompiler::Analyse()
+                 auto& savevmx = functions.emplace_back();
+                 savevmx.base = config.saveVmx14Address + (i - 14) * 8;
+                 savevmx.size = (32 - i) * 8 + 4;
+-                image.symbols.emplace(fmt::format("__savevmx_{}", i), savevmx.base, savevmx.size, Symbol_Function);
++                image.symbols.emplace(fmt::format("{}__savevmx_{}", config.symbolPrefix, i), savevmx.base, savevmx.size, Symbol_Function);
+             }
+         }
+ 
+@@ -155,7 +155,7 @@ void Recompiler::Analyse()
+                 auto& restvmx = functions.emplace_back();
+                 restvmx.base = config.restVmx64Address + (i - 64) * 8;
+                 restvmx.size = (128 - i) * 8 + 4;
+-                image.symbols.emplace(fmt::format("__restvmx_{}", i), restvmx.base, restvmx.size, Symbol_Function);
++                image.symbols.emplace(fmt::format("{}__restvmx_{}", config.symbolPrefix, i), restvmx.base, restvmx.size, Symbol_Function);
+             }
+ 
+             if (config.saveVmx64Address != 0)
+@@ -163,7 +163,7 @@ void Recompiler::Analyse()
+                 auto& savevmx = functions.emplace_back();
+                 savevmx.base = config.saveVmx64Address + (i - 64) * 8;
+                 savevmx.size = (128 - i) * 8 + 4;
+-                image.symbols.emplace(fmt::format("__savevmx_{}", i), savevmx.base, savevmx.size, Symbol_Function);
++                image.symbols.emplace(fmt::format("{}__savevmx_{}", config.symbolPrefix, i), savevmx.base, savevmx.size, Symbol_Function);
+             }
+         }
+     }
+@@ -388,7 +388,7 @@ bool Recompiler::Recompile(
+ 
+                 if (targetSymbol != image.symbols.end() && targetSymbol->address == address && targetSymbol->type == Symbol_Function)
+                 {
+-                    if (config.nonVolatileRegistersAsLocalVariables && (targetSymbol->name.find("__rest") == 0 || targetSymbol->name.find("__save") == 0))
++                    if (config.nonVolatileRegistersAsLocalVariables && (targetSymbol->name.find("__rest") != std::string::npos || targetSymbol->name.find("__save") != std::string::npos))
+                     {
+                         // print nothing
+                     }
+@@ -433,6 +433,165 @@ bool Recompiler::Recompile(
+             }
+         };
+ 
++    // "ctx.crN.field" for CR bit n (0 = cr0.lt).
++    auto crBit = [&](uint32_t bit)
++        {
++            constexpr std::string_view fields[] = { "lt", "gt", "eq", "so" };
++            return fmt::format("{}.{}", cr(bit / 4), fields[bit % 4]);
++        };
++
++    auto printRecordCompare = [&](size_t reg)
++        {
++            if (strchr(insn.opcode->name, '.'))
++                println("\t{}.compare<int32_t>({}.s32, 0, {});", cr(0), r(reg), xer());
++        };
++
++    // vD = op(vA, vB) on 128-bit integer vectors
++    auto printVecBinary = [&](const char* op, const char* field)
++        {
++            println("\tsimde_mm_store_si128((simde__m128i*){}.{}, {}(simde_mm_load_si128((simde__m128i*){}.{}), simde_mm_load_si128((simde__m128i*){}.{})));",
++                v(insn.operands[0]), field, op, v(insn.operands[1]), field, v(insn.operands[2]), field);
++        };
++
++    // Record form of an integer vector compare: cr6 from vD's mask
++    auto printVecRecord = [&]()
++        {
++            if (strchr(insn.opcode->name, '.'))
++                println("\t{}.setFromMask(simde_mm_load_si128((simde__m128i*){}.u8), 0xFFFF);", cr(6), v(insn.operands[0]));
++        };
++
++    // D-form (rD, d(rA)) and X-form (rD, rA, rB) loads and stores that
++    // write the effective address back to rA. format gets (rD, ea).
++    auto printLoadUpdateD = [&](fmt::string_view format)
++        {
++            println("\t{} = {} + {}.u32;", ea(), int32_t(insn.operands[1]), r(insn.operands[2]));
++            auto reg = r(insn.operands[0]);
++            auto address = ea();
++            println("\t{}", fmt::vformat(format, fmt::make_format_args(reg, address)));
++            println("\t{}.u32 = {};", r(insn.operands[2]), ea());
++        };
++
++    auto printLoadUpdateX = [&](fmt::string_view format)
++        {
++            println("\t{} = {}.u32 + {}.u32;", ea(), r(insn.operands[1]), r(insn.operands[2]));
++            auto reg = r(insn.operands[0]);
++            auto address = ea();
++            println("\t{}", fmt::vformat(format, fmt::make_format_args(reg, address)));
++            println("\t{}.u32 = {};", r(insn.operands[1]), ea());
++        };
++
++    // format gets (ea, rS)
++    auto printStoreUpdateD = [&](fmt::string_view format)
++        {
++            println("\t{} = {} + {}.u32;", ea(), int32_t(insn.operands[1]), r(insn.operands[2]));
++            auto reg = r(insn.operands[0]);
++            auto address = ea();
++            println("\t{}", fmt::vformat(format, fmt::make_format_args(address, reg)));
++            println("\t{}.u32 = {};", r(insn.operands[2]), ea());
++        };
++
++    auto printStoreUpdateX = [&](fmt::string_view format)
++        {
++            println("\t{} = {}.u32 + {}.u32;", ea(), r(insn.operands[1]), r(insn.operands[2]));
++            auto reg = r(insn.operands[0]);
++            auto address = ea();
++            println("\t{}", fmt::vformat(format, fmt::make_format_args(address, reg)));
++            println("\t{}.u32 = {};", r(insn.operands[1]), ea());
++        };
++
++    // Any b/bc/bclr/bcctr form, from the instruction word: BO decides the
++    // CTR decrement and the CR test, LK makes it a call.
++    auto printGenericBranch = [&]()
++        {
++            const uint32_t word = insn.instruction;
++            const uint32_t op = PPC_OP(word);
++            const bool link = PPC_BL(word);
++            const bool absolute = PPC_BA(word);
++
++            enum { Direct, ToLr, ToCtr } kind = Direct;
++            uint32_t target = 0;
++            uint32_t bo = 20; // branch always
++            uint32_t bi = 0;
++
++            if (op == PPC_OP_B)
++            {
++                target = absolute ? uint32_t(PPC_BI(word)) : uint32_t(base + PPC_BI(word));
++            }
++            else if (op == PPC_OP_BC)
++            {
++                bo = (word >> 21) & 31;
++                bi = (word >> 16) & 31;
++                target = absolute ? uint32_t(PPC_BD(word)) : uint32_t(base + PPC_BD(word));
++            }
++            else
++            {
++                bo = (word >> 21) & 31;
++                bi = (word >> 16) & 31;
++                kind = ((word >> 1) & 0x3FF) == 528 ? ToCtr : ToLr;
++            }
++
++            std::string condition;
++            if ((bo & 4) == 0)
++            {
++                println("\t--{}.u64;", ctr());
++                condition = fmt::format("{}.u32 {} 0", ctr(), (bo & 2) ? "==" : "!=");
++            }
++            if ((bo & 16) == 0)
++            {
++                if (!condition.empty())
++                    condition += " && ";
++                condition += fmt::format("{}{}", (bo & 8) ? "" : "!", crBit(bi));
++            }
++
++            const bool conditional = !condition.empty();
++            // A target inside the function that isn't a call is a jump (labels
++            // only exist for relative targets).
++            const bool local = kind == Direct && !link && !absolute && target >= fn.base && target < fn.base + fn.size;
++
++            if (local)
++            {
++                if (conditional)
++                    println("\tif ({}) goto loc_{:X};", condition, target);
++                else
++                    println("\tgoto loc_{:X};", target);
++                return;
++            }
++
++            if (conditional)
++                println("\tif ({}) {{", condition);
++
++            if (link)
++            {
++                if (kind == ToLr)
++                {
++                    if (config.skipLr)
++                        fmt::println("ERROR: {} at {:X} needs the link register, but skip_lr is set", insn.opcode->name, base);
++                    println("\t{}.u64 = ctx.lr;", temp());
++                }
++                if (!config.skipLr)
++                    println("\tctx.lr = 0x{:X};", base + 4);
++
++                if (kind == Direct)
++                    printFunctionCall(target);
++                else if (kind == ToLr)
++                    println("\tPPC_CALL_INDIRECT_FUNC({}.u32);", temp());
++                else
++                    println("\tPPC_CALL_INDIRECT_FUNC({}.u32);", ctr());
++                csrState = CSRState::Unknown; // the call could change it
++            }
++            else
++            {
++                if (kind == Direct)
++                    printFunctionCall(target);
++                else if (kind == ToCtr)
++                    println("\tPPC_CALL_INDIRECT_FUNC({}.u32);", ctr());
++                println("\treturn;");
++            }
++
++            if (conditional)
++                println("\t}}");
++        };
++
+     auto midAsmHook = config.midAsmHooks.find(base);
+ 
+     auto printMidAsmHook = [&]()
+@@ -609,7 +768,7 @@ bool Recompiler::Recompile(
+     case PPC_INST_BCTR:
+         if (switchTable != config.switchTables.end())
+         {
+-            println("\tswitch ({}.u64) {{", r(switchTable->second.r));
++            println("\tswitch ({}.u32) {{", r(switchTable->second.r));
+ 
+             for (size_t i = 0; i < switchTable->second.labels.size(); i++)
+             {
+@@ -617,9 +776,21 @@ bool Recompiler::Recompile(
+                 auto label = switchTable->second.labels[i];
+                 if (label < fn.base || label >= fn.base + fn.size)
+                 {
+-                    println("\t\t// ERROR: 0x{:X}", label);
+-                    fmt::println("ERROR: Switch case at {:X} is trying to jump outside function: {:X}", base, label);
+-                    println("\t\treturn;");
++                    // A case outside the function is a tail call when it lands on
++                    // another function; anything else (padding after the function,
++                    // typically for unreachable cases) is reported if it is hit.
++                    auto target = image.symbols.find(label);
++                    if (target != image.symbols.end() && target->address == label && target->type == Symbol_Function)
++                    {
++                        printFunctionCall(label);
++                        println("\t\treturn;");
++                    }
++                    else
++                    {
++                        println("\t\t// ERROR: 0x{:X}", label);
++                        fmt::println("ERROR: Switch case at {:X} is trying to jump outside function: {:X}", base, label);
++                        println("\t\tPPC_SWITCH_UNREACHABLE(0x{:X}, {}.u32);", base, r(switchTable->second.r));
++                    }
+                 }
+                 else
+                 {
+@@ -628,7 +799,7 @@ bool Recompiler::Recompile(
+             }
+ 
+             println("\tdefault:");
+-            println("\t\t__builtin_unreachable();");
++            println("\t\tPPC_SWITCH_UNREACHABLE(0x{:X}, {}.u32);", base, r(switchTable->second.r));
+             println("\t}}");
+ 
+             switchTable = config.switchTables.end();
+@@ -662,12 +833,6 @@ bool Recompiler::Recompile(
+         println("\tif ({}.u32 != 0) goto loc_{:X};", ctr(), insn.operands[0]);
+         break;
+ 
+-    case PPC_INST_BDNZF:
+-        // NOTE: assuming eq here as a shortcut because all the instructions in the game do that
+-        println("\t--{}.u64;", ctr());
+-        println("\tif ({}.u32 != 0 && !{}.eq) goto loc_{:X};", ctr(), cr(insn.operands[0] / 4), insn.operands[1]);
+-        break;
+-
+     case PPC_INST_BEQ:
+         printConditionalBranch(false, "eq");
+         break;
+@@ -711,10 +876,6 @@ bool Recompiler::Recompile(
+         println("\treturn;");
+         break;
+ 
+-    case PPC_INST_BLRL:
+-        println("__builtin_debugtrap();");
+-        break;
+-
+     case PPC_INST_BLT:
+         printConditionalBranch(false, "lt");
+         break;
+@@ -849,7 +1010,8 @@ bool Recompiler::Recompile(
+         break;
+ 
+     case PPC_INST_EIEIO:
+-        // no op
++        // A real barrier on hosts that reorder stores (PPC_FENCE_* in ppc_context.h).
++        println("\tPPC_FENCE_EIEIO();");
+         break;
+ 
+     case PPC_INST_EXTSB:
+@@ -1209,7 +1371,7 @@ bool Recompiler::Recompile(
+         break;
+ 
+     case PPC_INST_LWSYNC:
+-        // no op
++        println("\tPPC_FENCE_LWSYNC();");
+         break;
+ 
+     case PPC_INST_LWZ:
+@@ -1255,12 +1417,19 @@ bool Recompiler::Recompile(
+         break;
+ 
+     case PPC_INST_MFOCRF:
+-        // TODO: don't hardcode to cr6
+-        println("\t{}.u64 = ({}.lt << 7) | ({}.gt << 6) | ({}.eq << 5) | ({}.so << 4);", r(insn.operands[0]), cr(6), cr(6), cr(6), cr(6));
++    {
++        // The field FXM selects (0x80 = cr0), in its place in a CR image; the
++        // other bits are undefined (zero here).
++        uint32_t field = 0;
++        while (field < 7 && (insn.operands[1] & (0x80 >> field)) == 0)
++            field++;
++        uint32_t shift = 28 - field * 4;
++        println("\t{}.u64 = ({}.lt << {}) | ({}.gt << {}) | ({}.eq << {}) | ({}.so << {});", r(insn.operands[0]), cr(field), shift + 3, cr(field), shift + 2, cr(field), shift + 1, cr(field), shift);
+         break;
++    }
+ 
+     case PPC_INST_MFTB:
+-        println("\t{}.u64 = __rdtsc();", r(insn.operands[0]));
++        println("\t{}.u64 = PPCReadTimeBase();", r(insn.operands[0]));
+         break;
+ 
+     case PPC_INST_MR:
+@@ -1711,7 +1880,7 @@ bool Recompiler::Recompile(
+         break;
+ 
+     case PPC_INST_SYNC:
+-        // no op
++        println("\tPPC_FENCE_SYNC();");
+         break;
+ 
+     case PPC_INST_TDLGEI:
+@@ -1996,43 +2165,93 @@ bool Recompiler::Recompile(
+ 
+     case PPC_INST_VPKD3D128:
+         // TODO: vectorize somehow?
+-        // NOTE: handling vector reversal here too
++        // NOTE: handling vector reversal here too (guest element i is host index 3 - i)
+         printSetFlushMode(true);
+         switch (insn.operands[2])
+         {
+         case 0: // D3D color
+-            if (insn.operands[3] != 1)
+-                fmt::println("Unexpected D3D color pack instruction at {:X}", base);
++        {
++            uint32_t mask = insn.operands[3];
++            uint32_t shift = insn.operands[4];
+ 
+             for (size_t i = 0; i < 4; i++)
+             {
+                 constexpr size_t indices[] = { 3, 0, 1, 2 };
+                 println("\t{}.u32[{}] = 0x404000FF;", vTemp(), i);
+-                println("\t{}.f32[{}] = {}.f32[{}] < 3.0f ? 3.0f : ({}.f32[{}] > {}.f32[{}] ? {}.f32[{}] : {}.f32[{}]);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[1]), i, vTemp(), i, vTemp(), i, v(insn.operands[1]), i);
++                // !(x >= 3) clamps NaN to the minimum as well
++                println("\t{}.f32[{}] = !({}.f32[{}] >= 3.0f) ? 3.0f : ({}.f32[{}] > {}.f32[{}] ? {}.f32[{}] : {}.f32[{}]);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[1]), i, vTemp(), i, vTemp(), i, v(insn.operands[1]), i);
+                 println("\t{}.u32 {}= uint32_t({}.u8[{}]) << {};", temp(), i == 0 ? "" : "|", vTemp(), i * 4, indices[i] * 8);
+             }
+-            println("\t{}.u32[{}] = {}.u32;", v(insn.operands[0]), insn.operands[4], temp());
++
++            // mask 1 writes word[shift]; mask 2 also clears word[shift + 1];
++            // mask 3 with shift 3 only clears word 0.
++            if (mask == 3 && shift == 3)
++            {
++                println("\t{}.u32[0] = 0;", v(insn.operands[0]));
++            }
++            else
++            {
++                println("\t{}.u32[{}] = {}.u32;", v(insn.operands[0]), shift, temp());
++                if (mask >= 2 && shift < 3)
++                    println("\t{}.u32[{}] = 0;", v(insn.operands[0]), shift + 1);
++            }
++            break;
++        }
++
++        case 1: // NORMSHORT2: 2 floats in 3.0 + x form to 2 shorts, saturated to +-32767
++            for (size_t i = 0; i < 2; i++)
++            {
++                println("\t{}.s32 = {}.s32[{}] - 0x40400000;", temp(), v(insn.operands[1]), 3 - i);
++                println("\t{0}.s32 = {0}.s32 > 32767 ? 32767 : ({0}.s32 < -32767 ? -32767 : {0}.s32);", temp());
++                println("\t{}.u16[{}] = uint16_t({}.s32);", vTemp(), 1 - i, temp());
++            }
++            println("\t{}.u32[{}] = {}.u32[0];", v(insn.operands[0]), insn.operands[4], vTemp());
++            break;
++
++        case 2: // NORMPACKED32: 4 floats in 3.0 + x form to 2:10:10:10 (w:z:y:x)
++            println("\t{}.u32[0] = 0;", vTemp());
++            for (size_t i = 0; i < 4; i++)
++            {
++                const char* lo = i == 3 ? "kPack2101010_Min2" : "kPack2101010_Min10";
++                const char* hi = i == 3 ? "kPack2101010_Max2" : "kPack2101010_Max10";
++                println("\t{0}.f32 = {1}.f32[{2}] < {3} ? {3} : ({1}.f32[{2}] > {4} ? {4} : {1}.f32[{2}]);", temp(), v(insn.operands[1]), 3 - i, lo, hi);
++                println("\t{}.u32[0] |= ({}.u32 & 0x{:X}) << {};", vTemp(), temp(), i == 3 ? 0x3 : 0x3FF, i * 10);
++            }
++            println("\t{}.u32[{}] = {}.u32[0];", v(insn.operands[0]), insn.operands[4], vTemp());
+             break;
+ 
+-        case 5: // float16_4
+-            if (insn.operands[3] != 2 || insn.operands[4] > 2)
++        case 3: // FLOAT16_2
++        case 5: // FLOAT16_4
++        {
++            size_t count = insn.operands[2] == 3 ? 2 : 4;
++            if (count == 4 && (insn.operands[3] != 2 || insn.operands[4] > 2))
+                 fmt::println("Unexpected float16_4 pack instruction at {:X}", base);
+ 
++            // Guest element 0 lands in the highest half-word of the output.
++            for (size_t i = 0; i < count; i++)
++            {
++                size_t src = 3 - i;
++                size_t dst = (count - 1 - i) + 2 * insn.operands[4];
++                // Strip sign from source
++                println("\t{}.u32 = ({}.u32[{}]&0x7FFFFFFF);", temp(), v(insn.operands[1]), src);
++                // If |source| is > 65504 (or NaN), clamp output to 0x7FFF, else save 8 exponent bits
++                println("\t{0}.u8[0] = ({1}.f32 != {1}.f32) || ({1}.f32 > 65504.0f) ? 0xFF : (({2}.u32[{3}]&0x7f800000)>>23);", vTemp(), temp(), v(insn.operands[1]), src);
++                // If saved, keep the first 10 bits of mantissa
++                println("\t{}.u16 = {}.u8[0] != 0xFF ? (({}.u32[{}]&0x7FE000)>>13) : 0x0;", temp(), vTemp(), v(insn.operands[1]), src);
++                // Rebias the exponent from 8 to 5 bits, or denormalize (shifts past 31 bits give 0)
++                println("\t{0}.u16[{1}] = {2}.u8[0] != 0xFF ? ({2}.u8[0] > 0x70 ? ((({2}.u8[0]-0x70)<<10)+{3}.u16) : (0x71-{2}.u8[0] > 31 ? 0x0 : ((0x400+{3}.u16)>>(0x71-{2}.u8[0])))) : 0x7FFF;", v(insn.operands[0]), dst, vTemp(), temp());
++                // Add back original sign
++                println("\t{}.u16[{}] |= (({}.u32[{}]&0x80000000)>>16);", v(insn.operands[0]), dst, v(insn.operands[1]), src);
++            }
++            break;
++        }
++
++        case 4: // NORMSHORT4: 4 floats in 3.0 + x form to 4 shorts, saturated to +-32767
+             for (size_t i = 0; i < 4; i++)
+             {
+-        		// Strip sign from source
+-        		println("\t{}.u32 = ({}.u32[{}]&0x7FFFFFFF);", temp(), v(insn.operands[1]), i);
+-        		// If |source| is > 65504, clamp output to 0x7FFF, else save 8 exponent bits 
+-        		println("\t{0}.u8[0] = ({1}.f32 != {1}.f32) || ({1}.f32 > 65504.0f) ? 0xFF : (({2}.u32[{3}]&0x7f800000)>>23);", vTemp(), temp(), v(insn.operands[1]), i);
+-        		// If 8 exponent bits were saved, it can only be 0x8E at most
+-        		// If saved, save first 10 bits of mantissa
+-        		println("\t{}.u16 = {}.u8[0] != 0xFF ? (({}.u32[{}]&0x7FE000)>>13) : 0x0;", temp(), vTemp(), v(insn.operands[1]), i);
+-        		// If saved and > 127-15, exponent is converted from 8 to 5-bit by subtracting 0x70
+-        		// If saved but not > 127-15, clamp exponent at 0, add 0x400 to mantissa and shift right by (0x71-exponent)
+-        		// If right shift is greater than 31 bits, manually clamp mantissa to 0 or else the output of the shift will be wrong
+-        		println("\t{0}.u16[{1}] = {2}.u8[0] != 0xFF ? ({2}.u8[0] > 0x70 ? ((({2}.u8[0]-0x70)<<10)+{3}.u16) : (0x71-{2}.u8[0] > 31 ? 0x0 : ((0x400+{3}.u16)>>(0x71-{2}.u8[0])))) : 0x7FFF;", v(insn.operands[0]), i+(2*insn.operands[4]), vTemp(), temp());
+-        		// Add back original sign
+-        		println("\t{}.u16[{}] |= (({}.u32[{}]&0x80000000)>>16);", v(insn.operands[0]), i+(2*insn.operands[4]), v(insn.operands[1]), i);
++                println("\t{}.s32 = {}.s32[{}] - 0x40400000;", temp(), v(insn.operands[1]), 3 - i);
++                println("\t{0}.s32 = {0}.s32 > 32767 ? 32767 : ({0}.s32 < -32767 ? -32767 : {0}.s32);", temp());
++                println("\t{}.u16[{}] = uint16_t({}.s32);", v(insn.operands[0]), (3 - i) + 2 * insn.operands[4], temp());
+             }
+             break;
+ 
+@@ -2188,7 +2407,7 @@ bool Recompiler::Recompile(
+ 
+     case PPC_INST_VUPKD3D128:
+         // TODO: vectorize somehow?
+-        // NOTE: handling vector reversal here too
++        // NOTE: handling vector reversal here too (guest element i is host index 3 - i)
+         switch (insn.operands[2] >> 2)
+         {
+         case 0: // D3D color
+@@ -2200,17 +2419,55 @@ bool Recompiler::Recompile(
+             println("\t{} = {};", v(insn.operands[0]), vTemp());
+             break;
+ 
+-        case 1: // 2 shorts
+-            for (size_t i = 0; i < 2; i++)
++        case 1: // NORMSHORT2: (x, y, 0, 1), x and y in 3.0 + short form; -32768 unpacks to NaN
++        case 4: // NORMSHORT4: 4 shorts the same way
++        {
++            size_t count = (insn.operands[2] >> 2) == 1 ? 2 : 4;
++            for (size_t i = 0; i < count; i++)
+             {
++                size_t src = count - 1 - i;
+                 println("\t{}.f32 = 3.0f;", temp());
+-                println("\t{}.s32 += {}.s16[{}];", temp(), v(insn.operands[1]), 1 - i);
+-                println("\t{}.f32[{}] = {}.f32;", vTemp(), 3 - i, temp());
++                println("\t{}.s32 += {}.s16[{}];", temp(), v(insn.operands[1]), src);
++                println("\t{0}.u32[{1}] = {2}.s16[{3}] == -32768 ? 0x7FC00000 : {4}.u32;", vTemp(), 3 - i, v(insn.operands[1]), src, temp());
++            }
++            if (count == 2)
++            {
++                println("\t{}.f32[1] = 0.0f;", vTemp());
++                println("\t{}.f32[0] = 1.0f;", vTemp());
++            }
++            println("\t{} = {};", v(insn.operands[0]), vTemp());
++            break;
++        }
++
++        case 2: // NORMPACKED32: 2:10:10:10 (w:z:y:x) to x, y, z in 3.0 + x form (-512 is NaN), w as 1.0 + w
++            for (size_t i = 0; i < 3; i++)
++            {
++                println("\t{}.s32 = ({}.s32[0] << {}) >> 22;", temp(), v(insn.operands[1]), 22 - i * 10);
++                println("\t{0}.u32[{1}] = {2}.s32 == -512 ? 0x7FC00000 : uint32_t({2}.s32 + 0x40400000);", vTemp(), 3 - i, temp());
++            }
++            println("\t{}.u32[0] = ({}.u32[0] >> 30) | 0x3F800000;", vTemp(), v(insn.operands[1]));
++            println("\t{} = {};", v(insn.operands[0]), vTemp());
++            break;
++
++        case 3: // FLOAT16_2: (x, y, 0, 1)
++        case 5: // FLOAT16_4
++        {
++            // Xenos half floats have no infinities or NaNs: exponent 31 is an
++            // ordinary exponent. Denormals flush to zero.
++            size_t count = (insn.operands[2] >> 2) == 3 ? 2 : 4;
++            for (size_t i = 0; i < count; i++)
++            {
++                println("\t{}.u32 = {}.u16[{}];", temp(), v(insn.operands[1]), count - 1 - i);
++                println("\t{0}.u32[{1}] = (({2}.u32 & 0x7C00) == 0) ? (({2}.u32 & 0x8000) << 16) : ((({2}.u32 & 0x8000) << 16) | ((({2}.u32 & 0x7C00) + 0x1C000) << 13) | (({2}.u32 & 0x03FF) << 13));", vTemp(), 3 - i, temp());
++            }
++            if (count == 2)
++            {
++                println("\t{}.f32[1] = 0.0f;", vTemp());
++                println("\t{}.f32[0] = 1.0f;", vTemp());
+             }
+-            println("\t{}.f32[1] = 0.0f;", vTemp());
+-            println("\t{}.f32[0] = 1.0f;", vTemp());
+             println("\t{} = {};", v(insn.operands[0]), vTemp());
+             break;
++        }
+ 
+         default:
+             println("\t__builtin_debugtrap();");
+@@ -2263,6 +2520,1161 @@ bool Recompiler::Recompile(
+         println("\t{}.u64 = {}.u64 ^ {};", r(insn.operands[0]), r(insn.operands[1]), insn.operands[2] << 16);
+         break;
+ 
++    // ---------------------------------------------------------------------
++    // Branches the cases above don't cover (link, absolute, CTR and LR forms,
++    // CR bits other than eq), decoded from the instruction word.
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_BA:
++    case PPC_INST_BC:
++    case PPC_INST_BCA:
++    case PPC_INST_BCCTR:
++    case PPC_INST_BCCTRL:
++    case PPC_INST_BCL:
++    case PPC_INST_BCLA:
++    case PPC_INST_BCLR:
++    case PPC_INST_BCLRL:
++    case PPC_INST_BDNZA:
++    case PPC_INST_BDNZF:
++    case PPC_INST_BDNZFA:
++    case PPC_INST_BDNZFL:
++    case PPC_INST_BDNZFLA:
++    case PPC_INST_BDNZFLR:
++    case PPC_INST_BDNZFLRL:
++    case PPC_INST_BDNZL:
++    case PPC_INST_BDNZLA:
++    case PPC_INST_BDNZLR:
++    case PPC_INST_BDNZLRL:
++    case PPC_INST_BDNZT:
++    case PPC_INST_BDNZTA:
++    case PPC_INST_BDNZTL:
++    case PPC_INST_BDNZTLA:
++    case PPC_INST_BDNZTLR:
++    case PPC_INST_BDNZTLRL:
++    case PPC_INST_BDZA:
++    case PPC_INST_BDZF:
++    case PPC_INST_BDZFA:
++    case PPC_INST_BDZFL:
++    case PPC_INST_BDZFLA:
++    case PPC_INST_BDZFLR:
++    case PPC_INST_BDZFLRL:
++    case PPC_INST_BDZL:
++    case PPC_INST_BDZLA:
++    case PPC_INST_BDZLRL:
++    case PPC_INST_BDZT:
++    case PPC_INST_BDZTA:
++    case PPC_INST_BDZTL:
++    case PPC_INST_BDZTLA:
++    case PPC_INST_BDZTLR:
++    case PPC_INST_BDZTLRL:
++    case PPC_INST_BEQA:
++    case PPC_INST_BEQCTR:
++    case PPC_INST_BEQCTRL:
++    case PPC_INST_BEQL:
++    case PPC_INST_BEQLA:
++    case PPC_INST_BEQLRL:
++    case PPC_INST_BGEA:
++    case PPC_INST_BGECTR:
++    case PPC_INST_BGECTRL:
++    case PPC_INST_BGEL:
++    case PPC_INST_BGELA:
++    case PPC_INST_BGELRL:
++    case PPC_INST_BGTA:
++    case PPC_INST_BGTCTR:
++    case PPC_INST_BGTCTRL:
++    case PPC_INST_BGTL:
++    case PPC_INST_BGTLA:
++    case PPC_INST_BGTLRL:
++    case PPC_INST_BLA:
++    case PPC_INST_BLEA:
++    case PPC_INST_BLECTR:
++    case PPC_INST_BLECTRL:
++    case PPC_INST_BLEL:
++    case PPC_INST_BLELA:
++    case PPC_INST_BLELRL:
++    case PPC_INST_BLRL:
++    case PPC_INST_BLTA:
++    case PPC_INST_BLTCTR:
++    case PPC_INST_BLTCTRL:
++    case PPC_INST_BLTL:
++    case PPC_INST_BLTLA:
++    case PPC_INST_BLTLRL:
++    case PPC_INST_BNEA:
++    case PPC_INST_BNECTRL:
++    case PPC_INST_BNEL:
++    case PPC_INST_BNELA:
++    case PPC_INST_BNELRL:
++    case PPC_INST_BNS:
++    case PPC_INST_BNSA:
++    case PPC_INST_BNSCTR:
++    case PPC_INST_BNSCTRL:
++    case PPC_INST_BNSL:
++    case PPC_INST_BNSLA:
++    case PPC_INST_BNSLR:
++    case PPC_INST_BNSLRL:
++    case PPC_INST_BSO:
++    case PPC_INST_BSOA:
++    case PPC_INST_BSOCTR:
++    case PPC_INST_BSOCTRL:
++    case PPC_INST_BSOL:
++    case PPC_INST_BSOLA:
++    case PPC_INST_BSOLR:
++    case PPC_INST_BSOLRL:
++        printGenericBranch();
++        break;
++
++    // ---------------------------------------------------------------------
++    // Instructions the original recompiler didn't handle. Overflow (O) forms
++    // compute the same result as their plain forms; XER[OV] is not tracked.
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_ADDC:
++    case PPC_INST_ADDCO:
++        println("\t{}.ca = {}.u32 + {}.u32 < {}.u32;", xer(), r(insn.operands[1]), r(insn.operands[2]), r(insn.operands[1]));
++        println("\t{}.u64 = {}.u64 + {}.u64;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_ADDO:
++        println("\t{}.u64 = {}.u64 + {}.u64;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_ADDEO:
++        println("\t{}.u8 = ({}.u32 + {}.u32 < {}.u32) | ({}.u32 + {}.u32 + {}.ca < {}.ca);", temp(), r(insn.operands[1]), r(insn.operands[2]), r(insn.operands[1]), r(insn.operands[1]), r(insn.operands[2]), xer(), xer());
++        println("\t{}.u64 = {}.u64 + {}.u64 + {}.ca;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]), xer());
++        println("\t{}.ca = {}.u8;", xer(), temp());
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_ADDZEO:
++        println("\t{}.s64 = {}.s64 + {}.ca;", temp(), r(insn.operands[1]), xer());
++        println("\t{}.ca = {}.u32 < {}.u32;", xer(), temp(), r(insn.operands[1]));
++        println("\t{}.s64 = {}.s64;", r(insn.operands[0]), temp());
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_ADDME:
++    case PPC_INST_ADDMEO:
++        // rA + CA - 1 carries out unless rA is 0 and CA is clear.
++        println("\t{}.u64 = {}.u64 + {}.ca - 1;", temp(), r(insn.operands[1]), xer());
++        println("\t{}.ca = ({}.u32 != 0) | {}.ca;", xer(), r(insn.operands[1]), xer());
++        println("\t{}.u64 = {}.u64;", r(insn.operands[0]), temp());
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_SUBFO:
++        println("\t{}.s64 = {}.s64 - {}.s64;", r(insn.operands[0]), r(insn.operands[2]), r(insn.operands[1]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_SUBFCO:
++        println("\t{}.ca = {}.u32 >= {}.u32;", xer(), r(insn.operands[2]), r(insn.operands[1]));
++        println("\t{}.s64 = {}.s64 - {}.s64;", r(insn.operands[0]), r(insn.operands[2]), r(insn.operands[1]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_SUBFEO:
++        println("\t{}.u8 = (~{}.u32 + {}.u32 < ~{}.u32) | (~{}.u32 + {}.u32 + {}.ca < {}.ca);", temp(), r(insn.operands[1]), r(insn.operands[2]), r(insn.operands[1]), r(insn.operands[1]), r(insn.operands[2]), xer(), xer());
++        println("\t{}.u64 = ~{}.u64 + {}.u64 + {}.ca;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]), xer());
++        println("\t{}.ca = {}.u8;", xer(), temp());
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_SUBFME:
++    case PPC_INST_SUBFMEO:
++        // ~rA + CA - 1 carries out unless ~rA is 0 and CA is clear.
++        println("\t{}.u64 = ~{}.u64 + {}.ca - 1;", temp(), r(insn.operands[1]), xer());
++        println("\t{}.ca = ({}.u32 != 0xFFFFFFFF) | {}.ca;", xer(), r(insn.operands[1]), xer());
++        println("\t{}.u64 = {}.u64;", r(insn.operands[0]), temp());
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_SUBFZE:
++    case PPC_INST_SUBFZEO:
++        // ~rA + CA carries out only when rA is 0 and CA is set.
++        println("\t{}.u64 = ~{}.u64 + {}.ca;", temp(), r(insn.operands[1]), xer());
++        println("\t{}.ca = ({}.u32 == 0) & {}.ca;", xer(), r(insn.operands[1]), xer());
++        println("\t{}.u64 = {}.u64;", r(insn.operands[0]), temp());
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_NEGO:
++        println("\t{}.s64 = -{}.s64;", r(insn.operands[0]), r(insn.operands[1]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_MULLWO:
++        println("\t{}.s64 = int64_t({}.s32) * int64_t({}.s32);", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_MULLDO:
++        println("\t{}.s64 = {}.s64 * {}.s64;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_MULHD:
++        println("\t{}.s64 = int64_t((__int128_t({}.s64) * __int128_t({}.s64)) >> 64);", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_MULHDU:
++        println("\t{}.u64 = uint64_t((__uint128_t({}.u64) * __uint128_t({}.u64)) >> 64);", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    // Division results are undefined on PowerPC for a zero divisor (and the
++    // most negative value over -1); give 0 instead of a host exception.
++    case PPC_INST_DIVWO:
++        println("\t{0}.s32 = ({2}.s32 == 0 || ({1}.s32 == INT_MIN && {2}.s32 == -1)) ? 0 : {1}.s32 / {2}.s32;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_DIVWUO:
++        println("\t{0}.u32 = {2}.u32 == 0 ? 0 : {1}.u32 / {2}.u32;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_DIVDO:
++        println("\t{0}.s64 = ({2}.s64 == 0 || ({1}.s64 == LLONG_MIN && {2}.s64 == -1)) ? 0 : {1}.s64 / {2}.s64;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_DIVDUO:
++        println("\t{0}.u64 = {2}.u64 == 0 ? 0 : {1}.u64 / {2}.u64;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_EQV:
++        println("\t{}.u64 = ~({}.u64 ^ {}.u64);", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    // ---------------------------------------------------------------------
++    // Rotates
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_ROTLD:
++        println("\t{}.u64 = __builtin_rotateleft64({}.u64, {}.u8 & 0x3F);", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_RLDCL:
++        println("\t{}.u64 = __builtin_rotateleft64({}.u64, {}.u8 & 0x3F) & 0x{:X};", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]), ComputeMask(insn.operands[3], 63));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_RLDCR:
++        println("\t{}.u64 = __builtin_rotateleft64({}.u64, {}.u8 & 0x3F) & 0x{:X};", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]), ComputeMask(0, insn.operands[3]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_RLDIC:
++        println("\t{}.u64 = __builtin_rotateleft64({}.u64, {}) & 0x{:X};", r(insn.operands[0]), r(insn.operands[1]), insn.operands[2], ComputeMask(insn.operands[3], 63 - insn.operands[2]));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    case PPC_INST_RLWNM:
++        println("\t{}.u64 = __builtin_rotateleft64({}.u32 | ({}.u64 << 32), {}.u8 & 0x1F) & 0x{:X};", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[1]), r(insn.operands[2]), ComputeMask(insn.operands[3] + 32, insn.operands[4] + 32));
++        printRecordCompare(insn.operands[0]);
++        break;
++
++    // ---------------------------------------------------------------------
++    // Condition register
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_CRAND:
++        println("\t{} = {} & {};", crBit(insn.operands[0]), crBit(insn.operands[1]), crBit(insn.operands[2]));
++        break;
++
++    case PPC_INST_CRANDC:
++        println("\t{} = {} & !{};", crBit(insn.operands[0]), crBit(insn.operands[1]), crBit(insn.operands[2]));
++        break;
++
++    case PPC_INST_CREQV:
++        println("\t{} = {} == {};", crBit(insn.operands[0]), crBit(insn.operands[1]), crBit(insn.operands[2]));
++        break;
++
++    case PPC_INST_CRNAND:
++        println("\t{} = !({} & {});", crBit(insn.operands[0]), crBit(insn.operands[1]), crBit(insn.operands[2]));
++        break;
++
++    case PPC_INST_CRNOR:
++        println("\t{} = !({} | {});", crBit(insn.operands[0]), crBit(insn.operands[1]), crBit(insn.operands[2]));
++        break;
++
++    case PPC_INST_CROR:
++        println("\t{} = {} | {};", crBit(insn.operands[0]), crBit(insn.operands[1]), crBit(insn.operands[2]));
++        break;
++
++    case PPC_INST_CRORC:
++        println("\t{} = {} | !{};", crBit(insn.operands[0]), crBit(insn.operands[1]), crBit(insn.operands[2]));
++        break;
++
++    case PPC_INST_CRXOR:
++        println("\t{} = {} ^ {};", crBit(insn.operands[0]), crBit(insn.operands[1]), crBit(insn.operands[2]));
++        break;
++
++    // The extended forms decode from the raw word: their operand lists repeat
++    // or leave out the source bits.
++    case PPC_INST_CRNOT:
++        println("\t{} = !{};", crBit((insn.instruction >> 21) & 31), crBit((insn.instruction >> 16) & 31));
++        break;
++
++    case PPC_INST_CRMOVE:
++        println("\t{} = {};", crBit((insn.instruction >> 21) & 31), crBit((insn.instruction >> 16) & 31));
++        break;
++
++    case PPC_INST_CRSET:
++        println("\t{} = 1;", crBit((insn.instruction >> 21) & 31));
++        break;
++
++    case PPC_INST_CRCLR:
++        println("\t{} = 0;", crBit((insn.instruction >> 21) & 31));
++        break;
++
++    case PPC_INST_MCRF:
++        println("\t{} = {};", cr(insn.operands[0]), cr(insn.operands[1]));
++        break;
++
++    case PPC_INST_MCRXR:
++        println("\t{}.lt = {}.so;", cr(insn.operands[0]), xer());
++        println("\t{}.gt = {}.ov;", cr(insn.operands[0]), xer());
++        println("\t{}.eq = {}.ca;", cr(insn.operands[0]), xer());
++        println("\t{}.so = 0;", cr(insn.operands[0]));
++        println("\t{}.so = 0;", xer());
++        println("\t{}.ov = 0;", xer());
++        println("\t{}.ca = 0;", xer());
++        break;
++
++    case PPC_INST_MTCRF:
++    case PPC_INST_MTOCRF:
++        for (size_t i = 0; i < 32; i++)
++        {
++            // FXM bit 0x80 selects field 0
++            if ((insn.operands[0] & (0x80 >> (i / 4))) == 0)
++                continue;
++            constexpr std::string_view fields[] = { "lt", "gt", "eq", "so" };
++            println("\t{}.{} = ({}.u32 & 0x{:X}) != 0;", cr(i / 4), fields[i % 4], r(insn.operands[1]), 1u << (31 - i));
++        }
++        break;
++
++    case PPC_INST_MCRFS:
++        // FPSCR exception bits aren't tracked
++        println("\t{}.lt = 0;", cr(insn.operands[0]));
++        println("\t{}.gt = 0;", cr(insn.operands[0]));
++        println("\t{}.eq = 0;", cr(insn.operands[0]));
++        println("\t{}.so = 0;", cr(insn.operands[0]));
++        break;
++
++    // ---------------------------------------------------------------------
++    // Special purpose registers
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_MFCTR:
++        println("\t{}.u64 = {}.u64;", r(insn.operands[0]), ctr());
++        break;
++
++    case PPC_INST_MFXER:
++        println("\t{}.u64 = (uint64_t({}.so) << 31) | (uint64_t({}.ov) << 30) | (uint64_t({}.ca) << 29);", r(insn.operands[0]), xer(), xer(), xer());
++        break;
++
++    case PPC_INST_MFTBU:
++        println("\t{}.u64 = PPCReadTimeBase() >> 32;", r(insn.operands[0]));
++        break;
++
++    case PPC_INST_MFVSCR:
++        // Saturation isn't tracked; NJ (non-Java mode) reads as set.
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u32, simde_mm_set_epi32(0, 0, 0, 0x10000));", v(insn.operands[0]));
++        break;
++
++    case PPC_INST_MTVSCR:
++    case PPC_INST_MTVRSAVE:
++        // no op
++        break;
++
++    case PPC_INST_MFVRSAVE:
++        println("\t{}.u64 = 0xFFFFFFFF;", r(insn.operands[0]));
++        break;
++
++    case PPC_INST_MTFSB0:
++    case PPC_INST_MTFSB1:
++    {
++        // Only the rounding mode bits (FPSCR 30 and 31) affect results here.
++        uint32_t bit = (insn.instruction >> 21) & 31;
++        if (bit == 30 || bit == 31)
++        {
++            uint32_t mask = bit == 30 ? 2 : 1;
++            println("\t{}.u32 = ctx.fpscr.loadFromHost();", temp());
++            if (insn.opcode->id == PPC_INST_MTFSB1)
++                println("\tctx.fpscr.storeFromGuest({}.u32 | {});", temp(), mask);
++            else
++                println("\tctx.fpscr.storeFromGuest({}.u32 & ~{}u);", temp(), mask);
++        }
++        break;
++    }
++
++    case PPC_INST_MTFSFI:
++        // Field 7 holds the rounding mode (and the non-IEEE bit, ignored).
++        if (insn.operands[0] == 7)
++            println("\tctx.fpscr.storeFromGuest({});", insn.operands[1] & 3);
++        break;
++
++    // ---------------------------------------------------------------------
++    // Cache, synchronization and data stream hints: nothing to do on the host
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_CCTPH:
++    case PPC_INST_DB8CYC:
++    case PPC_INST_DB10CYC:
++    case PPC_INST_DB12CYC:
++    case PPC_INST_DCBA:
++    case PPC_INST_DCBFL:
++    case PPC_INST_DCBST:
++    case PPC_INST_DSS:
++    case PPC_INST_DSSALL:
++    case PPC_INST_DST:
++    case PPC_INST_DSTST:
++    case PPC_INST_DSTSTT:
++    case PPC_INST_DSTT:
++    case PPC_INST_ICBI:
++    case PPC_INST_ICBT:
++    case PPC_INST_ISYNC:
++    case PPC_INST_PTESYNC:
++        // no op
++        break;
++
++    // ---------------------------------------------------------------------
++    // Traps: like the other trap forms, retail code only uses them for
++    // assertions, which are not fatal here.
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_TD:
++    case PPC_INST_TDEQ:
++    case PPC_INST_TDEQI:
++    case PPC_INST_TDGE:
++    case PPC_INST_TDGEI:
++    case PPC_INST_TDGT:
++    case PPC_INST_TDGTI:
++    case PPC_INST_TDI:
++    case PPC_INST_TDLE:
++    case PPC_INST_TDLEI:
++    case PPC_INST_TDLGE:
++    case PPC_INST_TDLGT:
++    case PPC_INST_TDLGTI:
++    case PPC_INST_TDLLE:
++    case PPC_INST_TDLLT:
++    case PPC_INST_TDLLTI:
++    case PPC_INST_TDLT:
++    case PPC_INST_TDLTI:
++    case PPC_INST_TDNE:
++    case PPC_INST_TDNEI:
++    case PPC_INST_TRAP:
++    case PPC_INST_TW:
++    case PPC_INST_TWEQ:
++    case PPC_INST_TWEQI:
++    case PPC_INST_TWGE:
++    case PPC_INST_TWGEI:
++    case PPC_INST_TWGT:
++    case PPC_INST_TWGTI:
++    case PPC_INST_TWLE:
++    case PPC_INST_TWLEI:
++    case PPC_INST_TWLGE:
++    case PPC_INST_TWLGT:
++    case PPC_INST_TWLGTI:
++    case PPC_INST_TWLLE:
++    case PPC_INST_TWLLT:
++    case PPC_INST_TWLLTI:
++    case PPC_INST_TWLT:
++    case PPC_INST_TWLTI:
++    case PPC_INST_TWNE:
++    case PPC_INST_TWNEI:
++        // no op
++        break;
++
++    // ---------------------------------------------------------------------
++    // Integer loads and stores (update and indexed forms)
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_LHZU:
++        printLoadUpdateD("{}.u64 = PPC_LOAD_U16({});");
++        break;
++
++    case PPC_INST_LHAU:
++        printLoadUpdateD("{}.s64 = int16_t(PPC_LOAD_U16({}));");
++        break;
++
++    case PPC_INST_LBZUX:
++        printLoadUpdateX("{}.u64 = PPC_LOAD_U8({});");
++        break;
++
++    case PPC_INST_LHZUX:
++        printLoadUpdateX("{}.u64 = PPC_LOAD_U16({});");
++        break;
++
++    case PPC_INST_LHAUX:
++        printLoadUpdateX("{}.s64 = int16_t(PPC_LOAD_U16({}));");
++        break;
++
++    case PPC_INST_LWZUX:
++        printLoadUpdateX("{}.u64 = PPC_LOAD_U32({});");
++        break;
++
++    case PPC_INST_LWAUX:
++        printLoadUpdateX("{}.s64 = int32_t(PPC_LOAD_U32({}));");
++        break;
++
++    case PPC_INST_LDUX:
++        printLoadUpdateX("{}.u64 = PPC_LOAD_U64({});");
++        break;
++
++    case PPC_INST_LHBRX:
++        print("\t{}.u64 = __builtin_bswap16(PPC_LOAD_U16(", r(insn.operands[0]));
++        if (insn.operands[1] != 0)
++            print("{}.u32 + ", r(insn.operands[1]));
++        println("{}.u32));", r(insn.operands[2]));
++        break;
++
++    case PPC_INST_LMW:
++        for (size_t i = insn.operands[0]; i < 32; i++)
++        {
++            print("\t{}.u64 = PPC_LOAD_U32(", r(i));
++            if (insn.operands[2] != 0)
++                print("{}.u32 + ", r(insn.operands[2]));
++            println("{});", int32_t(insn.operands[1]) + int32_t((i - insn.operands[0]) * 4));
++        }
++        break;
++
++    case PPC_INST_STHU:
++        printStoreUpdateD("PPC_STORE_U16({}, {}.u16);");
++        break;
++
++    case PPC_INST_STBUX:
++        printStoreUpdateX("PPC_STORE_U8({}, {}.u8);");
++        break;
++
++    case PPC_INST_STHUX:
++        printStoreUpdateX("PPC_STORE_U16({}, {}.u16);");
++        break;
++
++    case PPC_INST_STDUX:
++        printStoreUpdateX("PPC_STORE_U64({}, {}.u64);");
++        break;
++
++    case PPC_INST_STMW:
++        for (size_t i = insn.operands[0]; i < 32; i++)
++        {
++            print("\tPPC_STORE_U32(");
++            if (insn.operands[2] != 0)
++                print("{}.u32 + ", r(insn.operands[2]));
++            println("{}, {}.u32);", int32_t(insn.operands[1]) + int32_t((i - insn.operands[0]) * 4), r(i));
++        }
++        break;
++
++    // ---------------------------------------------------------------------
++    // Floating point loads and stores (update forms)
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_LFSU:
++        printSetFlushMode(false);
++        println("\t{} = {} + {}.u32;", ea(), int32_t(insn.operands[1]), r(insn.operands[2]));
++        println("\t{}.u32 = PPC_LOAD_U32({});", temp(), ea());
++        println("\t{}.f64 = double({}.f32);", f(insn.operands[0]), temp());
++        println("\t{}.u32 = {};", r(insn.operands[2]), ea());
++        break;
++
++    case PPC_INST_LFSUX:
++        printSetFlushMode(false);
++        println("\t{} = {}.u32 + {}.u32;", ea(), r(insn.operands[1]), r(insn.operands[2]));
++        println("\t{}.u32 = PPC_LOAD_U32({});", temp(), ea());
++        println("\t{}.f64 = double({}.f32);", f(insn.operands[0]), temp());
++        println("\t{}.u32 = {};", r(insn.operands[1]), ea());
++        break;
++
++    case PPC_INST_LFDU:
++        println("\t{} = {} + {}.u32;", ea(), int32_t(insn.operands[1]), r(insn.operands[2]));
++        println("\t{}.u64 = PPC_LOAD_U64({});", f(insn.operands[0]), ea());
++        println("\t{}.u32 = {};", r(insn.operands[2]), ea());
++        break;
++
++    case PPC_INST_LFDUX:
++        println("\t{} = {}.u32 + {}.u32;", ea(), r(insn.operands[1]), r(insn.operands[2]));
++        println("\t{}.u64 = PPC_LOAD_U64({});", f(insn.operands[0]), ea());
++        println("\t{}.u32 = {};", r(insn.operands[1]), ea());
++        break;
++
++    case PPC_INST_STFSU:
++        printSetFlushMode(false);
++        println("\t{}.f32 = float({}.f64);", temp(), f(insn.operands[0]));
++        println("\t{} = {} + {}.u32;", ea(), int32_t(insn.operands[1]), r(insn.operands[2]));
++        println("\tPPC_STORE_U32({}, {}.u32);", ea(), temp());
++        println("\t{}.u32 = {};", r(insn.operands[2]), ea());
++        break;
++
++    case PPC_INST_STFSUX:
++        printSetFlushMode(false);
++        println("\t{}.f32 = float({}.f64);", temp(), f(insn.operands[0]));
++        println("\t{} = {}.u32 + {}.u32;", ea(), r(insn.operands[1]), r(insn.operands[2]));
++        println("\tPPC_STORE_U32({}, {}.u32);", ea(), temp());
++        println("\t{}.u32 = {};", r(insn.operands[1]), ea());
++        break;
++
++    case PPC_INST_STFDU:
++        println("\t{} = {} + {}.u32;", ea(), int32_t(insn.operands[1]), r(insn.operands[2]));
++        println("\tPPC_STORE_U64({}, {}.u64);", ea(), f(insn.operands[0]));
++        println("\t{}.u32 = {};", r(insn.operands[2]), ea());
++        break;
++
++    case PPC_INST_STFDUX:
++        println("\t{} = {}.u32 + {}.u32;", ea(), r(insn.operands[1]), r(insn.operands[2]));
++        println("\tPPC_STORE_U64({}, {}.u64);", ea(), f(insn.operands[0]));
++        println("\t{}.u32 = {};", r(insn.operands[1]), ea());
++        break;
++
++    // ---------------------------------------------------------------------
++    // Floating point
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_FCMPO:
++        printSetFlushMode(false);
++        println("\t{}.compare({}.f64, {}.f64);", cr(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]));
++        break;
++
++    case PPC_INST_FCTIW:
++        // Rounds with the current mode; out of range saturates, NaN gives INT_MIN.
++        printSetFlushMode(false);
++        println("\t{0}.s64 = ({1}.f64 != {1}.f64) ? INT_MIN : ({1}.f64 >= double(INT_MAX)) ? INT_MAX : ({1}.f64 <= double(INT_MIN)) ? INT_MIN : int32_t(simde_mm_cvtsd_si64(simde_mm_load_sd(&{1}.f64)));", f(insn.operands[0]), f(insn.operands[1]));
++        break;
++
++    case PPC_INST_FNMADD:
++        printSetFlushMode(false);
++        println("\t{}.f64 = -({}.f64 * {}.f64 + {}.f64);", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
++        break;
++
++    case PPC_INST_FRE:
++        printSetFlushMode(false);
++        println("\t{}.f64 = 1.0 / {}.f64;", f(insn.operands[0]), f(insn.operands[1]));
++        break;
++
++    case PPC_INST_FRSQRTE:
++        printSetFlushMode(false);
++        println("\t{}.f64 = 1.0 / sqrt({}.f64);", f(insn.operands[0]), f(insn.operands[1]));
++        break;
++
++    case PPC_INST_FRSQRTES:
++        printSetFlushMode(false);
++        println("\t{}.f64 = float(1.0 / sqrt({}.f64));", f(insn.operands[0]), f(insn.operands[1]));
++        break;
++
++    // ---------------------------------------------------------------------
++    // Vector loads and stores. The LRU hint (xl) forms behave like the plain
++    // ones; element loads load the whole aligned vector (the other elements
++    // are undefined), as lvewx does.
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_LVEBX:
++    case PPC_INST_LVEHX:
++    case PPC_INST_LVXL:
++    case PPC_INST_LVXL128:
++        print("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*)(base + ((", v(insn.operands[0]));
++        if (insn.operands[1] != 0)
++            print("{}.u32 + ", r(insn.operands[1]));
++        println("{}.u32) & ~0xF))), simde_mm_load_si128((simde__m128i*)VectorMaskL)));", r(insn.operands[2]));
++        break;
++
++    case PPC_INST_LVSL128:
++        print("\t{}.u32 = ", temp());
++        if (insn.operands[1] != 0)
++            print("{}.u32 + ", r(insn.operands[1]));
++        println("{}.u32;", r(insn.operands[2]));
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_load_si128((simde__m128i*)&VectorShiftTableL[({}.u32 & 0xF) * 16]));", v(insn.operands[0]), temp());
++        break;
++
++    case PPC_INST_LVSR128:
++        print("\t{}.u32 = ", temp());
++        if (insn.operands[1] != 0)
++            print("{}.u32 + ", r(insn.operands[1]));
++        println("{}.u32;", r(insn.operands[2]));
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_load_si128((simde__m128i*)&VectorShiftTableR[({}.u32 & 0xF) * 16]));", v(insn.operands[0]), temp());
++        break;
++
++    case PPC_INST_STVXL:
++    case PPC_INST_STVXL128:
++        print("\tsimde_mm_store_si128((simde__m128i*)(base + ((");
++        if (insn.operands[1] != 0)
++            print("{}.u32 + ", r(insn.operands[1]));
++        println("{}.u32) & ~0xF)), simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*)VectorMaskL)));", r(insn.operands[2]), v(insn.operands[0]));
++        break;
++
++    case PPC_INST_STVEBX:
++        // NOTE: accounting for the full vector reversal here
++        print("\t{} = ", ea());
++        if (insn.operands[1] != 0)
++            print("{}.u32 + ", r(insn.operands[1]));
++        println("{}.u32;", r(insn.operands[2]));
++        println("\tPPC_STORE_U8({}, {}.u8[15 - ({} & 0xF)]);", ea(), v(insn.operands[0]), ea());
++        break;
++
++    // ---------------------------------------------------------------------
++    // Vector integer arithmetic. Elements are stored reversed on the host
++    // (guest element i is host element n - 1 - i), which doesn't matter for
++    // element-wise operations.
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_VADDSBS:
++        printVecBinary("simde_mm_adds_epi8", "s8");
++        break;
++
++    case PPC_INST_VADDUHS:
++        printVecBinary("simde_mm_adds_epu16", "u16");
++        break;
++
++    case PPC_INST_VADDSWS:
++        for (size_t i = 0; i < 4; i++)
++        {
++            println("\t{}.s64 = int64_t({}.s32[{}]) + int64_t({}.s32[{}]);", temp(), v(insn.operands[1]), i, v(insn.operands[2]), i);
++            println("\t{0}.s32[{1}] = {2}.s64 > INT_MAX ? INT_MAX : {2}.s64 < INT_MIN ? INT_MIN : {2}.s64;", vTemp(), i, temp());
++        }
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VADDCUW:
++        for (size_t i = 0; i < 4; i++)
++            println("\t{}.u32[{}] = uint32_t({}.u32[{}] + {}.u32[{}] < {}.u32[{}]);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i, v(insn.operands[1]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSUBCUW:
++        for (size_t i = 0; i < 4; i++)
++            println("\t{}.u32[{}] = uint32_t({}.u32[{}] >= {}.u32[{}]);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSUBSBS:
++        printVecBinary("simde_mm_subs_epi8", "s8");
++        break;
++
++    case PPC_INST_VSUBSHS:
++        printVecBinary("simde_mm_subs_epi16", "s16");
++        break;
++
++    case PPC_INST_VSUBUBM:
++        printVecBinary("simde_mm_sub_epi8", "u8");
++        break;
++
++    case PPC_INST_VSUBUHS:
++        printVecBinary("simde_mm_subs_epu16", "u16");
++        break;
++
++    case PPC_INST_VSUBUWM:
++        printVecBinary("simde_mm_sub_epi32", "u32");
++        break;
++
++    case PPC_INST_VSUBUWS:
++        for (size_t i = 0; i < 4; i++)
++            println("\t{}.u32[{}] = {}.u32[{}] > {}.u32[{}] ? {}.u32[{}] - {}.u32[{}] : 0;", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VAVGUH:
++        printVecBinary("simde_mm_avg_epu16", "u16");
++        break;
++
++    case PPC_INST_VAVGSW:
++        for (size_t i = 0; i < 4; i++)
++            println("\t{}.s32[{}] = int32_t((int64_t({}.s32[{}]) + int64_t({}.s32[{}]) + 1) >> 1);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VAVGUW:
++        for (size_t i = 0; i < 4; i++)
++            println("\t{}.u32[{}] = uint32_t((uint64_t({}.u32[{}]) + uint64_t({}.u32[{}]) + 1) >> 1);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VMAXSB:
++        printVecBinary("simde_mm_max_epi8", "s8");
++        break;
++
++    case PPC_INST_VMAXSH:
++        printVecBinary("simde_mm_max_epi16", "s16");
++        break;
++
++    case PPC_INST_VMAXUB:
++        printVecBinary("simde_mm_max_epu8", "u8");
++        break;
++
++    case PPC_INST_VMAXUH:
++        printVecBinary("simde_mm_max_epu16", "u16");
++        break;
++
++    case PPC_INST_VMAXUW:
++        printVecBinary("simde_mm_max_epu32", "u32");
++        break;
++
++    case PPC_INST_VMINSB:
++        printVecBinary("simde_mm_min_epi8", "s8");
++        break;
++
++    case PPC_INST_VMINSH:
++        printVecBinary("simde_mm_min_epi16", "s16");
++        break;
++
++    case PPC_INST_VMINSW:
++        printVecBinary("simde_mm_min_epi32", "s32");
++        break;
++
++    case PPC_INST_VMINUB:
++        printVecBinary("simde_mm_min_epu8", "u8");
++        break;
++
++    case PPC_INST_VMINUH:
++        printVecBinary("simde_mm_min_epu16", "u16");
++        break;
++
++    case PPC_INST_VMINUW:
++        printVecBinary("simde_mm_min_epu32", "u32");
++        break;
++
++    case PPC_INST_VANDC:
++        // vA & ~vB
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_andnot_si128(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*){}.u8)));", v(insn.operands[0]), v(insn.operands[2]), v(insn.operands[1]));
++        break;
++
++    case PPC_INST_VNOR:
++    case PPC_INST_VNOR128:
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_xor_si128(simde_mm_or_si128(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*){}.u8)), simde_mm_set1_epi32(-1)));", v(insn.operands[0]), v(insn.operands[1]), v(insn.operands[2]));
++        break;
++
++    case PPC_INST_VSEL128:
++        // vsel128 vD, vA, vB, vD: vD is also the mask
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_or_si128(simde_mm_andnot_si128(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*){}.u8)), simde_mm_and_si128(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*){}.u8))));", v(insn.operands[0]), v(insn.operands[0]), v(insn.operands[1]), v(insn.operands[0]), v(insn.operands[2]));
++        break;
++
++    case PPC_INST_VSPLTISH:
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u16, simde_mm_set1_epi16(short(0x{:X})));", v(insn.operands[0]), insn.operands[1]);
++        break;
++
++    // Multiplies. Guest even elements are host odd elements and vice versa.
++    case PPC_INST_VMULESB:
++    case PPC_INST_VMULEUB:
++    case PPC_INST_VMULOSB:
++    case PPC_INST_VMULOUB:
++    case PPC_INST_VMULESH:
++    case PPC_INST_VMULEUH:
++    case PPC_INST_VMULOSH:
++    case PPC_INST_VMULOUH:
++    {
++        auto id = insn.opcode->id;
++        bool half = id == PPC_INST_VMULESH || id == PPC_INST_VMULEUH || id == PPC_INST_VMULOSH || id == PPC_INST_VMULOUH;
++        bool isSigned = id == PPC_INST_VMULESB || id == PPC_INST_VMULOSB || id == PPC_INST_VMULESH || id == PPC_INST_VMULOSH;
++        bool even = id == PPC_INST_VMULESB || id == PPC_INST_VMULEUB || id == PPC_INST_VMULESH || id == PPC_INST_VMULEUH;
++        size_t count = half ? 4 : 8;
++        const char* src = half ? (isSigned ? "s16" : "u16") : (isSigned ? "s8" : "u8");
++        const char* dst = half ? (isSigned ? "s32" : "u32") : (isSigned ? "s16" : "u16");
++        for (size_t i = 0; i < count; i++)
++        {
++            size_t element = i * 2 + (even ? 1 : 0);
++            println("\t{}.{}[{}] = {}.{}[{}] * {}.{}[{}];", vTemp(), dst, i, v(insn.operands[1]), src, element, v(insn.operands[2]), src, element);
++        }
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++    }
++
++    case PPC_INST_VMLADDUHM:
++        for (size_t i = 0; i < 8; i++)
++            println("\t{}.u16[{}] = uint16_t({}.u16[{}] * {}.u16[{}] + {}.u16[{}]);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i, v(insn.operands[3]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VMHADDSHS:
++    case PPC_INST_VMHRADDSHS:
++        for (size_t i = 0; i < 8; i++)
++        {
++            println("\t{}.s32 = ((int32_t({}.s16[{}]) * int32_t({}.s16[{}]){}) >> 15) + int32_t({}.s16[{}]);", temp(), v(insn.operands[1]), i, v(insn.operands[2]), i, insn.opcode->id == PPC_INST_VMHRADDSHS ? " + 0x4000" : "", v(insn.operands[3]), i);
++            println("\t{0}.s16[{1}] = {2}.s32 > 32767 ? 32767 : {2}.s32 < -32768 ? -32768 : {2}.s32;", vTemp(), i, temp());
++        }
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VMSUMUBM:
++    case PPC_INST_VMSUMMBM:
++        // Four byte products per word, plus vC's word (modulo)
++        for (size_t i = 0; i < 4; i++)
++        {
++            println("\t{}.u32[{}] = {}.u32[{}]", vTemp(), i, v(insn.operands[3]), i);
++            for (size_t j = 0; j < 4; j++)
++                println("\t\t+ uint32_t(int32_t({}.{}[{}]) * int32_t({}.u8[{}]))", v(insn.operands[1]), insn.opcode->id == PPC_INST_VMSUMMBM ? "s8" : "u8", i * 4 + j, v(insn.operands[2]), i * 4 + j);
++            println("\t\t;");
++        }
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VMSUMSHM:
++    case PPC_INST_VMSUMSHS:
++    case PPC_INST_VMSUMUHM:
++    case PPC_INST_VMSUMUHS:
++    {
++        auto id = insn.opcode->id;
++        bool isSigned = id == PPC_INST_VMSUMSHM || id == PPC_INST_VMSUMSHS;
++        bool saturate = id == PPC_INST_VMSUMSHS || id == PPC_INST_VMSUMUHS;
++        for (size_t i = 0; i < 4; i++)
++        {
++            println("\t{}.s64 = int64_t({}.{}[{}]) + int64_t({}.{}[{}]) * {}.{}[{}] + int64_t({}.{}[{}]) * {}.{}[{}];", temp(),
++                v(insn.operands[3]), isSigned ? "s32" : "u32", i,
++                v(insn.operands[1]), isSigned ? "s16" : "u16", i * 2, v(insn.operands[2]), isSigned ? "s16" : "u16", i * 2,
++                v(insn.operands[1]), isSigned ? "s16" : "u16", i * 2 + 1, v(insn.operands[2]), isSigned ? "s16" : "u16", i * 2 + 1);
++            if (!saturate)
++                println("\t{}.u32[{}] = uint32_t({}.s64);", vTemp(), i, temp());
++            else if (isSigned)
++                println("\t{0}.s32[{1}] = {2}.s64 > INT_MAX ? INT_MAX : {2}.s64 < INT_MIN ? INT_MIN : int32_t({2}.s64);", vTemp(), i, temp());
++            else
++                println("\t{0}.u32[{1}] = {2}.s64 > int64_t(UINT_MAX) ? UINT_MAX : uint32_t({2}.s64);", vTemp(), i, temp());
++        }
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++    }
++
++    // Sums across elements. Guest element 3 (where vsumsws puts its result)
++    // is host element 0; vsum2sws' guest elements 1 and 3 are host 2 and 0.
++    case PPC_INST_VSUMSWS:
++        println("\t{}.s64 = int64_t({}.s32[0]) + {}.s32[0] + {}.s32[1] + {}.s32[2] + {}.s32[3];", temp(), v(insn.operands[2]), v(insn.operands[1]), v(insn.operands[1]), v(insn.operands[1]), v(insn.operands[1]));
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u32, simde_mm_setzero_si128());", vTemp());
++        println("\t{0}.s32[0] = {1}.s64 > INT_MAX ? INT_MAX : {1}.s64 < INT_MIN ? INT_MIN : int32_t({1}.s64);", vTemp(), temp());
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSUM2SWS:
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u32, simde_mm_setzero_si128());", vTemp());
++        for (size_t i = 0; i < 2; i++)
++        {
++            size_t lo = i * 2;
++            println("\t{}.s64 = int64_t({}.s32[{}]) + {}.s32[{}] + {}.s32[{}];", temp(), v(insn.operands[2]), lo, v(insn.operands[1]), lo, v(insn.operands[1]), lo + 1);
++            println("\t{0}.s32[{1}] = {2}.s64 > INT_MAX ? INT_MAX : {2}.s64 < INT_MIN ? INT_MIN : int32_t({2}.s64);", vTemp(), lo, temp());
++        }
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSUM4SBS:
++    case PPC_INST_VSUM4UBS:
++    case PPC_INST_VSUM4SHS:
++    {
++        auto id = insn.opcode->id;
++        for (size_t i = 0; i < 4; i++)
++        {
++            if (id == PPC_INST_VSUM4SHS)
++                println("\t{}.s64 = int64_t({}.s32[{}]) + {}.s16[{}] + {}.s16[{}];", temp(), v(insn.operands[2]), i, v(insn.operands[1]), i * 2, v(insn.operands[1]), i * 2 + 1);
++            else
++                println("\t{0}.s64 = int64_t({1}.{2}32[{3}]) + {4}.{2}8[{5}] + {4}.{2}8[{6}] + {4}.{2}8[{7}] + {4}.{2}8[{8}];", temp(), v(insn.operands[2]), id == PPC_INST_VSUM4UBS ? "u" : "s", i, v(insn.operands[1]), i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 3);
++            if (id == PPC_INST_VSUM4UBS)
++                println("\t{0}.u32[{1}] = {2}.s64 > int64_t(UINT_MAX) ? UINT_MAX : uint32_t({2}.s64);", vTemp(), i, temp());
++            else
++                println("\t{0}.s32[{1}] = {2}.s64 > INT_MAX ? INT_MAX : {2}.s64 < INT_MIN ? INT_MIN : int32_t({2}.s64);", vTemp(), i, temp());
++        }
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++    }
++
++    // ---------------------------------------------------------------------
++    // Vector integer compares (record forms set cr6)
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_VCMPEQUH:
++        printVecBinary("simde_mm_cmpeq_epi16", "u16");
++        printVecRecord();
++        break;
++
++    case PPC_INST_VCMPGTSB:
++        printVecBinary("simde_mm_cmpgt_epi8", "s8");
++        printVecRecord();
++        break;
++
++    case PPC_INST_VCMPGTSH:
++        printVecBinary("simde_mm_cmpgt_epi16", "s16");
++        printVecRecord();
++        break;
++
++    case PPC_INST_VCMPGTSW:
++        printVecBinary("simde_mm_cmpgt_epi32", "s32");
++        printVecRecord();
++        break;
++
++    case PPC_INST_VCMPGTUW:
++        for (size_t i = 0; i < 4; i++)
++            println("\t{}.u32[{}] = {}.u32[{}] > {}.u32[{}] ? 0xFFFFFFFF : 0;", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        printVecRecord();
++        break;
++
++    // ---------------------------------------------------------------------
++    // Vector float <-> integer
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_VCTUXS:
++    case PPC_INST_VCFPUXWS128:
++        // Scale by 2^uimm, saturate to [0, UINT_MAX]; NaN gives 0
++        printSetFlushMode(true);
++        for (size_t i = 0; i < 4; i++)
++        {
++            println("\t{}.f64 = double({}.f32[{}]) * {}.0;", temp(), v(insn.operands[1]), i, 1u << insn.operands[2]);
++            println("\t{0}.u32[{1}] = !({2}.f64 > 0.0) ? 0 : {2}.f64 >= 4294967295.0 ? 0xFFFFFFFF : uint32_t({2}.f64);", vTemp(), i, temp());
++        }
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VRFIP:
++    case PPC_INST_VRFIP128:
++        printSetFlushMode(true);
++        println("\tsimde_mm_store_ps({}.f32, simde_mm_round_ps(simde_mm_load_ps({}.f32), SIMDE_MM_FROUND_TO_POS_INF | SIMDE_MM_FROUND_NO_EXC));", v(insn.operands[0]), v(insn.operands[1]));
++        break;
++
++    // ---------------------------------------------------------------------
++    // Vector packs. Guest vA's elements come first, so on the host (reversed
++    // order) vB fills the low half of the result and vA the high half.
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_VPKSHSS:
++    case PPC_INST_VPKSHSS128:
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_packs_epi16(simde_mm_load_si128((simde__m128i*){}.s16), simde_mm_load_si128((simde__m128i*){}.s16)));", v(insn.operands[0]), v(insn.operands[2]), v(insn.operands[1]));
++        break;
++
++    case PPC_INST_VPKSWSS:
++    case PPC_INST_VPKSWSS128:
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_packs_epi32(simde_mm_load_si128((simde__m128i*){}.s32), simde_mm_load_si128((simde__m128i*){}.s32)));", v(insn.operands[0]), v(insn.operands[2]), v(insn.operands[1]));
++        break;
++
++    case PPC_INST_VPKSWUS:
++    case PPC_INST_VPKSWUS128:
++        println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_packus_epi32(simde_mm_load_si128((simde__m128i*){}.s32), simde_mm_load_si128((simde__m128i*){}.s32)));", v(insn.operands[0]), v(insn.operands[2]), v(insn.operands[1]));
++        break;
++
++    case PPC_INST_VPKUHUM:
++    case PPC_INST_VPKUHUM128:
++        for (size_t i = 0; i < 16; i++)
++            println("\t{}.u8[{}] = uint8_t({}.u16[{}]);", vTemp(), i, v(insn.operands[i < 8 ? 2 : 1]), i % 8);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VPKUHUS:
++    case PPC_INST_VPKUHUS128:
++        for (size_t i = 0; i < 16; i++)
++            println("\t{0}.u8[{1}] = {2}.u16[{3}] > 0xFF ? 0xFF : uint8_t({2}.u16[{3}]);", vTemp(), i, v(insn.operands[i < 8 ? 2 : 1]), i % 8);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VPKUWUM:
++    case PPC_INST_VPKUWUM128:
++        for (size_t i = 0; i < 8; i++)
++            println("\t{}.u16[{}] = uint16_t({}.u32[{}]);", vTemp(), i, v(insn.operands[i < 4 ? 2 : 1]), i % 4);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VPKUWUS:
++    case PPC_INST_VPKUWUS128:
++        for (size_t i = 0; i < 8; i++)
++            println("\t{0}.u16[{1}] = {2}.u32[{3}] > 0xFFFF ? 0xFFFF : uint16_t({2}.u32[{3}]);", vTemp(), i, v(insn.operands[i < 4 ? 2 : 1]), i % 4);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VPKPX:
++        // 8:8:8:8 words to 1:5:5:5 halfwords
++        for (size_t i = 0; i < 8; i++)
++        {
++            println("\t{}.u32 = {}.u32[{}];", temp(), v(insn.operands[i < 4 ? 2 : 1]), i % 4);
++            println("\t{0}.u16[{1}] = uint16_t((({2}.u32 >> 9) & 0x8000) | (({2}.u32 >> 9) & 0x7C00) | (({2}.u32 >> 6) & 0x3E0) | (({2}.u32 >> 3) & 0x1F));", vTemp(), i, temp());
++        }
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VUPKHPX:
++    case PPC_INST_VUPKLPX:
++        // 1:5:5:5 halfwords to 8:8:8:8 words (each channel zero-extended, alpha
++        // sign-extended). Guest high half = host u16[4..7].
++        for (size_t i = 0; i < 4; i++)
++        {
++            println("\t{}.u32 = {}.u16[{}];", temp(), v(insn.operands[1]), i + (insn.opcode->id == PPC_INST_VUPKHPX ? 4 : 0));
++            println("\t{0}.u32[{1}] = (({2}.u32 & 0x8000) ? 0xFF000000 : 0) | ((({2}.u32 >> 10) & 0x1F) << 16) | ((({2}.u32 >> 5) & 0x1F) << 8) | ({2}.u32 & 0x1F);", vTemp(), i, temp());
++        }
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    // ---------------------------------------------------------------------
++    // Vector shifts and rotates
++    // ---------------------------------------------------------------------
++
++    case PPC_INST_VRLB:
++        for (size_t i = 0; i < 16; i++)
++            println("\t{0}.u8[{1}] = uint8_t(({2}.u8[{1}] << ({3}.u8[{1}] & 7)) | ({2}.u8[{1}] >> ((8 - ({3}.u8[{1}] & 7)) & 7)));", vTemp(), i, v(insn.operands[1]), v(insn.operands[2]));
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VRLH:
++        for (size_t i = 0; i < 8; i++)
++            println("\t{}.u16[{}] = __builtin_rotateleft16({}.u16[{}], {}.u16[{}] & 0xF);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VRLW:
++    case PPC_INST_VRLW128:
++        for (size_t i = 0; i < 4; i++)
++            println("\t{}.u32[{}] = __builtin_rotateleft32({}.u32[{}], {}.u32[{}] & 0x1F);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSLH:
++        for (size_t i = 0; i < 8; i++)
++            println("\t{}.u16[{}] = {}.u16[{}] << ({}.u16[{}] & 0xF);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSRB:
++        for (size_t i = 0; i < 16; i++)
++            println("\t{}.u8[{}] = {}.u8[{}] >> ({}.u8[{}] & 0x7);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSRH:
++        for (size_t i = 0; i < 8; i++)
++            println("\t{}.u16[{}] = {}.u16[{}] >> ({}.u16[{}] & 0xF);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSRAB:
++        for (size_t i = 0; i < 16; i++)
++            println("\t{}.s8[{}] = {}.s8[{}] >> ({}.u8[{}] & 0x7);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSRAH:
++        for (size_t i = 0; i < 8; i++)
++            println("\t{}.s16[{}] = {}.s16[{}] >> ({}.u16[{}] & 0xF);", vTemp(), i, v(insn.operands[1]), i, v(insn.operands[2]), i);
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    // Whole-vector shifts. The amount comes from guest byte 15 (host byte 0);
++    // a guest left shift moves bytes to higher host indices.
++    case PPC_INST_VSL:
++        println("\t{}.u32 = {}.u8[0] & 0x7;", temp(), v(insn.operands[2]));
++        println("\t{0}.u64[1] = ({1}.u64[1] << {2}.u32) | ({2}.u32 ? {1}.u64[0] >> (64 - {2}.u32) : 0);", vTemp(), v(insn.operands[1]), temp());
++        println("\t{0}.u64[0] = {1}.u64[0] << {2}.u32;", vTemp(), v(insn.operands[1]), temp());
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSLO:
++    case PPC_INST_VSLO128:
++        println("\t{}.u32 = ({}.u8[0] >> 3) & 0xF;", temp(), v(insn.operands[2]));
++        println("\tfor (uint32_t i = 0; i < 16; i++) {}.u8[i] = i >= {}.u32 ? {}.u8[i - {}.u32] : 0;", vTemp(), temp(), v(insn.operands[1]), temp());
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
++    case PPC_INST_VSRO:
++    case PPC_INST_VSRO128:
++        println("\t{}.u32 = ({}.u8[0] >> 3) & 0xF;", temp(), v(insn.operands[2]));
++        println("\tfor (uint32_t i = 0; i < 16; i++) {}.u8[i] = i + {}.u32 < 16 ? {}.u8[i + {}.u32] : 0;", vTemp(), temp(), v(insn.operands[1]), temp());
++        println("\t{} = {};", v(insn.operands[0]), vTemp());
++        break;
++
+     default:
+         return false;
+     }
+diff --git a/XenonRecomp/recompiler_config.cpp b/XenonRecomp/recompiler_config.cpp
+index 81330a4..a1be40f 100644
+--- a/XenonRecomp/recompiler_config.cpp
++++ b/XenonRecomp/recompiler_config.cpp
+@@ -35,6 +35,7 @@ void RecompilerConfig::Load(const std::string_view& configFilePath)
+         saveVmx14Address = main["savevmx_14_address"].value_or(0u);
+         restVmx64Address = main["restvmx_64_address"].value_or(0u);
+         saveVmx64Address = main["savevmx_64_address"].value_or(0u);
++        symbolPrefix = main["symbol_prefix"].value_or<std::string>("");
+         longJmpAddress = main["longjmp_address"].value_or(0u);
+         setJmpAddress = main["setjmp_address"].value_or(0u);
+ 
+diff --git a/XenonRecomp/recompiler_config.h b/XenonRecomp/recompiler_config.h
+index 534e503..75ef6ea 100644
+--- a/XenonRecomp/recompiler_config.h
++++ b/XenonRecomp/recompiler_config.h
+@@ -30,6 +30,9 @@ struct RecompilerConfig
+     std::string patchedFilePath;
+     std::string outDirectoryPath;
+     std::string switchTableFilePath;
++    // Prepended to every name that isn't address-based (_xstart and the
++    // save/restore helpers), so several images can link into one program.
++    std::string symbolPrefix;
+     std::unordered_map<uint32_t, RecompilerSwitchTable> switchTables;
+     bool skipLr = false;
+     bool ctrAsLocalVariable = false;
+diff --git a/XenonUtils/image.cpp b/XenonUtils/image.cpp
+index 39afe92..7ec2ec0 100644
+--- a/XenonUtils/image.cpp
++++ b/XenonUtils/image.cpp
+@@ -51,6 +51,7 @@ Image ElfLoadImage(const uint8_t* data, size_t size)
+     Image image{};
+     image.size = size;
+     image.data = std::make_unique<uint8_t[]>(size);
++    image.dataSize = size;
+     image.entry_point = ByteSwap(header->e_entry);
+     memcpy(image.data.get(), data, size);
+ 
+diff --git a/XenonUtils/image.h b/XenonUtils/image.h
+index be61119..579d429 100644
+--- a/XenonUtils/image.h
++++ b/XenonUtils/image.h
+@@ -10,6 +10,9 @@ struct Image
+     std::unique_ptr<uint8_t[]> data{};
+     size_t base{};
+     uint32_t size{};
++    // Bytes actually held by data. Basic-compressed XEXes can describe less
++    // than size (trailing BSS); the loader zero-pads data up to size.
++    size_t dataSize{};
+ 
+     size_t entry_point{};
+     std::set<Section, SectionComparer> sections{};
+diff --git a/XenonUtils/ppc_context.h b/XenonUtils/ppc_context.h
+index 31a86cd..3156188 100644
+--- a/XenonUtils/ppc_context.h
++++ b/XenonUtils/ppc_context.h
+@@ -109,6 +109,50 @@
+ 
+ #define PPC_LOOKUP_FUNC(x, y) *(PPCFunc**)(x + PPC_IMAGE_BASE + PPC_IMAGE_SIZE + (uint64_t(uint32_t(y) - PPC_CODE_BASE) * 2))
+ 
++// mftb/mftbu: the host's counter. The runtime reports its frequency to the
++// guest (KeQueryPerformanceFrequency).
++#if defined(__x86_64__) || defined(_M_X64)
++inline uint64_t PPCReadTimeBase() noexcept
++{
++    return __rdtsc();
++}
++#elif defined(__aarch64__) || defined(_M_ARM64)
++inline uint64_t PPCReadTimeBase() noexcept
++{
++    uint64_t value;
++    __asm__ __volatile__("mrs %0, cntvct_el0" : "=r"(value));
++    return value;
++}
++#endif
++
++// Saturation bounds for vpkd3d128's 2:10:10:10 pack (floats in 3.0 + x form).
++constexpr float kPack2101010_Min10 = __builtin_bit_cast(float, 0x403FFE01u);
++constexpr float kPack2101010_Max10 = __builtin_bit_cast(float, 0x404001FFu);
++constexpr float kPack2101010_Min2 = __builtin_bit_cast(float, 0x40400000u);
++constexpr float kPack2101010_Max2 = __builtin_bit_cast(float, 0x40400003u);
++
++// Jump table index outside the table (or a case that points at no code).
++// Projects can define this to report the table address and index.
++#ifndef PPC_SWITCH_UNREACHABLE
++#define PPC_SWITCH_UNREACHABLE(address, value) __builtin_unreachable()
++#endif
++
++// sync/lwsync/eieio. x86 already orders ordinary loads and stores, so they
++// compile to nothing there; ARM reorders them, and a producer's stores (a GPU
++// ring write pointer, a lock-free queue) can become visible before the data
++// they publish.
++#ifndef PPC_FENCE_SYNC
++#if defined(__aarch64__) || defined(_M_ARM64)
++#define PPC_FENCE_SYNC()   __atomic_thread_fence(__ATOMIC_SEQ_CST)
++#define PPC_FENCE_LWSYNC() __atomic_thread_fence(__ATOMIC_ACQ_REL)
++#define PPC_FENCE_EIEIO()  __atomic_thread_fence(__ATOMIC_RELEASE)
++#else
++#define PPC_FENCE_SYNC()   ((void)0)
++#define PPC_FENCE_LWSYNC() ((void)0)
++#define PPC_FENCE_EIEIO()  ((void)0)
++#endif
++#endif
++
+ #ifndef PPC_CALL_INDIRECT_FUNC
+ #define PPC_CALL_INDIRECT_FUNC(x) (PPC_LOOKUP_FUNC(base, x))(ctx, base)
+ #endif
+@@ -215,7 +259,6 @@ struct PPCFPSCRRegister
+ {
+     uint32_t csr;
+ 
+-    static constexpr size_t HostToGuest[] = { PPC_ROUND_NEAREST, PPC_ROUND_DOWN, PPC_ROUND_UP, PPC_ROUND_TOWARD_ZERO };
+ 
+     // simde does not handle denormal flags, so we need to implement per-arch.
+ #if defined(__x86_64__) || defined(_M_X64)
+@@ -223,6 +266,8 @@ struct PPCFPSCRRegister
+     static constexpr size_t RoundMask = SIMDE_MM_ROUND_MASK;
+     static constexpr size_t FlushMask = SIMDE_MM_FLUSH_ZERO_MASK | _MM_DENORMALS_ZERO_MASK;
+     static constexpr size_t GuestToHost[] = { SIMDE_MM_ROUND_NEAREST, SIMDE_MM_ROUND_TOWARD_ZERO, SIMDE_MM_ROUND_UP, SIMDE_MM_ROUND_DOWN };
++    // MXCSR RC: nearest, down, up, toward zero
++    static constexpr size_t HostToGuest[] = { PPC_ROUND_NEAREST, PPC_ROUND_DOWN, PPC_ROUND_UP, PPC_ROUND_TOWARD_ZERO };
+ 
+     inline uint32_t getcsr() noexcept
+     {
+@@ -239,8 +284,10 @@ struct PPCFPSCRRegister
+     static constexpr size_t RoundMask = 3 << RoundShift;
+     // FZ and FZ16
+     static constexpr size_t FlushMask = (1 << 19) | (1 << 24);
+-    // Nearest, Zero, -Infinity, -Infinity
++    // Nearest, Zero, +Infinity, -Infinity
+     static constexpr size_t GuestToHost[] = { 0 << RoundShift, 3 << RoundShift, 1 << RoundShift, 2 << RoundShift };
++    // FPCR RMode: nearest, +infinity, -infinity, toward zero
++    static constexpr size_t HostToGuest[] = { PPC_ROUND_NEAREST, PPC_ROUND_UP, PPC_ROUND_DOWN, PPC_ROUND_TOWARD_ZERO };
+ 
+     inline uint32_t getcsr() noexcept
+     {
+@@ -251,7 +298,7 @@ struct PPCFPSCRRegister
+ 
+     inline void setcsr(uint32_t csr) noexcept
+     {
+-        __asm__ __volatile__("msr fpcr, %0" : : "r"(csr));
++        __asm__ __volatile__("msr fpcr, %0" : : "r"(uint64_t(csr)));
+     }
+ #else
+ #   error "Missing implementation for FPSCR."
+diff --git a/XenonUtils/xex.cpp b/XenonUtils/xex.cpp
+index 4e79042..9540eb2 100644
+--- a/XenonUtils/xex.cpp
++++ b/XenonUtils/xex.cpp
+@@ -257,7 +257,19 @@ Image Xex2LoadImage(const uint8_t* data, size_t dataSize)
+         }
+     }
+ 
++    // Basic compression can describe fewer bytes than the image (trailing
++    // BSS): pad with zeros so every section lookup stays inside the buffer.
++    if (result && imageSize < security->imageSize)
++    {
++        auto padded = std::make_unique<uint8_t[]>(security->imageSize);
++        memcpy(padded.get(), result.get(), imageSize);
++        memset(padded.get() + imageSize, 0, security->imageSize - imageSize);
++        result = std::move(padded);
++        imageSize = security->imageSize;
++    }
++
+     image.data = std::move(result);
++    image.dataSize = image.data ? imageSize : 0;
+     image.size = security->imageSize;
+ 
+     // Map image
+@@ -338,6 +350,17 @@ Image Xex2LoadImage(const uint8_t* data, size_t dataSize)
+                     {
+                         image.symbols.insert({ name->second, descriptors[im].firstThunk, sizeof(thunk), Symbol_Function });
+                     }
++                    else if (names == &DummyExports)
++                    {
++                        // An import from another title module (DLL):
++                        // __imp__<library>_<ordinal>, the library name made
++                        // into an identifier, so the runtime can forward it.
++                        std::string symbol = "__imp__";
++                        for (char c : stringTable[i])
++                            symbol += isalnum(static_cast<unsigned char>(c)) ? c : '_';
++                        symbol += "_" + std::to_string(originalData->originalData.ordinal);
++                        image.symbols.insert({ symbol, descriptors[im].firstThunk, sizeof(thunk), Symbol_Function });
++                    }
+ 
+                     memcpy(originalThunk, thunk, sizeof(thunk));
+                 }

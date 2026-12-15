@@ -1,0 +1,46 @@
+{
+ "desc": "Friends by code (0.6.0): two games linked in a room on the stand-in relay remember each other (name and the room's code, on this device only: friends.txt in the user folder), the host as the room's host; streamer mode on the host changes nothing of it",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_SET_streamer_mode": 1
+    },
+    "log_must": [
+     "\\[friends\\] remembered player 'Test Guest' of room [0-9A-Z]{4}-\\*\\*\\*\\* \\(hosted\\)"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 800"
+    ],
+    "log_must": [
+     "\\[friends\\] remembered player 'Test Host' of room [0-9A-Z]{4}-\\*\\*\\*\\*"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 300
+}

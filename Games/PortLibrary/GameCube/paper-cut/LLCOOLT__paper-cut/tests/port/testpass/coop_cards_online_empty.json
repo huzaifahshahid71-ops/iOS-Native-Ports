@@ -1,0 +1,76 @@
+{
+ "desc": "Online, an empty seat is unused too: two games together in the plaza through the relay, both screens; 1P and 2P in their colours, 3P and 4P nearly nothing with a faint \"Open\" in the game's font on both games, the same as a free seat on one computer. Shots: both screens with the room's two players",
+ "groups": [
+  "online",
+  "together",
+  "coop_cards",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 15000",
+     "wait 200",
+     "shot clip_start",
+     "wait 100",
+     "shot open_seats",
+     "wait 200",
+     "shot clip_end",
+     "wait 300"
+    ],
+    "log_must": [
+     "\\[playermenu\\] bars up: 2 of 4 seats"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 15000",
+     "wait 200",
+     "shot clip_start",
+     "wait 100",
+     "shot open_seats",
+     "wait 200",
+     "shot clip_end",
+     "wait 300"
+    ],
+    "log_must": [
+     "\\[playermenu\\] bars up: 2 of 4 seats"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 600,
+  "step": 3,
+  "feature": "Online: an empty seat is unused too",
+  "shows": "both games together -> 3P and 4P faint \"Open\" on both screens"
+ },
+ "timeout": 700
+}

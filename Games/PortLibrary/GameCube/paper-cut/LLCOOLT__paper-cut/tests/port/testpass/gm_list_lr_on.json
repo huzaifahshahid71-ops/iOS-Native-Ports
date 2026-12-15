@@ -1,0 +1,120 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Left and Right page through lists turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Right past the item list's right column turning the page (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Quality of life, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Quality of life"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "list_lr_scroll": 0,
+  "levelup_heal_party": 0,
+  "save_file_details": 0,
+  "bowser_retry": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "press start",
+  "wait 60",
+  "press_until_tab right 2 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 30",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "shot 03_list",
+  "press right",
+  "wait 30",
+  "shot 04_page",
+  "shot clip_end",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 20",
+  "press start",
+  "wait 60",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] list_lr_scroll on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Left and Right page through lists (on)",
+  "shows": "Start menu > Settings > Remake > Left and Right page through lists turned on -> Right past the item list's right column turning the page"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] list_lr_scroll off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^list_lr_scroll=1$"
+  ]
+ }
+}

@@ -1,0 +1,80 @@
+{
+ "desc": "The crowd from Tactics with Mario under five statuses and thirty fans: the page's message window over the status icons and the HUD, its text whole; read through and the menu back",
+ "groups": [
+  "battle_notes",
+  "audience_notes",
+  "tactics_layout"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SP": "200"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "audience_notes": 1,
+  "widescreen": 1,
+  "aspect_ratio": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "audience 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "until battle menu mario 3000",
+  "wait 60",
+  "mario_status 0x17 2",
+  "wait 2",
+  "mario_status 0x10 3",
+  "wait 2",
+  "mario_status 0xC 2",
+  "wait 2",
+  "mario_status 0xE 1",
+  "wait 2",
+  "mario_status 0x13 1",
+  "wait 10",
+  "press_until_holds left battle cursor=tactics 300",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 20",
+  "shot crowd_row",
+  "press a",
+  "wait 40",
+  "shot crowd_page",
+  "wait 900",
+  "shot menu_back",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] mario_status 0x10 3: set on Mario",
+  "^\\[crowd notes\\] The crowd chosen in Tactics$",
+  "^\\[crowd notes\\] page: [A-Za-z -]+ x[0-9]+$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "crowd_row",
+  "crowd_page",
+  "menu_back"
+ ]
+}

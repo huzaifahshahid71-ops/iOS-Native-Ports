@@ -1,0 +1,54 @@
+{
+ "desc": "Auto measuring a machine that keeps up (Remake characters on Auto on Petal Meadows' GameCube room, the rooms off): the measure keeps On",
+ "groups": [
+  "remake_split"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_REMAKE_AUTO_STEP": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 1,
+  "remake_menus": 1,
+  "remake_rooms": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 30",
+  "shot field",
+  "wait 420",
+  "shot after",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "after"
+ ],
+ "log_must": [
+  "^\\[remake auto\\] hei_01: [\\d.]+ ms a frame: kept$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remake auto\\] hei_01: .*: characters lighter$",
+  "\\*\\*\\* crash",
+  "texture_replacement: (failed to load|could not)"
+ ],
+ "timeout": 600
+}

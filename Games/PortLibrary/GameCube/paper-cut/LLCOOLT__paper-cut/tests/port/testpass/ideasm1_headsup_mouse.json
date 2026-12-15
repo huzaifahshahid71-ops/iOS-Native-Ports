@@ -1,0 +1,56 @@
+{
+ "desc": "Tattle heads-up, input parity: the card needs no input and a click in battle goes to the battle, not the card",
+ "groups": [
+  "ideasm1",
+  "ideasm1_headsup"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "missable_headsup",
+  "TTYD_MAP": "tou_03",
+  "TTYD_STORY": "150",
+  "TTYD_PARTY": "1,2"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 2",
+  "wait_seq 4",
+  "wait 200",
+  "shot headsup_card",
+  "wait 200",
+  "shot card_gone",
+  "dev click 0.5 0.5",
+  "dev wait 30",
+  "shot clicked",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 360,
+ "expect_shots": [
+  "headsup_card",
+  "card_gone",
+  "clicked",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[headsup\\] one-time foe not in the Tattle Log: unit \\d+$",
+  "^\\[headsup\\] card shown$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

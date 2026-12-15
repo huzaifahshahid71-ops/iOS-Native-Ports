@@ -1,0 +1,51 @@
+diff --git a/cmake/AuroraDawnProvider.cmake b/cmake/AuroraDawnProvider.cmake
+index fa27f5b..be9b126 100644
+--- a/cmake/AuroraDawnProvider.cmake
++++ b/cmake/AuroraDawnProvider.cmake
+@@ -207,7 +207,11 @@ elseif (_aurora_dawn_provider STREQUAL "package")
+     set(AURORA_DAWN_PACKAGE_URL
+       "https://github.com/encounter/dawn/releases/download/${AURORA_DAWN_VERSION}/dawn-${_dawn_system}-${_dawn_arch}.tar.gz")
+   endif ()
+-  message(STATUS "aurora: Fetching prebuilt Dawn package from ${AURORA_DAWN_PACKAGE_URL}")
++  if (FETCHCONTENT_SOURCE_DIR_DAWN_PREBUILT)
++    message(STATUS "aurora: Using local prebuilt Dawn package from ${FETCHCONTENT_SOURCE_DIR_DAWN_PREBUILT} (no download)")
++  else ()
++    message(STATUS "aurora: Fetching prebuilt Dawn package from ${AURORA_DAWN_PACKAGE_URL}")
++  endif ()
+ 
+   include(FetchContent)
+   FetchContent_Declare(dawn_prebuilt
+diff --git a/cmake/AuroraNodProvider.cmake b/cmake/AuroraNodProvider.cmake
+index e6fa727..f6576cb 100644
+--- a/cmake/AuroraNodProvider.cmake
++++ b/cmake/AuroraNodProvider.cmake
+@@ -145,7 +145,11 @@ elseif (_aurora_nod_provider STREQUAL "package")
+     set(AURORA_NOD_PACKAGE_URL
+       "https://github.com/encounter/nod/releases/download/${AURORA_NOD_VERSION}/libnod-${_nod_platform}.tar.gz")
+   endif ()
+-  message(STATUS "aurora: Fetching prebuilt nod package (provider=package, linkage=${AURORA_NOD_LINKAGE})")
++  if (FETCHCONTENT_SOURCE_DIR_NOD_PREBUILT)
++    message(STATUS "aurora: Using local prebuilt nod package from ${FETCHCONTENT_SOURCE_DIR_NOD_PREBUILT} (no download)")
++  else ()
++    message(STATUS "aurora: Fetching prebuilt nod package (provider=package, linkage=${AURORA_NOD_LINKAGE})")
++  endif ()
+ 
+   include(FetchContent)
+   FetchContent_Declare(nod_prebuilt
+diff --git a/cmake/AuroraSDL3Provider.cmake b/cmake/AuroraSDL3Provider.cmake
+index 0f148b0..e805efd 100644
+--- a/cmake/AuroraSDL3Provider.cmake
++++ b/cmake/AuroraSDL3Provider.cmake
+@@ -90,7 +90,11 @@ elseif (_aurora_sdl3_provider STREQUAL "package")
+         "Official SDL3 packages: https://github.com/libsdl-org/SDL/releases")
+     endif ()
+   endif ()
+-  message(STATUS "aurora: Fetching prebuilt SDL3 package from ${AURORA_SDL3_PACKAGE_URL}")
++  if (FETCHCONTENT_SOURCE_DIR_SDL3_PREBUILT)
++    message(STATUS "aurora: Using local prebuilt SDL3 package from ${FETCHCONTENT_SOURCE_DIR_SDL3_PREBUILT} (no download)")
++  else ()
++    message(STATUS "aurora: Fetching prebuilt SDL3 package from ${AURORA_SDL3_PACKAGE_URL}")
++  endif ()
+ 
+   include(FetchContent)
+   FetchContent_Declare(sdl3_prebuilt

@@ -1,0 +1,60 @@
+{
+ "groups": [
+  "notes",
+  "discover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "notes_read_a": 1,
+  "widescreen": 1,
+  "aspect_ratio": 6,
+  "window_w": 1170,
+  "window_h": 540
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 8 5 4;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "300",
+  "TTYD_EXIT_FRAMES": 1100
+ },
+ "input": [
+  "wait 380  # timed: the test's notes are placed 300 field frames in (TTYD_NOTES_TEST_AFTER)",
+  "stick 127 0 2",
+  "wait 12",
+  "press a",
+  "wait 20",
+  "shot opened",
+  "press right",
+  "wait 6",
+  "press right",
+  "wait 6",
+  "shot on_hide",
+  "press a",
+  "wait 30",
+  "shot hidden",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "opened",
+  "on_hide",
+  "hidden"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "^\\[notes\\] open t0 \\(\\+4\\)$",
+  "^\\[notes\\] drawn: .*opened t0;.*text 'Hide paper notes'",
+  "^\\[notes\\] hidden from a note by A: paper_notes 0$",
+  "^\\[notes\\] closed t0 \\(hidden\\)$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "\\[input\\] STUCK"
+ ],
+ "new": true,
+ "desc": "Hide paper notes at a phone held sideways (1170 x 540): the opened note's choices, Hide paper notes among them, inside the balloon; the hidden notice at the top inside the safe area"
+}

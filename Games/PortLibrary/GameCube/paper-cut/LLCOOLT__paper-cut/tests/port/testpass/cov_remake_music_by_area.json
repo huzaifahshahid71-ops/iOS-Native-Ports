@@ -1,0 +1,71 @@
+{
+ "desc": "Coverage 0.6.0, remake_music: Soundtrack 'In about half the areas' (remake_music 2, saved: setup) with the tester's remake music (TTYD_REMAKE_MUSIC_DIR: setup). Petal Meadows (hei_00, one of the remake's half): the remake's track; then by pad up the hill to its pipe and down into the sewers (tik_02, the game's half): no remake track there. Shots: hei, tik",
+ "groups": [
+  "cov_060",
+  "lab_remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_music": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 200",
+  "shot clip_start",
+  "shot hei",
+  "walk_to -380 90 1500",
+  "walk_to -355 20 300",
+  "walk_to -355 8 120",
+  "stick 0 127 10 a",
+  "stick 0 127 4",
+  "wait 20",
+  "walk_to -355 -26 60",
+  "hold down 40",
+  "press_until_map a tik_02 900",
+  "expect control 900",
+  "wait 200",
+  "shot tik",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "hei",
+  "tik"
+ ],
+ "log_must": [
+  "^\\[music\\] BGM_STG1_HEI\\d: Remake: \\S+",
+  "^\\[input\\] where: map 'tik_02'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "^\\[music\\] BGM_(?!STG1_HEI)\\S+: Remake:"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Remake soundtrack in about half the areas",
+  "shows": "Petal Meadows with the remake's music, then the sewers with the game's"
+ }
+}

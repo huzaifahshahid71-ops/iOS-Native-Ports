@@ -1,0 +1,40 @@
+{
+ "desc": "General > Crash reports with a last crash's report, its three buttons pressed on the page: Copy the last crash report (to the clipboard), Report on GitHub (the filled-in issue's address handed to the browser: offscreen, logged), Save as a zip... (the folder its picker would give: the run's user folder): the zip written there",
+ "groups": [
+  "general"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "user_files": [
+  "tests/port/testpass/files/plat_crash/crash_report.txt"
+ ],
+ "settings": {
+  "crash_notice": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "General/More",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_UI_CLICK": "crash_copy|crash_issue|crash_zip={out}/user"
+ },
+ "input": [
+  "wait 360",
+  "shot crash_buttons",
+  "end"
+ ],
+ "expect_shots": [
+  "crash_buttons_ui"
+ ],
+ "log_must": [
+  "^\\[ui\\] click crash_zip=",
+  "^\\[crash\\] report copied to the clipboard \\(\\d+ bytes\\)",
+  "^\\[offscreen\\] open https://github\\.com/LLCOOLT/paper-cut/issues/new\\?title=Crash.*: not shown",
+  "^\\[crash\\] zip saved: .*user.papercut-crash-\\d+-\\d+\\.zip"
+ ],
+ "timeout": 150
+}

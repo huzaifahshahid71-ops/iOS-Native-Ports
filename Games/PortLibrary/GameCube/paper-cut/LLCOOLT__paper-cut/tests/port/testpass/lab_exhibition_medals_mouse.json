@@ -1,0 +1,91 @@
+{
+ "desc": "Lab exhibition_medals, the mouse (4:3): clicks on Rawk Hawk (Heat picked by the keys' right), the match, the results card",
+ "groups": [
+  "labs_exhibition",
+  "labs_exhibition_input"
+ ],
+ "env": {
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_LABS": "exhibition_medals",
+  "TTYD_PAUSE_ROW": "Modes/Battles/Rawk Hawk",
+  "TTYD_RESULTS_HOLD": "400",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720,
+  "menu_language": 1
+ },
+ "input": [
+  "dev wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev expect page=settings",
+  "shot 01_page",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "shot 02_heat_row",
+  "dev click row:Rawk_Hawk",
+  "dev wait 30",
+  "dev click row:Rawk_Hawk",
+  "dev wait 30",
+  "dev until battle 4000",
+  "dev wait 400",
+  "shot 03_match",
+  "shot clip_end",
+  "dev until field 40000",
+  "dev wait 200",
+  "shot 04_card",
+  "dev wait 1500",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page",
+  "03_match",
+  "04_card",
+  "02_heat_row"
+ ],
+ "log_must": [
+  "\\[postgame\\] challenge: Rawk Hawk, Heat",
+  "\\[postgame\\] heat: \\d kind\\(s\\) at 150% HP",
+  "\\[postgame\\] Heat: Grubba's condition, rule \\d+",
+  "\\[postgame\\] Grubba's condition (kept|broken)",
+  "\\[postgame\\] the results card",
+  "\\[results\\] exhibition\\.medals"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[postgame\\] no battle"
+ ],
+ "timeout": 1500,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "start": "gor_01.s405.p1-2-3-4-5-6-7"
+}

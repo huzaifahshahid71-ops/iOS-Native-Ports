@@ -1,0 +1,55 @@
+{
+ "desc": "Labs B, pm64_save alone (TTYD_LABS=pm64_save): The Paper Mario 64 save bonus: a made-up Project64-style save (.fla, the save block's magic only, as the game wrote it) given as TTYD_PM64_SAVE is found with no ROM linked, the find is kept as a setting, and the Star Rod Veteran achievement is earned on file 1 (its trophy-room plaque)",
+ "groups": [
+  "labs_b",
+  "labs_b_pm64_save",
+  "labs_b_carry"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_save.py",
+   "args": [
+    "--order",
+    "z64",
+    "--kind",
+    "fla"
+   ],
+   "dest": "pm64/test.fla"
+  }
+ ],
+ "env": {
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_PM64_SAVE": "{out}/user/pm64/test.fla",
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt",
+  "TTYD_EXIT_FRAMES": 600,
+  "TTYD_LABS": "pm64_save"
+ },
+ "settings": {
+  "achievements": 1
+ },
+ "input": [
+  "wait 500",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pm64\\] save: a Paper Mario save found \\(3 save blocks, 131072 bytes\\)",
+  "^\\[achievement\\] Star Rod Veteran( \\(already done\\))?$"
+ ],
+ "log_must_not": [
+  "^\\[pm64\\] cache: "
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "^extra\\tachievements_pm64_save\\t1\\t"
+  ]
+ },
+ "timeout": 120,
+ "new": true,
+ "start": "gor_01.s405"
+}

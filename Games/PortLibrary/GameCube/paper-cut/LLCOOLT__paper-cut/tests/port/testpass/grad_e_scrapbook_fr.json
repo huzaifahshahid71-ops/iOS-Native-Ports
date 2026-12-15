@@ -1,0 +1,107 @@
+{
+ "desc": "Scrapbook (Lab scrapbook alone) played as it comes: chapter 1's end in Rogueport (story 66, Goombella and Koops), the Diamond Star got (its picture) and the story past the chapter's end (its picture), then the Journal's Scrapbook entry (fifth: the map, Crystal Stars, Tattle Log, badges, then it): the two pictures on one spread, the picked one copied to Pictures (A, or a click or tap on it), back out and the field's controls back; no Adventure in numbers card (its own Lab is off). Variant fr: French (EU disc), 16:10, a controller",
+ "groups": [
+  "grad_e",
+  "grad_scrapbook",
+  "grad_e_fr"
+ ],
+ "versions": [
+  "us",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "scrapbook,-progress_hub,-adventure_numbers",
+  "TTYD_LANGUAGE": "fr",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 800,
+  "widescreen": 1,
+  "menu_language": 3
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "give 114",
+  "wait 240",
+  "story_played 70",
+  "wait 360",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 30",
+  "shot journal_list",
+  "press a",
+  "wait 60",
+  "shot scrapbook_spread",
+  "press a",
+  "wait 30",
+  "shot scrapbook_copied",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "shot scrapbook_closed",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "journal_list",
+  "scrapbook_spread",
+  "scrapbook_copied",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[scrapbook\\] picture file\\d/066_1_114\\.png: ",
+  "^\\[scrapbook\\] picture file\\d/070_3_1\\.png: End of chapter 1 \\(chapter 1, story 70\\)",
+  "^\\[scrapbook\\] journal: 2 leaves \\(2 pictures\\)",
+  "^\\[scrapbook\\] exported .*Paper Cut Scrapbook ",
+  "^\\[flows\\] ok: menu open"
+ ],
+ "log_must_not": [
+  "\\[numbers\\]",
+  "\\[scrapbook\\] cannot",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ],
+  "tr_miss.txt": [
+   "^\\w+\t\\w+\t(Scrapbook|End of the prologue|End of chapter %d)$"
+  ]
+ },
+ "start": "gor_01.s66.p1-2"
+}

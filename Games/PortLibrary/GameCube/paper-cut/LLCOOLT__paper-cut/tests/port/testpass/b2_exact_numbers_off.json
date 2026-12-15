@@ -1,0 +1,79 @@
+{
+ "desc": "Exact numbers (#32) off: the Start menu's Items help and the battle list's help are the game's own text alone (no numbers, the battle window its own size). Shots: the Items help, the battle list",
+ "groups": [
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "exact_numbers": 0
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_FOE_HP": 99,
+  "TTYD_ITEMS": "132",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 2 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "shot item_help",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 900",
+  "wait 30",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "wait 60",
+  "shot ring",
+  "stick 127 0 3",
+  "wait 30",
+  "stick 127 0 3",
+  "wait 30",
+  "shot ring_items",
+  "press a",
+  "wait 60",
+  "shot list",
+  "press b",
+  "wait 40",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "item_help",
+  "list"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[exact numbers\\]",
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,77 @@
+{
+ "desc": "Find-it task 10 (start a boss rush), NOW = 6 choices: 1 the Start menu, 2 the Modes tab, 3 its Battles page (ZR on the strip), 4 the Boss rush row (its own page opens), 5 Start the boss rush, 6 A once more to confirm: the menu closes and the rush begins. Not a setting: no settings key to check. The GameCube menu look, 16:9 (1280x720). Stills: the Battles page, the mode's page, the rush",
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_MAP": "gor_01"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 6 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press r",
+  "wait 40",
+  "shot battles",
+  "dev hover row:Boss rush",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot page",
+  "dev hover row:Start the boss rush",
+  "wait 20",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 20",
+  "wait 900",
+  "shot rush",
+  "end"
+ ],
+ "expect_shots": [
+  "battles",
+  "page",
+  "rush"
+ ],
+ "log_must": [
+  "^\\[pause\\] sub-tab Battles \\(by pad\\)",
+  "^\\[s3\\] modes: page Boss\\ rush \\(needs: ",
+  "\\[modes\\] boss rush started",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "on another sub-tab or in a panel, turned to it",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for",
+  "\\[modes\\] start refused",
+  "fight refused",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "new": true
+}

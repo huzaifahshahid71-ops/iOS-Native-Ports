@@ -1,0 +1,97 @@
+{
+ "desc": "Play as Peach, quiz: The quiz party in full: the pick in the field around it (from moderun_quiz; docs/PLAY_AS.md's modes table)",
+ "groups": [
+  "playas_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "playable_luigi": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_PARTY_GAME_TEST": "quiz",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press start",
+  "wait 60",
+  "press a",
+  "wait 186",
+  "wait 60",
+  "press a",
+  "wait 186",
+  "wait 60",
+  "press a",
+  "wait 186",
+  "wait 60",
+  "press a",
+  "wait 186",
+  "wait 60",
+  "press a",
+  "wait 186",
+  "wait 60",
+  "press a",
+  "wait 186",
+  "wait 60",
+  "press a",
+  "wait 186",
+  "wait 60",
+  "press a",
+  "wait 186",
+  "wait 60",
+  "press a",
+  "wait 186",
+  "wait 60",
+  "press a",
+  "wait 186",
+  "wait 60",
+  "press b",
+  "wait 60",
+  "press b",
+  "wait 60",
+  "press b",
+  "wait 900",
+  "end"
+ ],
+ "log_must": [
+  "\\[quiz\\] up",
+  "\\[moderun\\] Quiz started",
+  "\\[quiz\\] 1: ",
+  "\\[quiz\\] 10: ",
+  "\\[quiz\\] result: 1 player, P1 \\d+; solo: no one to beat$",
+  "\\[quiz\\] over",
+  "\\[moderun\\] Quiz over after \\d+ frames: player 1 wins, \\d+ points",
+  "\\[moderun\\] control back after Quiz: \\d+ frames, no menu",
+  "\\[moderun\\] check after Quiz: stats same, partners same, badges same, items same, key items same, coins (\\d+) -> \\1, .*story same",
+  "\\[moderun\\] done",
+  "^\\[play-as\\] field: Mario \\S+ 2 [A-Za-z]"
+ ],
+ "log_must_not": [
+  "\\[quiz\\] test start refused",
+  "\\[achievement\\] Quiz Whiz$",
+  "\\[quiz\\] 11: ",
+  "\\[moderun\\] control not back"
+ ],
+ "timeout": 400,
+ "shots": [
+  1500,
+  3000,
+  6000
+ ],
+ "shots_partial": true
+}

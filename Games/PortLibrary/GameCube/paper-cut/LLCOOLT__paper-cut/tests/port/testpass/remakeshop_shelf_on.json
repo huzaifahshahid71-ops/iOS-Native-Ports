@@ -1,0 +1,66 @@
+{
+ "desc": "Remake 2D shop pieces ON (UI table 37): Rogueport's item shop (gor_01, kicked in as remakeitem_shop is). Mario walks to the second shelf item: shelf_open is 3 frames after he stops (the name banner sliding down, the price plates growing), shelf has every price on the remake's Unit_Price plate with its coin, and the item name on Shop_Normal's banner. Then the prize list sign (a_shop_keihin): prize_in is 3 frames after it opens (the Pts. plate sliding in from the left), prize has Info_Shop's red points plate. Pair: remakeshop_shelf_gc (TTYD_REMAKE_GC_SHOPPRICE/_SHOPNAME/_SHOPPOINT)",
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_PARTY": "1",
+  "TTYD_STORY_KICK": "case:A_ie_02_f1_doa01",
+  "TTYD_STORY_KICK_AFTER": 200,
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait 900",
+  "shot shop_in",
+  "walk_to A_item_02 stop 400",
+  "wait 3",
+  "shot shelf_open",
+  "wait 40",
+  "shot shelf",
+  "where windows",
+  "walk_to a_shop_keihin stop 400",
+  "wait 20",
+  "press a",
+  "wait 3",
+  "shot prize_in",
+  "wait 40",
+  "shot prize",
+  "where windows",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "shop_in",
+  "shelf_open",
+  "shelf",
+  "prize_in",
+  "prize"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake ui\\] set registered: "
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

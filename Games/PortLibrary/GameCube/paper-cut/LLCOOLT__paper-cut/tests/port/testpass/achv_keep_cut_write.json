@@ -1,0 +1,69 @@
+{
+ "desc": "Achievements never lost to a write cut short (an Android kill or a storage fault): the record ends mid-line and lacks Happily Ever After; its backup (file1.txt.prev) has it and the counter: read back from the backup, the damaged one kept aside, the record written whole again",
+ "groups": [
+  "achievements",
+  "player_reports"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [
+    "--cut",
+    "name=*",
+    "2 2026-01-01",
+    "c tower_fl"
+   ],
+   "dest": "Achievements/G8ME01/file1.txt"
+  },
+  {
+   "script": "tools/port/achv_record.py",
+   "args": [
+    "name=*",
+    "2 2026-01-01",
+    "10 2026-01-02",
+    "c tower_floor 12"
+   ],
+   "dest": "Achievements/G8ME01/file1.txt.prev"
+  }
+ ],
+ "settings": {
+  "achievements": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_EXIT_FRAMES": 400
+ },
+ "input": [
+  "wait 360",
+  "end"
+ ],
+ "log_must": [
+  "^\\[achievement\\] .*file1\\.txt was cut short$",
+  "^\\[achievement\\] .*file1\\.txt recovered from its backup \\(2 earned\\)$",
+  "^\\[achievement\\] .*file1\\.txt kept as .*file1\\.txt\\.damaged$"
+ ],
+ "log_must_not": [
+  "^\\[achievement\\] Castle Crasher \\(already done\\)",
+  "^\\[achievement\\] Happily Ever After( \\(already done\\))?$"
+ ],
+ "file_must": {
+  "user/Achievements/G8ME01/file1.txt": [
+   "(?m)^2 2026-01-01$",
+   "(?m)^10 2026-01-02$",
+   "(?m)^c tower_floor 12$"
+  ],
+  "user/Achievements/G8ME01/file1.txt.prev": [
+   "(?m)^2 2026-01-01$",
+   "(?m)^10 2026-01-02$",
+   "(?m)^c tower_floor 12$"
+  ]
+ },
+ "timeout": 120
+}

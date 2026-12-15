@@ -1,0 +1,43 @@
+{
+ "desc": "The first tap after a controller lands (16:9, house Labs: four cards; a virtual Xbox controller): RT, RT to the games in controller mode (the prompts under the stage), then one tap on Super Paper Mario's (i) must open its What it adds; pointer mode (the prompts gone, the page grown into their room) only once the tap is let go, so the layout never moves under the finger",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_PAD": "xbox",
+  "TTYD_LAUNCHER_INPUT": "2.5:vpad_attach,3:pad_rt,3.4:pad_rt,4:shot:launcher_tap_after_pad_before,4.6:tap:spm_more,5.4:shot:launcher_tap_after_pad_open",
+  "TTYD_LAUNCHER_SHOT": "6.5:launcher_tap_after_pad_end"
+ },
+ "expect_shots": [
+  "launcher_tap_after_pad_before",
+  "launcher_tap_after_pad_open"
+ ],
+ "log_must": [
+  "\\[launcher\\] test input: pad_rt\\n(?:.*\\n)*?\\[launcher\\] footlights section: the games",
+  "\\[launcher\\] test input: tap spm_more at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 1 opened\\n(?:.*\\n)*?\\[launcher\\] pointer mode"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] your games grid: .*scrolls",
+  "^\\[launcher\\] clipped: ",
+  "no such item",
+  "^\\[launcher\\] Quit Paper Cut\\? asked"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

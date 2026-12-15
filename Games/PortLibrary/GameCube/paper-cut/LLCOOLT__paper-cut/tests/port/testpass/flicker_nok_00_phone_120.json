@@ -1,0 +1,54 @@
+{
+ "desc": "Flicker at 120 fps (an iPhone 17 Pro saw the remake rooms flicker at 120, 11-30): nok_00 with the remake rooms on, the phone's caps (TTYD_REMAKE_PHONE=1, every texture RGBA8, the G-buffer's maps streamed 32 MB a frame) and the frame rate 120 (an in-between frame after each game frame): 240 frames shown, every one captured, in-between frames included, with Mario standing still; no cell of the picture pops and comes back (flicker_check), no lamp set churn, no light state flicker",
+ "groups": [
+  "remake_flicker",
+  "interp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "320x240",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_FRAMERATE": 120,
+  "TTYD_USER_SHOT": "@flk:240",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "shot flk",
+  "wait 180",
+  "end"
+ ],
+ "flicker_check": {
+  "dir": "burst",
+  "frames": 220
+ },
+ "log_must": [
+  "^\\[burst\\] done: 240 frames \\(0 failed\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

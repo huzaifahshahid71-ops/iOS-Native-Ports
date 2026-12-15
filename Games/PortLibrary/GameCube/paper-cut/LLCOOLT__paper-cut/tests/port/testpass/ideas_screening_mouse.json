@@ -1,0 +1,65 @@
+{
+ "desc": "The screening room (screening_room) on, by mouse: a scene asked for (TTYD_SCREENING_TEST=pro_frankly), its leave key at the top right clicked once it shows; Mario leaves early and comes home to gor_01 with the controls and the file back",
+ "groups": [
+  "next_modes",
+  "screening_room",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "screening_room",
+  "TTYD_SCREENING_TEST": "pro_frankly",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "shot clip_start",
+  "wait 490",
+  "shot key",
+  "dev click 0.84 0.075",
+  "dev wait 30",
+  "wait 400",
+  "shot home",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "key",
+  "home"
+ ],
+ "log_must": [
+  "^\\[screening\\] pro_frankly: leave asked \\(the key\\)",
+  "^\\[screening\\] pro_frankly: left, home to gor_01",
+  "^\\[screening\\] left early: the controls and the picture's shape back",
+  "^\\[screening\\] back in gor_01",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Screening room",
+  "shows": "The screening room (screening_room) on, by mouse: the leave key clicked during a scene; home early with the file put back"
+ }
+}

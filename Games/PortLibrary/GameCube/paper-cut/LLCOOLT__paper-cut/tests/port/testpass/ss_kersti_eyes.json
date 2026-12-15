@@ -1,0 +1,62 @@
+{
+ "desc": "Kersti's eyes (Lab ss_kersti; Experimental) with the tester's own Sticker Star linked ({ssgame}; skipped without it): in Rogueport with Goombella out, four stills of Kersti a second apart while she floats still by Mario's head, then two while she flies after him: both eyes open in every still (blue ovals, upright, side by side on her face), never squashed into slits or drawn low on her body. Her face is a lattice of bones her animations move, and each eye a cell of an atlas its material track picks; the log names the cell each eye holds in her stand and her flight and how many bones move (none: her curves unread, her eyes slits, as the owner saw on a phone)",
+ "groups": [
+  "sticker_star",
+  "ss_kersti"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "ss_link,ss_kersti",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "11",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 60",
+  "shot still_1",
+  "wait 60",
+  "shot still_2",
+  "wait 60",
+  "shot still_3",
+  "wait 60",
+  "shot still_4",
+  "hold right 50",
+  "shot fly_1",
+  "wait 20",
+  "shot fly_2",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "still_1",
+  "still_2",
+  "still_3",
+  "still_4",
+  "fly_1",
+  "fly_2"
+ ],
+ "log_must": [
+  "^\\[kersti\\] follows Mario in gor_01 ",
+  "^\\[kersti\\] her eyes in \\S+_s: .*eye.* on the cell at .*; [1-9]\\d* of \\d+ bones move$",
+  "^\\[kersti\\] her eyes in \\S+_w: .*eye.* on the cell at .*; [1-9]\\d* of \\d+ bones move$"
+ ],
+ "log_must_not": [
+  "\\[kersti\\] her model: not given to the game",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "; 0 of \\d+ bones move$"
+ ],
+ "timeout": 240
+}

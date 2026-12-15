@@ -1,0 +1,55 @@
+{
+ "desc": "Flicker sweep: dou_07 (lamps on curves) with the remake on at Light (cap 2, the worst case): 360 frames shown, Mario still for 120, then walked right and back; no cell of the picture pops and comes back, no lamp set churn, no light state flicker (flicker_check)",
+ "groups": [
+  "remake_flicker"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "dou_07",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "320x240",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_USER_SHOT": "@flk:360",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_REMAKE_QUALITY": "light"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 90",
+  "shot flk",
+  "wait 120",
+  "hold right 90",
+  "wait 30",
+  "hold left 90",
+  "wait 60",
+  "end"
+ ],
+ "flicker_check": {
+  "dir": "burst",
+  "frames": 300
+ },
+ "log_must": [
+  "^\\[burst\\] done: 360 frames \\(0 failed\\)",
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] light dou_07: state"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

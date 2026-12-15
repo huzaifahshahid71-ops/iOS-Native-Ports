@@ -1,0 +1,72 @@
+{
+ "desc": "Music on the map on: on the Journal's map the glove rests on another place, which plays its track softly; leaving the map, Petalburg's own track comes back where it was",
+ "groups": [
+  "niceties",
+  "nice_music_map"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "music_map_preview": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 300",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "shot journal",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "shot map",
+  "wait_journal_map gor 600",
+  "wait 90",
+  "shot preview",
+  "press start",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[map music\\] [a-z]{3}: BGM_",
+  "^\\[map music\\] back to BGM_STG1_NOK1$",
+  "^\\[music\\] carries on: sound/stream/stg_nok\\S* at [0-9]+ \\(back from the map\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "preview"
+ ]
+}

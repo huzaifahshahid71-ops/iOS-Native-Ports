@@ -1,0 +1,71 @@
+{
+ "desc": "Paper grain's strength (ballot #81): the Paper grain picture filter in Rogueport, captured as presented ($TTYD_SHOT_FINAL: the post filter's frame) at 10% (a whisper of fibres), 100% (as it always was) and 250% (a thick page, coarser fibres, a warmer tint); the Start menu opened and closed over it and a warp to gor_00 at 250%",
+ "groups": [
+  "b2pres"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_EXIT_FRAMES": "4000"
+ },
+ "settings": {
+  "post_filter": 2,
+  "paper_grain": 10,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "timeout": 600,
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "shot 01_grain_10",
+  "wait 60",
+  "setting paper_grain 100",
+  "wait 60",
+  "shot 02_grain_100",
+  "wait 60",
+  "setting paper_grain 250",
+  "wait 60",
+  "shot 03_grain_250",
+  "wait 60",
+  "dev pad 1 attach",
+  "dev wait 20",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "shot 04_menu_250",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev until control 900",
+  "practice warp gor_00",
+  "wait_map gor_00 900",
+  "press_until_control b 900",
+  "wait 90",
+  "shot 05_grain_250_after_warp",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "01_grain_10",
+  "02_grain_100",
+  "03_grain_250",
+  "04_menu_250",
+  "05_grain_250_after_warp"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "(?s)^\\[display\\] paper grain 10%.*?^\\[display\\] paper grain 100%.*?^\\[display\\] paper grain 250%"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ]
+}

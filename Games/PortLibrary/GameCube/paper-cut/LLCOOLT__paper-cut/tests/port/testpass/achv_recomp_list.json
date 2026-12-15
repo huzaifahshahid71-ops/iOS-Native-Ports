@@ -1,0 +1,39 @@
+{
+ "desc": "Recomp Achievements' list written from the game's one table ($TTYD_RECOMP_LIST): an events list (format 1) with every achievement's number, title, note, points and type (the chapters progression, the credits the win, the bonus ones marked), its event (the name key), and the leaderboards; with the setting off and no RecompLauncher ($RL_SESSION unset) nothing connects",
+ "groups": [
+  "achievements"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "settings": {
+  "achievements": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_RECOMP_LIST": "{out}/recomp_list.json",
+  "TTYD_EXIT_FRAMES": 200
+ },
+ "input": [
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[recomp\\] the list written to .*recomp_list\\.json: 220 achievements, 13 leaderboards$"
+ ],
+ "log_must_not": [
+  "^\\[recomp\\] connected"
+ ],
+ "file_must": {
+  "recomp_list.json": [
+   "\"source\": \"events\"",
+   "\\{\"id\": 2, \"title\": \"Castle Crasher\", \"description\": \"Finish Chapter 1: Castle and Dragon\\.\", \"points\": 10, \"type\": \"progression\", \"event\": \"chapter1\"\\}",
+   "\\{\"id\": 10, \"title\": \"Happily Ever After\", .*\"points\": 50, \"type\": \"win\", \"event\": \"credits\"\\}",
+   "\"id\": 61, .*\"bonus\": true, \"event\": \"online_coop\"",
+   "\\{\"id\": 2, \"title\": \"Pit of 1000\", .*\"format\": \"value\", \"lower_is_better\": false\\}"
+  ]
+ },
+ "timeout": 120
+}

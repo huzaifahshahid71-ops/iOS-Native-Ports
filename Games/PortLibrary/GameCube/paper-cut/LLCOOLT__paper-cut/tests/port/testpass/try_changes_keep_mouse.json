@@ -1,0 +1,65 @@
+{
+ "desc": "Try changes by the mouse at 4:3: Bloom clicked in the Start menu, the menu closed by right clicks (one more only while it is still open); the card's Keep (its first key) clicked keeps it",
+ "groups": [
+  "try_changes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_PAUSE_ROW": "Graphics/Remaster and light/Bloom"
+ },
+ "input": [
+  "dev wait 240",
+  "dev until control 1800",
+  "dev wait 60",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev expect page=settings",
+  "dev click row:Bloom",
+  "dev wait 30",
+  "shot changed",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 60",
+  "dev expect menu closed",
+  "dev until control 600",
+  "dev wait 420",
+  "shot card",
+  "dev click 0.25 0.565",
+  "dev wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "changed",
+  "card"
+ ],
+ "log_must": [
+  "^\\[try\\] 1 change to try$",
+  "^\\[ask\\] try_changes: answered 0 \\(Keep\\)$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

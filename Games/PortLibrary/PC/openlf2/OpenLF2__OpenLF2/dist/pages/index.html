@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenLF2 — an open-source Little Fighter 2 reimplementation</title>
+<meta name="description" content="OpenLF2 is a playable, open-source reimplementation of Little Fighter 2 v2.0a. Play it in your browser or build it from source.">
+<!-- The icon files ship inside the web build's zip; the "pages" job in .github/workflows/web.yml extracts it, then swaps this file in as index.html. -->
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="alternate icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #0d1226;
+    --bg-alt: #161d3c;
+    --card: #1b2246;
+    --card-border: #2c356b;
+    --text: #f1f3f7;
+    --text-dim: #b7c0e6;
+    --accent: #50c8ef;
+    --accent-2: #ffd23c;
+    --link: #a9c7ff;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: linear-gradient(180deg, var(--bg) 0%, var(--bg-alt) 100%);
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--link); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 1.5rem; }
+
+  header.hero {
+    padding: 4.5rem 0 3.5rem;
+    text-align: center;
+    background:
+      radial-gradient(60% 50% at 50% 0%, rgba(80, 200, 239, 0.18), transparent 70%),
+      radial-gradient(40% 40% at 85% 15%, rgba(255, 210, 60, 0.10), transparent 70%);
+  }
+  .hero img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+  .hero h1 { font-size: 2.6rem; margin: 1.1rem 0 .4rem; letter-spacing: -.02em; }
+  .hero p.tagline { font-size: 1.15rem; color: var(--text-dim); max-width: 42rem; margin: 0 auto 1.8rem; }
+  .cta-row { display: flex; gap: .9rem; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: .7rem 1.4rem; border-radius: 999px; font-weight: 600;
+    text-decoration: none; border: 1px solid transparent; transition: transform .15s ease, background .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); color: #062231; }
+  .btn.primary:hover { background: #6fd6f4; }
+  .btn.secondary { background: transparent; color: var(--text); border-color: var(--card-border); }
+  .btn.secondary:hover { background: var(--card); }
+  button.btn { font: inherit; cursor: pointer; }
+  button.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  section { padding: 3.2rem 0; }
+  section h2 { font-size: 1.6rem; margin-bottom: .3rem; }
+  section p.lede { color: var(--text-dim); margin-top: 0; max-width: 46rem; }
+
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.8rem; }
+  .features .card { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 1.2rem 1.3rem; }
+  .features .card h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+  .features .card p { margin: 0; color: var(--text-dim); font-size: .92rem; }
+
+  #play { background: var(--bg-alt); border-radius: var(--radius); border: 1px solid var(--card-border); padding: 2rem; margin-top: 1rem; }
+  .play-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.2rem; margin-top: 1.5rem; }
+  button#start {
+    padding: .75rem 1.3rem; border-radius: 999px; border: none; font-weight: 700; font-size: 1rem;
+    background: var(--accent-2); color: #3a2900;
+  }
+  button#start:disabled { background: #4a5079; color: #9aa1c4; }
+  button#fullscreen { padding: .65rem 1.2rem; font-size: .92rem; }
+  #chosen { flex: 1 1 10rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); font-size: .88rem; }
+  progress#progress { display: block; width: 100%; height: .6rem; margin-top: .9rem; accent-color: var(--accent); }
+  progress#progress[hidden] { display: none; }
+  @media (max-width: 480px) { .wrap { padding: 0 1rem; } #play { padding: 1.25rem; } }
+  p#status { margin: .9rem 0 0; color: var(--text-dim); font-size: .92rem; min-height: 1.3em; }
+  .stage {
+    position: relative;
+    background: #000; border-radius: 12px; overflow: hidden; border: 1px solid var(--card-border);
+    box-shadow: 0 12px 40px rgba(0,0,0,.45); margin-top: 1rem; width: 100%;
+  }
+  /* !important: SDL 3.4 writes an inline size onto the canvas (even 1px x 1px) when pixel ratio != 1, which would otherwise win. */
+  canvas#canvas { display: block; width: 100% !important; height: auto !important; aspect-ratio: 794 / 550; background: #000; }
+  /* The stage goes fullscreen, not the canvas: the canvas just fills it, so SDL sees an ordinary canvas that changes size. */
+  .stage:fullscreen { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; margin: 0; display: flex; }
+  .stage:-webkit-full-screen { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; margin: 0; display: flex; }
+  .stage:fullscreen canvas#canvas { width: 100% !important; height: 100% !important; aspect-ratio: auto; }
+  .stage:-webkit-full-screen canvas#canvas { width: 100% !important; height: 100% !important; aspect-ratio: auto; }
+  details { margin-top: 1rem; }
+  details summary { cursor: pointer; color: var(--text-dim); font-size: .85rem; }
+  details pre { max-height: 10rem; overflow: auto; white-space: pre-wrap; font-size: .78rem; background: #000; border-radius: 8px; padding: .6rem .8rem; color: #9fe6ff; }
+  .note { font-size: .85rem; color: var(--text-dim); }
+
+  footer { padding: 2.5rem 0 3.5rem; border-top: 1px solid var(--card-border); color: var(--text-dim); font-size: .9rem; }
+  footer .links { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-top: .6rem; }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <img src="icon.svg" alt="">
+      <h1>OpenLF2</h1>
+      <p class="tagline">A playable, open-source reimplementation of <strong>Little Fighter 2 v2.0a</strong> —
+        the same fast, side-view fighting gameplay, with support for mods.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="#play">Play in your browser</a>
+        <a class="btn secondary" href="https://github.com/OpenLF2/OpenLF2">View source on GitHub</a>
+        <a class="btn secondary" href="https://github.com/OpenLF2/OpenLF2/releases">Download</a>
+        <a class="btn secondary" href="https://openlf2.github.io/OpenLF1/">Visit OpenLF1</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section id="features">
+      <h2>What you can play</h2>
+      <p class="lede">OpenLF2 is under active development. We continue to refine gameplay compatibility
+        with the original game.</p>
+      <div class="features">
+        <div class="card">
+          <h3>Game modes</h3>
+          <p>Versus, Stage, Battle, Championship, Team Championship, and Demo.</p>
+        </div>
+        <div class="card">
+          <h3>Controls</h3>
+          <p>Keyboard and controller play, with touch controls on supported screens.</p>
+        </div>
+        <div class="card">
+          <h3>Music &amp; replays</h3>
+          <p>In-game music, recordings, and replays.</p>
+        </div>
+        <div class="card">
+          <h3>Network play</h3>
+          <p>Network matches between OpenLF2 players over TCP; original LF2 compatibility is not supported.</p>
+        </div>
+        <div class="card">
+          <h3>Moddable</h3>
+          <p>Gameplay and UI are written in Lua. Mods can extend or replace supported modules
+            through the same versioned script API the base game uses.</p>
+        </div>
+        <div class="card">
+          <h3>MIT-licensed</h3>
+          <p>OpenLF2's code, scripts, and documentation are MIT-licensed. This does not cover the
+            original game, its executable, or its assets.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="play">
+      <h2>Play in your browser</h2>
+      <p class="lede">This build runs entirely on your device. Press <b>Start game</b> to download the original
+        LF2 v2.0a game data from archive.org (about 30&nbsp;MB, checked by SHA-256), or select your own
+        <code>LF2_v2.0a.exe</code> or <code>lf2_v20a_Setup.exe</code> installer manually. Your browser
+        saves the installer for future visits; a selected file is never uploaded anywhere.</p>
+
+      <div class="play-controls">
+        <button id="choose" class="btn secondary" type="button">Select file manually…</button>
+        <input id="installer" type="file" accept=".exe,application/octet-stream" aria-label="LF2 v2.0a installer" hidden>
+        <span id="chosen" hidden></span>
+        <button id="start" class="btn" disabled>Start game</button>
+        <button id="fullscreen" class="btn secondary" type="button" hidden>Fullscreen</button>
+      </div>
+      <progress id="progress" hidden></progress>
+      <p id="status" role="status">Loading WebAssembly…</p>
+      <div class="stage" id="stage">
+        <canvas id="canvas" width="794" height="550" tabindex="0" aria-label="OpenLF2 game canvas"></canvas>
+      </div>
+      <details>
+        <summary>Diagnostic output</summary>
+        <pre id="log"></pre>
+      </details>
+    </section>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      <div>OpenLF2 is not affiliated with or endorsed by the creators of <a href="https://www.lf2.net/">Little Fighter 2</a>.</div>
+      <div class="links">
+        <a href="https://github.com/OpenLF2/OpenLF2">GitHub</a>
+        <a href="https://github.com/OpenLF2/OpenLF2/blob/main/LICENSE">MIT License</a>
+        <a href="licenses/THIRD-PARTY-NOTICES.md">Third-party notices</a>
+        <a href="https://openlf2.github.io/OpenLF1/">OpenLF1</a>
+        <a href="https://openlf2.github.io/OpenLF2-gba/">OpenLF2 for Game Boy Advance</a>
+      </div>
+    </div>
+  </footer>
+
+<script src="installer-store.js"></script>
+<script>
+  const installer = document.getElementById('installer');
+  const start = document.getElementById('start');
+  const status = document.getElementById('status');
+  const log = document.getElementById('log');
+  const canvas = document.getElementById('canvas');
+  const fullscreenButton = document.getElementById('fullscreen');
+  let ready = false;
+  let started = false;
+  let selectionChanged = false;
+
+  const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const canFullscreen = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  if (canFullscreen) {
+    fullscreenButton.addEventListener('click', () => {
+      if (fullscreenElement()) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        const stage = document.getElementById('stage');
+        (stage.requestFullscreen || stage.webkitRequestFullscreen).call(stage);
+      }
+    });
+    const onFullscreenChange = () => {
+      fullscreenButton.textContent = fullscreenElement() ? 'Exit fullscreen' : 'Fullscreen';
+      if (fullscreenElement()) canvas.focus({preventScroll: true});
+    };
+    document.addEventListener('stagefullscreenchange', onFullscreenChange);
+  }
+  // Phones send 'resize' before a rotation or fullscreen change has settled, so SDL and Emscripten read a stale window
+  // size and keep it. Replay the event a few times afterwards (synthetic ones are ignored here, so this cannot loop).
+  let replays = [];
+  function replayResize(event) {
+    if (event && event.isTrusted === false) return;
+    replays.forEach(clearTimeout);
+    replays = [60, 250, 600, 1200].map(delay => setTimeout(() => window.dispatchEvent(new Event('resize')), delay));
+  }
+  window.addEventListener('resize', replayResize);
+  window.addEventListener('orientationchange', replayResize);
+  // SDL 3.2.x treats any document fullscreen change as its own window going fullscreen, and in that state its resize
+  // handler does nothing (the canvas would never follow a rotation). Keep SDL out of it: it only ever sees an ordinary,
+  // resizable canvas whose CSS box (the fullscreen stage) changes size.
+  for (const name of ['fullscreenchange', 'webkitfullscreenchange']) {
+    document.addEventListener(name, event => { event.stopImmediatePropagation(); document.dispatchEvent(new Event('stagefullscreenchange')); replayResize(event); }, true);
+  }
+  if (screen.orientation) screen.orientation.addEventListener('change', replayResize);
+  function message(value) {
+    log.textContent += value + '\n';
+    log.scrollTop = log.scrollHeight;
+  }
+  function update() {
+    start.disabled = !ready || started || downloading;
+    chooseButton.disabled = started || downloading;
+  }
+  const cachedInstaller = installerStore.load().catch(error => {
+    message('Browser installer storage unavailable: ' + error);
+    return null;
+  });
+  var Module = {
+    canvas: canvas,
+    print: message,
+    printErr: message,
+    onAbort: reason => { status.textContent = 'Game stopped: ' + reason; },
+    onRuntimeInitialized: () => {
+      ready = true;
+      status.textContent = 'Checking for a saved installer…';
+      update();
+      cachedInstaller.then(file => {
+        if (started || selectionChanged) {
+          if (!started) status.textContent = 'Ready. Start the game with your selected installer.';
+        } else if (file) {
+          launch(file, false);
+        } else {
+          status.textContent = 'Ready. Press Start to download the game data from archive.org, or select your installer manually.';
+        }
+      });
+    }
+  };
+  async function launch(file, saveSelection) {
+    if (!ready || started) return;
+    started = true;
+    update();
+    try {
+      status.textContent = 'Loading installer into browser memory…';
+      if (![29586263, 31904750].includes(file.size)) throw new Error('Expected a supported LF2 v2.0a installer (29,586,263 or 31,904,750 bytes).');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let saved = true;
+      if (saveSelection) {
+        try {
+          status.textContent = 'Saving installer in browser storage…';
+          await installerStore.save(file);
+        } catch (error) {
+          saved = false;
+          message('Could not save installer in browser storage: ' + error);
+        }
+      }
+      Module.FS.mkdir('/data');
+      Module.FS.writeFile('/data/LF2_v2.0a.exe', bytes);
+      status.textContent = saved ? 'Running OpenLF2' :
+        'Running OpenLF2. Browser storage is unavailable; select the installer again next visit.';
+      Module.callMain(['--config-dir', '/data']);
+      Module.canvas.focus({preventScroll: true});
+      if (canFullscreen) fullscreenButton.hidden = false;
+    } catch (error) {
+      if (!saveSelection) {
+        try { await installerStore.remove(); }
+        catch (storageError) { message('Could not remove saved installer: ' + storageError); }
+      }
+      status.textContent = 'Could not start: ' + error.message;
+      message(String(error));
+      started = false;
+      update();
+    }
+  }
+  const chooseButton = document.getElementById('choose');
+  const chosen = document.getElementById('chosen');
+  const progress = document.getElementById('progress');
+  let downloading = false;
+  chooseButton.addEventListener('click', () => installer.click());
+  installer.addEventListener('change', () => {
+    selectionChanged = true;
+    const file = installer.files[0];
+    chosen.hidden = !file;
+    chosen.textContent = file ? file.name : '';
+    update();
+  });
+  // With no file selected, Start downloads the installer first and then runs it.
+  async function startGame() {
+    if (installer.files.length) return launch(installer.files[0], true);
+    downloading = true;
+    progress.hidden = false;
+    update();
+    try {
+      const blob = await installerDownload((received, total) => {
+        progress.max = total;
+        progress.value = received;
+        status.textContent = 'Downloading LF2 v2.0a from archive.org: ' + (received / 1e6).toFixed(1) + ' / ' + (total / 1e6).toFixed(1) + ' MB';
+      });
+      downloading = false;
+      progress.hidden = true;
+      await launch(blob, true);
+    } catch (error) {
+      downloading = false;
+      progress.hidden = true;
+      update();
+      status.textContent = 'Download failed. Select your installer manually, then start the game.';
+      message(String(error));
+    }
+  }
+  start.addEventListener('click', startGame);
+</script>
+<script src="openlf2.js"></script>
+</body>
+</html>

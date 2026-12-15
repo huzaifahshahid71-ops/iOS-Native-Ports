@@ -1,0 +1,56 @@
+{
+ "desc": "The remake look on a Steam Deck ($TTYD_STEAM_DECK=1, its 1280x800 screen, 16:10): Remake quality Auto is Light there, as with little memory (a tester's Deck ran the remake look at a few frames a second on Auto, which was High as on any computer). Rogueport's plaza with the remake's characters and rooms, real timing, the once-a-second remake perf lines name the quality",
+ "groups": [
+  "remake_perf",
+  "perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_WATCHDOG": 200,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_STEAM_DECK": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_PERF": "1",
+  "TTYD_WINDOW_SIZE": "1280x800",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 800,
+  "widescreen": 1,
+  "aspect_ratio": 3,
+  "wide_hud": 1,
+  "text_scale": 115,
+  "remake_look": 1,
+  "remake_rooms": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 300",
+  "shot square",
+  "end"
+ ],
+ "expect_shots": [
+  "square"
+ ],
+ "log_must": [
+  "^\\[remakeperf\\] second in gor_01, quality Light: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remakeperf\\] second in gor_01, quality (High|Balanced): "
+ ],
+ "timeout": 600
+}

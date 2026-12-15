@@ -1,0 +1,507 @@
+--- a/Quake/in_sdl.c
++++ b/Quake/in_sdl.c
+@@ -373,8 +373,13 @@
+ 	Con_Printf ("vkq_mouse (engine): SDL_HasMouse=%d relative=%d no_mouse=%d key_dest=%d input_focus=%d mouse_focus=%d sensitivity=%g\n", SDL_HasMouse () ? 1 : 0,
+ 				win && SDL_GetWindowRelativeMouseMode (win) ? 1 : 0, no_mouse ? 1 : 0, (int)key_dest, (f & SDL_WINDOW_INPUT_FOCUS) ? 1 : 0,
+ 				(f & SDL_WINDOW_MOUSE_FOCUS) ? 1 : 0, sensitivity.value);
++	{
++		extern void IN_HwMouseLogPrint (void); // overlay 0040: recent button edges
++		IN_HwMouseLogPrint ();
++	}
+ 	VKQ_iOS_MouseDiag ();
+ }
++static void IN_FakeHwMouse_f (void); // overlay 0040, defined with the button table
+ static void IN_TouchEdit_f (void);  // ditto
+ static void IN_FakeTouch_f (void);  // ditto
+ static void IN_UIAction_f (void);   // ditto (issue #5: console by touch)
+@@ -488,6 +493,7 @@
+ 	Cmd_AddCommand ("vkq_faketouch", IN_FakeTouch_f);
+ 	Cmd_AddCommand ("vkq_ui", IN_UIAction_f);
+ 	Cmd_AddCommand ("vkq_fakemouseclick", IN_FakeMouseClick_f);
++	Cmd_AddCommand ("vkq_fakehwmouse", IN_FakeHwMouse_f); // overlay 0040
+ #endif
+ 	if (safemode || COM_CheckParm ("-nomouse"))
+ 	{
+@@ -898,8 +904,452 @@
+ Emit key events for game controller buttons, including emulated buttons for analog sticks/triggers
+ ================
+ */
++#ifdef VKQ_IOS
++// vkquake-ios overlay 0040 (issue #6: "shooting goes into an infinite loop, a
++// click stops it", then on 1.2.3 "still happens, and some clicks do nothing").
++//
++// THE ENGINE OWNS HARDWARE-MOUSE BUTTON STATE. SDL reads iPad mice through
++// GCMouse, one dispatch queue per GCMouse object, and used to filter every edge
++// through its own unsynchronized per-source state; SDL patch 0004 now pushes the
++// raw edge tagged with the device and this table (main thread only) decides what
++// the engine sees.
++//
++// What the reporter's 1.2.3.1 history showed (Razer DeathAdder V3 Pro on an iPad
++// with a Magic Keyboard): ONE physical mouse is TWO GCMouse objects with the same
++// name. One is steady; the other only ever reports the left button, with edges
++// that do not line up with the first, and iPadOS keeps tearing it down and
++// re-creating it (three ids in ten seconds). The stuck fire is that second object
++// reporting a press whose release never comes — and its POLLED flag says
++// "pressed" the whole time too, so neither a per-device OR (1.2.3.1: stuck until
++// the object was removed, 5 s later) nor the polled guard (1.2.2/1.2.3) can see
++// it. A press on one object can also be released on the other.
++//
++// So ALL hardware mouse objects form one group (1.2.3.2 grouped by name, but
++// the object carrying the left clicks can be nameless), and the LATEST EDGE
++// WINS per button, whichever object delivered it: each object only sees part of
++// the one physical button stream, so a release on any of them ends the press.
++// A removed object releases the buttons whose last press was its own. A down
++// edge reaches Key_Event unless the engine already holds that key. (Known
++// limit: an object left stale-pressed fires no event for the next press it
++// receives; the UIKit pointer route below is what still sees that click.)
++//
++// The polled check stays as the last line of defence, with one change: a device
++// counts as pressing only if its group agrees, so a stale object cannot veto it.
++#define VKQ_HWMOUSE_MAX			   8
++#define VKQ_HWMOUSE_LOG			   64
++#define VKQ_MOUSE_RECONCILE_FRAMES 6 // ~50 ms at 120 Hz, ~100 ms at 60 Hz
++#define VKQ_HWMOUSE_BUTTONS		   ((int)countof (buttonremap))
++extern qboolean keydown[];
++extern int		VKQ_iOS_MouseButtonsHeld (void);							   // bit i = SDL button i+1 pressed; -1 = no hardware mouse
++extern int		VKQ_iOS_MouseName (unsigned id, char *name, int name_size); // 1 = found among GCMouse.mice
++extern int		VKQ_iOS_MouseCount (void);									   // GCMouse.mice.count
++extern int		VKQ_iOS_PointerLocked (void);								   // 1 locked, 0 not, -1 unavailable
++// Button edges from UIKit's pointer (UITouchTypeIndirectPointer, shell
++// recognizer) join the same stream under this pseudo device: iPadOS delivers a
++// click through UIKit whenever the pointer is not locked, and those clicks were
++// dropped (SDL ignores them once a GCMouse exists; the overlay filters them).
++#define VKQ_POINTER_MOUSEID ((SDL_MouseID)0x50545200)
++void VKQ_PointerButtonEdge (int button, int down);
++typedef struct
++{
++	char		name[32];
++	int			mask;						 // bit i = SDL button i+1 held (latest edge)
++	SDL_MouseID owner[countof (buttonremap)]; // which object delivered the latest PRESS
++	int			devices;
++} hwgroup_t;
++static struct
++{
++	SDL_MouseID id;
++	int			group;
++	int			own;						  // what THIS object last reported, bit i = SDL button i+1
++	double		edge_t[countof (buttonremap)]; // when it last reported each button
++} hwmouse[VKQ_HWMOUSE_MAX];
++static int hwmouse_gccount = -1;
++// Report echoes (issue #6, 1.2.3.6 dump): the named Razer object reports its LEFT
++// button only at the instant its RIGHT button changes — a full report sampled
++// into a stale state — and once it said "left down" that way nothing released it
++// for 12 s. So an edge from an object that is not the button's current CARRIER
++// (the object whose edge last moved that button) waits a moment; if the same
++// object reports a different button inside that window, the edge is an echo and
++// is dropped ('E'). The carrier's own edges — the one-object normal case — are
++// applied at once, with no added latency.
++#define VKQ_HWMOUSE_ECHO_WINDOW 0.02
++#define VKQ_HWMOUSE_PENDING_MAX 16
++static SDL_MouseID hwcarrier[countof (buttonremap)];
++static struct
++{
++	SDL_MouseID id;
++	int			button;
++	qboolean	down;
++	double		t;
++} hwpending[VKQ_HWMOUSE_PENDING_MAX];
++static int hwpending_count;
++static hwgroup_t hwgroup[VKQ_HWMOUSE_MAX];
++static int		 hwmouse_count, hwgroup_count;
++static int		 hwmouse_mismatch[countof (buttonremap)];
++static char		 hwmouse_fakename[32]; // vkq_fakehwmouse: name for the next unseen device
++// A short history of everything that happened to the mouse buttons, printed by
++// `vkq_mouse`, so a player's paste right after a misfire shows which edge was
++// missing instead of leaving us to guess (the simulator cannot present a mouse).
++static struct
++{
++	double	 t;
++	unsigned dev;
++	char	 what; // 'D' down, 'U' up, 'R' device removed, 'G' guard release, 'X' table full, 'C' GCMouse count changed (b = count), 'E' echo edge dropped
++	char	 button;
++	char	 engine_before, engine_after;
++	char	 group;
++	int		 table, polled;
++	char	 locked;
++} hwmouse_log[VKQ_HWMOUSE_LOG];
++static unsigned hwmouse_log_n;
++
++static int IN_HwMouseUnion (void)
++{
++	int i, u = 0;
++	for (i = 0; i < hwgroup_count; i++)
++		u |= hwgroup[i].mask;
++	return u;
++}
++static void IN_HwMouseLog (char what, SDL_MouseID id, int group, int button, qboolean before)
++{
++	int k = hwmouse_log_n++ % VKQ_HWMOUSE_LOG;
++	hwmouse_log[k].t = Sys_DoubleTime ();
++	hwmouse_log[k].dev = (unsigned)id & 0xffff; // enough to tell the GCMouse objects apart
++	hwmouse_log[k].what = what;
++	hwmouse_log[k].button = (char)button;
++	hwmouse_log[k].group = (char)group;
++	hwmouse_log[k].engine_before = before ? 1 : 0;
++	hwmouse_log[k].engine_after = (button >= 1 && button <= VKQ_HWMOUSE_BUTTONS && keydown[buttonremap[button - 1]]) ? 1 : 0;
++	hwmouse_log[k].table = IN_HwMouseUnion ();
++	hwmouse_log[k].polled = VKQ_iOS_MouseButtonsHeld ();
++	hwmouse_log[k].locked = (char)VKQ_iOS_PointerLocked ();
++}
++void IN_HwMouseLogPrint (void)
++{
++	unsigned n = hwmouse_log_n < VKQ_HWMOUSE_LOG ? hwmouse_log_n : VKQ_HWMOUSE_LOG;
++	unsigned i;
++	int		 g;
++	double	 now = Sys_DoubleTime ();
++	Con_Printf ("  buttons: devices=%d table=%02x polled=%02x events=%u\n", hwmouse_count, IN_HwMouseUnion (), VKQ_iOS_MouseButtonsHeld () & 0xff, hwmouse_log_n);
++	for (g = 0; g < hwgroup_count; g++)
++		Con_Printf ("  g%d \"%s\" devices=%d held=%02x\n", g, hwgroup[g].name, hwgroup[g].devices, hwgroup[g].mask);
++	for (i = 0; i < n; i++)
++	{
++		int k = (hwmouse_log_n - n + i) % VKQ_HWMOUSE_LOG;
++		Con_Printf (
++			"  %8.3fs %c b%d dev=%04x g%d key %d>%d tbl=%02x poll=%02x lk=%d\n", hwmouse_log[k].t - now, hwmouse_log[k].what, hwmouse_log[k].button, hwmouse_log[k].dev,
++			hwmouse_log[k].group, hwmouse_log[k].engine_before, hwmouse_log[k].engine_after, hwmouse_log[k].table, hwmouse_log[k].polled & 0xff, hwmouse_log[k].locked);
++	}
++}
++
++// Row for a device, created on first sight; -1 when the table is full.
++static int IN_HwMouseSlot (SDL_MouseID id)
++{
++	char name[32];
++	int	 i, g;
++	for (i = 0; i < hwmouse_count; i++)
++		if (hwmouse[i].id == id)
++			return i;
++	if (hwmouse_count == VKQ_HWMOUSE_MAX)
++		return -1;
++	if (hwmouse_fakename[0])
++	{
++		q_strlcpy (name, hwmouse_fakename, sizeof (name));
++		hwmouse_fakename[0] = 0;
++	}
++	else if (id == VKQ_POINTER_MOUSEID)
++		q_strlcpy (name, "UIKit pointer", sizeof (name));
++	else if (!VKQ_iOS_MouseName ((unsigned)id, name, sizeof (name)) || !name[0])
++		q_snprintf (name, sizeof (name), "?%04x", (unsigned)id & 0xffff); // unknown: a group of its own
++	// ONE group for every hardware mouse object. iPadOS splits a single physical
++	// mouse's button edges across several GCMouse objects — and not all of them
++	// carry its name (issue #6: a Razer's left clicks arrived on a nameless third
++	// object) — so the newest edge from ANY object is the button's state. The
++	// name is kept for the diagnostic only.
++	g = 0;
++	if (hwgroup_count == 0)
++	{
++		memset (&hwgroup[g], 0, sizeof (hwgroup[g])); // at most one group per device row
++		q_strlcpy (hwgroup[g].name, "all mice", sizeof (hwgroup[g].name));
++		hwgroup_count++;
++	}
++	hwgroup[g].devices++;
++	memset (&hwmouse[hwmouse_count], 0, sizeof (hwmouse[hwmouse_count]));
++	hwmouse[hwmouse_count].id = id;
++	hwmouse[hwmouse_count].group = g;
++	return hwmouse_count++;
++}
++
++// A mouse button edge from SDL. Returns false when the event is not a hardware
++// (GCMouse) device's — the caller then takes the stock path.
++static void IN_HwMouseApply (SDL_MouseID id, int button, qboolean down)
++{
++	int		   slot, bit, key;
++	qboolean   before;
++	hwgroup_t *g;
++	bit = 1 << (button - 1);
++	key = buttonremap[button - 1];
++	before = keydown[key];
++	slot = IN_HwMouseSlot (id);
++	if (slot < 0)
++	{
++		Key_Event (key, down); // no row to track it in: the stock, stateless behaviour
++		IN_HwMouseLog ('X', id, -1, button, before);
++		return;
++	}
++	hwcarrier[button - 1] = id;
++	g = &hwgroup[hwmouse[slot].group];
++	if (down)
++	{
++		g->mask |= bit;
++		g->owner[button - 1] = id;
++		hwmouse[slot].own |= bit;
++		if (!keydown[key]) // a second object reporting the same press is not a second click
++			Key_Event (key, true);
++	}
++	else
++	{
++		// 1.2.3.4 played a lone release from an object that still believed the
++		// button down as a short click (a GCMouse object that missed a release
++		// swallows the next press). The reporter's 1.2.3.5 dumps show the UIKit
++		// pointer delivering its release late and alone after a normal click,
++		// which that rule turned into an extra shot — so no release is ever a
++		// click again; the UIKit route is what catches the swallowed presses now.
++		hwmouse[slot].own &= ~bit;
++		g->mask &= ~bit; // latest edge wins within the group, whichever object pressed
++		if (!(IN_HwMouseUnion () & bit))
++			Key_Event (key, false); // a stray up is ignored by Key_Event
++	}
++	hwmouse[slot].edge_t[button - 1] = Sys_DoubleTime ();
++	hwmouse_mismatch[button - 1] = 0;
++	IN_HwMouseLog (down ? 'D' : 'U', id, hwmouse[slot].group, button, before);
++}
++
++static void IN_HwMousePendingDrop (int i)
++{
++	hwpending[i] = hwpending[--hwpending_count];
++}
++
++qboolean IN_HwMouseButtonEvent (SDL_MouseID id, int button, qboolean down)
++{
++	int	   i;
++	double now;
++	if (id == 0 || id == SDL_TOUCH_MOUSEID || id == SDL_PEN_MOUSEID) // global pointer / synthetic / vkq_fakemouseclick
++		return false;
++	if (button < 1 || button > VKQ_HWMOUSE_BUTTONS)
++		return false;
++	now = Sys_DoubleTime ();
++	// any edge from this object on another button inside the window makes the
++	// waiting edges from it echoes
++	for (i = 0; i < hwpending_count;)
++	{
++		if (hwpending[i].id == id && hwpending[i].button != button && now - hwpending[i].t < VKQ_HWMOUSE_ECHO_WINDOW)
++		{
++			IN_HwMouseLog ('E', id, -1, hwpending[i].button, keydown[buttonremap[hwpending[i].button - 1]]);
++			IN_HwMousePendingDrop (i);
++			continue;
++		}
++		i++;
++	}
++	if (hwcarrier[button - 1] == 0 || hwcarrier[button - 1] == id || hwpending_count == VKQ_HWMOUSE_PENDING_MAX)
++	{
++		IN_HwMouseApply (id, button, down);
++		return true;
++	}
++	hwpending[hwpending_count].id = id;
++	hwpending[hwpending_count].button = button;
++	hwpending[hwpending_count].down = down;
++	hwpending[hwpending_count].t = now;
++	hwpending_count++;
++	return true;
++}
++
++// Waiting edges whose window passed without a sibling edge are real.
++static void IN_HwMousePendingFlush (void)
++{
++	int	   i;
++	double now = Sys_DoubleTime ();
++	for (i = 0; i < hwpending_count;)
++	{
++		if (now - hwpending[i].t >= VKQ_HWMOUSE_ECHO_WINDOW)
++		{
++			SDL_MouseID id = hwpending[i].id;
++			int			button = hwpending[i].button;
++			qboolean	down = hwpending[i].down;
++			IN_HwMousePendingDrop (i);
++			IN_HwMouseApply (id, button, down);
++			i = 0; // the queue moved
++			continue;
++		}
++		i++;
++	}
++}
++
++// SDL_EVENT_MOUSE_REMOVED: the buttons whose latest press came from that object
++// are released, unless another group still holds them.
++void IN_HwMouseRemoved (SDL_MouseID id)
++{
++	int i, b, gi = -1, gone = 0;
++	for (i = 0; i < hwpending_count;)
++	{
++		if (hwpending[i].id == id)
++			IN_HwMousePendingDrop (i);
++		else
++			i++;
++	}
++	for (b = 0; b < VKQ_HWMOUSE_BUTTONS; b++)
++		if (hwcarrier[b] == id)
++			hwcarrier[b] = 0;
++	for (i = 0; i < hwmouse_count; i++)
++	{
++		if (hwmouse[i].id != id)
++			continue;
++		gi = hwmouse[i].group;
++		hwmouse[i] = hwmouse[--hwmouse_count];
++		break;
++	}
++	if (gi >= 0)
++	{
++		hwgroup_t *g = &hwgroup[gi];
++		for (b = 0; b < VKQ_HWMOUSE_BUTTONS; b++)
++			if ((g->mask & (1 << b)) && (g->owner[b] == id || g->devices == 1))
++				gone |= 1 << b;
++		g->mask &= ~gone;
++		if (--g->devices == 0)
++		{
++			// drop the group; rows pointing at the last group move with it
++			int last = --hwgroup_count;
++			if (gi != last)
++			{
++				hwgroup[gi] = hwgroup[last];
++				for (i = 0; i < hwmouse_count; i++)
++					if (hwmouse[i].group == last)
++						hwmouse[i].group = gi;
++			}
++		}
++	}
++	IN_HwMouseLog ('R', id, gi, 0, false);
++	for (b = 0; b < VKQ_HWMOUSE_BUTTONS; b++)
++		if ((gone & (1 << b)) && !(IN_HwMouseUnion () & (1 << b)))
++		{
++			qboolean before = keydown[buttonremap[b]];
++			Key_Event (buttonremap[b], false);
++			IN_HwMouseLog ('U', id, gi, b + 1, before);
++		}
++}
++
++// `vkq_fakehwmouse <dev> <button 1-5> <0|1>` / `<dev> remove` / `name <text>` —
++// the simulator cannot present a GCMouse, so this pushes exactly what SDL patch
++// 0004 and SDL_RemoveMouse push for one (a raw edge tagged with the device, a
++// device removal) through the normal event queue; `name` gives the next unseen
++// device a name, which is how two objects of one mouse are staged.
++// scripts/sim-verify-hwmouse.sh.
++static void IN_FakeHwMouse_f (void)
++{
++	SDL_Window *win = SDL3_GET_WINDOW;
++	SDL_Event	ev;
++	if (Cmd_Argc () < 3 || !win)
++	{
++		Con_Printf ("vkq_fakehwmouse <dev> <button 1-5> <0|1> | <dev> remove | name <text> | ptr <button> <0|1>\n");
++		return;
++	}
++	if (!strcmp (Cmd_Argv (1), "name"))
++	{
++		q_strlcpy (hwmouse_fakename, Cmd_Argv (2), sizeof (hwmouse_fakename));
++		return;
++	}
++	if (!strcmp (Cmd_Argv (1), "ptr")) // a UIKit pointer edge, as the shell recognizer sends it
++	{
++		VKQ_PointerButtonEdge (atoi (Cmd_Argv (2)), Cmd_Argc () > 3 && atoi (Cmd_Argv (3)) != 0);
++		return;
++	}
++	SDL_zero (ev);
++	if (!strcmp (Cmd_Argv (2), "remove"))
++	{
++		ev.type = SDL_EVENT_MOUSE_REMOVED;
++		ev.mdevice.which = (SDL_MouseID)atoi (Cmd_Argv (1));
++	}
++	else
++	{
++		ev.button.down = Cmd_Argc () > 3 && atoi (Cmd_Argv (3)) != 0;
++		ev.type = ev.button.down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
++		ev.button.windowID = SDL_GetWindowID (win);
++		ev.button.which = (SDL_MouseID)atoi (Cmd_Argv (1));
++		ev.button.button = (Uint8)atoi (Cmd_Argv (2));
++		ev.button.clicks = 1;
++	}
++	SDL_PushEvent (&ev);
++}
++
++// Shell entry: a UIKit pointer button edge, queued like a GCMouse edge so the
++// two sources stay in order.
++void VKQ_PointerButtonEdge (int button, int down)
++{
++	SDL_Window *win = SDL3_GET_WINDOW;
++	SDL_Event	ev;
++	if (!win || button < 1 || button > VKQ_HWMOUSE_BUTTONS)
++		return;
++	SDL_zero (ev);
++	ev.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
++	ev.button.down = down ? true : false;
++	ev.button.windowID = SDL_GetWindowID (win);
++	ev.button.which = VKQ_POINTER_MOUSEID;
++	ev.button.button = (Uint8)button;
++	ev.button.clicks = 1;
++	SDL_PushEvent (&ev);
++}
++
++static void IN_ReconcileMouseButtons (void)
++{
++	int held = VKQ_iOS_MouseButtonsHeld ();
++	int i, j;
++	if (held < 0)
++	{
++		memset (hwmouse_mismatch, 0, sizeof (hwmouse_mismatch));
++		return;
++	}
++	for (i = 0; i < VKQ_HWMOUSE_BUTTONS; i++)
++	{
++		// The polled flag only counts while the table agrees: an object whose
++		// release was lost keeps polling "pressed" (the reporter's history), and
++		// once its group has seen a release that must not hold the key down.
++		if (!keydown[buttonremap[i]] || ((held & (1 << i)) && (IN_HwMouseUnion () & (1 << i))))
++		{
++			hwmouse_mismatch[i] = 0;
++			continue;
++		}
++		if (++hwmouse_mismatch[i] < VKQ_MOUSE_RECONCILE_FRAMES)
++			continue;
++		hwmouse_mismatch[i] = 0;
++		for (j = 0; j < hwgroup_count; j++)
++			hwgroup[j].mask &= ~(1 << i);
++		Con_DPrintf ("vkQuake: mouse button %d released by the engine (the mouse never reported the release)\n", i + 1);
++		Key_Event (buttonremap[i], false);
++		IN_HwMouseLog ('G', 0, -1, i + 1, true);
++	}
++}
++
++// The GCMouse census: objects come and go, and the history shows it.
++static void IN_HwMouseFrame (void)
++{
++	int n = VKQ_iOS_MouseCount ();
++	IN_HwMousePendingFlush ();
++	if (n != hwmouse_gccount)
++	{
++		if (hwmouse_gccount >= 0)
++			IN_HwMouseLog ('C', 0, -1, n > 9 ? 9 : n, false);
++		hwmouse_gccount = n;
++	}
++}
++#endif
++
+ void IN_Commands (void)
+ {
++#ifdef VKQ_IOS
++	IN_ReconcileMouseButtons (); // overlay 0040
++	IN_HwMouseFrame ();
++#endif
+ 	joyaxisstate_t newaxisstate;
+ 	qboolean	   newbuttonstate[SDL_GAMEPAD_BUTTON_COUNT];
+ 	int			   i;
+--- a/Quake/in_sdl3.c
++++ b/Quake/in_sdl3.c
+@@ -280,9 +280,27 @@
+ 				IN_ScaleMouseCoords (event.button.x, event.button.y, &x, &y);
+ 				Con_Mousemove (x, y);
+ 			}
++#ifdef VKQ_IOS
++			// overlay 0040: hardware (GCMouse) buttons go through the engine's own
++			// per-device table; everything else keeps the stock path below.
++			{
++				extern qboolean IN_HwMouseButtonEvent (SDL_MouseID id, int button, qboolean down);
++				if (IN_HwMouseButtonEvent (event.button.which, event.button.button, event.button.down))
++					break;
++			}
++#endif
+ 			Key_Event (buttonremap[event.button.button - 1], event.button.down);
+ 			break;
+ 
++#ifdef VKQ_IOS
++		case SDL_EVENT_MOUSE_REMOVED: // overlay 0040: release what the departed mouse held
++		{
++			extern void IN_HwMouseRemoved (SDL_MouseID id);
++			IN_HwMouseRemoved (event.mdevice.which);
++			break;
++		}
++#endif
++
+ 		case SDL_EVENT_MOUSE_WHEEL:
+ 			IN_SetGamepadInputActive (false);
+ 			if (event.wheel.y > 0)

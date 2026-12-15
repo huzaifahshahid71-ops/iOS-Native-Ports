@@ -1,0 +1,58 @@
+{
+ "desc": "Remake retarget size check (Bowser): Play as Bowser standing in Petal Meadows (hei_00) and at the start of battle 4, full-size stills (TTYD_SHOT_FINAL, 1280x960: field_stand_final.png, battle_stand_final.png) to measure the standing height against the GameCube. Switch ON: the remake's KPA at the _pc rows' fits (pair: r3d_retarget_bowser_stand_off)",
+ "groups": [
+  "remake_retarget"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x960",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_RETARGET": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "playable_luigi": 3,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto -100 27 50",
+  "wait 90",
+  "shot field_stand",
+  "wait 10",
+  "maxhp 99",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "wait 30",
+  "shot battle_stand",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "field_stand",
+  "battle_stand"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] rowcover (c_koopa_pc|c_koopa_r_pc): remake model"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^play as: couldn't make ",
+  "^\\[remake3d\\] rowcover (c_koopa_pc|c_koopa_r_pc): GameCube model all session"
+ ],
+ "timeout": 400,
+ "new": true
+}

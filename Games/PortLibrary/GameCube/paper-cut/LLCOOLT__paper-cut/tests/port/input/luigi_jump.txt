@@ -1,0 +1,51 @@
+# Luigi's higher jump (tests/port/testpass/luigijump_*.json): a jump in place with A held, captured on
+# the frames of its rise, top, fall and landing; then the spin jump (A again after the top) and a long
+# hold (luigijump_boots_* have their own input, with the Spring Jump done as the game has it).
+# (a TTYD_MAP run with no entrance puts Mario at the map's origin, under hei_00's ground: onto it first,
+# once the map's arrival is over)
+press_until_control b 900
+goto -100 27 50
+wait 90
+shot j00
+hold a 6
+shot j06
+hold a 5
+shot j11
+hold a 4
+shot j15
+hold a 5
+shot j20
+hold a 7
+shot j27
+hold a 4
+shot j31
+wait 60
+hold a 13
+wait 1
+press a
+wait 6
+shot spin06
+wait 40
+shot spin46
+wait 60
+hold a 90
+shot spring
+wait 120
+shot after
+# played through: a walking jump, A and the stick held through its landing (0.6.0)
+stick 50 0 10
+through stick 50 0 a
+watch 80
+expect control 20
+expect motion walk 30
+expect motion not:spring 40
+release buttons
+press a
+watch 60
+expect control 30
+expect motion walk 30
+release
+watch 30
+expect control 30
+expect motion stand 30
+end

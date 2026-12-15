@@ -1,0 +1,42 @@
+{
+ "desc": "The second screen's Settings, Audio, with the Soundtrack row in view (a capture-judge crash: the row's choices were a list on music.cpp's stack, kept by the settings and gone once offer() returned; the second screen's menu measured them as NULL, a read from address 0 in FontGetMessageWidthLine). Every Lab on (the remake's and Super Paper Mario's choices offered: the longest list) and then the house set (a shorter one): the page drawn, the cursor on the row, its value stepped, no crash",
+ "groups": ["menus", "companion", "crash"],
+ "versions": ["us"],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_LABS": "all",
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "menu",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_COMPANION_TAB": 7,
+  "TTYD_PAUSE_ROW": "Audio/Soundtrack/Soundtrack",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait 200",
+  "companion button a",
+  "wait 150",
+  "companion shot c00_soundtrack",
+  "companion button down",
+  "wait 30",
+  "companion button up",
+  "wait 30",
+  "companion button right",
+  "wait 60",
+  "companion shot c01_stepped",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[pause\\] row 'Audio/Soundtrack/Soundtrack': the cursor on it",
+  "\\[input\\] where: "
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[pause\\] a row with no (name|value)"
+ ]
+}

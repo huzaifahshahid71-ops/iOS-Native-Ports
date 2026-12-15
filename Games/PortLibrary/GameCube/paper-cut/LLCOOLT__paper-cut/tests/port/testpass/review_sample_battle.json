@@ -1,0 +1,39 @@
+{
+ "desc": "Review clip sample, a battle from its field entry to its end: the sewers under Rogueport (tik_01) at story 405, Mario walks into the nearest enemy, the battle starts, the auto battler plays it out and the field comes back (the review GIF pipeline's own check: docs/REVIEW_GIFS.md)",
+ "groups": [
+  "review_samples"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "fight 3000",
+  "wait 60",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Review clips: a battle",
+  "shows": "a sewer enemy touched in the field -> the battle's entry, the auto battler's turns, the win -> back in the field"
+ },
+ "log_must": [
+  "^\\[input\\] frame \\d+: fight enemy: beaten",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 400
+}

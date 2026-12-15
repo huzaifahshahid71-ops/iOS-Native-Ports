@@ -1,0 +1,51 @@
+{
+ "desc": "Things to try's Show me for legend_rank lands on its row: Legend rank on Helpers",
+ "groups": [
+  "discover",
+  "discover_showme"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_DISCOVER_POLL": "0",
+  "TTYD_DISCOVER_READY": "legend_rank@30",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_PAUSE_ROW": "General/Updates and help/Things to try"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot landed",
+  "end"
+ ],
+ "expect_shots": [
+  "landed"
+ ],
+ "log_must": [
+  "^\\[discover\\] show me legend_rank: Legend\\ rank on Helpers$",
+  "^\\[pause\\] search: landed on Legend\\ rank$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

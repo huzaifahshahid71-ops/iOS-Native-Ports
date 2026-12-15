@@ -1,0 +1,181 @@
+{
+ "desc": "GitHub #109 with a texture pack (the reporter's Dolphin pack made the hedges vanish, leaving the white grass tufts behind them): win_03 with a pack of its own pictures x4 as RGBA8 DDS files whose own mip levels are fully transparent (likewise never sampled by Dolphin here); the hedge planes must still be drawn solid, as gh109_flurrie_bushes checks without a pack",
+ "groups": [
+  "gh_issues",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "win_03",
+  "TTYD_STORY": "88",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_map win_03 900",
+  "wait 60",
+  "expect control 3000",
+  "goto -150 0 60",
+  "wait 60",
+  "shot left",
+  "goto 450 0 60",
+  "wait 60",
+  "shot right",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "left",
+  "right"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "(?i)out of memory",
+  "texture_replacement: (failed|could not|expected)"
+ ],
+ "timeout": 300,
+ "hue_check": {
+  "left": [
+   {
+    "what": "hedge right of Mario",
+    "box": [
+     0.55,
+     0.45,
+     1.0,
+     0.58
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.0,
+     0.08
+    ],
+    "min": 0.5
+   },
+   {
+    "what": "the tan bushes behind the hedges drawn (the room drawn at all)",
+    "box": [
+     0.35,
+     0.36,
+     1.0,
+     0.44
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "min": 0.3
+   },
+   {
+    "what": "the bushes not seen through the hedge band (0.05 when drawn)",
+    "box": [
+     0.55,
+     0.45,
+     1.0,
+     0.58
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "max": 0.15
+   }
+  ],
+  "right": [
+   {
+    "what": "hedge left of Mario",
+    "box": [
+     0.0,
+     0.45,
+     0.5,
+     0.58
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.0,
+     0.08
+    ],
+    "min": 0.5
+   },
+   {
+    "what": "the tan bushes behind the hedges drawn (the room drawn at all)",
+    "box": [
+     0.0,
+     0.36,
+     0.6,
+     0.44
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "min": 0.25
+   },
+   {
+    "what": "the bushes not seen through the hedge band (0.05 when drawn)",
+    "box": [
+     0.0,
+     0.45,
+     0.5,
+     0.58
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "max": 0.15
+   }
+  ]
+ },
+ "texpack_from": "gh109_texdump_win_03",
+ "texpack_scale": 1,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_texpack_real.py",
+   "dest": "textures",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/gh109_texdump_win_03/{version}/cache/texture_dumps",
+    "ddsarb",
+    "4"
+   ]
+  }
+ ]
+}

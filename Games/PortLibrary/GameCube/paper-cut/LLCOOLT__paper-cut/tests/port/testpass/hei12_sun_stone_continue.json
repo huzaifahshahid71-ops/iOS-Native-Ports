@@ -1,0 +1,53 @@
+{
+ "desc": "Issue 133 (a Continue in hei_12 before the Sun Stone left pick-ups dead): hei_12 with the Moon Stone taken, walked in from hei_11 (w_bero: a warp to the room's middle stands on the Sun Stone and takes it at once), quick resume's snapshot made there, then Continue (the launcher's): the load sets the field battle mode back from 7 to 1 (seq_game.c's load fix, its [load] line), so the Sun Stone picked up without opening the pause menu starts the Fuzzies' ambush",
+ "groups": [
+  "saves",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "quick_resume": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_12,w_bero",
+  "TTYD_STORY": "31",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "wait 5",
+  "until map ready 1800",
+  "press_until_control a 3000",
+  "wait 120",
+  "where flag GSWF_HEI_SUN_STONE_TAKEN",
+  "where",
+  "resume_continue",
+  "wait 600",
+  "press_until_control a 3000",
+  "where",
+  "walk_to 0 0 1200",
+  "wait 30",
+  "until battle start 1800",
+  "wait_battle 3000",
+  "press_until_control a 6000",
+  "where flag GSWF_HEI_SUN_STONE_TAKEN",
+  "end"
+ ],
+ "log_must": [
+  "\\[resume\\] continue: file 1",
+  "(?s)\\[resume\\] continue: file 1.*\\[load\\] hei_12: field battle mode 7 after the load",
+  "(?s)\\[load\\] hei_12: field battle mode 7 after the load.*\\[input\\] frame \\d+: until battle start",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK",
+  "portARQPostRequest"
+ ],
+ "timeout": 400
+}

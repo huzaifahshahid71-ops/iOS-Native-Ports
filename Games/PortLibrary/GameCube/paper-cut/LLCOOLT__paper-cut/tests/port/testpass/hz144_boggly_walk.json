@@ -1,0 +1,71 @@
+{
+ "desc": "144 Hz, walking Boggly Woods (a player's report, 12-05, SteamOS at the display's refresh: \"Boggly Woods glitches\"; c5d984fc5's in-between frames standing in for undrawn game frames, facing/fades blended): win_00 at 144 Hz (2.40 frames per game frame), every frame shown captured ($TTYD_TEST_GRID_UNDRAWN) while Mario walks left with Koops (away from the Pale Piranha on his right: walking into it starts a battle, hz144_boggly_battle_curtain): no grid cell of the picture pops and comes back (flicker_check, measured after the walk's pan) and the pan paced evenly (pace_check over the whole picture: never more than 3 frames in a row unchanged, jitter at most 0.6 as hz144_room_fade); stills before and after",
+ "groups": [
+  "interp",
+  "hz144",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_FRAMERATE": 144,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_USER_SHOT": "@walk:300"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "press_until_control b 3000",
+  "wait 60",
+  "shot start",
+  "shot walk",
+  "hold left 130",
+  "wait 30",
+  "shot end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "start",
+  "end"
+ ],
+ "log_must": [
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[burst\\] done: 300 frames \\(0 failed\\)",
+  "^\\[input\\] where: map 'win_0",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400,
+ "flicker_check": {
+  "dir": "burst",
+  "frames": 280,
+  "motion": true
+ },
+ "pace_check": {
+  "dir": "burst",
+  "frames": 280,
+  "max_run": 3,
+  "max_jitter": 0.6,
+  "min_moving": 100
+ }
+}

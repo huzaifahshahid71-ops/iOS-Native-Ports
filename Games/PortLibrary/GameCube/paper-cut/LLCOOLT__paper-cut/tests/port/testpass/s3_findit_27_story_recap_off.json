@@ -1,0 +1,72 @@
+{
+ "desc": "Find-it task 27 (turn off the story recap), NOW = 3 choices, on the recap itself (story_recap_aurora.c): a chapter 3 save loaded as 31 days away ($TTYD_RECAP_AGE_DAYS) opens the recap, 1 Y, its Options key, opens the Options window, 2 its one row, Story recap (the hand is on it), 3 A steps it from After 30 days round to Off: recap_on no longer 1 in settings.txt, the Settings row's own setter. 16:9 (1280x720); inputs as s3_options_recap_pad. Stills: the recap, the window, after",
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "42_egg"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_LABS": "recap",
+  "TTYD_RECAP_AGE_DAYS": "31",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "recap_days": 30,
+  "recap_on": 1
+ },
+ "timeout": 260,
+ "input": [
+  "wait_seq 2 3000",
+  "dev wait 360",
+  "shot recap_options_key",
+  "dev key y 4",
+  "dev wait 60",
+  "shot options",
+  "dev key a 4",
+  "dev wait 30",
+  "shot recap_off",
+  "dev key b 4",
+  "dev wait 60",
+  "dev key a 4",
+  "dev wait 30",
+  "dev key a 4",
+  "dev wait 30",
+  "dev key a 4",
+  "dev wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "recap_options_key",
+  "options",
+  "recap_off"
+ ],
+ "log_must": [
+  "^\\[recap\\] shown \\(after days away\\)",
+  "^\\[s3\\] options: Story recap opened \\(1 rows\\)$",
+  "^\\[s3\\] options: Story recap -> Off$",
+  "^\\[s3\\] options: Story recap closed \\(by B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^recap_on=1$"
+  ]
+ }
+}

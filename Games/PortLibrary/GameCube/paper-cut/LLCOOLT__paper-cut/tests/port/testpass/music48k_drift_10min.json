@@ -1,0 +1,35 @@
+{
+ "desc": "The remake's music at 48 kHz past the 32 kHz mixer keeps to the game for 10 minutes: Rogueport's square (gor_01, story 405) with the tester's remake (its stems), headless, audio.wav at 48 kHz ($TTYD_AUDIO_RATE), Mario standing still for 36000 frames. $TTYD_MUSIC_LOG's clock line every 600 frames the music has played: the file's frames taken (its loops and all) against the game frames it has played for; at 36000 frames (10 min) still within 10 ms of the game, and taking the 48 kHz path",
+ "groups": [
+  "remake_music",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 36600
+ },
+ "settings": {
+  "remake_music": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "log_must": [
+  "^\\[audio\\] music at 48000 Hz past the 32 kHz mixer: ",
+  "^\\[music log\\] frame \\d+: stream \\d \\(Remake: \\S+\\) clock: \\d+ of its frames at 48000 Hz in 36000 game frames, [+-][0-9]\\.\\d ms against the game \\(48 kHz past the mixer\\)"
+ ],
+ "log_must_not": [
+  "can't be played",
+  "in \\d+ game frames, [+-]\\d\\d+\\.\\d ms against the game"
+ ],
+ "timeout": 1800
+}

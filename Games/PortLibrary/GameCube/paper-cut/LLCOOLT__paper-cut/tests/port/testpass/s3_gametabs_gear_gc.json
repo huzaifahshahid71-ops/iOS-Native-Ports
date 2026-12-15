@@ -1,0 +1,67 @@
+{
+ "desc": "Settings 3, the Gear tab's Item wheel... key, the GameCube look at 16:9: up from Items onto it (still), A opens the wheel's Options window (still), B closes it and the hand is still on the page; then a click on the key. Needs flows_pc.c to know the btn:s3_<name> targets (portTab3TargetAt) and, for the Settings still, the Settings table's new paths ($TTYD_PAUSE_ROW).",
+ "groups": [
+  "s3",
+  "s3_gametabs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 2 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "press up",
+  "wait 10",
+  "shot gear_key",
+  "press a",
+  "wait 40",
+  "shot gear_options",
+  "press b",
+  "wait 30",
+  "dev click btn:s3_gear_wheel",
+  "dev wait 40",
+  "shot gear_options_ptr",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "gear_key",
+  "gear_options",
+  "gear_options_ptr"
+ ],
+ "log_must": [
+  "^\\[s3\\] gear tab: item wheel options$",
+  "^\\[s3\\] options: .* opened \\([0-9]+ rows\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

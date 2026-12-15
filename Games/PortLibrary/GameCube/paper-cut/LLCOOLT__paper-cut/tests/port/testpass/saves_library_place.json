@@ -1,0 +1,52 @@
+{
+ "desc": "Saves > Save files, Play in that file and restart (asked: Replace that file and restart, confirmed), pressed on the page: the library's save (the card's, added by its button) put in File 1, the game restarted",
+ "groups": [
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "settings": {
+  "save_library": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Saves",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait 300",
+  "ui_click library_add",
+  "wait 60",
+  "ui_click place",
+  "wait 30",
+  "shot library_place_asked",
+  "wait 90",
+  "ui_click place",
+  "wait 300",
+  "end"
+ ],
+ "expect_shots": [
+  "library_place_asked_ui"
+ ],
+ "log_must": [
+  "^\\[ui\\] click place",
+  "^\\[savefiles\\] file \\S+: Play in File 1 \\(and restart\\)",
+  "^\\[savefiles\\] file \\S+ put in File 1 of the card",
+  "^\\[restart\\] "
+ ],
+ "timeout": 240
+}

@@ -1,0 +1,42 @@
+{
+ "desc": "Experimental OFF: 'special_more' with every Lab off (TTYD_LABS=none), Fast travel on: Special place 5 (one of special_more's, as special_v2_exits visits it) is refused as never seen and Mario stays in Rogueport's plaza",
+ "groups": [
+  "special",
+  "special_v2",
+  "labs_off",
+  "lab_special_more"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "fast_travel": 1,
+  "special_more": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "none"
+ },
+ "start": "gor_01.s405",
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "special 5",
+  "wait 180",
+  "where",
+  "shot still_here",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] refused: .*: Not seen in the story yet\\.$",
+  "^\\[input\\] where: map 'gor_01', .*control 1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[special\\] asked: "
+ ],
+ "timeout": 300
+}

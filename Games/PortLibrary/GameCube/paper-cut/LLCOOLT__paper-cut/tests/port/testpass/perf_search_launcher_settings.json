@@ -1,0 +1,53 @@
+{
+ "desc": "Frame cost while searching the launcher's Settings tab (playtest2, #testers 11-24: typing in a search lagged the game): the search \"a\" typed (most settings match: the results page at its biggest), held six seconds of the launcher's clock; its frame work a second ($TTYD_FPS_LOG). Fails when the results page's mean frame work is over 9 ms by more than 2 ms and half again",
+ "groups": [
+  "perf",
+  "menu_perf",
+  "launcher",
+  "search_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Settings",
+  "TTYD_SETTINGS_SEARCH": "a",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_LAUNCHER_SHOT": "3:launcher_search_a,10:launcher_search_b",
+  "TTYD_LAUNCHER_SHOT_EXIT": 1
+ },
+ "settings": {
+  "launcher_skip": 0,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "frame_budget": {
+  "base": "fixed",
+  "base_ms": 9.0,
+  "screens": [
+   "launcher_search"
+  ],
+  "max_extra_ms": 2.0,
+  "max_ratio": 1.5
+ },
+ "expect_shots": [
+  "launcher_search_a",
+  "launcher_search_b"
+ ],
+ "log_must": [
+  "^\\[fps\\] present \\d+: .*\\(launcher\\)$",
+  "\\[settings\\] search \"a\" on the launcher's page: [1-9]\\d* found",
+  "\\[launcher\\] the captures made"
+ ],
+ "exit": "any",
+ "timeout": 300,
+ "disc": false,
+ "library": [
+  "us"
+ ],
+ "library_last": true
+}

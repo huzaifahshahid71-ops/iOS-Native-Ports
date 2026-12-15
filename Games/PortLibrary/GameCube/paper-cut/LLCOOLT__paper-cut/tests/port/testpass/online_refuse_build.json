@@ -1,0 +1,52 @@
+{
+ "desc": "another protocol (TTYD_ONLINE_PROTOCOL 99 on the guest, past any this build plays: a newer game's): both refuse, each saying plainly which side must update (the host's older: update yours; the guest's newer: your friend must), the builds in the log, and the guest stops trying",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 800"
+    ],
+    "log_must": [
+     "net: another protocol: theirs 99 \\(Paper Cut 0\\.6\\.9-test\\), this game's \\d+ ",
+     "Your friend has a newer Paper Cut: update yours from Settings, then Updates \\(or the store\\)"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_ONLINE_VERSION": "0.6.9-test",
+     "TTYD_ONLINE_PROTOCOL": "99"
+    },
+    "log_must": [
+     "net: another protocol: theirs \\d+ \\(Paper Cut .*\\), this game's 99 \\(Paper Cut 0\\.6\\.9-test\\)",
+     "Your friend has an older Paper Cut: they need to update from Settings, then Updates \\(or the store\\)"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

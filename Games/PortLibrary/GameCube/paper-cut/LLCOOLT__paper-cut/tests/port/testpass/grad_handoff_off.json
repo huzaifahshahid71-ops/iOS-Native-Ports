@@ -1,0 +1,100 @@
+{
+ "desc": "Pass the room with every Lab off (TTYD_LABS=none), in a relay room: the host's Multiplayer page has no Pass the room... row (the cursor never put on it; the front pictured), and the script's 'online handoff 2' (as the row would) is refused with the Lab's answer; the guest is offered nothing and plays on as before",
+ "groups": [
+  "labs_grad",
+  "grad_handoff"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "none"
+ },
+ "timeout": 320,
+ "online": {
+  "link": "relay",
+  "check": {
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 2400,
+     "TTYD_ONLINE_ROW": "Pass the room..."
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "wait 20",
+     "shot page_open",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "wait 60",
+     "online handoff 2",
+     "wait 700"
+    ],
+    "expect_shots": [
+     "page_open"
+    ],
+    "log_must": [
+     "labs: handoff off: passing the room refused",
+     "handoff: asked for player 2: no \\(Passing the room is in Labs"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Pass the room",
+     "handoff: player 2's game can take the room",
+     "handoff: asked: the room to player",
+     "handoff: the save and the room offered",
+     "\\[flows\\] FAIL"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_EXIT_FRAMES": 2400
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 900",
+     "hold right 60",
+     "wait 40",
+     "shot guest_field",
+     "wait 1000"
+    ],
+    "expect_shots": [
+     "guest_field"
+    ],
+    "log_must_not": [
+     "handoff: "
+    ]
+   }
+  ]
+ },
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

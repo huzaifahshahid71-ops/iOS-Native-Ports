@@ -1,0 +1,42 @@
+{
+ "desc": "Super Paper Mario's soundtrack (a Lab) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it), a tracks.txt an 11-25 build wrote (tests/port/spm/tracks_places1125.txt: its first places, the depths' plain lines Lineland Road, one place the player changed): read once more, it gets the Palace of Shadow's depths In the Darkness (evt_peach_hen1, tester 11-26) and Bowser's fight his Bowser Battle (btl_koopa1) and is marked 1126; the 11-25 pins aren't put back over the player's own line (Petal Meadows stays their pick), and the plain lines elsewhere stay; played for real in las_20",
+ "groups": [
+  "audio",
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "las_20",
+  "TTYD_STORY": "395",
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_MUSIC_CHECK": "las_01:BGM_STG8_LST1,las_10:BGM_STG8_LST2,las_20:BGM_STG8_LST3,hei_01:BGM_STG1_HEI1,moo_01:BGM_STG7_MON1,las_28:BGM_BOSS_STG8_KOOPA",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "spm_music": 1
+ },
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[spm\\] tracks.txt: the places' own themes added$",
+  "^\\[spm\\] music check: BGM_STG8_LST1 in las_01: map_stg8_1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STG8_LST2 in las_10: evt_peach_hen1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STG8_LST3 in las_20: evt_peach_hen1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STG1_HEI1 in hei_01: map_stg2_1_e3_44k_lp$",
+  "^\\[spm\\] music check: BGM_BOSS_STG8_KOOPA in las_28: btl_koopa1_44k_lp$",
+  "^\\[music\\] BGM_STG8_LST3: Super Paper Mario: evt_peach_hen1_44k_lp \\(\\d+ Hz, its loop\\)"
+ ],
+ "log_must_not": [
+  "music check: BGM_STG7_MON1 in moo_01: map_stg4_44k_lp",
+  "can't be played",
+  "\\[spm\\] link refused"
+ ],
+ "timeout": 180,
+ "new": true,
+ "user_files": [
+  "tests/port/spm/tracks_places1125.txt>spm/tracks.txt"
+ ]
+}

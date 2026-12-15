@@ -1,0 +1,53 @@
+{
+ "desc": "Input parity, the mouse: in Petal Meadows with Koops out and Sticker Star linked ({ssgame}), a left click on Kersti asks her (never a co-op ping); her choice's third row (The foes here) by the pointer: she floats over to the nearest foe and says its name, HP, Defense and how to beat it",
+ "groups": [
+  "sticker_star",
+  "ss_kersti",
+  "input_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "ss_link,ss_kersti",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "2,1",
+  "TTYD_SS_KERSTI_PICK": "2"
+ },
+ "settings": {
+  "background_input": 1,
+  "coop_pings": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "dev click kersti:",
+  "dev wait 60",
+  "shot foe",
+  "press_until_control a 2000",
+  "wait 30",
+  "where after",
+  "end"
+ ],
+ "expect_shots": [
+  "foe"
+ ],
+ "log_must": [
+  "^\\[kersti\\] asked \\(a click on her\\)$",
+  "^\\[kersti\\] foes: Look out, .+! HP: \\d+\\. Defense: \\d+\\."
+ ],
+ "log_must_not": [
+  "\\[kersti\\] her model: not given to the game",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "^\\[msg\\] missing 'pc_kersti",
+  "^\\[ping\\] player 1 sent a ping"
+ ],
+ "timeout": 270
+}

@@ -1,0 +1,61 @@
+{
+ "desc": "Chapter select (by A, A) chapter 1 to its real end on a finished file, from the Start menu's Modes > After the story > Chapter 1 by controller (A, A to confirm), then played by the full run's chained segments (tools/port/gen_chapter_scenarios.py: the story hooks alone never walk Mario, which is why this stood still at hei_00 before): the story reaching the chapter's end, the kept story put back, Mario back in gor_01 with control, the file's partners, key items and story as they were",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Modes/Story/Chapter 1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_STORY_WATCH": "120",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 400000,
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_AUTO_BATTLE_ITEMS": "1",
+  "TTYD_AUTO_CHOICE": "stg1_hei_q_01:0,stg1_hei_q_02:2,stg1_hei_q_03:3,stg1_hei_q_04:1,stg1_hei_q_05:2,stg1_hei_q_06:0,stg1_hei_q_07:1,stg1_hei_q_08:0,stg1_gon_12_15_yn:1,pc_cj_rows:1",
+  "TTYD_ITEMS": "4",
+  "TTYD_GSWF": "1335",
+  "TTYD_LABS": "all,-pm64_integration,-badge_stall,-cards_stage,-paper_tower2,-progress_hub,-chapters2",
+  "TTYD_BADGES": "284"
+ },
+ "input": "tests/port/testpass/moderun/chapter1_v1.txt",
+ "log_must": [
+  "\\[chapters\\] chapter 1 again from gor_01",
+  "\\[moderun\\] Chapter select started",
+  "\\[chapters\\] chapter 1 played to its end",
+  "\\[achievement\\] Once More, With Feeling$",
+  "\\[moderun\\] Chapter select over after",
+  "\\[moderun\\] control back after Chapter select: .*lending 0",
+  "\\[moderun\\] check after Chapter select: .*key items same, .*story same",
+  "\\[moderun\\] done"
+ ],
+ "log_must_not": [
+  "\\[chapters\\] chapter 1 left",
+  "\\[moderun\\] control not back",
+  "Another mode is running",
+  "\\[flows\\] FAIL"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 7200
+}

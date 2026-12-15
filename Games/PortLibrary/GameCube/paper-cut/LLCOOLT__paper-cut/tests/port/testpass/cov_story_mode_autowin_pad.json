@@ -1,0 +1,66 @@
+{
+ "desc": "Coverage 0.6.0, story_mode: Fights won at once (story_mode 2, the Lab's own setting saved: setup). Petal Meadows' Goomba field (hei_02, story 405, Mario at his own level): a Goomba runs into Mario as he arrives and the fight is won at once, no battle screen, with its Star Points (shot won_at_once: the Goomba's puff and its drops in the field); then Mario walks on by pad (shot after)",
+ "groups": [
+  "cov_060",
+  "lab_story_mode"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "story_mode": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "dev pad 1 attach",
+  "dev wait 20",
+  "shot clip_start",
+  "press_until_control b 3000",
+  "dev wait 12",
+  "shot won_at_once",
+  "until still 900",
+  "where npcs",
+  "dev pad 1 right 120",
+  "dev wait 140",
+  "shot after",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "won_at_once",
+  "after"
+ ],
+ "log_must": [
+  "\\[rules\\] auto-win \\(story mode\\): group level \\d+, Mario \\d+, \\d+ coins, \\d+ Star Points",
+  "^\\[input\\] where: map 'hei_02'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[story mode\\] a battle plays itself"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Battles that play themselves: Fights won at once",
+  "shows": "a Goomba runs into Mario and the fight is won at once, still in the field"
+ }
+}

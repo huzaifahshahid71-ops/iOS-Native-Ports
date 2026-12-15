@@ -1,0 +1,94 @@
+{
+ "desc": "Still: Rogueport Underground (tik_03) with the remake on at High: the arches in front of the stairs go see-through while Mario stands within the room script's x range and solid again out of it, as the room script plays them (x -10.0 to 5.5, opacity 1 -> 0.5 over 14 frames). In: the stairs show through (near-dark pixels in the arch's box at most 40%; solid 55%); out (x 180): solid as before (at least 70%). $TTYD_REMAKE_TRANSLUCENT=0 keeps them solid",
+ "groups": [
+  "remake_flicker"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tik_03",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "960x540",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_QUALITY": "high",
+  "TTYD_AUTO_BATTLE_RUN": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait_map tik_03 900",
+  "wait 180",
+  "shot in",
+  "expect control 1500",
+  "goto 180 0 0",
+  "wait 90",
+  "shot out",
+  "wait 30",
+  "end"
+ ],
+ "flat_max": 0.08,
+ "hue_check": {
+  "in": [
+   {
+    "what": "near-dark pixels where the see-through arch stands over the stairs",
+    "box": [
+     0.42,
+     0.55,
+     0.7,
+     0.9
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.0,
+     0.16
+    ],
+    "max": 0.4
+   }
+  ],
+  "out": [
+   {
+    "what": "near-dark pixels of the solid arch, Mario out of its range",
+    "box": [
+     0.15,
+     0.75,
+     0.3,
+     0.95
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.0,
+     0.16
+    ],
+    "min": 0.7
+   }
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] translucent tik_03 #hd510ffa05c860984: Transparency_Disappear while the player's x is in -10\\.00\\.\\.5\\.50",
+  "^\\[remake3d\\] translucent tik_03 #hd510ffa05c860984: Mario at x [-0-9.]+ \\(remake\\), Transparency_Appear at 14\\.0 of 14 frames: opacity 1\\.00"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

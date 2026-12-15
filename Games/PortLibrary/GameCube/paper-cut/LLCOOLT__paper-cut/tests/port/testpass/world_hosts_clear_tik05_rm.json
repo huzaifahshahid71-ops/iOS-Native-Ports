@@ -1,0 +1,61 @@
+{
+ "desc": "Modes in the world, blocks nothing: each host placed in tik_05 stands clear of the room's ways out, doors, counters, people, blocks and items, a sign flat on a wall (blocksAt, signOnWall: 'clear', never 'not placed'); stills of where every host stands, the remake look (playtest1 11-23)",
+ "groups": [
+  "world_entrances",
+  "world_hosts_clear"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_05",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1"
+ },
+ "settings": {
+  "remake_look": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto -330 0 230",
+  "wait 60",
+  "shot door",
+  "goto 0 0 150",
+  "wait 60",
+  "shot hall",
+  "end"
+ ],
+ "expect_shots": [
+  "door",
+  "hall"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_door in tik_05: clear \\(",
+  "\\[world\\] pc_we_door in tik_05: placed at",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[world\\] .*not placed",
+  "\\[world\\] error: "
+ ],
+ "timeout": 600,
+ "user_from": "remake2d_prepare"
+}

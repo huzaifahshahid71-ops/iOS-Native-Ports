@@ -1,0 +1,94 @@
+{
+ "desc": "Streaming: YouTube by the channel's @handle (pasted as a whole address here) through the game's real reading code against a stand-in YouTube Data API (tools/port/chat_standin_server.py, plain HTTP for the test): the handle made a channel, its live video found by the live search, the video's live chat read from the last page token every 15 s; messages already there at the first read passed over, new ones' commands taken under the cooldown; the API key, a secret, is nowhere in the game's log",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38422",
+    "--seconds",
+    "900",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "1"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 6,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500,
+  "lab_chat_platforms": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38422",
+  "TTYD_CROWD_CHANNEL_YOUTUBE": "https://www.youtube.com/@PaperCutTest/live",
+  "TTYD_CROWD_YOUTUBE_KEY": "standinYOUTUBEkey42xQ"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait_crowd 2 140000",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] status: Looking for the YouTube live stream of @PaperCutTest\\.\\.\\.$",
+  "^\\[crowd\\] youtube: @PaperCutTest is channel UCstandinpapercut0000000$",
+  "^\\[crowd\\] youtube: @PaperCutTest's live video is STANDINvid1$",
+  "^\\[crowd\\] youtube: reading the chat every 15 s$",
+  "^\\[crowd\\] status: Reading the YouTube chat of PaperCutTest\\.$",
+  "^\\[crowd\\] heard !(gift|star|cheer|bingo|join) from (giftfan|starfan|cheerfan|bingofan|joinfan) \\(cooldown 5 s, harmful 0\\)",
+  "^\\[crowd\\] heard .*; 2 taken,",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "standinYOUTUBEkey42xQ",
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] status: Not connected",
+  "^\\[crowd\\] youtube: \\S+ failed",
+  "^\\[crowd\\] fake"
+ ],
+ "file_must": {
+  "user/chat_server.jsonl": [
+   "\\\"event\\\": \\\"lookup\\\", \\\"channel\\\": \\\"@PaperCutTest\\\"",
+   "\\\"event\\\": \\\"search\\\", \\\"live\\\": true, \\\"event_type\\\": \\\"live\\\"",
+   "\\\"call\\\": \\\"liveChat/messages\\\", \\\"key_length\\\": 21",
+   "\\\"platform\\\": \\\"youtube\\\", \\\"conn\\\": \\d+, \\\"event\\\": \\\"said\\\""
+  ]
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "file_must_not": {
+  "user/chat_server.jsonl": [
+   "standinYOUTUBEkey42xQ"
+  ]
+ }
+}

@@ -1,0 +1,185 @@
+name: Validate and publish ACNH Mobile
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a new release after the build and audits pass
+        type: boolean
+        default: false
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: official-shell-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  shell:
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install rewriter test dependency
+        run: python -m pip install capstone==5.0.7 lz4==4.4.5
+      - name: Require Duo-capable SDK
+        run: |
+          xcodebuild -version
+          python3 - <<'PY'
+          import subprocess
+          sdk=subprocess.check_output(["xcrun","--sdk","iphoneos","--show-sdk-version"],text=True).strip()
+          assert tuple(map(int,sdk.split(".")[:2])) >= (27,1), "Duo testing release requires iOS 27.1 SDK"
+          PY
+      - name: Install selected Xcode Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+      - name: Validate version and publication target
+        env:
+          SHOULD_PUBLISH: ${{ github.ref_type == 'tag' || inputs.publish }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re
+          v=json.load(open('config/version.json'))
+          assert re.fullmatch(r'[0-9]+(?:\.[0-9]+){2}',v['version'])
+          tag='v'+v['version']
+          if os.environ['GITHUB_REF_TYPE']=='tag':assert os.environ['GITHUB_REF_NAME']==tag
+          elif os.environ['SHOULD_PUBLISH']=='true':assert os.environ['GITHUB_REF_NAME']=='main','Publish from main only'
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('RELEASE_TAG='+tag+'\nAPP_VERSION='+v['version']+'\nAPP_BUILD='+str(v['build'])+'\n')
+          PY
+      - name: Prepare pinned generic regression fixtures
+        run: python tools/test_reference.py
+      - name: Audit source and test packaging
+        run: |
+          python tools/audit_release.py .
+          make -C dm/host/tests GAME=01006F8002326000 save-sync
+          make -C dm/host/tests GAME=01006F8002326000 build/t_cheats build/t_bigstack build/t_pad_apple build/t_nv build/t_oe
+          dm/host/tests/build/t_cheats
+          dm/host/tests/build/t_bigstack
+          dm/host/tests/build/t_pad_apple
+          dm/host/tests/build/t_nv
+          dm/host/tests/build/t_oe
+          python -m unittest dm/tools/tests/test_cheat_anchor.py
+          make -C dm/gfx/tests GAME=01006F8002326000 t_dirty_retire_race
+          dm/gfx/tests/t_dirty_retire_race
+          python tools/test_shell.py
+          python tools/test_rewritten_display.py
+          python tools/test_nsp_external_drive.py
+          make -C dm/host/tests GAME=01006F8002326000 build/t_language
+          dm/host/tests/build/t_language
+          python tools/test_one_click.py
+          python tools/test_one_click_dlc.py
+          python tools/test_prepare_game.py
+          python tools/test_nro_embed.py
+          python tools/test_album_save.py
+          clang -fobjc-arc dm/host/tests/t_caps_pixels.m dm/host/caps_photo.m -framework Foundation -framework CoreGraphics -framework ImageIO -framework UniformTypeIdentifiers -o "$RUNNER_TEMP/t-caps-pixels"
+          "$RUNNER_TEMP/t-caps-pixels"
+          clang -Wall -Wextra -Werror dm/ios/tests/t_adaptive_layout.c -framework CoreGraphics -o "$RUNNER_TEMP/t-adaptive-layout"
+          "$RUNNER_TEMP/t-adaptive-layout"
+          clang -fobjc-arc dm/ios/tests/t_device_support.m -framework Foundation -o "$RUNNER_TEMP/t-device-support"
+          "$RUNNER_TEMP/t-device-support"
+          clang -Wall -Wextra -Werror dm/ios/tests/t_display_modes.c -framework CoreGraphics -o "$RUNNER_TEMP/t-display-modes"
+          "$RUNNER_TEMP/t-display-modes"
+          make -s -C dm/host GAME=01006F8002326000 game_profile
+          clang -O1 -Wall -Wno-unused-function -Idm/host -Idm/host/gen/01006F8002326000 dm/host/tests/t_acnh_display.c -framework Foundation -lpthread -o "$RUNNER_TEMP/t-acnh-display"
+          "$RUNNER_TEMP/t-acnh-display"
+          clang -fobjc-arc dm/ios/tests/t_save_file_coordinator.m dm/ios/Sources/SaveFileCoordinator.m -framework Foundation -o "$RUNNER_TEMP/t-save-coordinator"
+          "$RUNNER_TEMP/t-save-coordinator"
+          python tools/test_launcher.py
+          swiftc -parse-as-library dm/ios/Sources/LauncherStrings.swift dm/ios/tests/t_launcher_strings.swift -o "$RUNNER_TEMP/t-launcher-strings"
+          "$RUNNER_TEMP/t-launcher-strings"
+          python tools/test_own_compilers.py
+          python dm/gfx/tools/test_dmsh_alpha.py
+          python dm/gfx/tools/test_upstream_shader.py
+          python tools/test_nsp_chain.py
+          python tools/test_nsp_mac.py
+          python dm/tools/tests/test_nsp_mac_app.py
+          python dm/tools/tests/test_launcher_settings.py
+          python dm/tools/tests/test_address_regions.py
+          python dm/tools/tests/test_patches.py
+          python dm/tools/tests/test_tail_call.py
+          python dm/tools/tests/test_split_heaps.py
+          python dm/tools/tests/test_romfs_read.py
+          python tools/test_shader_tables.py
+          python tools/test_shader_appledouble.py
+          make -C dm/gfx/tests GAME=01006F8002326000 t_cpu_tex t_sparse_layout t_tex_layout t_pso_skey t_alpha t_readback t_initial_uncached t_cube_placeholder t_view_swizzle
+          dm/gfx/tests/t_cpu_tex
+          dm/gfx/tests/t_sparse_layout
+          dm/gfx/tests/t_tex_layout
+          dm/gfx/tests/t_pso_skey
+          make -C dm/gfx/tests GAME=01006F8002326000 check_t_sbw
+          make -C dm/host/tests GAME=01006F8002326000 build/t_time
+          dm/host/tests/build/t_time
+          make -C dm/host/tests GAME=01006F8002326000 build/t_hid
+          dm/host/tests/build/t_hid
+          make -C dm/gfx/tests GAME=01006F8002326000 check_t_capture t_capture_live nvn_replay t_tex_fit_root
+          clang -Wall -Wextra -Werror dm/ios/tests/t_touch_feedback.c -o "$RUNNER_TEMP/t-touch-feedback"
+          "$RUNNER_TEMP/t-touch-feedback"
+          clang -Wall -Wextra -Werror dm/ios/tests/t_acnh_wheel.c -o "$RUNNER_TEMP/t-acnh-wheel"
+          "$RUNNER_TEMP/t-acnh-wheel"
+          clang -fobjc-arc dm/ios/tests/t_photo_host.m -framework Foundation -o "$RUNNER_TEMP/t-photo-host"
+          "$RUNNER_TEMP/t-photo-host"
+          clang -fobjc-arc dm/ios/tests/t_pad_layout.m -framework Foundation -framework CoreGraphics -o "$RUNNER_TEMP/t-pad-layout"
+          "$RUNNER_TEMP/t-pad-layout"
+          clang -fobjc-arc dm/ios/tests/t_log_files.m -framework Foundation -o "$RUNNER_TEMP/t-log-files"
+          "$RUNNER_TEMP/t-log-files"
+          make -C dm/host/tests GAME=01006F8002326000 build/t_hid build/t_audren_open build/t_audren_work build/t_haptics build/t_haptics_apple build/t_gesture build/t_nro
+          dm/host/tests/build/t_haptics
+          dm/host/tests/build/t_haptics_apple
+          dm/host/tests/build/t_gesture
+          dm/host/tests/build/t_nro
+          dm/host/tests/build/t_hid
+          make -C dm/host/tests GAME=01006F8002326000 build/t_motion build/t_motion_apple build/t_motion_pro build/t_motion_pro_mac
+          dm/host/tests/build/t_motion
+          dm/host/tests/build/t_motion_apple
+          dm/host/tests/build/t_motion_pro
+          dm/host/tests/build/t_motion_pro_mac
+          dm/host/tests/build/t_audren_open
+          dm/host/tests/build/t_audren_work
+          make -C dm/host/tests GAME=01006F8002326000 build/t_audren_layout
+          dm/host/tests/build/t_audren_layout
+          make -C dm/host/tests GAME=01006F8002326000 build/t_fs build/t_fs_commit_list build/t_audio_device
+          dm/host/tests/build/t_fs
+          dm/host/tests/build/t_fs_commit_list
+          dm/host/tests/build/t_audio_device
+      - name: Install project generator
+        run: brew install xcodegen
+      - name: Build official Metal 4 shell without game files
+        run: python tools/build_shell.py --work "$RUNNER_TEMP/shell-work" --output "$RUNNER_TEMP/shell-output"
+      - name: Verify exact IPA contents, metadata and Metal 4 build
+        run: |
+          python tools/verify_shell.py "$RUNNER_TEMP/shell-output"
+          python - <<'PY'
+          import os,pathlib,zipfile
+          p=next((pathlib.Path(os.environ["RUNNER_TEMP"])/"shell-output").glob("*.ipa"))
+          with zipfile.ZipFile(p) as z:
+              binary=z.read(next(n for n in z.namelist() if n.endswith(".app/DmIOS")))
+              assert b"UIHingeInteraction" in binary and b"reservedRegionsOfKind:" in binary, "Duo code was compiled out"
+          PY
+      - name: Publish verified LAN host from main
+        if: github.ref_type == 'tag' || inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo 'Release exists; refusing to overwrite.' >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/host-output"
+          gh release download v0.3.67 --repo "$GITHUB_REPOSITORY" --pattern 'LiveContainer-3.8.11+SideStore-ACNH-LAN-unsigned.ipa' --dir "$RUNNER_TEMP/host-output"
+          (cd "$RUNNER_TEMP/host-output" && echo '2045982f1190b41741b92616ee71882d0c3d462ae87ffd3581cb4833450fb993  LiveContainer-3.8.11+SideStore-ACNH-LAN-unsigned.ipa' | shasum -a 256 -c -)
+          cat "docs/RELEASE-$RELEASE_TAG.zh-CN.md" "docs/RELEASE-$RELEASE_TAG.en.md" > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP"/host-output/*.ipa \
+            --target "$(git rev-parse HEAD)" --draft \
+            --title "ACNH Mobile $RELEASE_TAG" \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
+          gh release download "$RELEASE_TAG" --pattern 'LiveContainer-3.8.11+SideStore-ACNH-LAN-unsigned.ipa' --dir "$RUNNER_TEMP/remote-host"
+          (cd "$RUNNER_TEMP/remote-host" && echo '2045982f1190b41741b92616ee71882d0c3d462ae87ffd3581cb4833450fb993  LiveContainer-3.8.11+SideStore-ACNH-LAN-unsigned.ipa' | shasum -a 256 -c -)
+          gh release edit "$RELEASE_TAG" --draft=false --latest
+          python3 tools/update_release_index.py

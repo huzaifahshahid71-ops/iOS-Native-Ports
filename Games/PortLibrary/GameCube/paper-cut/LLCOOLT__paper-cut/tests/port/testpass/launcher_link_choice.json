@@ -1,0 +1,46 @@
+{
+ "desc": "Your games' Link... for a game with a file and a folder (Super Paper Mario, Sticker Star): a small choice at the button, over the cards (16:9 grid); a click on A folder opens Super Paper Mario's folder picker (TTYD_SPM_PICK answers it), Escape closes Sticker Star's choice, then by keyboard Down (to the folder), Up (back to the file, where the focus starts) and Enter choose Sticker Star's file picker (TTYD_SS_PICK answers it)",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_SPM_PICK": "link_choice_missing_spm",
+  "TTYD_SS_PICK": "link_choice_missing_ss",
+  "TTYD_LAUNCHER_INPUT": "3:click:spm_pick,3.6:shot:launcher_link_choice_spm,4:click:spm_link_folder,4.6:click:ss_pick,5.2:shot:launcher_link_choice_ss,5.4:escape,6:click:ss_pick,6.4:down,6.7:up,7:enter",
+  "TTYD_LAUNCHER_SHOT": "8:launcher_link_choice_end"
+ },
+ "expect_shots": [
+  "launcher_link_choice_spm",
+  "launcher_link_choice_ss"
+ ],
+ "log_must": [
+  "\\[launcher\\] Super Paper Mario: Link\\.\\.\\. \\(a file or a folder\\)",
+  "\\[launcher\\] test input: click spm_link_folder at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] Super Paper Mario: Link\\.\\.\\. \\(folder picker\\)",
+  "\\[spm\\] picker \\(TTYD_SPM_PICK\\): link_choice_missing_spm",
+  "\\[launcher\\] test input: escape\\n(?:.*\\n)*?\\[launcher\\] Sticker Star: Link\\.\\.\\. closed",
+  "\\[launcher\\] test input: down\\n(?:.*\\n)*?\\[launcher\\] test input: up\\n(?:.*\\n)*?\\[launcher\\] test input: enter\\n(?:.*\\n)*?\\[launcher\\] Sticker Star: Link\\.\\.\\. \\(file picker\\)",
+  "\\[ss\\] picker \\(TTYD_SS_PICK\\): link_choice_missing_ss"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] clipped: ",
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

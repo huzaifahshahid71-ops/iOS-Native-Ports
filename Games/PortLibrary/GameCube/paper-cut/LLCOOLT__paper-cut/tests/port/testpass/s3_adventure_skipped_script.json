@@ -1,0 +1,57 @@
+{
+ "desc": "Adventure setup stays out of the way of the tests that start a file: an input script and no TTYD_ADVENTURE_SETUP: {A} on the empty file goes to the name entry as before (the page skipped, said once in the log), the file is saved and the prologue starts: the existing new-file rows' flow, unchanged",
+ "groups": [
+  "s3",
+  "s3_adventure"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 30",
+  "press start",
+  "wait 120",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait_map aaa_00 3000",
+  "wait 100",
+  "shot prologue",
+  "end"
+ ],
+ "expect_shots": [
+  "prologue"
+ ],
+ "log_must": [
+  "^\\[s3\\] adventure: page skipped for file 1 \\(an input script runs\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[s3\\] adventure: page shown",
+  "^\\[s3\\] adventure: begin"
+ ],
+ "timeout": 600
+}

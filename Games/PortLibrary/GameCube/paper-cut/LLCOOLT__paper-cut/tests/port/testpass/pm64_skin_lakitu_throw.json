@@ -1,0 +1,57 @@
+{
+ "desc": "Paper Mario 64 enemies in the Pit of 100 Trials (pm64_enemies, every fight): floor 23's Lakitus (battle 13, BTLNO_JON_23) as PM64's. The Spiny egg a Lakitu holds up (TTYD's JGM_S_2 / A_2 on its body) is drawn over the PM64 Lakitu's head as PM64 lifts it (LiftSpiny, SpinyLargeStill), and the egg it throws (its part 2, JGM_P_1) as PM64's thrown Spiny (the Lakitu sprite's SpinyLargeSpin): both drew nothing before (#support 11-25: \"64 Lakitu attacks are invisible\")",
+ "groups": [
+  "pm64",
+  "pm64_enemy_anims",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "jon_00",
+  "TTYD_STORY": "405",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 120,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 14000
+ },
+ "settings": {
+  "pm64_enemies": 1,
+  "pm64_enemies_mix": 3
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "battle 13",
+  "until battle 1800",
+  "wait 120",
+  "shot start",
+  "until pm64 drawn held 9000",
+  "shot held",
+  "until pm64 drawn thing 9000",
+  "shot thrown",
+  "wait 3",
+  "shot thrown_2",
+  "end"
+ ],
+ "expect_shots": [
+  "start",
+  "held",
+  "thrown"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] enemies: Lakitu for kind",
+  "\\[pm64\\] part: Lakitu part 1 \\(JGM_(S|A)_2\\) as held: row 11",
+  "\\[pm64\\] part: Lakitu part 2 \\(JGM_P_1\\) as its thing: row 12"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 420
+}

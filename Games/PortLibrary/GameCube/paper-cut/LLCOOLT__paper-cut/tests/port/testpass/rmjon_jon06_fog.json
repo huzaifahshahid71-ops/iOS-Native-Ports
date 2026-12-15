@@ -1,0 +1,75 @@
+{
+ "desc": "Pit's last floor (jon_06) in the remake look before Bonetail: the sub params C1 fog (45..75) once its table is readable on a first launch, measured from the remake's own eye on 4:3; the floor and Mario stand lit, not all black",
+ "groups": [
+  "remake_rooms",
+  "remake_jon"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_MAP": "jon_06"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_scenes": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "wait 60",
+  "shot spawn",
+  "end"
+ ],
+ "expect_shots": [
+  "spawn"
+ ],
+ "hue_check": {
+  "spawn": [
+   {
+    "what": "Mario's red cap and shirt (all black before)",
+    "box": [
+     0.3,
+     0.3,
+     0.7,
+     0.8
+    ],
+    "hue": [
+     345,
+     15
+    ],
+    "sat": 0.35,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "min": 0.004
+   }
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] light jon_06: at rest C1 \\(set jon_06\\): .* fog on 45\\.0\\.\\.75\\.0 ",
+  "light jon_06: sub params C1"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

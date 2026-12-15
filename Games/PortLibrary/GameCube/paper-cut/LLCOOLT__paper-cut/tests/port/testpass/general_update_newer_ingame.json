@@ -1,0 +1,37 @@
+{
+ "desc": "New version on the General tab in the game: with a newer release found at start (the test feed's v99.0.0), the settings page's Updates rows say so (New version: its page, Download and install where this platform has it)",
+ "groups": [
+  "general",
+  "updates"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {
+  "update_check": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_UPDATE_API": "file:{repo}/tests/port/testpass/files/update/newer.json",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_SEARCH": "new version",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "until still 1600",
+  "wait 20",
+  "shot update_new_version_row",
+  "end"
+ ],
+ "expect_shots": [
+  "update_new_version_row_ui"
+ ],
+ "log_must": [
+  "^\\[update\\] Paper Cut 99\\.0\\.0 is out",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 150
+}

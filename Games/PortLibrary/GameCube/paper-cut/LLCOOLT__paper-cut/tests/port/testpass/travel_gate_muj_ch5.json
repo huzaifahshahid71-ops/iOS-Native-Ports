@@ -1,0 +1,40 @@
+{
+ "desc": "Fast travel after chapter 5 before Keelhaul Anytime (story 270, A Mail from Peach): Keelhaul Key to Rogueport and back, as Cortez sails both ways from STORY_STG5_58_FAIR_WINDS (gor_00.c korutesu_init, muj_00.c korutesu_talk). From muj_00, the hub trips Rogueport (travel 0, gor_01) then Keelhaul Key (travel 5, muj_01); the rooms and ways come from a record (travel/record_gate.txt)",
+ "groups": [
+  "travel",
+  "travel_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_MAP": "muj_00",
+  "TTYD_STORY": "270",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_gate.txt"
+ },
+ "input": [
+  "wait 240",
+  "travel 0",
+  "wait 600",
+  "wait 240",
+  "travel 5",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "\\[areamaps\\] record .* read",
+  "\\[travel\\] trip: gor_01 e_bero",
+  "\\[travel\\] trip: muj_01 w_bero"
+ ],
+ "log_must_not": [
+  "\\[travel\\] (refused|dropped)"
+ ],
+ "timeout": 300
+}

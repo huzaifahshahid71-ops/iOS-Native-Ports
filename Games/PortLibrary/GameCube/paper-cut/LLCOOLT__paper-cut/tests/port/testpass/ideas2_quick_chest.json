@@ -1,0 +1,42 @@
+{
+ "desc": "Ideas 2, Quicker little moments (chests, item-get pose; turned on, off by default since 12-04): Mario opens the underground's chest in tik_04 (a badge): the lid's opening and his item-get pose run at 2x, the item's window is read and closed, and he has control after",
+ "groups": [
+  "ideas2",
+  "ideas2_b2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_SET_quick_moments": "1",
+  "TTYD_MAP": "tik_04",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "goto 310 0 20",
+  "wait 10",
+  "hold up 25",
+  "wait 10",
+  "press a",
+  "wait 60",
+  "press_until_control a 3000",
+  "wait 30",
+  "expect control",
+  "end"
+ ],
+ "log_must": [
+  "^\\[explore\\] quick: chest at 2x$",
+  "^\\[explore\\] quick: item-get pose at 2x$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300,
+ "settings": {
+  "background_input": 1
+ }
+}

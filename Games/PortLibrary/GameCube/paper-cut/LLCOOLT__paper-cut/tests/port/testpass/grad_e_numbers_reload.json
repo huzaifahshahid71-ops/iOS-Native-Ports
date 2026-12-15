@@ -1,0 +1,93 @@
+{
+ "desc": "Experimental graduation, transitions: Adventure in numbers kept across launches: grad_e_numbers_through's file 1 loaded from the title's file select in a new launch: the same book (no new one), chapter 1's card in the Journal's Progress book, its Numbers tab; no card comes up again on the load",
+ "groups": [
+  "grad_e",
+  "grad_adventure_numbers",
+  "labs_through"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "grad_e_numbers_through",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "adventure_numbers,-progress_hub,-scrapbook"
+ },
+ "settings": {
+  "background_input": 1,
+  "quick_resume": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "press_until_seq a 2 3000",
+  "press_until_control b 1500",
+  "where",
+  "wait 60",
+  "wait 240",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 40",
+  "press_until_tab right journal 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log down progress 300",
+  "wait 30",
+  "shot journal_list",
+  "press a",
+  "wait 60",
+  "press x",
+  "wait 40",
+  "press r",
+  "wait 30",
+  "shot numbers_in_book",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "journal_list",
+  "numbers_in_book"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'hei_00'",
+  "^\\[progress\\] open: \\d+ of \\d+ plaques, \\d+ notes, 1 cards",
+  "^\\[progress\\] tab Numbers$",
+  "^\\[input\\] frame \\d+: expect control: back after",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[numbers\\] chapter \\d+ card:",
+  "\\[scrapbook\\] new book",
+  "OSPanic"
+ ],
+ "file_must": {
+  "user/Scrapbook/G8ME01/file1/book.txt": [
+   "(?m)^c 1 [1-9]\\d* .* 1$"
+  ]
+ },
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Adventure in numbers",
+  "shows": "the chapter's card back in the book after a reload"
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "desc": "Stylish cue on: hei_00's Goombas, Mario's Jump with its command passed for him (ac_attack_assist 2): the star over him grows from the check's start and blinks through the Stylish window. Stills through the jump",
+ "groups": [
+  "battle_notes",
+  "stylish_cue"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "stylish_cue": 1,
+  "ac_attack_assist": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "until battle menu mario 3000",
+  "wait 20",
+  "until battle cursor=jump 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 10",
+  "shot jump_1",
+  "wait 10",
+  "shot jump_2",
+  "wait 10",
+  "shot jump_3",
+  "wait 10",
+  "shot jump_4",
+  "wait 300",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[stylish cue\\] unit kind \\d+: window frames \\d+-\\d+ \\(of \\d+\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "jump_1",
+  "jump_2",
+  "jump_3",
+  "jump_4",
+  "after"
+ ]
+}

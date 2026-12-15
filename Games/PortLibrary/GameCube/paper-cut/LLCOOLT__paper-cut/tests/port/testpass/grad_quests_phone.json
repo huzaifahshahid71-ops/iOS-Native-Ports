@@ -1,0 +1,95 @@
+{
+ "desc": "Labs graduation, look (a phone, sideways; touch build): Labs graduation, play: 'Map pins and quests' (quests) no switch (it just appears, tagged Experimental), played: Map pins and Quests (0.6.0): the Start menu's Journal, its map: Y puts pin 1 at the glove (where Mario stands: the flag shows over his marker, the place's name stays over the pin's line), Y again takes it away, Y puts it back; the glove moved right to another place, Y: pin 2; B, up twice to Quests (the entry above the Recap, the last), A opens the book: the story's next place, the Trouble taken, the open Troubles, the pins. Shots: the map with its pin, the Quests book",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_quests",
+  "labs_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_LABS": null,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "press y",
+  "wait 70",
+  "shot pin1",
+  "press y",
+  "wait 70",
+  "press y",
+  "wait 70",
+  "hold right 12",
+  "wait 50",
+  "press y",
+  "wait 70",
+  "shot map",
+  "press b",
+  "wait 40",
+  "press_until_log up quests 300",
+  "wait 30",
+  "shot entry",
+  "press a",
+  "wait_page 300",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot quests",
+  "press right",
+  "wait 40",
+  "shot quests2",
+  "press right",
+  "wait 40",
+  "shot quests3",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "map",
+  "quests"
+ ],
+ "log_must": [
+  "\\[journal\\] pin 1 at -?\\d+,-?\\d+",
+  "\\[journal\\] pin 1 taken away \\(0 left\\)",
+  "\\[journal\\] pin 2 at -?\\d+,-?\\d+",
+  "\\[journal\\] quests book: \\d+ pages, 2 pins",
+  "^\\[input\\] end$",
+  "^\\[s3\\] journal: notes: Quests opened$"
+ ],
+ "log_must_not": [
+  "\\[recap\\] asked for",
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 340,
+ "settings": {
+  "background_input": 1
+ },
+ "build": "touch",
+ "start": "gor_01.s405"
+}

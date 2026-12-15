@@ -1,0 +1,37 @@
+{
+ "desc": "Map editor turned off ($TTYD_LABS all but map_editor; an Experimental feature with no switch of its own shows by default): the settings page open on Tools > Editors lists Your levels but no Map editor row (TTYD_SETTINGS_TABS_LOG), and the editor never opens",
+ "groups": [
+  "mapedit",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Tools/Editors",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all,-pm64_integration,-map_editor"
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "shot modes_rows",
+  "end"
+ ],
+ "expect_shots": [
+  "modes_rows"
+ ],
+ "log_must": [
+  "\\[settings\\] Tools rows: .*\\| Your levels \\|"
+ ],
+ "log_must_not": [
+  "\\[settings\\] Tools rows: .*\\| Map editor \\|",
+  "\\[mapeditor\\] opened"
+ ],
+ "timeout": 150,
+ "start": "gor_01.s21"
+}

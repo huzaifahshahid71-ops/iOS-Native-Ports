@@ -1,0 +1,126 @@
+{
+ "desc": "Shared storage (Lab shared_storage alone), played end to end: file 1 (Rogueport, story 30) with Shared storage on joins the shared box as the game starts (its own stored items in); Howz of Badges' storage (shop_plus; TTYD_STORY_KICK talks to him as A does): an item stored and one taken out and stored again, so the box follows the storage; the shop left, the file saved as a Save Block does: the box's file written with it (the save's id its member); then quick resume's Continue (a reload): the file takes the shared box back, its storage the box's (the test mod counts it). Part 1 of 2 (grad_shared_storage_second_file goes on from here)",
+ "groups": [
+  "grad_e",
+  "grad_shared_storage",
+  "grad_e_play",
+  "grad_e_trans",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/world/mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "30",
+  "TTYD_LABS": "shared_storage",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_STORY_KICK": "talk:rel_gor__badgeshopper_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60"
+ },
+ "settings": {
+  "shop_plus": 1,
+  "shared_storage": 1,
+  "quick_resume": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 420",
+  "shot menu",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 90",
+  "shot store_list",
+  "press a",
+  "wait 90",
+  "shot stored",
+  "press b",
+  "wait 150",
+  "shot menu2",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 90",
+  "shot takeout_list",
+  "press a",
+  "wait 90",
+  "press b",
+  "wait 150",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 90",
+  "shot store_again",
+  "press a",
+  "wait 90",
+  "press b",
+  "wait 150",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 300",
+  "shot left",
+  "where",
+  "press_until_control b 1500",
+  "save",
+  "wait 60",
+  "resume_continue",
+  "wait 600",
+  "press_until_control b 1500",
+  "wait 400",
+  "where resumed",
+  "shot resumed",
+  "end"
+ ],
+ "timeout": 360,
+ "expect_shots": [
+  "store_list",
+  "stored",
+  "takeout_list",
+  "store_again",
+  "left",
+  "resumed"
+ ],
+ "log_must": [
+  "^\\[sharedstorage\\] file 1 joined: \\d+ items in, 0 put aside; \\d+ shared",
+  "test-items: gave true true true",
+  "(?s)^\\[sharedstorage\\] file 1 joined.*^\\[sharedstorage\\] \\d+ items shared \\(saved with the file\\)",
+  "^\\[input\\] save: ",
+  "^\\[sharedstorage\\] file 1 saved: the shared storage written, [1-9]\\d* items",
+  "\\[resume\\] continue: file 1",
+  "(?s)\\[resume\\] continue: file 1.*^\\[sharedstorage\\] file 1 takes the shared storage: [1-9]\\d* items",
+  "(?s)\\[resume\\] continue: file 1.*test-items: held \\d+ stored [1-9]"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[sharedstorage\\] file \\d can't join"
+ ],
+ "file_must": {
+  "user/shared_storage_us.txt": [
+   "(?m)^box=\\d+",
+   "(?m)^member=[0-9a-z]+$"
+  ]
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci",
+   "args": [
+    "0",
+    "--region",
+    "{version}"
+   ]
+  }
+ ]
+}

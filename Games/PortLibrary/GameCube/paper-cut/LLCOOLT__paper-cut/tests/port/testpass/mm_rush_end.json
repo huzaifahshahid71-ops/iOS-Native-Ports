@@ -1,0 +1,91 @@
+{
+ "desc": "Modes matrix: Boss rush: its end (Start at the Shadow Queen) started from the Start menu's Modes hub (Battles > Start at), played to its end; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Battles/Start at",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press left",
+  "wait 30",
+  "shot 02_start_at",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_seq 4 4000",
+  "until battle menu 2400",
+  "wait 20",
+  "shot 03_queen",
+  "wait 16200",
+  "shot clip_start",
+  "wait_map gor_01 60000",
+  "until still 1200",
+  "wait 20",
+  "shot 04_back",
+  "shot clip_end",
+  "wait 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[modes\\] boss rush started",
+  "\\[modes\\] the Shadow Queen's first form held off: the second fight",
+  "\\[modes\\] boss rush won at step 16",
+  "\\[modes\\] the file's pouch back",
+  "\\[moderun\\] Boss rush started",
+  "\\[moderun\\] Boss rush over after",
+  "\\[moderun\\] control back after Boss rush: ",
+  "\\[moderun\\] check after Boss rush: .*story same",
+  "\\[moderun\\] done"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Boss rush: its end (Start at the Shadow Queen)",
+  "shows": "Start menu > Modes > Battles > Start at -> the Shadow Queen's second fight's end (~250 s in), the rush's result, back in Rogueport"
+ }
+}

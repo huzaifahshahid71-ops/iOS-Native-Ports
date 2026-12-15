@@ -1,0 +1,86 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_WARDROBE_ROW": "Looks",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "mr_l"
+ },
+ "settings": {
+  "playable_luigi": 1
+ },
+ "timeout": 500,
+ "desc": "Labs B, mr_l: the Wardrobe opened by clicks, Luigi's Looks row clicked through to Mr. L, worn in the field, by the mouse alone, played with only its Lab on",
+ "groups": [
+  "labs_b",
+  "labs_b_mr_l",
+  "labs_b_parity"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev click tab:0",
+  "dev wait 40",
+  "dev click btn:s3_mario_wardrobe",
+  "dev wait 60",
+  "shot looks_row",
+  "dev click wrow:Looks",
+  "dev wait 250",
+  "dev click wrow:Looks",
+  "dev wait 250",
+  "dev click wrow:Looks",
+  "dev wait 250",
+  "dev click wrow:Looks",
+  "dev wait 250",
+  "dev click wrow:Looks",
+  "dev wait 250",
+  "shot mr_l",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "stick 0 -127 30",
+  "wait 30",
+  "shot field",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "looks_row",
+  "mr_l",
+  "field"
+ ],
+ "log_must": [
+  "^\\[cosmetics\\] look Mr\\. L: ",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "^\\[flows\\] FAIL"
+ ],
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "gor_01.s405"
+}

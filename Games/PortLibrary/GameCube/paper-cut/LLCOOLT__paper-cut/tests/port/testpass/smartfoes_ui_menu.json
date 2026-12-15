@@ -1,0 +1,86 @@
+{
+ "desc": "Smarter enemies turned on from its row (Start menu > Settings > Adventure > Challenges; $TTYD_PAUSE_ROW puts the cursor there), the menu closed, then Dark Wizzerds (jon_06, battle 33) against Mario at 2 HP (god mode keeps him there): their move rolls are reweighed and every attack that can choose goes for Mario, the weaker side; never Goombella while he can be hit (no 'targets btl_un_christine ... (the game's, kept)' needed, no retarget to her). Final pictures of the row off and on (TTYD_SHOT_FINAL) and of the fight",
+ "groups": [
+  "smart_foes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "jon_06",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "2",
+  "TTYD_MARIO_HP": "2",
+  "TTYD_FOES_LOG": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Challenges/Smarter enemies"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "smart_foes": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "battle 33",
+  "wait_seq 4 1800",
+  "until battle menu 2400",
+  "wait 20",
+  "shot 03_battle",
+  "shot clip_end",
+  "wait_seq 2 30000",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set",
+  "03_battle"
+ ],
+ "log_must": [
+  "^\\[foes\\] btl_un_super_mahorn: smart pick \\d \\(",
+  "^\\[foes\\] btl_un_super_mahorn targets btl_un_mario "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "targets btl_un_christine \\(weaker"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^smart_foes=1$"
+  ]
+ },
+ "timeout": 900
+}

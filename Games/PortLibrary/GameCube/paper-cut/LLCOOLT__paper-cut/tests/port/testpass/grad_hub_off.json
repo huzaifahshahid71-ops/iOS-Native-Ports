@@ -1,0 +1,103 @@
+{
+ "desc": "Hub lobbies with every Lab off (TTYD_LABS=none), the way in a player has: two games in Rogueport's plaza on the stand-in relay, no room. The host opens Start > Multiplayer with the cursor asked for 'Hub lobbies...': the page opens but the row isn't there (no cursor line; its front pictured), and nothing is joined; the host walks on as before. The guest's own ask for Rogueport's hub (TTYD_HUB_JOIN, as the row would) is refused with the Lab's line",
+ "groups": [
+  "labs_grad",
+  "grad_hub"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1800,
+  "TTYD_LABS": "none"
+ },
+ "timeout": 300,
+ "online": {
+  "link": "relay",
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_HOST_ROOM": null,
+     "TTYD_ONLINE_ROW": "Hub lobbies..."
+    },
+    "input": [
+     "until still 1600",
+     "wait 20",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "wait 80",
+     "shot hub_row_absent",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "hold right 90",
+     "wait 30",
+     "shot walked",
+     "wait 900"
+    ],
+    "expect_shots": [
+     "hub_row_absent",
+     "walked"
+    ],
+    "log_must": [
+     "^\\[online\\] page: front"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Hub lobbies",
+     "\\[hub\\] joining",
+     "\\[hub\\] joined",
+     "\\[hub\\] walker",
+     "\\[hub\\] sent",
+     "\\[flows\\] FAIL"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null,
+     "TTYD_HUB_JOIN": "gor"
+    },
+    "input": [
+     "wait 1700"
+    ],
+    "log_must": [
+     "^\\[hub\\] test join refused: Hub lobbies are in Labs: switch them on there first\\.$"
+    ],
+    "log_must_not": [
+     "\\[hub\\] joining",
+     "\\[hub\\] joined",
+     "\\[hub\\] walker"
+    ]
+   }
+  ]
+ },
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

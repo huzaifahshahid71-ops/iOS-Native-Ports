@@ -1,0 +1,350 @@
+#start map=muj_00,n_bero_02 story=257 party=3,4,1,2,5,6 level=14 hp=30 fp=25 coins=150 maxsp=500 sp=500 stars=31 items=ITEM_SUPER_BOOTS,ITEM_SUPER_HAMMER,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch2_sewers_cleared,GSWF_DOU11_SAILORS_CROSSED,GSWF_DOU11_ISLAND_SWITCH_A_PRESSED,GSWF_DOU11_ISLAND_SWITCH_B_PRESSED
+#end story=270 map=gor_00
+#env TTYD_GOD_POWER=4 TTYD_AUTO_CHOICE=peach_aji_227_sel:0
+# Full run, segment 69d: the bargain with Cortez (258), All Aboard (259), Lord Crump (260, 261), then Peach's
+# start (262). muj_00's beach (the X-Naut ship came, 257) back into the cave mouth n_bero_02 (1033, z -1007):
+# dou_11's hole (n_bero), down mod_01 to e_bero (850): muj_10, 69b's way along the gangway plank, up the ship's ramp
+# at x -160, the cabin door A_b_bero03: muj_11, east: muj_12 (the door scene, the bargain: 258). Back west through
+# muj_11 to muj_10's cabin door: Cortez appears on the dock (259), the iris to muj_00: the two ships, Lord Crump's
+# battle (a story boss, 260), the X-Nauts retreat (261), the autosave and the iris to aji_10: TEC's monitor, Peach
+# to aji_17, his request (262), and on through Peach's part to Rogueport's dock (270).
+wait_seq 2 3000
+press_until_control a 3000
+where
+where npcs
+# Chained from 69c he stands on the beach at 1285 -80. Loaded at 257 the sailors stand where their init events put
+# them (muj_00.c: C 1325 -225, D 1350 -150, E 1250 -175; not the scene's row), and the 35 ground is a neck x
+# 1220..1320 between z -240 and -160 with its west edge a drop into the shallows (round 21 went off it at 1190
+# -260 and was put back again and again). So: down the neck's middle between E and C, then west on the wide
+# ground north of it (from x 1160 at z -300, 1120 at -340). A generated start comes in at the cave mouth and
+# walks this loop for nothing.
+walk_to 1288 -150 300
+walk_to 1288 -245 300
+walk_to 1290 -300 300
+walk_to 1200 -345 300
+where
+walk_to 1100 -600 900
+walk_to 1040 -915 900            # below the cave mouth's ledge (65; the beach is 35)
+stick 0 127 4
+stick 0 127 20 a                 # up onto it (round 20 pushed at its west side from 986 -980)
+wait 10
+where
+walk_to n_bero_02 1500           # the cave mouth: dou_11 (the hole)
+press_until_map a dou_11 900
+press_until_control a 3000
+where
+walk_to 760 -60 300              # down mod_01 from its raised back
+walk_to e_bero 900               # muj_10
+press_until_map a muj_10 900
+press_until_control a 3000
+where
+walk_to -200 -10 600             # 69b's way: the plank,
+walk_to -160 -45 300             # the foot of the ship's ramp,
+walk_to -160 -115 200            # up it onto the deck,
+walk_to -120 -260 400
+walk_to -90 -260 200
+walk_to A_b_bero03 600           # the cabin door: muj_11
+press_until_map a muj_11 900
+press_until_control a 3000
+where
+walk_to e_bero 900               # muj_12: the bargain (258)
+press_until_map a muj_12 900
+press_until_story a 258 9000
+press_until_control a 3000
+where
+walk_to w_bero 900               # back: muj_11
+press_until_map a muj_11 900
+press_until_control a 3000
+walk_to w_bero 900               # muj_10's cabin door: Cortez on the dock (259), then muj_00
+press_until_map a muj_10 900
+press_until_story a 259 9000
+press_until_map a muj_00 3000
+press_until_story a 260 30000    # the ships, Lord Crump's battle (260)
+press_until_story a 261 9000     # the X-Nauts retreat (261)
+# Peach's part follows in the same segment (it was 69e): a save at aji_10/261 loads into TEC's monitor scene, which
+# then never ends (round 14: after peach_aji_201 the X-Naut's walk, evt_npc_move_position, does not return), and a
+# save at aji_17/262 comes in as Mario; the game itself has no save point between 261 and 270.
+# Peach's part: her invisibility potion and the data disk (262 -> 265), Bowser in Twilight Town (266,
+# 267), the pirates leave Keelhaul Key (268) and Rogueport's dock: Peach's mail (269, 270).
+# aji_17 west (w_bero) to aji_01's hall (e_bero_5); elevator 2's key panel A_ekagi6 by A (peach_evt_ele_2 runs only
+# at 262): up to the floor at y 1000, Peach walked to x 550 (past 650 TEC turns her back). West to the north door
+# n_bero_1: aji_06, the potion lab (its door is locked until the potion is done). The four potions off the shelves
+# (A_kusuri1..4, A each), then into the machine's slots (A_sui2..5, x -110/-65/-10/35, facing north) so that slot 0
+# holds red (1), 1 blue (2), 2 orange (3), 3 green (4): kusuri_tyogo_list 1,2,3,2,3,1,3,4 against the beaker's
+# stops at slots 0,1,2,1,2,0,2,3 (peach_evt_bika_move_data). The pick list is always blue, red, orange, green of
+# those still held, so placing blue first (A_sui3), then red (A_sui2), orange (A_sui4), green (A_sui5) makes every
+# pick the list's first. Yes to mix (peach_aji_227_sel 0), the start switch A_sui1. Each stop: at that slot's
+# switch, A once LSWF 8 opens the window (400 ms before the stop, `wait_lswf 8 1`), the next walk once it closes
+# (`wait_lswf 8 0`, after the pour). Then the heat: A_sui6 between 25 and 35 s on the stopwatch (score 9: right).
+# Yes to drink (the same choice): the cup A_bika1 by A: invisible (263). Out (s_bero: aji_01 n_bero_1, the guard
+# 見張り sees nothing), east door e_bero3: aji_10, its east door: aji_11, the storage room: the shelf (tana, A: the
+# disk), the disk system (a_disksys, A: read), the shelf again (A: 264). Back west to aji_01, n_bero_1: aji_06
+# (peach_evt_stg5_1: her clothes); the green potion's slot A_sui5 by A: visible again; the door s_bero by A: aji_17,
+# TEC (265), then Bowser and Kammy at usu_00 (266); Bowser talks to the X-Naut officer (カンブー): the bomb (267),
+# muj_00's departure (268) and the ship to Rogueport (gor_00): the arrival (269) and Peach's mail (270).
+press_until_story a 262 30000    # TEC's monitor (aji_10), Peach to aji_17: his request (262)
+press_until_control a 6000
+where
+where hits bero
+walk_to w_bero 900               # aji_01's hall (e_bero_5)
+press_until_map a aji_01 900
+press_until_control a 3000
+where
+where hits A_ekagi
+walk_to A_ekagi6 stop 1500       # elevator 2's key panel on this floor
+hold up 4                        # facing it
+wait 10
+press a
+press_until_control a 6000       # the ride up; TEC: the room with the green lamp (218); Peach at x 550, y 1000
+where
+walk_to n_bero_1 1800            # west to the north door: aji_06
+press_until_map a aji_06 900
+press_until_control a 6000       # TEC's request scene (peach_aji_221 ..)
+where
+where hits A_
+walk_to A_kusuri2 stop 600       # the blue potion
+press a
+press_until_control a 3000
+walk_to A_kusuri1 stop 600       # red
+press a
+press_until_control a 3000
+walk_to -100 90 300              # orange and green stand on the table's north face (z 0; red and blue on its south,
+walk_to -100 -15 300             # z 80): round the table's west end (round 15 pushed at it from the south)
+walk_to -15 -15 300              # orange (A_kusuri3: -28..-2)
+stick 0 -127 3                   # facing south, at the table
+wait 10
+press a
+press_until_control a 3000
+walk_to 18 -15 300               # green (A_kusuri4: 5..30)
+stick 0 -127 3
+wait 10
+press a
+press_until_control a 3000
+where words
+# One A a slot and no more: a second A at a filled slot takes the potion back out (peach_evt_pick_kusuri; round
+# 17 did just that, and all four were still held at the end: lswf 1 2 3 4).
+walk_to A_sui3 stop 600          # slot 1: blue (the list's first)
+stick 0 127 20                   # north, against it
+wait 10
+press a                          # A: the list of potions held; its first is picked (by this A if the list is up
+wait 20                          # already, else by the story test's idle A or press_until_control's)
+press_until_control a 3000
+where words
+walk_to A_sui2 stop 600          # slot 0: red (now the first)
+stick 0 127 20                   # north, against it
+wait 10
+press a                          # A: the list of potions held; its first is picked (by this A if the list is up
+wait 20                          # already, else by the story test's idle A or press_until_control's)
+press_until_control a 3000
+where words
+walk_to A_sui4 stop 600          # slot 2: orange
+stick 0 127 20                   # north, against it
+wait 10
+press a                          # A: the list of potions held; its first is picked (by this A if the list is up
+wait 20                          # already, else by the story test's idle A or press_until_control's)
+press_until_control a 3000
+where words
+walk_to A_sui5 stop 600          # slot 3: green; then "mix?" (yes)
+stick 0 127 20                   # north, against it
+wait 10
+press a                          # A: the list of potions held; its first is picked (by this A if the list is up
+wait 20                          # already, else by the story test's idle A or press_until_control's)
+press_until_control a 3000
+where words
+where words
+walk_to -174 88 600              # south of the start switch (A_sui1: x -185..-163, z 60..65, 20 high, on the floor
+                                 # before the raised west strip): round 16 stood east of it
+stick 0 127 20                   # north, against it
+wait 10
+press a
+press_until_control a 3000       # the hatches, the arm, TEC: press where the beaker stops (230)
+where
+# Round 19: stops 1, 6 and 7 poured (the window shut 61 frames after the A); at 2, 3, 4, 5 and 8, where the A
+# came on the frame after the walk into the slot, it shut only after its 3 s: no pour, and the potion failed (lswf 9
+# not set). So a short stand before each A.
+# Rounds 20-22: a pour's single A counted only when it came as the window opened (stops 1, 6, 7, the long
+# moves); arriving into a window already open (stops 2-5, 8) it did nothing, with or without a stand first
+# (cause not found in aji_06.c or casedrv.c). So A every 30 frames until LSWF 7 (the pour taken) is set: the
+# step ends the frame it is, so a pour is never pressed twice.
+walk_to A_sui2 stop 300          # stop 1: slot 0 (red)
+stick 0 127 20                   # north, against it
+wait 12
+wait_lswf 8 1 600
+where
+press_until_lswf a 7 1 240
+wait_lswf 8 0 900
+walk_to A_sui3 stop 300          # stop 2: slot 1 (blue)
+stick 0 127 20                   # north, against it
+wait 12
+wait_lswf 8 1 600
+where
+press_until_lswf a 7 1 240
+wait_lswf 8 0 900
+walk_to A_sui4 stop 300          # stop 3: slot 2 (orange)
+stick 0 127 20                   # north, against it
+wait 12
+wait_lswf 8 1 600
+where
+press_until_lswf a 7 1 240
+wait_lswf 8 0 900
+walk_to A_sui3 stop 300          # stop 4: slot 1 (blue)
+stick 0 127 20                   # north, against it
+wait 12
+wait_lswf 8 1 600
+where
+press_until_lswf a 7 1 240
+wait_lswf 8 0 900
+walk_to A_sui4 stop 300          # stop 5: slot 2 (orange)
+stick 0 127 20                   # north, against it
+wait 12
+wait_lswf 8 1 600
+where
+press_until_lswf a 7 1 240
+wait_lswf 8 0 900
+walk_to A_sui2 stop 300          # stop 6: slot 0 (red)
+stick 0 127 20                   # north, against it
+wait 12
+wait_lswf 8 1 600
+where
+press_until_lswf a 7 1 240
+wait_lswf 8 0 900
+walk_to A_sui4 stop 300          # stop 7: slot 2 (orange)
+stick 0 127 20                   # north, against it
+wait 12
+wait_lswf 8 1 600
+where
+press_until_lswf a 7 1 240
+wait_lswf 8 0 900
+walk_to A_sui5 stop 300          # stop 8: slot 3 (green)
+stick 0 127 20                   # north, against it
+wait 12
+wait_lswf 8 1 600
+where
+press_until_lswf a 7 1 240
+wait_lswf 8 0 900
+where gsw 0
+walk_to A_sui6 stop 300          # the heat's stop switch, while the beaker moves on
+stick 0 127 20                   # north, against it
+wait_lswf 8 1 1200               # TEC: stop it at 30 s (230_01); the stopwatch runs from before the burner's
+wait 1560                        # start (ren1), the window opens after it: 26 s + ren1
+press a                          # stopped (25..35 s: the ninth point)
+wait 60
+where words
+wait 600                         # the beaker rides on to the cup (2.8 + 3.3 + 1.4 + 1.3 s), then TEC: "drink it?"
+press_until_control a 3000       # yes (peach_aji_227_sel 0), 232, 233: the cup takes A from now (round 18 pressed
+where words                      # at it before the question, and from x 140 z -11, off its corner)
+walk_to 132 8 600                # west of the cup (A_bika1: x 150..200, z -10..25)
+stick 127 0 14                   # east, against it
+wait 10
+where
+press a
+press_until_story a 263 3000     # invisible (263)
+press_until_control a 3000
+where
+walk_to s_bero 900               # aji_01 (n_bero_1): the guard looks, sees nothing (243)
+press_until_map a aji_01 900
+press_until_control a 3000
+where
+# aji_01 at 263-264: the X-Naut 手下２ patrols x -950..950 along z -15 (aji_01.c teshita2_regl) and 手下３ stands
+# at 750 20: round 23 walked into the patroller's lane and was held at x 898 for 1800 frames. So along the north
+# wall (the floor runs z -56..44) at z -48, round both.
+where npcs
+walk_to -850 -48 300
+walk_to 1060 -48 1500
+walk_to e_bero3 600              # aji_10
+press_until_map a aji_10 900
+press_until_control a 3000
+where
+# aji_10 from the disc's floors: the east third (x 190..390) is a raised floor (~30) with a walled machine in its
+# middle (x 220..310, z -95..60); round 24 walked into it at 246 -48. Round it by the south (z 95, clear).
+walk_to 170 95 900
+walk_to 360 95 600
+walk_to 360 0 300
+walk_to e_bero 600               # aji_11, the storage room (past the guard みはり)
+press_until_map a aji_11 900
+press_until_control a 3000
+where
+where hits
+# Unrun so far, laid out from the disc's floors: the room is x -200..180, z -140..140; the desk x -10..50,
+# z -80..70 with the disk system on its east side (x 40..60, z -30..60); the chair x 70..130, z -20..10; the
+# shelf tana in the north-east corner (x 140..180, z -120..-100). Both are CASE_COND_FRONT_A: touched, then A.
+walk_to -30 -105 600             # north of the desk
+walk_to 160 -75 600              # south of the shelf
+stick 0 127 14                   # north, against it
+wait 10
+press a                          # the Data Disk
+press_until_control a 3000
+where flag GSWF_AJI11_PEACH5_DATA_DISK_TAKEN
+walk_to 150 35 600               # round the chair's east and south
+walk_to 80 38 300
+stick -127 0 14                  # west, against the disk system
+wait 10
+where
+press a                          # read
+press_until_control a 3000
+where flag GSWF_AJI11_PEACH5_DATA_DISK_TAKEN GSWF_AJI11_PEACH5_DISK_READ
+walk_to 150 35 300
+walk_to 160 -75 600              # the shelf again: the disk back (264)
+stick 0 127 14
+wait 10
+press a
+press_until_story a 264 3000
+press_until_control a 3000
+walk_to -30 -105 600             # back north of the desk
+walk_to w_bero 1200              # aji_10
+press_until_map a aji_10 900
+press_until_control a 3000
+walk_to 360 95 300               # round the machine by the south again
+walk_to 170 95 600
+walk_to w_bero 1200              # aji_01 (e_bero3)
+press_until_map a aji_01 900
+press_until_control a 3000
+walk_to 1060 -48 300             # the north lane again (the patroller)
+walk_to -850 -48 1500
+walk_to n_bero_1 1800            # aji_06: her clothes (251 .. 255)
+press_until_map a aji_06 900
+press_until_control a 6000
+where
+# her clothes' scene leaves her at 0 90, south of the table (x -70..70, z 10..70): round 26 walked into it. Round
+# its west end, as for the potions.
+walk_to -100 90 300
+walk_to -100 -15 300
+walk_to 33 -40 300
+walk_to A_sui5 stop 300          # the green potion (the right one): visible again
+stick 0 127 20                   # north, against it (as the slots before)
+wait 10
+press a
+press_until_control a 3000
+where flag GSWF_AJI06_PEACH5_RIGHT_POTION
+walk_to -100 -15 300             # round the table's west end again
+walk_to -100 90 300
+walk_to s_bero stop 600          # the door by A: aji_17
+stick 0 -127 12                  # south, against it
+wait 10
+where
+press a
+press_until_map a aji_17 1200
+press_until_story a 265 9000     # TEC (265), then Bowser: usu_00
+wait_map usu_00 9000
+press_until_story a 266 6000     # Kammy (266)
+press_until_control a 3000
+where
+where npcs
+walk_to npc カンブー 1500         # the X-Naut officer: the second scene, the bomb (267), then muj_00
+press a
+press_until_story a 267 9000
+wait_map muj_00 9000
+press_until_story a 268 9000     # the pirates leave the island (268): Rogueport (gor_00)
+wait_map gor_00 9000
+press_until_story a 269 9000     # the arrival (269)
+press_until_control a 6000
+where
+# Peach's mail waits for him at x <= -120, z <= 250 on the dock (gor_00.c peach_mail), then for A
+where npcs
+walk_to 100 195 300              # the dock's walkway (z 190..250, y 15); round 28's straight line from 190 225 was
+walk_to -160 195 900             # held at 83 214 (the sailors walk about on it)
+press_until_story a 270 3000     # Peach's mail (270)
+press_until_control a 6000
+where
+save
+end

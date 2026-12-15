@@ -1,0 +1,53 @@
+{
+ "desc": "Remake rooms, a building entry at the phone's pace (owner, iPhone 17 Pro at 120 fps, 11-30: 'trying to enter buildings specifically has a huge fps drop with remake on'): Petalburg's east side, a Koopa's house (nok_01) with the remake rooms on, the phone's caps (TTYD_REMAKE_PHONE=1), the frame rate 120 and TTYD_TEST_BEHIND=3. Mario walks in by the door; the remake's entry line (TTYD_REMAKE_PERF=1) sums the 240 frames from the door opening: no new pipeline, model load, texture decode or light state load in them (each held a visible frame; on the phone one frame held a second)",
+ "groups": [
+  "remake_doorperf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "nok_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_WINDOW_SIZE": "640x360",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_FRAMERATE": 120,
+  "TTYD_TEST_BEHIND": 3,
+  "TTYD_REMAKE_PERF": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 240",
+  "goto A_taro_doa",
+  "wait 60",
+  "stick 0 60 4",
+  "wait 2",
+  "press a",
+  "wait 420",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remakeperf\\] entry [a-z]{3}_[0-9]{2} \\S+: \\d+ frames.*models loaded 0 \\(.*texture files read 0, light state loads \\d+\\.\\d ms \\(0 files read\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

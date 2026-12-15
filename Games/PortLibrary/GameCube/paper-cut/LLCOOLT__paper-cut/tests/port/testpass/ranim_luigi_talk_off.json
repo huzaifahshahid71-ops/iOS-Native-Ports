@@ -1,0 +1,63 @@
+{
+ "desc": "Remake animation audit (luigi, talk): walk up to an NPC, talk: the faces, mouths and turns of both; the remake look OFF. Pair: the same row _on. Gates: tools/port/remake_anim_gates.py check; subject poses /^c_luigi_pc$/",
+ "groups": [
+  "remake_anim",
+  "remake_anim_luigi"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_ANIM_AUDIT": "1",
+  "TTYD_P1_PRESS": "a@ac~6",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "ac_guard_assist": 1,
+  "playable_luigi": 1,
+  "remake_models_on": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "shot clip_start",
+  "walk_to npc 0 400",
+  "wait 10",
+  "press a",
+  "wait 240",
+  "press b",
+  "wait 60",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "width": 640,
+  "feature": "Remake animation audit: luigi talk",
+  "shows": "walk up to an NPC, talk: the faces, mouths and turns of both"
+ },
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[animaudit\\] f \\d+ p \\d+ "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "new": true
+}

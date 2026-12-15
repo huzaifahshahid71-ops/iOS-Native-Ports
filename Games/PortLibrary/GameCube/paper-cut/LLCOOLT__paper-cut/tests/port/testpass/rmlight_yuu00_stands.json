@@ -1,0 +1,78 @@
+{
+ "desc": "Pianta Parlor yuu_00 in the remake look: the crowd stands' emissive pattern material glows only where its pattern's alpha is (alpha x emission.x, the pattern's colour in by alpha x emission.y), so the stands no longer blow out white under the deferred light",
+ "groups": [
+  "remake_rooms",
+  "remake_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_MAP": "yuu_00",
+  "TTYD_REMAKE_MATLOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_scenes": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "wait 90",
+  "shot room",
+  "wait 20",
+  "shot room_b",
+  "end"
+ ],
+ "expect_shots": [
+  "room",
+  "room_b"
+ ],
+ "hue_check": {
+  "room": [
+   {
+    "what": "blown-out white (the crowd stands glowed whole, x 3.5-5, before)",
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     1.0
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.97,
+     1.0
+    ],
+    "max": 0.2
+   }
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$",
+  "emission through its pattern"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

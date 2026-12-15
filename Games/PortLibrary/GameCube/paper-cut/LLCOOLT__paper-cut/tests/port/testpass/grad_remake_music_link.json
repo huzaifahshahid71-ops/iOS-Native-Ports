@@ -1,0 +1,90 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_remake_music"
+ ],
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Tracks matched"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "timeout": 420,
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "3",
+    "--loop",
+    "24000",
+    "96000"
+   ],
+   "dest": "remake_music/BGM_STG0_GOR1_opus.lopus"
+  }
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "press a",
+  "wait 40",
+  "shot status",
+  "press down",
+  "wait 20",
+  "press right",
+  "wait 30",
+  "shot use",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Tracks matched': the cursor on it",
+  "^\\[pause\\] Link the remake: Music found: the game's tracks it matches play from it\\.$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "expect_shots": [
+  "row",
+  "status",
+  "use"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Enhancements: Link the remake",
+  "shows": "the link page: the folder's check, then Remake soundtrack set to Everywhere"
+ },
+ "desc": "Experimental graduation, play (remake_music), its link page: Enhancements > Link the remake with a synthetic remake file in the user folder's remake_music: A on Tracks matched says the folder's check, right on Remake soundtrack sets Everywhere (grad_remake_music_link_next: the next start plays it)",
+ "start": "gor_01.s405"
+}

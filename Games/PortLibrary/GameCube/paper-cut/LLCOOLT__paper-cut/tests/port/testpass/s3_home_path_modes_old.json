@@ -1,0 +1,53 @@
+{
+ "desc": "TTYD_PAUSE_ROW by an old Modes path, Modes/Party games/Bingo (the hub's button from before 0.6.0, as 2,600 scenarios name rows): entered on the Settings tab it opens the Modes page on the strip page that holds the row now (Party) with the cursor on it; the scenario's own line is unchanged",
+ "groups": [
+  "s3",
+  "s3_home",
+  "s3_home_paths"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all",
+  "TTYD_PAUSE_ROW": "Modes/Party games/Bingo"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "end"
+ ],
+ "expect_shots": [
+  "row"
+ ],
+ "log_must": [
+  "^.pause. row 'Modes/Party games/Bingo': the cursor on it$",
+  "^.pause. row path Modes/Party games/Bingo -> Modes/(Party|Bingo)/",
+  "^.input. end$"
+ ],
+ "log_must_not": [
+  "^.pause_row. no match for"
+ ],
+ "timeout": 300
+}

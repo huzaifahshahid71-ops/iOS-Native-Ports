@@ -1,0 +1,72 @@
+{
+ "desc": "Pixls v2: Barry's own gate 0 (gon_05 at -140 240 -150, placement guess: judge where it stands): an arrow slit (SPM's MOBJ_gw_ya arrows, fired while Barry is out) guards a nook; Mario walks up, bounced by it, then puts up the barrier beside it: the trap breaks (gate solved) and gives its reward.",
+ "groups": [
+  "pixl_v2",
+  "pixl_v2_barry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gon_05",
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 2,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto -185 240 -150",
+  "wait 100",
+  "shot trap",
+  "hold right 6",
+  "wait 10",
+  "shot clip_start",
+  "press x",
+  "wait 10",
+  "shot burst",
+  "wait 90",
+  "shot after",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Barry: guard up at ",
+  "^\\[pixl\\] Barry: burst: \\d+ host reactions, 1 gates",
+  "where: map 'gon_05', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixl v2 Barry gate 0",
+  "shows": "gate 0"
+ },
+ "clean_frame": true,
+ "start": "gon_05.s405.p2-1-3-4-5-6-7.atm185_m150"
+}

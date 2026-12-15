@@ -1,0 +1,92 @@
+{
+ "desc": "Story gate of a pick: the Pit's attendant (tik_06) at story 200 (chapter 4) offers no Paper Tower (an after-the-ending pick); the story set past the ending (story 405), talked to again: The Paper Tower is offered. Controller (dev pad 1).",
+ "groups": [
+  "cov_060",
+  "lab_world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_06",
+  "TTYD_STORY": "200",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_dungeon_master": "1",
+  "TTYD_SET_mode_on_leaderboards": "1",
+  "TTYD_SET_mode_on_pit_coop": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto -175 0 -110",
+  "wait 30",
+  "hold up 4",
+  "wait 40",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot talk_before",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot choice_before",
+  "dev pad 1 cancel 4",
+  "dev wait 30",
+  "dev until control 900",
+  "dev wait 30",
+  "story 405",
+  "dev wait 60",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot talk_after",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot choice_after",
+  "dev pad 1 cancel 4",
+  "dev wait 30",
+  "dev until control 900",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "choice_before",
+  "choice_after"
+ ],
+ "log_must": [
+  "^\\[world\\] pc_we_pit offers: (?!.*Paper Tower)",
+  "(?s)\\[input\\] frame \\d+: story 405.*\\[world\\] pc_we_pit offers: [^\\n]*The Paper Tower",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] the Start menu: "
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

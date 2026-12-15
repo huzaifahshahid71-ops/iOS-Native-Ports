@@ -1,0 +1,251 @@
+#start map=gor_04,s_bero story=346 party=5,1,2,3,4,6 level=20 hp=40 fp=35 coins=200 maxsp=600 stars=127 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR,ITEM_GOLD_STAR,ITEM_RUBY_STAR,ITEM_SAPPHIRE_STAR,ITEM_GARNET_STAR flags=@rogueport_open,@ch2_sewers_cleared,@ch2_great_tree_done
+#end story=350 map=tik_07
+#env TTYD_GOD_POWER=2 TTYD_AUTO_CHOICE=lecture_u_hammer_09:1
+# Full run, segment 77e: the Garnet Star to the Thousand-Year Door, Frankly and the Ultra Hammer (346 -> 350). From
+# the station (gor_04) south to gor_03, east to the plaza (gor_01) and on to the west side (gor_02); Frankly's pipe
+# down to the sewers (tik_01 -> tik_15 -> tik_04, as segments 3/4), the plane panel to the west ledge and the
+# Thousand-Year Door (tik_05: the star placed, 347; the map's scene, then Frankly's: his epigraph, 348). Out of his
+# house (its door closing ends the research flag), three minutes of play time, back in: Frankly's reading (350).
+# The plaza (gor_01): the Ultra Hammer's chest on a roof (340 110 -20) falls when a Spring Jump (A held, the stick
+# turned) peaks under it (x 315..360, z -40..0, y 60..78); it lands at (275 0 75): A opens it. Then west to gor_03
+# and through its gutter grate in Paper Mode to the sewers' tik_07 (the story stays 350: the game never sets 351; segment 78
+# starts there).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to 0 170 600                # gor_04: round by the platform's foot to its south exit (s_bero, 138 200)
+walk_to 120 200 300
+where
+walk_to s_bero 900               # gor_03
+press_until_map a gor_03 600
+press_until_control a 3000
+where
+walk_to -200 80 600
+walk_to 100 80 600
+walk_to e_bero 1500              # gor_01, the plaza
+press_until_control a 3000
+where
+walk_to 0 50 900
+walk_to e_bero 1800              # gor_02, the west side
+press_until_control a 3000
+where
+walk_to -250 200 900             # to the gap where the fence was (x -300..-200)
+walk_to -250 345 600             # through it, south of Frankly's
+walk_to -232 340 300
+hold a+right 6                   # jump east onto the pipe (-190 329; 30 high)
+stick 100 26 14
+wait 20
+where
+walk_to -190 329 120
+hold down 30                     # down the pipe: tik_01
+press_until_map a tik_01 900
+press_until_control a 3000
+where
+walk_to 0 0 900
+walk_to 20 0 600                 # up the pit's east ramp
+walk_to 60 0 300
+walk_to 210 -20 600              # the gap in the railing
+walk_to 210 -90 300
+walk_to 15 -100 600              # west along the north walkway
+wait_hit a_ugo_yuka_1 x >= -45
+walk_to -45 -100 60              # onto the moving platform
+wait_hit a_ugo_yuka_1 x <= -158
+walk_to -240 -100 300
+walk_to -250 -100 120
+stick -100 0 10 a                # onto the pipe (dokan_1, -280 -100, top 105)
+stick -100 0 4
+wait 15
+walk_to -280 -100 120
+where
+hold down 30                     # tik_15
+press_until_map a tik_15 900
+press_until_control a 3000
+where
+walk_to 0 -110 900
+walk_to 300 -110 900
+walk_to 300 40 600
+walk_to -370 30 900
+walk_to -420 30 300
+where
+walk_to -395 -40 300             # under the walkway, before the pipe (dokan_1, -395 -100, top 30)
+walk_to -395 -58 60              # close to it (from -40 the jump came down on its east rim and slid off)
+where
+stick 0 127 8 a
+stick 0 127 4
+wait 20
+where
+walk_to -395 -100 60
+where
+hold down 30                     # tik_04
+press_until_map a tik_04 900
+press_until_control a 3000
+where
+walk_to -200 0 600               # the floor
+walk_to 540 70 900               # the foot of the paper stairs
+walk_to 540 35 200
+walk_to 390 34 300               # up them
+walk_to 381 -11 200
+walk_to 415 -40 200
+walk_to 300 -74 300              # the top (y 250)
+walk_to 248 -74 300
+walk_to 240 0 300
+walk_to 75 0 300                 # the plane panel (75 250 0)
+where
+wait 20
+press y                          # Plane Mode: the glide to the west ledge
+wait 60
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+wait 90
+where
+walk_to w_bero 600               # tik_05: the Thousand-Year Door, the Garnet Star placed (347)
+press_until_map a tik_05 600
+press_until_control a 3000
+where
+walk_to a_dai 1500               # onto the pedestal (its scene only runs on it): the star placed (347), the map's
+                                 # scene, then Frankly's epigraph in gor_02 (348)
+press_until_story a 347 6000
+press_until_control a 6000
+where
+press_until_story a 348 12000
+press_until_control a 6000
+where
+walk_to A_ie_02_doa02 stop 600   # out of Frankly's house: the research begins
+hold down 8
+press a
+wait 30
+press_until_control a 600
+where
+wait 11000                       # three minutes of play time
+walk_to A_ie_02_doa01 stop 1200  # back in
+hold up 8
+press a
+wait 30
+press_until_control a 600
+walk_to npc クリハカセ 600
+press a                          # Frankly: the research done (350)
+press_until_story a 350 6000
+press_until_control a 6000
+where
+walk_to A_ie_02_doa02 stop 600   # out
+hold down 8
+press a
+wait 30
+press_until_control a 600
+walk_to w_bero 1800              # the plaza (gor_01)
+press_until_control a 3000
+where
+walk_to 337 -20 900              # under the Ultra Hammer's chest (340 110 -20)
+where
+hold a 40                        # the Spring Jump: a jump with A held through the landing, the stick turned, A let go
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a                  # a 4th turn: with 3 he never left the stay motion (marioChkJabara takes the
+stick 90 90 3 a                  # first turn, the charge 2 more to level 3, vy 10.45)
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+wait 120                         # the chest falls to (275 0 75)
+where
+where mobjs
+walk_to 275 115 600              # south of it
+hold up 8
+press a                          # the Ultra Hammer, then Toadette's lesson (evt_lect_gor.c, on its stage at 0 -600)
+press_until_control a 3000       # the practice: keys on (B only) until he spins the hammer (motion 19)
+where
+hold b 20                        # B held, the stick round, B let go
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 0 0 2 b
+wait 150
+press_until_control a 3000       # "again?" no (TTYD_AUTO_CHOICE), the demo, back in the plaza
+where have 11
+walk_to w_bero 1800              # gor_03
+press_until_control a 3000
+where
+where hits
+walk_to 0 25 1800                # onto the grate in the gutter (its pipe dokan_1 stands 80 over the floor: no jump
+                                 # reaches it); Paper Mode through the grate, as 49c does (gor_03_down_evt)
+hold r 40
+hold r 60
+press_until_map a tik_07 900
+press_until_control a 3000
+where                            # dropped onto the east walkway (100 100 0)
+# over the gap to the west walkway, where 78 starts (by its north door): Yoshi's flutter, as 49c
+swap_to 4                        # Yoshi
+wait 30
+walk_to 75 0 300                 # the walkway's west end is x ~37; the west one's east end ~-57 (the gap, y 0 below)
+press x                          # Yoshi: ride
+wait 60
+stick -127 0 12                  # a run-up to the edge
+stick -127 0 10 a                # the flutter, west over the gap
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+wait 30
+where                            # on the west walkway (y 100)
+press b                          # off Yoshi
+wait 60
+walk_to -200 -120 900            # west along it, by its north door
+where
+save
+end

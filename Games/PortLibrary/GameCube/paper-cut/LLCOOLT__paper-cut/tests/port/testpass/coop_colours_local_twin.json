@@ -1,0 +1,89 @@
+{
+ "desc": "Local co-op's twin of the online colour scenarios: one computer, one Wardrobe, player 2 on the partner. Mario wears a purple cap and yellow overalls, Goombella blue hair and a green helmet, in one capture: each player's character already has rows of its own, so nothing is shared or sent",
+ "groups": [
+  "colour_sync",
+  "cosmetics",
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_P2_PRESS": "right@200+30"
+ },
+ "settings": {
+  "cosmetic_cap": 4,
+  "cosmetic_overalls": 3,
+  "cosmetic_partner": 6,
+  "cosmetic_goombella_helmet": 2
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "stick -127 0 25",
+  "wait 300",
+  "shot twin",
+  "end"
+ ],
+ "expect_shots": [
+  "twin"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300,
+ "hue_check": {
+  "twin": [
+   {
+    "what": "Mario's cap purple",
+    "box": [
+     0.38,
+     0.54,
+     0.5,
+     0.75
+    ],
+    "hue": [
+     262,
+     300
+    ],
+    "min": 0.02
+   },
+   {
+    "what": "Goombella's hair blue",
+    "box": [
+     0.53,
+     0.615,
+     0.66,
+     0.78
+    ],
+    "hue": [
+     215,
+     245
+    ],
+    "min": 0.03
+   },
+   {
+    "what": "Goombella's helmet green",
+    "box": [
+     0.53,
+     0.615,
+     0.66,
+     0.78
+    ],
+    "hue": [
+     105,
+     140
+    ],
+    "min": 0.012
+   }
+  ]
+ }
+}

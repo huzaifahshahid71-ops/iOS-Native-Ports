@@ -1,0 +1,73 @@
+{
+ "desc": "Remake rooms, stairs walked up and down: Rogueport: Podley's bar stairs up to the inn and back down (gor_01), stills mid-stair. GameCube collision stays the only collision; Mario's feet are drawn on the remake's treads by its own foot rule (remake_autofit.inc footRule: on the tread under him, up onto the next at each riser), never held over the GameCube ramp or sunk into a tread. The feet probe's 'seen' (the feet as drawn over the tread the remake would stand him on) must stay within float 6 / sink 1 on the stairs' GameCube parts; the stills show the feet on the treads",
+ "groups": [
+  "stairs_fit",
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_FEETLOG": "1",
+  "TTYD_REMAKE_FEETLOG_EVERY": "6"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "walk_to A_ie_03_f1_doa01 stop 1500",
+  "hold up 8",
+  "press a",
+  "wait 240",
+  "walk_to 160 -190 300",
+  "walk_to 60 -195 300",
+  "wait 20",
+  "walk_to 60 -230 240",
+  "walk_to 60 -255 240",
+  "where",
+  "shot up_mid",
+  "walk_to 60 -315 240",
+  "walk_to 60 -262 240",
+  "where",
+  "shot down_mid",
+  "walk_to 60 -200 240",
+  "wait 20",
+  "end"
+ ],
+ "expect_shots": [
+  "up_mid",
+  "down_mid"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] feet at .*; gc hit (A_ie_03_kai_\\w+);.*; seen -?\\d+\\.\\d",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remake3d\\] feet at (?!0\\.0 \\S+ 0\\.0:).*; gc hit (A_ie_03_kai_\\w+);.*; seen -?\\d+\\.\\d over",
+  "\\[input\\] FAIL",
+  "\\*\\*\\* crash",
+  "OSPanic"
+ ],
+ "timeout": 900
+}

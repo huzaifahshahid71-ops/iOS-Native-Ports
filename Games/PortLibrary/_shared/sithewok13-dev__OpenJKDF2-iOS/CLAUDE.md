@@ -1,0 +1,136 @@
+# OpenJKDF2 for iOS: notes for Claude Code sessions
+
+An unofficial iPhone/iPad build of OpenJKDF2 (Jedi Knight: Dark Forces II), with
+touch controls. The owner plays it on an iPhone, isn't a programmer, and reads
+everything on a phone.
+
+- **Build branch:** `claude/openjkdf2-ios-build-2gcr9s` (the default branch). Test
+  builds are pushed to `test`. Links to files in the repo use `HEAD`, not a branch
+  name, so they keep working.
+- **iOS code:** `src/Platform/iOS/` (`iosTouch.m` overlay, `iosSafeArea.c` HUD
+  margins). The enhanced gameplay shared by every platform (`JK_ENHANCED`:
+  sabers, stances, photo modes, `iosGame.c` engine helpers) is in `src/Enhanced/`.
+  Cheats are in `src/Main/jkDev.c`.
+- **Docs:** `docs/ios/README.md` (setup guide), `docs/ios/RELEASE_NOTES.md` (the
+  release text). **CI:** `.github/workflows/ios.yml`.
+- **This port's own controls** (not part of the shared touch standard below):
+  - FORCE WHEEL is a small button beside FORCE, labelled POWERS, 16 pt from it
+    where that fits comfortably, else 10 (a touch between them is FORCE's; on
+    the smallest screens, where FORCE lies under the open wheel, it goes under
+    MENU instead).
+  - LAST WPN sits right of NEXT WPN: tap = the weapon held before; again = back;
+    dimmed, a tap doing nothing, with none to go back to, or if it's gone or
+    empty. A slide or hold opens NEXT WPN's weapon wheel, dimmed or not.
+  - LIGHT and IR, as pictures, replace the game's own top-right item tiles
+    (`jkHudInv` leaves those two out: `iosItemIcons_SetHudStandIn`): lit
+    wherever the game would show one; with the touch controls hidden (a
+    controller, keyboard and mouse) or in AUTOPLAY with HUD ON, the lit picture
+    alone, display only. The text-button fallback keeps the game's tiles.
+    BACTA's count is on its glass, from 1 up, in the HUD's own health digits
+    (`ui\sft\HelthNum16.sft`, read like the icons; lilac, a soft dark edge;
+    else a lilac rounded number); a tap on BACTA uses a tank (one a
+    tap, the liquid flashing; slid off, none), no hold.
+  - QUICK SAVE / QUICK LOAD are labelled SAVE / LOAD, and a tap opens the game's
+    own Save or Load screen (iOS; Android's overlay is still hold only).
+- **Mysteries of the Sith** is a separate app, **OpenMoTS**
+  (`packaging/ios/make_mots_app.sh`), with its own bundle id and Files folder.
+- **AUTOPLAY** (both apps), a self-playing show for screen recordings: MENU's
+  tray's AUTOPLAY (single player) opens a panel (`iosAutoplayPanel.m`; seven
+  remembered rows: LEVELS SHUFFLE ALL / PICK ONE from the cheat's level list,
+  DIFFICULTY, CROWD, ALARM, WEAPONS with a picker of the weapon wheel's names and
+  colours (default LIGHTSABER only; LIGHTSABER held 0.5 s opens the saber wheel,
+  and that look is kept, "YOUR LOOK", until a tap on LIGHTSABER), HUD, CONTROLS;
+  START, an X, "Double tap: new fight · Hold: exit").
+  The show is `src/Enhanced/iosAutoplay.c`: START saves ("Before AUTOPLAY",
+  `autoplay.jks`), turns sithewok on silently (god mode, everything, ammo and
+  Force full, falls caught), sets the difficulty and loads a level row straight
+  in (no mission-text wait; a level finished goes to the show's next one, never a
+  cutscene: `jkMain_EndLevel`). One of the level's top groups is picked, Kyle or
+  Mara placed safe near it with a clear view, copies of its kinds added (CROWD;
+  only kinds the level has twice; capped), everyone near woken (ALARM), waves
+  from out of sight once it's down; a boss duel's waiting boss is woken. The
+  autopilot plays through the game's own input (keys in `stdControl.c`, mouse
+  counts, `iosGame_SelectWeapon`, `iosGame_SelectPower` + the use-force key):
+  spring turning with a reaction delay, settling aim, eased footwork, bursts,
+  glances away from walls, weapon changes in lulls, detonators at bunches, saber
+  melee and Saber Throw, Force powers now and then. Each fight a new saber look
+  (one or two, random hilts, the wheel's RANDOM colours), unless the look is kept
+  (`bKeepLook`). A duel (every foe a boss) with no safe spot is fought where the
+  scene leaves Kyle; it is never left while a dark Jedi lives, Kyle is placed
+  near the bosses (one is called to him only when still, his script's move done,
+  and not invulnerable), it lasts at most 4 min of game time, and the saber is
+  used most of the time (a pulled saber is given back); after a fall Kyle is put
+  back where the duel last had him. In every level the autopilot checks the floor
+  as far ahead as it is moving (stick, motion, jumps, Force jump and speed) and
+  goes along an edge or stops rather than step off a drop. A weapon pulled away is swapped for another
+  allowed one (re-armed at most 3 times a fight). A level with no one left goes
+  to the next (PICK ONE reloads its row); MotS's opening movies are skipped.
+  Double tap
+  (`iosAutoplay_Next`) = new fight; a 0.5 s hold still (not at an edge) = exit:
+  the cheat, difficulty and saber look put back and the save loaded. The overlay
+  shows nothing, or with CONTROLS ON the stick and lit buttons (display only).
+  Linux rig: build with `-DIOSAUTOPLAY_RIG` and drive it with `APTEST_*`.
+
+**First, read the house style guide** in the owner's private files repo
+(`docs/HOUSE_STYLE.md`), if you have access. The rules below apply even without it.
+
+## Rules
+
+- **Pushing publishes.** Any branch push (except docs-only changes) updates the
+  public `ios-latest` prerelease. Push only reviewed work, when the owner wants a
+  test build. Back up unreviewed work as a patch in the owner's private files repo
+  (that also answers the uncommitted-changes stop hook).
+- **Releases:**
+  - `vX.Y` tags, made by a manual run of `ios.yml` on the build branch with input
+    `release=<tag>` (`gh workflow run ios.yml --ref <build branch> -f release=<tag>`).
+    A pushed `v*` tag also makes a release, so never push tags by hand. The notes
+    need the exact line `### What's in <tag>`, one line per paragraph or list item,
+    and absolute links. Commit and push them only after the owner's go.
+  - **Before any public release or public text,** build a preview (phone and desktop
+    widths) and wait for the owner's explicit go, such as "Publish v0.4".
+  - A release run commits the updated SideStore/AltStore source
+    (`packaging/ios/altstore-source.json`) to the build branch: pull before
+    pushing again, and never force-push it.
+  - After publishing, download the IPA and verify: bundle id, no game data, the new
+    code present, Latest marked, the tag on the built commit.
+- **Game data:** never commit, upload, bundle or publish game files (installers,
+  `.goo`/`.gob` files, extracted folders, zips), here or anywhere public. Work on
+  local copies only.
+- **Commits:**
+  - Identity `Claude <noreply@anthropic.com>` (already configured); never the
+    owner's email or name. Subject `iOS: ...`, then a plain wrapped body.
+  - End with the attribution trailer lines your session provides. Apart from those,
+    no AI model names in commits, code or docs.
+  - No PRs unless asked. Never stash, reset or check out over a working tree that
+    another job may be editing.
+- **Touch controls standard** (shared with the owner's other ports; keep it the same):
+  - Move stick where the left thumb lands; drag elsewhere to look.
+  - QUICK SAVE / QUICK LOAD: a 0.3 s hold with a ring. Sliding off cancels; QUICK
+    SAVE wins a tie.
+  - MENU: tap = game menu; hold 0.45 s = tray with SENS, GYRO, OPACITY, FPS,
+    AUTOPLAY, keyboard.
+  - OPACITY (tray): tap = a slider under the tray, 20% to 100% in 5% steps, live,
+    saved on lift (`iosTouchOpacity`, default 100%); hold = back to 100%. Every
+    control in play follows it; the tray, its rows and the wheels stay at full.
+  - FPS (tray): tap = show/hide the FPS readout; hold 0.45 s (ring) = 60 <-> 120
+    ("FPS 60", default 60) with a toast and a haptic. Remembered
+    (`iosTouchMaxFps`). A display link asks the screen for it; `iosAngle_FrameCap`
+    keeps frames 1/60 s apart at 60, and the saved r_fpslimit/vsync are ignored.
+    The game's physics, AI and scripts step at a fixed 150 Hz, so 120 doesn't
+    change game speed. A log line every 5 s of play gives fps and ms per frame.
+  - GYRO: OFF (default) / TOUCH (aims while either thumb is down; lifting both
+    freezes the view) / ALWAYS. SENS 1.0/1.5/2.0/3.0, default 1.5. Remembered.
+  - FORCE WHEEL and NEXT WPN: tap = next; a 10 pt slide opens the wheel at once; a
+    0.3 s hold opens it to tap. The gap at the bottom cancels. The game holds still
+    while a wheel is open. A haptic tick per slice. 4 gold stars per power level.
+  - HUD and buttons stay clear of the corners, the notch or Dynamic Island, and the
+    home bar.
+- **Testing:** a real-engine Linux rig with the real data (local only) and the real
+  overlay (scripted touches, mock UIKit), plus compile checks. Then independent
+  reviews and a fix pass. The owner tests on the device. Say plainly what was and
+  wasn't tested.
+- **Lean mode:** small contexts, no full log or file dumps (use grep/sed/head/tail),
+  reuse builds, one full final run.
+- **Talking to the owner:** plain words, short messages, direct links, and honesty
+  about mistakes and untested things. If they skip a question, choose a sensible
+  default and say what you chose.

@@ -1,0 +1,45 @@
+{
+ "desc": "Settings persist, launcher to game (part 2, the owner's 'I change a setting on the launcher, then the game doesn't take it'): with no file played (the title, as the launcher's Settings tab is) Fast battle menus switched on, then file 1 loaded by the file select: its block says off, and the change made before it wins (kept for it until its next save). Before, the file's block set it back off",
+ "groups": [
+  "saves",
+  "settings_persist"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "settings_persist_launcher_a",
+ "env": {
+  "TTYD_EXIT_FRAMES": 8000
+ },
+ "input": [
+  "wait 120",
+  "setting fast_battle_menus 1",
+  "wait 120",
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 300",
+  "press_until_seq a 2 1500",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[savefiles\\] no file played: fast_battle_menus=1 kept for the next file loaded$",
+  "^\\[savefiles\\] file \\S+: fast_battle_menus=1, as changed since its last save$",
+  "^\\[savefiles\\] file \\S+: 1 setting\\(s\\) changed with no file played set over its own$"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^fast_battle_menus=1$"
+  ],
+  "user/Save files/USA/settings_since_save.txt": [
+   "(?m)^[0-9a-f]+ fast_battle_menus 1$"
+  ]
+ },
+ "file_must_not": {
+  "user/Save files/USA/settings_since_save.txt": [
+   "(?m)^menu "
+  ]
+ },
+ "timeout": 240
+}

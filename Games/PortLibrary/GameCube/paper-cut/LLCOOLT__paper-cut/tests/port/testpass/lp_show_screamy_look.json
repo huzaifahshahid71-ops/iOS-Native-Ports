@@ -1,0 +1,84 @@
+{
+ "desc": "Owner showcase (12-11): Screamy's Look: Luigi stands still in las_04 and holds X, his eyes glow and the room dims (then back); a 1280x720 clip with sound",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "las_04",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_LUIGI_JOINED": 32,
+  "TTYD_LUIGI_WORN": "5"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 215 20 0",
+  "wait 30",
+  "until still 300",
+  "shot screamy_before",
+  "shot clip_start",
+  "wait 30",
+  "hold x 90",
+  "wait 240",
+  "shot screamy_during",
+  "press_until_control b 900",
+  "wait 60",
+  "shot screamy_after",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Screamy in partner slot 6$",
+  "^\\[superluigi\\] Screamy's field move: Shade or Look$",
+  "^\\[host_jobs\\] Screamy on Vivian's engine: his own move, the host's state reads neutral$",
+  "where: map 'las_04', .*control 1, .*partner 6 "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "\\[tex\\] draw skipped",
+  "firebar_run: hit at ",
+  "firebar_run: the Veil never came",
+  "pose name not found",
+  "walk_to \\S+: not reached",
+  "\\[host_jobs\\] X prompt over Mario"
+ ],
+ "expect_shots": [
+  "screamy_before",
+  "screamy_during",
+  "screamy_after"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Screamy's Look"
+ }
+}

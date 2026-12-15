@@ -1,0 +1,55 @@
+{
+ "desc": "Luigi's partners join (M3), the setting off: story 240 in the plaza (gor_01), Blooey's window long over: no wait NPC of him; Torque's window (4_15_05..5_42): the game's Torque (トルク) talks as on the disc (his line only, no offer, his talk not wrapped). Shots: room, line, after. Needs portLuigiJoinRegister() called from portLuigiPartnerRegister (M1's luigi_partners_pc.c) and the friends' setting headless (M1); if headless can't run the talk yet, the row waits for headless.",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "lpm_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "240",
+  "TTYD_PARTY": "1,2,3,4"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot room",
+  "walk_to npc sjis:8367838b834e 600",
+  "wait 20",
+  "talk sjis:8367838b834e 1800",
+  "wait 30",
+  "wait 30",
+  "where npcs",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] join: in gor_01: Blooey off \\(the setting\\)$",
+  "^\\[luigi\\] join: in gor_01: Torque off \\(the setting\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "no floor at",
+  "\\[luigi\\] join: \\S+ waits in",
+  "\\[luigi\\] join: \\S+'s talk in gor_01 wrapped",
+  "\\[luigi\\] join: talking to"
+ ],
+ "timeout": 360,
+ "backend": "headless"
+}

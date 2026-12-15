@@ -1,0 +1,45 @@
+{
+ "desc": "Loop finder off (every Experimental feature off: TTYD_LABS=none): no panel, TTYD_LOOP_FIND does nothing",
+ "groups": [
+  "audio",
+  "loop_finder"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "none",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Audio",
+  "TTYD_SETTINGS_FOCUS": "Music folder",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LOOP_FIND": "test_loop.wav"
+ },
+ "settings": {},
+ "input": [
+  "until still 1200",
+  "wait 900",
+  "shot off_page",
+  "end"
+ ],
+ "expect_shots": [
+  "off_page_ui"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[loops\\]"
+ ],
+ "timeout": 240,
+ "user_gen": [
+  {
+   "script": "tools/port/make_loop_test_wav.py",
+   "args": [],
+   "dest": "music/test_loop.wav"
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "desc": "Item wheel (Lab item_wheel) and Paper Mode share R: with the Paper Curse and a Mushroom in the bag, R held in Rogueport's plaza turns Mario sideways as the game does and the wheel stays shut, saying nothing (it opened mid-Paper Mode, or said 'no item in the bag can be used here', test infra #3c). US 16:9, keys",
+ "groups": [
+  "item_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_LABS": "item_wheel",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "settings": {
+  "item_wheel": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "give 0x2",
+  "give 0x94",
+  "hp 3",
+  "wait 30",
+  "dev hold key r 70",
+  "dev wait 30",
+  "where",
+  "shot paper",
+  "dev wait 60",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "paper"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'gor_01', .*motion 21[^0-9]",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[itemwheel\\] open",
+  "no item in the bag can be used here",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

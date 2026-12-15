@@ -1,0 +1,77 @@
+{
+ "desc": "Experimental OFF: 'succession' with every Lab off (TTYD_LABS=none): the host leaves; no one is told who comes after it, and no guest takes the room (online_succession's three games otherwise)",
+ "groups": [
+  "online",
+  "labs_off",
+  "lab_succession"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "none"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "give 148",
+     "coins 150",
+     "wait 1800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 2400
+    },
+    "log_must": [
+     "net: in the relay's room \\S+ as the host"
+    ],
+    "checked": false,
+    "exit": "any",
+    "log_must_not": [
+     "succession: "
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 9000"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 9200
+    },
+    "log_must": [
+     "net: this game is player \\d"
+    ],
+    "log_must_not": [
+     "succession: "
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait 9000"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 9200
+    },
+    "log_must": [
+     "net: this game is player \\d"
+    ],
+    "log_must_not": [
+     "succession: "
+    ]
+   }
+  ],
+  "check": {
+   "names": false,
+   "drift": true
+  }
+ },
+ "timeout": 420
+}

@@ -1,0 +1,49 @@
+{
+ "desc": "Review clip with sound (the owner hears it): the remake's soundtrack from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only), Rogueport's harbour (gor_01) at story 405: Mario walks the square for ten seconds while the remake's Rogueport theme plays (docs/REMAKE_MUSIC.md)",
+ "groups": [
+  "remake_music",
+  "review_remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "remake_music": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 120",
+  "shot clip_start",
+  "stick 127 0 180",
+  "stick -127 0 180",
+  "wait 240",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "audio": true,
+  "gif": false,
+  "feature": "Remake music: a field room",
+  "shows": "Rogueport's square, the remake's Rogueport theme, ten seconds of walking"
+ },
+ "log_must": [
+  "^\\[music\\] \\S+: Remake: ",
+  "^\\[audio\\] wav from frame \\d+",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "can't be played"
+ ],
+ "timeout": 600,
+ "start": "gor_01.s405.p1-2"
+}

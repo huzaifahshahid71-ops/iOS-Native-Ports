@@ -1,0 +1,53 @@
+{
+ "desc": "Difficulty scaling, Normal (100%): Super Paper Mario's enemies standing in for TTYD ones (the Pit of 100 Trials' first floor, every fight picked). Its max HP as it enters ([battle] unit) and its hits on Mario ([story] damage, god mode's log of the hit before it takes it away; no guards, no items), to compare across the difficulties and with TTYD's own foes (foescale_ttyd_*)",
+ "groups": [
+  "foescale"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_FOES_ALL": "1",
+  "TTYD_SPM_FOES_OWN": "0",
+  "TTYD_MAP": "jon_00",
+  "TTYD_STORY": 405,
+  "TTYD_GSW": "1321:0",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_GOD": 1,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_BATTLE_UNIT_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": "0",
+  "TTYD_AUTO_BATTLE_ITEMS": "-1",
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "difficulty": 0
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot field",
+  "wait 2400",
+  "end"
+ ],
+ "expect_shots": [
+  "field"
+ ],
+ "log_must": [
+  "^\\[battle\\] unit .+: \\d+ HP \\(its kind's \\d+\\)",
+  "^\\[story\\] damage: unit \\d+ hits unit \\d+ \\(kind 222, HP \\d+\\): [1-9]",
+  "^\\[spm-foes\\] pit fight: picked, [1-9]\\d* kinds armed"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\bassert"
+ ],
+ "timeout": 700
+}

@@ -1,0 +1,78 @@
+{
+ "desc": "More rules (ballot 2 #40): No level-ups, One partner only and No badges on at Petal Meadows (hei_00) with Goombella and Koops: the Power Bounce worn comes off (notice); a battle won gives no Star Points; Koops swapped out, the next battle Mario fights alone (Goombella is the file's one partner), won, and his controls come back",
+ "groups": [
+  "b2mode",
+  "b2mode_more_rules"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_LABS": "partner_permadeath,more_rules",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "challenge_no_levels": 1,
+  "challenge_one_partner": 1,
+  "challenge_no_badges": 1
+ },
+ "input": [
+  "wait 60",
+  "practice wear 0xF1",
+  "wait 60",
+  "shot badges_off",
+  "press_until_control b 900",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_command mario 3600",
+  "foe_hp 1",
+  "wait_seq 2 6000",
+  "press_until_control b 1500",
+  "wait 60",
+  "swap_to 2 600",
+  "wait 60",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_command mario 3600",
+  "foe_hp 1",
+  "wait 20",
+  "shot alone",
+  "wait_seq 2 6000",
+  "press_until_control b 1500",
+  "expect control 90",
+  "wait 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 500,
+ "expect_shots": [
+  "badges_off",
+  "alone"
+ ],
+ "log_must": [
+  "^\\[runrules\\] record begun at story \\d+: partners \\d+$",
+  "^\\[runrules\\] one partner on: the file's one partner 1$",
+  "^\\[runrules\\] no badges: [1-9]\\d* taken off$",
+  "^\\[runrules\\] no level-ups: a battle's \\d+ Star Points not given$",
+  "^\\[runrules\\] battle: partner 2 may not fight ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "font: no glyph for"
+ ]
+}

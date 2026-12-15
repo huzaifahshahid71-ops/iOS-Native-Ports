@@ -1,0 +1,40 @@
+{
+ "desc": "The footlights by touch on a phone held sideways (touch sizes, 1170x540): Skip next time tapped (on), the disc row tapped (chosen), Start from the title tapped: the game starts",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1170,
+  "window_h": 540
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_TOUCH": 1,
+  "TTYD_LAUNCHER_INPUT": "3:tap:skip,3.5:shot:footlights_touch_skip,4:tap:disc0,5:tap:title",
+  "TTYD_LAUNCHER_SHOT": "5.5:footlights_touch_end"
+ },
+ "expect_shots": [
+  "footlights_touch_skip"
+ ],
+ "log_must": [
+  "\\[launcher\\] test input: tap skip at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] skip next time: 1",
+  "\\[launcher\\] test input: tap disc0 at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] disc chosen: 0",
+  "\\[launcher\\] test input: tap title at \\d+,\\d+"
+ ],
+ "log_must_not": [
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

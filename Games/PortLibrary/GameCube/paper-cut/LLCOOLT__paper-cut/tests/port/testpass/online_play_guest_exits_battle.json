@@ -1,0 +1,92 @@
+{
+ "desc": "Online co-op played through (0.6.0 play-like-a-player, step 6): the guest walks its own partner (seat 2) with the stick held east the whole time, never letting go, while the host walks Mario out of Petal Meadows' first field (hei_00, by walk_to) and then, also holding east, through hei_13 into hei_01 (Goombella's tip there already given: GSWF 1805) and on into an enemy (a touched battle, the auto battler). The guest keeps holding through both room changes, the battle's start and its end. After each, the host's game hands seat 2 back to the guest's own game (\"walked by player 2's own game\" three times or more) with no jump of it; the host's Mario is back under control within 2 s after the second room change and after the battle, still holding, and walks on",
+ "groups": [
+  "online",
+  "together"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "11",
+  "TTYD_GSWF": "1805",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 16000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 240",
+     "walk_to e_bero 3000",
+     "wait_map hei_13 900",
+     "wait 60",
+     "press_until_control a 3000",
+     "# played through: the stick held east across hei_13's exit and the room change",
+     "through stick 127 0",
+     "wait_map hei_01 8000",
+     "expect control 120",
+     "watch 90",
+     "expect moved 20 60",
+     "# still held east, as a player keeps going: into hei_01's Goombas (npc 0, from -150 50; a walk_to npc fights on through the battle, so the stick wasn't held into its start), the battle's start, through it and out of its end",
+     "wait_seq 4 1500",
+     "wait_seq 2 7000",
+     "expect control 120",
+     "expect moved 20 60",
+     "watch 30",
+     "release",
+     "wait 300"
+    ],
+    "log_must": [
+     "\\[input\\] frame \\d+: expect control: back after",
+     "\\[input\\] frame \\d+: expect moved 20:",
+     "(?s)\\[input\\] frame \\d+: expect moved 20:.*\\[input\\] frame \\d+: expect moved 20:",
+     "seat 2's character walked by player 2's own game\\r?$(?:\\n.*)*?\\n.*seat 2's character walked by player 2's own game\\r?$(?:\\n.*)*?\\n.*seat 2's character walked by player 2's own game"
+    ],
+    "log_must_not": [
+     "\\[input\\] STUCK",
+     "\\[input\\] FAIL: expect",
+     "co-op: seat 2's character: a jump of"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 120",
+     "# the partner walked east and kept walking: the stick never let go through rooms and the battle",
+     "through stick 127 0",
+     "wait_map hei_13 3000",
+     "wait_map hei_01 9000",
+     "wait_peer battle 8000",
+     "wait_peer !battle 9000",
+     "wait 300",
+     "release",
+     "wait 300"
+    ],
+    "log_must": [
+     "co-op: this guest walks its own character \\(seat 2\\)",
+     "co-op: this guest's own character: held by the host\\r?$(?:\\n.*)*?\\n.*co-op: this guest walks its own character \\(seat 2\\)"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true,
+   "progress": false
+  }
+ },
+ "timeout": 700
+}

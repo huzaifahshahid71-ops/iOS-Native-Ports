@@ -1,0 +1,64 @@
+{
+ "desc": "Pixls v2: Thudley in Bobbery's place fights with his own four moves at Ultra rank (TTYD_MOVE_SWEEP), every action command missed; his own SPM animations only (never Koops, never a shell). Rank, HP, FP from the place. Battle 4 on hei_01 (Goomba x2, Spiky Goomba, Paragoomba: ground, spiky and flying foes).",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,2,1,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_3": 2
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 4",
+  "wait_seq 4 2500",
+  "shot clip_start",
+  "wait_battle 7000",
+  "wait_seq 2 3000",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Thudley: ",
+  "after the move: home and shown"
+ ],
+ "log_must_not": [
+  "^\\[achelp\\] MISMATCH",
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "walk_to \\S+: not reached",
+  "reward refused",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "after the move: NOT BACK"
+ ],
+ "timeout": 900
+}

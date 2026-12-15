@@ -1,0 +1,115 @@
+{
+ "desc": "Online, four games in Rogueport (gor_01, story 21): players 3 and 4 (guests in seats 3 and 4) press X; the host runs each companion's own field move (here P3's Flurrie's Gale Force, P4's Koops's shell) and lets it go on their X's release, and each pressing guest hears the host's word that it started",
+ "groups": [
+  "p34",
+  "p34_field",
+  "online",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_GOD": 1,
+  "TTYD_STORY": "21",
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1,2,5",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 1,
+  "coop_moves": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control b 3000",
+     "wait_peer coop3 20000",
+     "wait_peer !busy 6000",
+     "wait 2400",
+     "where coop 2400",
+     "end"
+    ],
+    "log_must": [
+     "\\[coop\\] P3's move: .* starts",
+     "\\[coop\\] P3's move: .* ends",
+     "\\[coop\\] P4's move: .* starts",
+     "\\[coop\\] P4's move: .* ends",
+     "fieldact: player 3's X let go: the companion's move's X here too",
+     "fieldact: player 4's X let go: the companion's move's X here too"
+    ],
+    "log_must_not": [
+     "AR_MISMATCH"
+    ]
+   },
+   {
+    "role": "guest",
+    "start_delay": 0.33,
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here3 20000",
+     "wait 1800",
+     "where coop 2400",
+     "end"
+    ]
+   },
+   {
+    "role": "guest2",
+    "start_delay": 0.66,
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here3 20000",
+     "wait 300",
+     "hold x 90",
+     "wait 900",
+     "where coop 2400",
+     "end"
+    ],
+    "log_must": [
+     "fieldact: the host's word on ability #\\d+: done \\(started\\)"
+    ]
+   },
+   {
+    "role": "guest3",
+    "start_delay": 1.0,
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here3 20000",
+     "wait 600",
+     "hold x 90",
+     "wait 900",
+     "where coop 2400",
+     "end"
+    ],
+    "log_must": [
+     "fieldact: the host's word on ability #\\d+: done \\(started\\)"
+    ]
+   }
+  ],
+  "check": {
+   "linked": true,
+   "drift": true,
+   "same_where": true
+  }
+ },
+ "log_must": [],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,63 @@
+{
+ "desc": "(From gon_02 through its door, once connected: the room's items are made with the server's placements in.) Archipelago built in: another world's item in the field (gon_03's Castle Key place holding Luigi's item): drawn as the AP item (PORT_ICON_AP, art/recipes/archipelago.recipe), named in the get box with the item's and the receiving player's names from the server's DataPackage (\"Luigi's Luigi's Thing\"), its finder told whose it was, and its check sent",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "420",
+    "--missing",
+    "78780194",
+    "--placements",
+    "78780194:1:2"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gon_02,e_bero",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_STORY": "45",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_OPEN_TRACKS": "1:45"
+ },
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "archipelago: Hooktail's Castle Red Bones Room: Castle Key's item shows as \"Luigi's Luigi's Thing\"",
+  "archipelago: Found Luigi's Thing for Luigi\\.",
+  "archipelago: 1 location\\(s\\) checked",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "file_must": {
+  "user/ap_server.jsonl": [
+   "\"cmd\": \"LocationChecks\", \"locations\": \\[78780194\\]"
+  ]
+ },
+ "timeout": 400,
+ "input": "tests/port/input/ap_remote_item_shown.txt"
+}

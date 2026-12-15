@@ -1,0 +1,28 @@
+diff --git a/Plugins/ParticleUniverse/include/ParticleUniverseDynamicAttributeFactory.h b/Plugins/ParticleUniverse/include/ParticleUniverseDynamicAttributeFactory.h
+index 1c92309..2accaf8 100644
+--- a/Plugins/ParticleUniverse/include/ParticleUniverseDynamicAttributeFactory.h
++++ b/Plugins/ParticleUniverse/include/ParticleUniverseDynamicAttributeFactory.h
+@@ -37,6 +37,7 @@ namespace ParticleUniverse
+ 	    public:
+ 
+ 			DynamicAttributeFactory(void) {};
++	        // Torchlight: `DynamicAttributeFactory::~DynamicAttributeFactory`, nothing of its own.
+ 	        virtual ~DynamicAttributeFactory(void) {};
+ 
+ 			/** 
+@@ -87,6 +88,15 @@ namespace ParticleUniverse
+ 							return dynAttr;
+ 						}
+ 						break;
++
++						// Torchlight: `DynamicAttributeFactory::cloneDynamicAttribute`, case 4.
++						case DynamicAttribute::DAT_RANDOM_CURVED:
++						{
++							DynamicAttributeRandomCurved* dynAttr = createDynamicAttribute<DynamicAttributeRandomCurved>();
++							dynamicAttribute->copyAttributesTo(dynAttr);
++							return dynAttr;
++						}
++						break;
+ 					}
+ 				}
+ 

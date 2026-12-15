@@ -1,0 +1,47 @@
+{
+ "desc": "Remake sizes: Peach in her own interlude (aji_10 at story 214, which runs on into aji_17's scenes) with the remake look ON: the size her NPC row (c_peach, the one shared size) draws at, for a side-by-side with Play as Peach (ranim_peach_field_on) and the remake's own Peach. Gates: Peach drawn, the size logged, no crash",
+ "groups": [
+  "remake_anim"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "aji_10",
+  "TTYD_STORY": "214",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_ANIM_AUDIT": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_interludes": 0,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait 1500",
+  "shot peach_a",
+  "wait 600",
+  "shot peach_b",
+  "end"
+ ],
+ "expect_shots": [
+  "peach_a",
+  "peach_b"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] size c_peach: k "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "new": true
+}

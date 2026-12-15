@@ -1,0 +1,106 @@
+{
+ "desc": "Quiz Show (lab_quiz_show), keyboard alone: Enter opens the Start menu on Modes > Party games > Start a quiz party, Space starts the show; in the lobby W and D turn Spoiler-safe off and Enter starts Thwomp's Trial; the first question is a Tattle question (Whose Tattle is this?, seed 133), answered right by its key; the next answered wrong by a key; the last two run out; the result: 1 right, 3 strikes",
+ "groups": [
+  "cov_060",
+  "lab_quiz_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Modes/Party/Start a quiz party",
+  "TTYD_QUIZ_SEED": "133",
+  "TTYD_SET_lab_quiz_show": "1",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_RESULTS_HOLD": "150",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "key Return 4",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "key Space 4",
+  "wait 90",
+  "shot 01_page",
+  "key Space 4",
+  "wait 240",
+  "key W 6",
+  "wait 10",
+  "key D 6",
+  "wait 20",
+  "shot 02_lobby_spoilers_off",
+  "key Return 4",
+  "wait 90",
+  "key Space 4",
+  "wait 90",
+  "shot 03_tattle_question",
+  "key Space 4",
+  "wait 60",
+  "shot 04_right_reveal",
+  "key Space 4",
+  "wait 90",
+  "shot 05_question2",
+  "key E 4",
+  "wait 60",
+  "shot 06_wrong_reveal",
+  "key Space 4",
+  "dev until results 4000",
+  "wait 30",
+  "shot 07_result",
+  "shot clip_end",
+  "key Q 4",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page",
+  "02_lobby_spoilers_off",
+  "03_tattle_question",
+  "04_right_reveal",
+  "05_question2",
+  "06_wrong_reveal",
+  "07_result"
+ ],
+ "log_must": [
+  "\\[quiz\\] up",
+  "\\[quiz\\] trial begins \\(difficulty 1, spoiler-safe 0\\)",
+  "\\[quiz\\] 1: Whose Tattle is this\\? \\| .* \\| right A \\| kind 12 round -1",
+  "\\[quiz\\] 2: .* \\| right A \\| ",
+  "\\[quiz\\] result: trial, 1 right, 3 strikes",
+  "^\\[quiz\\] Q1 kind 12: player 1 picked A, right, \\+\\d+$",
+  "^\\[quiz\\] Q2 kind \\d+: player 1 picked [A-Y], wrong, [+-]\\d+$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 6,
+  "frames": 30000,
+  "window": "640x480",
+  "feature": "Thwomp's Quiz Show: a Tattle question",
+  "shows": "Start a quiz party -> lobby -> Thwomp's Trial: a Tattle question answered right, then a wrong answer, the result"
+ },
+ "start": "gor_01.s405"
+}

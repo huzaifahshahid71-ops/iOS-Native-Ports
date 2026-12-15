@@ -1,0 +1,45 @@
+{
+ "desc": "Sprint tapped mid-run on a phone (touch controls): Mario runs, the on-screen Sprint button tapped while he runs: within a few frames 150% fast (speed 3.38); tapped again while still running: back to 2.25",
+ "groups": [
+  "sprint_midmove"
+ ],
+ "versions": [
+  "us"
+ ],
+ "build": "touch",
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "input": [
+  "wait 60",
+  "expect control 120",
+  "where",
+  "through stick 127 0",
+  "expect motion run 30",
+  "dev hold touch sprint 4",
+  "wait 6",
+  "expect moved 30 10",
+  "dev hold touch sprint 4",
+  "wait 6",
+  "expect motion move 10",
+  "release",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[touch\\] sprint button: on",
+  "\\[touch\\] sprint button: off",
+  "expect moved 30: \\d+ units in \\d+ frames \\(motion \\d+, speed 3\\.3[78]",
+  "(?s)expect moved 30: .*expect motion move: ok after \\d+ frames \\(motion \\d+, speed 2\\.25"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 150
+}

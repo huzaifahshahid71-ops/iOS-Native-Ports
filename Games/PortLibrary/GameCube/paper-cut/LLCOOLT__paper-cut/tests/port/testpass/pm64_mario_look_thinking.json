@@ -1,0 +1,82 @@
+{
+ "desc": "Mario's Paper Mario 64 look thinking (Petal Meadows' Goombas, hei_00 battle 4): at the command menu Mario1's Thinking (PM64's pose while a move is picked, for TTYD's fists-up command wait); then dizzy (mario_status 3) TTYD's hand-to-chin M_X_1 is PM64's own dizzy idle (bMarioIdleAnims: MarioB1's Sick, its sway), as he waits through the turns after his Jump",
+ "groups": [
+  "pm64",
+  "pm64_mario_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_STYLISH_AUTO": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "pm64_mario_look": 1,
+  "ac_attack_assist": 2,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "until battle menu mario 3000",
+  "foe_hp 99",
+  "wait 30",
+  "shot menu",
+  "mario_status 0x3 1",
+  "wait 10",
+  "until battle cursor=jump 600",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 150",
+  "wait 20",
+  "shot d00",
+  "wait 20",
+  "shot d01",
+  "wait 20",
+  "shot d02",
+  "wait 20",
+  "shot d03",
+  "wait 20",
+  "shot d04",
+  "wait 20",
+  "shot d05",
+  "wait 20",
+  "shot d06",
+  "wait 20",
+  "shot d07",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "menu",
+  "d02",
+  "d06"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] mario look: M_C_3 \\(battle\\) as player sprite 0 anim 33,",
+  "\\[pm64\\] mario look: M_X_1 \\(battle\\) as player sprite 2 anim 6,",
+  "\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] host model shown",
+  "\\[pm64\\] mario look table: .* which the ROM hasn't"
+ ],
+ "timeout": 240
+}

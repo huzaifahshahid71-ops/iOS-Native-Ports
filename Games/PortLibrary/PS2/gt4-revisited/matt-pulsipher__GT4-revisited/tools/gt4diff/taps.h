@@ -1,0 +1,146 @@
+#pragma once
+
+// gt4r_diff's comparison of the race step (step.cpp): the car record of the user's own program read
+// into ours (sim::Record: the engine's mirror through sim::layout, and the extra part each area of
+// sim::rules keeps), and "taps": routines of the program compared with ours in place, at every call the
+// running step makes of them.
+
+#include "orig.h"
+
+#include "gt4r/sim/car_layout.h"
+#include "gt4r/sim/program.h"
+#include "gt4r/sim/record.h"
+#include "sim/exact/car_record.h"
+#include "sim/exact/race_inputs.h"
+
+#include <functional>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace gt4r::diff {
+
+namespace ex = gt3r::sim::exact;
+
+// The record's bytes as the program has them.
+struct Image {
+    std::vector<u8> car, params;
+};
+Image read_image(Ee& ee, u32 car);
+// The members of ours that have a place (sim::layout, sim::extra_fields), from an image; the others stay
+// as they are.
+void load(sim::Record& r, const Image& image);
+
+// A member of ours that has a place in Gran Turismo 4's record.
+struct Slot {
+    std::string name; // "w[2].susp"
+    u32 size = 0;
+    sim::layout::Place place;
+    size_t member = 0; // its offset in sim::Record
+    bool real = false; // a float
+};
+const std::vector<Slot>& slots();
+
+// What a routine returns or leaves behind a pointer, which our routine gives at the call's entry and the
+// program's is compared with at its exit.
+struct Out {
+    enum Where : u8 { F0, V0, Mem } where = F0;
+    std::string name;
+    u32 address = 0; // Mem
+    u32 bits = 0;
+    u32 size = 4;
+    bool real = true;
+};
+
+// What a tap's routine is given: the interpreter at the routine's entry (its argument registers), the
+// car's record there, and the race's tables as our session builds them.
+struct TapCall {
+    Ee& ee;
+    const OrigRace& race;
+    int car_index;
+    sim::Record& rec;
+    ex::Car& car;
+    const ex::RaceInputs& inputs;
+    std::vector<Out> outs;
+    // The results ours expects the program's call to give.
+    void ret_f(const char* name, gt3r::ee::F v) { outs.push_back({Out::F0, name, 0, v.bits, 4, true}); }
+    void ret_i(const char* name, u32 v) { outs.push_back({Out::V0, name, 0, v, 4, false}); }
+    void mem_f(const char* name, u32 address, gt3r::ee::F v) { outs.push_back({Out::Mem, name, address, v.bits, 4, true}); }
+    void mem_i(const char* name, u32 address, u32 v, u32 size = 4) { outs.push_back({Out::Mem, name, address, v, size, false}); }
+};
+struct Tap {
+    u32 address;
+    const char* name;
+    // Which car the call is for, from the registers at entry (the car's address; 0: not a car's call).
+    std::function<u32(Ee&)> car_of;
+    // Ours, on our record.
+    std::function<void(TapCall&)> ours;
+    // Fields not compared (their names' prefixes), for what the routine writes and ours does elsewhere.
+    std::vector<std::string> skip = {};
+};
+
+struct FieldStat {
+    u64 calls = 0, off = 0;
+    double worst = 0; // the largest difference (relative for floats)
+    std::string example;
+};
+struct TapStat {
+    std::string name;
+    u64 calls = 0, clean = 0;         // calls, and those with every compared field equal
+    std::map<std::string, FieldStat> fields; // the fields that differed at least once
+    std::map<u32, u64> unplaced_car, unplaced_params; // record offsets the program wrote that no field of ours has a place for
+    std::map<std::string, u64> written;               // the fields the program changed
+};
+
+class Taps {
+public:
+    Taps(Ee& ee, const OrigRace& race, const ex::RaceInputs& inputs) : ee_(ee), race_(race), inputs_(inputs) {}
+    void add(Tap tap);
+    const std::vector<TapStat>& stats() const { return stats_; }
+    const TapStat* stat(const std::string& name) const {
+        for (const TapStat& s : stats_)
+            if (s.name == name) return &s;
+        return nullptr;
+    }
+    void print() const;
+
+private:
+    struct Pending {
+        size_t tap;
+        u32 sp, car;
+        int index;
+        Image before;
+        sim::Record mine;
+        std::vector<Out> outs;
+    };
+    void enter(size_t tap);
+    void leave(u32 ra);
+    Ee& ee_;
+    const OrigRace& race_;
+    const ex::RaceInputs& inputs_;
+    std::vector<Tap> taps_;
+    std::vector<TapStat> stats_;
+    std::map<u32, std::vector<Pending>> pending_; // by return address
+};
+
+void add_taps_aids(Taps& taps); // the driving aids' phase and routines (taps_aids.cpp)
+void add_taps_steer(Taps& taps); // the steering phase and its routines (taps_steer.cpp)
+void add_step_taps(Taps& taps);  // the step's other ported routines (step.cpp)
+void add_taps_near(Taps& taps);   // proximity, slipstream, the speed-switched part (taps_near.cpp)
+void add_taps_phases(Taps& taps); // phases 1, 2, 3, 6, the preparation, the hit records (taps_phases.cpp)
+void add_taps_input(Taps& taps);  // the driver's input (taps_input.cpp)
+void add_taps_start(Taps& taps);  // the start's hold, the attitude's start hold, the rolling hold and its release (taps_start.cpp)
+void add_taps_force(Taps& taps);  // the steering wheel's force (taps_force.cpp)
+void add_taps_parts(Taps& taps);  // the spring rate 0x35D248, the wheels' emits 0x3668F0 (taps_parts.cpp)
+// GT4R_STEP_CATEGORY / GT4R_STEP_SIT (taps_parts.cpp): the first car's category forced before the run, its handbrake pulled.
+void parts_before_run(Ee& ee, const OrigRace& o);
+void parts_before_step(int step, Pad& pad);
+// The car's set-up as the conductor's initialisation runs it and the race step's start hold per car (taps_start.cpp: before
+// the initialisation), and what GT4R_START_* asks of the race before each step.
+void install_setup_taps(Ee& ee, const OrigRace& race, const ex::RaceInputs& inputs);
+void start_before_step(Ee& ee, OrigRace& o, int step);
+void print_start_spans();
+void start_spans(const std::function<void(const std::string& name, u64 calls, u64 clean)>& each);
+void set_step_program(const sim::Program* program); // the program whose tables those taps read (run_step sets its own)
+
+} // namespace gt4r::diff

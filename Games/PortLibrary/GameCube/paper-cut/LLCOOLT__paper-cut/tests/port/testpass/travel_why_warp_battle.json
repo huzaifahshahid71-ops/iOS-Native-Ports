@@ -1,0 +1,37 @@
+{
+ "desc": "Practice's warp refused says why, one reason, not \"Only in the field, and not online or in a replay.\" for all (GitHub #79, #94): a warp from Petal Meadows' hei_00 to hei_01 goes; asked again in a battle there it is refused with \"Only in the field.\" (logged by the warp's own refusal, portRoomWarpRefusal)",
+ "groups": [
+  "travel",
+  "warpmap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "25",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "timeout": 200,
+ "input": [
+  "wait 60",
+  "practice warp hei_01",
+  "wait_map hei_01 600",
+  "wait 120",
+  "battle 4",
+  "until battle menu 1800",
+  "wait 20",
+  "practice warp gor_01",
+  "wait 30",
+  "shot w01_battle",
+  "end"
+ ],
+ "log_must": [
+  "^\\[practice\\] warp refused: Only in the field\\.$"
+ ],
+ "log_must_not": [
+  "^\\[practice\\] warp refused: Only in the field, and not online"
+ ],
+ "new": true
+}

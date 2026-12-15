@@ -1,0 +1,35 @@
+{
+ "desc": "Super Paper Mario's soundtrack (a Lab) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it), the 11-29 place: Riverside Station (eki; its field track BGM_STG6_HOM1 and the BGM_M_ variant) plays SPM's Mount Lineland theme (map_stg1_1, the one chapter-1 field stream); the same tracks in the Excess Express's hom keep the default map. Checked by the lookup each room makes ($TTYD_SPM_MUSIC_CHECK)",
+ "groups": [
+  "audio",
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "eki_00",
+  "TTYD_STORY": "25",
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_MUSIC_CHECK": "eki_00:BGM_STG6_HOM1,eki_03:BGM_STG6_HOM1,eki_00:BGM_M_STG6_HOM1,hom_00:BGM_STG6_HOM1",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "spm_music": 1
+ },
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[spm\\] music check: BGM_STG6_HOM1 in eki_00: map_stg1_1_44k_e_lp$",
+  "^\\[spm\\] music check: BGM_STG6_HOM1 in eki_03: map_stg1_1_44k_e_lp$",
+  "^\\[spm\\] music check: BGM_M_STG6_HOM1 in eki_00: map_stg1_1_44k_e_lp$"
+ ],
+ "log_must_not": [
+  "music check: BGM_STG6_HOM1 in hom_00: map_stg1_1",
+  "can't be played",
+  "\\[spm\\] link refused"
+ ],
+ "timeout": 180,
+ "new": true
+}

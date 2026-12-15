@@ -1,0 +1,75 @@
+{
+ "desc": "Settings redesign, the Tattle Log's other logs: its page with the strip (This game, Card players: still tattle), X to the card players' book in its place (still tattle_cards), B back to the Tattle Log (still tattle_back), X again and X once more round to This game (still tattle_round). The GameCube menu look, 16:9 (1280x720)",
+ "groups": [
+  "s3",
+  "s3_journal",
+  "s3_journal_tattle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_GSWF": "64",
+  "TTYD_LABS": "all,-pm64_integration"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "timeout": 900,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log down 4 300",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot tattle",
+  "press x",
+  "wait 60",
+  "shot tattle_cards",
+  "press b",
+  "wait 40",
+  "shot tattle_back",
+  "press x",
+  "wait 40",
+  "press x",
+  "wait 40",
+  "shot tattle_round",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "tattle",
+  "tattle_cards",
+  "tattle_back",
+  "tattle_round"
+ ],
+ "log_must": [
+  "^\\[s3\\] journal: Tattle Log page Card players$",
+  "^\\[s3\\] journal: Tattle Log page This game$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "font: no glyph for"
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "desc": "The remake's soundtrack (docs/REMAKE_MUSIC.md), the Glitz Pit's lobby early in chapter 3 (tou_02, story 130, BGM_STG3_TOU2): with synthetic Switch Opus files named as the remake names The Glitz Pit and Glitz Pit exploration theme (tools/port/make_nx_opus_test.py: no game audio), The Glitz Pit plays, as the remake's own tables pair it (before, the game's music played here)",
+ "groups": [
+  "audio",
+  "remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": ["--seconds", "2"],
+   "dest": "remake_music/#h0538488c5b8e9e37.lopus"
+  },
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": ["--seconds", "2", "--seed", "2"],
+   "dest": "remake_music/#hc7a5910f92fe5cd7.lopus"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "tou_02",
+  "TTYD_STORY": 130,
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "log_must": [
+  "^\\[remake\\] folder: 2 music files, 2 playable",
+  "^\\[music\\] BGM_STG3_TOU2: Remake: #h0538488c5b8e9e37 \\("
+ ],
+ "log_must_not": [
+  "can't be played",
+  "BGM_STG3_TOU2: Remake: #hc7a5910f92fe5cd7"
+ ],
+ "timeout": 180
+}

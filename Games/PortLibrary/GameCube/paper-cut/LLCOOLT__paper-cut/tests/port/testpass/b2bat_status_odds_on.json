@@ -1,0 +1,67 @@
+{
+ "desc": "Status odds on (with Damage preview and See enemy HP, so nothing need be Tattled): Sleepy Stomp worn; a fight, Jump's list, Sleepy Stomp picked; beside the hand over the Goomba, the stomp's damage and under it Sleep's chance (sure, likely, unlikely or immune with its percent). The stomp played out, the partner's turn next. Stills: the target with the odds, the partner's menu after",
+ "groups": [
+  "battle_aids",
+  "ballot2_battle",
+  "b2bat_status_odds"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_BADGES": "0xF5"
+ },
+ "settings": {
+  "status_odds": 1,
+  "damage_preview": 1,
+  "see_enemy_hp": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot odds",
+  "press a",
+  "wait_command partner 3000",
+  "wait 30",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] status_odds on: a target's status odds shown",
+  "^\\[odds\\] .*: Sleep: (sure|immune|likely \\([0-9]+%\\)|unlikely \\([0-9]+%\\))$",
+  "^\\[preview\\] .*: (up to [0-9]+|[0-9]+ damage)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "odds",
+  "after"
+ ]
+}

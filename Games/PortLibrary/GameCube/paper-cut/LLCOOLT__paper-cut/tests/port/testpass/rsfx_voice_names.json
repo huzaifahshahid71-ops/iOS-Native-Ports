@@ -1,0 +1,12 @@
+{
+ "desc": "remake-sound: remake voice names that play a sound filed under another name (remake_sound_tables_pc.c rsVoiceSound, read at run time from the voice files): the voice table is read, the coverage counts sounds paired through it, the SNB battle sound plays the remake's voice for it, and hei_00's monument scene sound (a list voice) plays its first member",
+ "groups": [],
+ "versions": ["us"],
+ "backend": "offscreen",
+ "settings": {"remake_music": 1},
+ "user_from": "remake2d_prepare",
+ "env": {"TTYD_MAP": "hei_00", "TTYD_STORY": "405", "TTYD_LABS": "remake_music,remake_maps", "TTYD_REMAKE_MUSIC_DIR": "{remakedir}", "TTYD_REMAKE_SFX": "1", "TTYD_REMAKE_SFX_LOG": "1", "TTYD_REMAKE_SFX_COVERAGE": "1", "TTYD_REMAKE_SFX_PLAY": "+650,SFX_BTL_SNB_ATTACK1,SFX_OFF1_ROCK_BREAK1", "TTYD_EXIT_FRAMES": "1500"},
+ "timeout": 600,
+ "input": ["press_until_control b 900", "wait 420", "end"],
+ "log_must": ["^\\[input\\] end$", "^\\[remake sound\\] tables from the remake's files: .*; [1-9]\\d{4} voice names$", "^\\[remake sfx\\] coverage: \\d+ of \\d+ sounds play the remake's \\(\\d+ by the table, \\d+ by its own name, ([4-9]|[1-9]\\d+) through a remake voice name\\)", "SFX_BTL_SNB_ATTACK1 -> #hf89f1b29b4b73b8a, the remake's voice for #h16415179911f835e", "SFX_OFF1_ROCK_BREAK1 -> #h2ef7d39b2163d371 = #h2d37fa3b839a82e1 \\(the scene's one sound"]
+}

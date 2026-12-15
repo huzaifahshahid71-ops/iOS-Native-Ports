@@ -1,0 +1,101 @@
+{
+ "desc": "\"Previously on...\" (Lab recap) from its real entry in the Journal: chapter 3 (story 150) in Rogueport with Goombella, Koops, Flurrie and Yoshi (hatched at story 137); Start, the Journal tab, its Recap entry (the last: up from the top), A; the Start menu closes and the recap opens over the field: its three pages (the chapter and the story so far, what's next, the party) turned on and one back, then closed; the field takes the controls back with the stick still held. Variant phone: a phone sideways (2532x1170, the touch build): the on-screen controls and taps (0.6.0: the recap is over the open Start menu, the touch controls hidden under it: closed by a tap on its Skip key.)",
+ "groups": [
+  "grad_e",
+  "grad_recap",
+  "grad_e_phone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "recap",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "dev mash touch start menu 600",
+  "dev expect menu open",
+  "wait 60",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch a 4",
+  "wait 40",
+  "press_until_log up recap 300",
+  "wait 30",
+  "shot journal_recap_row",
+  "dev touch a 4",
+  "wait_page 300",
+  "wait 40",
+  "dev touch y 4",
+  "wait 40",
+  "dev touch a 4",
+  "wait 150",
+  "shot recap_page1",
+  "tap 0.75 0.5",
+  "wait 40",
+  "shot recap_page2",
+  "tap 0.75 0.5",
+  "wait 40",
+  "shot recap_page3",
+  "tap 0.25 0.5",
+  "wait 40",
+  "tap 0.2467 0.807",
+  "wait 60",
+  "shot recap_closed",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "journal_recap_row",
+  "recap_page1",
+  "recap_page2",
+  "recap_page3",
+  "recap_closed",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[recap\\] asked for from the Journal",
+  "^\\[recap\\] built: story 150, chapter 3, map gor_01",
+  "^\\[recap\\] shown \\(from the Journal\\)",
+  "^\\[recap\\] page 3",
+  "^\\[recap\\] closed \\(skipped, on page 2\\)",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[flows\\] ok: menu open",
+  "^\\[s3\\] journal: progress: Recap page$",
+  "^\\[s3\\] journal: progress: Recap asked$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "\"Previously on...\"",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "start": "gor_01.s150.p1-2-5-4"
+}

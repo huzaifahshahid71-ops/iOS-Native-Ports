@@ -1,0 +1,73 @@
+{
+ "desc": "Modes in the world: Professor Frankly at a step of the story (STORY_STG1_30_ZESS_T: he waits by his door to see Mario to the Thousand-Year Door): his talk is the game's alone, no offer after it",
+ "groups": [
+  "world_entrances",
+  "world_game_hosts"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02,w_bero",
+  "TTYD_STORY": "64",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SET_world_entrances": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto -216 0 -20",
+  "wait 30",
+  "hold up 20",
+  "wait 10",
+  "press a",
+  "until control 600",
+  "wait 60",
+  "goto -140 0 -180",
+  "wait 30",
+  "hold up 4",
+  "wait 20",
+  "shot room_frankly",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot own_talk",
+  "press_until_control a 4000",
+  "wait 30",
+  "shot after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "own_talk",
+  "after"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_frankly in gor_02: the game's own host, its talk over: no offer",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] error: ",
+  "its talk over: the offer"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

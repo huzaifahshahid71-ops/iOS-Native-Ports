@@ -1,0 +1,89 @@
+{
+ "desc": "Pixls v2: Slim's gate 1 in mri_03, at its place (a laser curtain in the nook between the red cell and the pot, 210 0 -66): a still of it from beside, then Mario walked up in front of it, Slim's ability by X, and up into it: solved where it stands, its reward given",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_slim"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "mri_03",
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_6": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 150 20 -6",
+  "wait 60",
+  "until still 300",
+  "goto 150 20 -6",
+  "wait 90",
+  "shot gate",
+  "where vantage",
+  "goto 210 20 -16",
+  "wait 120",
+  "until still 300",
+  "where before",
+  "shot clip_start",
+  "press x",
+  "wait 70",
+  "shot ability",
+  "hold up 40",
+  "wait 10",
+  "shot through",
+  "wait 40",
+  "shot reward",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Slim: gate 1 \\(\\S+ kind \\d+\\) placed at 210 0 -66$",
+  "^\\[pixl\\] Slim: turns sideways$",
+  "^\\[pixl\\] Slim: slipped through a gap$",
+  "^\\[pixl\\] Slim: gate 1 solved$",
+  "^\\[pixl\\] Slim: gate 1 reward -?\\d+$",
+  "where: map 'mri_03', .*control 1"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "drawn-model change",
+  "reward refused",
+  "not placed: no place",
+  "test picture"
+ ],
+ "timeout": 420,
+ "expect_shots": [
+  "gate",
+  "ability",
+  "through",
+  "reward"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "640x480",
+  "feature": "Pixl Slim gate 1 (mri_03)",
+  "shows": "Slim's gate at its place, solved by the ability"
+ }
+}

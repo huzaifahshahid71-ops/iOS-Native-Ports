@@ -1,0 +1,53 @@
+{
+ "desc": "Play as Bowser (#pt2 cliffordlonghead 11-24): B held breathes fire on and on as in his intermissions (koopa.c kpaFireAttack); a yellow hammer block (Rogueport Sewers' Lv1 big block) broken by the held breath, the flame kept up while B is held and faded when it is let go",
+ "groups": [
+  "firebreath"
+ ],
+ "settings": {
+  "playable_luigi": 3
+ },
+ "env": {
+  "TTYD_MAP": "tik_15",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 5",
+  "goto -312 0 -25",
+  "wait 15",
+  "stick -60 0 3",
+  "wait 10",
+  "where mobjs",
+  "shot h0_before",
+  "through b",
+  "wait 20",
+  "shot h1_flame",
+  "wait 40",
+  "shot h2_held",
+  "where effects",
+  "wait 40",
+  "shot h3_held_long",
+  "where effects",
+  "where mobjs",
+  "release",
+  "wait 50",
+  "shot h4_released",
+  "where effects",
+  "where mobjs",
+  "end"
+ ],
+ "expect_shots": [
+  "h2_held",
+  "h3_held_long",
+  "h4_released"
+ ],
+ "log_must_not": [
+  "has no KPA_A",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 150,
+ "log_must": [
+  "\\[firebreath\\] field: flame \\d+",
+  "\\[firebreath\\] field: held breath \\(flame \\d+, B held\\)",
+  "\\[firebreath\\] field: held breath ends after (8\\d|9\\d|1\\d\\d) frames"
+ ]
+}

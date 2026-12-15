@@ -1,0 +1,199 @@
+#start map=rsh_02_a story=334 party=5,1,2,3,4,6 level=20 hp=40 fp=35 coins=200 maxsp=600 stars=63 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR,ITEM_GOLD_STAR,ITEM_RUBY_STAR,ITEM_SAPPHIRE_STAR flags=@rogueport_open,@ch2_sewers_cleared,@ch2_great_tree_done
+#end story=340 map=aji_16
+#env TTYD_GOD_POWER=2
+# Full run, segment 77c: Poshley Heights and the Garnet Star (334 -> 340). Out of Mario's cabin (rsh_02_a), east to
+# rsh_01_a and off the train by its south door: the station, two screens south-east, the sanctum manager's poster
+# (a_harigami: Pennington, 335) and north into the sanctum (pik_02): the fake star taken, the three guests (336).
+# The blue switch (sw, -300 330 -975) up on the left third tier (330) opens the curtain (337): the Spring Jump
+# (a jump with A held through the landing, three turns of the stick, A let go: up ~315) grabs the ceiling bars
+# (attr 0x40000; hanging, the stick moves Mario 1 a frame, A lets go): from the floor jav_2 (292, z -196) west to
+# the left second tier (230), from there jav_3 (394, z -465) west to the third. North along it, a jump onto the
+# switch. The hidden pipe
+# (dokan, -166 -1010, top 40) behind it, down to h_dokan, through h_bero to pik_03: the altar, the real Garnet Star
+# (338) and the Dark Boos; back through s_bero to pik_02 and up the pipe (h_dokan -> dokan): Pennington (339); out
+# s_bero: Peach's interlude (aji_10 -> aji_16, 340). GitHub #68 ("chapter 6 finale pipe" crash): the pipe is walked
+# both ways as a player does, `where` on each side.
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to a_tobira_5_heya stop 300
+walk_to -220 -40 8
+press a                          # out of cabin 5
+wait 30
+press_until_control a 600
+on_map rsh_02_a walk_to 370 0 900
+on_map rsh_02_a walk_to 380 -100 300
+on_map rsh_02_a stick 127 0 30
+on_map rsh_02_a press a
+on_map rsh_02_a press_until_control a 3000
+on_map rsh_02_a walk_to -370 0 300
+on_map rsh_02_a walk_to 370 0 900
+on_map rsh_02_a walk_to 380 -100 300
+on_map rsh_02_a stick 127 0 30
+on_map rsh_02_a press a
+on_map rsh_02_a press_until_control a 3000
+walk_to 100 25 600               # rsh_01_a: round the corridor's obstacle
+walk_to 220 30 300
+walk_to 220 52 120
+walk_to 220 90 6
+press a                          # its south door: Poshley Heights
+press_until_control a 6000
+where
+walk_to se_bero 1500
+press_until_control a 3000
+where
+walk_to se_bero 1500
+press_until_control a 3000
+where
+walk_to a_harigami stop 1500
+where
+press a                          # the poster: Pennington (335)
+press_until_story a 335 3000
+press_until_control a 3000
+where
+walk_to n_bero 1500              # the sanctum: the fake star, the three guests (336)
+press_until_story a 336 6000
+press_until_control a 6000
+where
+walk_to -150 -150 1500           # under the second ceiling bar (jav_2: y 292, z -200..-192; a cube on it at x -130..130)
+walk_to -185 -196 300
+walk_to -185 -196 30
+where
+hold a 40                        # the Spring Jump: a jump with A held through the landing, the stick turned (3 turns: full charge), A let go
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+wait 70
+where
+# hanging (mot_jabara 0x47): the grab's spin and swing take ~100-200 frames, and the stick only counts once the
+# swing is at its back end (state 5/0xf); then 0x50 moves x by sin(stick angle) a frame. Straight up enters 0x50
+# without moving x (sin 0), so the walk west below has an exact length whatever the swing's timing.
+stick 0 127 250
+where
+stick -127 0 85                  # hanging under it: west 1 a frame, over the left second tier (x -290..-240, 230)
+where
+press a                          # let go: onto the tier
+wait 60
+where
+walk_to -265 -400 900            # north along it, under the third bar (jav_3: y 394, z -469..-461)
+walk_to -265 -465 300
+walk_to -265 -465 30
+where
+hold a 40                        # the Spring Jump: a jump with A held through the landing, the stick turned (3 turns: full charge), A let go
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+stick 0 127 3 a
+stick 90 90 3 a
+stick 127 0 3 a
+stick 90 -90 3 a
+stick 0 -127 3 a
+stick -90 -90 3 a
+stick -127 0 3 a
+stick -90 90 3 a
+wait 70
+where
+stick 0 127 250                  # the swing settles (see the first bar)
+where
+stick -127 0 40                  # west over the left third tier (x -330..-280, 330)
+where
+press a
+wait 60
+where
+walk_to -305 -900 1200           # north along the third tier to the blue switch (-300 330 -975)
+walk_to -300 -945 300
+where
+stick 0 127 10 a                 # a jump north onto it: the curtain opens (337)
+stick 0 127 4
+where
+press_until_story a 337 3000
+press_until_control a 3000
+where
+walk_to -100 -930 900            # east off the tiers, down to the floor
+where
+walk_to -166 -970 900
+stick 0 127 10 a                 # a jump north onto the hidden pipe (top 40)
+stick 0 127 4
+wait 15
+walk_to -166 -1010 60
+where                            # #68: on the pipe
+hold down 30                     # down the pipe: h_dokan
+wait 60
+press_until_control a 3000
+where                            # #68: out of the pipe
+walk_to h_bero 900
+press_until_map a pik_03 3000
+press_until_control a 3000
+where
+walk_to 0 -930 2500
+walk_to 0 -945 60
+press a                          # the altar: the real Garnet Star (338), the Dark Boos
+press_until_story a 338 6000
+press_until_control a 6000
+where
+walk_to s_bero 2500
+press a
+press_until_map a pik_02 3000
+press_until_control a 3000
+where                            # #68: before the pipe back up
+walk_to h_dokan stop 900
+hold down 30                     # up the pipe (h_dokan -> dokan): Pennington (339)
+press_until_story a 339 6000
+press_until_control a 6000
+where                            # #68: after the pipe
+walk_to s_bero 2500              # out: Peach (aji_10 -> aji_16, 340)
+press_until_story a 340 6000
+press_until_control a 6000
+where
+save
+end

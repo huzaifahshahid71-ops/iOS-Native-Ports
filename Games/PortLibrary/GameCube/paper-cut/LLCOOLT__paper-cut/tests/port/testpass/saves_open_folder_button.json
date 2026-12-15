@@ -1,0 +1,36 @@
+{
+ "desc": "Saves > Open the save folder, pressed on the page (TTYD_UI_CLICK's ui_click, as a click): the user folder handed to the system as a file:// link (offscreen: logged, not shown) and the page's 'Couldn't open the folder. It is here: ...' under the button",
+ "groups": [
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {},
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Saves",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "wait 300",
+  "shot open_folder_before",
+  "ui_click Open the save folder",
+  "wait 60",
+  "shot open_folder_said",
+  "end"
+ ],
+ "expect_shots": [
+  "open_folder_before_ui",
+  "open_folder_said_ui"
+ ],
+ "log_must": [
+  "^\\[ui\\] click Open the save folder",
+  "^\\[offscreen\\] open file:///.+: not shown"
+ ],
+ "timeout": 150
+}

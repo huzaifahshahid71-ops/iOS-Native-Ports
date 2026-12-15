@@ -1,0 +1,81 @@
+{
+ "desc": "Remake look ON, shared size: Magnus von Grapple 2.0 (aji_14, battle 5). His body (BTDS) now draws at the shared size 5.00 (was 6.0 fitted); the wrecked 1.0 (c_mb_robo_c, mri_01) shares it too. Gates: the body's size line says 5.000 (shared), no crash",
+ "groups": [
+  "remake_anim",
+  "remake_size"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "aji_14",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P1_PRESS": "a@ac~6",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_STORY": "405"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "ac_guard_assist": 2,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait 60",
+  "maxhp 99",
+  "battle 5",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "wait 20",
+  "shot clip_start",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "wait_command partner 3600",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "wait_command mario 3600",
+  "wait 30",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "width": 640,
+  "feature": "Remake look, shared size: Magnus von Grapple 2.0",
+  "shows": "Mario's and the partner's turns against Magnus 2.0, at the shared size"
+ },
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] size c_mb_robo_2b: k 5\\.000 \\(shared\\)"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "new": true
+}

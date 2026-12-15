@@ -1,0 +1,46 @@
+{
+ "desc": "The item wheel (0.6.0): a Mushroom, a Honey Syrup and a Fire Flower in the bag (given in reverse: the bag puts the newest first); $TTYD_ITEM_WHEEL_TEST holds it open on slot 1 (the Fire Flower isn't a field item: two slots) and lets go: the Honey Syrup goes to Mario through the item tap. Shot: the ring open",
+ "groups": [
+  "menus",
+  "qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "0x84,0x9A,0x94",
+  "TTYD_ITEM_WHEEL_TEST": "1,60",
+  "TTYD_EXIT_FRAMES": 700
+ },
+ "input": [
+  "until still 1320",
+  "wait 20",
+  "shot clip_start",
+  "shot ring",
+  "wait 200",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "ring"
+ ],
+ "log_must": [
+  "\\[itemwheel\\] open: 2 items: 148\\(x1\\) 154\\(x1\\)",
+  "\\[itemwheel\\] item 154 \\(bag place 1\\) chosen, on Mario",
+  "\\[companion\\] item 154 \\(slot 1\\) used on Mario",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "The item wheel",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

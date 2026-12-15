@@ -1,0 +1,49 @@
+{
+ "desc": "Settings persist, launcher to game (part 1, the file): the full run's 02 checkpoint loaded as file 1 and saved with Settings per save file on, its block saying Fast battle menus off",
+ "groups": [
+  "saves",
+  "settings_persist"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "settings": {
+  "settings_per_file": 1,
+  "save_library": 1,
+  "fast_battle_menus": 0
+ },
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "save",
+  "wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[savefiles\\] file \\S+ saved with its own settings"
+ ],
+ "timeout": 240
+}

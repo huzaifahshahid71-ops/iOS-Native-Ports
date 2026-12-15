@@ -1,0 +1,158 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 10:00:00 -0500
+Subject: [PATCH] gfx: the frame buffers grow before a frame fills them
+
+The frame's vertex and index buffers grew only after a frame had
+overflowed them, and that frame left its draws out: a pop on screen. An
+iPhone entering gor_04 with the remake rooms on left one out (its 6 MiB
+vertex buffer 2 KB short), a PC the same room (16 MiB, grown to 29 after).
+
+Now begin_frame grows them ahead: by half again what the frames since the
+last begin used once that is three quarters of a buffer, and to what the
+application reserved (AuroraReserveFrameBuffers, for a heavy scene before
+its first frame). The caps are as before.
+---
+diff --git a/include/dolphin/gx/GXAurora.h b/include/dolphin/gx/GXAurora.h
+index 45ec7b3..4ecad43 100644
+--- a/include/dolphin/gx/GXAurora.h
++++ b/include/dolphin/gx/GXAurora.h
+@@ -297,6 +297,14 @@ void AuroraTrimPipelines(void);
+ /** The pipelines built and kept now. */
+ u32 AuroraLivePipelines(void);
+ 
++/**
++ * Room for at least this many bytes of vertices and indices in each frame from the next one on (the frame's buffers
++ * grown before it starts, within their caps): a scene about to draw much more than the frames before it (a heavy
++ * room's load) so no draw of its first frame is left out. The buffers also grow by themselves once a frame uses
++ * three quarters of one.
++ */
++void AuroraReserveFrameBuffers(u32 vertexBytes, u32 indexBytes);
++
+ //
+ // Frame recording and replay (frame interpolation, a second stereo eye: the application's frame drawn again
+ // without running its draw code).
+diff --git a/lib/dolphin/gx/GXAurora.cpp b/lib/dolphin/gx/GXAurora.cpp
+index a23fc11..4781e23 100644
+--- a/lib/dolphin/gx/GXAurora.cpp
++++ b/lib/dolphin/gx/GXAurora.cpp
+@@ -15,6 +15,7 @@
+ #include "../../gfx/readback/readback.hpp"
+ #include "../../gfx/recording.hpp"
+ #include "../../gfx/pipeline_cache.hpp"
++#include "../../gfx/frame.hpp"
+ #include "../../gx/fifo.hpp"
+ #include "../../gx/readback.hpp"
+ #include "../../gx/texture.hpp"
+@@ -75,6 +76,10 @@ void AuroraTrimPipelines(void) { aurora::gfx::trim_pipelines(); }
+ 
+ u32 AuroraLivePipelines(void) { return static_cast<u32>(aurora::gfx::live_pipelines()); }
+ 
++void AuroraReserveFrameBuffers(u32 vertexBytes, u32 indexBytes) {
++  aurora::gfx::detail::reserve_frame_buffers(vertexBytes, indexBytes);
++}
++
+ void GXSetViewportRender(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz) {
+   GX_WRITE_AURORA(GX_AURORA_LOAD_VIEWPORT_RENDER);
+   GX_WRITE_F32(left);
+diff --git a/lib/gfx/frame.cpp b/lib/gfx/frame.cpp
+index 42a5b04..a316e1f 100644
+--- a/lib/gfx/frame.cpp
++++ b/lib/gfx/frame.cpp
+@@ -774,6 +774,24 @@ static bool s_growOutOfMemory = false; // (grow_frame_buffers: the larger buffer
+ bool grow_frame_buffers() {
+   uint64_t wantVerts = 0, wantIndices = 0;
+   take_frame_shortfall(wantVerts, wantIndices);
++  // ahead of a full buffer, not after it: a frame that used three quarters of one grows it by half what it used
++  // (grown() then adds its quarter), and room the application reserved (AuroraReserveFrameBuffers: a heavy room's
++  // load, before its first frame) is made before the next frame. A draw left out is a pop on screen: an iPhone's
++  // gor_04 left one out on entry, the 6 MiB buffer 2 KB short (flight record 11-30), a PC's 16 MiB one at the same
++  // room the same way
++  {
++    uint64_t peakVerts = 0, peakIndices = 0, resVerts = 0, resIndices = 0;
++    take_frame_peak(peakVerts, peakIndices);
++    take_frame_reserve(resVerts, resIndices);
++    if (peakVerts > VertexBufferSize / 4 * 3) {
++      wantVerts = std::max(wantVerts, peakVerts + peakVerts / 2);
++    }
++    if (peakIndices > IndexBufferSize / 4 * 3) {
++      wantIndices = std::max(wantIndices, peakIndices + peakIndices / 2);
++    }
++    wantVerts = std::max(wantVerts, resVerts);
++    wantIndices = std::max(wantIndices, resIndices);
++  }
+   static const bool off = [] {
+     const char* e = SDL_getenv("AURORA_FRAME_GROW");
+     return e != nullptr && e[0] == '0';
+diff --git a/lib/gfx/frame.hpp b/lib/gfx/frame.hpp
+index 3b7ff6a..8cfb882 100644
+--- a/lib/gfx/frame.hpp
++++ b/lib/gfx/frame.hpp
+@@ -21,6 +21,12 @@ const wgpu::Buffer& staging_buffer(size_t slot);
+ // the bytes the last frames' vertex and index buffers would have needed, 0 for one that fitted (recording.cpp;
+ // begin_frame grows the buffers by them)
+ void take_frame_shortfall(uint64_t& verts, uint64_t& indices) noexcept;
++// the most the frames since the last call held in their vertex and index buffers (recording.cpp end_recording), and
++// what the application asked to have room for (AuroraReserveFrameBuffers): begin_frame grows the buffers before a
++// frame can fill them, not after one has left a draw out
++void take_frame_peak(uint64_t& verts, uint64_t& indices) noexcept;
++void reserve_frame_buffers(uint64_t verts, uint64_t indices) noexcept;
++void take_frame_reserve(uint64_t& verts, uint64_t& indices) noexcept;
+ 
+ #ifdef __EMSCRIPTEN__
+ // frames written to host memory, staged with Queue::WriteBuffer (frame.cpp)
+diff --git a/lib/gfx/recording.cpp b/lib/gfx/recording.cpp
+index 69db264..08f2509 100644
+--- a/lib/gfx/recording.cpp
++++ b/lib/gfx/recording.cpp
+@@ -357,6 +357,9 @@ size_t push_needs(const ByteBuffer& target, size_t length, size_t alignment) noe
+ // bytes of every push left out after it; begin_frame grows them by that before the next frame (frame.cpp)
+ uint64_t g_shortUsed[2] = {};
+ uint64_t g_shortBy[2] = {};
++// (end_recording: the frames' most; read and cleared by begin_frame on the same thread) and the room asked for
++std::atomic<uint64_t> g_peakUsed[2] = {};
++std::atomic<uint64_t> g_reserve[2] = {};
+ 
+ void warn_full(uint32_t bit, const char* what, size_t want, size_t room, size_t used = 0) {
+   if (bit == 1 || bit == 2) {
+@@ -738,6 +741,10 @@ RecordedFrame end_recording() {
+   frame.stats.drawCallCount = g_recorder.drawCallCount;
+   frame.stats.mergedDrawCallCount = g_recorder.mergedDrawCallCount;
+   frame.stats.lastVertSize = frame.verts.size();
++  g_peakUsed[0].store(std::max<uint64_t>(g_peakUsed[0].load(std::memory_order_relaxed), frame.verts.size()),
++                      std::memory_order_relaxed);
++  g_peakUsed[1].store(std::max<uint64_t>(g_peakUsed[1].load(std::memory_order_relaxed), frame.indices.size()),
++                      std::memory_order_relaxed);
+   frame.stats.lastUniformSize = frame.uniforms.size();
+   frame.stats.lastIndexSize = frame.indices.size();
+   frame.stats.lastStorageSize = frame.storage.size();
+@@ -844,6 +851,26 @@ void take_frame_shortfall(uint64_t& verts, uint64_t& indices) noexcept {
+   g_shortUsed[0] = g_shortUsed[1] = g_shortBy[0] = g_shortBy[1] = 0;
+ }
+ 
++
++void take_frame_peak(uint64_t& verts, uint64_t& indices) noexcept {
++  verts = g_peakUsed[0].exchange(0);
++  indices = g_peakUsed[1].exchange(0);
++}
++
++void reserve_frame_buffers(uint64_t verts, uint64_t indices) noexcept {
++  uint64_t was = g_reserve[0].load(std::memory_order_relaxed);
++  while (verts > was && !g_reserve[0].compare_exchange_weak(was, verts)) {
++  }
++  was = g_reserve[1].load(std::memory_order_relaxed);
++  while (indices > was && !g_reserve[1].compare_exchange_weak(was, indices)) {
++  }
++}
++
++void take_frame_reserve(uint64_t& verts, uint64_t& indices) noexcept {
++  verts = g_reserve[0].exchange(0);
++  indices = g_reserve[1].exchange(0);
++}
++
+ } // namespace detail
+ 
+ void queue_texture_upload(TextureUpload upload) {
+-- 
+2.53.0
+

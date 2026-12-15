@@ -1,0 +1,48 @@
+{
+ "desc": "Music dips under voices (idea ballot 2), switched off (music_duck 0): the same talk read aloud as b2acc_music_dips_on, every page still said, the music left as it is",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "music_duck"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_SPEECH_LOG": "{out}/speech.txt",
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "120"
+ },
+ "settings": {
+  "tts": 1,
+  "music_duck": 0,
+  "background_input": 1
+ },
+ "input": [
+  "wait 260",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "end"
+ ],
+ "timeout": 300,
+ "file_must": {
+  "speech.txt": [
+   "(?m)^\\S"
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[speech\\] music dips",
+  "OSPanic",
+  "STUCK"
+ ]
+}

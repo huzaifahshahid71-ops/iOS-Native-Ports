@@ -1,0 +1,63 @@
+{
+ "groups": [
+  "modes",
+  "access",
+  "textscale"
+ ],
+ "settings": {
+  "dungeon_master": 1,
+  "pm64_story_enemies": 0,
+  "pm64_enemies": 1,
+  "pm64_enemies_mix": 3,
+  "widescreen": 1,
+  "window_w": 2520,
+  "window_h": 1080,
+  "window_max": 0,
+  "large_text": 4
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": 60,
+  "TTYD_P2_PRESS": "a@500,a@560,a@620,a@680,a@740,a@800,a@860,a@920,a@980,a@1040,a@1100,a@1160,a@1220,a@1280,a@1340,a@1400,a@1460,a@1520,a@1580,a@1640,a@1700,a@1760,a@1820,a@1880,a@1940,a@2000,a@2060",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PM64_LOG": 1,
+  "TTYD_BATTLE_NPC": "!パックン"
+ },
+ "input": [
+  "wait 60 # timed: the room in and Mario posed",
+  "battle",
+  "wait 240",
+  "press a  # Jump",
+  "wait 30",
+  "press a  # first target",
+  "wait 45",
+  "press a  # action command",
+  "wait 60",
+  "until battle cursor=partner 900",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 45",
+  "press a",
+  "wait 500 # the newcomer's turn comes after the Cleft's and the Pale Piranha's",
+  "wait_dm",
+  "shot dm_menu",
+  "end"
+ ],
+ "ui_shots": true,
+ "expect_shots": [
+  "dm_menu"
+ ],
+ "log_must": [
+  "\\[dm\\] [1-9] move\\(s\\) from its own list"
+ ],
+ "timeout": 300,
+ "desc": "Text scale (0.6.0, port/include/port/text_scale.h): the dungeon master's move menu, its help window and the enemies' panel in a battle on a 21:9 window (2520x1080) at Large text 200%. Judge: every label readable and inside its panel, no row over another, nothing past the screen's edges or across a book's spine; at 200 % the letters plainly larger than at 100 %.",
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

@@ -1,0 +1,37 @@
+{
+ "desc": "Layout B's design check ($TTYD_SUBTABS_DUMP): every Start menu Settings page's rows as built now, each with its layout group, kind and lines, logged once the Settings tab takes input (the sub-tabs' table is checked against these)",
+ "groups": [
+  "subtabs_b"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SUBTABS_DUMP": "1"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "press a",
+  "wait 30",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[subtabs-dump\\] done$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 240
+}

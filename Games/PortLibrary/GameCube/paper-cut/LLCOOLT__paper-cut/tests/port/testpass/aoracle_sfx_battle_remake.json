@@ -1,0 +1,63 @@
+{
+ "desc": "Audio oracle, a fight's sound effects (remake): Petal Meadows' first fight played out (Mario's attacks, the enemy's, damage, the menus, the win), music and ambience at 0; every logged effect heard once",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_sfx",
+  "aoracle_remake"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "hei_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": 1,
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_DUMP": "{out}",
+  "TTYD_EXIT_FRAMES": 14000
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "remake_music": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait_seq 4 1500",
+  "wait_seq 2 9000",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[sfx levels\\] the game's sounds measured: [1-9]",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 900,
+ "audio_oracle": {
+  "music": false,
+  "sfx": true,
+  "sfx_baseline": "aoracle_sfx_battle_gc",
+  "sfx_level_except": [
+   "SFX_MARIO_JUMP1",
+   "SFX_MARIO_BATTLE_JUMP1"
+  ]
+ }
+}

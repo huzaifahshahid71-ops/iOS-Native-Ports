@@ -1,0 +1,21 @@
+// Fire breath: forwards to the Paper Mario 64 fire-breath effect (effBreathFireN64Entry).
+#include "eff/eff_breath_fire.h"
+#include "eff/n64/eff_breath_fire_n64.h"
+#ifdef TARGET_PC
+#include "port/remake_fx.h" /* the PORT_REMAKE_FX_* calls past the entry line (effdrv.h has only that) */
+#endif
+
+/**
+ * Spawns the fire-breath effect from (x, y, z) toward (endX, endY, endZ); just calls effBreathFireN64Entry.
+ * Used by the script effect command in evt_eff.c.
+ */
+EffectEntry* effBreathFireEntry(s32 type, s32 count, s32 seed, s32 lifetime, f32 x, f32 y, f32 z, f32 endX,
+                                f32 endY, f32 endZ) {
+    EffectEntry* effect = PORT_REMAKE_FX_RET(type, x, y, z, 1.0f,
+                                             effBreathFireN64Entry(type, count, seed, lifetime, x, y, z, endX, endY,
+                                                                   endZ));
+    /* the remake flame (authored blowing -x) aimed from the mouth to the end point: Yoshi's fire breath in battle
+     * blows right, at the enemies */
+    PORT_REMAKE_FX_AIM(effect, endX - x, endY - y, endZ - z);
+    return effect;
+}

@@ -1,0 +1,32 @@
+--- a/src/sound/snd_emitter.cpp
++++ b/src/sound/snd_emitter.cpp
+@@ -28,6 +28,12 @@
+ ===========================================================================
+ */
+ 
++#if defined( __APPLE__ )
++#include <TargetConditionals.h>
++#if TARGET_OS_IPHONE
++extern "C" float openQ4_iOSDuckGain( void );
++#endif
++#endif
+ #include "snd_local.h"
+ #include "SoundDialogue.h"
+ #include "../framework/declLipSync.h"
+@@ -977,6 +983,16 @@
+ 
+ 	volumeScale = SoundSanitizeGainScale( volumeScale, 0.0f );
+ 	volumeScale = SoundSanitizeGainScale( volumeScale * SoundSanitizeGainScale( s_volume.GetFloat(), 0.0f ), 0.0f );
++#if defined( __APPLE__ ) && TARGET_OS_IPHONE
++	// "Lower Game Audio" / "Mute Game Audio" attenuate OUR mix, because iOS has
++	// no session option for them — it will duck other apps for you, never
++	// itself. Deliberately a separate, NON-ARCHIVED gain rather than writing
++	// s_volume: s_volume is CVAR_ARCHIVE, so a ducked value would be saved on
++	// quit, become the base value next launch and be ducked again — a ratchet
++	// that walks the player's real volume down over days. (v0.14 moved the
++	// s_volume multiply here, after the fades and the music mute.)
++	volumeScale *= openQ4_iOSDuckGain();
++#endif
+ 
+ 	// store the new volume on the channel
+ 	volumeDB = volumeScale < SOUND_WORLD_VOLUME_EPSILON ? DB_SILENCE : VolumeScaleToDB( volumeScale );

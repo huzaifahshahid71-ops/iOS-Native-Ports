@@ -1,0 +1,38 @@
+{
+ "desc": "Co-op off: a second controller's Start joins nobody; the switch turned back on (no restart): the same controller's Start makes it player 2 (two playing). Shot: joined",
+ "groups": [
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1400,
+  "TTYD_SEATS_TEST": "1:attach@430,1:a@460,2:attach@500,2:start@540,report@600,coopon@640,report@680,2:start@720,report@800"
+ },
+ "settings": {
+  "second_player": 0
+ },
+ "input": [
+  "wait 850",
+  "shot joined",
+  "end"
+ ],
+ "expect_shots": [
+  "joined"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "\\[seats\\] 600: port 1 pad 1, port 2 pad 2; player 2 nobody; 1 playing; .*co-op setting 0",
+  "\\[seats\\] 640: co-op setting on",
+  "\\[seats\\] 680: port 1 pad 1, port 2 pad 2; player 2 nobody; 1 playing; .*co-op setting 1",
+  "\\[coop\\] controller 2 pressed Start: player 2 joins",
+  "\\[seats\\] 800: port 1 pad 1, port 2 pad 2; player 2 plays; 2 playing; .*co-op setting 1"
+ ]
+}

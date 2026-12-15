@@ -1,0 +1,42 @@
+{
+ "desc": "Pages that turn themselves (idea ballot 2), off (its default): the Rogueport inn's Toad talks and no button is pressed; the first page waits for A as ever, no page turns itself",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "auto_pages"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "120"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait 1200",
+  "shot still_first_page",
+  "press a",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "still_first_page"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[autopages\\]",
+  "OSPanic",
+  "STUCK"
+ ]
+}

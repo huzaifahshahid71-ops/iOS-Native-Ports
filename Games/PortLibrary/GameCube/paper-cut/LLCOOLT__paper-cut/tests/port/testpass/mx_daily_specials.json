@@ -1,0 +1,39 @@
+{
+ "desc": "Modes extra: daily_specials_gor_01 again with a review clip (from daily_specials_gor_01.json)",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "daily_specials": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[daily\\] gor_01: item \\d+ for \\d+ coins on shelf \\d+",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 120,
+ "new": true,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Daily specials",
+  "shows": "the day's specials in Rogueport",
+  "to": "@clip_end"
+ }
+}

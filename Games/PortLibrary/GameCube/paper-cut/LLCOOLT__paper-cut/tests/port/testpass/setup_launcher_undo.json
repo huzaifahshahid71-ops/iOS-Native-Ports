@@ -1,0 +1,43 @@
+{
+ "desc": "The launcher's setup page behaves as the Start menu's: on a first start, a click on Undo while nothing changed does nothing (grey); Classic clicked is in place at once (before Start); Explorer ticked too; Undo puts back the settings as the page opened and the page on Classic+ again; Start then puts Classic+, Original in place. Judge: Undo grey in setup_launcher_undo_open, live in setup_launcher_undo_picked",
+ "groups": [
+  "menus",
+  "setups"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_PRESET_PICKER": 1,
+  "TTYD_FIRST_RUN": 0,
+  "TTYD_LAUNCHER_INPUT": "4:click:setup_undo,5:click:base0,5.5:wheel:12,6:click:pack5,8:click:setup_undo,10:click:setup_start",
+  "TTYD_LAUNCHER_SHOT": "3.5:setup_launcher_undo_open,7:setup_launcher_undo_picked,9:setup_launcher_undo_done"
+ },
+ "expect_shots": [
+  "setup_launcher_undo_open",
+  "setup_launcher_undo_picked",
+  "setup_launcher_undo_done"
+ ],
+ "log_must": [
+  "\\[setup\\] kept for Undo: \\d+ settings \\(page 1\\)",
+  "\\[setup\\] put in place: Classic, Original \\(packs 000",
+  "\\[setup\\] page: Explorer on",
+  "\\[setup\\] put in place: Classic, Original, Explorer \\(packs 020",
+  "\\[setup\\] page: Undo",
+  "\\[setup\\] undo: [1-9]\\d* settings put back \\(page 1\\)",
+  "\\[setup\\] page started: Classic\\+, Original$"
+ ],
+ "log_must_not": [
+  "\\[setup\\] undo: 0 settings"
+ ],
+ "ui_shots": true,
+ "library": [
+  "us"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

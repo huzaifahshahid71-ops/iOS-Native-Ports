@@ -1,0 +1,42 @@
+{
+ "desc": "Co-op pings off (coop_pings 0), every other way in: a controller's Share held with the C-stick pushed, then a left click on the picture, as coop_pings_aim_cstick and coop_pings_click do: no ring, no arrow, no [ping] line",
+ "groups": [
+  "coop",
+  "pings"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "background_input": 1,
+  "coop_pings": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "dev pad 1 attach xbox",
+  "dev wait 60",
+  "dev pad 1 share+cright 60",
+  "dev wait 60",
+  "shot after_aim",
+  "dev click 0.72 0.62",
+  "dev wait 60",
+  "shot after_click",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[ping\\]",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

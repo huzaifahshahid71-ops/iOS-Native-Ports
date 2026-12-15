@@ -1,0 +1,46 @@
+{
+ "desc": "Saves > A copy for Dolphin or a GameCube, its Make the copy pressed on the page: the US card's save (the full run's 02 checkpoint) written to For Dolphin/USA, what only Paper Cut has sold, the line under it saying where",
+ "groups": [
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "settings": {},
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Saves/Move to another device",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "wait 300",
+  "ui_click dolphin",
+  "wait 60",
+  "shot dolphin_made",
+  "end"
+ ],
+ "expect_shots": [
+  "dolphin_made_ui"
+ ],
+ "log_must": [
+  "^\\[ui\\] click dolphin",
+  "^\\[dolphin\\] E: sold \\d+ for \\d+ coins, .*For Dolphin.USA"
+ ],
+ "file_must": {
+  "user/For Dolphin/USA": []
+ },
+ "timeout": 150
+}

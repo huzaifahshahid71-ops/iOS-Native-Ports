@@ -1,0 +1,89 @@
+{
+ "desc": "Paper echoes (Lab echoes alone, its setting on) on the stand-in relay: the recorder walks Mario right and back in Rogueport's west side and its walk goes to the stand-in's /echoes (no name); the viewer, in the same room, fetches the area's echoes and plays one: a faint paper silhouette of Mario walking the recorder's path, fading in and out. Variant: the viewer at 21:9 (1680x720) (edges, bars, the silhouette's place and size against the room)",
+ "groups": [
+  "grad_e",
+  "grad_echoes",
+  "echoes",
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LABS": "echoes",
+  "TTYD_SET_paper_echoes": 1,
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "hold right 160",
+     "hold left 160",
+     "wait 500"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 1200
+    },
+    "log_must": [
+     "^\\[echoes\\] gor: 0 echoes",
+     "^\\[echoes\\] recorded gor_01: 24 samples, [0-9]+ units walked, hero 0",
+     "^\\[echoes\\] sent gor_01: 24 samples: 200 ok"
+    ],
+    "log_must_not": [
+     "^\\[echoes\\] off",
+     "^\\[echoes\\] .*has no echoes"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "input": [
+     "wait 3800"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 4000,
+     "TTYD_ECHOES_TEST_POLL": "500",
+     "TTYD_ECHOES_TEST_SHOT": "60,180"
+    },
+    "expect_shots": [
+     "echo_60",
+     "echo_180"
+    ],
+    "log_must": [
+     "^\\[echoes\\] gor: 1 echoes",
+     "^\\[echoes\\] gor_01: 1 of the room's 1 echoes to walk",
+     "^\\[echoes\\] gor_01: drawing echo 0 \\(hero 0, 24 samples, [0-9]+ frames\\) as a_mario",
+     "^\\[echoes\\] gor_01: capture echo_180, echo 0 at .* alpha 1\\.00",
+     "^\\[echoes\\] gor_01: echo 0 faded out"
+    ],
+    "settings": {
+     "window_w": 1680,
+     "window_h": 720,
+     "widescreen": 1
+    }
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 400,
+ "new": true
+}

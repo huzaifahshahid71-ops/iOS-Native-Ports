@@ -1,0 +1,42 @@
+{
+ "groups": [
+  "battleintro"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "timeout": 400,
+ "input": [
+  "wait 150",
+  "where npcs",
+  "goto -215 0 -52",
+  "npc_pin 1 -190 0 -52",
+  "wait 2",
+  "stick -60 0 2",
+  "press b",
+  "wait_seq 4",
+  "wait 900",
+  "end"
+ ],
+ "desc": "battle music after a First Strike, the remake's soundtrack, its Think layer coming in the moment the first menu opens ($TTYD_MUSIC_THINK_MS 0,0; 0.6.0-playtest1 turned to it at once): the first menu opens 9 s in, after the first strike's intro (Intro_Mario, laid over the music's start) has ended, and the Think layer's seek past that intro ends it there; it used to stay at its start and play again (playtest1 report: the battle music's intro played again after a First Strike). The whole mix goes to a WAV, headless",
+ "settings": {
+  "remake_music": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_LABS": "remake_music",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_MUSIC_LOG": "1",
+  "TTYD_MUSIC_THINK_MS": "0,0",
+  "TTYD_AUDIO_WAV": "{out}/mix.wav",
+  "TTYD_EXIT_FRAMES": "2600"
+ },
+ "log_must": [
+  "^\\[input\\] end$",
+  "its intro .*Intro_Mario.* laid over its start",
+  "its Think layer comes in at its frame",
+  "a part laid over the music's start is over at its frame"
+ ]
+}

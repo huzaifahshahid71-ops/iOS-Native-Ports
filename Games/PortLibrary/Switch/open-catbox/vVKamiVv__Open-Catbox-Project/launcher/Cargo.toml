@@ -1,0 +1,64 @@
+[package]
+name = "open-catbox-launcher"
+version = "1.2.2"
+edition = "2021"
+description = "Launcher and first-run setup for the Open Catbox Project"
+license = "MPL-2.0"
+authors = ["TruEKami"]
+repository = "https://github.com/vVKamiVv/Open-Catbox-Project"
+publish = false
+
+# a library too: Android loads the launcher as one (Tauri's mobile entry point), the PC program is `main.rs`
+[lib]
+name = "open_catbox_launcher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+# iOS has no Tauri: the game's app shows the launcher's page itself and calls its commands (src/ios.rs)
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+tauri = { version = "2.12", features = [] }
+tauri-plugin-dialog = "2.8"
+tauri-plugin-opener = "2.7"
+tauri-plugin-updater = "2.14"
+tauri-plugin-process = "2.4"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+ureq = { version = "2", features = ["json"] }
+fs4 = "0.13"
+aes = "0.8"
+ctr = "0.9"
+xts-mode = "0.5"
+# .nup packages store files as zstd frames (src/nx/nup.rs)
+zstd = "0.13"
+# the game's own formats, for the music player (read from the player's game data)
+shin-core = { path = "../shin-core" }
+# the title pictures, decoded from the game data and sent to the page as JPEG (src/progress.rs)
+image = { workspace = true, features = ["jpeg"] }
+# the save manager's backup names and dates
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+# iOS: the page's binary replies (screenshots, music), as text for its web view (src/ios.rs)
+[target.'cfg(target_os = "ios")'.dependencies]
+base64 = "0.22"
+
+[target.'cfg(target_os = "android")'.dependencies]
+# the app's files folder and starting the game's activity (src/android.rs), as Tauri does it
+jni = "0.21"
+ndk-context = "0.1"
+
+[target.'cfg(windows)'.dependencies]
+# the installer's Installed apps entry (src/install/windows.rs)
+windows-registry = "0.6"
+# --play: the game ends with the launcher (a job object, lib.rs `end_with_launcher`)
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+[features]
+# Release builds (scripts/release.ps1): shin.exe built in, read at compile time from the path in the
+# OPEN_CATBOX_SHIN environment variable, and the front end served from the embedded files as `cargo tauri build` does.
+installer = ["tauri/custom-protocol"]

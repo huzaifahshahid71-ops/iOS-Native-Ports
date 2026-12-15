@@ -1,0 +1,67 @@
+{
+ "desc": "Co-op, a Pixl as player 2 (Super Paper Mario linked, the Pixl party on; the PM64 partners off): Koops out, player 2 opens their card's Character strip and picks Barry (two to the right of Koops: Thoreau, then Barry), so the partner they play wears Barry, as the Partner wheel's pick does; player 2's X starts Barry's field ability (his barrier); a save state is made and loaded back (Barry still in Koops' place, still player 2's); player 2 walks him; then picks Koops again on the strip (Barry off). Rogueport's plaza, Mario put at 240 0 20. Shots: Barry picked, his barrier, after the load, Koops again",
+ "groups": [
+  "coop",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1600,
+  "TTYD_P2_PRESS": "start@300,a@340,right+full@380+3,right+full@388+3,start@440,x@520+4,left+full@780+40,start@1000,a@1040,left+full@1080+3,left+full@1088+3,start@1140"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 0
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 440 # timed: TTYD_P2_PRESS count frames from the script's first step",
+  "shot 01_barry",
+  "wait 80",
+  "shot 02_barrier",
+  "wait 60",
+  "state save 1",
+  "wait 60",
+  "state load 1",
+  "wait 60",
+  "shot 03_loaded",
+  "wait 500",
+  "shot 04_koops",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "01_barry",
+  "02_barrier",
+  "03_loaded",
+  "04_koops"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[playermenu\\] player 2: opened their menu",
+  "\\[coop\\] player 2 picks Pixl 10 \\(\\S+, on partner 2: the partner wears it\\)",
+  "\\[coop\\] player 2's look: 110 on partner 2",
+  "\\[spm\\] Pixl \\S+: in the field in partner 2's place",
+  "\\[pixl\\] \\S+: field ability starts",
+  "player 2 takes their character",
+  "\\[coop\\] player 2's look: 110 on partner 2(.*\n)*.*\\[coop\\] player 2 picks partner 2(.*\n)*.*\\[coop\\] player 2's look: 0 on partner 2"
+ ],
+ "log_must_not": [
+  "\\[coop\\] player 2's look: 110 on partner 2.*\n(.*\n)*.*\\[coop\\] player 2's look: 0 on partner 2(.*\n)*.*\\[coop\\] player 2 picks partner 2",
+  "player 2's pick of Pixl",
+  "OSPanic",
+  "\\bassert"
+ ]
+}

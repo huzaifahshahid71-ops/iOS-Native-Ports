@@ -1,0 +1,100 @@
+{
+ "desc": "Playtest 'Mistake' (0.7.0): the Yoshi kid at home in Glitzville says goodbye to Gonzales, not Mario (the ring name the town calls him): talk to him, pick See you later, the goodbye line says Gonzales",
+ "groups": [
+  "player_reports",
+  "ideasm1_partners"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "partners_home",
+  "TTYD_MAP": "tou_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1,3,4,5,6,7"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "skip_any_scene": 1,
+  "partners_home": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 240",
+  "shot room",
+  "until still 300",
+  "walk_to npc pc_home_4 900",
+  "wait 30",
+  "dev key a 4",
+  "dev wait 20",
+  "wait 40",
+  "shot yoshi",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev ifnot choice then click 0.5 0.5",
+  "dev wait 40",
+  "dev expect choice",
+  "dev wait 20",
+  "shot rows",
+  "dev key down 4",
+  "dev wait 20",
+  "shot see_later",
+  "dev key a 4",
+  "dev wait 90",
+  "shot goodbye",
+  "wait 120",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 420,
+ "expect_shots": [
+  "room",
+  "yoshi",
+  "rows",
+  "see_later",
+  "goodbye",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[people\\] pc_home_4 in tou_01: placed at ",
+  "^\\[home\\] pc_home_4 talks",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for",
+  "joins Mario"
+ ]
+}

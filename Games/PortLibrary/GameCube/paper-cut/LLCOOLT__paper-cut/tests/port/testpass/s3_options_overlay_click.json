@@ -1,0 +1,51 @@
+{
+ "desc": "Options on the performance overlay, by the mouse (no pad button there: it shows all the time): the graph in the top left corner (perf_overlay 1, 960x720), a left click on it opens the Options window (Performance overlay, Overlay corner, Input display); the pad's B closes it. No menu is marked up by the overlay: the click is handed over at its window point (pou_pointer.cpp). Stills: the overlay, the window",
+ "groups": [
+  "s3",
+  "s3_options",
+  "s3_options_things"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0,
+  "background_input": 1,
+  "perf_overlay": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "shot overlay",
+  "dev click 0.156 0.069",
+  "dev wait 60",
+  "shot options",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "overlay",
+  "options"
+ ],
+ "log_must": [
+  "^\\[s3\\] options: Overlays opened \\(3 rows\\)$",
+  "^\\[s3\\] options: Overlays closed \\(by B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

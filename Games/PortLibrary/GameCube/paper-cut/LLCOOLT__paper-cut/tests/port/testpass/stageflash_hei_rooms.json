@@ -1,0 +1,99 @@
+{
+ "desc": "Stage floor flash sweep: a Petal Meadows (hei_01) battle on the remake's stage, Remake rooms On, the auto battler attacking; every frame for 440 frames: no cell of the floor band (the grid's bottom two rows) flickers more than twice (flicker_check; a hit's sparkle on the floor is one; the old z-fight was 19 in gon_04)",
+ "groups": [
+  "stageflash"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_USER_SHOT": "@flk:440",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_REMAKE_STAGE_LOG": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 2400",
+  "wait 20",
+  "shot flk",
+  "wait 500",
+  "shot after",
+  "end"
+ ],
+ "flicker_check": {
+  "dir": "burst",
+  "frames": 400,
+  "ignore": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31
+  ],
+  "max_events": 2
+ },
+ "expect_shots": [
+  "after"
+ ],
+ "log_must": [
+  "^\\[burst\\] done: 440 frames \\(0 failed\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 600
+}

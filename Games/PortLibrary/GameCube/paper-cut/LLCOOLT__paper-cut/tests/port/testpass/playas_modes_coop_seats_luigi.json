@@ -1,0 +1,40 @@
+{
+ "desc": "Play as Luigi, coop_seats: Who's who in co-op: seat 1 is named as the pick (its face is the pick's), not Mario (from player_menu_seats; docs/PLAY_AS.md's modes table)",
+ "groups": [
+  "playas_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_PARTY": "1,2,5,4",
+  "TTYD_PLAYER_MENU_ASK": "1",
+  "TTYD_P3_PRESS": "start@300,right@330,a@350,right@380",
+  "TTYD_P2_PRESS": "a@450",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "input": [
+  "wait 400 # timed: TTYD_P2_PRESS,TTYD_P3_PRESS count frames from the script's first step",
+  "shot seats_ask",
+  "wait 70",
+  "shot answered",
+  "wait 100",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[playermenu\\] player 3: opened their menu",
+  "\\[playermenu\\] player 2: said yes to a swap",
+  "^\\[play-as\\] field: Mario \\S+ 1 [A-Za-z]"
+ ],
+ "new": true,
+ "settings": {
+  "playable_luigi": 1
+ },
+ "log_must_not": []
+}

@@ -1,0 +1,55 @@
+{
+ "desc": "a code that isn't one (K7P2): 'That code isn't right.' and 'Check the code with the host and type it again.'; Aurora, captured",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "checked": false,
+    "input": [
+     "wait 300"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 400
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "aurora",
+    "input": [
+     "wait 800"
+    ],
+    "shots": [
+     500,
+     800
+    ],
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": "K7P2"
+    },
+    "log_must": [
+     "fail: shown bad_code \\((join|end)\\): That code isn't right\\. \\| Check the code with the host and type it again\\."
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

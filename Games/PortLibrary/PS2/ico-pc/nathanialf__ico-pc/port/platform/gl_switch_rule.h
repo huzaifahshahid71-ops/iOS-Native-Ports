@@ -1,0 +1,141 @@
+/*
+ * port/platform/gl_switch_rule.h
+ *
+ * The renderer switch's rules for the OpenGL ES renderer (window_switch.c,
+ * window_host.c), free of SDL and the backend so a unit test checks each
+ * one (gl_switch_rule_test):
+ *
+ *  - the refusal: a switch between OpenGL and OpenGL ES (Linux, the one
+ *    platform that lists both) while a compile thread an earlier OpenGL
+ *    start gave up on is still inside the driver.  That thread holds a load
+ *    of the graphics library (port/rhi/gl/gl_compile.c), so SDL would not
+ *    load the library again for the other kind: an OpenGL ES window would
+ *    get the desktop library's context (GLX) or the other way round.  A
+ *    switch to Vulkan, or to the same kind, is not refused;
+ *  - the compile wait's limit on OpenGL ES (RhiWaitHooks.limitNs): a phone's
+ *    driver may compile on threads of its own, which no clock tells from
+ *    the game's, so the compile thread looks idle and the limit is wall
+ *    time; it is at least ICO_GLES_COMPILE_WALL_S there (the GPU hang
+ *    limit, 15 s by default, elsewhere);
+ *  - the switch's watch (diag_host.h ico_diag_watchdog_switch): the time
+ *    without a step, a shader or pipeline made, or a compile's progress
+ *    that ends the run with the report; for OpenGL ES it is longer than the
+ *    compile limit by ICO_SWITCH_WATCH_MARGIN_S, so a stalled compile is
+ *    given up (the switch goes back with the box) before the watch ends
+ *    the run;
+ *  - the start's way back: a start on an OpenGL ES the player chose that
+ *    did not come up goes on with Vulkan when the build has it, the setting
+ *    left as it is;
+ *  - Automatic's last resort: on a Linux desktop OpenGL ES is tried after
+ *    Vulkan and OpenGL both did not start (ico_auto_last_resort); nowhere
+ *    else does Automatic pick it.
+ */
+#ifndef ICO_PLATFORM_GL_SWITCH_RULE_H
+#define ICO_PLATFORM_GL_SWITCH_RULE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* the switch's watch for every renderer but OpenGL ES (issue 233: a cold
+   driver's longest pipeline batch is about 12 s) */
+#define ICO_SWITCH_WATCH_S 60u
+/* OpenGL ES's compile wait: at least this long without progress (wall time
+   when the driver compiles on threads of its own) */
+#define ICO_GLES_COMPILE_WALL_S 60.0
+/* OpenGL ES's watch: the compile limit and this much more */
+#define ICO_SWITCH_WATCH_MARGIN_S 30u
+
+/* Why a switch from running to want ("vulkan", "opengl", "opengles") is
+   refused while left compile threads are inside the driver; NULL when it
+   is not refused. */
+const char *ico_gl_switch_refusal(const char *want, const char *running, uint32_t leftInDriver);
+
+/* The compile wait's limit in seconds for the renderer name, from the GPU
+   hang limit (0: none, kept). */
+double ico_gl_wait_limit_s(const char *name, double hangLimitS);
+
+/* The switch's watch in seconds for a switch to the renderer name, the
+   GPU hang limit as for ico_gl_wait_limit_s. */
+unsigned ico_switch_watch_s(const char *name, double hangLimitS);
+
+/* The renderer a start on backend that did not come up goes on with, NULL
+   for none: "vulkan" after an "opengles" the player chose (chosen) when
+   vulkanLinked.  An OpenGL ES that Automatic reached as its last resort
+   (ico_auto_last_resort) has nothing after it: Vulkan was tried first. */
+const char *ico_gles_start_fallback(const char *backend, int vulkanLinked, int chosen);
+
+/* Automatic's last resort on a Linux desktop: the order there is Vulkan,
+   then OpenGL (window_host.c s_fallbackOrder, every desktop's), then OpenGL
+   ES, each tried only when the one before did not start, so a Linux system
+   whose driver offers OpenGL ES alone (a virtual machine's, a small
+   board's) gets a picture without a settings file edit.  Returns
+   "opengles" when the build is a Linux desktop's (linuxDesktop), the player
+   chose no renderer (chosen 0), the build links OpenGL ES (glesLinked),
+   this start has not tried it (glesTried 0) and the renderer that just
+   failed is not OpenGL ES itself; NULL otherwise.  Windows, macOS and
+   Android never take it: Windows and macOS link no OpenGL ES, and on
+   Android a start cannot make its one window again for another kind
+   (ICO_WINDOW_RESTART). */
+const char *ico_auto_last_resort(int linuxDesktop, int chosen, int glesLinked, int glesTried,
+                                 const char *failed);
+/* 1 on a Linux desktop build (the first argument of ico_auto_last_resort) */
+#if defined(__linux__) && !defined(__ANDROID__)
+#define ICO_LINUX_DESKTOP_BUILD 1
+#else
+#define ICO_LINUX_DESKTOP_BUILD 0
+#endif
+
+/* The OpenGL ES probe's verdicts (window_gles_probe.c): whether this
+   device can run the OpenGL ES renderer, judged at the start on an
+   off-screen context of its own */
+#define ICO_GLES_PROBE_PENDING 0 /* not known yet (the probe runs) */
+#define ICO_GLES_PROBE_CAN 1     /* a context, every hard requirement met */
+#define ICO_GLES_PROBE_CANNOT 2  /* a context that lacks a hard requirement */
+#define ICO_GLES_PROBE_NONE 3    /* no OpenGL ES 3.1 context (or no answer in time) */
+
+/* The Graphics API row's renderers from the build's list all (n names):
+   "opengles" only when the probe said ICO_GLES_PROBE_CAN or it is the
+   renderer running; the others as they are, in order.  Returns the count
+   written to out (n at most). */
+int ico_gles_row_names(const char *const *all, int n, int verdict, const char *running,
+                       const char **out);
+
+/* What a switch from the renderer running to want does with the window:
+   ICO_WINDOW_NEW (destroyed and made again: every desktop),
+   ICO_WINDOW_KEEP (the same window, the renderer made again on it: Android
+   between two renderers of one window kind, Vulkan and Vulkan) or
+   ICO_WINDOW_RESTART (Android between Vulkan and OpenGL ES: SDL's one
+   window cannot be made again in the process, so the app restarts:
+   gfx_trial.h). android is 1 on Android. */
+#define ICO_WINDOW_NEW 0
+#define ICO_WINDOW_KEEP 1
+#define ICO_WINDOW_RESTART 2
+int ico_window_reuse(int android, const char *running, const char *want);
+/* 1 on an Android build (the first argument of ico_window_reuse) */
+#ifdef __ANDROID__
+#define ICO_ANDROID_BUILD 1
+#else
+#define ICO_ANDROID_BUILD 0
+#endif
+
+/* The probe's marker in its cache (window_gles_probe.c, gles-probe.txt).
+   While a probe runs the cache holds "probing <version>": read again by the
+   next start of the same version, the run ended inside the probe (a driver
+   that crashed in it), and that build never probes again.  A probe that got
+   no answer (the driver past GLES_PROBE_LIMIT_S, or no thread to run it) is
+   not that: its run goes on, so the marker is replaced by "unanswered
+   <version>: <why>", and the next start probes again (once a start: the
+   row stays without OpenGL ES for the run that got no answer).
+   ico_gles_probe_mark reads the cache's text: ICO_GLES_MARK_ENDED for this
+   version's probing marker, ICO_GLES_MARK_RETRY for an unanswered one (*why
+   its reason, up to the line's end, or ""), ICO_GLES_MARK_PROBE otherwise
+   (no marker, a verdict kept, another version's marker). */
+#define ICO_GLES_MARK_PROBE 0
+#define ICO_GLES_MARK_ENDED 1
+#define ICO_GLES_MARK_RETRY 2
+int ico_gles_probe_mark(const char *text, const char *version, char *why, size_t n);
+/* the marker's text while a probe runs, and after it got no answer */
+void ico_gles_probe_marker(char *out, size_t n, const char *version);
+void ico_gles_probe_unanswered(char *out, size_t n, const char *version, const char *why);
+
+#endif /* ICO_PLATFORM_GL_SWITCH_RULE_H */

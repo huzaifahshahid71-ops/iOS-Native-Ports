@@ -1,0 +1,54 @@
+{
+ "desc": "GitHub #123: Special places with a follower (Punio, party 10) from Rogueport (story 405): Bowser's Castle (special 1, kpa_01, played as Bowser): the guest waits at home, and comes back out with the partner on the way home",
+ "groups": [
+  "travel",
+  "special",
+  "gh123",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "special_bowser"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "special_bowser": 1
+ },
+ "input": [
+  "wait 240",
+  "party 10",
+  "wait 60",
+  "press_until_control b 1500",
+  "special 1",
+  "wait_map kpa_01 1200",
+  "wait 300",
+  "where",
+  "special -1",
+  "wait_map gor_01 1500",
+  "wait 180",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] the guest \\(member 10\\) waits at home",
+  "^\\[special\\] trip: Bowser's Castle",
+  "^\\[input\\] where: map 'kpa_01'",
+  "^\\[special\\] partner 10 called back",
+  "^\\[special\\] home: save words as before the visit",
+  "^\\[input\\] where: map 'gor_01'.*story 405, sequence 2, control 1,"
+ ],
+ "log_must_not": [
+  "\\[special\\] refused",
+  "save words DIFFER",
+  "following Mario",
+  "OSPanic"
+ ],
+ "timeout": 400
+}

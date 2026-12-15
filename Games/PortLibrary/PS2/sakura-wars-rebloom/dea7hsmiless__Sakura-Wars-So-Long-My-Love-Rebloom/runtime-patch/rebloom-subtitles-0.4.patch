@@ -1,0 +1,300 @@
+diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
+index 7f9b290..a96907f 100644
+--- a/runtime/src/gs/gpu/gpu.cpp
++++ b/runtime/src/gs/gpu/gpu.cpp
+@@ -1418,6 +1418,7 @@ std::vector<std::uint64_t> g_tracked_tex_keys;
+ // lookup first groups files by texture hash, then verifies palette, format, dimensions and region.
+ // Different palettes of the same indices must remain separate candidates.
+ struct PackEntry {
++    bool subtitle_font = false;
+     std::string path;              // the .dds
+     std::uint32_t declared_w = 0, declared_h = 0;   // the console size the name states
+     std::uint32_t psm = 0;
+@@ -1425,6 +1426,9 @@ struct PackEntry {
+ };
+ std::unordered_map<std::uint64_t, std::vector<PackEntry>> g_pack_index;  // TEX0 hash -> files
+ bool g_pack_enabled = false;
++bool g_subtitle_overlay = false;
++bool g_custom_dialogue = false;
++std::shared_ptr<PackEntry> g_subtitle_entry;
+ std::size_t g_pack_files = 0;
+ 
+ // Draw state captured for a lookup resolved at frame end. Reading VRAM during
+@@ -1856,6 +1860,7 @@ void load_tex_index_file(const std::filesystem::path &tsv_path) {
+ // the game is used when it holds .dds files.
+ void init_pack() {
+     g_pack_index.clear();
++    g_subtitle_entry.reset();
+     g_pack_want.clear();
+     g_pack_chosen_at.clear();
+     g_pack_decoded.clear();
+@@ -1864,12 +1869,13 @@ void init_pack() {
+     g_pack_files = 0;
+ 
+     std::string dir = os::env("PS2_TEX_PACK");
+-    if (dir == "0") {
+-        std::fprintf(stderr, "[pack] replacements explicitly disabled\n");
+-        return;
+-    }
++    // Subtitle overlay is independent of a selected graphics pack.
++    std::string subtitle_dir = os::env("PS2_SUBTITLE_PACK");
++    g_subtitle_overlay = !subtitle_dir.empty();
++    g_custom_dialogue = os::env("PS2_DIALOGUE_STYLE") == "custom";
++    const bool primary_off = dir == "0";
+     std::error_code ec;
+-    if (dir.empty() || dir == "0") {
++    if (!primary_off && dir.empty()) {
+         // No folder named: look where a PCSX2 installation would keep them, then beside the game,
+         // then in the game's own data folder, which is where the launchers install a pack.
+         for (const char *cand : {"textures/replacements", "../textures/replacements",
+@@ -1882,7 +1888,7 @@ void init_pack() {
+             ec.clear();
+         }
+     }
+-    if (dir.empty() || dir == "0") {
++    if (!primary_off && dir.empty()) {
+         // The launchers install a pack as data/textures/<serial>/replacements or
+         // data/textures/<name>/<serial>/replacements. Take the first folder that holds .dds files,
+         // two levels down at most.
+@@ -1909,30 +1915,32 @@ void init_pack() {
+             }
+         }
+     }
+-    if (dir.empty() || dir == "0") return;
+-    if (!std::filesystem::is_directory(os::path(dir), ec)) {
+-        std::fprintf(stderr, "[pack] PS2_TEX_PACK is not a folder: %s\n", dir.c_str());
+-        return;
+-    }
+-
+     std::size_t skipped = 0;
+-    for (const auto &entry : std::filesystem::directory_iterator(os::path(dir), ec)) {
+-        if (ec) break;
+-        if (!entry.is_regular_file(ec)) continue;
+-        const std::string name = entry.path().filename().string();
+-        const auto parsed = ps2::gs::pcsx2pack::parse_name(name);
+-        if (!parsed.valid) {
+-            ++skipped;
++    std::vector<std::pair<std::string, bool>> folders;
++    if (!subtitle_dir.empty()) folders.emplace_back(subtitle_dir, true);
++    if (!primary_off && !dir.empty()) folders.emplace_back(dir, false);
++    for (const auto& folder : folders) {
++        ec.clear();
++        if (!std::filesystem::is_directory(os::path(folder.first), ec) || ec) {
++            std::fprintf(stderr, "[pack] folder missing: %s\n", folder.first.c_str());
+             continue;
+         }
+-        PackEntry e;
+-        e.path = os::utf8(entry.path());
+-        e.declared_w = parsed.effective_width();
+-        e.declared_h = parsed.effective_height();
+-        e.psm = parsed.psm;
+-        e.name = parsed;
+-        g_pack_index[parsed.tex0_hash].push_back(std::move(e));
+-        ++g_pack_files;
++        for (const auto& entry : std::filesystem::directory_iterator(os::path(folder.first), ec)) {
++            if (ec) break;
++            if (!entry.is_regular_file(ec)) continue;
++            const std::string name = entry.path().filename().string();
++            const auto parsed = ps2::gs::pcsx2pack::parse_name(name);
++            const bool font = name == "27ff11f6317f47e4-20c700f0a35a9eeb-00001e54.dds";
++            if (!parsed.valid || (folder.second && !font)) { ++skipped; continue; }
++            PackEntry e;
++            e.path = os::utf8(entry.path());
++            e.declared_w = parsed.effective_width(); e.declared_h = parsed.effective_height();
++            e.psm = parsed.psm; e.name = parsed;
++            e.subtitle_font = folder.second && font;
++            if (e.subtitle_font) g_subtitle_entry = std::make_shared<PackEntry>(e);
++            g_pack_index[parsed.tex0_hash].push_back(std::move(e));
++            ++g_pack_files;
++        }
+     }
+     if (g_pack_files) {
+         g_pack_enabled = true;
+@@ -2105,10 +2113,22 @@ std::shared_ptr<std::vector<ps2::gs::pcsx2pack::Image>> cached_pack_mips(const s
+ // address is reused constantly; caching only by address leaves stale artwork.
+ std::uint64_t pack_request_key(const std::uint32_t* w, std::uint32_t width, std::uint32_t height, const std::uint32_t* mip = nullptr) {
+     std::uint64_t id = 0;
+-    if (!texture_id(w, id)) return 0; // render targets are not replacement textures
++    const bool uploaded = texture_id(w, id);
++    if (!uploaded) {
++        // Movie writes can mark an entire shared page as rendered while the font's
++        // own blocks remain untouched. Recheck only the subtitle atlas shape using
++        // exact block identities; the later readback still verifies content/palette.
++        if (!g_subtitle_overlay || w[14] != PSMT4 || width != 512u || height != 128u) return 0;
++        id = mix64(mix64(w[12], w[13]), w[14]);
++        bool drawn = false;
++        for_cells(w + 25, 0, 0, width - 1, height - 1,
++                  [&](std::uint32_t block, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t) {
++                      id = mix64(id, block_id(block, drawn));
++                  });
++    }
+     // The game re-uploads some identical pictures every frame. Their upload
+     // content key is stable even when the decode cache assigns a new generation.
+-    if (const auto it = g_place_key.find(w[12] & 0x3fffu); it != g_place_key.end()) id = it->second;
++    if (const auto it = g_place_key.find(w[12] & 0x3fffu); uploaded && it != g_place_key.end()) id = it->second;
+     auto key = mix64(pack_place_key(w[12], w[14], width, height), id);
+     for (int k : {7, 13, 16, 17, 18, 19, 20}) key = mix64(key, w[k]);
+     if (mip && mip[0]) {
+@@ -2805,7 +2825,35 @@ void resolve_pack_requests() {
+                 if (candidate != g_pack_index.end()) { tex0 = combined; it = candidate; }
+             }
+         }
+-        if (it != g_pack_index.end()) {
++        // The atlas tail is unused by the glyphs and can contain changing movie
++        // data. Match the complete used alpha rectangle plus the exact palette.
++        // No address or list of incidental padding hashes is trusted here.
++        if (g_subtitle_entry && (w[12] == 0x34dfu || g_custom_dialogue) && want.psm == PSMT4 && want.w == 512u && want.h == 128u) {
++            const auto slot = w[22] % kClutSlots;
++            auto [pit, added] = palettes.try_emplace(slot);
++            if (added) read_back(g_clut, kClutEntries * 4, pit->second.data(), static_cast<std::uint64_t>(slot) * kClutEntries * 4);
++            std::array<std::uint32_t, 16> colors{};
++            const auto start = (w[17] & 15u) * 16u;
++            for (unsigned i = 0; i < 16; ++i) {
++                const auto raw = pit->second[start + i];
++                colors[i] = (w[16] == PSMCT16 || w[16] == PSMCT16S) ? pack_expand16(raw, w) : raw;
++            }
++            const auto palette_hash = pack_clut_hash(colors.data(), 16);
++            if (ps2::gs::pcsx2pack::matches(g_subtitle_entry->name, want.psm, want.w, want.h, r, palette_hash,
++                                          w[20] & 255u, (w[0] >> 15) & 1u, (w[20] >> 8) & 255u)) {
++                std::uint64_t glyph_hash = 14695981039346656037ull;
++                for (unsigned y = 0; y < 100; ++y) for (unsigned x = 0; x < 512; ++x) {
++                    const auto alpha = colors[pack_raw_texel(memory, w + 25, x, y) & 15u] >> 24;
++                    glyph_hash = (glyph_hash ^ alpha) * 1099511628211ull;
++                }
++                if (glyph_hash == 0xfafece5cf008c641ull) {
++                    chosen = g_subtitle_entry;
++                    static bool reported = false;
++                    if (!reported) { std::fprintf(stderr, "[subtitle] verified complete glyph alpha and palette; ignoring unused atlas tail\n"); reported = true; }
++                }
++            }
++        }
++        if (it != g_pack_index.end() && !chosen) {
+             std::uint64_t palette_hash = 0;
+             if (want.psm == PSMT8 || want.psm == PSMT4) {
+                 const auto slot = w[22] % kClutSlots;
+@@ -2819,6 +2867,7 @@ void resolve_pack_requests() {
+                     colors[i] = (w[16] == PSMCT16 || w[16] == PSMCT16S) ? pack_expand16(raw, w) : raw;
+                 }
+                 palette_hash = pack_clut_hash(colors.data(), count);
++
+             }
+             if (!os::env("PS2_PACK_TRACE").empty()) {
+                 static unsigned traced = 0;
+@@ -2830,6 +2879,7 @@ void resolve_pack_requests() {
+                 }
+             }
+             for (const auto& e : it->second) {
++                if (e.subtitle_font && w[12] != 0x34dfu && !g_custom_dialogue) continue;
+                 if (!ps2::gs::pcsx2pack::matches(e.name, want.psm, want.w, want.h, r, palette_hash,
+                                                 w[20] & 255u, (w[0] >> 15) & 1u, (w[20] >> 8) & 255u)) continue;
+                 chosen = std::make_shared<PackEntry>(e);
+@@ -3018,7 +3068,13 @@ void plan_decodes(std::uint32_t prims) {
+             const std::uint32_t tw = w[15] & 0xFFu, th = w[15] >> 8;
+             const auto* mip = b.mips.size() >= (static_cast<std::size_t>(i) + 1) * kMipWords ? b.mips.data() + i * kMipWords : nullptr;
+             const std::uint32_t ov = resolve_tex_override(w, 1u << tw, 1u << th, mip);
+-            if (ov != 0xFFFFFFFFu) w[24] = ov;
++            w[0] &= ~(65536u | 131072u);
++            if (ov != 0xFFFFFFFFu) {
++                w[24] = ov;
++                const auto chosen = g_pack_chosen_at.find(pack_request_key(w, 1u << tw, 1u << th, mip));
++                if (chosen != g_pack_chosen_at.end() && chosen->second && chosen->second->subtitle_font)
++                    w[0] |= 65536u | (w[12] == 0x34dfu ? 0u : 131072u); // verified font; separate movie/dialogue role
++            }
+         }
+     }
+     if (!g_decode) return;
+@@ -5518,8 +5574,27 @@ static bool compile_pipelines() {
+             std::fprintf(stderr, "[gpu] PS2_GS_SHADER: cannot read %s, using the built-in shader\n", path.c_str());
+         }
+     }
++    if (shader_text.empty()) shader_text = kGsShader;
++    const auto replace_constant = [&](const char* from, const std::string& to) {
++        if (const auto pos = shader_text.find(from); pos != std::string::npos) shader_text.replace(pos, std::strlen(from), to);
++    };
++    const auto color_constant = [&](const char* env, const char* from, const char* name) {
++        const auto value = os::env(env);
++        if (value.size() != 6 || value.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos) return;
++        replace_constant(from, std::string("const ") + name + ": u32 = 0x" + value + "u;");
++    };
++    color_constant("PS2_SUBTITLE_COLOR", "const SUBTITLE_COLOR: u32 = 0xFFFFFFu;", "SUBTITLE_COLOR");
++    color_constant("PS2_SUBTITLE_OUTLINE_COLOR", "const SUBTITLE_OUTLINE_COLOR: u32 = 0x000000u;", "SUBTITLE_OUTLINE_COLOR");
++    color_constant("PS2_DIALOGUE_COLOR", "const DIALOGUE_COLOR: u32 = 0x000000u;", "DIALOGUE_COLOR");
++    color_constant("PS2_DIALOGUE_OUTLINE_COLOR", "const DIALOGUE_OUTLINE_COLOR: u32 = 0xFFF4DCu;", "DIALOGUE_OUTLINE_COLOR");
++    const auto dialogue_weight = os::env("PS2_DIALOGUE_OUTLINE");
++    if (dialogue_weight == "small") replace_constant("const DIALOGUE_RADIUS: f32 = 0.7;", "const DIALOGUE_RADIUS: f32 = 1.0;");
++    if (dialogue_weight == "strong") replace_constant("const DIALOGUE_RADIUS: f32 = 0.7;", "const DIALOGUE_RADIUS: f32 = 1.3;");
++    const auto weight = os::env("PS2_SUBTITLE_OUTLINE");
++    if (weight == "thin") replace_constant("const SUBTITLE_RADIUS: f32 = 1.0;", "const SUBTITLE_RADIUS: f32 = 0.7;");
++    if (weight == "strong") replace_constant("const SUBTITLE_RADIUS: f32 = 1.0;", "const SUBTITLE_RADIUS: f32 = 1.3;");
+     WGPUShaderSourceWGSL source = WGPU_SHADER_SOURCE_WGSL_INIT;
+-    source.code = shader_text.empty() ? view(kGsShader) : WGPUStringView{shader_text.data(), shader_text.size()};
++    source.code = WGPUStringView{shader_text.data(), shader_text.size()};
+     WGPUShaderModuleDescriptor md = WGPU_SHADER_MODULE_DESCRIPTOR_INIT;
+     md.nextInChain = &source.chain;
+     // DXC and the other compilers fuse a*b+c differently; with DXC the shader spells the fused sums out (EXPLICIT_FMA in gs.wgsl).
+diff --git a/runtime/src/gs/gpu/gs.wgsl b/runtime/src/gs/gpu/gs.wgsl
+index 303a7c3..65c3775 100644
+--- a/runtime/src/gs/gpu/gs.wgsl
++++ b/runtime/src/gs/gpu/gs.wgsl
+@@ -632,6 +632,14 @@ const F_FBA: u32 = 4096u;
+ const F_TCC: u32 = 8192u;
+ const F_BILINEAR: u32 = 16384u;
+ const F_AEM: u32 = 32768u;
++const F_SUBTITLE: u32 = 65536u;
++const F_DIALOGUE: u32 = 131072u;
++const DIALOGUE_COLOR: u32 = 0x000000u;
++const DIALOGUE_OUTLINE_COLOR: u32 = 0xFFF4DCu;
++const DIALOGUE_RADIUS: f32 = 0.7;
++const SUBTITLE_COLOR: u32 = 0xFFFFFFu;
++const SUBTITLE_OUTLINE_COLOR: u32 = 0x000000u;
++const SUBTITLE_RADIUS: f32 = 1.0;
+ 
+ fn load_setup(at: u32) -> Setup {
+     var s: Setup;
+@@ -951,7 +959,7 @@ fn sample(s: Setup, uin: f32, vin: f32, k: u32) -> u32 {
+             let scale_f = f32(1u << hd_shift);
+             let uhd = uin * scale_f;
+             let vhd = vin * scale_f;
+-            if (!has(s, F_BILINEAR)) {
++            if (!has(s, F_BILINEAR) && !has(s, F_SUBTITLE)) {
+                 return fetch_at(s, texel_x_hd(s, i32(floor(uhd)), hd_shift), texel_y_hd(s, i32(floor(vhd)), hd_shift), k);
+             }
+             let u = uhd - 0.5;
+@@ -1314,6 +1322,23 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
+                 t = blend_levels(t, c, p.frac);
+             }
+         }
++        // Scene-specific prototype: one atlas-derived border on the light glyph draw.
++        if (has(s, F_SUBTITLE) && at.r >= 20.0) {
++            let fill_color = select(SUBTITLE_COLOR, DIALOGUE_COLOR, has(s, F_DIALOGUE));
++            let edge_color = select(SUBTITLE_OUTLINE_COLOR, DIALOGUE_OUTLINE_COLOR, has(s, F_DIALOGUE));
++            let radius = select(SUBTITLE_RADIUS, DIALOGUE_RADIUS, has(s, F_DIALOGUE));
++            let inner = t >> 24u;
++            var outer = inner;
++            for (var j = 0u; j < 8u; j = j + 1u) {
++                let theta = f32(j) * 0.78539816339;
++                let neighbor = sample(s, u + cos(theta) * radius, v + sin(theta) * radius, k);
++                outer = max(outer, neighbor >> 24u);
++            }
++            let fill = vec3<u32>((fill_color >> 16u) & 255u, (fill_color >> 8u) & 255u, fill_color & 255u);
++            let edge = vec3<u32>((edge_color >> 16u) & 255u, (edge_color >> 8u) & 255u, edge_color & 255u);
++            let rgb = (fill * inner + edge * (outer - inner)) / max(outer, 1u);
++            t = rgb.r | (rgb.g << 8u) | (rgb.b << 16u) | (outer << 24u);
++        }
+         let tr = i32(t & 0xFFu);
+         let tg = i32((t >> 8u) & 0xFFu);
+         let tb = i32((t >> 16u) & 0xFFu);
+@@ -1718,6 +1743,13 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
+             at = Attr(c.x, c.y, c.z, c.w, t.x, t.y, t.z, t.w, data[p + 24u]);
+         }
+     }
++    if (has(s, F_SUBTITLE)) {
++        let dark = at.r < 20.0 && at.g < 20.0 && at.b < 20.0;
++        if (has(s, F_DIALOGUE)) {
++            if (!dark) { return; }
++            at.r = 128.0; at.g = 128.0; at.b = 128.0;
++        } else if (dark) { return; }
++    }
+     plot(s, x, y, k, at);
+ }
+ 

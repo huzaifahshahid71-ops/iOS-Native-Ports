@@ -1,0 +1,77 @@
+{
+ "desc": "Results screen, won, controller at 16:9 in English: the curtain parts, Cleared! is stamped with confetti; R turns Summary, Rewards, Splits, Battles; L back; A presses Next (the first button on a win)",
+ "groups": [
+  "results"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RESULTS_DEMO": "won",
+  "TTYD_RESULTS_DEMO_FRAME": 200,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "widescreen": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720,
+  "menu_language": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "until results 1800",
+  "wait 40",
+  "shot won_open",
+  "wait 30",
+  "shot won_summary",
+  "press r",
+  "wait 20",
+  "shot won_rewards",
+  "press r",
+  "wait 20",
+  "shot won_splits",
+  "press r",
+  "wait 20",
+  "shot won_battles",
+  "press l",
+  "wait 20",
+  "press l",
+  "wait 20",
+  "press l",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "won_open",
+  "won_summary",
+  "won_rewards",
+  "won_splits",
+  "won_battles",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[results\\] shown: demo \\(5 pages, 4 buttons\\)",
+  "\\[results\\] page 3 \\(Splits\\)",
+  "\\[results\\] closed: next"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "results screen",
+  "shows": "Results screen, won, controller at 16"
+ },
+ "timeout": 240
+}

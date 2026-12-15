@@ -1,0 +1,51 @@
+{
+ "desc": "The launcher's co-op save offer at 1920x1080 by touch: the middle panel scrolled by a finger drag, Page Down/Up and the right stick, then File 4 tapped (in sight after the scroll) and chosen",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1920,
+  "window_h": 1080
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT": "15:launcher_coop_card_touch_1080",
+  "TTYD_LAUNCHER_TOUCH": 1,
+  "TTYD_LAUNCHER_INPUT": "3:shot:coop_before,3.5:drag:coop_head:-120,4.5:scroll?,5:shot:coop_dragged,5.5:pageup,6.5:rstick:-60,8:scroll?,8.5:rstick:50,10:scroll?,10.5:pageup,11:drag:coop_head:-200,12.5:scroll?,13:tap:coop_file3,14:shot:coop_kept",
+  "TTYD_WATCHDOG": 170
+ },
+ "expect_shots": [
+  "coop_before",
+  "coop_dragged",
+  "coop_kept",
+  "launcher_coop_card_touch_1080"
+ ],
+ "exit": "any",
+ "timeout": 200,
+ "disc": false,
+ "build": "touch",
+ "user_files": [
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci",
+  "tests/port/full_run/checkpoints/us/01_goombella.sav>coop/Tester_TEST.sav"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/write_launcher_library.py",
+   "args": [
+    "{iso}"
+   ],
+   "dest": "library.txt"
+  }
+ ],
+ "log_must": [
+  "co-op offer scroll: scrolled",
+  "co-op offer scroll: at top",
+  "\\[launcher\\] test input: tap coop_file3 at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] co-op offer: File 4 chosen"
+ ]
+}

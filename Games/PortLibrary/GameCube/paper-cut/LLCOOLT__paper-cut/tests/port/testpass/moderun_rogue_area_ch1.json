@@ -1,0 +1,53 @@
+{
+ "desc": "Roguelike chapter area, chapter 1 (docs/ROGUELIKE.md, Chapter areas): a one-floor run (seed 31, Normal) from Rogueport's gor_01 on a finished file whose floor is Petal Meadows' stretch (TTYD_ROGUE_AREA=1): three of its rooms read as the run's own maps (hei_c0-hei_c2: hei_05, hei_04, hei_03; none of their story scenes, NPCs or setup-file enemies), Mario in by each room's east way and walked out by its west one, which leads on to the next room and from the last to the Gold Fuzzy's boss map. Each room's two field enemies are made from their tribe and AI with a battle of Petal Meadows' table, on the ground on the way across, and fought by walking into them (the input's fight, the auto-battler with god mode). The Gold Fuzzy won ends the run, won, and Mario is back in gor_01.",
+ "groups": [
+  "moderun",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ROGUE_TEST": "31,1,1",
+  "TTYD_ROGUE_AREA": "1",
+  "TTYD_ROGUE_EXIT": "60",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000
+ },
+ "input": "tests/port/input/rogue_area_ch1.txt",
+ "log_must": [
+  "\\[rogue\\] area on floor 1: chapter 1, Petal Meadows \\(3 rooms, then Gold Fuzzy\\)",
+  "\\[rogue\\] floor 1 of 1: area \\(Petal Meadows, battle 19\\)",
+  "\\[rogue\\] area room 1 of 3: hei_c0 \\(hei_05\\), in by e_bero, walk across",
+  "\\[rogue\\] area enemy 0: c_nokoteki, battle 12, ",
+  "\\[rogue\\] area enemy 1: c_kuribo, battle 25, ",
+  "\\[rogue\\] area room 2 of 3: hei_c1 \\(hei_04\\), in by e_bero, walk across",
+  "\\[rogue\\] area room 3 of 3: hei_c2 \\(hei_03\\), in by e_bero, walk across",
+  "\\[input\\] .*fight enemy: beaten after",
+  "\\[rogue\\] floor 1: battle 19, ",
+  "\\[rogue\\] floor 1: battle over \\(1\\)",
+  "\\[rogue\\] run over: won on floor 1 of 1",
+  "\\[rogue\\] back at .* in gor_01",
+  "\\[rogue\\] test done"
+ ],
+ "log_must_not": [
+  "\\[rogue\\] test start refused",
+  "\\[rogue\\] run over: (lost|left)",
+  "\\[rogue\\] area .*left out",
+  "no such chapter area"
+ ],
+ "timeout": 900
+}

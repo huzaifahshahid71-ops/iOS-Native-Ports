@@ -1,0 +1,78 @@
+{
+ "desc": "The daily seed's board on a day nobody has finished, from the real relay worker run locally (tools/port/relay_http_standin.py, $TTYD_RELAY_HTTP): the settings page's Daily seed, Show the board: the day's board answers with no times (pictured, no error). Also This week's page (Modes, Every day) asks the same worker for its three boards and each is fetched. Checked: the daily board fetched with 0 finished, This week's boards fetched",
+ "groups": [
+  "modes",
+  "daily",
+  "settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "user_gen": [
+  {
+   "script": "tools/port/relay_http_standin.py",
+   "args": [
+    "--port",
+    "38464",
+    "--seconds",
+    "600"
+   ],
+   "dest": "relay_standin.log"
+  }
+ ],
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": "405",
+  "TTYD_RELAY_HTTP": "http://127.0.0.1:38464",
+  "TTYD_SETTINGS_TAB": "Modes",
+  "TTYD_SETTINGS_SEARCH": "daily seed",
+  "TTYD_SETTINGS_PRESS": "daily_board:60",
+  "TTYD_PAUSE_ROW": "Modes/Daily/Everything and the boards",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "press_until_control b 600",
+  "dev key f1 4",
+  "dev wait 150",
+  "shot daily_empty",
+  "dev key f1 4",
+  "dev wait 60",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 300",
+  "shot this_week",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "daily_empty",
+  "this_week"
+ ],
+ "log_must": [
+  "^\\[test\\] settings button pressed: daily_board$",
+  "^\\[daily\\] board \\d{8}: fetched, 0 finished, 0 shown, your rank 0$",
+  "\\[thisweek\\] board \\d+: fetched",
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Modes/Daily/Everything and the boards': the cursor on it"
+ ],
+ "log_must_not": [
+  "^\\[flows\\] FAIL",
+  "\\[thisweek\\] board \\d+: not fetched"
+ ],
+ "timeout": 300,
+ "new": true
+}

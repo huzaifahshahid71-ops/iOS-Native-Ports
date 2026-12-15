@@ -1,0 +1,41 @@
+{
+ "desc": "Super Paper Mario's models through the game's own animation driver (a Lab): SPM's AnimPose files are TTYD's format, so a synthetic linked folder (tools/port/make_spm_test.py) carries a model of the tester's own TTYD disc (its Goomba, made at test time from orig/, never committed) in an SPM model's place; $TTYD_SPM_MODEL hands it to the game as a/spm_test_c_kuribo through the link (read, checked, its texture renamed) and it stands beside Mario in Rogueport's plaza, playing its first animation",
+ "groups": [
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/make_spm_test.py",
+   "args": [
+    "--model-from",
+    "{repo}/orig/G8ME01",
+    "--model",
+    "c_kuribo"
+   ],
+   "dest": "spm_disc"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{out}/user/spm_disc",
+  "TTYD_SPM_MODEL": "test_c_kuribo",
+  "TTYD_EXIT_FRAMES": 1300
+ },
+ "shots": [
+  1100
+ ],
+ "log_must": [
+  "^\\[spm\\] model a/test_c_kuribo: \\d+ animations \\(first \\S+\\), texture c_kuribo \\(\\d+ bytes\\): given to the game as a/spm_test_c_kuribo",
+  "^\\[spm\\] model spm_test_c_kuribo: drawn beside Mario in gor_01 \\(anim \\S+, \\d+ animations\\)"
+ ],
+ "log_must_not": [
+  "^\\[spm\\] model a/\\S+: not given to the game"
+ ],
+ "timeout": 180,
+ "new": true
+}

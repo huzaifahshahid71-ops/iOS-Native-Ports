@@ -1,0 +1,77 @@
+{
+ "desc": "Input parity in a fight (Petal Meadows, battle 4): the command ring and a list move by the controller's D-pad and by the keyboard's arrows, not only by the stick. The game read the stick's tilt alone (battle_pad.c BTL_PAD_STICK_*), so a D-pad did nothing there; battle_seq_command.c's menus now take both. Keyboard Right to Hammer, D-pad left back to Jump and right to Hammer again, D-pad left twice to Tactics, its list down by the D-pad, then the stick for comparison",
+ "groups": [
+  "input_parity",
+  "play_as"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "wait 40",
+  "shot ring_jump",
+  "key Right 4",
+  "wait 20",
+  "shot ring_key_right",
+  "stick 0 0 4 dleft",
+  "wait 20",
+  "stick 0 0 4 dright",
+  "wait 20",
+  "shot ring_dpad_right",
+  "stick 0 0 4 dleft",
+  "wait 12",
+  "stick 0 0 4 dleft",
+  "wait 20",
+  "shot ring_dpad_tactics",
+  "press a",
+  "wait 30",
+  "stick 0 0 4 ddown",
+  "wait 20",
+  "shot list_dpad_down",
+  "press b",
+  "wait 30",
+  "stick 127 0 3",
+  "wait 20",
+  "shot ring_stick_right",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[battle\\] menu: right by the stick$",
+  "^\\[battle\\] ring: Hammer \\(2 of \\d\\)$",
+  "^\\[battle\\] menu: left by the D-pad$",
+  "^\\[battle\\] ring: Jump \\(1 of \\d\\) by the D-pad$",
+  "^\\[battle\\] ring: Hammer \\(2 of \\d\\) by the D-pad$",
+  "^\\[battle\\] ring: Tactics \\(\\d of \\d\\) by the D-pad$",
+  "^\\[battle\\] menu: down by the D-pad$",
+  "^\\[input\\] end$"
+ ],
+ "expect_shots": [
+  "ring_jump",
+  "ring_key_right",
+  "ring_dpad_right",
+  "ring_dpad_tactics",
+  "list_dpad_down",
+  "ring_stick_right"
+ ],
+ "log_must_not": [
+  "^\\[battle\\] command error",
+  "OSPanic"
+ ],
+ "timeout": 300,
+ "new": true
+}

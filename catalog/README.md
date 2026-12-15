@@ -95,7 +95,9 @@ Every listing on <https://portlibrary.com/library/> was enumerated and each link
 
 ### Integration decision
 
-All PortLibrary entries are **link-only**. No git submodules were added: no upstream iOS build was reproduced, license detection is heuristic, and none of the candidates has had maintainer review. The report's *Projects suitable for future iOS adaptation work* section lists 89 repositories that pass an automated screen (full source, OSI-only license, no flagged binaries/keys/ROMs, iOS build files, commits since 2026-06-01) as the starting point for that review.
+Each listing has a folder under [`Games/PortLibrary/<platform>/<slug>/`](../Games/PortLibrary/README.md) with a README and `port.json`.
+
+**Update (2026-12-15, at the repository owner's request):** the code of 202 of the 208 upstream repositories is copied into those folders at the audited commits (shared repositories in `Games/PortLibrary/_shared/`), about 15 GB, pushed in batches under GitHub's 2 GB push limit. Per-repository file and exclusion counts: [`reports/portlibrary-vendoring-2026-12-15.json`](../reports/portlibrary-vendoring-2026-12-15.json). Excluded: the 6 repositories that track IPAs or Xbox 360 executables, game data, ROMs, disc images, console executables, keys, certificates, apparent recompiler output generated from game binaries (3,756 files), files over 45 MB, and git submodules. This exceeds GitHub's recommended repository size (under 5 GB); clones are large, and the `sync-upstream` workflow's full-history checkout downloads all of it. 34 copied repositories have no license file — copying them grants no rights to their code.
 
 
 ## Adding a project

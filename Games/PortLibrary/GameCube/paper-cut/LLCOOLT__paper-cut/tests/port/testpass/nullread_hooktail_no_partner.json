@@ -1,0 +1,47 @@
+{
+ "desc": "Null-read sweep: Hooktail's lair (gon_11, story 54) with no partner out (as the open world can get there): the fight, then the lair's after-battle script, which turns the partner's character light off (evt_light_party_lighting_onoff read the partner through NULL, which the GameCube read from address 0); story 54 -> 56 and on to Peach's interlude, no crash",
+ "groups": [
+  "crash",
+  "nullread"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_11",
+  "TTYD_STORY": 54,
+  "TTYD_PARTY": "0",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 10,
+  "TTYD_STORY_WATCH": 300,
+  "TTYD_CONTROL_WATCH": 120,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "skip_any_scene": 0
+ },
+ "input": [
+  "wait 90",
+  "wait_seq 4 2400",
+  "where",
+  "wait_seq 2 16000",
+  "wait 60",
+  "shot after_battle",
+  "press_until_story a 56 6000",
+  "where",
+  "wait_map aji_10 6000",
+  "where",
+  "end"
+ ],
+ "timeout": 900,
+ "log_must": [
+  "\\[story\\] frame \\d+: 54 -> 56",
+  "where: map 'aji_10'"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "NO CONTROL"
+ ]
+}

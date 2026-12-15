@@ -1,0 +1,61 @@
+{
+ "desc": "Super Paper Mario bosses, Francis manual Attack targeting (no TTYD_AUTO_BATTLE): Mario opens the Jump menu, enters Target selection on Francis, confirms, and deals damage without crashing on NULL partName",
+ "groups": [
+  "spm_bosses",
+  "spm_bosses_fights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPMB_TEST": "4"
+ },
+ "settings": {
+  "spm_bosses": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "talk pc_spmb_4 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "wait 180",
+  "press a",
+  "wait 25",
+  "press a",
+  "wait 25",
+  "press a",
+  "wait 25",
+  "press a",
+  "wait 240",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spmb\\] Francis waits in Star Haven",
+  "^\\[spmb\\] Francis: the fight is set",
+  "\\[battle log\\] Francis takes [0-9]+ damage\\.",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,40 @@
+{
+ "desc": "One switch per feature (settings Plan 1), after graduation: the item wheel's one switch is its own row, Item wheel, on the Controls page; a settings file from before with its Lab on (lab_item_wheel=1) keeps it on, nothing carried over",
+ "groups": [
+  "setp1",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Controls",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": null
+ },
+ "settings": {
+  "lab_item_wheel": 1
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "shot controls_rows",
+  "end"
+ ],
+ "expect_shots": [
+  "controls_rows"
+ ],
+ "log_must": [
+  "\\[settings\\] Controls rows: .*\\| Item wheel \\|"
+ ],
+ "log_must_not": [
+  "\\[labs\\] item_wheel: its switch is gone"
+ ],
+ "timeout": 150
+}

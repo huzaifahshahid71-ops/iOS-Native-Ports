@@ -1,0 +1,76 @@
+{
+ "desc": "Badges v2 (Lab badge_stall): the builder opened from the Badges page (X, Fuse badges) is titled Fuse badges; A on Combine folds nothing and its help box says badges are folded at the badge folder's stall in Rogueport's plaza. Shots: the page, the answer",
+ "groups": [
+  "badges_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "0xF0,0x100",
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_lab_badge_stall": "1"
+ },
+ "settings": {
+  "badge_builder": 1,
+  "pc_badges": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 3 600",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press x",
+  "wait 30",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 40",
+  "shot page",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot combine_points",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "combine_points"
+ ],
+ "log_must": [
+  "\\[badges\\] stall: Combine away from the stall points there",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[badges\\] stall: the fold request lapsed"
+ ],
+ "timeout": 700
+}

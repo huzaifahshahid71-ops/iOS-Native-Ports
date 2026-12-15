@@ -1,0 +1,57 @@
+{
+ "desc": "Team attacks v2, duo moves with a job each (the Lab team_attacks): cloud_crush, one player (A for Mario, B for the partner on each one's cue); its job is logged as it starts and its partner half lands with power",
+ "groups": [
+  "duo",
+  "team_attacks",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_FOE_HP": 20,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_DUO": "cloud_crush",
+  "TTYD_P1_PRESS": "a+mash@acstart+90,b+mash@acbstart+90"
+ },
+ "settings": {
+  "duo_moves": 2,
+  "ac_attack_assist": 0
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 1500",
+  "shot clip_start",
+  "wait_duo 1 3000",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 4800,
+  "step": 3,
+  "feature": "Duo moves with a job each: cloud_crush",
+  "shows": "the duo move with its job, both commands"
+ },
+ "log_must": [
+  "^\\[duo\\] role cloud_crush: 0x[0-9a-f]+",
+  "^\\[duo\\] cloud_crush \\(",
+  "^\\[duo\\] half 1 hits: power [1-9]"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01.s70.p5.x0ac069"
+}

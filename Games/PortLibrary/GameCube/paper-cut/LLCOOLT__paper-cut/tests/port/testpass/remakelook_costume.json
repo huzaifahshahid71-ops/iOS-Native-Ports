@@ -1,0 +1,61 @@
+{
+ "desc": "Remake look with a costume (TTYD_COSTUMES_ALL, costume 1, hei_00): the costume's parts come off an enemy's model drawn with a part mask, which the remake's whole model can't do: they draw as the GameCube's parts on the remake Mario (no whole remake enemy at his hat or body); standing, walking, a jump's top",
+ "groups": [
+  "remake_look",
+  "remake_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_COSTUMES_ALL": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "playable_luigi": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto -100 27 50",
+  "wait 40",
+  "setting costume 1",
+  "wait 30",
+  "shot stand",
+  "stick 60 0 30",
+  "shot walk",
+  "press a",
+  "wait 14",
+  "shot jump",
+  "end"
+ ],
+ "expect_shots": [
+  "stand",
+  "walk",
+  "jump"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] light hei_00: state",
+  "^\\[input\\] setting costume = 1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

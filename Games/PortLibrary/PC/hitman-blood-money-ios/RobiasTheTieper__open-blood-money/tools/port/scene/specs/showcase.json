@@ -1,0 +1,41 @@
+{
+  "comment": "The milestone 4 showcase: a level modelled as glTF (levels/showcase.glb, written by make_showcase_glb.py) and built with gltf_level.py. The model holds the rooms, doorways, geometry, textures, lights, navigation, 47's start and the actors' places and routes; this file holds what the model cannot: the base scene (A Vintage Year, from two_rooms.json), the character templates, the mission objects and the mod. docs/modding/levels/new-scene.md, 'Making a level in Blender'.",
+  "gltf": "../levels/showcase.glb",
+  "base_spec": "two_rooms.json",
+  "scene": {"path": "Scenes/M01/Showcase_main", "archive": "SCENES/M01/SHOWCASE.ZIP"},
+  "ambient": [0.30, 0.30, 0.30],
+  "light_scale": 50.0,
+  "texture_format": "p8",
+  "max_texture_size": 256,
+  "actor_types": {
+    "guard_patrol": {"role": "guard", "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Guards!WineCellar!Guard_Patrol_WineCellar",
+                     "script": {"imports": {"registersWithQuarters": 0, "keepsWeaponDrawn": 0, "quarters": "@Quarters"}}},
+    "guard_hallway": {"role": "guard", "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Guards!Hacienda1stFloor!Guard_Patrol_Hallway",
+                      "script": {"imports": {"registersWithQuarters": 0, "quarters": "@Quarters"}}},
+    "worker": {"role": "civilian", "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Civilians!Workers!LoadingYardWorkers!LoadingYardWorker_02"},
+    "target_don": {"role": "target", "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Special_characters!DonChilean",
+                   "script": {"name": "alllevels\\civilian", "imports": {"allowScriptPause": 1, "recalculatePriority": 0, "characterType": 3, "waypointList": "", "moodProfile": 0, "gender": 0, "ignoreHelpRequests2": 1}}},
+    "target_son": {"role": "target", "template": "ROOT\\M01/M01_CHARACTERS.zip\\Characters!Special_characters!DonChileanSon",
+                   "script": {"name": "alllevels\\civilian", "imports": {"allowScriptPause": 1, "recalculatePriority": 0, "characterType": 3, "waypointList": "", "moodProfile": 0, "gender": 0, "ignoreHelpRequests2": 1}}}
+  },
+  "objects": [
+    {"name": "Quarters", "template": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!GuardQuaters_BodyStorage!GuardHouse!GuardQuarters_GuardHouse"},
+    {"name": "Exit", "template": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!ExitAreas!PlaneExit"},
+    {"name": "ExitList", "template": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!ExitAreas!00_ExitList", "properties": {"GeomList": ["@Exit"]}}
+  ],
+  "mission": {
+    "level_control": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!Levelcontroller",
+    "script_imports": {"don": "@Don", "donSon": "@DonSon", "notifyTarget": "", "exitMarkers": "@ExitList",
+                       "cutsequenceTarget": "ROOT\\M01/M01_CHARACTERS.zip\\Controllers!EscapeCut"}
+  },
+  "mod": {
+    "files_dir": "raw",
+    "manifest": {
+      "schema_version": 1, "id": "openblood.showcase", "name": "Gallery", "version": "0.1.0", "author": "Open Blood Money",
+      "category": "level",
+      "description": "A level modelled as glTF and built by tools/port/scene/gltf_level.py: a double-height hall with stairs up to a gallery, an office and a storeroom, our own geometry, textures and lights, and guards, a worker and two targets on routes.",
+      "levels": [{"id": "showcase", "title": "Gallery", "base_scene": "M01/Showcase_main",
+                  "briefing": "Two targets: one in the office, one up in the gallery. Eliminate both and leave through the exit in the storeroom."}]
+    }
+  }
+}

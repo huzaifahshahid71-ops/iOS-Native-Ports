@@ -1,0 +1,38 @@
+{
+ "desc": "Practice > Trick practice's Warp in a battle: refused with the page's reason (warp in the field), the battle goes on",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait 120",
+  "practice trick 0",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] practice trick: Warp in the field, with a file loaded\\.",
+  "^\\[input\\] practice trick 0 *: refused",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "^\\[tricks\\] (?!page)"
+ ],
+ "timeout": 200,
+ "new": true
+}

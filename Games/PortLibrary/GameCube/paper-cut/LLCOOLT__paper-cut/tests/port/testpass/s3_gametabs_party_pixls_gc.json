@@ -1,0 +1,78 @@
+{
+ "desc": "Settings 3, the Party tab's Pixls switch with Super Paper Mario linked ($PAPERCUT_SPM_DISC; skipped without it): Goombella out as herself (spm_pixl_on_1 0, so the tab opens on the Thousand-Year Door's page), R to the Super Paper Mario tab (the strip: Thousand-Year Door | Super Paper Mario) (its page, or its card with no Pixl met), up onto its Pixls switch, A turns them off (the tab shows its card then) (the Link your games form's own setter: its log line too), A again on; the Settings row shows the same (still). Needs flows_pc.c to know the btn:s3_<name> targets (portTab3TargetAt) and, for the Settings still, the Settings table's new paths ($TTYD_PAUSE_ROW). One B after it back to the tabs (the card closed again with the Pixls on, so a second B shut the menu).",
+ "groups": [
+  "s3",
+  "s3_gametabs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Link your games"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "press r",
+  "wait 30",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot pixls_off",
+  "press a",
+  "wait 30",
+  "shot pixls_on",
+  "press b",
+  "wait 40",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot settings_row",
+  "end"
+ ],
+ "expect_shots": [
+  "pixls_off",
+  "pixls_on",
+  "settings_row"
+ ],
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[member\\] Party tab: page Super Paper Mario 1 \\(pad\\)$|^\\[member\\] Party tab: Super Paper Mario's card \\(pad\\)$",
+  "^\\[s3\\] party tab: pixls -> 0$",
+  "^\\[your games\\] pixls = 0$",
+  "^\\[s3\\] party tab: pixls -> 1$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

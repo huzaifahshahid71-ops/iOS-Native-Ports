@@ -1,0 +1,36 @@
+{
+ "desc": "The footlights by keyboard alone: F6 steps through the bar, the discs, the games and the language, Shift+F6 back; Ctrl+L goes to the language; Ctrl+O is Add a game (the picker, not shown offscreen)",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_INPUT": "3:f6,3.4:f6,3.6:shot:footlights_keys_games,3.8:f6,4.2:shift_f6,4.6:ctrl_l,4.8:shot:footlights_keys_language,5.2:ctrl_o",
+  "TTYD_LAUNCHER_SHOT": "7:footlights_keys_end"
+ },
+ "expect_shots": [
+  "footlights_keys_games",
+  "footlights_keys_language"
+ ],
+ "log_must": [
+  "\\[launcher\\] test input: f6\\n(?:.*\\n)*?\\[launcher\\] footlights section: the discs\\n(?:.*\\n)*?\\[launcher\\] footlights section: the games\\n(?:.*\\n)*?\\[launcher\\] footlights section: the language\\n(?:.*\\n)*?\\[launcher\\] footlights section: the games\\n(?:.*\\n)*?\\[launcher\\] footlights section: the language",
+  "\\[launcher\\] test input: ctrl_o\\n(?:.*\\n)*?\\[offscreen\\] disc picker: not shown"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

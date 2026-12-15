@@ -1,0 +1,57 @@
+{
+ "desc": "A modded disc's notice answered by touch: Play anyway tapped, the game starts on the modded disc (its code the port's own), the answer kept in disc_code.txt so it isn't asked again",
+ "groups": [
+  "menus",
+  "launcher",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1170,
+  "window_h": 540
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_ADD": "1:{out}/user/discs/modded.iso",
+  "TTYD_LAUNCHER_TOUCH": 1,
+  "TTYD_EXIT_FRAMES": 300,
+  "TTYD_LAUNCHER_INPUT": "4:tap:mod_play",
+  "TTYD_LAUNCHER_SHOT": "3:moddisc_touch_notice"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modded_disc.py",
+   "dest": "discs/modded.iso",
+   "args": [
+    "{repo}",
+    "{version}"
+   ]
+  }
+ ],
+ "expect_shots": [
+  "moddisc_touch_notice"
+ ],
+ "log_must": [
+  "^\\[launcher\\] modded disc notice: modded\\.iso",
+  "\\[launcher\\] test input: tap mod_play at \\d+,\\d+\n(?:.*\n)*?\\[launcher\\] modded disc: Play anyway: modded\\.iso"
+ ],
+ "log_must_not": [
+  "no such item",
+  "OSPanic"
+ ],
+ "file_must": {
+  "user/disc_code.txt": [
+   "\t1\t30\t1\t.*modded\\.iso"
+  ],
+  "user/last_disc.txt": [
+   "modded\\.iso"
+  ]
+ },
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

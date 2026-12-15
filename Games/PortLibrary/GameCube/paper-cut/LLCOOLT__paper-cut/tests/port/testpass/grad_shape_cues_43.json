@@ -1,0 +1,74 @@
+{
+ "desc": "Labs graduation, look (4:3): Labs graduation, play: 'Cues by shape' (shape_cues) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: Shape cues (shape_cues 1) with the Action Command cue (ac_cue 1): the cue held on screen at the moment to press (TTYD_AC_CUE_SHOW 0) in a Petal Meadows battle: the A button with a white star burst round it (without shape cues, a yellow ring)",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_shape_cues",
+  "labs_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AC_CUE_SHOW": "0",
+  "TTYD_EXIT_FRAMES": 3900,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Accessibility/Seeing/Shape cues"
+ },
+ "settings": {
+  "ac_cue": 1,
+  "background_input": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press right",
+  "wait 20",
+  "wait 20",
+  "shot labs_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 0",
+  "until battle menu 1800",
+  "wait 20",
+  "shot cue_now",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on",
+  "cue_now"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "\\[shape cues\\] (a shield for a guard|a star to press|the zone's sparkle)",
+  "\\[pause\\] row 'Accessibility/Seeing/Shape cues': the cursor on it",
+  "\\[pause\\] set Shape cues: .*\\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "start": "hei_00.s405"
+}

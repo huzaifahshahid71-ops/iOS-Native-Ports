@@ -1,0 +1,83 @@
+{
+ "desc": "Postcards OFF (its setting off, postcards 0, and every Experimental feature off, TTYD_LABS=none): the same play makes no postcard and no notice; the Start menu opens and Mario's controls come back",
+ "groups": [
+  "idease",
+  "idease_postcards"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "none,-progress_hub"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "postcards": 0
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "story_played 70",
+  "wait 260",
+  "shot postcard_notice",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 30",
+  "shot journal_list",
+  "press a",
+  "wait 60",
+  "shot postcard_in_scrapbook",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "press_until_control b 1500",
+  "expect control 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "postcard_notice",
+  "journal_list",
+  "postcard_in_scrapbook",
+  "clip_end"
+ ],
+ "start": "gor_01.s66.p1-2",
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu open"
+ ],
+ "log_must_not": [
+  "^\\[postcards\\]",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

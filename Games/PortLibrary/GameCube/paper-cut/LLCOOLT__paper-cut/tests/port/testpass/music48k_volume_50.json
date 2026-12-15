@@ -1,0 +1,70 @@
+{
+ "desc": "The music volume on the remake's music at 48 kHz past the 32 kHz mixer: Music at 50 (the audio taper: a gain of 0.25, -12 dB) on a synthetic Switch Opus file (tools/port/make_nx_opus_test.py, broadband) as Rogueport's track, every other sound at 0, headless, audio.wav at 48 kHz ($TTYD_AUDIO_RATE). tools/port/music_wav_check.py level (mid_gen): the music's RMS against the file's within 1.5 dB of the gain, on top of the -7.3 dB the game's own stream volume (88 of 127) and the remake's file volume give at Music 100 (pair: music48k_volume_0, _100)",
+ "groups": [
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "3",
+    "--loop",
+    "24000",
+    "96000"
+   ],
+   "dest": "remake_music/BGM_STG0_GOR1_opus.lopus"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "remake_music": 1,
+  "music_volume": 50,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "mid_gen": [
+  {
+   "when": "^\\[music log\\] frame \\d+: stream \\d .* in 1200 game frames",
+   "script": "tools/port/music_wav_check.py",
+   "dest": "level.txt",
+   "args": [
+    "{out}/audio.wav",
+    "level",
+    "{user}/remake_music/BGM_STG0_GOR1_opus.lopus",
+    "--gain",
+    "0.25",
+    "--from",
+    "4",
+    "--base",
+    "-7.3"
+   ]
+  }
+ ],
+ "log_must": [
+  "^\\[music\\] BGM_STG0_GOR1: Remake: BGM_STG0_GOR1_opus \\(48000 Hz, its loop\\)",
+  "^\\[audio\\] music at 48000 Hz past the 32 kHz mixer: Remake: BGM_STG0_GOR1_opus"
+ ],
+ "log_must_not": [
+  "can't be played"
+ ],
+ "file_must": {
+  "mid_gen.txt": [
+   "music_wav_check.py: exit 0 ",
+   "level: .*: OK"
+  ]
+ },
+ "timeout": 240
+}

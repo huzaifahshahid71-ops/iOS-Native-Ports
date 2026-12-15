@@ -1,0 +1,35 @@
+{
+ "desc": "A story NPC whose talk the story switched off stays off: in the Great Tree during Bowser's visit (mri_01, story 169 warped in: 170 with the controls; the Punies' talk off, evt_npc_change_interrupt) the card players' offer is not given to the Puni Elder, so A at the planter is the story's (pm64run_49b; written by tools/port/gen_worldnpc_audit.py)",
+ "groups": [
+  "worldnpc_audit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "mri_01",
+  "TTYD_STORY": "169",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "all,-pm64_integration"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "dev until control 4000",
+  "wait 240",
+  "where",
+  "where npcs",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'mri_01'.*story 170, sequence 2, control 1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[cards3\\] Puni elder's talk offers cards",
+  "\\[cards3\\] Puni villager's talk offers cards",
+  "\\[worldnpc\\] OVERLAP"
+ ],
+ "timeout": 400
+}

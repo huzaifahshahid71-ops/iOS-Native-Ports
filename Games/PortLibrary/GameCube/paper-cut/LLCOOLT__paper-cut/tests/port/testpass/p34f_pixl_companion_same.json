@@ -1,0 +1,52 @@
+{
+ "desc": "Players 3 and 4's moves, one Pixl never twice at once (T19): Super Paper Mario linked, the Pixl party on, Moves for all on. Bobbery out with Mario wearing Thudley (his place's worn look set in the save: GSW 2014 = 8 + Thudley's 5, the members layout 3 so it isn't migrated back); player 3 picks Thudley too (a copy on their own companion). Mario's X sets Thudley down; player 3's X while it runs is refused (the buzzer: its file is one Thudley). After Mario's Thudley is back, player 3's X works, and Mario's X while player 3's runs is refused. Rogueport's plaza",
+ "groups": [
+  "coop",
+  "p34",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "3,1",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1800,
+  "TTYD_P3_PRESS": "x@640,x@1000",
+  "TTYD_P3_PICK": "pixl:5",
+  "TTYD_GSW": "2020:3,2014:13"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "coop_moves": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 560 # timed: TTYD_P3_PRESS count frames from the script's first step",
+  "press x",
+  "wait 360",
+  "wait 60",
+  "press x",
+  "wait 400",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[pixl\\] \\S+: field ability starts(?! \\()",
+  "\\[pixl\\] \\S+: player 3's companion: already running from the partner's place \\(the buzzer\\)",
+  "\\[pixl\\] \\S+: field ability starts \\(player 3's companion",
+  "\\[pixl\\] \\S+: button: player 3's companion's \\S+ runs \\(the same Pixl; the buzzer\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ]
+}

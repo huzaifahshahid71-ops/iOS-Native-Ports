@@ -1,0 +1,60 @@
+{
+ "desc": "Frame cost of the launcher's tabs (the Settings tab ran at 9 fps on an iPhone 17 Pro, its rows built every frame; every other page checked for the same): Play, Settings, Mods and About, R1 from one to the next, each held six seconds of its 60-a-second clock; its frame work a second ($TTYD_FPS_LOG, the launcher's own line). Fails when a tab's mean frame work is over 9 ms (about play's on a PC) by more than 2 ms and half again: the Settings tab's took 78 ms (every row's per-file lookup and the next-start snapshot of the whole settings table, each frame)",
+ "groups": [
+  "perf",
+  "menu_perf",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_PAD": 1,
+  "TTYD_LAUNCHER_SHOT": "2:launcher_play_a,8:launcher_play_b,10:launcher_settings_a,16:launcher_settings_b,18:launcher_mods_a,24:launcher_mods_b,26:launcher_about_a,32:launcher_about_b",
+  "TTYD_LAUNCHER_INPUT": "8.5:pad_rb,16.5:pad_rb,24.5:pad_rb",
+  "TTYD_LAUNCHER_SHOT_EXIT": 1
+ },
+ "settings": {
+  "launcher_skip": 0,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "frame_budget": {
+  "base": "fixed",
+  "base_ms": 9.0,
+  "screens": [
+   "launcher_play",
+   "launcher_settings",
+   "launcher_mods",
+   "launcher_about"
+  ],
+  "max_extra_ms": 2.0,
+  "max_ratio": 1.5
+ },
+ "expect_shots": [
+  "launcher_play_a",
+  "launcher_play_b",
+  "launcher_settings_a",
+  "launcher_settings_b",
+  "launcher_mods_a",
+  "launcher_mods_b",
+  "launcher_about_a",
+  "launcher_about_b"
+ ],
+ "log_must": [
+  "^\\[fps\\] present \\d+: .*\\(launcher\\)$",
+  "^\\[launcher\\] test input: pad_rb$",
+  "\\[launcher\\] the captures made"
+ ],
+ "exit": "any",
+ "timeout": 600,
+ "disc": false,
+ "library": [
+  "us"
+ ],
+ "library_last": true
+}

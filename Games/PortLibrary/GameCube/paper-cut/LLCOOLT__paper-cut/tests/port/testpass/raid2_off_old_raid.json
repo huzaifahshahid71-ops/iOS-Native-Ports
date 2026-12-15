@@ -1,0 +1,68 @@
+{
+ "desc": "Raid 2.0's Lab off: Raid boss is the old four-phase raid, as before ($TTYD_RAID_SOLO)",
+ "groups": [
+  "raid2",
+  "raid2_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Party/Raid boss",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_LABS": "none",
+  "TTYD_RAID_SHOTS": "1",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_RESULTS_HOLD": "240",
+  "TTYD_ONLINE_RELAY": " ",
+  "TTYD_ONLINE_SERVICES": " ",
+  "TTYD_RAID_SOLO": "1",
+  "TTYD_MODERUN_RAID_GUARD": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "duo_moves": 0
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_seq 4 4000",
+  "until battle menu 3600",
+  "wait 20",
+  "shot 02_raid",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page",
+  "02_raid"
+ ],
+ "log_must": [
+  "\\[raid\\] week \\d+: .*, 2 players\\n"
+ ],
+ "timeout": 400
+}

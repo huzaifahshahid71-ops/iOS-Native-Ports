@@ -1,0 +1,52 @@
+{
+ "desc": "Remake phone perf, a hot phone: r3d_phoneperf_gor01 with the thermal state faked critical (TTYD_REMAKE_THERMAL=3): the step-down to 2 logged, the battery saver's path on (30 drawn a second outside TTYD_FAST runs), Auto one tier lighter (Light), the saver's half resolution and no in-between frames; the \"Your device is hot\" notice in the first still",
+ "groups": [
+  "remake_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1920x1080",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TIERCHECK": "1",
+  "TTYD_REMAKE_PERF": "1",
+  "TTYD_REMAKE_THERMAL": "3"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 30",
+  "shot hot_notice",
+  "press_until_control b 900",
+  "wait 300",
+  "shot square_hot",
+  "wait 300",
+  "end"
+ ],
+ "expect_shots": [
+  "hot_notice",
+  "square_hot"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remakeperf\\] device hot: step 2 \\(thermal state 3\\)$",
+  "^\\[battery\\] saver on$",
+  "^\\[remakeperf\\] second in gor_01, quality Light"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 500,
+ "new": true
+}

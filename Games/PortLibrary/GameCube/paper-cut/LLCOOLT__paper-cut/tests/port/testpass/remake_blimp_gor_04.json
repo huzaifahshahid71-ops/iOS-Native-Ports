@@ -1,0 +1,51 @@
+{
+ "desc": "Remake look, Rogueport Station (gor_04) as on a phone: one blimp in the sky. The remake's airship record stands for the GameCube's hikousen group the scripts fly (it follows the group; the group's parts are not drawn), and its gondola piece follows gondora_1, which the ride lowers and raises on its own. Both drew before, two blimps side by side",
+ "groups": [
+  "remake_blimp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_04",
+  "TTYD_STORY": "120",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "868x400",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_PHONE": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "remake_look": 2,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "hold right 70",
+  "wait 60",
+  "shot blimp",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "blimp"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "partmatch gor_04: the remake's \\S+ follows hikousen \\(hand\\)",
+  "partmatch gor_04: the remake's #hf50a178f06afaf3b piece #ha8a384c39520c6b1 follows gondora_1 on its own"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "partmatch gor_04: bou_\\d+ kept"
+ ],
+ "timeout": 400,
+ "shots_unchecked": true
+}

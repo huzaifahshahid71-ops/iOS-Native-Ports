@@ -1,0 +1,29 @@
+{
+ "desc": "Hooktail Castle, a file whose way to the castle opened before Koops joined (the co-op timer-switch skip before 0.6.0; gon_06, story 44, only Goombella in the party): the room puts Koops in the party on entry, and a file where he joined is left as it is (Cherry, Discord 2026-11-19: Koops gone after the letter scene, P3/P4 sent to the audience for picking him)",
+ "groups": [
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_06",
+  "TTYD_STORY": "44",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[coop\\] gon_06: the way to the castle opened without Koops .*: Koops joins$",
+  "\\[input\\] where: map 'gon_06', .*story 44"
+ ],
+ "log_must_not": []
+}

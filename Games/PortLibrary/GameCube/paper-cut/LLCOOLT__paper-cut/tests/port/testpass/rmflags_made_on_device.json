@@ -1,0 +1,47 @@
+{
+ "desc": "Remake rooms: the story-flag map is made on the player's machine from their own remake files when the bridge table is prepared (our GameCube-side rules answered from the player's scripts and records; nothing of the remake's flags is committed), and the remake maps' load-time states take their flag pairs from it",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "268",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_CAM": "0"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rmflags\\] [1-9]\\d* story-flag pairs from your files, \\d+ decided none, 0 rules unanswered$",
+  "^\\[rmflags\\] states: [1-9]\\d* story-flag pairs from your files",
+  "^\\[remake\\] states: [1-9]\\d* records",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "no flag alignment this time"
+ ],
+ "timeout": 600
+}

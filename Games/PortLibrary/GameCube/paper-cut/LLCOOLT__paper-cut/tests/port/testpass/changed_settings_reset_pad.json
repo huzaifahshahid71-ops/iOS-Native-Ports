@@ -1,0 +1,51 @@
+{
+ "desc": "Changed settings by the controller: Text speed changed (Instant), General > Changed settings lists it with its dot, A twice puts it back to Original",
+ "groups": [
+  "changed_settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "text_speed": 3
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_PAUSE_ROW": "General/Your settings/Changed settings"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "shot list",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 60",
+  "shot reset",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "reset"
+ ],
+ "log_must": [
+  "^\\[changed\\] reset text_speed: 3 -> 0$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

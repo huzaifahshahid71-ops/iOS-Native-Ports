@@ -1,0 +1,56 @@
+{
+ "desc": "The full run with its battles fought for real (TTYD_HANDS: no god mode, no auto-battle), segment 49b_interludes (tests/port/full_run/49b_interludes.txt), from its checkpoint: its script played to its end and its save at story 172 map tou_01; written by tools/port/gen_fullrun_scenarios.py",
+ "groups": [
+  "storyhands"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "49b_interludes",
+    "--hands"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "49b_interludes",
+    "--hands"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_HANDS": 1,
+  "TTYD_P1_PRESS": "a@ac,left+full@acstart..zone",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_AUTO_BATTLE_TURNS": 120,
+  "TTYD_AUTO_BATTLE_FRAMES": 7200,
+  "TTYD_HANDS_GUARD": 1,
+  "TTYD_HANDS_GUARD_PCT": 70,
+  "TTYD_HANDS_HEAL": 35,
+  "TTYD_AUTO_CHOICE": "pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "input": "tests/port/full_run/49b_interludes.txt",
+ "log_must": [
+  "^\\[story\\] test hooks: hands",
+  "^\\[input\\] save: slot \\d+, map 'tou_01'.*, story 172\\b",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[hands\\] .*the computer enters it"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 2400
+}

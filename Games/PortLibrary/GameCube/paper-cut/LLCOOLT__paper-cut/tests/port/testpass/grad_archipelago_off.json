@@ -1,0 +1,121 @@
+{
+ "desc": "Archipelago built in with its Lab off (TTYD_LABS none), for a player who had a server and slot saved (archipelago.json, and the stand-in server listening): no connection at start (the built-in client never starts: no server's seed, nothing sent), the Start menu's Settings tab has no Archipelago page (TTYD_PAUSE_ROW's Archipelago/Server not found: it is the full page's tool tab, as before), the full settings page still lists its Archipelago page (Adventure > Randomizer since the settings regroup, no tab of its own); and the game plays as before: gon_02 to gon_03 and the Castle Key picked up as the game has it",
+ "groups": [
+  "labs_grad",
+  "grad_archipelago",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38380",
+    "--slot",
+    "Mario",
+    "--password",
+    "pw",
+    "--seconds",
+    "900",
+    "--items",
+    "77772162,77772177",
+    "--missing",
+    "78780194",
+    "--checked",
+    "78780004",
+    "--placements",
+    "78780194:1:2,78780004:77772124:1",
+    "--slot-data",
+    "{\"goal\": 3, \"remote_items\": 0, \"death_link\": 0}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "user_files": [
+  "tests/port/ap_fixtures/archipelago.json"
+ ],
+ "env": {
+  "TTYD_MAP": "gon_02,e_bero",
+  "TTYD_STORY": "45",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_LABS": "none",
+  "TTYD_PAUSE_ROW": "Adventure/Randomizer/Server",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_SETTINGS_TAB": "Adventure/Randomizer"
+ },
+ "input": [
+  "wait 120",
+  "until control 3000",
+  "until still 900",
+  "wait 20",
+  "press start",
+  "wait 60",
+  "press_until_tab left settings 600",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot settings_tab",
+  "press_until_control b 600",
+  "wait 30",
+  "walk_to e_bero 1200",
+  "until control 3000",
+  "shot clip_start",
+  "goto 200 0 -190",
+  "wait 30",
+  "until still 900",
+  "wait 20",
+  "shot key_got",
+  "wait 300",
+  "until control 3000",
+  "where items",
+  "dev key f1",
+  "wait 120",
+  "shot settings_page",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "settings_tab",
+  "key_got",
+  "settings_page"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Adventure/Randomizer/Server': not found",
+  "\\[settings\\] Adventure rows: .*\\| Archipelago \\|",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: no seed file; the server's seed",
+  "archipelago: connecting to",
+  "archipelago: connected as",
+  "archipelago: the game's side built in",
+  "archipelago: the server's seed",
+  "\\[flows\\] FAIL",
+  "\\[input\\] FAIL"
+ ],
+ "file_must_not": {
+  "user/ap_server.jsonl": [
+   "\"cmd\": \"Connect\""
+  ]
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "feature": "Archipelago built in (Lab off)",
+  "shows": "the key in gon_03 as the game has it"
+ },
+ "timeout": 600
+}

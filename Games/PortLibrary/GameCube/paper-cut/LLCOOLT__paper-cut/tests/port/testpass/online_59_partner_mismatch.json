@@ -1,0 +1,83 @@
+{
+ "desc": "GitHub #59, a partner on one side only: the host has Goombella out, the co-op guest Koops (its own file's TTYD_PARTY 2,1), both with Punio following in win_00. The host's first strike: the guest's game swaps to the host's partner for the battle (portPartySwapPartner: the follower's slot left alone) and Punio is still out in both games after it",
+ "groups": [
+  "online",
+  "together",
+  "issue59"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": 76,
+  "TTYD_PARTY": "1,2",
+  "TTYD_FOLLOWER": 10,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_SYNC_BATTLE_LOG": 1
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop1 6000",
+     "wait_peer room1 6000",
+     "wait 60",
+     "stick 60 0 2",
+     "press_until_seq b 4 2400",
+     "wait 3000",
+     "wait_seq 2 12000",
+     "press_until_control a 6000",
+     "wait 200",
+     "where"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_ENEMY_TO_SEAT": "1100:1:30:0"
+    },
+    "log_must": [
+     "test: the enemy .* put by seat 1's character",
+     "battle \\d+: what the battle changed goes to the others",
+     "battle \\d+: this game's follower \\(10\\) out, kept"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer room1 6000",
+     "wait_peer battle 9000",
+     "wait_peer field 14000",
+     "wait 200",
+     "where"
+    ],
+    "log_must": [
+     "battle \\d+: the shared party's HP \\d+, FP \\d+, star power \\d+ kept here",
+     "battle \\d+: this game's follower \\(10\\) out, kept"
+    ],
+    "env": {
+     "TTYD_PARTY": "2,1"
+    }
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false,
+   "battle_ended": true
+  }
+ },
+ "log_must_not": [
+  "the battle didn't start here",
+  "the start never came",
+  "never reached the battle's start",
+  "OSPanic",
+  "assert"
+ ],
+ "timeout": 480
+}

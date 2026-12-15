@@ -1,0 +1,43 @@
+{
+ "desc": "#113: Level sync Always, Mario at level 20 against chapter 1's Goombas (level 7): each pays a fight at his level's Star Points, 3 an enemy, not the over-levelled 0 (1 for the battle)",
+ "groups": [
+  "level_sync",
+  "gh113",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "level_sync": 2,
+  "exp_multiplier": 0
+ },
+ "input": [
+  "level 20",
+  "wait 160",
+  "battle",
+  "wait 12000",
+  "end"
+ ],
+ "log_must": [
+  "\\[level_sync\\] enemy level 7 to 20: HP",
+  "\\[level_sync\\] star points 0 -> [34] \\(\\d foes\\)",
+  "\\[battle\\] star points won: ([3-9]|[1-9]\\d) \\(Mario level 20\\)"
+ ],
+ "log_must_not": [
+  "\\[battle\\] star points won: [012] ",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 600
+}

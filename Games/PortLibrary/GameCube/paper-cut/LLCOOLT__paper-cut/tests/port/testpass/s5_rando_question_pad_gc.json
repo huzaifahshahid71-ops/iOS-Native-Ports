@@ -1,0 +1,95 @@
+{
+ "desc": "Adventure setup step 2, the one question by controller (GameCube look, 16:9): two files from before 0.6.0 on the card (ids, no run), the player's randomizer on (S5FILEB), so it is asked. Start, Settings, Saves > Saving: 'Which file is your randomizer file?' with File 1, File 2 and None of them; A twice on File 1: it is named with S5FILEB and the Randomizer switch turns off for new files. Back to the title, file 1 loads in this start's run (no restart) and is saved: its block is stamped with S5FILEB",
+ "groups": [
+  "saves",
+  "settings3"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/s5_card.py",
+   "args": [
+    "02_frankly",
+    "--file",
+    "id=00000000c0000001|char=mario|s.difficulty=1",
+    "--file",
+    "id=00000000c0000002|char=mario|s.difficulty=0"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "user_files": [
+  "tests/port/testpass/files/s5/randomizer_b.json>randomizer.json"
+ ],
+ "settings": {
+  "settings_per_file": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Saves/Saving/File 1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot asked",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot answered",
+  "press_until_control b 1500",
+  "wait 60",
+  "hold b+x+start 60",
+  "wait_seq 1 900",
+  "wait 120",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "press_until_seq a 2 3000",
+  "wait 300",
+  "save",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[s5\\] the randomizer is on: which file from before is the randomizer file is asked",
+  "^\\[pause\\] row 'Saves/Saving/File 1': the cursor on it$",
+  "^\\[s5\\] the question answered in the Start menu: File 1$",
+  "^\\[s5\\] the randomizer file from before: 00000000c0000001 \\(PC1-000000F-S5FILEB\\); the Randomizer switch is off for new files",
+  "^\\[s5\\] file 1: its run is this start's \\(randomizer PC1-000000F-S5FILEB",
+  "^\\[s5\\] file 00000000c0000001: its run stamped \\(the question's file\\): rando PC1-000000F-S5FILEB"
+ ],
+ "log_must_not": [
+  "^\\[restart\\]"
+ ],
+ "file_must": {
+  "user/randomizer.json": [
+   "\"enabled\": *false",
+   "\"seed\": *\"S5FILEB\""
+  ],
+  "user/Save files/USA/randomizer_files.txt": [
+   "(?m)^asked$",
+   "(?m)^file=00000000c0000001 PC1-000000F-S5FILEB$"
+  ],
+  "user/USA/Card A/01-G8ME-mariost_save_file.gci": [
+   "id=00000000c0000001\n(?:[^\u0000]*\n)?run\\.rando=PC1-000000F-S5FILEB\n"
+  ]
+ },
+ "timeout": 360
+}

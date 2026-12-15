@@ -1,0 +1,71 @@
+{
+ "desc": "Weekly treasure maps (port/b2_adventure.h), by controller: after the story, this week's map counts as shown by the Rogueport shop's keeper (TTYD_TREASURE_SEEN; the keeper's own talk is a loop the talk sweep cannot leave, b2w2adv5 logged its map line), the spot forced to hei_03 (TTYD_TREASURE_SPOT). The Journal's map has the X beside Petal Meadows (still journal_x). In hei_03 Mario is put on the X (goto: hei_03's X sits at -69 0 -1 on its bero line), the close-by notice shows (still at_x), and a hammer swing digs up the prize (still dug)",
+ "groups": [
+  "ballot2",
+  "b2_treasure"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_TREASURE_SPOT": "0",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_TREASURE_SEEN": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "treasure_maps": 1
+ },
+ "timeout": 800,
+ "input": [
+  "wait_seq 2 3000",
+  "until still 600",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait_tab journal 300",
+  "press_until_journal_map a 600",
+  "wait 60",
+  "shot journal_x",
+  "press_until_control b 1500",
+  "until still 600",
+  "practice warp hei_03",
+  "wait_map hei_03 900",
+  "until still 900",
+  "wait 60",
+  "goto -69 0 -1",
+  "wait 30",
+  "shot at_x",
+  "press b",
+  "wait 90",
+  "shot dug",
+  "end"
+ ],
+ "expect_shots": [
+  "journal_x",
+  "at_x",
+  "dug"
+ ],
+ "log_must": [
+  "^\\[treasure\\] the X in hei_03 at ",
+  "^\\[treasure\\] week \\d+: dug up in hei_03",
+  "^\\[input\\] end",
+  "^\\[treasure\\] test: this week.s map as shown$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "Assertion",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

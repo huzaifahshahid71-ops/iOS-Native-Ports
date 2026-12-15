@@ -1,0 +1,54 @@
+{
+ "desc": "Labs graduation, OFF: 'One-switch play' (one_switch) with every Lab off (TTYD_LABS=none) and its settings saved as if chosen before: a long hold of A is a held A: no Start menu, no scan. The play: One-switch play (one_switch 1, a 600 ms scan) in Rogueport (gor_01): a long hold of A (the switch) in the field opens the Start menu (Start); its tabs scan right on their own; a press enters the tab in focus and its page scans down; a long hold is back (B) to the tabs, another closes the menu",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_one_switch",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_LABS": "none"
+ },
+ "settings": {
+  "one_switch": 1,
+  "one_switch_scan_ms": 600,
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "hold a 60",
+  "wait 120",
+  "shot tabs",
+  "press a",
+  "wait 120",
+  "shot page",
+  "hold a 60",
+  "wait 60",
+  "hold a 60",
+  "wait 60",
+  "shot closed",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "tabs",
+  "page",
+  "closed"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "timeout": 270,
+ "log_must_not": [
+  "\\[one switch\\]",
+  "STUCK"
+ ],
+ "start": "gor_01.s405"
+}

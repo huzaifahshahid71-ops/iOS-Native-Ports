@@ -1,0 +1,65 @@
+{
+ "desc": "Saves > Save files, by its buttons on the page: Add the card's saves to the library (the full run's 02 checkpoint on the card), Rename it 'Paper test' (its Save), then Delete, asked, Delete it for good: gone from the library, still on the card",
+ "groups": [
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "settings": {
+  "save_library": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Saves",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait 300",
+  "ui_click library_add",
+  "wait 60",
+  "shot library_added",
+  "ui_click Rename",
+  "wait 20",
+  "ui_click name=Paper test",
+  "wait 60",
+  "shot library_renamed",
+  "ui_click Delete",
+  "wait 30",
+  "shot library_delete_asked",
+  "ui_click Delete it for good",
+  "wait 60",
+  "shot library_deleted",
+  "end"
+ ],
+ "expect_shots": [
+  "library_added_ui",
+  "library_renamed_ui",
+  "library_delete_asked_ui",
+  "library_deleted_ui"
+ ],
+ "log_must": [
+  "^\\[ui\\] click library_add",
+  "^\\[ui\\] click Rename",
+  "^\\[savefiles\\] file \\S+ named \"Paper test\": Renamed\\.",
+  "^\\[ui\\] click Delete it for good",
+  "^\\[savefiles\\] file \\S+: Deleted\\."
+ ],
+ "file_must": {
+  "user/USA/Card A/01-G8ME-mariost_save_file.gci": []
+ },
+ "timeout": 200
+}

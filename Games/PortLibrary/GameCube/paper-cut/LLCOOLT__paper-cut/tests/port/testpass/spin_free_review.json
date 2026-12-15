@@ -1,0 +1,59 @@
+{
+ "desc": "Review clip with sound: the Spin Dash from a run, from standing, then the control held (a spin; with $TTYD_SPIN_KAZE=1 the bare mot_kaze in place). Run once per sound candidate ($TTYD_SPIN_SOUND kaiten1, kaiten2 (default), turn; a ROM linked for Paper Mario 64's)",
+ "groups": [
+  "review_spin_free"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "30",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1400
+ },
+ "settings": {
+  "pm64_spin": 1
+ },
+ "input": [
+  "wait 200",
+  "goto -300 0 200",
+  "wait 20",
+  "shot clip_start",
+  "wait 30",
+  "stick 127 0 20",
+  "through",
+  "press l",
+  "watch 80",
+  "release",
+  "wait 40",
+  "stick -60 0 3",
+  "wait 20",
+  "press l",
+  "wait 90",
+  "hold l 90",
+  "wait 60",
+  "shot clip_end",
+  "wait 5",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "audio": true,
+  "gif": false,
+  "step": 2,
+  "feature": "Spin Dash without a ROM: its sound candidates",
+  "shows": "a spin from a run -> a spin from standing -> the control held"
+ },
+ "log_must": [
+  "\\[spin\\] Mario('s bare mot_kaze| spins)",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 300
+}

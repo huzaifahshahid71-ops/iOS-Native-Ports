@@ -1,0 +1,40 @@
+{
+ "desc": "Loop finder on: a synthetic music file (tools/port/make_loop_test_wav.py: a 4 s intro, a 12 s tune played twice) in the music folder; TTYD_LOOP_FIND listens to it and finds the loop",
+ "groups": [
+  "audio",
+  "loop_finder"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "user_gen": [
+  {
+   "script": "tools/port/make_loop_test_wav.py",
+   "args": [],
+   "dest": "music/test_loop.wav"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Audio",
+  "TTYD_SETTINGS_FOCUS": "Loop finder",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LOOP_FIND": "test_loop.wav"
+ },
+ "input": [
+  "until still 1200",
+  "wait 400",
+  "shot loop_finder_page",
+  "end"
+ ],
+ "expect_shots": [
+  "loop_finder_page_ui"
+ ],
+ "log_must": [
+  "^\\[loops\\] test_loop\\.wav: found \\d+ to \\d+ of \\d+ at 44100 Hz"
+ ],
+ "timeout": 240
+}

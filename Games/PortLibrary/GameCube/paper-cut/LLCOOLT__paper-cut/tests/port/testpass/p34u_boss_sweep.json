@@ -1,0 +1,45 @@
+{
+ "groups": [
+  "coop",
+  "p34",
+  "p34_units"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1
+ },
+ "desc": "Four fighters (T12, first boss): Hooktail (a plain no-escape boss) with four players: both extras stand, the fight plays to the end with no soft-lock. The sweep goes on boss by boss from here (each chapter's map and story); a story fight that forbids partner changes, or a scripted one on the list (Doopliss, the Shadow Queen, the lessons), logs '[extras] none in this battle' and the relay runs as before",
+ "backend": "offscreen",
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_SET_four_fighters": "1",
+  "TTYD_MAP": "gon_12",
+  "TTYD_STORY": 52,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_P4_PRESS": "start@260",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 300",
+  "join 1",
+  "join 2",
+  "join 3",
+  "wait 150",
+  "battle 0",
+  "wait_seq 4 3000",
+  "wait_seq 2 16000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[extras\\] P3's .* in the battle",
+  "^\\[extras\\] P4's .* in the battle",
+  "^\\[extras\\] after the battle: P3's"
+ ],
+ "timeout": 900
+}

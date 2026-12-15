@@ -1,0 +1,45 @@
+{
+ "desc": "Your games' grid by touch (16:9, touch sizes, house Labs: four cards): each card's (i) tapped opens its What it adds as a pop-up over the dimmed page; Close tapped (Paper Mario 64, Sticker Star) or a tap outside it (Super Paper Mario) closes it, every card reached; the remake's left open",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_TOUCH": 1,
+  "TTYD_LAUNCHER_INPUT": "3:tap:pm64_more,3.5:tap:yg_info_close,4:tap:spm_more,4.5:tap:yg_info_outside,5:tap:ss_more,5.5:tap:yg_info_close,6:tap:remake_more,6.5:shot:launcher_grid_nav_touch_more",
+  "TTYD_LAUNCHER_SHOT": "7.5:launcher_grid_nav_touch_end"
+ },
+ "expect_shots": [
+  "launcher_grid_nav_touch_more"
+ ],
+ "log_must": [
+  "\\[launcher\\] test input: tap pm64_more at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 0 opened",
+  "\\[launcher\\] test input: tap yg_info_close at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 0 closed",
+  "\\[launcher\\] test input: tap spm_more at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 1 opened",
+  "\\[launcher\\] test input: tap yg_info_outside at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 1 closed",
+  "\\[launcher\\] test input: tap ss_more at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 3 opened",
+  "\\[launcher\\] test input: tap remake_more at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] your games: What it adds 2 opened"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] your games grid: .*scrolls",
+  "^\\[launcher\\] clipped: ",
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

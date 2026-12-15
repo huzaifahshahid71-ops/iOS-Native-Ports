@@ -1,0 +1,41 @@
+{
+ "desc": "Fast travel while Doopliss has Mario's name (story 205, Superbombbomb Found): from Creepy Steeple (jin_00) to Twilight Town (the trail skipped), walked freely in the game then; on to Rogueport is refused, as the game's own pipe pushes Mario back from STORY_STG4_10_DOOPLISS_BATTLE to STORY_STG4_15_02_BACK_TO_NORMAL (usu_00.c bero_oshimodo). Hub trips: travel 4 (usu_00), travel 0 (gor_01); the rooms and ways come from a record (travel/record_gate.txt)",
+ "groups": [
+  "travel",
+  "travel_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_MAP": "jin_00",
+  "TTYD_STORY": "205",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_gate.txt"
+ },
+ "input": [
+  "wait 240",
+  "travel 4",
+  "wait 600",
+  "wait 240",
+  "travel 0",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "\\[areamaps\\] record .* read",
+  "\\[travel\\] trip: usu_00 dokan_1",
+  "\\[travel\\] refused: Not now: the story keeps Mario in this area\\."
+ ],
+ "log_must_not": [
+  "\\[travel\\] trip: gor_",
+  "\\[travel\\] dropped"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,41 @@
+# Maintainer: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+# Paper Cut needs your own disc image of the GameCube game: nothing from the game comes with it.
+pkgname=paper-cut-bin
+pkgver=0.7.0
+pkgrel=1
+pkgdesc="Paper Mario: The Thousand-Year Door, played natively from your own disc image"
+arch=('x86_64' 'aarch64')
+url="https://github.com/LLCOOLT/paper-cut"
+license=('MIT')
+depends=('glibc' 'vulkan-icd-loader' 'hicolor-icon-theme')
+optdepends=('libpulse: sound through PulseAudio or PipeWire'
+            'wayland: Wayland sessions'
+            'libx11: X11 sessions'
+            'libdecor: window decorations on GNOME Wayland')
+provides=('paper-cut')
+conflicts=('paper-cut')
+options=('!strip' '!debug')
+source=("io.github.llcoolt.PaperCut-$pkgver.desktop::https://raw.githubusercontent.com/LLCOOLT/paper-cut/v$pkgver/port/linux/io.github.llcoolt.PaperCut.desktop"
+        "io.github.llcoolt.PaperCut-$pkgver.metainfo.xml::https://raw.githubusercontent.com/LLCOOLT/paper-cut/v$pkgver/port/linux/io.github.llcoolt.PaperCut.metainfo.xml")
+sha256sums=('SKIP'
+            'SKIP')
+source_x86_64=("https://github.com/LLCOOLT/paper-cut/releases/download/v$pkgver/papercut-$pkgver-linux-x64.zip")
+sha256sums_x86_64=('a7450b74b2a9b4a45fb3206a06f21493e5a73fbf5e651c1f65143eb915a00cbb')
+source_aarch64=("https://github.com/LLCOOLT/paper-cut/releases/download/v$pkgver/papercut-$pkgver-linux-arm64.zip")
+sha256sums_aarch64=('5de15b4537e44750de4585e8d394d81c67a80d56b33cf536b6faa512bd63b406')
+
+package() {
+  local dir="papercut-$pkgver-linux-x64"
+  [ "$CARCH" = aarch64 ] && dir="papercut-$pkgver-linux-arm64"
+  install -d "$pkgdir/opt/paper-cut"
+  cp -a "$dir/." "$pkgdir/opt/paper-cut/"
+  # what the player starts: the US build, whose launcher starts the disc's version
+  install -d "$pkgdir/usr/bin"
+  printf '#!/bin/sh\nexec /opt/paper-cut/ttyd-us "$@"\n' > "$pkgdir/usr/bin/papercut"
+  chmod 755 "$pkgdir/usr/bin/papercut"
+  install -Dm644 "io.github.llcoolt.PaperCut-$pkgver.desktop" "$pkgdir/usr/share/applications/io.github.llcoolt.PaperCut.desktop"
+  install -Dm644 "io.github.llcoolt.PaperCut-$pkgver.metainfo.xml" "$pkgdir/usr/share/metainfo/io.github.llcoolt.PaperCut.metainfo.xml"
+  install -Dm644 "$dir/papercut.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/io.github.llcoolt.PaperCut.png"
+  install -Dm644 "$dir/LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$dir/THIRD_PARTY.txt" "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY.txt"
+}

@@ -1,0 +1,113 @@
+{
+ "desc": "Mod browser in use, a data mod in a .zip (patches/items.txt: a Mushroom heals 9 HP, 5 in the game; our own): offered by the Downloads pickup, installed by keys; Mario at 1 HP eats a Mushroom from the Start menu by keys and is at 10 (1 + 9)",
+ "groups": [
+  "modbrowse",
+  "modrows",
+  "mods",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_MARIO_HP": "1"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "data"
+   ],
+   "dest": "fake_downloads"
+  }
+ ],
+ "input": [
+  "wait 300",
+  "shot notice",
+  "wait 1200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot offer_row",
+  "press a",
+  "wait 30",
+  "until mods idle 6000",
+  "wait 60",
+  "shot installed_row",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "give 148",
+  "wait 30",
+  "where",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 30",
+  "press right",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot items",
+  "press a",
+  "wait 60",
+  "shot item_use",
+  "press a",
+  "wait 60",
+  "shot item_target",
+  "press a",
+  "wait 300",
+  "shot item_used",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered ModRows_Data\\.zip: Mod rows data \\(a mod\\) \\[\\d+\\]$",
+  "^\\[pickup\\] install Mod rows data$",
+  "^\\[mods\\] install done: Installed Mod rows data 1\\.0\\.",
+  "mods: test\\.modrows\\.data 1\\.0: 0 files, 0 textures, 0 messages, 1 patches",
+  "(?s)\\[pickup\\] install Mod rows data\\n.*\\[input\\] where: [^\\n]*, HP 1, .*\\[input\\] where: [^\\n]*, HP 10, ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[lua\\].*[Ee]rror"
+ ],
+ "timeout": 600,
+ "new": true,
+ "expect_shots": [
+  "notice",
+  "offer_row",
+  "installed_row",
+  "items",
+  "item_used"
+ ]
+}

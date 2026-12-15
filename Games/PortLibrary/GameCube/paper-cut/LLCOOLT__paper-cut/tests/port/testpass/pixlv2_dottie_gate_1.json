@@ -1,0 +1,89 @@
+{
+ "desc": "Pixls v2: Dottie's gate 1 in gor_03, at its place (a tiny door at the foot of the house front on the east side of the street, 148 0 -218): a still of it from beside, then Mario walked up in front of it, Dottie's ability by X, and up into it: solved where it stands, its reward given",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_dottie"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_03",
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_7": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 88 20 -158",
+  "wait 60",
+  "until still 300",
+  "goto 88 20 -158",
+  "wait 90",
+  "shot gate",
+  "where vantage",
+  "goto 148 20 -168",
+  "wait 120",
+  "until still 300",
+  "where before",
+  "shot clip_start",
+  "press x",
+  "wait 150",
+  "shot ability",
+  "hold up 45",
+  "wait 10",
+  "shot through",
+  "wait 40",
+  "shot reward",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Dottie: gate 1 \\(\\S+ kind \\d+\\) placed at 148 0 -218$",
+  "^\\[pixl\\] Dottie: Mario is tiny$",
+  "^\\[pixl\\] Dottie: into a tiny door$",
+  "^\\[pixl\\] Dottie: gate 1 solved$",
+  "^\\[pixl\\] Dottie: gate 1 reward -?\\d+$",
+  "where: map 'gor_03', .*control 1"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "drawn-model change",
+  "reward refused",
+  "not placed: no place",
+  "test picture"
+ ],
+ "timeout": 420,
+ "expect_shots": [
+  "gate",
+  "ability",
+  "through",
+  "reward"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "640x480",
+  "feature": "Pixl Dottie gate 1 (gor_03)",
+  "shows": "Dottie's gate at its place, solved by the ability"
+ }
+}

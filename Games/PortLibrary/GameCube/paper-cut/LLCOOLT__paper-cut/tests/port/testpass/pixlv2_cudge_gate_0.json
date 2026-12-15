@@ -1,0 +1,57 @@
+{
+ "desc": "Pixls v2: Cudge block 0 in tik_15 (lv1 at -470 0 -25, a first guess: fix from the where lines and shots): Mario 40 left of it facing right with the Super Hammer, X: a Smash",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_cudge"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "tik_15",
+  "TTYD_PARTY": "6,2,1,3,4,5,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_6": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "goto -510 150 -25",
+  "wait 120",
+  "give 10",
+  "wait 20",
+  "wait 20",
+  "hold right 4",
+  "wait 20",
+  "shot gate_before",
+  "press x",
+  "wait 40",
+  "shot gate_after",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Cudge: smashed a Cudge block"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420
+}

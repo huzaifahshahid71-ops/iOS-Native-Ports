@@ -1,0 +1,82 @@
+{
+ "desc": "Audio oracle, Kamek's fight (ssb_fight_kamek's, the music heard): STRM_BGM_MIDDLE_BOSS_BATTLE_NORMAL, then STRM_BGM_MIDDLE_BOSS_BATTLE_PINCH from its half-HP line all through it, looped, never twice, with no gap or restart at the switch, and the field's music back after (kBoss in ss_bosses_aurora.c)",
+ "groups": [
+  "audio",
+  "aoracle_boss",
+  "aoracle_ss"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SS_SOURCE": "{ssdisc}",
+  "TTYD_SSB_TEST": "5",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SURROUND_WAV": "{out}/audio.wav",
+  "TTYD_MUSIC_LOG": 1
+ },
+ "settings": {
+  "ss_link": 1,
+  "ss_bosses": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "talk pc_ssb_5 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "wait_battle 5400",
+  "wait_battle 5400",
+  "wait_battle 5400",
+  "wait_seq 2 90000",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ssb\\] test: Mario with chapter [0-9]'s kit",
+  "^\\[ssb\\] Kamek waits in Star Haven",
+  "^\\[ssb\\] Kamek: the fight is set",
+  "^\\[ssb\\] Kamek: won.*\\(battle result 1\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "\\[ssb\\] Kamek: the model .* (isn't there|wasn't made)",
+  "\\[ssb\\] Kamek: no fight",
+  "TWICE: "
+ ],
+ "timeout": 2400,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "hold": [
+   {
+    "file": "/STRM_BGM_MIDDLE_BOSS_BATTLE_NORMAL\\.bcstm$",
+    "min_s": 20,
+    "returns": true
+   },
+   {
+    "file": "/STRM_BGM_MIDDLE_BOSS_BATTLE_PINCH\\.bcstm$",
+    "min_s": 3
+   }
+  ]
+ }
+}

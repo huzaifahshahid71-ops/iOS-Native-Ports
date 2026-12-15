@@ -1,0 +1,115 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from ftmap_keys: Fast travel's map by the keyboard alone (dev key: the keyboard's port as bound): the three rooms walked, the Journal's map, Rogueport's rooms, each picked by the arrow keys (its picture beside), gor_02's ways in and the trip: Mario arrives in gor_02",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "1188",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 240",
+  "walk_to e_bero 1800",
+  "wait 240",
+  "walk_to w_bero 1800",
+  "wait 30",
+  "walk_to w_bero 1800",
+  "until still 960",
+  "wait 120  # dwell: gor_03's picture, taken after 45 quiet frames",
+  "dev wait 10",
+  "dev key start 4",
+  "dev wait 40",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 80",
+  "shot k0_map",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 50",
+  "shot k1_gor_03",
+  "dev key right 4",
+  "dev wait 40",
+  "shot k2_gor_01",
+  "dev key right 4",
+  "dev wait 40",
+  "shot k3_gor_02",
+  "dev key a 4",
+  "dev wait 40",
+  "shot k4_ways",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 300",
+  "shot k5_arrived",
+  "end"
+ ],
+ "expect_shots": [
+  "k0_map",
+  "k1_gor_03",
+  "k2_gor_01",
+  "k3_gor_02",
+  "k4_ways",
+  "k5_arrived"
+ ],
+ "log_must": [
+  "^\\[thumbs\\] gor_01 taken \\(128x96",
+  "^\\[thumbs\\] gor_02 taken \\(128x96",
+  "^\\[thumbs\\] gor_03 taken \\(128x96",
+  "^\\[warpmap\\] area gor \\(",
+  "^\\[travel\\] preview gor_01: picture$",
+  "^\\[travel\\] preview gor_02: picture$",
+  "^\\[travel\\] preview gor_03: picture$",
+  "^\\[travel\\] trip: gor_02 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[thumbs\\] .*cannot write",
+  "\\[thumbs\\] the picture can't be read",
+  "\\[flows\\] FAIL"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 480,
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

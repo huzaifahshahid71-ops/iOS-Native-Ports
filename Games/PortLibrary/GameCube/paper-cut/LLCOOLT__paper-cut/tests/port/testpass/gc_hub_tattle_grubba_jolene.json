@@ -1,0 +1,64 @@
+{
+ "desc": "Glitz Pit career's locker room (tou_k1): Goombella's Tattle of Jolene and of Grubba, each her own line (not 'I don't know anything about this one', not the red No messages); tester report, playtest 3",
+ "groups": [
+  "world",
+  "scenes",
+  "release",
+  "lab_glitz_career"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tou_k1",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "glitz_career",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "90"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "menu_language": 1
+ },
+ "input": [
+  "wait 240",
+  "walk_to npc pc_gc_jolene 600",
+  "wait 30",
+  "shot facing_jolene",
+  "press x",
+  "wait 60",
+  "shot tattle_jolene_1",
+  "wait 150",
+  "shot tattle_jolene_2",
+  "wait 500",
+  "walk_to npc pc_gc_grubba 900",
+  "wait 30",
+  "shot facing_grubba",
+  "press x",
+  "wait 60",
+  "shot tattle_grubba_1",
+  "wait 150",
+  "shot tattle_grubba_2",
+  "wait 400",
+  "end"
+ ],
+ "expect_shots": [
+  "tattle_jolene_1",
+  "tattle_jolene_2",
+  "tattle_grubba_1",
+  "tattle_grubba_2"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "No messages",
+  "missing message"
+ ],
+ "timeout": 300
+}

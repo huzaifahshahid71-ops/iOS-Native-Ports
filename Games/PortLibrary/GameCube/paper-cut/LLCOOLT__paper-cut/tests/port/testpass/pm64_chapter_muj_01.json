@@ -1,0 +1,55 @@
+{
+ "desc": "Paper Mario 64 bosses in their own chapters: after the story, Keelhaul Key's jungle (chapter 5) has Tutankoopa, Lava Piranha waiting (pm64_boss_places Both, the default); the placement check ([pm64] placement, TTYD_PM64_PLACEMENT=14): each one's ground leaves every way through the room open, no entrance or NPC beside it, not in the floor or over nothing; a problem lists the room's best spots instead ([pm64] placement spot) for the table in pm64_story_aurora.c (shot boss: Mario beside the boss, the boss, the floor under its feet and the nearest way in frame)",
+ "groups": [
+  "pm64",
+  "pm64_story",
+  "pm64_chapter",
+  "pm64_placement"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_bosses": 1
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PM64_PLACEMENT": 14,
+  "TTYD_MAP": "muj_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_EXIT_FRAMES": 2500
+ },
+ "input": [
+  "wait 600",
+  "shot room",
+  "goto 40 10 360",
+  "wait 30",
+  "until still 300",
+  "hold left 3",
+  "wait 20",
+  "shot boss",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "room",
+  "boss"
+ ],
+ "log_must": [
+  "\\[pm64\\] story boss: Tutankoopa waits in muj_01",
+  "\\[pm64\\] story boss: Lava Piranha waits in muj_01",
+  "\\[pm64\\] placement: Tutankoopa in muj_01",
+  "\\[pm64\\] placement: Lava Piranha in muj_01"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] placement problem",
+  "\\[pm64\\] host model shown",
+  "no floor at"
+ ],
+ "new": true,
+ "timeout": 300
+}

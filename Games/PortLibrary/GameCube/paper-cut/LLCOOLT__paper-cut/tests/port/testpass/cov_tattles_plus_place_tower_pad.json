@@ -1,0 +1,87 @@
+{
+ "desc": "Lab tattles_plus (US, 16:9, a controller): a Paper Tower floor's room Tattle. A climb from the plaza (TTYD_TOWER_TEST=f2), on its floor: Goombella out, her field Tattle by the partner button (X on the pad) gives the room's own Tattle (not the game's 'can't tell you much' line); its text box captured as it reads (TTYD_TATTLE_SHOT), then the controls back. The mode's start (its TTYD_*_TEST) and the auto-battler for any fight on the way in are setup, not the part under test.",
+ "groups": [
+  "cov_060",
+  "lab_tattles_plus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "paper_tower_seed": 4242
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_MODERUN": "1",
+  "TTYD_TATTLE_SHOT": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": 120,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "tattles_plus",
+  "TTYD_TOWER_TEST": "f2"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "where",
+  "wait 1200",
+  "wait_seq 2 20000",
+  "press_until_control b 3000",
+  "wait_seq 2 20000",
+  "until still 1200",
+  "wait 30",
+  "where",
+  "shot place",
+  "press x",
+  "wait 60",
+  "shot tattle_1",
+  "wait 300",
+  "shot tattle_2",
+  "wait 600",
+  "press_until_control b 900",
+  "wait 20",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "place",
+  "tattle_1",
+  "tattle_2"
+ ],
+ "log_must": [
+  "^\\[tattles\\+\\] field: \\S+ pc_tp_place_tower$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "No messages",
+  "\\[msg\\] missing",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 8,
+  "width": 480,
+  "feature": "Lab tattles_plus",
+  "shows": "the mode's room, Goombella's field Tattle of it"
+ },
+ "timeout": 700
+}

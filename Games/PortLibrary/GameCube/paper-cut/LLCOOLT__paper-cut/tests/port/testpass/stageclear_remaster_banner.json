@@ -1,0 +1,61 @@
+{
+ "desc": "A follow-up to the level-up report: the Chapter clear banner (eff_stageclear, as evt_sub's chapter end spawns it: type 10, on the effect camera, the 2D camera's projection and no depth) in Rogueport's plaza with Remaster's ambient occlusion (Strong) and rim light on: drawn after the Remaster pass (dispdrv.h portDispDrawAfterPost), so the stage behind it does not shade its letters. Shots: the banner in, held",
+ "groups": [
+  "levelup_fix"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remaster_ssao": 2,
+  "remaster_rim": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "fx stageclear 10",
+  "wait 120",
+  "shot banner_in",
+  "wait 120",
+  "shot banner",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "banner_in",
+  "banner"
+ ],
+ "log_must": [
+  "^\\[remaster\\] ambient occlusion 2, .*rim light 1",
+  "^\\[input\\] fx \\S+ \\d+: spawned$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 640,
+  "feature": "Chapter clear banner with Remaster's ambient occlusion and rim light",
+  "shows": "the banner's letters clean over the stage"
+ }
+}

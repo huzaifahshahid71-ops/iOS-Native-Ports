@@ -1,0 +1,74 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from playas_look_luigi_field_fight: Play as Luigi, seen: walked into a Petal Meadows enemy: the battle's entry, a whole battle the auto battler plays, the win and the field again. The same input for every pick (tools/port/gen_playas_look.py: playas_look_*_field_fight), Mario's the reference; the stand-in's every pose in the log ($TTYD",
+ "groups": [
+  "remake_feat",
+  "remake_feat_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "playable_luigi": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "shot clip_start",
+  "fight 4000",
+  "wait 60",
+  "shot back",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Play as Luigi: field fight",
+  "shows": "walked into an enemy -> the battle's entry, the auto battler's turns, the win -> the field"
+ },
+ "expect_shots": [
+  "back"
+ ],
+ "log_must": [
+  "^\\[input\\] frame \\d+: fight enemy: beaten",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$",
+  "^\\[play-as\\] (field|battle|menu): Mario \\S+ 1 "
+ ],
+ "log_must_not": [
+  "^\\[play-as\\] \\S+ has no \\S+ \\(for Mario's",
+  "^play as: couldn't make ",
+  "^play as: \\S+ fails its check",
+  "OSPanic",
+  "^\\[play-as\\] .*: Mario's own$"
+ ],
+ "timeout": 672,
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

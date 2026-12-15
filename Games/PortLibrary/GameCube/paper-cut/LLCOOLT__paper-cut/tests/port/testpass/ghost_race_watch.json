@@ -1,0 +1,25 @@
+{
+ "desc": "Ghost races: ghost_race_record's replay, which has no ghost track, played to its end in step: its Mario kept as it played and written beside it (route.replay.ghost), so it can be raced (replay.cpp, ghost_aurora.c portGhostMakeFromPlayback)",
+ "groups": [
+  "replay",
+  "ghostrace"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "ghost_race_record",
+ "env": {
+  "TTYD_REPLAY_PLAY": "{repo}/local-docs/testpass/{run}/ghost_race_record/{version}/route.replay",
+  "TTYD_REPLAY_EXIT": "1"
+ },
+ "log_must": [
+  "^\\[replay\\] ghost kept: .*route\\.replay\\.ghost \\(\\d+ bytes\\)",
+  "^\\[replay\\] test: done"
+ ],
+ "log_must_not": [
+  "didn't begin",
+  "out of step",
+  "no ghost kept"
+ ],
+ "timeout": 300
+}

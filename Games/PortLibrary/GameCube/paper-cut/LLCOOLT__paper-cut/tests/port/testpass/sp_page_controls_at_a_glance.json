@@ -1,0 +1,65 @@
+{
+ "desc": "Presentation matrix: Controls > Controls at a glance (a section of the full page): its row in the Start menu's Settings tab, A: the full settings page opens on its tab (captured with the page), Esc closes it",
+ "groups": [
+  "presentation_matrix",
+  "sp_set"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Controls/Controllers/Controls at a glance"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot v0_row",
+  "press a",
+  "wait 90",
+  "shot v1_page",
+  "shot clip_end",
+  "dev key esc 4",
+  "dev wait 60",
+  "dev ifnot page closed then key esc 4",
+  "dev wait 40",
+  "dev expect page closed",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "v0_row",
+  "v1_page"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Controls/Controllers/Controls at a glance': the cursor on it",
+  "^\\[flows\\] ok: page closed"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 1800,
+  "window": "640x480",
+  "feature": "Controls: Controls at a glance",
+  "shows": "Start > Settings > Controls > Controls at a glance > A: the full page on its tab"
+ }
+}

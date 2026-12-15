@@ -1,0 +1,42 @@
+{
+ "desc": "Hooktail Castle's paper-stairs hall (gon_04, story 40: the stairs flipped west, the Castle Key still on its post at -150 150 -125). Mario at the west end of the block behind the stairs (150 high), by its front edge (the walkway's floor ends at z -95), throws Koops's shell west: it fetches the key and comes back past Mario. The toss must end with Koops on the walkway (party_nokonoko.c portKoopsEndOnFloor puts him on Mario's spot when its return stopped over no floor) and the key handed over; a partner left more than 100 under Mario for 4 seconds is brought back to his side (party.c portPartyStrandedNet). angel_150, 0.7.0 playtest: Koops and the key fell to the hall floor 150 below and never came back.",
+ "groups": [
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "40",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "2",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 60",
+  "goto -15 150 -100",
+  "wait 300",
+  "where",
+  "hold left 4",
+  "wait 10",
+  "stick 0 0 40 x",
+  "wait 90",
+  "press_until_control a 3000",
+  "wait 300",
+  "where",
+  "where partner",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[input\\] where: map 'gon_04', Mario at -?\\d+ 150 ",
+  "\\[party\\] stranded",
+  "\\[input\\] where partner: at -?\\d+ 1[45]\\d -?\\d+"
+ ],
+ "log_must_not": [
+  "\\[input\\] where: map 'gon_04', Mario at -?\\d+ -?\\d{1,2} "
+ ]
+}

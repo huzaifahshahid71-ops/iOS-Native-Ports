@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A bridge (build.gradle): the old Paper Cut (JP) or (EU) app updated in place, to hand its files to the
+     universal app. Its backup rules are the old app's (res/xml), so Android's own backups go on as before. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Only apps signed with this app's key may read its files (BridgeProvider) or be asked about the move -->
+    <permission
+        android:name="dev.ttyd.port.permission.MOVE_DATA"
+        android:label="Move Paper Cut's saves and settings"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="dev.ttyd.port.permission.MOVE_DATA" />
+    <!-- Uninstalling itself, only when the player asks for it after a checked move -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <queries>
+        <package android:name="dev.ttyd.port.us" />
+    </queries>
+
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:theme="@android:style/Theme.DeviceDefault">
+
+        <activity
+            android:name=".BridgeActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name=".BridgeProvider"
+            android:authorities="${applicationId}.move"
+            android:exported="true"
+            android:readPermission="dev.ttyd.port.permission.MOVE_DATA"
+            android:writePermission="dev.ttyd.port.permission.MOVE_DATA" />
+    </application>
+</manifest>

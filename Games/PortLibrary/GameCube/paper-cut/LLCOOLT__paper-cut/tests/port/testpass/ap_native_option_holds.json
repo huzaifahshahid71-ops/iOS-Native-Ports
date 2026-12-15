@@ -1,0 +1,64 @@
+{
+ "desc": "Archipelago without the mod, the slot data's options that are Paper Cut's own settings: Skip Cutscenes (cutscene_skip) holds Skip scenes at always, and an Archipelago file holds Fast travel on (the one-way trips' way back), each for the session only (ttyd_ap.cpp applyRules)",
+ "groups": [
+  "archipelago",
+  "ap_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "",
+    "--slot-data",
+    "{\"goal\":1,\"remote_items\":0,\"death_link\":0,\"cutscene_skip\":1}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "gor_01"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "archipelago: skip_scenes held at 2 for the session",
+  "archipelago: fast_travel held at 1 for the session"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 480
+}

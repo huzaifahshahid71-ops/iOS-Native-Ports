@@ -1,0 +1,79 @@
+{
+ "desc": "Battle log from Tactics with Mario under five statuses (their icons in his column): the reader's window and its dim over every status icon and the HUD, its title, lines and {B} Back whole on the screen; closed after 180 frames",
+ "groups": [
+  "battle_notes",
+  "battle_log",
+  "tactics_layout"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BATTLE_LOG_CLOSE": "180"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "battle_log": 1,
+  "audience_notes": 0,
+  "battle_badges": 0,
+  "widescreen": 1,
+  "aspect_ratio": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "until battle menu mario 3000",
+  "wait 30",
+  "mario_status 0x17 2",
+  "wait 2",
+  "mario_status 0x10 3",
+  "wait 2",
+  "mario_status 0xC 2",
+  "wait 2",
+  "mario_status 0xE 1",
+  "wait 2",
+  "mario_status 0x13 1",
+  "wait 10",
+  "press_until_holds left battle cursor=tactics 300",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 20",
+  "shot tactics_row",
+  "press a",
+  "wait 60",
+  "shot log_closed",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] mario_status 0x10 3: set on Mario",
+  "^\\[battle log\\] open \\(Tactics, [0-9]+ events",
+  "^\\[battle log\\] closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "tactics_row",
+  "btllog_open",
+  "log_closed"
+ ]
+}

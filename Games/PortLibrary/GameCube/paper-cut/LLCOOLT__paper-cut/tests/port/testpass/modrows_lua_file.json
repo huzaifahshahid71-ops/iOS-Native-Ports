@@ -1,0 +1,167 @@
+{
+ "desc": "Mod browser in use, a loose .lua file (our own): the Downloads pickup offers it as a Lua mod, the Start menu's Mods installs it by keys; its map_load hook prints on the next room and its hud box (magenta) is drawn; turned off, no box and no print",
+ "groups": [
+  "modbrowse",
+  "modrows",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "lua_file"
+   ],
+   "dest": "fake_downloads"
+  }
+ ],
+ "input": [
+  "wait 60",
+  "shot before",
+  "wait 300",
+  "shot notice",
+  "wait 1200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot offer_row",
+  "press a",
+  "wait 30",
+  "until mods idle 6000",
+  "wait 60",
+  "shot installed_row",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "practice warp gor_00",
+  "wait 240",
+  "practice warp gor_01",
+  "wait 240",
+  "shot lua_on",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press down",
+  "wait 20",
+  "shot off_row",
+  "press a",
+  "wait 60",
+  "shot off_done",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "practice mods",
+  "wait 10",
+  "wait 60",
+  "practice warp gor_00",
+  "wait 240",
+  "shot lua_off",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered modrows_lua\\.lua: modrows_lua \\(a Lua mod\\) \\[\\d+\\]$",
+  "^\\[pickup\\] install modrows_lua$",
+  "^\\[mods\\] install done: Installed modrows_lua",
+  "(?s)\\[pickup\\] install modrows_lua\\n.*lua: \\[local\\.lua\\.modrows-lua\\] modrows lua file: map gor_01.*\\[mods\\] page \\d+: local\\.lua\\.modrows-lua off\\n",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[lua\\].*[Ee]rror",
+  "(?s)\\[mods\\] page \\d+: local\\.lua\\.modrows-lua off\\n.*lua: \\[local\\.lua\\.modrows-lua\\] modrows lua file: map gor_00"
+ ],
+ "timeout": 600,
+ "new": true,
+ "expect_shots": [
+  "before",
+  "notice",
+  "offer_row",
+  "installed_row",
+  "lua_on",
+  "lua_off"
+ ],
+ "ui_shots": true,
+ "hue_check": {
+  "before_ui": [
+   {
+    "hue": [
+     294,
+     306
+    ],
+    "sat": 0.8,
+    "light": [
+     0.35,
+     0.65
+    ],
+    "what": "magenta box before the install",
+    "max": 0.004
+   }
+  ],
+  "lua_on_ui": [
+   {
+    "hue": [
+     294,
+     306
+    ],
+    "sat": 0.8,
+    "light": [
+     0.35,
+     0.65
+    ],
+    "what": "magenta box the mod draws",
+    "min": 0.02
+   }
+  ],
+  "lua_off_ui": [
+   {
+    "hue": [
+     294,
+     306
+    ],
+    "sat": 0.8,
+    "light": [
+     0.35,
+     0.65
+    ],
+    "what": "magenta box gone with the mod off",
+    "max": 0.004
+   }
+  ]
+ }
+}

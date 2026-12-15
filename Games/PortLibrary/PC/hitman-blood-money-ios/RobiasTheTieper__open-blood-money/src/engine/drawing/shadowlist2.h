@@ -1,0 +1,6 @@
+#ifndef OPENBLOOD_INCLUDE_ENGINE_DRAWING_SHADOWLIST2_H
+#define OPENBLOOD_INCLUDE_ENGINE_DRAWING_SHADOWLIST2_H
+
+#include "engine/drawing/shadowlist.h"
+
+#endif

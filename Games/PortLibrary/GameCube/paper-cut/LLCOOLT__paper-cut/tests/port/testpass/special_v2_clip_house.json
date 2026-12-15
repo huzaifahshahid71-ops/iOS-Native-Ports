@@ -1,0 +1,73 @@
+{
+ "desc": "Special places v2 (#48) review clip: Mario's house (row 0): the trip from Rogueport's plaza, a short walk around, the way home, the plaza again",
+ "groups": [
+  "special_v2_clips",
+  "gh48"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "fast_travel": 1,
+  "special_bowser": 1,
+  "special_more": 1,
+  "special_peach": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "special_bowser,special_more,special_peach",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "timeout": 900,
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot START",
+  "special 0",
+  "wait_map aaa_00 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "shot place",
+  "stick 100 0 50",
+  "wait 20",
+  "stick -100 0 90",
+  "wait 20",
+  "stick 0 -100 40",
+  "wait 60",
+  "special -1",
+  "wait_map gor_01 2000",
+  "press_until_control b 1500",
+  "wait 90",
+  "shot END",
+  "end"
+ ],
+ "clip": {
+  "from": "@START",
+  "step": 3,
+  "width": 1280,
+  "window": "1280x720",
+  "max_mb": 8,
+  "feature": "Special places: Mario's house",
+  "shows": "the plaza -> the trip -> the place -> home -> the plaza",
+  "to": "@END"
+ },
+ "log_must": [
+  "^\\[special\\] trip: ",
+  "^\\[special\\] file as before: words yes lsw \\S+ pouch yes dead yes"
+ ],
+ "log_must_not": [
+  "file as before: .*NO",
+  "save words DIFFER",
+  "\\[special\\] refused",
+  "\\*\\*\\* crash"
+ ],
+ "expect_shots": [
+  "place"
+ ]
+}

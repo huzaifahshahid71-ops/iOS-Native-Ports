@@ -1,0 +1,105 @@
+{
+ "desc": "Fast travel's map by the mouse: the three rooms walked, Rogueport's rooms; the pointer over each room's tile (no button) picks it and shows its picture beside; a click on the picked one opens its ways in",
+ "groups": [
+  "ftmap",
+  "travel",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "1188",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt"
+ },
+ "settings": {
+  "fast_travel": 1
+ },
+ "input": [
+  "wait 240",
+  "walk_to e_bero 1800",
+  "wait 240",
+  "walk_to w_bero 1800",
+  "wait 30",
+  "walk_to w_bero 1800",
+  "until still 960",
+  "wait 120  # dwell: gor_03's picture, taken after 45 quiet frames",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "shot journal_map",
+  "press a",
+  "wait 90",
+  "dev wait 20",
+  "dev hover troom:gor_02",
+  "dev wait 30",
+  "shot m1_hover_gor_02",
+  "dev hover troom:gor_01",
+  "dev wait 30",
+  "shot m2_hover_gor_01",
+  "dev hover troom:gor_03",
+  "dev wait 30",
+  "shot m3_hover_gor_03",
+  "dev click troom:gor_03",
+  "dev wait 40",
+  "shot m4_ways_gor_03",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "journal_map",
+  "m1_hover_gor_02",
+  "m2_hover_gor_01",
+  "m3_hover_gor_03",
+  "m4_ways_gor_03"
+ ],
+ "log_must": [
+  "^\\[thumbs\\] gor_01 taken \\(128x96",
+  "^\\[thumbs\\] gor_02 taken \\(128x96",
+  "^\\[thumbs\\] gor_03 taken \\(128x96",
+  "^\\[warpmap\\] area gor \\(",
+  "^\\[travel\\] preview gor_01: picture$",
+  "^\\[travel\\] preview gor_02: picture$",
+  "^\\[travel\\] preview gor_03: picture$",
+  "\\[flows\\] hover troom:gor_02: at ",
+  "\\[flows\\] click troom:gor_03: at ",
+  "^\\[warpmap\\] room gor_03 \\(",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[thumbs\\] .*cannot write",
+  "\\[thumbs\\] the picture can't be read",
+  "\\[flows\\] FAIL"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true
+}

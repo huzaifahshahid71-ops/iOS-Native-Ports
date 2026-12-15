@@ -1,0 +1,83 @@
+# Patty's portraits (Luigi's sixth partner, the disc's unused c_lp_hannya: a Spania stacked like a burger), made
+# from his own model's cards on the player's disc (RECIPES.md, "The icons"): the menu and battle portrait and the HUD
+# one, at the asset paths his partner entry names (luigi_patty_pc.c), in the five friends' sizes and look
+# (friend_icons.recipe: _menu.png 40x40, _hud.png 48x48: the HUD one a sticker with the HP heart behind).
+#
+# The head is his cards as pose Z_1 stands them, seen from a little above (15 degrees, as the field camera looks
+# down): each card's quad (tools/port/ttyd_anim.py) projected flat, at the disc's own 8 texels a unit, pasted back to
+# front: the bottom bun, the lettuce, the patty, the tomato with his face, its two teeth, the sesame bun, then the
+# brows and the eyes. The cards are flat quads tilted only about the x axis, so each lands as a rectangle.
+
+mask solid alpha
+
+steps patty_head
+  piece head canvas 112 99
+  piece bottom model c_lp_hannya 4    # the bottom bun
+  @bottom scale 67 41 texel
+  @head paste bottom 22 58
+  piece lettuce model c_lp_hannya 3   # the lettuce
+  @lettuce scale 90 55 texel
+  @head paste lettuce 11 40
+  piece patty model c_lp_hannya 2     # the patty
+  @patty scale 101 62 texel
+  @head paste patty 6 26
+  piece tomato model c_lp_hannya 1    # the tomato: his face
+  @tomato scale 112 66 texel
+  @head paste tomato 0 13
+  piece tooth model c_lp_hannya 9     # his two teeth (one image)
+  @tooth scale 24 24 texel
+  @head paste tooth 18 60
+  @head paste tooth 70 60
+  piece bun model c_lp_hannya 0       # the sesame bun on top
+  @bun scale 90 49 texel
+  @head paste bun 11 0
+  piece brows model c_lp_hannya 15    # the brows
+  @brows scale 64 39 texel
+  @head paste brows 24 34
+  piece eye_r model c_lp_hannya 11    # his eyes
+  @eye_r scale 32 32 texel
+  @head paste eye_r 26 33
+  piece eye_l model c_lp_hannya 13
+  @eye_l scale 32 32 texel
+  @head paste eye_l 54 33
+  @head colours line sample 2 46      # his line: the tomato's dark rim
+end
+
+# ---------------------------------------------------------------------------------------------------
+# The menu and battle portrait, 40x40: the head filling the square, a heavy line, no border (as the five's)
+image art/icons/patty/patty_menu.png
+  canvas 40 40
+  use patty_head
+  @head crop -3 -3 118 105
+  @head grow 2 line
+  @head scale 40 36 texel
+  paste head 0 3
+  alpha cut 128
+end
+
+# ---------------------------------------------------------------------------------------------------
+# The HUD portrait, 48x48, as the five friends' (friend_icons.recipe): the head low on the left, the game's own HP
+# heart (ICON_19F) behind it at the top right, the pair cut out as one sticker (a white border, a grey rim and a dark
+# grey shadow one texel down and right)
+image art/icons/patty/patty_hud.png
+  canvas 48 48
+  piece heart icon ICON_19F
+  @heart crop 2 3 36 33
+  @heart scale 22 20 texel
+  paste heart 22 4
+  use patty_head
+  @head crop -2 -2 116 103
+  @head grow 2 line
+  @head scale 35 31 texel
+  @head grow 1 line
+  paste head 1 14
+  grow 1 #e7e7e7
+  grow 1 #a5a5a5
+  piece sticker copy
+  piece shadow copy
+  @shadow fill in solid #424242
+  canvas 48 48
+  paste shadow 1 1
+  paste sticker 0 0
+  alpha cut 128
+end

@@ -1,0 +1,62 @@
+{
+ "desc": "Remake rooms, a room change at the phone's caps (with the remake rooms on every room change is very laggy, on PC and on phone): Rogueport's west side to the station (gor_03 -> gor_04), back to gor_03 and to gor_04 again, by warps (the game's own map change and fade), the remake rooms on, TTYD_REMAKE_PHONE=1. The remake's room change line (TTYD_REMAKE_PERF=1) counts what was built (pipelines), made drawable (textures) and loaded (models) in the transition's black frames (the load and the fade's first 2), in the fade's shown frames and in the 240 frames after it ends; each one shown held a visible frame (the fade stuttering, then play). Gate: the second visit's gor_03 -> gor_04 builds at most 9 pipelines on demand (a draw waiting for its pipeline, aurora's onDemandPipelines; the warmup's and the sets' builds on the compile threads hold no frame) and makes at most 9 textures drawable in its shown frames (counts, not frame times: the machine is shared). The first visit's line is logged (a room's pipelines and models are only known from a visit before: this run's, an earlier run's, or a seed's). No surface drawn without its maps or mesh (the G-buffer's texcheck: a pop or a swap on screen). The second visit's automatic floor fit is the one kept from the first (autofit: a room's fit took 1.9-2.3 s of one frame on every visit), and a first visit's runs in the room's first drawn frame, behind the black",
+ "groups": [
+  "remake_roomchange"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_WINDOW_SIZE": "640x360",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_REMAKE_PERF": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 240",
+  "practice warp gor_04",
+  "wait_map gor_04 1800",
+  "press_until_control b 900",
+  "wait 300",
+  "practice warp gor_03",
+  "wait_map gor_03 1800",
+  "press_until_control b 900",
+  "wait 300",
+  "practice warp gor_04",
+  "wait_map gor_04 1800",
+  "press_until_control b 900",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remakeperf\\] room change gor_03 -> gor_04: transition .* \\| fade in shown .* \\| after the fade 240 frames ",
+  "^\\[remakeperf\\] room change gor_04 -> gor_03: transition .* \\| fade in shown .* \\| after the fade 240 frames ",
+  "^\\[remakeperf\\] room change gor_03 -> gor_04: transition .* \\| after the fade 240 frames .* \\| shown: pipelines on demand [0-9], textures made drawable [0-9]$",
+  "^\\[remake3d\\] gor_04: autofit: the fit kept from the last visit "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[practice\\] warp refused",
+  "\\[rmdeferred\\] texcheck: "
+ ],
+ "timeout": 900,
+ "shots_unchecked": true
+}

@@ -1,0 +1,265 @@
+// Countdown timer: the on-screen time limit that timed events start, save, restart and end.
+#include "port_hook.h"
+#include "countdown.h"
+
+#include "driver/camdrv.h"
+#include "driver/dispdrv.h"
+#include "driver/icondrv.h"
+#include "evt/evt_cmd.h"
+#include "manager/evtmgr_cmd.h"
+#include "mario/mariost.h"
+#include "system.h"
+#include <dolphin/mtx.h>
+#include <dolphin/os.h>
+#include <string.h>
+#include "pmario_sound.h"
+#include "version.h"
+#include "evt/evt_story.h"
+#ifdef TARGET_PC
+#include "wide_x.h"
+#include "port/niceties.h"
+#endif
+#ifdef PORT_MODS
+#include "port/hooks/src_countdown.h"
+#endif
+
+//.sdata2
+static const GXColor sWhite = {255, 255, 255, 255};
+static const GXColor sShadow = {255, 255, 255, 153};
+
+//.sbss
+static CountdownWork* wp;
+
+#if VERSION >= VERSION_US
+#define CD_ICON_OFS 7
+#else
+#define CD_ICON_OFS 0
+#endif
+static void countDownDisp(CameraId cameraId, void* param);
+
+/** Points the countdown at gp->countdown and clears it. Called during game initialisation. */
+void PORT_HOOKABLE(countDownInit)(void) {
+    wp = &gp->countdown;
+    memset(&gp->countdown, 0, sizeof(gp->countdown));
+}
+
+/**
+ * Resumes a countdown that was running when the game was saved (called by seq_load):
+ * if less than the restart time remains, sets the clock back so exactly the restart time (ms) remains,
+ * then restarts the ticking sound (the bomb timer before chapter 7, the alarm from chapter 7 on).
+ * The US and PAL releases clamp the remaining time at zero first and clear the time-up flag.
+ */
+void PORT_HOOKABLE(countDownSaveReStart)(void) {
+    CountdownWork* work = wp;
+    if ((work->flags & COUNTDOWN_FLAG_RUNNING) != 0) {
+        u32 ticks = OS_TIMER_CLOCK / 1000;
+        s64 ms = work->elapsed / ticks;
+#if VERSION >= VERSION_US
+        s32 rem = work->limit - ms;
+        if (rem < 0) {
+            rem = 0;
+        }
+        if ((u32)rem <= work->restart) {
+#else
+        if ((u32)(work->limit - ms) <= work->restart) {
+#endif
+            work->elapsed = (s64)ticks * (u32)(work->limit - work->restart);
+        }
+        wp->prevTime = gp->renderTime;
+        if (evtGetValue(NULL, GSW(GSW_STORY_PROGRESS)) < STORY_STG7_00_START) {
+            wp->sfxId = psndSFXOn("SFX_STG2_BOMB_TIMER1");
+        } else {
+            wp->sfxId = psndSFXOn("SFX_STG7_ALART_WARNING1");
+        }
+#if VERSION >= VERSION_US
+        wp->flags &= ~COUNTDOWN_FLAG_TIME_UP;
+#endif
+    }
+}
+
+/**
+ * Starts a countdown of limit milliseconds (restart is the minimum time a resumed save gets back),
+ * slides the display in from the right at (180, -180)
+ * and starts the ticking sound (bomb timer before chapter 7, alarm after).
+ */
+void PORT_HOOKABLE(countDownStart)(u32 limit, u32 restart) {
+#ifdef TARGET_PC
+    /* Longer timers (port/include/port/niceties.h): twice the time, and twice the time back on a load */
+    limit = portCountdownTime(limit);
+    restart = portCountdownTime(restart);
+#endif
+    wp->limit = limit;
+    wp->restart = restart;
+    wp->prevTime = gp->renderTime;
+    wp->elapsed = 0;
+    wp->state = 0;
+    wp->counter = 0;
+    wp->offX = 0.0f;
+    wp->offY = 0.0f;
+    wp->x = 180.0f;
+    wp->y = -180.0f;
+    wp->flags = 0;
+    wp->flags |= COUNTDOWN_FLAG_RUNNING;
+    if (evtGetValue(NULL, GSW(GSW_STORY_PROGRESS)) < STORY_STG7_00_START) {
+        wp->sfxId = psndSFXOn("SFX_STG2_BOMB_TIMER1");
+    } else {
+        wp->sfxId = psndSFXOn("SFX_STG7_ALART_WARNING1");
+    }
+}
+
+/** Changes the minimum time (ms) a countdown gets back when a save is loaded mid-countdown. */
+void PORT_HOOKABLE(countDownSetRestartTime)(u32 restart) {
+#ifdef TARGET_PC
+    restart = portCountdownTime(restart); /* (Longer timers: port/include/port/niceties.h) */
+#endif
+    wp->restart = restart;
+}
+
+/**
+ * Per frame: slides the display in or out over 30 frames,
+ * adds the elapsed render time unless stopped (flag 8) or the game is paused,
+ * sets the time-up flag (2) once the limit is reached and queues the draw.
+ * JP and later releases also stop the ticking sound at time-up.
+ */
+void PORT_HOOKABLE(countDownMain)(void) {
+    if ((wp->flags & COUNTDOWN_FLAG_RUNNING) != 0) {
+        switch (wp->state) {
+            case 0:
+                if (++wp->counter < 30) {
+                    wp->offX = intplGetValue(11, 300.0f, 0.0f, wp->counter, 30);
+                } else {
+                    wp->counter = 0;
+                    wp->state++;
+                }
+                break;
+            case 1:
+#if VERSION >= VERSION_JP
+                if ((wp->flags & COUNTDOWN_FLAG_TIME_UP) != 0) {
+                    psndSFXOff(wp->sfxId);
+                    wp->sfxId = -1;
+                }
+#endif
+                break;
+            case 2:
+                if (++wp->counter < 30) {
+                    wp->offX = intplGetValue(11, 0.0f, 300.0f, wp->counter, 30);
+                } else {
+                    wp->counter = 0;
+                    wp->state++;
+                    wp->flags &= ~COUNTDOWN_FLAG_RUNNING;
+                    psndSFXOff(wp->sfxId);
+                }
+                break;
+        }
+        if ((wp->flags & COUNTDOWN_FLAG_FROZEN) == 0 && marioStGetSystemLevel() == 0U) {
+            wp->elapsed += (s32)((u32)gp->renderTime - (u32)wp->prevTime);
+        }
+        wp->prevTime = gp->renderTime;
+        {
+            CountdownWork* work = wp;
+            if (work->elapsed / (OS_TIMER_CLOCK / 1000) >= work->limit) {
+                work->flags |= COUNTDOWN_FLAG_TIME_UP;
+            }
+        }
+        dispEntry(CAMERA_2D, 1000.0f, 0, countDownDisp, NULL);
+    }
+}
+
+// The demo draws the countdown icons with icon flag 0x4, retail with 0x10.
+
+/**
+ * Draws the timer in the 2D camera: a shadow bar, three second digits,
+ * a separator and two smaller hundredths digits, all from the icon set (the US and PAL icon ids are 7 higher).
+ * Hidden while flag 4 is set.
+ */
+static void countDownDisp(CameraId cameraId, void* param) {
+    GXColor white = sWhite;
+    GXColor white2;
+    GXColor white3;
+    CountdownWork* work = wp;
+    s32 remaining;
+    u16 flags;
+    Mtx mtx;
+    Mtx scale;
+    Mtx base;
+    white3 = sWhite;
+    white2 = sWhite;
+    flags = work->flags;
+    remaining = work->limit - work->elapsed / (OS_TIMER_CLOCK / 1000);
+    if ((flags & COUNTDOWN_FLAG_HIDDEN) == 0) {
+        s32 sec, msec;
+        s32 digits[3];
+        s32 i;
+        if ((flags & COUNTDOWN_FLAG_TIME_UP) != 0) {
+            remaining = 0;
+        }
+        sec = remaining / 1000;
+        msec = remaining % 1000;
+#ifdef TARGET_PC
+        /* PC port, widescreen HUD at the edges: as far from the frame's right edge as from the 4:3 one */
+        PSMTXTrans(base, work->x + work->offX + WIDE_HUD_EDGE_DX(1), work->y + work->offY, 0.0f);
+#else
+        PSMTXTrans(base, work->x + work->offX, work->y + work->offY, 0.0f);
+#endif
+        PSMTXScale(scale, 2.5f, 1.0f, 1.0f);
+        PSMTXConcat(base, scale, mtx);
+        {
+            GXColor shadow = sShadow;
+            iconDispGxCol(mtx, ICON_DISP_2D, 0x1f6 + CD_ICON_OFS, shadow);
+        }
+        digits[0] = sec / 100;
+        sec %= 100;
+        digits[1] = sec / 10;
+        digits[2] = sec % 10;
+        for (i = 0; i < 3; i++) {
+            PSMTXTrans(mtx, i * 30 - 50, 8.0f, 0.0f);
+            PSMTXConcat(base, mtx, mtx);
+            iconDispGxCol(mtx, ICON_DISP_2D, (u16)(digits[i] + 0x1f7 + CD_ICON_OFS), white2);
+        }
+        PSMTXTrans(mtx, 28.0f, 10.0f, 0.0f);
+        PSMTXConcat(base, mtx, mtx);
+        iconDispGxCol(mtx, ICON_DISP_2D, 0x201 + CD_ICON_OFS, white3);
+        digits[0] = msec / 100;
+        digits[1] = (msec % 100) / 10;
+        for (i = 0; i < 2; i++) {
+            PSMTXTrans(mtx, i * 15 + 40, 8.0f, 0.0f);
+            PSMTXScale(scale, 0.5f, 0.5f, 0.5f);
+            PSMTXConcat(mtx, scale, mtx);
+            PSMTXConcat(base, mtx, mtx);
+            iconDispGxCol(mtx, ICON_DISP_2D, (u16)(digits[i] + 0x1f7 + CD_ICON_OFS), white2);
+        }
+    }
+}
+
+/** Returns -1 when no countdown is running, 1 when its time is up and 0 while it is still counting. */
+s32 PORT_HOOKABLE(countDownGetStatus)(void) {
+    CountdownWork* work = wp;
+    return !(work->flags & COUNTDOWN_FLAG_RUNNING) ? -1 : (work->flags >> 1) & 1;
+}
+
+/** Slides a running countdown off screen and stops its sound (state 2 of countDownMain). */
+void PORT_HOOKABLE(countDownEnd)(void) {
+    if ((wp->flags & COUNTDOWN_FLAG_RUNNING) != 0) {
+        wp->state = 2;
+    }
+}
+
+/** Freezes the countdown (flag 8) and stops its sound; the display stays up. */
+void PORT_HOOKABLE(countDownStop)(void) {
+    wp->flags |= COUNTDOWN_FLAG_FROZEN;
+    psndSFXOff(wp->sfxId);
+}
+
+/** Sets countdown flags (1 running, 2 time up, 4 hidden, 8 frozen). */
+void PORT_HOOKABLE(countDownFlagOn)(u16 flag) {
+    wp->flags |= flag;
+}
+
+/** Clears countdown flags (1 running, 2 time up, 4 hidden, 8 frozen). */
+void PORT_HOOKABLE(countDownFlagOff)(u16 flag) {
+    wp->flags &= ~flag;
+}
+
+#ifdef PORT_MODS
+#include "port/hooks/src_countdown.inc"
+#endif

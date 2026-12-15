@@ -1,0 +1,53 @@
+{
+ "desc": "TTYD_PAUSE_ROW by a path from before 0.6.0's 13 tabs, Enhancements/Field/Fast travel: the old page's alias (portSettingsTabAlias) opens Helpers, the row is found by its label on its new page (Travel and maps), the cursor on it; the old line a scenario checks is unchanged and the new place is logged once",
+ "groups": [
+  "s3",
+  "s3_home",
+  "s3_home_paths"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all",
+  "TTYD_PAUSE_ROW": "Enhancements/Field/Fast travel"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "end"
+ ],
+ "expect_shots": [
+  "row"
+ ],
+ "log_must": [
+  "^.pause. row 'Enhancements/Field/Fast travel': the cursor on it$",
+  "^.pause. row path Enhancements/Field/Fast travel -> Helpers/[^/]+/Fast travel$",
+  "^.input. end$"
+ ],
+ "log_must_not": [
+  "^.pause_row. no match for"
+ ],
+ "timeout": 300
+}

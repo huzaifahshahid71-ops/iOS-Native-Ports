@@ -1,0 +1,79 @@
+{
+ "desc": "Flip to 3D (Experimental), the review clip: in Rogueport's plaza (gor_01) in the remake look, Tippi's hold flips to 3D, Mario walks the room from its side (right, up into the picture, back), then a tap flips back",
+ "groups": [
+  "flip3d_clip"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "remake_look": 1,
+  "remake_rooms": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 90",
+  "shot clip_start",
+  "dev wait 30",
+  "dev pad 1 x 40",
+  "dev wait 50",
+  "shot flipped",
+  "stick 127 0 50",
+  "stick 0 127 60",
+  "stick -127 0 50",
+  "stick 0 -127 40",
+  "wait 20",
+  "dev pad 1 x 4",
+  "dev wait 50",
+  "shot back",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "flipped",
+  "back"
+ ],
+ "log_must": [
+  "^\\[flip3d\\] flipped \\(gor_01\\)$",
+  "^\\[flip3d\\] back in 2D \\(gor_01\\)$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached",
+  "^\\[pixl\\] Tippi: pointer out$",
+  "^\\[flip3d\\] refused"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "window": "1280x720",
+  "feature": "Flip to 3D",
+  "shows": "flip, walk the room from its side, flip back (remake look)"
+ }
+}

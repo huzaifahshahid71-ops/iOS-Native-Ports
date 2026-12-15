@@ -1,0 +1,66 @@
+{
+ "desc": "PM64 enemies that replace TTYD's (the streamer report, 12-13: a PM64 flyer hammered on the floor, guards timed by the host and not by what is drawn): Lakitu in place of TTYD's kind 40, the Pit of 100 Trials' floor 23 (its battle 13), the floor's own enemy, every enemy armed as its PM64 cousin ($TTYD_PM64_SWAP_ALL). Its reach and touch are PM64's (flies: no hammer, no shell; a jump on it is safe), the target cursor on its drawn body, and each of its attacks met with a Guard pressed the frame after its drawn body first touches Mario or the partner (TTYD_P1_PRESS a@pm64~0, a player pressing on the visible contact): judged a Guard (result 4); its attacks have no drawn touch before the hit (a body on the defender all along, a spell, or a sprite that never meets the defender's middle), so its host's own guard timing, unchanged (logged; no press, the press waiting on a contact). The auto-battler plays Mario (no assist), the foes at 99 HP",
+ "groups": [
+  "pm64",
+  "pm64swap",
+  "pm64swap_guard"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_PM64_SWAP_ALL": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_FOE_HP": 99,
+  "TTYD_P1_PRESS": "a@pm64~0",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_MAP": "jon_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_GSW": "1321:22"
+ },
+ "settings": {
+  "battle_speed": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 4 3000",
+  "wait_command mario 3000",
+  "shot start",
+  "wait 5000",
+  "end"
+ ],
+ "expect_shots": [
+  "start"
+ ],
+ "log_must": [
+  "\\[pm64\\] swap test: [1-9]",
+  "\\[pm64\\] enemy: Lakitu for kind 40: fly 1",
+  "\\[pm64\\] reach: Lakitu \\(kind \\d+\\) fly 1 at y -?\\d+: jump yes, hammer no, shell no, cursor y -?\\d+ \\(drawn -?\\d+\\.\\.-?\\d+\\): cursor on its body",
+  "\\[pm64\\] touch: Lakitu: counters 0x[0-9a-f]+: a jump on it is safe",
+  "\\[pm64\\] guard: .*(no PM64 body touched it before the hit|its touch held \\d+ frames before the hit, a wind-up)"
+ ],
+ "log_must_not": [
+  "FAIL",
+  "CURSOR OFF ITS BODY",
+  "frames after the contact, .*: result [0-3]\\b",
+  "LATE a press",
+  "EARLY the hit",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[battle maker\\] test code refused"
+ ],
+ "timeout": 600,
+ "repeat_ok": [
+  "^\\[pm64\\] anim: "
+ ]
+}

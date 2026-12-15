@@ -1,0 +1,81 @@
+{
+ "desc": "144 Hz, a battle's way out (a player's report, 12-05, SteamOS at the display's refresh: \"Boggly Woods glitches\"; hz144_boggly_battle_curtain's way in): Petal Meadows (hei_00), battle 4 won by the auto battler (the foes' HP 1), every frame shown captured ($TTYD_TEST_GRID_UNDRAWN) from the field's return through its fade in from black: paced evenly (pace_check below the HUD, whose star points' blink is a step a game frame: never more than 3 frames in a row unchanged, jitter at most 0.6, as hz144_room_fade) and no cell popping back (flicker_check); stills in the battle and after",
+ "groups": [
+  "interp",
+  "hz144",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_FRAMERATE": 144,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_USER_SHOT": "@exit:300"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 1",
+  "shot battle",
+  "until battle over 3000",
+  "shot exit",
+  "wait 200",
+  "shot field",
+  "end"
+ ],
+ "expect_shots": [
+  "battle",
+  "field"
+ ],
+ "log_must": [
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[burst\\] done: 300 frames \\(0 failed\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 400,
+ "shots_unchecked": true,
+ "flicker_check": {
+  "dir": "burst",
+  "frames": 280,
+  "motion": true
+ },
+ "pace_check": {
+  "dir": "burst",
+  "frames": 280,
+  "box": [
+   0,
+   0.2,
+   1,
+   1
+  ],
+  "max_run": 3,
+  "max_jitter": 0.6,
+  "min_moving": 20
+ }
+}

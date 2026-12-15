@@ -1,0 +1,87 @@
+{
+ "desc": "Lottery editor (#93; Experimental lottery_practice, its switch on by TTYD_LABS) by the keyboard alone: in Rogueport's Westside after the ending (gor_03, story 405, no ticket), F1 opens the full settings page on Practice with the Happy Lottery section in focus (TTYD_SETTINGS_FOCUS: its first item, the 'All four digits' button), Enter presses it (a ticket and the Lottery Pick given, the next visit made the jackpot's day), Esc shuts the page; then the lottery board (the case kick) draws today's number to match all four digits and Lucky pays the jackpot. Then the page again: the section shows (and logs) today's number equal to the ticket given (after a jackpot Lucky hands Mario a fresh number, as the game does, so the ticket shown then is a new one). Shots: the section after the press, the board's prize, the section after the draw.",
+ "groups": [
+  "labs_grad",
+  "grad_lottery_practice",
+  "practice",
+  "review",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_STORY_KICK": "case:A_kuzi",
+  "TTYD_STORY_KICK_AFTER": "1500",
+  "TTYD_LABS": "lottery_practice",
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_FOCUS": "Lottery editor",
+  "TTYD_SETTINGS_TABS_LOG": 1
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "timeout": 600,
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "dev key f1 4",
+  "wait 90",
+  "dev key enter 2",
+  "wait 30",
+  "shot section_set",
+  "dev key esc 4",
+  "wait 40",
+  "dev until nomenu 300",
+  "wait 30",
+  "where",
+  "wait 1500",
+  "shot board_prize",
+  "press_until_control a 3000",
+  "wait 30",
+  "dev key f1 4",
+  "wait 90",
+  "shot section_after",
+  "dev key esc 4",
+  "wait 40",
+  "dev until nomenu 300",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "section_set",
+  "board_prize",
+  "section_after"
+ ],
+ "log_must": [
+  "^\\[settings\\] focus: Lottery editor$",
+  "^\\[lottery\\] practice: a ticket given \\(\\d{4}\\)$",
+  "^\\[lottery\\] practice: the next visit draws all four digits \\(ticket \\d{4}\\)$",
+  "^\\[lottery\\] practice: the next visit draws all four digits \\(ticket (\\d{4})\\)$[\\s\\S]*^\\[lottery\\] page: ticket \\d{4}, today \\1, clock-change mark 0$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "width": 480,
+  "feature": "Lottery editor",
+  "shows": "Tools > Lottery editor: All four digits pressed; the lottery board draws the ticket's number and Lucky pays the jackpot"
+ }
+}

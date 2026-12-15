@@ -1,0 +1,91 @@
+{
+ "desc": "Duo moves picked by hand in the remake look, a controller: Duo moves Always (the setting; Off by default), in a Petal Meadows battle with the partner out (the ta2 row's save, Ultra rank for the Ultra moves) Mario's ring is turned to Hammer, his Hammer list down to Inferno Smash at its end, and A on it and on the target start it (no auto battle, no TTYD_AUTO_DUO); both halves pressed on their cues (A Mario, B the partner) and it plays to its end (Vivian and Mario under the boards are out of sight on the remake map too; the help fits the box)",
+ "groups": [
+  "duo",
+  "team_attacks",
+  "attacks_menu",
+  "review",
+  "remake"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_FOE_HP": 20,
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_P1_PRESS": "a@ac,b@acb,a@acstart..zone,b@acstart..zone",
+  "TTYD_LABS": "remake_maps",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1"
+ },
+ "settings": {
+  "duo_moves": 2,
+  "ac_attack_assist": 0,
+  "menu_mouse": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "start": "hei_01.s70.p6.xf8f9ac",
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "until battle menu mario 1500",
+  "wait 20",
+  "shot clip_start",
+  "press_until_holds right battle cursor=hammer 600",
+  "wait 10",
+  "shot 01_ring",
+  "press a",
+  "wait 30",
+  "press_until_holds down battle pick=inferno_smash 600",
+  "wait 10",
+  "shot 02_list",
+  "press a",
+  "wait 30",
+  "shot 03_target",
+  "press a",
+  "wait_duo 1 3000",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_ring",
+  "02_list",
+  "03_target"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 6000,
+  "step": 3,
+  "feature": "Duo moves: Inferno Smash picked from Mario's Hammer list (pad) (remake look)",
+  "shows": "Mario's ring on Hammer, the list down to Inferno Smash and its help, the target, then the duo move to its end, played as the Bros. Attacks are: a cue over each one at his moment, no meter; hit-stop and squash, Nice..Excellent, the shared victory hop on a run all good"
+ },
+ "log_must": [
+  "^\\[duo\\] inferno_smash \\(Mario's turn, one player\\)",
+  "^\\[duo\\] half 1 hits: power [1-9]",
+  "^\\[bros\\] inferno_smash ends: [0-9] of [1-9] beats good"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "^\\[versus\\] the computer",
+  "font: no glyph for",
+  "\\[battle\\] command error"
+ ],
+ "timeout": 700,
+ "new": true
+}

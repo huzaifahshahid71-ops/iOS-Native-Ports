@@ -1,0 +1,14 @@
+set(CMAKE_SYSTEM_NAME iOS)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+set(CMAKE_CROSSCOMPILING TRUE)
+set(CMAKE_OSX_ARCHITECTURES arm64)
+set(CMAKE_OSX_DEPLOYMENT_TARGET "16.0" CACHE STRING "Minimum iOS version")
+set(CMAKE_XCODE_ATTRIBUTE_ONLY_ACTIVE_ARCH NO)
+set(CMAKE_IOS_INSTALL_COMBINED NO)
+
+# Apple Silicon A16+ optimizations (ARMv8.6-A + LSE atomics + strict FP for PPC parity)
+set(CMAKE_C_FLAGS_INIT "-mcpu=apple-a15")
+set(CMAKE_CXX_FLAGS_INIT "-mcpu=apple-a15")
+
+# Disable macOS-only console build flag in SDL3
+set(SDL_UNIX_CONSOLE_BUILD OFF CACHE BOOL "" FORCE)

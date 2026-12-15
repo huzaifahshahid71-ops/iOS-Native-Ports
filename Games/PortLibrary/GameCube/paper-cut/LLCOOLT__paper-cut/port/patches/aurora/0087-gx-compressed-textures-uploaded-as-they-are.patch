@@ -1,0 +1,326 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Tue, 17 Nov 2026 12:00:00 -0500
+Subject: [PATCH] gx: compressed textures uploaded as they are (BC3, BC7, ASTC)
+
+New PC texture formats GX_TF_BC3_PC, GX_TF_BC7_PC and GX_TF_ASTC4x4_PC ..
+GX_TF_ASTC12x12_PC (WebGPU's 14 LDR block sizes, in its order): each level's
+blocks row by row, the levels one after another, uploaded unconverted where
+the adapter has the BC or ASTC feature (both already requested at device
+creation). AuroraTextureFormatSupported says whether it does; there is no CPU
+decode for these, so where it doesn't they draw grey (logged once) and a
+game keeps its own RGBA8. They are never given to the texture upscaler.
+Source sizes, base-level sizes, memory estimates and names know them.
+---
+ include/dolphin/gx/GXAurora.h   |  7 +++++
+ include/dolphin/gx/GXEnum.h     | 19 ++++++++++++
+ lib/dolphin/gx/GXAurora.cpp     |  6 ++++
+ lib/gfx/texture.cpp             |  5 ++++
+ lib/gfx/texture_convert.cpp     | 19 ++++++++++++
+ lib/gfx/texture_convert.hpp     | 51 +++++++++++++++++++++++++++++++++
+ lib/gfx/texture_replacement.cpp |  8 +++++-
+ lib/gx/gx_fmt.hpp               |  9 +++++-
+ lib/gx/texture.cpp              | 18 ++++++++++--
+ 9 files changed, 137 insertions(+), 5 deletions(-)
+
+diff --git a/include/dolphin/gx/GXAurora.h b/include/dolphin/gx/GXAurora.h
+index f35de39..76e92ea 100644
+--- a/include/dolphin/gx/GXAurora.h
++++ b/include/dolphin/gx/GXAurora.h
+@@ -153,6 +153,13 @@ extern "C" {
+  */
+ void AuroraSetSharpTextures(GXBool sharp);
+ 
++/**
++ * Whether this device samples a compressed PC format as it is (GX_TF_BC1_PC .. GX_TF_ASTC12x12_PC: BC needs the
++ * adapter's BC feature, ASTC its ASTC one). The formats Aurora can't decode (BC3, BC7, ASTC) draw grey where it
++ * doesn't, so a game asks first and keeps its own RGBA8 otherwise. Valid once the device is made.
++ */
++GXBool AuroraTextureFormatSupported(GXTexFmt format);
++
+ /**
+  * Where the picture does not cover the window (a 4:3 picture on a wider screen, a phone held upright), fill
+  * the rest with a blurred, darkened copy of the picture stretched over the whole window instead of black.
+diff --git a/include/dolphin/gx/GXEnum.h b/include/dolphin/gx/GXEnum.h
+index d428d90..9de0797 100644
+--- a/include/dolphin/gx/GXEnum.h
++++ b/include/dolphin/gx/GXEnum.h
+@@ -172,6 +172,25 @@ typedef enum {
+   GX_TF_RG8_PC = 0x3 | _GX_TF_PC,
+   GX_TF_RGBA8_PC = 0x6 | _GX_TF_PC,
+   GX_TF_BC1_PC = 0xE | _GX_TF_PC,
++  /* compressed blocks uploaded as they are where the device samples them (AuroraTextureFormatSupported), mips
++     one after another, each level's blocks row by row; no CPU decode stands in for them */
++  GX_TF_BC3_PC = 0x4 | _GX_TF_PC,
++  GX_TF_BC7_PC = 0x5 | _GX_TF_PC,
++  /* ASTC LDR 2D, by block size, in WebGPU's (and nn::gfx's) order */
++  GX_TF_ASTC4x4_PC = 0x80 | _GX_TF_PC,
++  GX_TF_ASTC5x4_PC,
++  GX_TF_ASTC5x5_PC,
++  GX_TF_ASTC6x5_PC,
++  GX_TF_ASTC6x6_PC,
++  GX_TF_ASTC8x5_PC,
++  GX_TF_ASTC8x6_PC,
++  GX_TF_ASTC8x8_PC,
++  GX_TF_ASTC10x5_PC,
++  GX_TF_ASTC10x6_PC,
++  GX_TF_ASTC10x8_PC,
++  GX_TF_ASTC10x10_PC,
++  GX_TF_ASTC12x10_PC,
++  GX_TF_ASTC12x12_PC,
+ #endif
+ } GXTexFmt;
+ 
+diff --git a/lib/dolphin/gx/GXAurora.cpp b/lib/dolphin/gx/GXAurora.cpp
+index a501254..1cb1be8 100644
+--- a/lib/dolphin/gx/GXAurora.cpp
++++ b/lib/dolphin/gx/GXAurora.cpp
+@@ -10,6 +10,7 @@
+ #include "gx.hpp"
+ #include <aurora/gfx.hpp>
+ #include "../../window.hpp"
++#include "../../gfx/texture_convert.hpp"
+ 
+ #include "../../gfx/readback/readback.hpp"
+ #include "../../gfx/recording.hpp"
+@@ -195,6 +196,11 @@ extern bool g_presentBackdrop; // webgpu/gpu.cpp
+ 
+ void AuroraSetSharpTextures(GXBool sharp) { aurora::gfx::set_sharp_textures(sharp); }
+ 
++GXBool AuroraTextureFormatSupported(GXTexFmt format) {
++  return aurora::gfx::is_pc_texture_format(format) && aurora::gfx::uses_direct_texture_upload(format) ? GX_TRUE
++                                                                                                       : GX_FALSE;
++}
++
+ void AuroraSetPresentBackdrop(GXBool enabled) { aurora::webgpu::g_presentBackdrop = enabled; }
+ 
+ AuroraReadbackStream AuroraReadbackCreateStream() { return aurora::gfx::readback::create_stream(); }
+diff --git a/lib/gfx/texture.cpp b/lib/gfx/texture.cpp
+index 1c77d10..a4cecf3 100644
+--- a/lib/gfx/texture.cpp
++++ b/lib/gfx/texture.cpp
+@@ -99,6 +99,11 @@ uint64_t estimate_texture_bytes(wgpu::TextureFormat format, wgpu::Extent3D size,
+     num = 1;
+     break;
+   default:
++    if (format >= wgpu::TextureFormat::ASTC4x4Unorm && format <= wgpu::TextureFormat::ASTC12x12UnormSrgb) {
++      const auto info = format_info(format); // (16 bytes a block)
++      num = 16;
++      den = uint64_t(info.blockWidth) * info.blockHeight;
++    }
+     break;
+   }
+   uint64_t total = 0;
+diff --git a/lib/gfx/texture_convert.cpp b/lib/gfx/texture_convert.cpp
+index 892ed5a..584579e 100644
+--- a/lib/gfx/texture_convert.cpp
++++ b/lib/gfx/texture_convert.cpp
+@@ -584,6 +584,25 @@ ConvertedTexture convert_texture(u32 format, uint32_t width, uint32_t height, ui
+   } else if (format == GX_TF_Z24X8) {
+     format = GX_TF_RGBA8;
+   }
++  if (is_passthrough_pc_format(format)) {
++    if (uses_direct_texture_upload(format)) {
++      return {.format = to_wgpu(format), .width = width, .height = height, .mips = mips};
++    }
++    // no decoder here: a grey picture of the right size (the game uses these only where the device samples them)
++    static bool sTold = false;
++    if (!sTold) {
++      sTold = true;
++      Log.warn("convert_texture: format {} isn't sampled by this device: drawn grey", format);
++    }
++    const size_t bytes = ComputeMippedTexelCount(width, height, mips) * 4;
++    converted = ByteBuffer(bytes);
++    std::memset(converted.data(), 0x80, bytes);
++    return {.format = wgpu::TextureFormat::RGBA8Unorm,
++            .width = width,
++            .height = height,
++            .mips = mips,
++            .data = std::move(converted)};
++  }
+   switch (format) {
+     DEFAULT_FATAL("convert_texture: unknown texture format {}", format);
+   case GX_TF_R8_PC:
+diff --git a/lib/gfx/texture_convert.hpp b/lib/gfx/texture_convert.hpp
+index c5f6c00..f8f1ba3 100644
+--- a/lib/gfx/texture_convert.hpp
++++ b/lib/gfx/texture_convert.hpp
+@@ -8,7 +8,41 @@ inline bool is_pc_texture_format(u32 gxFormat) noexcept {
+   return (gxFormat & _GX_TF_PC) != 0;
+ }
+ 
++// the compressed formats Aurora never decodes (GX_TF_BC3_PC, GX_TF_BC7_PC, GX_TF_ASTC*_PC): uploaded as they are or
++// not at all (the game asks AuroraTextureFormatSupported first)
++inline bool is_astc_pc_format(u32 gxFormat) noexcept {
++  return gxFormat >= GX_TF_ASTC4x4_PC && gxFormat <= GX_TF_ASTC12x12_PC;
++}
++inline bool is_passthrough_pc_format(u32 gxFormat) noexcept {
++  return gxFormat == GX_TF_BC3_PC || gxFormat == GX_TF_BC7_PC || is_astc_pc_format(gxFormat);
++}
++// a compressed PC format's block (texels wide, high, bytes); false for the others
++inline bool pc_format_block(u32 gxFormat, uint32_t& bw, uint32_t& bh, uint32_t& bytes) noexcept {
++  static constexpr uint8_t kAstc[14][2] = {{4, 4},  {5, 4},  {5, 5},  {6, 5},   {6, 6},   {8, 5},   {8, 6},
++                                           {8, 8},  {10, 5}, {10, 6}, {10, 8}, {10, 10}, {12, 10}, {12, 12}};
++  if (gxFormat == GX_TF_BC1_PC) {
++    bw = bh = 4;
++    bytes = 8;
++    return true;
++  }
++  if (gxFormat == GX_TF_BC3_PC || gxFormat == GX_TF_BC7_PC) {
++    bw = bh = 4;
++    bytes = 16;
++    return true;
++  }
++  if (is_astc_pc_format(gxFormat)) {
++    bw = kAstc[gxFormat - GX_TF_ASTC4x4_PC][0];
++    bh = kAstc[gxFormat - GX_TF_ASTC4x4_PC][1];
++    bytes = 16;
++    return true;
++  }
++  return false;
++}
++
+ inline bool uses_direct_texture_upload(u32 gxFormat) noexcept {
++  if (is_astc_pc_format(gxFormat)) {
++    return webgpu::g_astcTexturesSupported;
++  }
+   switch (gxFormat) {
+   case GX_TF_R8_PC:
+   case GX_TF_RG8_PC:
+@@ -16,6 +50,8 @@ inline bool uses_direct_texture_upload(u32 gxFormat) noexcept {
+   case GX_TF_RGBA8_PC:
+     return true;
+   case GX_TF_BC1_PC:
++  case GX_TF_BC3_PC:
++  case GX_TF_BC7_PC:
+     return webgpu::g_bcTexturesSupported;
+   default:
+     return false;
+@@ -23,6 +59,17 @@ inline bool uses_direct_texture_upload(u32 gxFormat) noexcept {
+ }
+ 
+ inline wgpu::TextureFormat to_wgpu(u32 gxFormat) noexcept {
++  if (is_astc_pc_format(gxFormat)) {
++    // (Unorm: the bytes sampled as they are stored, as the CPU decode gives them)
++    static constexpr wgpu::TextureFormat kAstc[14] = {
++        wgpu::TextureFormat::ASTC4x4Unorm,   wgpu::TextureFormat::ASTC5x4Unorm,   wgpu::TextureFormat::ASTC5x5Unorm,
++        wgpu::TextureFormat::ASTC6x5Unorm,   wgpu::TextureFormat::ASTC6x6Unorm,   wgpu::TextureFormat::ASTC8x5Unorm,
++        wgpu::TextureFormat::ASTC8x6Unorm,   wgpu::TextureFormat::ASTC8x8Unorm,   wgpu::TextureFormat::ASTC10x5Unorm,
++        wgpu::TextureFormat::ASTC10x6Unorm,  wgpu::TextureFormat::ASTC10x8Unorm,  wgpu::TextureFormat::ASTC10x10Unorm,
++        wgpu::TextureFormat::ASTC12x10Unorm, wgpu::TextureFormat::ASTC12x12Unorm,
++    };
++    return uses_direct_texture_upload(gxFormat) ? kAstc[gxFormat - GX_TF_ASTC4x4_PC] : wgpu::TextureFormat::RGBA8Unorm;
++  }
+   switch (gxFormat) {
+   case GX_TF_R8_PC:
+     return uses_direct_texture_upload(gxFormat) ? wgpu::TextureFormat::R8Unorm : wgpu::TextureFormat::RGBA8Unorm;
+@@ -34,6 +81,10 @@ inline wgpu::TextureFormat to_wgpu(u32 gxFormat) noexcept {
+     return wgpu::TextureFormat::R16Sint;
+   case GX_TF_BC1_PC:
+     return uses_direct_texture_upload(gxFormat) ? wgpu::TextureFormat::BC1RGBAUnorm : wgpu::TextureFormat::RGBA8Unorm;
++  case GX_TF_BC3_PC:
++    return uses_direct_texture_upload(gxFormat) ? wgpu::TextureFormat::BC3RGBAUnorm : wgpu::TextureFormat::RGBA8Unorm;
++  case GX_TF_BC7_PC:
++    return uses_direct_texture_upload(gxFormat) ? wgpu::TextureFormat::BC7RGBAUnorm : wgpu::TextureFormat::RGBA8Unorm;
+   default:
+     return wgpu::TextureFormat::RGBA8Unorm;
+   }
+diff --git a/lib/gfx/texture_replacement.cpp b/lib/gfx/texture_replacement.cpp
+index b9764a2..206ad39 100644
+--- a/lib/gfx/texture_replacement.cpp
++++ b/lib/gfx/texture_replacement.cpp
+@@ -7,6 +7,7 @@
+ #include "../thread.hpp"
+ #include "../webgpu/gpu.hpp"
+ #include "dds_io.hpp"
++#include "texture_convert.hpp"
+ #include "png_io.hpp"
+ #include "texture_convert.hpp"
+ 
+@@ -329,7 +330,12 @@ uint32_t texture_base_level_size(const GXTexObj_& obj) noexcept {
+     return obj.width() * obj.height() * 4;
+   case GX_TF_BC1_PC:
+     return ((obj.width() + 3) / 4) * ((obj.height() + 3) / 4) * 8;
+-  default:
++  default: {
++    uint32_t bw, bh, bytes;
++    if (gfx::pc_format_block(obj.format(), bw, bh, bytes)) {
++      return ((obj.width() + bw - 1) / bw) * ((obj.height() + bh - 1) / bh) * bytes;
++    }
++  }
+     return GXGetTexBufferSize(obj.width(), obj.height(), obj.format(), false, 0);
+   }
+ }
+diff --git a/lib/gx/gx_fmt.hpp b/lib/gx/gx_fmt.hpp
+index ac60a07..2405999 100644
+--- a/lib/gx/gx_fmt.hpp
++++ b/lib/gx/gx_fmt.hpp
+@@ -937,7 +937,14 @@ inline std::string format_as(const GXTexFmt& fmt) {
+     return "GX_TF_RGBA8_PC";
+   case GX_TF_BC1_PC:
+     return "GX_TF_BC1_PC";
+-  default:
++  case GX_TF_BC3_PC:
++    return "GX_TF_BC3_PC";
++  case GX_TF_BC7_PC:
++    return "GX_TF_BC7_PC";
++  default:
++    if (underlying(fmt) >= GX_TF_ASTC4x4_PC && underlying(fmt) <= GX_TF_ASTC12x12_PC) {
++      return fmt::format("GX_TF_ASTC_PC({})", underlying(fmt) - GX_TF_ASTC4x4_PC);
++    }
+     return fmt::format("GXTexFmt({})", underlying(fmt));
+   }
+ }
+diff --git a/lib/gx/texture.cpp b/lib/gx/texture.cpp
+index 00d6d38..74e8441 100644
+--- a/lib/gx/texture.cpp
++++ b/lib/gx/texture.cpp
+@@ -928,7 +928,8 @@ bool give_upscale(const TextureContentKey& key, const GXTexObj_& obj, const GXTl
+ // While waiting for all (tests on a virtual clock): a texture missing from the content cache upscaled here, on the
+ // frame's thread, and drawn so from its first frame, as before the workers (the same captures); else empty
+ gfx::TextureHandle upscale_at_once(const GXTexObj_& snap, const GXTlutObj_* snapTlut, const char* name) {
+-  if (!s_upscaleWaitForAll.load(std::memory_order_relaxed) || !upscale_applies(snap.width(), snap.height())) {
++  if (!s_upscaleWaitForAll.load(std::memory_order_relaxed) || !upscale_applies(snap.width(), snap.height()) ||
++      gfx::is_passthrough_pc_format(snap.format())) { // (compressed blocks the CPU doesn't decode: never upscaled)
+     return {};
+   }
+   UpscaleTimer timer;
+@@ -960,7 +961,7 @@ gfx::TextureHandle upscale_at_once(const GXTexObj_& snap, const GXTlutObj_* snap
+ // uploaded from, source: the game's): its picture given to the workers, or deferred when its source keeps changing
+ void upscale_new_picture(const GXTexObj_& source, const GXTlutObj_* sourceTlut, const GXTexObj_& snap,
+                          const GXTlutObj_* snapTlut, const TextureContentKey& key, const char* name) {
+-  if (!upscale_applies(snap.width(), snap.height())) {
++  if (!upscale_applies(snap.width(), snap.height()) || gfx::is_passthrough_pc_format(snap.format())) {
+     return;
+   }
+   UpscaleTimer timer;
+@@ -974,7 +975,8 @@ void upscale_new_picture(const GXTexObj_& source, const GXTlutObj_* sourceTlut,
+ 
+ // A content cache hit on a deferred picture (drawn again): given to the workers now
+ void upscale_drawn_again(const GXTexObj_& obj, const GXTlutObj_* tlut, const TextureContentKey& key) {
+-  if (s_upscaleDeferred.empty() || !s_upscaleDeferred.contains(key) || !upscale_applies(obj.width(), obj.height())) {
++  if (s_upscaleDeferred.empty() || !s_upscaleDeferred.contains(key) || !upscale_applies(obj.width(), obj.height()) ||
++      gfx::is_passthrough_pc_format(obj.format())) {
+     return;
+   }
+   UpscaleTimer timer;
+@@ -1260,6 +1262,16 @@ size_t texture_source_size(u32 format, u32 width, u32 height, u32 mipCount) noex
+   }
+ 
+   uint64_t total = 0;
++  uint32_t bw = 0, bh = 0, blockBytes = 0;
++  if (gfx::is_passthrough_pc_format(format) && gfx::pc_format_block(format, bw, bh, blockBytes)) {
++    // compressed blocks, each level's whole blocks one level after another
++    for (u32 mip = 0; mip < mipCount; ++mip) {
++      const u32 mipWidth = std::max(width >> mip, 1u);
++      const u32 mipHeight = std::max(height >> mip, 1u);
++      total += uint64_t(div_ceil(mipWidth, bw)) * div_ceil(mipHeight, bh) * blockBytes;
++    }
++    return static_cast<size_t>(total);
++  }
+   for (u32 mip = 0; mip < mipCount; ++mip) {
+     const uint64_t mipWidth = std::max(width >> mip, 1u);
+     const uint64_t mipHeight = std::max(height >> mip, 1u);
+-- 
+2.53.0.windows.1
+

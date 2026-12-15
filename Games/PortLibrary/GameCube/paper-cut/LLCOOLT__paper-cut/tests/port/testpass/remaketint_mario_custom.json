@@ -1,0 +1,64 @@
+{
+ "desc": "Remake Wardrobe tint: Mario's cap and shirt, overalls and outline each a Custom colour (teal, orange, magenta; hei_01): the remake's MAR wears them with its own shading, in the field and in a battle -- the remake's model tinted (TTYD_REMAKE_TINT on)",
+ "groups": [
+  "remake_look",
+  "remake_tint"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "build": "touch",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "cosmetic_cap": 14,
+  "cosmetic_cap_rgb": 1876128,
+  "cosmetic_overalls": 14,
+  "cosmetic_overalls_rgb": 15761940,
+  "cosmetic_mario_outline": 14,
+  "cosmetic_mario_outline_rgb": 16711935
+ },
+ "input": [
+  "press_until_control b 1500",
+  "wait 120",
+  "shot field",
+  "stick 127 0 20",
+  "wait 180",
+  "shot field_mario",
+  "battle 0",
+  "wait 300",
+  "shot battle",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "field_mario",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] tint: character/pera/MAR wears 0:1CA0A0,1:F08214,32:FF00FF,",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "^\\[remake3d\\] tint: (warning: )?[#\\w]+ has no rule"
+ ],
+ "timeout": 900
+}

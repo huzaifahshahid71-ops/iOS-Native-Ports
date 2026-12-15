@@ -1,0 +1,69 @@
+{
+ "desc": "Patty's held ride ends (playtest 3: X while walking softlocked right after he joined, and again later). Rogueport Sewers (tik_07), story 112, Yoshi not joined: Patty joined and picked from the Partner wheel (TTYD_WHEEL_TEST, as his join's Come along does), out on Yoshi's engine, X while walking is Yoshi's ride, held (no flutter gap crossed early): the 'can't' beat plays once and ends, control comes back, and a second X while walking does the same. (Before: the held beat's own step was kept in the entry's 8-bit use motion as 300, never equal, so it restarted every frame and Mario's keys stayed held.) The Practice tab's join and wear only put him in Yoshi's place, never out (Goombella stayed out); the room's Spanias may start a battle first (the auto battle plays it out, up to 5000 frames).",
+ "groups": [
+  "luigi_partners",
+  "lpengine"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_07",
+  "TTYD_STORY": "112",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LUIGI_JOINED": 64,
+  "TTYD_WHEEL_TEST": 38
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "wait 60",
+  "where out",
+  "hold left 20",
+  "hold left+x 4",
+  "hold left 10",
+  "wait 90",
+  "press_until_control b 600",
+  "wait 20",
+  "where first",
+  "hold right 20",
+  "hold right+x 4",
+  "hold right 10",
+  "wait 90",
+  "press_until_control b 600",
+  "wait 20",
+  "where second",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] wheel: Patty in partner 4's place$",
+  "^\\[luigi\\] Patty's field job held: his host hasn't joined$",
+  "^\\[patty\\] Spin Ride, held$",
+  "^\\[host_jobs\\] Patty on Yoshi's engine: his own move, the host's state reads neutral$",
+  "where: map 'tik_07', .*control 1, .*partner 4 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\bassert",
+  "\\[story\\] STUCK",
+  "\\[input\\] FAIL",
+  "^\\[host_jobs\\] Patty on Yoshi's engine: the host's job",
+  "own move left in use out of the use run mode"
+ ],
+ "timeout": 360,
+ "backend": "headless"
+}

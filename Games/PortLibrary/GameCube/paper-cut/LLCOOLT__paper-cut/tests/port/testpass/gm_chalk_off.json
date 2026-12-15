@@ -1,0 +1,82 @@
+{
+ "desc": "Gameplay matrix, off: Enhancements > Restorations > Rogueport's chalk outline turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the setting kept for the next start; the house as this run started (the outline is read from the discs as the game opens its disc: the row says the change waits for the next start (Restart now), and this run's house stays as it started; the outline itself: restore_chalk_outline*)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Extras/Restored content/Rogueport's chalk outline"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rs_chalk_outline": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "goto 441 10 -280",
+  "wait 20",
+  "hold down 8",
+  "press a",
+  "wait 150",
+  "where",
+  "shot 03_house",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[pause\\] Rogueport's chalk outline: applies from the next start$"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Rogueport's chalk outline (off)",
+  "shows": "Start menu > Settings > Enhancements > Restorations > Rogueport's chalk outline turned off -> the setting kept for the next start; the house as this run started"
+ },
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^rs_chalk_outline=1$"
+  ]
+ }
+}

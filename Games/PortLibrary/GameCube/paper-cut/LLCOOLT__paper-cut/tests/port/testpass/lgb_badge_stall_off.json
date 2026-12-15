@@ -1,0 +1,48 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "badge_stall,badge_builder"
+ },
+ "settings": {
+  "badge_builder": 1,
+  "pc_badges": 1,
+  "badge_stall_on": 0
+ },
+ "timeout": 800,
+ "desc": "Labs B, badge_stall, graduated with no switch of its own, OFF by what a player can still turn off: the stall's row in Badge presets off (badge_stall_on 0): no stall in the plaza",
+ "groups": [
+  "labs_b",
+  "labs_b_badge_stall",
+  "labs_b_off"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "walk_to npc pc_merchant 600",
+  "wait 30",
+  "press a",
+  "wait 120",
+  "shot talk",
+  "press_until_control b 900",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "talk"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[badges\\] stall:"
+ ],
+ "transition_exempt": "an OFF pass: the room as before, the Lab's own run plays it through",
+ "start": "gor_01.s405.xc659f0"
+}

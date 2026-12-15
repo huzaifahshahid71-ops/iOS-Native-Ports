@@ -1,0 +1,633 @@
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -404,7 +404,7 @@
+ # compiles these libretro-common sources; building them again would duplicate
+ # symbols at link time. The headers stay -- they now match current upstream, so
+ # the declarations agree with the objects RetroArch provides.
+-ifneq ($(STATIC_LINKING), 1)
++ifneq ($(NATIVE_FRONTEND), 0)
+ SOURCES_C += $(LIBRETRO_COMM_DIR)/memmap/memalign.c \
+ 					$(LIBRETRO_COMM_DIR)/file/file_path.c \
+ 					$(LIBRETRO_COMM_DIR)/file/file_path_io.c \
+@@ -423,7 +423,7 @@
+ 
+ ifeq ($(NO_THREADS), 1)
+ else
+-ifneq ($(STATIC_LINKING), 1)
++ifneq ($(NATIVE_FRONTEND), 0)
+ 	SOURCES_C += $(LIBRETRO_COMM_DIR)/rthreads/rthreads.c \
+ 					$(LIBRETRO_COMM_DIR)/rthreads/retro_eventcount.c \
+ 					$(LIBRETRO_COMM_DIR)/queues/retro_spsc.c
+--- a/core/deps/libelf/elf32.cpp
++++ b/core/deps/libelf/elf32.cpp
+@@ -117,7 +117,7 @@
+ elf32_getProgramSegmentTable(struct Elf32_Header *elfFile)
+ {
+ 	struct Elf32_Header *fileHdr = elfFile;
+-	return (struct Elf32_Phdr *) (fileHdr->e_phoff + (long) elfFile);
++	return (struct Elf32_Phdr *) ((unsigned char *)elfFile + fileHdr->e_phoff);
+ }
+ 
+ /* Returns the number of program segments in this elf file. */
+--- a/core/hw/aica/aica.h
++++ b/core/hw/aica/aica.h
+@@ -326,13 +326,13 @@
+ 		{
+ #ifdef MSB_FIRST
+ 			u32 pad:16;
+-			u32 nil:5;
++			u32 reserved_nil:5;
+ 			u32 md:3;
+ 			u32 count:8;
+ #else
+ 			u32 count:8;
+ 			u32 md:3;
+-			u32 nil:5;
++			u32 reserved_nil:5;
+ 			u32 pad:16;
+ #endif
+ 		};
+--- a/core/hw/gdrom/gdromv3.cpp
++++ b/core/hw/gdrom/gdromv3.cpp
+@@ -62,7 +62,7 @@
+ 	GD_StatusT GDStatus;
+ 
+ 	
+-ByteCount_t ByteCount ;
++ByteCount_t GdromByteCount ;
+ //end
+ GD_HardwareInfo_t GD_HardwareInfo;
+ 
+@@ -190,7 +190,7 @@
+ 		case gds_pio_send_data:
+ 			//  When preparations are complete, the following steps are carried out at the device.
+ 			//(1)   Number of bytes to be read is set in "Byte Count" register. 
+-			ByteCount.full =(u16)(pio_buff.size<<1);
++			GdromByteCount.full =(u16)(pio_buff.size<<1);
+ 			//(2)   IO bit is set and CoD bit is cleared. 
+ 			IntReason.IO=1;
+ 			IntReason.CoD=0;
+@@ -519,8 +519,8 @@
+ 			SecNumber.Status = GD_PAUSE;
+ 			IntReason.full = 1;
+ 			// DC Checker expects these values
+-			ByteCount.low = 0x14;
+-			ByteCount.hi = 0xEB;
++			GdromByteCount.low = 0x14;
++			GdromByteCount.hi = 0xEB;
+ 		}
+ 		break;
+ 
+@@ -570,8 +570,8 @@
+ 
+ 		SecCount.full = 1;
+ 		SecNumber.full = 1;
+-		ByteCount.low = 0x14;
+-		ByteCount.hi = 0xeb;
++		GdromByteCount.low = 0x14;
++		GdromByteCount.hi = 0xeb;
+ 
+ 		// ABORT command
+ 		Error.full = 0x4;
+@@ -1135,11 +1135,11 @@
+ 
+ 	case GD_BYCTLLO	:
+ 		printf_rm("GDROM: Read From GD_BYCTLLO");
+-		return ByteCount.low;
++		return GdromByteCount.low;
+ 
+ 	case GD_BYCTLHI	:
+ 		printf_rm("GDROM: Read From GD_BYCTLHI");
+-		return ByteCount.hi;
++		return GdromByteCount.hi;
+ 
+ 	case GD_DATA:
+ 		if(2!=sz)
+@@ -1155,7 +1155,7 @@
+ 			{
+ 				u32 rv= pio_buff.data[pio_buff.index];
+ 				pio_buff.index+=1;
+-				ByteCount.full-=2;
++				GdromByteCount.full-=2;
+ 
+             //end of pio transfer !
+ 				if (pio_buff.index==pio_buff.size)
+@@ -1199,12 +1199,12 @@
+ 	{
+ 	case GD_BYCTLLO:
+ 		printf_rm("GDROM: Write to GD_BYCTLLO = %X, Size:%X",data,sz);
+-		ByteCount.low =(u8) data;
++		GdromByteCount.low =(u8) data;
+ 		break;
+ 
+ 	case GD_BYCTLHI: 
+ 		printf_rm("GDROM: Write to GD_BYCTLHI = %X, Size:%X",data,sz);
+-		ByteCount.hi =(u8) data;
++		GdromByteCount.hi =(u8) data;
+ 		break;
+ 
+ 	case GD_DATA: 
+@@ -1663,7 +1663,7 @@
+ 	SecCount = {};
+ 	SecNumber = {};
+ 	GDStatus = {};
+-	ByteCount = {};
++	GdromByteCount = {};
+ 	// and looks at what disc is in it
+ 	gd_swap_cancel();
+ 	gd_setdisc();
+--- a/core/hw/mem/_vmem.cpp
++++ b/core/hw/mem/_vmem.cpp
+@@ -655,6 +655,11 @@
+ /* Every mapping the game or the core reaches these pages through. */
+ static void vram_set_access(u32 addr, u32 size, int access)
+ {
++#if defined(TARGET_NO_EXCEPTIONS)
++	// This configuration uses content hashes and immediate RTT readback.
++	// Keep every host VRAM page writable, including during reset/teardown.
++	return;
++#endif
+ 	bool (* const set)(void *, std::size_t) = access == VRAM_OPEN ? mem_region_unlock
+ 		: access == VRAM_READ_ONLY ? mem_region_lock : mem_region_noaccess;
+ 
+--- a/core/hw/sh4/interpr/sh4_interpreter.cpp
++++ b/core/hw/sh4/interpr/sh4_interpreter.cpp
+@@ -41,6 +41,16 @@
+ 	u32 addr = next_pc;
+ 	next_pc += 2;
+ 
++#if defined(IOS)
++	/* Only bypass the dispatcher for ordinary, uncached main RAM reads.
++	 * Keep the MMU/icache handlers, device fetches and all guest timing.
++	 * Read live RAM so self-modifying code remains visible. */
++	if (IReadMem16 == &_vmem_ReadMem16 && IsOnRam(addr)) {
++		u16 op;
++		memcpy(&op, &mem_b[addr & RAM_MASK], sizeof op);
++		return op;
++	}
++#endif
+ 	return IReadMem16(addr);
+ }
+ 
+--- a/core/hw/sh4/interpr/sh4_opcodes.cpp
++++ b/core/hw/sh4/interpr/sh4_opcodes.cpp
+@@ -1243,7 +1243,7 @@
+ }
+ 
+ void DYNACALL do_sqw_mmu(u32 dst) { do_sqw<true>(dst); }
+-#if HOST_CPU != CPU_ARM && HOST_CPU != CPU_ARM64
++#if (HOST_CPU != CPU_ARM && HOST_CPU != CPU_ARM64) || FEAT_SHREC == DYNAREC_NONE
+ //yes, this micro optimization makes a difference
+ extern "C" void DYNACALL do_sqw_nommu_area_3(u32 dst,u8* sqb)
+ {
+--- a/core/libretro/libretro.cpp
++++ b/core/libretro/libretro.cpp
+@@ -245,6 +245,12 @@
+  * retro_run when rendering is not threaded. */
+ static void *emu_thread_func(void *)
+ {
++#if defined(IOS)
++   /* This worker feeds the current display frame. Give Darwin the same
++    * latency intent as the UI thread instead of the default worker QoS. */
++   const bool fast_core = sthread_prefer_fast_cores();
++   NOTICE_LOG(COMMON, "iOS emulation worker: interactive QoS %s", fast_core ? "enabled" : "unavailable");
++#endif
+    rtt_watch_emu_thread();
+    while (emu_baton.WaitForFrame())
+    {
+@@ -1452,6 +1458,9 @@
+    settings.dreamcast.cable = 3;
+    update_variables(false);
+    dc_reset(true);
++   const bool reset_wide = cheatManager.Reset();
++   if (reset_wide != wide_by_cheat) resize_pending = true;
++   wide_by_cheat = reset_wide;
+    ResetAudioBuffer();
+ 
+ #if !defined(TARGET_NO_THREADS)
+@@ -2158,6 +2167,9 @@
+ 
+ bool retro_load_game(const struct retro_game_info *game)
+ {
++   /* Presentation belongs to this content. A previous game's anamorphic
++    * flag must not survive until the frontend asks for AV information. */
++   wide_by_cheat = false;
+    const char *dir = NULL;
+    const char *vmu_dir = NULL;
+ #ifdef _WIN32
+@@ -2412,6 +2424,9 @@
+    	ERROR_LOG(BOOT, "Flycast emulator initialization failed");
+    	return false;
+    }
++   /* dc_init has now read the disc identity. Choose the actual game patch
++    * here, rather than in an AV query that a frontend can make before load. */
++   wide_by_cheat = cheatManager.Reset();
+    int rotation = rotate_screen ? 3 : 0;
+    if (naomi_cart_GetRotation() == 3)
+       rotation = rotate_screen ? 0 : 1;
+@@ -2565,7 +2580,10 @@
+ #ifndef NO_MMU
+     mmu_flush_table();
+ #endif
++
++#if FEAT_SHREC == DYNAREC_JIT
+     bm_Reset();
++#endif
+     custom_texture.Terminate();
+ 
+     result = dc_unserialize(&data_ptr, &total_size, size) ;
+@@ -2722,7 +2740,8 @@
+ 
+ void retro_get_system_av_info(struct retro_system_av_info *info)
+ {
+-   wide_by_cheat = cheatManager.Reset();
++   /* An information query must not reset the cheat's saved original words
++    * or guess its state before the disc identity is available. */
+    if (wide_by_cheat)
+    {
+ 		struct retro_message msg;
+@@ -3810,6 +3829,12 @@
+ int get_mic_data(u8* buffer) { return 0; }
+ int push_vmu_screen(u8* buffer) { return 0; }
+ 
++void os_FatalError(const char *reason, const char *file, int line)
++{
++   ERROR_LOG(COMMON, "FATAL: %s:%d: %s", file, line, reason);
++   os_DebugBreak();
++}
++
+ void os_DebugBreak(void)
+ {
+ 	ERROR_LOG(COMMON, "DEBUGBREAK!");
+--- a/core/libretro/vmem_utils.cpp
++++ b/core/libretro/vmem_utils.cpp
+@@ -1,3 +1,6 @@
++#if defined(__APPLE__)
++#include <libkern/OSCacheControl.h>
++#endif
+ #ifndef _WIN32
+ // Implementation of the vmem related function for POSIX-like platforms.
+ // There's some minimal amount of platform specific hacks to support
+@@ -459,7 +462,7 @@
+ 
+ #if defined(__APPLE__)
+ 	// Header file says this is equivalent to: sys_icache_invalidate(start, end - start);
+-	sys_cache_control(kCacheFunctionPrepareForExecution, start, end - start);
++	sys_icache_invalidate(start, (char *)end - (char *)start);
+ #else
+ 	// Don't rely on GCC's __clear_cache implementation, as it caches
+ 	// icache/dcache cache line sizes, that can vary between cores on
+@@ -669,7 +672,7 @@
+ 
+ // Allocates a bunch of memory (page aligned and page-sized)
+ void vmem_platform_ondemand_page(void *address, unsigned size_bytes) {
+-	verify(VirtualAlloc(address, size_bytes, MEM_COMMIT, PAGE_READWRITE));
++	verify(VirtualAlloc(address, size_bytes, MEM_COMMIT, PAGE_READWRITE) != NULL);
+ }
+ 
+ /// Creates mappings to the underlying file including mirroring sections
+--- a/core/reios/reios.cpp
++++ b/core/reios/reios.cpp
+@@ -101,6 +101,56 @@
+ 			| ((v >> 8) & 0xFF000000);
+ }
+ 
++/* Pull the normal follow camera away from the tracked skater, before the
++ * renderer builds its view matrix. CCamera's own position is already behind
++ * the skater: scaling only its small extra offset mostly moved the picture
++ * vertically. Scale the complete eye-to-skater vector instead. */
++static bool thps2_follow_camera(u8 *ram)
++{
++    for (u32 base=0x70000;base<0x74000;base+=2) {
++        u16 *f=reinterpret_cast<u16 *>(ram+base);
++        if (f[0x8e/2]!=0xa04b || f[0x90/2]!=9 ||
++            f[0xb0/2]!=0x51c1 || f[0xb4/2]!=0x5237 ||
++            f[0xb6/2]!=0xe7f4 || f[0xb8/2]!=0x312c || f[0xba/2]!=0x417c ||
++            f[0xbc/2]!=0x1511 || f[0xc0/2]!=0x5238 ||
++            f[0xc2/2]!=0x312c || f[0xc4/2]!=0x417c || f[0xc6/2]!=0x1512 ||
++            f[0xca/2]!=0x5239 || f[0xcc/2]!=0x312c ||
++            (f[0xce/2]&0xff00)!=0x9600 || f[0xd0/2]!=0x417c || f[0xd2/2]!=0x1513 ||
++            f[0x198/2]!=0x000b || f[0x19a/2]!=9 || f[0x19c/2]!=0x03b4)
++            continue;
++        /* Compiler alignment padding after two return/literal pools. The
++         * second pool names this camera function, tying both caves to the
++         * same executable layout. Refuse either occupied region. */
++        u32 linked; memcpy(&linked,ram+base+0x380,sizeof(linked));
++        if(linked != 0x8c000000+base) continue;
++        bool cave=true;
++        for(u32 i=0x1c4/2;i<0x1e0/2;i++) if(f[i]!=9) cave=false;
++        for(u32 i=0x384/2;i<0x3a0/2;i++) if(f[i]!=9) cave=false;
++        if(!cave) continue;
++        const u16 setup[]={
++            0x900a, /* tracked-body offset literal */
++            0x00ce, /* mov.l @(r0,r12),r0 */
++            0x2008,0x8903, /* no tracked body: use original eye calculation */
++            0x006e, /* skater x/y/z selected by caller's r6 */
++            0xa0d9,9,9, /* branch to vector calculation */
++            0x312c,0x000b,0x417c,9,0x03b4
++        };
++        const u16 vector[]={
++            0x312c, /* eye = camera base + camera offset */
++            0x6213,0x3208,0x4221,0x4221, /* delta = (eye - skater) / 4 */
++            0x312c,0x000b,0x417c /* eye += delta; return converted */
++        };
++        memcpy(f+0x1c4/2,setup,sizeof(setup));
++        memcpy(f+0x384/2,vector,sizeof(vector));
++        f[0xb8/2]=0xb084;f[0xba/2]=0xe604;
++        f[0xc2/2]=0xb07f;f[0xc4/2]=0xe608;
++        f[0xd0/2]=f[0xce/2]-1; /* relocate the PC-relative r6 literal load */
++        f[0xcc/2]=0xb07a;f[0xce/2]=0xe60c;
++        return true;
++    }
++    return false;
++}
++
+ static bool reios_locate_bootfile(const char* bootfile)
+ {
+ 	reios_pre_init();
+@@ -222,6 +272,11 @@
+ 				descrambl_file(lba + 150, len, GetMemPtr(0x8c010000, 0));
+ 			else
+ 				libGDR_ReadSector(GetMemPtr(0x8c010000, 0), lba + 150, (len + 2047) / 2048, 2048);
++
++            if ((!strncmp(ip_meta.product_number,"T13006N",7) ||
++                 !strncmp(ip_meta.product_number,"T13008D",7)) &&
++                thps2_follow_camera(GetMemPtr(0x8c000000,0)))
++                NOTICE_LOG(REIOS,"THPS2 follow camera: full eye-to-skater distance increased 25 percent");
+ 
+ 			delete[] temp;
+ 
+--- a/core/rend/TexCache.cpp
++++ b/core/rend/TexCache.cpp
+@@ -232,6 +232,12 @@
+ 
+ void libCore_vramlock_Lock(u32 start_offset64, u32 end_offset64, BaseTextureCacheData *texture)
+ {
++#if defined(TARGET_NO_EXCEPTIONS)
++	// Without a fault handler, protecting VRAM either fails on the host's
++	// page alignment or crashes on the game's next write. Track contents.
++	texture->vram_hash = texture->ComputeVramHash();
++	return;
++#endif
+ 	if (end_offset64>(VRAM_SIZE-1))
+ 	{
+ 		WARN_LOG(PVR, "vramlock_Lock_64: end_offset64>(VRAM_SIZE-1) \n Tried to lock area out of vram , possibly bug on the pvr plugin");
+@@ -452,10 +458,13 @@
+ 		else if (tcw.PixelFmt == PixelPal8 && palette_hash != pal_hash_256[tcw.PalSelect >> 4])
+ 			rc = true;
+ 	}
+-	/* Frequently-updated texture running unprotected (see Update): compare the
+-	 * content hash of the vram range instead of relying on a write fault. */
+-	if (!rc && lock_block == nullptr && Updates >= FREQUENT_UPDATE_COUNT
+-			&& ComputeVramHash() != vram_hash)
++	/* Compare VRAM contents on hosts without a fault handler, and for
++	 * frequently-updated textures left unprotected by Update(). */
++	if (!rc && lock_block == nullptr &&
++#if !defined(TARGET_NO_EXCEPTIONS)
++			Updates >= FREQUENT_UPDATE_COUNT &&
++#endif
++			ComputeVramHash() != vram_hash)
+ 		rc = true;
+ 
+ 	return rc;
+--- a/core/rend/gles/gldraw.cpp
++++ b/core/rend/gles/gldraw.cpp
+@@ -1,6 +1,7 @@
+ #define PVR_REGS_FOR_RENDERER	// see hw/pvr/pvr_regs.h
+ #include "gles.h"
+ #include "rend/shadows.h"
++#include "reios/reios.h"
+ 
+ /*
+ 
+@@ -99,6 +100,32 @@
+ 	}
+ 	else
+ 		glcache.Disable(GL_SCISSOR_TEST);
++}
++
++/* Keep THPS2 screen-space overlays in the centered original 4:3 region.
++ * The animated menu wheel uses this same UI plane. */
++static bool thps2_hud(const PolyParam *gp)
++{
++    if (pvrrc.isRTT || !settings.rend.WidescreenGameHacks ||
++        (gp->isp.DepthMode != 4 && gp->isp.DepthMode != 7) || gp->count < 3 ||
++        (strncmp(ip_meta.product_number, "T13006N", 7) && strncmp(ip_meta.product_number, "T13008D", 7)))
++        return false;
++    const float z = pvrrc.verts.head()[pvrrc.idx.head()[gp->first]].z;
++    /* THPS2 submits fonts, meters and stance icons in a separate UI depth
++     * band (7 + a small ordering bias), using GREATER, not ALWAYS. Flat world
++     * polygons and billboards use other depths and must retain the world FOV.
++     * The SPECIAL meter fill is drawn opaque at 6.77, below the rest of the
++     * band; world geometry stays under 0.01. */
++    if (z < 6.5f || z > 8.0f) return false;
++    for (u32 i = 0; i < gp->count; ++i) {
++        const Vertex &v = pvrrc.verts.head()[pvrrc.idx.head()[gp->first + i]];
++        /* UI can slide or scale beyond the viewport during transitions.
++         * Its clipping bounds must not switch the 4:3 correction on and off:
++         * THPS2's wheel crosses x=0 while entering the main menu. */
++        if (v.z != z)
++            return false;
++    }
++    return true;
+ }
+ 
+ template <u32 Type, bool SortingEnabled>
+@@ -138,6 +165,8 @@
+ 								  shadowed);
+ 
+ 	glcache.UseProgram(CurrentShader->program);
++	const bool port_hud = thps2_hud(gp);
++	glUniform1f(CurrentShader->port_hud_scale, port_hud ? 0.75f : 1.0f);
+ 	if (CurrentShader->trilinear_alpha != -1)
+ 		glUniform1f(CurrentShader->trilinear_alpha, ShaderUniforms.trilinear_alpha);
+ 	if (palette)
+@@ -779,6 +808,7 @@
+ 
+ 	PipelineShader *shader = GetProgram(false, false, true, false, true, 0, false, 2, false, false, false, false, false);
+ 	glcache.UseProgram(shader->program);
++	glUniform1f(shader->port_hud_scale, 1.f);
+ 
+ 	glActiveTexture(GL_TEXTURE0);
+ 	glcache.BindTexture(GL_TEXTURE_2D, texId);
+@@ -912,6 +942,7 @@
+ 	SetupMainVBO();
+ 	PipelineShader *shader = GetProgram(0, false, 1, 1, 0, 0, 0, 2, false, false, false, false, false);
+ 	glcache.UseProgram(shader->program);
++	glUniform1f(shader->port_hud_scale, 1.f);
+ 
+ 	{
+ 		struct Vertex vertices[] = {
+@@ -1006,6 +1037,7 @@
+ 	SetupMainVBO();
+ 	PipelineShader *shader = GetProgram(0, false, 1, 1, 0, 0, 0, 2, false, false, false, false, false);
+ 	glcache.UseProgram(shader->program);
++	glUniform1f(shader->port_hud_scale, 1.f);
+ 
+ 	{
+ 		struct Vertex vertices[] = {
+--- a/core/rend/gles/gles.cpp
++++ b/core/rend/gles/gles.cpp
+@@ -52,7 +52,7 @@
+ #if pp_Gouraud == 0
+ #define INTERPOLATION flat
+ #else
+-#define INTERPOLATION smooth
++#define INTERPOLATION // Default perspective-correct interpolation; accepted by Apple GLES3.
+ #endif
+ #else
+ #define INTERPOLATION
+@@ -61,6 +61,7 @@
+ /* Vertex constants*/ 
+ uniform highp vec4      depth_scale;
+ uniform highp mat4 normal_matrix;
++uniform highp float port_hud_scale;
+ uniform highp float sp_FOG_DENSITY;
+ 
+ /* Vertex input */
+@@ -81,7 +82,9 @@
+ 	vtx_base = in_base;
+ 	vtx_offs = in_offs;
+ 	vtx_uv = in_uv;
+-	highp vec4 vpos = normal_matrix * in_pos;
++	highp vec4 screen_pos = in_pos;
++	screen_pos.x = 320.0 + (screen_pos.x - 320.0) * port_hud_scale;
++	highp vec4 vpos = normal_matrix * screen_pos;
+ 	vpos.w = 1.0 / vpos.z;
+ #if TARGET_GL != GLES2
+    vpos.z = vpos.w;
+@@ -146,7 +149,7 @@
+ #if pp_Gouraud == 0
+ #define INTERPOLATION flat
+ #else
+-#define INTERPOLATION smooth
++#define INTERPOLATION // Default perspective-correct interpolation; accepted by Apple GLES3.
+ #endif
+ #else
+ #define INTERPOLATION
+@@ -690,6 +693,7 @@
+ 		s->fog_clamp_max = -1;
+ 	}
+ 	s->normal_matrix = glGetUniformLocation(s->program, "normal_matrix");
++	s->port_hud_scale = glGetUniformLocation(s->program, "port_hud_scale");
+ 	s->shade_scale_factor = glGetUniformLocation(s->program, "shade_scale_factor");
+ 
+ 	ShaderUniforms.Set(s);
+--- a/core/rend/gles/gles.h
++++ b/core/rend/gles/gles.h
+@@ -54,6 +54,7 @@
+ 	GLint trilinear_alpha;
+ 	GLint fog_clamp_min, fog_clamp_max;
+ 	GLint normal_matrix;
++	GLint port_hud_scale;
+ 	GLint palette_index;
+ 	GLint shade_scale_factor;
+ 
+@@ -212,6 +213,9 @@
+ 		if (s->fog_clamp_max != -1)
+ 			glUniform4fv(s->fog_clamp_max, 1, fog_clamp_max);
+ 
++		if (s->port_hud_scale != -1)
++			glUniform1f(s->port_hud_scale, 1.f);
++
+ 		if (s->normal_matrix != -1)
+ 			glUniformMatrix4fv(s->normal_matrix, 1, GL_FALSE, normal_mat);
+ 
+--- a/core/rend/gles/gltex.cpp
++++ b/core/rend/gles/gltex.cpp
+@@ -193,6 +193,9 @@
+  * changes it puts back. */
+ static void rtt_gl_read(const RttWatch *watch, u8 *rgba)
+ {
++#if defined(IOS)
++    const double perf_start = os_GetSeconds();
++#endif
+ 	GLint was_fbo = 0, was_pack = 4;
+ 	GLuint fbo = 0;
+ 	const u32 w = watch->w, h = watch->h, scale = watch->scale;
+@@ -248,6 +251,17 @@
+ 	glBindFramebuffer(RARCH_GL_FRAMEBUFFER, was_fbo);
+ 	glDeleteFramebuffers(1, &fbo);
+ 	glPixelStorei(GL_PACK_ALIGNMENT, was_pack);
++#if defined(IOS)
++    static unsigned reads;
++    static double total_ms, worst_ms;
++    const double elapsed_ms = (os_GetSeconds() - perf_start) * 1000.0;
++    total_ms += elapsed_ms;
++    worst_ms = std::max(worst_ms, elapsed_ms);
++    if (++reads == 300) {
++        NOTICE_LOG(RENDERER, "PERF RTT: %.2f ms/read, %.2f ms worst; 300 texture readbacks", total_ms / reads, worst_ms);
++        reads = 0; total_ms = worst_ms = 0;
++    }
++#endif
+ }
+ 
+ static void rtt_gl_release(uintptr_t tex)
+@@ -537,6 +551,11 @@
+     	texture_data->dirty = 0;
+       libCore_vramlock_Lock(texture_data->sa_tex, texture_data->sa + texture_data->size - 1, texture_data);
+       rtt_watch_add(&watch, &rtt_gl_backend);
++#if defined(TARGET_NO_EXCEPTIONS)
++      // rtt_watch_add wrote the rendered pixels into VRAM immediately.
++      // Remember that content so the GPU texture survives unchanged lookups.
++      texture_data->vram_hash = texture_data->ComputeVramHash();
++#endif
+     }
+     gl.rtt.tex = 0;
+ 
+--- a/core/serialize.cpp
++++ b/core/serialize.cpp
+@@ -120,7 +120,7 @@
+ extern GD_SecCountT SecCount;
+ extern GD_SecNumbT SecNumber;
+ extern GD_StatusT GDStatus;
+-extern ByteCount_t ByteCount ;
++extern ByteCount_t GdromByteCount ;
+ extern int GDROM_TICK;
+ 
+ //./core/hw/maple/maple_devs.o
+@@ -503,7 +503,7 @@
+ 	LIBRETRO_S(SecCount);
+ 	LIBRETRO_S(SecNumber);
+ 	LIBRETRO_S(GDStatus);
+-	LIBRETRO_S(ByteCount);
++	LIBRETRO_S(GdromByteCount);
+ 	LIBRETRO_S(GDROM_TICK);
+ 
+ 
+@@ -932,7 +932,7 @@
+ 	LIBRETRO_US(SecCount);
+ 	LIBRETRO_US(SecNumber);
+ 	LIBRETRO_US(GDStatus);
+-	LIBRETRO_US(ByteCount);
++	LIBRETRO_US(GdromByteCount);
+ 	LIBRETRO_US(GDROM_TICK);
+ 	gdrom_state_loaded();
+ 
+--- a/core/types.h
++++ b/core/types.h
+@@ -447,7 +447,8 @@
+ 
+ 
+ void os_DebugBreak(void);
+-#define dbgbreak os_DebugBreak()
++void os_FatalError(const char *reason, const char *file, int line);
++#define dbgbreak os_FatalError("debug break", __FILE__, __LINE__)
+ 
+ #ifdef _MSC_VER
+ #pragma warning( disable : 4127 4996 /*4244*/)
+@@ -456,12 +457,12 @@
+ #endif
+ 
+ #ifndef NO_VERIFY
+-#define verify(x) if((x)==false){ dbgbreak;}
++#define verify(x) if((x)==false){ os_FatalError("verification failed: " #x, __FILE__, __LINE__);}
+ #else
+ #define verify(x) if((x)==false){ }
+ #endif
+ 
+-#define die(reason) { dbgbreak;}
++#define die(reason) { os_FatalError(reason, __FILE__, __LINE__);}
+ 
+ 
+ //will be removed sometime soon

@@ -1,0 +1,49 @@
+{
+ "desc": "the friend's Paper Cut is older (the host on protocol 2): the guest sees 'Your friend has an older Paper Cut.' and 'Ask them to update, then join again.'; headless, Back chosen",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_ONLINE_PROTOCOL": "2"
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_JOIN_PICK": "leave"
+    },
+    "log_must": [
+     "fail: shown older \\(join\\): Your friend has an older Paper Cut\\. \\| Ask them to update, then join again\\.",
+     "join: chose \"Back\""
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

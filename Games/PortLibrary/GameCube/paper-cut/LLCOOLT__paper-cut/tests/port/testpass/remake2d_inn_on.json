@@ -1,0 +1,123 @@
+{
+ "desc": "Remake 2D art ON: Rogueport's inn (gor_01): the innkeeper's speech balloon with the coin window, then his yes/no choice",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "240",
+  "TTYD_AUTO_CHOICE": "yado_06:p",
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "input": [
+  "wait 75",
+  "wait 150",
+  "shot balloon",
+  "wait_choice 900",
+  "wait 30",
+  "shot choice",
+  "where windows",
+  "press b",
+  "wait 3",
+  "shot choice_push",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "balloon",
+  "choice",
+  "choice_push"
+ ],
+ "hue_check": {
+  "balloon": [
+   {
+    "what": "the speech balloon",
+    "box": [
+     0.05,
+     0.05,
+     0.95,
+     0.4
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.8,
+     1.0
+    ],
+    "min": 0.3
+   }
+  ],
+  "choice": [
+   {
+    "what": "the speech balloon",
+    "box": [
+     0.05,
+     0.05,
+     0.95,
+     0.4
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.8,
+     1.0
+    ],
+    "min": 0.3
+   },
+   {
+    "what": "the choice window",
+    "box": [
+     0.25,
+     0.4,
+     0.75,
+     0.65
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.8,
+     1.0
+    ],
+    "min": 0.3
+   }
+  ]
+ },
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "log_must": [
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake icons\\] set registered: .*hud$",
+  "^\\[remake icons\\] set registered: .*battle$",
+  "^\\[remake ui\\] set registered: "
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

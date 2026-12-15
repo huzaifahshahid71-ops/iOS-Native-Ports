@@ -1,0 +1,48 @@
+{
+ "desc": "Mod notes on save files (Experimental): a save at the plaza's Save Block (save_no_prompt) with a Lua mod on notes the mod for that file in mod_notes.txt",
+ "groups": [
+  "save",
+  "mods",
+  "mod_notes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "save_no_prompt": 1
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "lua_mod"
+   ],
+   "dest": "mods"
+  }
+ ],
+ "input": [
+  "wait 60",
+  "hold right 90",
+  "hold up 45",
+  "press a",
+  "wait 60",
+  "press_until_control a 3000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "\\[savefiles\\] file \\w+ saved",
+  "^\\[modnotes\\] file \\w+ saved with 1 mods$"
+ ],
+ "file_must": {
+  "user/mod_notes.txt": [
+   "^\\w+\\t\\S+\\t1\\.0\\ts\\t.+$"
+  ]
+ },
+ "timeout": 600
+}

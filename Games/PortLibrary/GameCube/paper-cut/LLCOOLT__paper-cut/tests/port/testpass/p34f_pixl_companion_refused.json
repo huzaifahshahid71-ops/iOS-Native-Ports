@@ -1,0 +1,47 @@
+{
+ "desc": "Players 3 and 4's moves, a Pixl whose move is Mario's own (T19): Super Paper Mario linked, the Pixl party on, Moves for all on. Goombella out, Koops joined: player 3's companion is Koops; on their card's strip player 3 picks Barry (two right of Koops: Thoreau, Barry) and presses X: the buzzer (his guard is Mario's), nothing starts; Mario's speed and states untouched. Rogueport's plaza",
+ "groups": [
+  "coop",
+  "p34",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1100,
+  "TTYD_P3_PRESS": "x@700",
+  "TTYD_P3_PICK": "pixl:10"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 0,
+  "spm_pixl_on_2": 0,
+  "coop_moves": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 800",
+  "end"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "\\[coop\\] player 3 picks Pixl 10 \\(\\S+, on partner 2, a copy\\)",
+  "\\[pixl\\] \\S+: player 3's companion: its field ability is Mario's own, not a companion's \\(the buzzer\\)"
+ ],
+ "log_must_not": [
+  "\\[pixl\\] \\S+: field ability starts",
+  "OSPanic",
+  "\\bassert"
+ ]
+}

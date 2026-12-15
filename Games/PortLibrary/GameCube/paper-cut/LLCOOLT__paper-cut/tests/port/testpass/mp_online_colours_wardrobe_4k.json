@@ -1,0 +1,121 @@
+{
+ "desc": "Wardrobe colours online, the Wardrobe's note on a character another player plays (4k): the host opens the Wardrobe; its own rows have no note; Goombella's name has 'Played by <the guest's name>' beside it, her Hair row's help says whose colours show and that the host's choice is kept, her figure on the page keeps the guest's blue while the row is stepped; with Show other players' colours off the help says the game's own show; Koops, whom nobody plays, has no note",
+ "groups": [
+  "online",
+  "colour_sync",
+  "colour_sync_wardrobe",
+  "cosmetics"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "all,-pm64_integration,-wardrobe_looks"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_TEXT_FIT": "{out}/fit.txt",
+     "TTYD_TR_MISS": "{out}/tr_miss.txt"
+    },
+    "settings": {
+     "cosmetic_cap": 4,
+     "cosmetic_partner": 9,
+     "widescreen": 1,
+     "window_w": 3840,
+     "window_h": 2160,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer coop 6000",
+     "wait_peer look=2,1 9000",
+     "wait 300",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "shot own",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "wait 40",
+     "shot note",
+     "wait 300",
+     "shot note_more",
+     "press right",
+     "wait 30",
+     "shot note_stepped",
+     "setting cosmetic_others 0",
+     "press down",
+     "wait 12",
+     "press up",
+     "wait 40",
+     "shot note_off",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 40",
+     "shot koops",
+     "wait 30"
+    ],
+    "log_must": [
+     "look: this player's colours said \\(\\d+\\)",
+     "^\\[cosmetics\\] others: player 2's look heard: \\d+ colours"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "settings": {
+     "cosmetic_partner": 6,
+     "cosmetic_cap": 10,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer look=1,1 9000",
+     "wait_peer !here 9000",
+     "wait 30"
+    ],
+    "log_must": [
+     "look: this player's colours said \\(\\d+\\)",
+     "^\\[cosmetics\\] others: player 1's look heard: \\d+ colours"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 600,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

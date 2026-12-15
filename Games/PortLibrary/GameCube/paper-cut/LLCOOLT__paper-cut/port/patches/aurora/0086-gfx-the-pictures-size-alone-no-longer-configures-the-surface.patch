@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 16 Nov 2026 22:00:00 -0500
+Subject: [PATCH] gfx: the picture's size alone no longer configures the
+ surface
+
+Issue #86, as the game opens: the picture's size changing at the same
+window size (supersampling, the resolution setting) configured the
+window's surface again with the scene's targets, three times in the first
+10 s of a start, each one a possible black frame on Direct3D 12. The
+surface is now configured only when forced (start, present mode, HDR, a
+surface remade, outdated or suboptimal) or when the window's own size
+changed; a picture-size change makes the scene's targets again and is
+logged as "Render targets resized".
+---
+ lib/webgpu/gpu.cpp | 55 ++++++++++++++++++++++++++--------------------
+ 1 file changed, 31 insertions(+), 24 deletions(-)
+
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index e29998e..ebe32c6 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -2171,39 +2171,46 @@ static void resize_swapchain_internal(uint32_t width, uint32_t height, uint32_t
+   if (!has_surface() || !g_device || width == 0 || height == 0 || nativeHeight == 0 || nativeWidth == 0) {
+     return;
+   }
+-  const bool sizeChanged = g_graphicsConfig.surfaceConfiguration.width != nativeWidth ||
+-                           g_graphicsConfig.surfaceConfiguration.height != nativeHeight ||
+-                           g_frameBuffer.size.width != width || g_frameBuffer.size.height != height;
+-  if (!force && !sizeChanged) {
++  // The window's surface is configured again only when forced (start, vsync, VRR, HDR, a surface remade,
++  // outdated or suboptimal) or when the window's own size changed; the picture's size alone (supersampling,
++  // the resolution setting, a lower factor for memory) only makes the scene's targets again, below. Configuring
++  // the surface for those at the same window size showed a black frame on Direct3D 12 as the game opened (#86)
++  const bool surfaceSizeChanged = g_graphicsConfig.surfaceConfiguration.width != nativeWidth ||
++                                  g_graphicsConfig.surfaceConfiguration.height != nativeHeight;
++  const bool targetSizeChanged = g_frameBuffer.size.width != width || g_frameBuffer.size.height != height;
++  if (!force && !surfaceSizeChanged && !targetSizeChanged) {
+     return;
+   }
+-  {
++  if (force || surfaceSizeChanged) {
+     const uint32_t n = g_surfaceConfigures.fetch_add(1, std::memory_order_acq_rel) + 1;
+     Log.info("Surface configured #{} at {} ms: {} ({}x{}, {}, present mode {}, {} failures so far)", n,
+              SDL_GetTicks(), why != nullptr ? why : "unknown", nativeWidth, nativeHeight,
+-             sizeChanged ? "size changed" : "same size",
++             surfaceSizeChanged ? "size changed" : "same size",
+              magic_enum::enum_name(g_graphicsConfig.surfaceConfiguration.presentMode),
+              g_surfaceFailures.load(std::memory_order_acquire));
+-  }
+-  g_graphicsConfig.surfaceConfiguration.width = nativeWidth;
+-  g_graphicsConfig.surfaceConfiguration.height = nativeHeight;
+-  auto surfaceConfiguration = g_graphicsConfig.surfaceConfiguration;
+-  surfaceConfiguration.device = g_device;
+-  // aurora_set_hdr: only the surface is float16; everything else keeps the internal format
+-  const bool hdr = update_hdr_state(nativeWidth, nativeHeight);
+-  if (hdr) {
+-    surfaceConfiguration.format = HdrSurfaceFormat;
+-  }
+-  if (copy_present_active()) {
+-    copy_present_resize(nativeWidth, nativeHeight);
+-  } else {
+-    window::SurfaceLock surfaceLock;
+-    g_surface.Configure(&surfaceConfiguration);
+-#ifdef DAWN_ENABLE_BACKEND_METAL
+-    if (g_backendType == wgpu::BackendType::Metal) {
+-      utils::set_metal_layer_hdr(window::get_sdl_window(), hdr);
++    g_graphicsConfig.surfaceConfiguration.width = nativeWidth;
++    g_graphicsConfig.surfaceConfiguration.height = nativeHeight;
++    auto surfaceConfiguration = g_graphicsConfig.surfaceConfiguration;
++    surfaceConfiguration.device = g_device;
++    // aurora_set_hdr: only the surface is float16; everything else keeps the internal format
++    const bool hdr = update_hdr_state(nativeWidth, nativeHeight);
++    if (hdr) {
++      surfaceConfiguration.format = HdrSurfaceFormat;
+     }
++    if (copy_present_active()) {
++      copy_present_resize(nativeWidth, nativeHeight);
++    } else {
++      window::SurfaceLock surfaceLock;
++      g_surface.Configure(&surfaceConfiguration);
++#ifdef DAWN_ENABLE_BACKEND_METAL
++      if (g_backendType == wgpu::BackendType::Metal) {
++        utils::set_metal_layer_hdr(window::get_sdl_window(), hdr);
++      }
+ #endif
++    }
++  } else {
++    Log.info("Render targets resized at {} ms to {}x{} (the surface kept at {}x{})", SDL_GetTicks(), width, height,
++             nativeWidth, nativeHeight);
+   }
+   // The scene's targets only when they change: a surface configured again at the same size (vsync, HDR, a
+   // suboptimal or recreated surface) keeps them, rather than making every one again
+-- 
+2.53.0.windows.1
+

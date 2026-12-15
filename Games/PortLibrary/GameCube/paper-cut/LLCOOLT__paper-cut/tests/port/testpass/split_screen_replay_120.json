@@ -1,0 +1,49 @@
+{
+ "desc": "Split screen at 120 Hz by replay: the game's frame draws both views once (the second a redraw that changes nothing, its draws tagged apart), the in-between frames replay the recording of both; no draw-list entry counted twice, every frame replayable. Shot: split (an in-between frame: both views halfway between two game frames)",
+ "groups": [
+  "interp",
+  "split_screen"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "widescreen": 1,
+  "split_screen": 1,
+  "framerate": "120"
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1100,
+  "TTYD_P2_PRESS": "left+full@320+260",
+  "TTYD_INTERP_MODE": "replay",
+  "TTYD_DRAWONCE_STRICT": 1,
+  "TTYD_SHOT_INBETWEEN": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 720",
+  "shot split",
+  "end"
+ ],
+ "expect_shots": [
+  "split"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[split\\] the screen splits: side by side",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "^\\[drawonce\\] FAIL",
+  "^\\[interp-replay\\] a frame not replayed"
+ ]
+}

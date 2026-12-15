@@ -1,0 +1,43 @@
+{
+ "desc": "Boss rush won (TTYD_MODE_LAST=1: after its first boss, auto battle): the run ends on the results screen with its split, the battle's numbers and Retry / Back to Modes / Leave; Leave picked by itself",
+ "groups": [
+  "results"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush",
+  "TTYD_MODE_LAST": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_RESULTS_HOLD": 240,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "widescreen": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "shot clip_start",
+  "wait 8000",
+  "end"
+ ],
+ "log_must": [
+  "\\[results\\] bm2\\.rush\\.[\\w.]+: won",
+  "split .*: \\d+ ms",
+  "\\[results\\] shown: bm2\\.rush\\.[\\w.]+",
+  "\\[results\\] closed: leave"
+ ],
+ "timeout": 600
+}

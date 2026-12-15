@@ -1,0 +1,102 @@
+{
+ "desc": "Playtest 1 (Electro Dash left Dull Bones standing at 0 HP): Hooktail Castle's three Dull Bones (gon_04, battle 8), Watt's Electro Dash two turns; each one it takes to 0 HP falls (Love Slap's slap reaction no longer skips the KO), none at 0 HP attacks",
+ "groups": [
+  "pm64",
+  "pm64_battle",
+  "drybones1",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "13,60",
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait 160",
+  "battle 8",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait_command partner 1800",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "shot t1_moves",
+  "press a",
+  "wait 40",
+  "shot t1_target",
+  "press a",
+  "wait 60",
+  "shot t1_charge",
+  "wait 120",
+  "shot t1_hit",
+  "wait 60",
+  "shot t1_after1",
+  "wait 90",
+  "shot t1_after2",
+  "until battle menu 1800",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait_command partner 1800",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "shot t2_moves",
+  "press a",
+  "wait 40",
+  "shot t2_target",
+  "press a",
+  "wait 60",
+  "shot t2_charge",
+  "wait 120",
+  "shot t2_hit",
+  "wait 60",
+  "shot t2_after1",
+  "wait 90",
+  "shot t2_after2",
+  "wait 200",
+  "until battle menu 1800",
+  "wait 20",
+  "shot final",
+  "end"
+ ],
+ "shots_partial": true,
+ "expect_shots": [
+  "t1_moves",
+  "t2_moves"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] Watt's move 0 hit btl_un_honenoko: 1 damage, HP 1->0 \\(result \\d+; code 0x[0-9a-f]*7[0-9a-f]{2}, pattern 0\\)"
+ ],
+ "timeout": 400,
+ "log_must_not": [
+  "(?s:Watt: Electro Dash(?:(?!Mario: Normal Jump).)*Dull Bones C attacks)"
+ ]
+}

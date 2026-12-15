@@ -1,0 +1,88 @@
+{
+ "desc": "Labs graduation, input parity (the mouse alone (a right click Start and Back, clicks on the tab, rows and hints; walking and the field's buttons by the keyboard)): Labs graduation, play: 'Taps for held buttons' (tap_hold) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: Tap instead of holding (hold_toggle 1): in Petal Meadows (hei_01) with Koops out, a tap of X sends his shell and keeps it out (X held for the player) until a second tap brings it back; the log says each",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_tap_hold",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Accessibility/Mashing and speed/Tap instead of holding"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot labs_off",
+  "dev click row:Tap_instead_of_holding",
+  "dev wait 20",
+  "dev wait 20",
+  "shot labs_on",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "until still 1200",
+  "dev wait 20",
+  "dev key x 4",
+  "dev wait 90",
+  "shot shell_out",
+  "dev wait 60",
+  "dev key x 4",
+  "dev wait 90",
+  "shot shell_back",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on",
+  "shell_out",
+  "shell_back"
+ ],
+ "log_must": [
+  "\\[hold toggle\\] player 1 button 0x400: held until tapped again",
+  "\\[hold toggle\\] player 1 button 0x400: let go \\((tapped again|the action is over)\\)",
+  "\\[pause\\] row 'Accessibility/Mashing and speed/Tap instead of holding': the cursor on it",
+  "\\[pause\\] set Tap instead of holding: .*\\(1\\)$",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "timeout": 270,
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "backend": "offscreen",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "hei_01.s25.p2-1"
+}

@@ -1,0 +1,56 @@
+{
+ "desc": "a guest joins a code no one hosts (the stand-in relay's 'No one is hosting that room'): once its tries give up (TTYD_SYNC_GIVE_UP=4) the join's window says 'No room has that code.' and 'Check the code, or ask the host to open the room first.', with Try again, Copy diagnostics and Back; Aurora, captured",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "checked": false,
+    "input": [
+     "wait 300"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 400
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "aurora",
+    "input": [
+     "wait 1900"
+    ],
+    "shots": [
+     1500,
+     1900
+    ],
+    "env": {
+     "TTYD_SYNC_GIVE_UP": 4
+    },
+    "log_must": [
+     "fail: shown no_room \\(join\\): No room has that code\\. \\| Check the code, or ask the host to open the room first\\.",
+     "join: the window is up \\(step 1 relay failed\\)"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

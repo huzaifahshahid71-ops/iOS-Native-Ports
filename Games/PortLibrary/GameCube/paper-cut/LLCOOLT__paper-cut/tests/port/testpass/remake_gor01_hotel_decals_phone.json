@@ -1,0 +1,52 @@
+{
+ "desc": "Remake look, Rogueport Square (gor_01) at phone landscape (1560x720, the window's aspect): the inn's and the shop's back-wall graffiti, which face the back alley, stay off their front walls seen from the street (an iPhone report: a red !! tag and yellow scribbles over the inn's windows). The hidden inside's barrels and cans near the back wall no longer count as the wall it lies on",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_WINDOW_SIZE": "1560x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MUSIC_LOG": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "background_input": 1,
+  "aspect_ratio": 6
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "hold right 60",
+  "wait 60",
+  "shot w0",
+  "hold right 30",
+  "wait 60",
+  "shot w1",
+  "end"
+ ],
+ "expect_shots": [
+  "w0",
+  "w1"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] decal cover: #hb8f5f36dc55c05e9\\.bfres\\.zst #h661c27a0322cd21b"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[remake3d\\] decal over a hidden surface: (#hb8f5f36dc55c05e9|#hd214011371e7a195)\\.bfres\\.zst #h661c27a0322cd21b"
+ ],
+ "timeout": 600
+}

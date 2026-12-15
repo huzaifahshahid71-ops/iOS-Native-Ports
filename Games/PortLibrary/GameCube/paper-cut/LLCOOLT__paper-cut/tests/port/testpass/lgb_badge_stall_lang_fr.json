@@ -1,0 +1,87 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "badge_stall,badge_builder"
+ },
+ "settings": {
+  "badge_builder": 1,
+  "pc_badges": 1,
+  "menu_language": 3,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "timeout": 800,
+ "desc": "Labs B, badge_stall: the badge folder's stall: two badges folded into one in Rogueport's plaza, in fr, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_badge_stall",
+  "labs_b_look"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "walk_to npc pc_merchant 600",
+  "wait 30",
+  "press a",
+  "wait 80",
+  "shot talk",
+  "press_until_choice a 900",
+  "wait 30",
+  "shot choice",
+  "press down",
+  "wait 30",
+  "press a",
+  "wait 80",
+  "press_until_menu a 900",
+  "until menu 600",
+  "wait 30",
+  "shot stall_page",
+  "press down",
+  "wait 30",
+  "press down",
+  "wait 30",
+  "press down",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 60",
+  "shot folded",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "stall_page",
+  "folded"
+ ],
+ "log_must": [
+  "\\[battlex\\] badge merchant in gor_01: \\d+ badges",
+  "\\[badges\\] stall: fold asked \\(the Badges page next\\)",
+  "\\[badges\\] stall: the builder opened at the stall",
+  "\\[badgebuild\\] combined 0x[0-9a-f]+ \\(\\d+ BP\\) \\+ 0x[0-9a-f]+ \\(\\d+ BP\\): slot 0, item 0x1d0",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "start": "gor_01.s405.xc659f0"
+}

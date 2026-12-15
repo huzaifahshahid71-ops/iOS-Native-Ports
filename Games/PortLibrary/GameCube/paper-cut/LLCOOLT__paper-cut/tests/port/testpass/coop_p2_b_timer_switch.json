@@ -1,0 +1,40 @@
+{
+ "desc": "Co-op: player 2's B beside one of Petal Meadows' timer switches (hei_00's sw_1, before the Sun and Moon Stones, story 24) does not open the way to Hooktail Castle: the pair is a puzzle for Mario and Koops (a hit within the time on both), so a co-op character's B never hits one of a timer switch's pair, and the story stays where it was (Cherry, Discord 2026-11-19: the castle's pipe and Shhwonk Fortress's quiz pipe open early, Koops never joins). Mario stands on sw_1's own bank, west of it (-70 27 0, on the floor, at 25-27 there: at y 10 he started under it and fell into the pit below, and -25 0 70 is over the pit in front; a fall takes him back to where he came in, since the room starts at its way in), and player 2 walks the partner a step right, to the switch.",
+ "groups": [
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "24",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_P2_PRESS": "right@300+6,b@330,b@360,b@390,b@420"
+ },
+ "input": [
+  "wait 60",
+  "where mobjs",
+  "goto -70 27 0",
+  "wait 200",
+  "where",
+  "wait 1400",
+  "where",
+  "end"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "player 2 takes their character",
+  "\\[coop\\] player 2's character: 'sw_1' is a puzzle pair \\(with 'sw_2'\\): not hit",
+  "\\[input\\] where: map 'hei_00', .*story 24,"
+ ],
+ "log_must_not": [
+  "character hits 'sw_",
+  "story 34"
+ ]
+}

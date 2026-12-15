@@ -1,0 +1,46 @@
+{
+ "desc": "Vivian's lines as in the remake, off (the default, GitHub #99), with the tester's remake linked all the same ({remakedir}): the same Shadow Sirens meeting and fight as vivian_jp_sirens_on, with the disc's own US lines (PLUG-UGLY, Shadow Beauties) and no text set",
+ "groups": [
+  "remake_look",
+  "labs_grad",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": "84",
+  "TTYD_PARTY": "1,2",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "2",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "walk_to -340 -10 1800",
+  "wait 120",
+  "shot sirens_meet",
+  "press_until_story a 85 20000",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "sirens_meet"
+ ],
+ "log_must": [
+  "\\[message log\\] .*PLUG-UGLY",
+  "\\[message log\\] .*Beauties"
+ ],
+ "log_must_not": [
+  "\\[vivian\\] \\d+ texts from the remake"
+ ],
+ "timeout": 900
+}

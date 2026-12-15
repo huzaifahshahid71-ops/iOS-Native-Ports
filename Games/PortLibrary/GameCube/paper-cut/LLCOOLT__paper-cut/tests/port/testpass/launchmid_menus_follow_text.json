@@ -1,0 +1,46 @@
+{
+ "desc": "Menu language on Auto follows the text language: the US build with Text language French (from the European disc), Menu language left on Auto: the launcher in French (its menus, the Play page and the middle row: Text language and Translation, the Setup line), on a PC window (1280x800)",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "settings": {
+  "window_w": 1280,
+  "window_h": 800,
+  "launcher_popup": 1,
+  "text_language": 2
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_PM64_ASK_ANSWER": "no",
+  "TTYD_LAUNCHER_CLIPCHECK": "5",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_LAUNCHER_SHOT": "6:launchmid_menus_follow_text"
+ },
+ "expect_shots": [
+  "launchmid_menus_follow_text"
+ ],
+ "log_must": [
+  "^\\[launcher\\] your games grid: \\d cards, 2 columns, 2 rows, card \\d+x\\d+, all in view(?:, (?:compact|tight|states in the marks))?$",
+  "^\\[launcher\\] clip check: \\d+ controls, 0 clipped$"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] your games grid: .*scrolls",
+  "^\\[launcher\\] clipped: ",
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

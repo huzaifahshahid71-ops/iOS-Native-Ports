@@ -1,0 +1,61 @@
+{
+ "desc": "As rmreveal_gon_04_bridge_on, playing as Bowser (Play as): the right paper bridge shows once unfolded and holds him (he walks onto it and stays at the floor's height)",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gon_04,e_bero_3",
+  "TTYD_STORY": "47",
+  "TTYD_PARTY": "2",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "playable_luigi": 3
+ },
+ "input": [
+  "press_until_control b 1200",
+  "walk_to 550 -60 200",
+  "walk_to 450 -100 300",
+  "wait 20",
+  "shot before",
+  "walk_to 400 -100 120",
+  "press_until_control a 3000",
+  "wait 30",
+  "shot after",
+  "walk_to 250 -100 300",
+  "wait 20",
+  "shot on_bridge",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "after",
+  "on_bridge"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] linklead gon_04: "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "no bone \\S+ to follow tuuro_02"
+ ],
+ "timeout": 600
+}

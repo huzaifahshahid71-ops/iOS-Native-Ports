@@ -1,0 +1,58 @@
+{
+ "desc": "Try changes: Bloom changed in the Start menu, the menu closed; five seconds later the card asks Keep the change to Bloom? and Undo puts it back",
+ "groups": [
+  "try_changes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_PAUSE_ROW": "Graphics/Remaster and light/Bloom",
+  "TTYD_ASK_TEST": "1@90"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "press right",
+  "wait 30",
+  "shot changed",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 600",
+  "wait 600",
+  "shot card",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "changed",
+  "card"
+ ],
+ "log_must": [
+  "^\\[try\\] 1 change to try$",
+  "^\\[ask\\] try_changes: shown$",
+  "^\\[try\\] undone: Bloom back to \\d+$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

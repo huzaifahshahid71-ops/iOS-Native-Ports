@@ -1,0 +1,53 @@
+{
+ "desc": "Remake look, Hooktail's battle (Boss Rush 2.0 step 4): her stage's own timed switches from the player's own remake scripts play as the battle opens",
+ "groups": [
+  "remake_rooms",
+  "remake_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_SUBPARAMS_LOG": "1",
+  "TTYD_REMAKE_SUBPARAMS_SHOTS": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_MODE_TEST": "rush2:2:2",
+  "TTYD_MODE_STEP": 4,
+  "TTYD_MODE_LAST": 4,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_EXIT_FRAMES": 40000
+ },
+ "settings": {
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait_battle",
+  "wait 2400",
+  "end"
+ ],
+ "expect_shots": [],
+ "log_must": [
+  "sub params: battle stage [a-z]+_[a-z0-9_]+, [1-9][0-9]* timed switch",
+  "^\\[subparams\\] blend "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 900
+}

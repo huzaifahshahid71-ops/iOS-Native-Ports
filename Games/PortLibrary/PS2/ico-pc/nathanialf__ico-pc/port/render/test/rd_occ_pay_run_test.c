@@ -1,0 +1,376 @@
+/* rd_occ_pay_run_test.c: the renderer's half of the occlusion test's rule
+ * (port/render/rd_occ_pay_run.c: the 10 s window summed from each replay's
+ * record, rd__occ_pay_add, and decided at the block's end,
+ * rd__occ_pay_block), CPU only, with rd_occ_pay.c's decision.  Each case
+ * feeds records through rd__occ_pay_add two blocks running and reads the
+ * decision the render thread would read (rd__occ_pay_runs) and the 10 s
+ * state; each is built so that the window summed wrongly decides the other
+ * way (REVIEW-platform M1's mutations):
+ *   - the bridge's costly records: left out at the second block (control);
+ *   - the same records without the play bit (a pause): not measured, on;
+ *   - without the rule bit ([dev] cull set by hand): not measured, on;
+ *   - without the ran bit (the test did not run in them): not measured, on;
+ *   - two stages in one window: not measured, on;
+ *   - a window whose GPU saving is tiny but whose walk saving pays: on (the
+ *     walk's part of the rate summed); its GPU part alone costs: a window
+ *     without the walk's time leaves it out;
+ *   - a paying block after a costly one: the row of costly windows ends;
+ *   - a pause block, then two costly ones: left out at the third (the
+ *     window cleared at each block's end: carried over, it would stay out
+ *     of play and never measure);
+ *   - records that differ within a window: the sums, not the last record;
+ *   - each stage's verdict kept: left out in 22, a block of 23 runs the test
+ *     there while 22 stays left out; 22 again restored with its line, the
+ *     recheck on its schedule after it, a paying measure back on;
+ *   - rd__occ_pay_forget: every stage runs the test at once, the next
+ *     block's line, that block's window not measured (one costly block
+ *     after it is still on), a test's start taking a pending ask;
+ *   - the table's last row kept over a stage change, the first number past
+ *     it forgotten as before the table. */
+#include "rd_occ_pay.h"
+
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "../../test/ico_check.h"
+#include "rd_internal.h"
+
+static char s_log[RD_OCC_PAY_LINE];
+
+void rd__log(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(s_log, sizeof(s_log), fmt, ap);
+    va_end(ap);
+}
+
+static const uint8_t ALL = RD_OCC_PAY_REC_RAN | RD_OCC_PAY_REC_PLAY | RD_OCC_PAY_REC_RULE;
+
+/* the Waterfall's bridge (issue 230's worst block): 3.02 ms, 6 hidden,
+   list 0 0.83 ms and the pre-pass 1.01 ms over 515 draws, the walk 1.91 ms */
+static RdPerfRecord bridge(int32_t stage, uint8_t bits)
+{
+    RdPerfRecord r;
+    memset(&r, 0, sizeof(r));
+    r.occPay = bits;
+    r.abStage = stage;
+    r.cullHizMs = 3.02;
+    r.cullOccluded = 6;
+    r.gpuValid = 1;
+    r.gpuListMs[0] = 0.83;
+    r.gpuPrepassMs = 1.01;
+    r.occList0Kept = 515;
+    r.walkListMs[0] = 1.91;
+    return r;
+}
+
+/* the rule from its start (every count forgotten) */
+static void fresh(void)
+{
+    rd__occ_pay_set_forced(-1);
+    s_log[0] = '\0';
+}
+
+/* one block of n copies of r, then its end; the 10 s state into state */
+static void block(const RdPerfRecord *r, int n, char *state, size_t cap)
+{
+    size_t at = 0;
+    for (int i = 0; i < n; i++) {
+        rd__occ_pay_add(r);
+    }
+    state[0] = '\0';
+    rd__occ_pay_block(state, cap, &at);
+}
+
+static void checkControl(void)
+{
+    char st[512];
+    fresh();
+    const RdPerfRecord r = bridge(22, ALL);
+    block(&r, 100, st, sizeof(st));
+    CHECK(rd__occ_pay_runs(22, true), "control: on after one costly block: %s", st);
+    block(&r, 100, st, sizeof(st));
+    CHECK(!rd__occ_pay_runs(22, true) && strstr(st, "left out in stage 22") != NULL,
+          "control: left out at the second: %s", st);
+    CHECK(strstr(s_log, "left out in stage 22") != NULL, "control: its line: %s", s_log);
+}
+
+/* records the window must not measure: two blocks of the bridge's numbers
+   with one bit missing or two stages: the test stays on, "not measured" */
+static void checkNotMeasured(const char *what, uint8_t bits, bool twoStages)
+{
+    char st[512];
+    fresh();
+    for (int b = 0; b < 2; b++) {
+        for (int i = 0; i < 100; i++) {
+            const RdPerfRecord r = bridge(twoStages && i % 2 ? 23 : 22, bits);
+            rd__occ_pay_add(&r);
+        }
+        size_t at = 0;
+        st[0] = '\0';
+        rd__occ_pay_block(st, sizeof(st), &at);
+    }
+    CHECK(rd__occ_pay_runs(22, true) && rd__occ_pay_runs(23, true), "%s: still on: %s", what, st);
+    CHECK(s_log[0] == '\0', "%s: no line: %s", what, s_log);
+    /* "not measured yet" (no state at all where no record was under the
+       rule: no stage known) */
+    CHECK(strstr(st, "last measured") == NULL, "%s: no window measured: %s", what, st);
+}
+
+/* the walk's part of the saving: 10 hidden draws a replay, the GPU at
+   0.0002 ms a draw, the walk at 0.02 ms a draw (2.0 ms over 100 drawn):
+   saving 0.202 ms against a 0.5 ms test, within 5 times: pays.  The GPU's
+   part alone (0.002 ms) is 250 times: a window that lost the walk's sums
+   would leave the test out at the second block */
+static void checkWalk(void)
+{
+    char st[512];
+    RdPerfRecord r;
+    fresh();
+    memset(&r, 0, sizeof(r));
+    r.occPay = ALL;
+    r.abStage = 7;
+    r.cullHizMs = 0.5;
+    r.cullOccluded = 10;
+    r.gpuValid = 1;
+    r.gpuListMs[0] = 0.01;
+    r.gpuPrepassMs = 0.01;
+    r.occList0Kept = 100;
+    r.walkListMs[0] = 2.0;
+    block(&r, 100, st, sizeof(st));
+    block(&r, 100, st, sizeof(st));
+    CHECK(rd__occ_pay_runs(7, true) && strstr(st, "on in stage 7") != NULL,
+          "walk: the walk's saving keeps it on: %s", st);
+    /* the same without the walk's time: costs, left out */
+    fresh();
+    r.walkListMs[0] = 0.0;
+    block(&r, 100, st, sizeof(st));
+    block(&r, 100, st, sizeof(st));
+    CHECK(!rd__occ_pay_runs(7, true), "walk: without it, left out: %s", st);
+}
+
+/* the window cleared at the block's end: costly, then paying (56 hidden for
+   0.4 ms), then costly: never two costly windows in a row, so on; summed
+   with the block before, the paying block would cost (the bridge's 3.02 ms
+   averaged in) and make two in a row */
+static void checkCleared(void)
+{
+    char st[512];
+    RdPerfRecord pay;
+    fresh();
+    const RdPerfRecord cost = bridge(22, ALL);
+    memset(&pay, 0, sizeof(pay));
+    pay.occPay = ALL;
+    pay.abStage = 22;
+    pay.cullHizMs = 0.4;
+    pay.cullOccluded = 56;
+    pay.gpuValid = 1;
+    pay.gpuListMs[0] = 0.97;
+    pay.gpuPrepassMs = 0.68;
+    pay.occList0Kept = 294;
+    pay.walkListMs[0] = 1.27;
+    block(&cost, 100, st, sizeof(st));
+    block(&pay, 100, st, sizeof(st));
+    CHECK(rd__occ_pay_runs(22, true) && strstr(st, "0 of 2 costly") != NULL,
+          "cleared: the paying block ends the row: %s", st);
+    block(&cost, 100, st, sizeof(st));
+    CHECK(rd__occ_pay_runs(22, true), "cleared: one costly again, on: %s", st);
+}
+
+/* each block a window of its own: a pause block (no play bit), then two
+   costly blocks in play: left out at the third block; a window carried
+   over the block's end would stay "not in play" and never measure */
+static void checkAfterPause(void)
+{
+    char st[512];
+    fresh();
+    const RdPerfRecord pause = bridge(22, RD_OCC_PAY_REC_RAN | RD_OCC_PAY_REC_RULE);
+    const RdPerfRecord cost = bridge(22, ALL);
+    block(&pause, 100, st, sizeof(st));
+    block(&cost, 100, st, sizeof(st));
+    CHECK(rd__occ_pay_runs(22, true), "after a pause: one costly block, on: %s", st);
+    block(&cost, 100, st, sizeof(st));
+    CHECK(!rd__occ_pay_runs(22, true), "after a pause: two costly blocks, left out: %s", st);
+}
+
+/* the window is the block's sums, not its last record: 99 costly records
+   and one paying one last still cost; 99 paying and one costly last pay */
+static void checkSums(void)
+{
+    char st[512];
+    RdPerfRecord pay;
+    fresh();
+    const RdPerfRecord cost = bridge(22, ALL);
+    pay = cost;
+    pay.cullHizMs = 0.1;
+    pay.cullOccluded = 60;
+    for (int b = 0; b < 2; b++) {
+        for (int i = 0; i < 99; i++) {
+            rd__occ_pay_add(&cost);
+        }
+        rd__occ_pay_add(&pay);
+        size_t at = 0;
+        rd__occ_pay_block(st, sizeof(st), &at);
+    }
+    CHECK(!rd__occ_pay_runs(22, true), "sums: 99 costly and one paying last: left out: %s", st);
+    fresh();
+    for (int b = 0; b < 2; b++) {
+        for (int i = 0; i < 99; i++) {
+            rd__occ_pay_add(&pay);
+        }
+        rd__occ_pay_add(&cost);
+        size_t at = 0;
+        rd__occ_pay_block(st, sizeof(st), &at);
+    }
+    CHECK(rd__occ_pay_runs(22, true), "sums: 99 paying and one costly last: on: %s", st);
+}
+
+/* a paying record of stage (56 hidden for 0.4 ms) */
+static RdPerfRecord paying(int32_t stage)
+{
+    RdPerfRecord r = bridge(stage, ALL);
+    r.cullHizMs = 0.4;
+    r.cullOccluded = 56;
+    r.gpuListMs[0] = 0.97;
+    r.gpuPrepassMs = 0.68;
+    r.occList0Kept = 294;
+    r.walkListMs[0] = 1.27;
+    return r;
+}
+
+/* each stage's verdict kept for the run, as the render thread reads it */
+static void checkKept(void)
+{
+    char st[512];
+    fresh();
+    const RdPerfRecord cost = bridge(22, ALL);
+    block(&cost, 100, st, sizeof(st));
+    block(&cost, 100, st, sizeof(st));
+    CHECK(!rd__occ_pay_runs(22, true), "kept: left out in 22: %s", st);
+    const RdPerfRecord pay23 = paying(23);
+    block(&pay23, 100, st, sizeof(st));
+    CHECK(!rd__occ_pay_runs(22, true) && rd__occ_pay_runs(23, true) &&
+              strstr(st, "; occlusion test: on in stage 23 (") == st &&
+              strstr(st, "; kept for the run: left out in 1 other stage") != NULL,
+          "kept: in 23 the test runs, 22 still left out: %s", st);
+    CHECK(strstr(s_log, "stage 22 keeps its verdict, left out, for the run") != NULL,
+          "kept: the line at 23: %s", s_log);
+    /* back in 22: the render side left the test out from its first replay
+       (no ran bit): restored, its line */
+    const RdPerfRecord off22 = bridge(22, RD_OCC_PAY_REC_PLAY | RD_OCC_PAY_REC_RULE);
+    s_log[0] = '\0';
+    block(&off22, 100, st, sizeof(st));
+    CHECK(!rd__occ_pay_runs(22, true) &&
+              strstr(s_log, "cull: the occlusion test left out in stage 22 again, the verdict kept "
+                            "from earlier in the run: when it was made it took 3.02 ms") == s_log &&
+              strstr(s_log, "measured again after 18 more windows of play") != NULL,
+          "kept: 22 again: restored: %s", s_log);
+    CHECK(strstr(st, "; occlusion test: left out in stage 22 (last measured 3.02 ms against 0.044 "
+                     "ms saved; measured again after 17 more windows of play)") == st,
+          "kept: the state after the restore: %s", st);
+    /* the recheck on its schedule: 16 more blocks of play left out, then
+       the 17th makes the next block a measure */
+    for (int i = 0; i < 16; i++) {
+        block(&off22, 100, st, sizeof(st));
+    }
+    CHECK(!rd__occ_pay_runs(22, true), "kept: not measured before its schedule: %s", st);
+    block(&off22, 100, st, sizeof(st));
+    CHECK(rd__occ_pay_runs(22, true) && strstr(st, "measured again in stage 22") != NULL,
+          "kept: measured again on schedule after the restore: %s", st);
+    /* it pays now: back on, and 22 is no longer kept as left out */
+    const RdPerfRecord pay22 = paying(22);
+    block(&pay22, 100, st, sizeof(st));
+    CHECK(rd__occ_pay_runs(22, true) &&
+              strstr(s_log, "cull: the occlusion test back on in stage 22: measured again") ==
+                  s_log,
+          "kept: the measure flips it: %s", s_log);
+    block(&pay23, 100, st, sizeof(st));
+    CHECK(rd__occ_pay_runs(22, true) && rd__occ_pay_runs(23, true) &&
+              strstr(st, "kept for the run") == NULL,
+          "kept: nothing left out anywhere: %s", st);
+}
+
+/* rd__occ_pay_forget: the render side at once, the decision at the block */
+static void checkForget(void)
+{
+    char st[512];
+    fresh();
+    const RdPerfRecord c22 = bridge(22, ALL), c23 = bridge(23, ALL);
+    block(&c22, 100, st, sizeof(st));
+    block(&c22, 100, st, sizeof(st));
+    block(&c23, 100, st, sizeof(st));
+    block(&c23, 100, st, sizeof(st));
+    CHECK(!rd__occ_pay_runs(22, true) && !rd__occ_pay_runs(23, true),
+          "forget: left out in 22 and 23");
+    rd__occ_pay_forget("the preset changed");
+    CHECK(rd__occ_pay_runs(22, true) && rd__occ_pay_runs(23, true),
+          "forget: the render thread runs the test from the next replay");
+    s_log[0] = '\0';
+    block(&c22, 100, st, sizeof(st));
+    CHECK(strcmp(s_log,
+                 "cull: the occlusion test's verdicts forgotten (the preset changed): it was "
+                 "left out in 2 stages; every stage measured again from the next window") == 0,
+          "forget: the line: %s", s_log);
+    /* the window that held the change is not measured: no costly window in
+       the row yet */
+    CHECK(rd__occ_pay_runs(22, true) &&
+              strstr(st, "; occlusion test: on in stage 22 (last measured 3.02 ms against 0.044 ms "
+                         "saved; 0 of 2 costly windows in a row)") == st,
+          "forget: its window not measured: %s", st);
+    block(&c22, 100, st, sizeof(st));
+    CHECK(rd__occ_pay_runs(22, true), "forget: one costly window after it: on: %s", st);
+    block(&c22, 100, st, sizeof(st));
+    CHECK(!rd__occ_pay_runs(22, true) && rd__occ_pay_runs(23, true),
+          "forget: measured again from 0: left out in 22 at the second, 23 forgotten: %s", st);
+    /* an ask with nothing left out: no line, and fresh() drops a pending one */
+    fresh();
+    rd__occ_pay_forget("the scene's resolution changed");
+    block(&c22, 100, st, sizeof(st));
+    CHECK(s_log[0] == '\0' && strstr(st, "not measured yet") != NULL,
+          "forget: nothing left out: no line, the window not measured: %s", st);
+    rd__occ_pay_forget("the scene's resolution changed");
+    fresh();
+    block(&c22, 100, st, sizeof(st));
+    CHECK(strstr(st, "1 of 2 costly") != NULL, "forget: a test's start takes a pending ask: %s",
+          st);
+}
+
+/* the table's bounds as the render thread reads them */
+static void checkBounds(void)
+{
+    char st[512];
+    fresh();
+    const int32_t last = (int32_t)RD_OCC_PAY_STAGES - 1, past = (int32_t)RD_OCC_PAY_STAGES;
+    const RdPerfRecord a = bridge(last, ALL), b = bridge(past, ALL), c = bridge(past + 1, ALL);
+    block(&a, 100, st, sizeof(st));
+    block(&a, 100, st, sizeof(st));
+    block(&b, 100, st, sizeof(st));
+    block(&b, 100, st, sizeof(st));
+    CHECK(!rd__occ_pay_runs(last, true) && !rd__occ_pay_runs(past, true),
+          "bounds: left out in %d and %d", last, past);
+    block(&c, 100, st, sizeof(st));
+    CHECK(!rd__occ_pay_runs(last, true) && rd__occ_pay_runs(past, true) &&
+              rd__occ_pay_runs(past + 1, true) && rd__occ_pay_runs(-1, true),
+          "bounds: %d kept, %d forgotten at the stage change as before", last, past);
+    fresh();
+    CHECK(rd__occ_pay_runs(last, true), "bounds: a test's start clears the table");
+}
+
+int main(void)
+{
+    checkControl();
+    checkNotMeasured("not in play (a pause)", RD_OCC_PAY_REC_RAN | RD_OCC_PAY_REC_RULE, false);
+    checkNotMeasured("not under the rule", RD_OCC_PAY_REC_RAN | RD_OCC_PAY_REC_PLAY, false);
+    checkNotMeasured("the test not run", RD_OCC_PAY_REC_PLAY | RD_OCC_PAY_REC_RULE, false);
+    checkNotMeasured("two stages in one window", ALL, true);
+    checkWalk();
+    checkCleared();
+    checkAfterPause();
+    checkSums();
+    checkKept();
+    checkForget();
+    checkBounds();
+    return ico_check_summary("rd_occ_pay_run_test");
+}

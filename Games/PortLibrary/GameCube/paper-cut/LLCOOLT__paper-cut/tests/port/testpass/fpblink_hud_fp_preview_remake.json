@@ -1,0 +1,71 @@
+{
+ "desc": "HUD, a battle's FP cost preview (playtest 3 \"fpblink\": on Koops's Power Shell the HUD lost Mario's HP and face, the partner's row, the FP flower and the coins): the FP, then Mario's HP, then the coins changed in the field first, each apart (their blinks run out; a field FP and HP change on one frame blinks both, as it should), then in the battle the cursor rests on Power Shell (3 FP) for 60 frames. Only the FP number blinks (logged once a change: \"[hud] blink: fp\", never with hp, partner or coins); the shots show Mario's face and HP, the partner's row, the FP flower and 50 coins drawn, the remake look's bar",
+ "groups": [
+  "fpblink",
+  "hud"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "battle_fp_preview": 1,
+  "remake_look": 2,
+  "remake_rooms": 0
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 2800,
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "timeout": 220,
+ "input": [
+  "wait 60",
+  "maxfp 20",
+  "fp 20",
+  "wait 200",
+  "hp 8",
+  "wait 200",
+  "coins 50",
+  "wait 200",
+  "battle 4",
+  "until battle menu 1800",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 320",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 20",
+  "shot fp_hover_20",
+  "wait 20",
+  "shot fp_hover_40",
+  "wait 20",
+  "shot fp_hover_60",
+  "wait 5",
+  "shot fp_hover_65",
+  "end"
+ ],
+ "expect_shots": [
+  "fp_hover_20",
+  "fp_hover_40",
+  "fp_hover_60",
+  "fp_hover_65"
+ ],
+ "log_must": [
+  "^\\[hud\\] blink: fp$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[hud\\] blink: (?=.*\\bfp\\b)(?=.*\\b(hp|partner|coins)\\b)",
+  "OSPanic",
+  "\\bassert",
+  "\\[input\\] FAIL"
+ ]
+}

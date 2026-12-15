@@ -1,0 +1,49 @@
+{
+ "desc": "GitHub #127: Brothers mode, Mario casts Sweet Treat (the auto battle made to pick it on Mario's turn, its game played as the versus computer plays it) with Luigi at 2 HP and 0 FP: Luigi is healed too, his HP by the hearts and his FP by the flowers, as Mario is (before the fix only Mario and the partner were). Shots: the game under way and after",
+ "groups": [
+  "brothers",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_SET_brothers_mode": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_FOE_HP": "99",
+  "TTYD_VERSUS_CPU_SAC": "0",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_AUTO_BATTLE_ITEMS": "-1"
+ },
+ "input": [
+  "wait 120",
+  "stars 1",
+  "maxsp 600",
+  "sp 600",
+  "bros_hp 2",
+  "bros_fp 0",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1200",
+  "wait 600",
+  "shot treat_game",
+  "until battle menu 4800",
+  "wait 20",
+  "shot after",
+  "end"
+ ],
+ "shots_partial": true,
+ "log_must": [
+  "^\\[brothers\\] Luigi in the battle \\(unit \\d+, HP 2/10, FP 0/5\\)",
+  "^\\[brothers\\] a heal of Mario's is Luigi's too \\(HP 2/10, FP 0/5 before\\)",
+  "^\\[brothers\\] battle HUD: Luigi HP ([3-9]|10)/10 FP [1-5]/5, Mario HP \\d+/10 FP \\d+/5 \\(not Luigi acts\\)",
+  "^\\[input\\] end"
+ ],
+ "timeout": 300
+}

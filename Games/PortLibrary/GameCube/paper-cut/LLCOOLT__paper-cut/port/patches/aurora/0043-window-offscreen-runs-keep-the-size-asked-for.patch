@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 17 Nov 2026 16:30:00 -0500
+Subject: [PATCH] window: offscreen runs keep the size asked for (no 640x480
+ minimum)
+
+A phone held upright is tested with its own narrow window; the minimum widened
+it to another shape, so its captures never showed the portrait layout.
+---
+diff --git a/lib/window.cpp b/lib/window.cpp
+index e5f134d..f3f19c1 100644
+--- a/lib/window.cpp
++++ b/lib/window.cpp
+@@ -438,7 +438,11 @@ bool create_window(AuroraBackend backend) {
+     return false;
+   }
+ #ifndef SDL_PLATFORM_EMSCRIPTEN
+-  SDL_SetWindowMinimumSize(g_window, 640, 480);
++  // (offscreen runs keep the size asked for: a test of a phone held upright asks for its own narrow window, which
++  // the 640x480 minimum widened to another shape)
++  if (!g_config.offscreen) {
++    SDL_SetWindowMinimumSize(g_window, 640, 480);
++  }
+ #endif
+   set_window_icon();
+   return true;
+-- 
+2.47.0

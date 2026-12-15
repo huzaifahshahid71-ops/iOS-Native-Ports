@@ -1,0 +1,97 @@
+{
+ "desc": "The remake's partner ring with Remake menus on, its other games' partners as stickers (keyboard and pad): held open on the Paper Mario 64 partners ($TTYD_WHEEL_TEST, nobody pointed at), each a sticker of his head from the player's ROM cut out like the remake's faces (still pm64_stickers); the stick points at one, smiling (his glad face) over the glow (still pm64_pointed); X: the Pixls likewise from the Super Paper Mario disc (still pixl_stickers), one pointed at grown over the glow (still pixl_pointed); let go: that Pixl picked",
+ "groups": [
+  "rmwheel",
+  "gcwheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_WHEEL_TEST": "-1,900,1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "spm_pixl_on_1": 0,
+  "spm_pixl_on_2": 0,
+  "background_input": 1,
+  "pm64_met_all": 1,
+  "playable_luigi": 0,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 1,
+  "remake_rooms": 0,
+  "pixls_told": 1,
+  "pixls_told_hosts": 255
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "until still 1320",
+  "wait 30",
+  "shot clip_start",
+  "shot pm64_stickers",
+  "dev pad 1 right 40",
+  "dev wait 20",
+  "shot pm64_pointed",
+  "dev key x 4",
+  "dev wait 40",
+  "shot pixl_stickers",
+  "dev pad 1 right 40",
+  "dev wait 20",
+  "shot pixl_pointed",
+  "dev wait 700",
+  "wait 120",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "pm64_stickers",
+  "pm64_pointed",
+  "pixl_stickers",
+  "pixl_pointed"
+ ],
+ "log_must": [
+  "^\\[wheel\\] test: set 1, ",
+  "^\\[wheel\\] test: ring \\d+, slot \\d+ \\(fits\\), the remake's ring",
+  "^\\[rmwheel\\] sticker pw_pm64_\\d_face_r\\d (made from the player's files|read from the user folder)",
+  "^\\[rmwheel\\] sticker pw_pm64_\\d_glad_r\\d (made from the player's files|read from the user folder)",
+  "^\\[wheel\\] set 2 shown",
+  "^\\[rmwheel\\] sticker pw_pixl_\\d+_\\w+ (made from the player's files|read from the user folder)",
+  "^\\[wheel\\] partner (1[89]|2\\d|30) chosen",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "\\*\\*\\* crash",
+  "\\[rmwheel\\] sticker .* not made"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 1280,
+  "feature": "The remake's partner ring: Paper Mario 64 partners and Pixls as stickers from the player's own files",
+  "shows": "the PM64 set, one pointed at smiling, X to the Pixls, one pointed at, the pick"
+ }
+}

@@ -1,0 +1,91 @@
+{
+ "desc": "Modes in the world: the Trouble Center's clerk (gor_02). His first-visit lecture plays as the game's (no offer); his next talk ends with his offer: Your Troubles opens its Start menu row",
+ "groups": [
+  "world_entrances",
+  "world_game_hosts"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02,w_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SET_world_entrances": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto 250 0 90",
+  "wait 30",
+  "hold up 20",
+  "wait 10",
+  "press a",
+  "until control 600",
+  "wait 60",
+  "goto A_i04_kunter",
+  "wait 30",
+  "hold up 4",
+  "wait 20",
+  "shot room_clerk",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot lecture",
+  "press_until_control a 4000",
+  "wait 30",
+  "where lecture_heard",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot own_talk",
+  "press_until_choice a 2000",
+  "until message typed 900",
+  "wait 24",
+  "shot choice",
+  "press a",
+  "wait 160",
+  "wait 120 # dwell",
+  "shot menu",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "room_clerk",
+  "lecture",
+  "own_talk",
+  "choice",
+  "menu"
+ ],
+ "log_must": [
+  "(?s)where lecture_heard.*\\[world\\] pc_we_notices in gor_02: the game's own host, its talk over: the offer",
+  "\\[world\\] pc_we_notices: talk",
+  "\\[world\\] pc_we_notices: Your Troubles, the Start menu next",
+  "\\[world\\] the Start menu on Modes, Story, Your Troubles",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] error: ",
+  "(?s)\\A(?:(?!where lecture_heard).)*its talk over"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

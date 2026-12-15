@@ -1,0 +1,83 @@
+{
+ "desc": "Lab tattles_plus off (US, 16:9, the keyboard): with every Lab but tattles_plus on, the Start menu's Settings has no Tattle Log: Paper Cut row (TTYD_PAUSE_ROW asks for it: not found); the Enhancements > Paper Mario 64 page as the player sees it",
+ "groups": [
+  "cov_060",
+  "lab_tattles_plus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "all,-tattles_plus,-pm64_integration",
+  "TTYD_PAUSE_ROW": "Games and mods/Paper Mario 64: bosses and world/Tattle Log: Paper Cut",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "dev key start 4",
+  "dev until menu 120",
+  "dev wait 50",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev key a 4",
+  "dev wait 90",
+  "shot log_row_off",
+  "shot clip_end",
+  "dev key b 4",
+  "dev wait 20",
+  "end"
+ ],
+ "expect_shots": [
+  "log_row_off"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Paper Mario 64: bosses and world/Tattle Log: Paper Cut': not found",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row 'Games and mods/Paper Mario 64: bosses and world/Tattle Log: Paper Cut': the cursor on it",
+  "\\[input\\] FAIL"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Lab tattles_plus",
+  "shows": "the Settings page with no Tattle Log: Paper Cut row"
+ },
+ "timeout": 300
+}

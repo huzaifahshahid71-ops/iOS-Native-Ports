@@ -1,0 +1,51 @@
+{
+ "desc": "a 0.5.0 game (TTYD_ONLINE_PROTOCOL 3, TTYD_ONLINE_VERSION 0.5.0, as the release played) meets this one: both refuse, the 0.5.0 side told its own game is the older one and this side that the friend must update, and the guest stops trying",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 800"
+    ],
+    "log_must": [
+     "net: another protocol: theirs 3 \\(Paper Cut 0\\.5\\.0\\), this game's \\d+ ",
+     "Your friend has an older Paper Cut: they need to update from Settings, then Updates \\(or the store\\)"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_ONLINE_VERSION": "0.5.0",
+     "TTYD_ONLINE_PROTOCOL": "3"
+    },
+    "log_must": [
+     "net: another protocol: theirs \\d+ \\(Paper Cut .*\\), this game's 3 \\(Paper Cut 0\\.5\\.0\\)",
+     "Your friend has a newer Paper Cut: update yours from Settings, then Updates \\(or the store\\)"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

@@ -1,0 +1,58 @@
+{
+ "desc": "Hayzee float fix (12-09): Hayzee out in a battle at the Rogueport sewers (tik_01, battle 25) with Luigi: stills of the battle menu and of him idling on the stage, to check he stands on its floor",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_walk"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LUIGI_JOINED": 16,
+  "TTYD_LUIGI_WORN": "4",
+  "TTYD_LUIGI_RANK": "4:2"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 160",
+  "battle 25",
+  "wait_seq 4 2500",
+  "until battle menu 2400",
+  "wait 60",
+  "shot battle_menu",
+  "press y",
+  "wait 90",
+  "shot battle_partner",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Hayzee in partner slot 5$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "pose name not found"
+ ],
+ "expect_shots": [
+  "battle_menu",
+  "battle_partner"
+ ],
+ "timeout": 400
+}

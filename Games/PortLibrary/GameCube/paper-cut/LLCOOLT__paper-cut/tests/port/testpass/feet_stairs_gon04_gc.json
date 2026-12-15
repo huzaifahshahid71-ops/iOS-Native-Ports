@@ -1,0 +1,65 @@
+{
+ "desc": "Feet on stairs (reported: 'collision on stairs and everything still wrong'), the GameCube look: Hooktail Castle, gon_04's stairs up to the stage (z -120, 25-high steps, a jump each, as remake_cam_gon04_stairs): stills on the floor and on the first, second and fourth steps. Mario's feet must sit on the treads as in the GameCube look's twin row (feet_stairs_gon04_gc); the pair is judged side by side",
+ "groups": [
+  "feet_stairs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_levels_060": 1,
+  "remake_look": 0,
+  "remake_menus": 0,
+  "remake_rooms": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "goto 100 0 -120",
+  "wait 40",
+  "where",
+  "shot s1_floor",
+  "stick 127 0 3",
+  "stick 127 0 18 a",
+  "wait 20",
+  "where",
+  "shot s2_step1",
+  "stick 127 0 3",
+  "stick 127 0 18 a",
+  "wait 20",
+  "where",
+  "shot s3_step2",
+  "stick 127 0 3",
+  "stick 127 0 18 a",
+  "stick 127 0 3",
+  "stick 127 0 18 a",
+  "wait 20",
+  "where",
+  "shot s4_step4",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[remake3d\\] placement: ",
+  "\\[remake3d\\] probes: ",
+  "\\*\\*\\* crash",
+  "OSPanic"
+ ],
+ "timeout": 420
+}

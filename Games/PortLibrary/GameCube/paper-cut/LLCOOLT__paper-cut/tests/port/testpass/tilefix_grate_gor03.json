@@ -1,0 +1,68 @@
+{
+ "desc": "Rogueport's west side (gor_03) with the owner's look from an iPhone report: remake look and remake rooms on, remake icons made, Paper notes round Mario, Sticker Star linked with Kersti along ({ssgame}). A developer's 32x32 test sign (a black 'front' kanji on a cream square, the disc's a/nakayama_test-) floated by the street's drain between a paper note and Kersti on a phone. No disc test model's file is asked for here ('[file watch] ... refused': filemgr.c refuses and logs one, with who asked), the notes and Kersti are drawn, and each world icon's picture is logged ('[icon tex]'). The stills: the drain, the notes and Kersti with no cream square among them",
+ "groups": [
+  "notes",
+  "sticker_star"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x960",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "ss_link,ss_kersti,ss_looks,ss_things,remake_icons,remake_maps",
+  "TTYD_NOTES_TEST": "-40 0 20 8 5 4;-80 0 20 3 3 1;40 0 60 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "200",
+  "TTYD_ICON_TEX_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "paper_notes": 1,
+  "remake_look": 1,
+  "remake_menus": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 260",
+  "shot start",
+  "hold left 40",
+  "wait 30",
+  "shot left",
+  "hold right 90",
+  "wait 30",
+  "shot right",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "start",
+  "left",
+  "right"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[kersti\\] follows Mario in gor_03 ",
+  "^\\[notes\\] drawn: .*sheet t0",
+  "^\\[icon tex\\] gor_03 icon "
+ ],
+ "log_must_not": [
+  "^\\[file watch\\] /?a/(MOBJ_)?nakayama_test",
+  "OSPanic"
+ ],
+ "timeout": 900,
+ "new": true
+}

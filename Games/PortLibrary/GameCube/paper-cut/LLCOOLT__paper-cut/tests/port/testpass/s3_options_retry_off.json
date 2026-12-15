@@ -1,0 +1,67 @@
+{
+ "desc": "The Game Over screen's third choice (gameplus_pc.c portRetryOffer): with Retry on Game Over on, Mario at 1 HP loses a battle; under the retry's line the screen offers {X}: don't offer this again; X asks once more (the confirm line), X again turns Retry on Game Over off, the same value its Settings row changes (saved: settings.txt). Stills: the Game Over screen with both lines, the confirm line, after. The screen leaves by itself once its letters have fallen (seq_gameover.c state 5: about 280 frames after some 100 of fades), so X is pressed 150 frames after the sequence starts, not 420 or 1500 (the title by then); two more X after the stills, for a first one that came before the offer (they do nothing once it is off)",
+ "groups": [
+  "s3",
+  "s3_options",
+  "s3_options_things"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "gameover_retry": 1,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 300,
+  "difficulty_enemy_attack": 300
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 120",
+  "hp 1",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_seq 5 30000",
+  "wait 150",
+  "shot gameover_choices",
+  "press x",
+  "wait 40",
+  "shot gameover_ask",
+  "press x",
+  "wait 60",
+  "shot gameover_off",
+  "press x",
+  "wait 30",
+  "press x",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "gameover_choices",
+  "gameover_ask",
+  "gameover_off"
+ ],
+ "log_must": [
+  "^\\[s3\\] retry: don't offer this again\\? \\(asked\\)$",
+  "^\\[s3\\] retry: Retry on Game Over -> Off \\(from the Game Over screen\\)$",
+  "^\\[input\\] end$"
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^gameover_retry=1$"
+  ]
+ },
+ "timeout": 900
+}

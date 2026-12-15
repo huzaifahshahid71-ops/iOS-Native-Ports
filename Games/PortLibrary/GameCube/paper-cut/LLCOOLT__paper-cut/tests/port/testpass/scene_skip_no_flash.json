@@ -1,0 +1,62 @@
+{
+ "desc": "Skip any scene shows no flashing frames (playtest1 report: a screen capture showed the picture flashing between frames while a scene was skipped): the prologue's ambush in Rogueport's harbour (skipany_crump_ambush's set-up) skipped with START held; every frame shown from before the hold to after the skip captured (a capture tool takes every presented frame). The skip's frames (one in 16 drawn, and those with a new draw pass) jumped between pictures; now the picture fades to black under the ring before the fast part and back after it, so no cell of the picture pops and comes back (flicker_check). The burst ends with the skip (400 frames from the shot: the hold's last 40 and the skip's 372), so the camera's own moves as the scene ends aren't counted",
+ "groups": [
+  "scenes",
+  "skipany"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_00",
+  "TTYD_STORY": 3,
+  "TTYD_PARTY": 0,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_CONTROL_WATCH": 120,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_WINDOW_SIZE": "320x240",
+  "TTYD_USER_SHOT": "@flk:400",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst"
+ },
+ "settings": {
+  "skip_any_scene": 1
+ },
+ "input": [
+  "# up the harbour (z <= -100): Lord Crump corners Goombella; START held as the scene runs",
+  "wait 60",
+  "walk_to -200 190 300",
+  "walk_to -220 40 300",
+  "walk_to -220 -130 400",
+  "wait 20",
+  "through start",
+  "wait 25",
+  "shot flk",
+  "wait 40",
+  "release",
+  "press_until_control a 4000",
+  "where",
+  "wait 60",
+  "end"
+ ],
+ "flicker_check": {
+  "dir": "burst",
+  "frames": 40
+ },
+ "timeout": 900,
+ "log_must": [
+  "\\[sceneskip\\] skipping from map 'gor_00'",
+  "\\[sceneskip\\] done: control back",
+  "\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "NO CONTROL",
+  "walk_to: not reached",
+  "OSPanic"
+ ],
+ "shots_unchecked": true
+}

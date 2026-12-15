@@ -1,0 +1,55 @@
+{
+ "desc": "Control for the music's 48 kHz path: the GameCube soundtrack (remake_music 0) at 48 kHz ($TTYD_AUDIO_RATE) is the game's own stream voice in the MusyX mix, untouched: Rogueport's square (gor_01, story 405), headless, audio.wav. No music file plays, so nothing takes the path past the mixer (no '[audio] music at 48000 Hz' line); the stream plays ($TTYD_MUSIC_LOG has no file lines; the mix is heard: tools/port/music_wav_check.py level against silence fails, so 'top' to 14 kHz, as the mixer's 32 kHz keeps it)",
+ "groups": [
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "remake_music": 0,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "wait 1500",
+  "wait 6000",
+  "end"
+ ],
+ "mid_gen": [
+  {
+   "when": "^\\[input\\] frame \\d+: wait 6000",
+   "script": "tools/port/music_wav_check.py",
+   "dest": "top.txt",
+   "args": [
+    "{out}/audio.wav",
+    "top",
+    "--top-khz",
+    "14"
+   ]
+  }
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[audio\\] music at 48000 Hz past",
+  "^\\[music\\] BGM_\\S+: Remake: "
+ ],
+ "file_must": {
+  "mid_gen.txt": [
+   "music_wav_check.py: exit 0 ",
+   "top: .*: OK"
+  ]
+ },
+ "timeout": 300
+}

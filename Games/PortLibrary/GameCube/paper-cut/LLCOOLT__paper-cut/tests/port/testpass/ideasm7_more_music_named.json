@@ -1,0 +1,60 @@
+{
+ "desc": "Other soundtracks: Sticker Star, its tracks.txt naming a file for Rogueport's plaza (the extension left off): that file plays, not the folder's other one",
+ "groups": [
+  "audio",
+  "ideasm7_more_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_MORE_MUSIC": "log"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_ogg.py",
+   "args": [
+    "--channels",
+    2,
+    "--seconds",
+    3
+   ],
+   "dest": "music/sticker_star/Aaa_First.ogg"
+  },
+  {
+   "script": "tools/port/gen_test_ogg.py",
+   "args": [
+    "--channels",
+    2,
+    "--seconds",
+    3
+   ],
+   "dest": "music/sticker_star/Plaza_Pick.ogg"
+  }
+ ],
+ "user_files": [
+  "tests/port/testpass/files/more_music/tracks.txt>music/sticker_star/tracks.txt"
+ ],
+ "settings": {
+  "more_music": 3,
+  "custom_music": 0
+ },
+ "input": [
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[more music\\] Paper Mario: Sticker Star: 2 files, 1 tracks named in tracks\\.txt$",
+  "^\\[music\\] BGM_STG0_GOR1: Paper Mario: Sticker Star: Plaza_Pick\\.ogg "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "can't be played"
+ ],
+ "timeout": 180
+}

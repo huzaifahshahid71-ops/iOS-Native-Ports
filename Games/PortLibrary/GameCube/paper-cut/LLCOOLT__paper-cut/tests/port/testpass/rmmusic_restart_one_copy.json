@@ -1,0 +1,52 @@
+{
+ "groups": [
+  "remake_music",
+  "audio",
+  "rmmusic_sweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "desc": "The remake's soundtrack: a soundtrack setting changed while a track plays (Music shuffle's own files, on and off: the game restarts the track from its new source, psndBGMOn_f_d PSND_FADE_RESTART) carries the same file on where it is, handed to the new stream, never a second copy from its start over the first (owner, playtest-rm3: 'the remake music still loops over itself'; any setting, link or folder check that moved the soundtrack's settings number did it). The Underground (tik_01, story 405), headless, other sounds at 0; the heard list never holds one file twice",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "remake_music": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 600",
+  "setting music_shuffle_custom 1",
+  "wait 400",
+  "setting music_shuffle_custom 0",
+  "wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[music\\] BGM_STG0_TIK1: Remake: ",
+  "^\\[music\\] soundtrack changed: BGM_STG0_TIK1 on BGM channel 0 plays again from the new source",
+  "^\\[music\\] Remake: #h6dcf5d1ab7c633cf goes on from stream \\d to stream \\d at its frame \\d+ \\(the same file: not a second copy\\)",
+  "^\\[music log\\] frame \\d+: heard: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "TWICE: ",
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "can't be played"
+ ],
+ "timeout": 400
+}

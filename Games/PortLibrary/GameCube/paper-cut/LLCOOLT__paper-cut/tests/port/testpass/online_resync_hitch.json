@@ -1,0 +1,60 @@
+{
+ "desc": "Auto resync after a long hitch: the guest's game stands still 2.5 seconds in the field (TTYD_SYNC_STALL_AT, a phone's stall or the app in the background); on its next field frames it asks for a full resync by itself, with no input and nothing on screen, and the host's whole world is taken",
+ "groups": [
+  "online",
+  "together",
+  "resync"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "online": {
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop1 4000",
+     "wait 2200"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "log_must": [
+     "co-op: player 2's auto resync: the whole of it sent again"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 4000",
+     "wait 2200"
+    ],
+    "env": {
+     "TTYD_SYNC_STALL_AT": "1500:2500"
+    },
+    "log_must": [
+     "test: this game stands still 2500 ms",
+     "auto resync: a hitch of \\d+ ms here",
+     "(?s)auto resync: a hitch.*world: the host's whole world taken at rev"
+    ],
+    "log_must_not": [
+     "\\[coop\\] Catching up"
+    ]
+   }
+  ],
+  "check": {
+   "progress": true,
+   "drift": false
+  }
+ },
+ "new": true,
+ "timeout": 360
+}

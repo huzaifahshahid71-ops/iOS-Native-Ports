@@ -1,0 +1,101 @@
+{
+ "desc": "Room changes with the game's own, shuffled: Rogueport through its zones: the plaza to the east side and back (the same track), quickly back and forth across that zone, the harbour and the west side and back. The 48 kHz mix against each file's reference (tools/port/audio_oracle.py): never a track twice (two copies at once) or restarted over itself; the log never says TWICE",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "roomchg",
+  "roomchg_shuffle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_GSW": "2026:1",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_EXIT_FRAMES": 24000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "music_map_preview": 1,
+  "fast_travel": 1,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "music_shuffle": 1,
+  "custom_music": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 300",
+  "walk_to e_bero 1800",
+  "wait_map gor_02 1500",
+  "press_until_control b 1500",
+  "wait 240",
+  "walk_to w_bero 1800",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 240",
+  "walk_to e_bero 1800",
+  "wait_map gor_02 1500",
+  "press_until_control b 900",
+  "walk_to w_bero 1800",
+  "wait_map gor_01 1500",
+  "press_until_control b 900",
+  "walk_to e_bero 1800",
+  "wait_map gor_02 1500",
+  "press_until_control b 900",
+  "walk_to w_bero 1800",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 120",
+  "walk_to s_bero 1800",
+  "wait_map gor_00 1500",
+  "press_until_control b 1500",
+  "wait 240",
+  "walk_to n_bero 1800",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 240",
+  "practice warp gor_03",
+  "wait_map gor_03 1500",
+  "press_until_control b 1500",
+  "wait 240",
+  "walk_to e_bero 1800",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 1500,
+ "audio_oracle": {
+  "music": false
+ }
+}

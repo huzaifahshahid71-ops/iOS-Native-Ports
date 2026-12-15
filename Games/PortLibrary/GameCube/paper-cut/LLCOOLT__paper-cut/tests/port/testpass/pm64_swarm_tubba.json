@@ -1,0 +1,48 @@
+{
+ "desc": "Paper Mario 64 bosses: Tubba's Heart's Dark Swarm (forced each turn it may be played) is drawn on the strike: its 18 dark hearts fly from it to Mario and squeeze him in the camera's view (log: drawn, on screen) and the stills pm64_swarm_fly / pm64_swarm_squeeze show them. Playtest 4: the strike after the charge showed nothing",
+ "groups": [
+  "pm64",
+  "pm64_bosses",
+  "pm64_flyers"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MODE_STEP": 20,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_PM64_FORCE": "Tubba's Heart:2"
+ },
+ "settings": {
+  "pm64_bosses": 1
+ },
+ "input": "tests/port/input/pm64_bossfx_long.txt",
+ "expect_shots": [
+  "fx_start",
+  "pm64_swarm_fly",
+  "pm64_swarm_squeeze",
+  "pm64_swarm_scatter"
+ ],
+ "log_must": [
+  "\\[pm64\\] swarm: age \\d+, 18 hearts drawn, round the target at screen \\d+,\\d+: seen"
+ ],
+ "log_must_not": [
+  "FAIL a flyer",
+  "CURSOR OFF ITS BODY",
+  "BELOW THE FLOOR",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "NOT SEEN"
+ ],
+ "new": true,
+ "timeout": 1200
+}

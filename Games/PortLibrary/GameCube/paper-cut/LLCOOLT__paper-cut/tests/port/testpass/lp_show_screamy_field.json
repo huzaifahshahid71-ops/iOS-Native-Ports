@@ -1,0 +1,81 @@
+{
+ "desc": "Owner showcase (12-08): Screamy's field ability doing its job, from lp_gate_screamy_las04_firebars's spot; a 1280x720 clip with sound for the owner",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_MAP": "las_04",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_LUIGI_JOINED": 32,
+  "TTYD_LUIGI_WORN": "5"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 135 20 0",
+  "wait 30",
+  "shot clip_start",
+  "walk_to 215 0 300",
+  "wait 30",
+  "until still 300",
+  "shot screamy_before",
+  "firebar_run 900 0 6000",
+  "shot screamy_after",
+  "wait 30",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Screamy in partner slot 6$",
+  "firebar_run: the Veil: up at ",
+  "firebar_run: reached \\(\\S+ \\S+\\) after \\d+ frames, 0 hits",
+  "where: map 'las_04', .*control 1, .*partner 6 "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "\\[tex\\] draw skipped",
+  "firebar_run: hit at ",
+  "firebar_run: the Veil never came",
+  "pose name not found",
+  "walk_to \\S+: not reached",
+  "\\[host_jobs\\] X prompt over Mario"
+ ],
+ "expect_shots": [
+  "screamy_before",
+  "screamy_after"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Screamy's field ability"
+ }
+}

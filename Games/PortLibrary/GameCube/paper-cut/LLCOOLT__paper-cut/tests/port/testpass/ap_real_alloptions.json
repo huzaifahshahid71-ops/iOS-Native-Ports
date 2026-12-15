@@ -1,0 +1,51 @@
+{
+ "desc": "Archipelago built in against a REAL server (Archipelago 0.6.8's MultiServer.py with the TTYD apworld 0.14.1: the ap-rig folder, tools/port/ap_real_server.py, seed ttyd_smoke: Mario's TTYD slot and Checker's ChecksFinder slot): the seed with every option of the apworld turned on (ttyd_allon: remote items, Crystal Stars goal, every sanity, enemy and boss randomizers with scaling, palace skip, open West Side, mirror mode, random costs, a pink Yoshi named Rig as the starting partner...): the client takes the slot data and the seed without a warning of an option or an item it doesn't know, and plays on",
+ "groups": [
+  "ap_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "needs_ap_rig": [
+  "ttyd_allon"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "ttyd_allon",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "300"
+   ],
+   "dest": "ap_server.log"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": "tests/port/input/ap_real_connect.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: the server's seed: \\d+ placements",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "archipelago: .*isn't one this build knows",
+  "archipelago: item \\d+ isn't one"
+ ],
+ "timeout": 300
+}

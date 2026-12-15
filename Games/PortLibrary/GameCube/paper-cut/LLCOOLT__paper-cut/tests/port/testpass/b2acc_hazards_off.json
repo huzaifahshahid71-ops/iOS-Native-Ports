@@ -1,0 +1,41 @@
+{
+ "desc": "High-contrast hazards (idea ballot 2), off (its default): the same hall (las_02) drawn as ever, nothing gathered or drawn",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "hazard_outline"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "las_02",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "shot plain",
+  "end"
+ ],
+ "expect_shots": [
+  "plain"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[hazards\\]",
+  "OSPanic",
+  "STUCK"
+ ]
+}

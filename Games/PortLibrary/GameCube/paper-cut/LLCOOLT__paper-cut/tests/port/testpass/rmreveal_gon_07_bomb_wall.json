@@ -1,0 +1,58 @@
+{
+ "desc": "Remake rooms, a removal shows: gon_07's bombable wall broken in the room (the parts gon_07.c 287-289 hides and shows, by map_part as the script does): the remake's wall gives way to its hole (hidden by the room's load state until now)",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gon_07",
+  "TTYD_STORY": "60",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "stick 110 0 60",
+  "wait 30",
+  "shot before",
+  "map_part hide S_ana",
+  "map_part hide S_ana_before",
+  "map_part show S_ana_after",
+  "wait 30",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "after"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] map_part: S_ana hidden",
+  "^\\[input\\] map_part: S_ana_before hidden",
+  "^\\[input\\] map_part: S_ana_after shown",
+  "^\\[remake3d\\] linklead gon_07: "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

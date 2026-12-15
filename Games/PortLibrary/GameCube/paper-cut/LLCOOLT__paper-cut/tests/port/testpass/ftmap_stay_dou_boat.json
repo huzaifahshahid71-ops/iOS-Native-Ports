@@ -1,0 +1,91 @@
+{
+ "desc": "Fast travel out of the Pirate's Grotto's wave channel mid-chapter 5 (story 250): from dou_10 as the boat (put there by the Practice tab's warp, as by the channel), where cliffordlonghead stood (playtest2), Room 05 above it is offered and {A} {A} takes Mario there; left as the boat, he is on foot again once there (not a boat on dry land)",
+ "groups": [
+  "ftmap",
+  "travel",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "dou_09",
+  "TTYD_STORY": "250",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TRAVEL_AREA": "dou",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch7.txt"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "until control 1800",
+  "practice warp dou_10",
+  "wait 90",
+  "until control 1800",
+  "wait 120",
+  "where",
+  "wait 20",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "where",
+  "shot b1_here",
+  "press up",
+  "wait 60",
+  "shot b2_room05",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 400",
+  "where",
+  "shot b3_arrived",
+  "end"
+ ],
+ "expect_shots": [
+  "b1_here",
+  "b2_room05",
+  "b3_arrived"
+ ],
+ "log_must": [
+  "\\[input\\] where: map 'dou_10'.*motion 25",
+  "^\\[warpmap\\] area dou \\(",
+  "^\\[travel\\] trip: dou_05 ",
+  "\\[input\\] where: map 'dou_05'.*motion 0",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[travel\\] refused",
+  "\\[flows\\] FAIL",
+  "\\[input\\] where: map 'dou_05'.*motion 25"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true,
+ "handmade": true
+}

@@ -1,0 +1,100 @@
+{
+ "desc": "Badges v2, the stall's look at 16:9: the talk, the choice window, the builder page titled The badge folder's stall and a folded badge, in the six menu languages (one fold each: six combined badges) (this row: Japanese, on the JP release)",
+ "groups": [
+  "badges_v2",
+  "badges_v2_look"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "all,-pm64_integration"
+ },
+ "settings": {
+  "badge_builder": 1,
+  "pc_badges": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "shot clip_start",
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "walk_to npc pc_merchant 600",
+  "wait 30",
+  "setting menu_language 6",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "wait 60",
+  "shot ja_talk",
+  "press_until_choice a 1500",
+  "wait 20",
+  "shot ja_choice",
+  "press down",
+  "wait 20",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "wait 60",
+  "press a",
+  "wait 20",
+  "wait 120",
+  "shot ja_stall_page",
+  "press down",
+  "wait 20",
+  "wait 10",
+  "press down",
+  "wait 20",
+  "wait 10",
+  "press down",
+  "wait 20",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "wait 20",
+  "press a",
+  "wait 20",
+  "wait 40",
+  "shot ja_folded",
+  "press b",
+  "wait 20",
+  "wait 30",
+  "press b",
+  "wait 20",
+  "wait 30",
+  "press b",
+  "wait 20",
+  "wait 30",
+  "press b",
+  "wait 20",
+  "wait 30",
+  "wait 30",
+  "walk_to npc pc_merchant 600",
+  "wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "ja_talk",
+  "ja_choice",
+  "ja_stall_page",
+  "ja_folded"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "\\[badges\\] stall: the builder opened at the stall"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[badges\\] stall: the fold request lapsed"
+ ],
+ "timeout": 1800,
+ "start": "gor_01.s405.xc659f0"
+}

@@ -1,0 +1,339 @@
+#!/bin/sh
+set -eu
+APPDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export APPDIR
+export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+version=$(cat "$APPDIR/version" 2>/dev/null || printf 'unknown')
+# Portable by default: everything lives beside the AppImage (or the AppDir when
+# running from an extracted tarball), so deleting the folder takes the game,
+# its saves and its settings with it. XDG is used only when an older install
+# already has data there -- stranding somebody's career to satisfy a layout
+# rule would be a worse bug than the one this fixes.
+xdg_config=${XDG_CONFIG_HOME:-$HOME/.config}/redub
+xdg_data=${XDG_DATA_HOME:-$HOME/.local/share}/redub
+xdg_cache=${XDG_CACHE_HOME:-$HOME/.cache}/redub
+xdg_state=${XDG_STATE_HOME:-$HOME/.local/state}/redub
+package_dir=${APPIMAGE:+$(dirname -- "$APPIMAGE")}
+package_dir=${package_dir:-$APPDIR}
+portable_dir=${REDUB_HOME:-$package_dir/redub-data}
+if [ ! -d "$portable_dir" ] && { [ -d "$xdg_data/saves" ] || [ -f "$xdg_config/mcdub3remix_env.txt" ]; }; then
+    config_dir=$xdg_config
+    data_dir=$xdg_data
+    cache_dir=$xdg_cache
+    state_dir=$xdg_state
+    printf '%s\n' "note: keeping the existing data in $xdg_data; to go portable, move it to $portable_dir" >&2
+else
+    config_dir=$portable_dir/config
+    data_dir=$portable_dir/data
+    cache_dir=$portable_dir/cache
+    state_dir=$portable_dir/state
+fi
+fail() {
+    printf '%s\n' "$1" >&2
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -x "$APPDIR/usr/bin/redub-message" ]; then
+        "$APPDIR/usr/bin/redub-message" "$1" || :
+    fi
+    exit 2
+}
+usage() {
+    cat <<'HELP'
+ReDUB for Linux (Remix)
+
+Usage: ReDUB.AppImage [options]
+
+Game files (required):
+  --game-dir DIR|ISO    folder containing default.xbe, or an Xbox disc image,
+                        which is unpacked into the data folder (remembered)
+  --import DIR|ISO      only unpack the disc image, for a launcher's setup
+                        step, then exit (progress lines on stdout)
+  MC3_GAME_DIR          same as --game-dir DIR, as an environment variable
+
+Where data goes (portable by default, beside the AppImage):
+  --portable DIR        keep saves, settings, logs and caches inside DIR
+  REDUB_HOME=DIR        the portable root (default: ./redub-data beside the AppImage)
+  --save-dir DIR        saves only          (MC3_SAVE_DIR)
+  --settings FILE       settings file       (MC3_SETTINGS_FILE)
+  --hd DIR              HD texture pack     (RECOMP_GL_HD_DIR)
+  Saves: ROOT/data/saves   Settings: ROOT/config/mcdub3remix_env.txt
+  Logs:  ROOT/state        Caches:   ROOT/cache
+  An existing XDG install keeps using its own folders; the start-up note says so.
+
+Video and frame rate (same values as the launcher and Port Options):
+  --fullscreen 0|1|2    0 windowed, 1 exclusive fullscreen, 2 borderless (restart)
+  --resolution auto|WxH window size or display mode (restart)
+  --scale N             internal resolution: 1, 1.5, 2, 3, 5 x native (restart)
+  --frame-rate 30|60|120 30 is the default; 60 and 120 need a restart (120 needs
+                        a 120 Hz display)
+  --frame-gen off|crossfade|motion
+                        frame generation (needs a 120 Hz display; default off)
+
+Other:
+  --diagnose            print versions, display and library state
+  --diagnostics         write ReDUB-diagnostics.zip (version, system, audio,
+                        run logs, settings) next to the AppImage, to attach
+                        to a bug report
+  --version | --help
+  --                    pass the remaining arguments to the game
+
+Requires x86_64 Linux, glibc >= 2.39, OpenGL 3.3 and X11/XWayland.
+FUSE-free: APPIMAGE_EXTRACT_AND_RUN=1 ./ReDUB.AppImage
+HELP
+}
+read_location() {
+    pointer=$1
+    [ -r "$pointer" ] || return 0
+    while IFS= read -r candidate || [ -n "$candidate" ]; do
+        candidate=$(printf '%s' "$candidate" | sed 's/\r$//;s/^[[:space:]]*//;s/[[:space:]]*$//')
+        case "$candidate" in ''|\#*) continue ;; esac
+        case "$candidate" in \"*\") candidate=${candidate#\"}; candidate=${candidate%\"} ;; esac
+        case "$candidate" in \'*\') candidate=${candidate#\'}; candidate=${candidate%\'} ;; esac
+        case "$candidate" in /*) ;; *) candidate=$(dirname -- "$pointer")/$candidate ;; esac
+        if [ -f "$candidate/default.xbe" ]; then MC3_GAME_DIR=$candidate; return 0; fi
+    done < "$pointer"
+}
+apply_portable() {
+    portable=$(CDPATH= cd -- "$1" 2>/dev/null && pwd) || fail "Portable folder does not exist: $1"
+    config_dir=$portable/config
+    data_dir=$portable/data
+    cache_dir=$portable/cache
+    state_dir=$portable/state
+}
+need_value() {
+    [ "$#" -ge 2 ] || fail "$1 requires a value. Run with --help."
+}
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --help|-h) usage; exit 0 ;;
+        --version) printf 'ReDUB %s\n' "$version"; exit 0 ;;
+        --diagnose)
+            printf 'ReDUB %s\nAppDir: %s\n' "$version" "$APPDIR"
+            getconf GNU_LIBC_VERSION
+            printf 'Display: %s / %s\n' "${DISPLAY:-unset}" "${WAYLAND_DISPLAY:-unset}"
+            ldd "$APPDIR/usr/bin/mcdub3remix"
+            exit 0 ;;
+        --diagnostics|--report)
+            # The same bundle the Windows launcher writes, for the platforms that
+            # have no launcher: version, system facts, the run logs and the
+            # settings. Small by construction (logs are tailed, not copied), so
+            # it can be pasted into an issue or attached to a message. Written
+            # next to the AppImage, or to the portable folder.
+            out=${REDUB_DIAGNOSTICS:-$package_dir/ReDUB-diagnostics.zip}
+            tmp=$(mktemp -d)
+            # Diagnostics must never abort: a missing tool is a missing line, not
+            # a failure, so the whole block runs with errexit off.
+            set +e
+            {
+                printf 'ReDUB diagnostics\nbuild      : %s\nappdir     : %s\n' "$version" "$APPDIR"
+                printf 'date       : %s\n' "$(date -u +%FT%TZ)"
+                printf 'uname      : %s\n' "$(uname -a 2>/dev/null || echo unknown)"
+                printf 'libc       : %s\n' "$(getconf GNU_LIBC_VERSION 2>/dev/null || echo unknown)"
+                printf 'session    : DISPLAY=%s WAYLAND_DISPLAY=%s XDG_SESSION_TYPE=%s\n' \
+                        "${DISPLAY:-unset}" "${WAYLAND_DISPLAY:-unset}" "${XDG_SESSION_TYPE:-unset}"
+                printf 'desktop    : %s\n' "${XDG_CURRENT_DESKTOP:-unset}"
+                printf 'game dir   : %s\n' "${MC3_GAME_DIR:-unset}"
+                printf 'state dir  : %s\n' "$state_dir"
+                printf '\n--- audio ---\n'
+                # The one question every "no sound" report needs answered: which
+                # sound servers this machine actually runs, and what the build
+                # links against.
+                if command -v pipewire >/dev/null 2>&1; then
+                    printf 'pipewire  : %s\n' "$(pipewire --version 2>&1 | head -1)"
+                else
+                    printf 'pipewire  : not in PATH\n'
+                fi
+                if command -v pulseaudio >/dev/null 2>&1; then
+                    printf 'pulseaudio: %s\n' "$(pulseaudio --version 2>&1 | head -1)"
+                else
+                    printf 'pulseaudio: not in PATH\n'
+                fi
+                printf 'pactl     :\n%s\n' "$(pactl info 2>&1 | head -8 || true)"
+                printf 'aplay -l  :\n%s\n' "$(aplay -l 2>&1 | head -12 || true)"
+                printf 'ldd pulse/asound:\n%s\n' "$(ldd "$APPDIR/usr/bin/mcdub3remix" 2>/dev/null | grep -Ei 'pulse|asound' || true)"
+            } > "$tmp/diagnostics.txt" 2>&1
+            # The run log, tailed: a full one reached 600 MB on device.
+            [ -f "$state_dir/latest.log" ] && tail -c 400000 "$state_dir/latest.log" > "$tmp/latest.log" 2>/dev/null
+            [ -f "$state_dir/previous.log" ] && tail -c 100000 "$state_dir/previous.log" > "$tmp/previous.log" 2>/dev/null
+            # The settings path is only defaulted after the argument loop, so a
+            # --diagnostics run before --settings would otherwise find nothing.
+            settings_file=${MC3_SETTINGS_FILE:-$config_dir/mcdub3remix_env.txt}
+            [ -f "$settings_file" ] && cp "$settings_file" "$tmp/settings.txt" 2>/dev/null
+            if [ -x "$APPDIR/usr/bin/redub-zip" ]; then
+                "$APPDIR/usr/bin/redub-zip" "$out" "$tmp"/* || { printf 'could not write %s\n' "$out" >&2; rm -rf "$tmp"; exit 1; }
+            elif command -v zip >/dev/null 2>&1; then
+                ( cd "$tmp" && zip -q -9 "$out" ./* ) || { printf 'could not write %s\n' "$out" >&2; rm -rf "$tmp"; exit 1; }
+            else
+                printf 'no zip writer in this build; the files are in %s\n' "$tmp" >&2
+                exit 1
+            fi
+            rm -rf "$tmp"
+            printf 'Wrote %s\n' "$out"
+            printf 'Attach it to your report, or run --diagnose for the short version.\n'
+            exit 0 ;;
+        --game-dir)
+            need_value "$@"
+            if [ -d "$2" ] && [ -f "$2/default.xbe" ]; then
+                MC3_GAME_DIR=$(CDPATH= cd -- "$2" && pwd)
+                requested_game_dir=$MC3_GAME_DIR
+            elif [ -f "$2" ] && [ ! -d "$2" ]; then
+                case "$2" in
+                    *.iso|*.ISO|*.xiso|*.XISO)
+                        # Unpacked after the data folder is chosen (see below).
+                        import_image=$(CDPATH= cd -- "$(dirname -- "$2")" && pwd)/$(basename -- "$2")
+                        ;;
+                    *)
+                        fail 'That is a file, not a folder. Give the extracted game folder containing default.xbe, or a .iso disc image.'
+                        ;;
+                esac
+            else
+                fail 'The chosen folder does not contain default.xbe.'
+            fi
+            shift 2 ;;
+        --import)
+            need_value "$@"
+            if [ -d "$2" ] && [ -f "$2/default.xbe" ]; then
+                import_folder=$2
+            elif [ -f "$2" ]; then
+                case "$2" in
+                    *.iso|*.ISO|*.xiso|*.XISO)
+                        import_image=$(CDPATH= cd -- "$(dirname -- "$2")" && pwd)/$(basename -- "$2")
+                        ;;
+                    *) fail '--import takes an Xbox disc image (.iso or .xiso) or a folder containing default.xbe.' ;;
+                esac
+            else
+                fail "Not found: $2"
+            fi
+            import_only=1
+            shift 2 ;;
+        --portable)
+            need_value "$@"
+            mkdir -p "$2"
+            apply_portable "$2"
+            (umask 077; printf '%s\n' "$(CDPATH= cd -- "$2" && pwd)" > "$package_dir/redub.portable.tmp")
+            mv -f -- "$package_dir/redub.portable.tmp" "$package_dir/redub.portable"
+            shift 2 ;;
+        --save-dir) need_value "$@"; MC3_SAVE_DIR=$2; shift 2 ;;
+        --settings) need_value "$@"; MC3_SETTINGS_FILE=$2; shift 2 ;;
+        --hd) need_value "$@"; RECOMP_GL_HD_DIR=$2; shift 2 ;;
+        --fullscreen)
+            need_value "$@"
+            case "$2" in 0|1|2) MC3_FULLSCREEN=$2 ;; *) fail '--fullscreen takes 0, 1 or 2.' ;; esac
+            shift 2 ;;
+        --resolution)
+            need_value "$@"
+            case "$2" in auto|[0-9]*x[0-9]*) MC3_RESOLUTION=$2 ;; *) fail '--resolution takes auto or WIDTHxHEIGHT.' ;; esac
+            shift 2 ;;
+        --scale)
+            need_value "$@"
+            case "$2" in 1|1.5|2|3|5) RECOMP_GL_SCALE=$2 ;; *) fail '--scale takes 1, 1.5, 2, 3 or 5 (internal resolution, x native).' ;; esac
+            shift 2 ;;
+        --frame-rate)
+            need_value "$@"
+            case "$2" in
+                30|60|120) MC3_FRAME_RATE=$2 ;;
+                *) fail '--frame-rate takes 30, 60 or 120.' ;;
+            esac
+            shift 2 ;;
+        --frame-gen)
+            need_value "$@"
+            case "$2" in
+                off|0) RECOMP_FG=0 ;;
+                crossfade|1) RECOMP_FG=1 ;;
+                motion|2) RECOMP_FG=2 ;;
+                *) fail '--frame-gen takes off, crossfade or motion.' ;;
+            esac
+            shift 2 ;;
+        --) shift; break ;;
+        -*) fail "Unknown option: $1. Run with --help." ;;
+        *) break ;;
+    esac
+done
+# Flag values only reach the game through the environment.
+[ -z "${MC3_SAVE_DIR:-}" ] || export MC3_SAVE_DIR
+[ -z "${MC3_SETTINGS_FILE:-}" ] || export MC3_SETTINGS_FILE
+[ -z "${RECOMP_GL_HD_DIR:-}" ] || export RECOMP_GL_HD_DIR
+[ -z "${MC3_FULLSCREEN:-}" ] || export MC3_FULLSCREEN
+[ -z "${MC3_RESOLUTION:-}" ] || export MC3_RESOLUTION
+[ -z "${RECOMP_GL_SCALE:-}" ] || export RECOMP_GL_SCALE
+[ -z "${MC3_FRAME_RATE:-}" ] || export MC3_FRAME_RATE
+# Portable mode can also come from the environment or a pointer beside the package.
+if [ -n "${REDUB_DATA_DIR:-}" ]; then apply_portable "$REDUB_DATA_DIR"; fi
+if [ -z "${REDUB_DATA_DIR:-}" ] && [ -r "$package_dir/redub.portable" ]; then
+    read -r pointer < "$package_dir/redub.portable" || pointer=
+    [ -n "${pointer:-}" ] && [ -d "$pointer" ] && apply_portable "$pointer"
+fi
+# Remember --game-dir only after portable mode chose the active config folder,
+# so flags work in either order (and with REDUB_DATA_DIR).
+if [ -n "${requested_game_dir:-}" ]; then
+    mkdir -p "$config_dir"
+    (umask 077; printf '%s\n' "$requested_game_dir" > "$config_dir/game-location.txt.tmp")
+    mv -f -- "$config_dir/game-location.txt.tmp" "$config_dir/game-location.txt"
+fi
+if [ -z "${MC3_GAME_DIR:-}" ]; then read_location "$config_dir/game-location.txt"; fi
+if [ -z "${MC3_GAME_DIR:-}" ]; then read_location "$package_dir/redub.game-location.txt"; fi
+if [ -z "${MC3_GAME_DIR:-}" ] && [ -f "$package_dir/game-remix/default.xbe" ]; then MC3_GAME_DIR=$package_dir/game-remix; fi
+
+# A folder given to --import is used in place through a symlink; an ISO is
+# unpacked into the data folder. Both land at the same path, so a launcher's
+# prepare step and the game agree on where the files are.
+if [ -n "${import_folder:-}" ]; then
+    target=$data_dir/game-remix
+    if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+        mkdir -p "$data_dir"
+        ln -s "$(CDPATH= cd -- "$import_folder" && pwd)" "$target" 2>/dev/null \
+            || fail "Cannot link the game folder into $data_dir."
+    fi
+    MC3_GAME_DIR=$target
+    requested_game_dir=$MC3_GAME_DIR
+fi
+if [ -n "${import_image:-}" ]; then
+    target=$data_dir/game-remix
+    if [ ! -f "$target/default.xbe" ]; then
+        mkdir -p "$data_dir"
+        if [ -e "$target" ] && [ ! -d "$target" ]; then
+            fail "$target exists and is not a folder."
+        fi
+        # A cancelled or failed earlier import leaves a partial folder behind.
+        if [ -d "$target" ] && [ -n "$(ls -A -- "$target" 2>/dev/null)" ]; then
+            rm -rf -- "$target"
+        fi
+        mkdir -p "$target"
+        printf 'Extracting %s to %s\n' "$import_image" "$target" >&2
+        if ! "$APPDIR/usr/bin/redub-xdvdfs" "$import_image" "$target"; then
+            rm -rf -- "$target"
+            fail 'That disc image could not be read. Use a standard Xbox XDVDFS image (2048-byte sectors).'
+        fi
+    fi
+    MC3_GAME_DIR=$target
+    requested_game_dir=$MC3_GAME_DIR
+fi
+if [ -n "${import_only:-}" ]; then
+    printf 'done\n'
+    exit 0
+fi
+
+[ -n "${MC3_GAME_DIR:-}" ] && [ -f "$MC3_GAME_DIR/default.xbe" ] || fail 'ReDUB needs your Xbox Remix game files. Run this AppImage with --game-dir followed by the folder containing default.xbe (or a .iso disc image), or put that folder path in redub.game-location.txt beside the AppImage. No game files are included.'
+MC3_GAME_DIR=$(CDPATH= cd -- "$MC3_GAME_DIR" && pwd)
+export MC3_GAME_DIR
+# Native Wayland is not supported by this release; use X11 or XWayland.
+case "${SDL_VIDEODRIVER:-x11}" in
+    x11) export SDL_VIDEODRIVER=x11 ;;
+    *) fail "This release supports X11/XWayland. Unset SDL_VIDEODRIVER or set it to x11." ;;
+esac
+export MC3_SAVE_DIR=${MC3_SAVE_DIR:-$data_dir/saves}
+export MC3_SETTINGS_FILE=${MC3_SETTINGS_FILE:-$config_dir/mcdub3remix_env.txt}
+if [ -z "${RECOMP_GL_HD_DIR:-}" ]; then
+    if [ -d "$package_dir/hd" ]; then RECOMP_GL_HD_DIR=$package_dir/hd;
+    elif [ -d "$data_dir/hd" ]; then RECOMP_GL_HD_DIR=$data_dir/hd;
+    else RECOMP_GL_HD_DIR=$APPDIR/hd; fi
+fi
+export RECOMP_GL_HD_DIR
+mkdir -p "$MC3_SAVE_DIR" "$(dirname -- "$MC3_SETTINGS_FILE")" "$cache_dir" "$state_dir"
+[ ! -f "$state_dir/latest.log" ] || mv -f -- "$state_dir/latest.log" "$state_dir/previous.log"
+cd "$cache_dir"
+printf 'ReDUB %s\nStarted: %s\nGame: %s\n' "$version" "$(date -u +%FT%TZ)" "$MC3_GAME_DIR" > "$state_dir/latest.log"
+set +e
+"$APPDIR/usr/bin/mcdub3remix" "$@" >> "$state_dir/latest.log" 2>&1
+status=$?
+set -e
+[ "$status" -eq 0 ] || fail "ReDUB exited with status $status. Details: $state_dir/latest.log"
+exit "$status"

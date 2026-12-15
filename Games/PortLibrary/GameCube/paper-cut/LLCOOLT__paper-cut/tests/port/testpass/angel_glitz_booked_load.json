@@ -1,0 +1,34 @@
+{
+ "desc": "Player report (Discord #support, 0.6.0 EU Android: 'Issue with autosave'): a Glitz Pit match booked in the minor league's locker room, the game closed before the guard came, the file loaded there: the console said the match was booked, no guard ever came and the story stuck. A file starting in tou_10 with the match booked (GSWF_TOU_MATCH_RESERVED, as such a save): the booking dropped on its first frame, so the console books it again",
+ "groups": [
+  "player_reports",
+  "autosave"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "autosave": 1,
+  "quick_resume": 1
+ },
+ "env": {
+  "TTYD_MAP": "tou_10",
+  "TTYD_STORY": "140",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_GSWF": "2388"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "where flag 2388",
+  "end"
+ ],
+ "log_must": [
+  "^\\[autosave\\] a file loaded with a Glitz Pit match booked and no guard coming: the booking dropped$",
+  "^\\[input\\] where flag.*2388[^\n]*= ?0"
+ ],
+ "timeout": 300
+}

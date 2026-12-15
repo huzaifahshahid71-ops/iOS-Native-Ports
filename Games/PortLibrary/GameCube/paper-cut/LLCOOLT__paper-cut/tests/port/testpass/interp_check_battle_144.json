@@ -1,0 +1,34 @@
+{
+ "desc": "Effect blending at 144 Hz, a Petal Meadows battle (hei_01, the platform battle script): the battle's dust, stars and hits, every in-between frame checked ($TTYD_INTERP_CHECK)",
+ "groups": [
+  "interp",
+  "interp_check",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_FRAMERATE": 144,
+  "TTYD_STORY": 24,
+  "TTYD_INTERP_CHECK": 1
+ },
+ "input": "tests/port/input/plat_battle.txt",
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to hei_01\\b",
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[input\\] end$",
+  "^\\[interp-check\\] \\d+ in-between frames: [1-9]\\d* effect regions, [1-9]\\d* f32 words, 0 fails$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "^\\[interp-check\\] FAIL",
+  "^\\[interp-check\\] .* [1-9]\\d* fails$"
+ ],
+ "timeout": 300
+}

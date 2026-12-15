@@ -1,0 +1,84 @@
+{
+ "desc": "Special places v2 (#48): a save state taken inside a visit (Mario's house), home by the Journal's way back, the state loaded (back in the house, on the visit), home again: the file as before both times; then a state taken at home before any visit loaded on a visit: home, no visit left, and a new visit goes and comes back",
+ "groups": [
+  "special",
+  "gh48",
+  "special_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "state save 2",
+  "wait 30",
+  "special 0",
+  "wait_map aaa_00 1200",
+  "press_until_control b 900",
+  "wait 60",
+  "shot st01_house",
+  "state save 1",
+  "wait 60",
+  "special -1",
+  "wait_map gor_01 1200",
+  "press_until_control b 900",
+  "wait 60",
+  "where",
+  "shot st02_home",
+  "state load 1",
+  "wait 120",
+  "where",
+  "shot st03_loaded",
+  "special -1",
+  "wait_map gor_01 1200",
+  "press_until_control b 900",
+  "wait 60",
+  "where",
+  "shot st04_home_again",
+  "special 0",
+  "wait_map aaa_00 1200",
+  "press_until_control b 900",
+  "wait 60",
+  "state load 2",
+  "wait 120",
+  "where",
+  "shot st05_home_state_on_visit",
+  "special 0",
+  "wait_map aaa_00 1200",
+  "press_until_control b 900",
+  "wait 60",
+  "special -1",
+  "wait_map gor_01 1200",
+  "press_until_control b 900",
+  "wait 60",
+  "where",
+  "shot st06_home_last",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] trip: Mario's house \\(aaa_00 dokan_1\\), back to gor_01 ",
+  "^\\[special\\] file as before: words yes lsw \\S+ pouch yes dead yes",
+  "^\\[input\\] where: map 'aaa_00'",
+  "^\\[input\\] where: map 'gor_01', .*story 405, sequence 2, control 1"
+ ],
+ "log_must_not": [
+  "file as before: .*NO",
+  "save words DIFFER",
+  "\\[special\\] refused",
+  "Mario is on his way"
+ ],
+ "timeout": 700
+}

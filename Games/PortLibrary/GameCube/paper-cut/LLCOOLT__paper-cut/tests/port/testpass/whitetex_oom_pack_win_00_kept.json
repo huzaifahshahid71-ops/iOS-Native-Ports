@@ -1,0 +1,45 @@
+{
+ "desc": "Control for whitetex_oom_pack_win_00: AURORA_OOM_KEEP_REPLACEMENTS=1 keeps the pack pictures made while memory was full (the 0.5.1 behaviour). One broken pack picture (AURORA_FAKE_TEXTURE_OOM 124:2, the pack's first pictures on this room) is enough: kept, the game crashes in Dawn at the frame's end (D3D12 and Vulkan alike, every run), where the fix row with the same window plays on and looks like whitetex_nopack_win_00",
+ "groups": [
+  "whitetex",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_EXIT_FRAMES": 1800,
+  "TTYD_STORY": 405,
+  "AURORA_FAKE_TEXTURE_OOM": "124:2",
+  "AURORA_OOM_KEEP_REPLACEMENTS": "1"
+ },
+ "texpack_from": "whitetex_texdump_win_00",
+ "texpack_scale": 1,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_texpack_real.py",
+   "dest": "textures",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/whitetex_texdump_win_00/{version}/cache/texture_dumps",
+    "rgba",
+    "4"
+   ]
+  }
+ ],
+ "input": [
+  "until still 1200",
+  "wait 320",
+  "end"
+ ],
+ "timeout": 300,
+ "new": true,
+ "log_must": [
+  "loaded pictures kept \\(AURORA_OOM_KEEP_REPLACEMENTS\\)",
+  "\\*\\*\\* crash"
+ ],
+ "exit": "any",
+ "allow_failures": [
+  "crash"
+ ]
+}

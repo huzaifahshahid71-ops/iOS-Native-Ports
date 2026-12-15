@@ -1,0 +1,6 @@
+#ifndef OPENBLOOD_INCLUDE_ENGINE_SERIALIZERLIB_RTP2_H
+#define OPENBLOOD_INCLUDE_ENGINE_SERIALIZERLIB_RTP2_H
+
+#include "hitman3/hitman3/hm3properties.h"
+
+#endif

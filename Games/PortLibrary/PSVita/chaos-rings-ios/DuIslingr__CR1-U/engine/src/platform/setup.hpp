@@ -1,0 +1,103 @@
+#pragma once
+// The first start without a copy of the game (the same in all four ports, each in its own
+// namespace): a window asks where the copy is - the iOS release's .ipa, the Android release's APK
+// and OBB (or its .apks), Vita3K's folder with the game installed (or the game's own folder) - and
+// the files the port needs are copied into the game folder, the same layout in every port:
+//
+//   ios/<name>.app/      the .ipa's app, unpacked
+//   android/             the APK and its OBB (an .xapk's or .apks' unpacked there: read as they are)
+//   vita/<title id>/     the Vita game's folder as Vita3K installs it (ux0/app/<id>: eboot.bin, sce_sys/,
+//                        the game's own folder); the Prequel Trilogy's PCSG00457/ with this game's folder in
+//                        it, its add-on's data (ux0/addcont/PCSG00457/<addon>/<game>/) merged into that
+//   translation/<id>/    (CR3-U) the Vita release's fan translation, ux0/rePatch/<id>
+//
+// - where the game folder can't be written, the same in the profile folder. Every start finds them
+// there as it would files put there by hand; nothing is read where it was chosen. A NoNpDrm dump
+// (its files encrypted, sce_sys/package/work.bin its licence) is decrypted as Vita3K's install does
+// (assets/vita_pfs); one packed in a .rar, .7z, .zip or .vpk is unpacked first (libarchive),
+// this game's parts alone.
+//
+// Tests: CRU_SETUP_ANSWERS answers it without windows - ';' between the answers, each a button's id
+// (1 iOS, 2 Android, 3 Vita, 4 Start, 0 Quit; Yes 1 / No 0 to a question) or a path chosen ('|'
+// between files); what it would tell is logged. Answers run out: Quit
+
+#include <functional>
+#include <string>
+
+namespace cr {
+
+struct SetupGame {
+    const char* title = "";      // the window's ("Chaos Rings")
+    const char* port = "";       // ("CR1:U")
+    const char* vitaId = "";     // the Vita release's title id ("PCSG00497")
+    const char* trilogyDir = ""; // its folder in the Vita's trilogy, PCSG00457 ("CR1"; "" none)
+    const char* trilogyAddon = ""; // the trilogy's add-on with its data (ux0/addcont/PCSG00457/"DIESEL1000ADDCON"; "" none - CR3's in the app)
+    const char* obbHint = "";    // the expansion file's name ("main.100.com...obb"; or a hint, for the message)
+    const char* package = "";    // the Android package ("com.square_enix.chaosrings"; "" none): APKs beside a pick that carry it go along
+    bool oneRelease = false;     // (CR2-U, CR3-U: one copy is the game; the others aren't added to it)
+    bool vitaProgram = false;    // (CR2-U: the Vita program read too - an encrypted one decrypted beside it, <name>.elf)
+    // whether a folder holds the release (the .app's / its data folder; an Android folder or OBB; a Vita game folder)
+    std::function<bool(const std::string&)> iosOk, androidOk, vitaOk;
+    // (CR3-U: the Vita release's fan translation - a folder that reads over it; none: not asked - and
+    // whether a Vita copy wants it, its text the release's Japanese: asked for over that alone)
+    std::function<bool(const std::string&)> patchOk, untranslated;
+    // a fan translation's folder in translation/ (its language: "en", "es" - so each is kept); "" the Vita id
+    std::function<std::string(const std::string&)> patchName;
+};
+
+struct SetupResult {
+    std::string ios;     // where they were copied to: ios/<name>.app/
+    std::string android; // android/
+    std::string vita;    // vita/<id>/ (or vita/PCSG00457/<dir>/)
+    std::string patch;   // translation/<id>/
+};
+
+// Asks (message boxes and the system's file / folder dialogs) until one copy at least is in place
+// and Start chosen; false: Quit. `folder`: the game folder; `fallback`: the profile folder, where
+// the game folder can't be written. On a phone (Android) the same, but files alone are picked -
+// copied in from the picker first, told apart by what is in them -, a folder is copied in over USB
+// (then Continue), and Look again takes what was copied in meanwhile (CRU_SETUP_PHONE: that on a PC)
+bool runSetup(const SetupGame& game, const std::string& folder, const std::string& fallback, SetupResult& out);
+
+// A NoNpDrm dump copied by hand into the game folder's vita/ (a phone's way: no dialogs there) - its
+// folder as it was dumped (app/, addcont/ beside it), the app folder or ux0 -, its files still
+// encrypted: decrypted into vita/<id>/ (the trilogy's PCSG00457/) as runSetup would, with a progress
+// window; what went wrong said in a message (`quiet`: logged alone). Nothing to do - no dump there,
+// or one decrypted already -: false at once. `out.vita`: this game's folder in it
+bool installDroppedVita(const SetupGame& game, const std::string& folder, SetupResult& out, bool quiet = false);
+
+// An iOS release's .ipa copied by hand into the game folder's ios/: its Payload/<name>.app unpacked
+// there (as the setup's iOS button does), with a progress window, once - ios/.unpacked lists those
+// done. Nothing to do (no .ipa there, one unpacked already, or an unpacked .app there): false at once
+bool installDroppedIpa(const SetupGame& game, const std::string& folder, bool quiet = false);
+
+// The Android release as a bundle copied by hand into the game folder's android/ - an .xapk (its APKs
+// and Android/obb/<package>/main.*.obb), an .apks (its APKs; the OBB beside it), a .zip holding the
+// OBB -: its OBB and APKs unpacked there (as the setup's Android button does), with a progress
+// window, once - android/.unpacked lists those done. Nothing to do (no bundle there, one unpacked
+// already, or the release read there as it is): false at once. True: the release is there now
+bool installDroppedAndroid(const SetupGame& game, const std::string& folder, bool quiet = false);
+
+// (CR3-U) The fan translation's archive - the .rar or .zip it comes in - copied by hand into the
+// game folder's translation/: unpacked into translation/<id>/, with a progress window. Nothing to do
+// (no archive there, or a translation unpacked already; a game without one): false at once
+bool installDroppedPatch(const SetupGame& game, const std::string& folder, bool quiet = false);
+
+// whether CRU_SETUP_ANSWERS answers it (a test's run: no windows)
+bool setupScripted();
+
+// A progress window for a long step outside the setup: called with the item in course and 0 .. 1 of
+// the whole, it opens at the first call (SDL's video started if it isn't) and closes when the last
+// copy of the function goes. Under CRU_SETUP_ANSWERS: logged alone
+std::function<void(const std::string&, double)> progressWindow(const SetupGame& game, const std::string& what);
+
+// An .ipa's Payload/<name>.app unpacked into `folder` (<folder>/<name>.app/); its path in `app`.
+// `progress` (0 .. 1) as it goes
+bool unpackIpa(const std::string& ipa, const std::string& folder, std::string& app, std::string* error,
+               const std::function<void(double)>& progress = {});
+
+// The game's folder from a Vita3K folder (its own, or the pref path its config.yml names: ux0/app/<id>),
+// ux0, the app folder, the game's folder itself or the trilogy's; "" none
+std::string findVitaGame(const std::string& picked, const SetupGame& game);
+
+} // namespace cr

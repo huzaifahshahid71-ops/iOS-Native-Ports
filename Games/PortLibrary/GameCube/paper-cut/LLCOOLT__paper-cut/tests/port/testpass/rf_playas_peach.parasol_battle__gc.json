@@ -1,0 +1,64 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from parasol_peach_battle: Play as Peach's parasol (docs/PLAY_AS.md): Petal Meadows east's battle 0 with the wooden Hammer: the Hammer from the command menu, wound up, swung, the hit (closed)",
+ "groups": [
+  "remake_feat",
+  "remake_feat_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "playable_luigi": 2,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 405,
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "until battle menu 1800",
+  "wait 20",
+  "shot t1_menu",
+  "press_until_holds right battle cursor=hammer 300",
+  "wait 10",
+  "shot t1_hammer",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot t1_approach",
+  "hold left 30",
+  "shot t1_windup",
+  "hold left 30",
+  "shot t1_windup_b",
+  "wait 3",
+  "shot t1_swing_a",
+  "wait 4",
+  "shot t1_swing_b",
+  "wait 8",
+  "shot t1_hit",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "t1_menu",
+  "t1_windup",
+  "t1_swing_b"
+ ],
+ "timeout": 180,
+ "transition_exempt": "a battle's Hammer, from its command menu: no field handover (the field's swing and float play through in parasol_peach_field and parasol_peach_float)",
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare"
+}

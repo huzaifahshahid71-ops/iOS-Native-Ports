@@ -1,0 +1,52 @@
+{
+ "desc": "Settings 3, Photo mode is a row of Tools > Editors (no key of the Settings home): the row reached by its path, a still of the page. 16:9, the GameCube look",
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_PAUSE_ROW": "Tools/Editors/Photo mode"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot page",
+  "end"
+ ],
+ "expect_shots": [
+  "page"
+ ],
+ "log_must": [
+  "^\\[pause\\] row 'Tools/Editors/Photo mode': the cursor on it$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 420,
+ "groups": [
+  "s3",
+  "s3_quick"
+ ],
+ "new": true
+}

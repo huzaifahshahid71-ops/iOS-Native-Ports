@@ -1,0 +1,48 @@
+{
+ "desc": "Rawk Hawk in the locker room (#90) stands clear of the major league's bed (tester 11-26: he stood on it): after the ending (story 405) with the setting on, his spot in tou_08 is away from the bed's A spot (a_b_H), the room's audit finds him clear, and Mario still walks up and talks to him. Stills: the room, the talk",
+ "groups": [
+  "t_postgame",
+  "rawk_hawk_locker",
+  "release"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot room",
+  "where hits a_b_H",
+  "where npcs",
+  "walk_to npc pg_rawk_hawk",
+  "until still 600",
+  "wait 10",
+  "press a",
+  "wait 90",
+  "shot talk",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[postgame\\] pg_rawk_hawk set in tou_08",
+  "\\[worldnpc\\] pg_rawk_hawk in tou_08 at .*: clear",
+  "(?s)walk_to npc pg_rawk_hawk.*press a.*\\[menuback\\] port 1: menu layer on \\(a message\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[worldnpc\\] OVERLAP pg_rawk_hawk"
+ ],
+ "timeout": 200,
+ "settings": {
+  "pg_rawk_hawk": 1
+ },
+ "start": "tou_08.s405.p1-2-3"
+}

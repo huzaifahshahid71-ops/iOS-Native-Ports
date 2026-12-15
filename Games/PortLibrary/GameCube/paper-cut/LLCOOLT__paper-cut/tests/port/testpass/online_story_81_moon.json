@@ -1,0 +1,184 @@
+{
+ "desc": "Online story playthrough, chapter 7: the host plays the full run's 81_moon with 1 guest who joined at its start and follow; every room, house door, scene and battle of the host's is checked on each guest's game (tools/port/online_follow.py), on the real relay's code here (wrangler dev) through the shipped client path",
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_LABS": "none",
+  "TTYD_SYNC_DIRECT": "off",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_STORY_WATCH": 300,
+  "TTYD_GOD_POWER": "2",
+  "TTYD_ONLINE_FOLLOW": 1
+ },
+ "timeout": 1500,
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop1 12000",
+     "wait 120",
+     "press_until_control a 3000",
+     "walk_to e_bero 3000",
+     "press_until_control a 6000",
+     "walk_to e_bero 3000",
+     "press_until_control a 6000",
+     "walk_to e_bero 3000",
+     "press_until_control a 6000",
+     "where",
+     "walk_to -60 -330 600",
+     "press_until_control a 9000",
+     "walk_to -85 -410 300",
+     "press_until_control a 9000",
+     "walk_to -85 -410 100",
+     "hold left 4",
+     "wait 40",
+     "press x",
+     "wait 200",
+     "press_until_control a 9000",
+     "where",
+     "walk_to -60 -330 600",
+     "press_until_control a 9000",
+     "walk_to -85 -410 300",
+     "press_until_control a 9000",
+     "walk_to -85 -410 100",
+     "hold left 4",
+     "wait 40",
+     "press x",
+     "wait 200",
+     "press_until_control a 9000",
+     "where",
+     "walk_to -60 -330 600",
+     "press_until_control a 9000",
+     "walk_to -85 -410 300",
+     "press_until_control a 9000",
+     "walk_to -85 -410 100",
+     "hold left 4",
+     "wait 40",
+     "press x",
+     "wait 200",
+     "press_until_control a 9000",
+     "where",
+     "walk_to -130 -411 300",
+     "stick -127 0 10 a",
+     "stick -127 0 4",
+     "wait 20",
+     "walk_to -166 -411 60",
+     "hold down 30",
+     "press_until_control a 3000",
+     "stick 127 0 150",
+     "stick 127 0 6 a",
+     "stick 127 0 40",
+     "stick 127 0 6 a",
+     "stick 127 0 40",
+     "stick 127 0 6 a",
+     "stick 127 0 40",
+     "stick 127 0 6 a",
+     "stick 127 0 40",
+     "stick 127 0 20 a",
+     "wait 30",
+     "where",
+     "wait 20",
+     "hold up 10",
+     "wait 10",
+     "hold up 10",
+     "press_until_story a 360 3000",
+     "press_until_control a 6000",
+     "walk_to e_bero 3000",
+     "press_until_story a 361 9000",
+     "press_until_control a 6000",
+     "where",
+     "save",
+     "wait_peer here1 60000",
+     "wait 300",
+     "wait_seq 2 30000",
+     "press_until_control a 30000",
+     "where coop 900",
+     "wait_seq 2 30000",
+     "wait 300",
+     "press_until_control b 3000",
+     "online last_pause",
+     "online hold_pause on",
+     "wait 400",
+     "wait 240",
+     "wait_peer here1 60000",
+     "wait 1200",
+     "online hold_pause off",
+     "wait 120",
+     "wait_peer here1 60000",
+     "wait_peer !last_seen 60000",
+     "wait 600",
+     "end"
+    ],
+    "log_must": [
+     "^\\[input\\] save: slot \\d+, map 'aji_00'.*, story 361\\b"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   },
+   {
+    "role": "guest",
+    "env": {
+     "TTYD_SYNC_END_PICK": "own",
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 12000",
+     "wait_peer map=aji_00 60000",
+     "wait_peer paused_last 60000",
+     "wait 120",
+     "where coop 2400",
+     "wait_peer !paused 60000",
+     "wait_peer host 60000",
+     "wait_peer !paused 60000",
+     "wait 300",
+     "end"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   }
+  ],
+  "link": "local",
+  "check": {
+   "linked": true,
+   "drift": true,
+   "names": true,
+   "progress": false,
+   "same_where": true,
+   "battle_ended": false,
+   "follow": true
+  },
+  "seed": 224454345,
+  "pace": 240
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "81_moon"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "groups": [
+  "online_story"
+ ]
+}

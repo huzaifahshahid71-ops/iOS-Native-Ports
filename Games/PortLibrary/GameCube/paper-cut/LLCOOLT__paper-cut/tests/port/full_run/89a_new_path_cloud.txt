@@ -1,0 +1,59 @@
+#start map=las_09,e_bero story=391 party=1,2,3,4,5,6 level=27 hp=50 fp=45 coins=200 maxsp=700 sp=700 stars=255 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch8_tower rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE
+#end story=392 map=las_19
+#env TTYD_GOD_POWER=3
+# Full run, segment 89a (DRAFT, a probe): the Palace's new path starts (391 -> 392). From where the Shadow Sirens
+# fell (las_09, by the east bridge) east through e_bero to las_19: since the planets moved (390) its hall floor
+# (A_be, y 0) is gone and a staircase (A_u_yuka) runs down from the west door (y 0 at x -650) to the pit's floor
+# (y -540 from x 0 east). At the east end, under the north ledge (polySurface89: top y -320, x 310..640, z -90..0),
+# a tunnel runs west up a ramp from its mouth (x 620..680 at z 0, y -540) to a landing at y -440 (x 310..340);
+# a cloud (S_futa / A_futa) fills the mouth: Flurrie's gust from the south blows it away (cloud_evt: 392).
+# Beyond: the north road n_bero (185 -440 -90) over the block pCube10 (x 160..210, z -90..0, top -440), 100 west
+# of the landing across the pit; the float switches (switch1 375 -320 -45, switch2 450 -320 -45) on the ledge.
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to e_bero 1500               # las_19
+press_until_control a 3000
+where
+where hits
+where mobjs
+where npcs
+# down the staircase (y 0 at x -650 to y -540 at x 0)
+walk_to -600 10 600
+walk_to -300 10 900
+where
+walk_to -50 10 900
+where
+walk_to 300 50 900
+walk_to 540 30 600
+walk_to 592 14 300                # along the ledge's foot, facing east, just west of the tunnel's mouth
+where
+party 5
+wait 30
+# Flurrie's gust goes the way Mario's picture faces, east or west only (party_cloud.c: breathDir is his
+# displayDirection), with two side rays swinging 20 degrees either way: the lid (A_futa) is a wall at z 0 from
+# x 620 to 680, so a gust from the south, facing north, never touches it (the first probe: 400 frames, nothing).
+# From here a side ray from Flurrie (in front of Mario, ~606 8) crosses z 0 at x 622..680.
+hold x 300                        # Flurrie's gust east along the wall
+wait 30
+press_until_control a 1500
+where
+where hits futa
+# the same from the mouth's east side facing west (nothing left to blow if the first took it: 392 by now)
+walk_to 696 30 400
+walk_to 684 14 300
+where
+hold x 300
+wait 30
+press_until_control a 1500
+where
+where hits futa
+# into the tunnel and up its ramp to the landing (y -440)
+walk_to 650 -45 600
+walk_to 600 -45 600
+walk_to 345 -45 900
+where
+where hits
+where mobjs
+save
+end

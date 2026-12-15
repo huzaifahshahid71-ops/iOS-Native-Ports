@@ -1,0 +1,87 @@
+{
+ "desc": "PM64 partners carried over (pm64_partners on, the rest of the PM64 pack off) on Classic, Original with the ROM linked: the Start menu's Presets row says Custom: Classic, Original, Paper Mario 64 (partly); the setup page's title says the same, the PM64 box has the mixed mark (a filled square) and its help says Some of this pack is on: 1 of N and Tick it to turn all of it on; What differs names Paper Mario 64 partners, On (this setup: Off); back up on the pack, A ticks it (all of it on, at once) and A again unticks it (all of it off, the partners too): the page then says Now: Classic, Original, and Undo would put the partners back",
+ "groups": [
+  "setups",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PRESETS_TEST": "show",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_SETUP_USE": "classic,original,",
+  "TTYD_SETUP_THEN": "pm64_partners=1"
+ },
+ "log_must": [
+  "\\[setup\\] then: pm64_partners=1",
+  "\\[setup\\] shown: Custom, nearest Classic, Original \\(1 differ",
+  "\\[setup\\] custom summary: Classic, Original, Paper Mario 64 \\(partly\\)",
+  "\\[setup\\] partly: Paper Mario 64 1 of \\d+",
+  "\\[setup\\] away: pm64_partners \\(.*\\): On, this setup Off",
+  "\\[setup\\] page opened",
+  "\\[setup\\] page cursor: Paper Mario 64",
+  "\\[setup\\] page: Paper Mario 64 on",
+  "\\[setup\\] put in place: Classic, Original, Paper Mario 64 \\(packs 001",
+  "\\[setup\\] page: Paper Mario 64 off",
+  "\\[setup\\] put in place: Classic, Original \\(packs 000, \\d+ settings changed\\)",
+  "\\[setup\\] changed: pm64_partners=0"
+ ],
+ "log_must_not": [
+  "\\[setup\\] partly: (Classic\\+|Remake|Story|Challenge) "
+ ],
+ "timeout": 150,
+ "input": [
+  "wait 200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 10",
+  "press a",
+  "wait 60",
+  "shot pm64_partly_row",
+  "press a",
+  "wait 60",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press right",
+  "wait 20",
+  "shot pm64_partly_pack",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press right",
+  "wait 20",
+  "shot pm64_partly_differs",
+  "press up",
+  "wait 10",
+  "press up",
+  "wait 10",
+  "press up",
+  "wait 10",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot pm64_partly_used",
+  "end"
+ ],
+ "expect_shots": [
+  "pm64_partly_row",
+  "pm64_partly_pack",
+  "pm64_partly_differs",
+  "pm64_partly_used"
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "desc": "Issue #120: chapter 1 over (Koops has left with Mario, STORY_STG1_20_KOOPS_LEAVES), Petalburg's west gate (nok_00 w_bero) to Petal Meadows (hei_01): the room loads and Peach's mail plays there west of x 200 (63), no crash",
+ "groups": [
+  "exits",
+  "gh_issues",
+  "release"
+ ],
+ "versions": [
+  "jp",
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "62",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "until still 1200",
+  "wait 30",
+  "where",
+  "goto -420 0 0",
+  "wait 2",
+  "stick -127 0 120",
+  "wait_map hei_01 900",
+  "where",
+  "wait 60",
+  "stick -127 0 200",
+  "where",
+  "press_until_story a 63 3000",
+  "wait 120",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'hei_01'",
+  "^\\[input\\] where: map 'hei_01'.*story 63\\b",
+  "^\\[input\\] end"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,67 @@
+{
+ "desc": "Action commands, attacks Automatic (#89): Power Bounce (the repeating jump players call Multibounce) on a normal enemy at Petal Meadows (hei_00, battle 4, kept alive with foe_hp 99). Every press lands for the player, and a normal enemy's own soft cap is far above a boss's, so before the fix Mario bounced forever; now he stops at a boss's cap of 10 and the partner's turn comes. Multibonk shares the same cap (mario_get_renzoku_count_max). The bounces in the log (TTYD_AC_LOG)",
+ "groups": [
+  "ac_auto",
+  "release"
+ ],
+ "new": true,
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "settings": {
+  "ac_attack_assist": 2
+ },
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "timeout": 400,
+ "input": [
+  "wait 60",
+  "practice wear 0xF1",
+  "practice wear 0xF2",
+  "maxfp 50",
+  "fp 50",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "fp 50",
+  "wait 30",
+  "shot ring",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 12",
+  "stick 0 -127 3",
+  "wait 12",
+  "shot list",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot bouncing",
+  "wait_command partner 3000",
+  "shot partner_turn",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "bouncing",
+  "partner_turn"
+ ],
+ "log_must": [
+  "^\\[ac\\] bounce 10: soft cap \\d+, auto 1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[ac\\] bounce (1[1-9]|[2-9]\\d|\\d{3,}):",
+  "OSPanic"
+ ]
+}

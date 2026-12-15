@@ -1,0 +1,42 @@
+{
+ "desc": "The curtain call skipped: B pressed (v2: A is the next performer) while the performers bow ends it at once (the models let go, the battle over with no reward) and Mario is back in Rogueport with the controls his",
+ "groups": [
+  "postgame",
+  "t_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3",
+  "TTYD_CURTAIN_TEST": "replay",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SET_lab_curtain_call": "1"
+ },
+ "input": [
+  "wait_seq 4 1500",
+  "wait 500",
+  "press b",
+  "wait_map gor_01 1500",
+  "wait 100",
+  "shot cc_skipped",
+  "end"
+ ],
+ "expect_shots": [
+  "cc_skipped"
+ ],
+ "log_must": [
+  "^\\[curtain\\] start \\(again\\) from gor_01",
+  "^\\[curtain\\] skipped"
+ ],
+ "log_must_not": [
+  "\\[curtain\\] done",
+  "\\[curtain\\] test refused",
+  "OSPanic"
+ ],
+ "timeout": 200
+}

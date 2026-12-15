@@ -1,0 +1,85 @@
+{
+ "desc": "Luigi's partners' Party tab by keyboard on the Japanese JP disc: Start (Return), the Party tab, the Luigi's partners page, Right through the friends, every name in the game's own language (キック, チェリー, トルク, ラクガン, ス・クリーミ), never the English ones. Needs the keyboard (no keyboard on headless)",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_alldiscs",
+  "luigi_partners_partytab"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 2,
+  "widescreen": 0,
+  "window_w": 960,
+  "window_h": 720,
+  "background_input": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "key Return 4",
+  "wait 60",
+  "key Right 4",
+  "wait 30",
+  "key Right 4",
+  "wait 30",
+  "key Space 4",
+  "wait 60",
+  "shot party_luigi_first",
+  "key Right 4",
+  "wait 50",
+  "shot browse_1",
+  "key Right 4",
+  "wait 50",
+  "shot browse_2",
+  "key Right 4",
+  "wait 50",
+  "shot browse_3",
+  "key Right 4",
+  "wait 50",
+  "shot browse_4",
+  "key Space 4",
+  "wait 90",
+  "shot swapped",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] .*in partner slot \\d"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "file_must_not": {
+  "tr_miss.txt": [
+   "(?m)^\\w+\\t\\w+\\t(Blooey|Jerry|Torque|Hayzee|Screamy)$"
+  ]
+ },
+ "timeout": 400,
+ "expect_shots": [
+  "party_luigi_first",
+  "browse_1",
+  "browse_2",
+  "browse_3",
+  "browse_4",
+  "swapped"
+ ]
+}

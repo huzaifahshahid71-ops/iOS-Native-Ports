@@ -1,0 +1,59 @@
+{
+ "desc": "Chapter 4 while Doopliss has Mario's name and body (jin_04, story 205), Wardrobe sky-blue cap and white overalls; Mario stands, swings the hammer, walks, jumps (a 240-frame burst): the remake look on: Mario is the GameCube's flat purple silhouette in every frame, never the remake's model in his (Wardrobe) colours (playtest 4, 12-12: the remake's poses drew him in full colour)",
+ "groups": [
+  "shadowm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "jin_04",
+  "TTYD_STORY": "205",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_USER_SHOT": "@hb:240",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_TEXPACK": "0"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "cosmetic_cap": 8,
+  "cosmetic_overalls": 5,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "shot still",
+  "shot hb",
+  "press b",
+  "wait 40",
+  "press b",
+  "wait 40",
+  "hold right 30",
+  "press b",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "hold left 30",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] a_mario[^:]*: coloured by a map TEV callback \\(Shadow Mario\\): the GameCube's draw$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

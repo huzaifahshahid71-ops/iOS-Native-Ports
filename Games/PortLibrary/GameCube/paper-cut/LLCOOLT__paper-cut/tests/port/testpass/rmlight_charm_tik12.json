@@ -1,0 +1,64 @@
+{
+ "desc": "Remake look, Merlee's charm (tik_12): the four light switches of the scene play with the times (and the wait before the light comes back as the cube lands) read from the player's own remake scripts; captures as the crystal ball's light starts and ends",
+ "groups": [
+  "remake_rooms",
+  "remake_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_SUBPARAMS_LOG": "1",
+  "TTYD_REMAKE_SUBPARAMS_SHOTS": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "tik_12",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_STORY_KICK": "rel_tik__majinaisi_table_talk",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_CONTROL_WATCH": "120"
+ },
+ "settings": {
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "background_input": 1,
+  "skip_scenes": 0
+ },
+ "user_files": [
+  "tests/port/testpass/scenes/seen/gameplus_us_file1.txt",
+  "tests/port/testpass/scenes/seen/gameplus_us_seen.txt",
+  "tests/port/testpass/scenes/seen/gameplus_jp_file1.txt",
+  "tests/port/testpass/scenes/seen/gameplus_jp_seen.txt",
+  "tests/port/testpass/scenes/seen/gameplus_eu_file1.txt",
+  "tests/port/testpass/scenes/seen/gameplus_eu_seen.txt",
+  "tests/port/testpass/scenes/give/mods"
+ ],
+ "input": [
+  "wait 2700",
+  "end"
+ ],
+ "expect_shots": [
+  "sub_C2_before",
+  "sub_C2_after"
+ ],
+ "log_must": [
+  "^\\[subparams\\] charm_start: C1 over [1-9][0-9]* ms after [0-9]+ ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] blend C1 done after [1-9][0-9]* ms",
+  "^\\[subparams\\] charm_ball: C2 over [1-9][0-9]* ms after [0-9]+ ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] blend C2 done after [1-9][0-9]* ms",
+  "^\\[subparams\\] charm_land: C1 over [1-9][0-9]* ms after [1-9][0-9]* ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] charm_end: default over [1-9][0-9]* ms after [0-9]+ ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] blend default done after [1-9][0-9]* ms"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

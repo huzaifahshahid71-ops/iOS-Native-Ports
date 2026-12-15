@@ -1,0 +1,60 @@
+{
+ "desc": "Achievements: Halfway Down (pit_50) earned on file 1 in the field: the state its play leaves (flag 5079) reached after the file's first look, so it is earned now: its line, its toast, the toast's stills and clip",
+ "groups": [
+  "gameplay_matrix",
+  "gm_achv"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_ACHIEVEMENT_FILE": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "achievements": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "flag 5079",
+  "wait 45",
+  "shot 01_toast",
+  "wait 90",
+  "shot 02_toast_late",
+  "wait 200",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "01_toast"
+ ],
+ "log_must": [
+  "^\\[achievement\\] Halfway Down$",
+  "^\\[achievement\\] toast shown: Halfway Down$"
+ ],
+ "log_must_not": [
+  "^\\[achievement\\] Halfway Down \\(already done\\)$"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 1200,
+  "window": "640x480",
+  "feature": "Achievement toast: Halfway Down",
+  "shows": "Halfway Down earned: its toast"
+ }
+}

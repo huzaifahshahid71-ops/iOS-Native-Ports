@@ -1,0 +1,106 @@
+{
+ "desc": "Fast travel's map on a phone held on its side (the touch build, 2532 x 1170): the three rooms walked, Rogueport's rooms; a finger on a room picks it and shows its picture, a second finger on it opens its ways in; every box checked for overlap (TTYD_UI_OVERLAP)",
+ "groups": [
+  "ftmap",
+  "travel",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "1188",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,0,141,0,102",
+  "TTYD_UI_OVERLAP": 1
+ },
+ "settings": {
+  "fast_travel": 1,
+  "widescreen": 1,
+  "window_w": 2532,
+  "window_h": 1170
+ },
+ "input": [
+  "wait 240",
+  "walk_to e_bero 1800",
+  "wait 240",
+  "walk_to w_bero 1800",
+  "wait 30",
+  "walk_to w_bero 1800",
+  "until still 960",
+  "wait 120  # dwell: gor_03's picture, taken after 45 quiet frames",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "shot journal_map",
+  "press a",
+  "wait 90",
+  "dev wait 20",
+  "dev finger troom:gor_02",
+  "dev wait 30",
+  "shot t1_gor_02",
+  "dev finger troom:gor_01",
+  "dev wait 30",
+  "shot t2_gor_01",
+  "dev finger troom:gor_01",
+  "dev wait 40",
+  "shot t3_ways_gor_01",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "dev touch b 4",
+  "dev wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "journal_map",
+  "t1_gor_02",
+  "t2_gor_01",
+  "t3_ways_gor_01"
+ ],
+ "log_must": [
+  "^\\[thumbs\\] gor_01 taken \\(128x96",
+  "^\\[thumbs\\] gor_02 taken \\(128x96",
+  "^\\[thumbs\\] gor_03 taken \\(128x96",
+  "^\\[warpmap\\] area gor \\(",
+  "^\\[travel\\] preview gor_01: picture$",
+  "^\\[travel\\] preview gor_02: picture$",
+  "\\[flows\\] finger troom:gor_02: at ",
+  "^\\[warpmap\\] room gor_01 \\(",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[thumbs\\] .*cannot write",
+  "\\[thumbs\\] the picture can't be read",
+  "\\[flows\\] FAIL",
+  "^\\[ui-overlap\\] .* over "
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true,
+ "build": "touch"
+}

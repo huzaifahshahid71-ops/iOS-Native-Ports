@@ -1,0 +1,54 @@
+{
+ "desc": "Flicker sweep: Rogueport station (gor_04) with the remake on as on a phone (TTYD_REMAKE_PHONE=1), come in from gor_03 by s_bero as a player does: the trains stand in C2 with no C1 idle under it (the running train's wheels and rods turned under the stopped state and the bake shade under the platform went dark 13 frames in every 40: the station flicker). 240 frames shown, Mario still; no cell pops and comes back (flicker_check), the C2 hold logged",
+ "groups": [
+  "remake_flicker"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "320x240",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_USER_SHOT": "@flk:240",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_REMAKE_PHONE": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "practice warp gor_04",
+  "wait_map gor_04 900",
+  "wait 180",
+  "shot flk",
+  "wait 250",
+  "end"
+ ],
+ "flicker_check": {
+  "dir": "burst",
+  "frames": 240
+ },
+ "log_must": [
+  "^\\[burst\\] done: 240 frames \\(0 failed\\)",
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] restvis gor_04 #hfd1d3caa42ddfc37\\.bfres\\.zst #hfd1d3caa42ddfc37: in C2, no C1 idle under it$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

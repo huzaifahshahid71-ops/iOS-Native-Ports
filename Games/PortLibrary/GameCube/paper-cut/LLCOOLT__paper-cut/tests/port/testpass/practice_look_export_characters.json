@@ -1,0 +1,58 @@
+{
+ "desc": "Mods > Export characters ($TTYD_EXPORT_CHARACTER, as its Export button): Mario's field model, Paper Cut's own Luigi and a Goomba exported to exports/<name>/ in the user folder: each one's model and texture files and a manifest.json naming its animations (docs/CHARACTERS.md); then the Mods tab's rows seen",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXPORT_CHARACTER": "a_mario,c_luigi_pc,c_kuribo",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Export characters",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "input": [
+  "wait 200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot mods_tab",
+  "end"
+ ],
+ "expect_shots": [
+  "mods_tab"
+ ],
+ "log_must": [
+  "^\\[export\\] a_mario: [1-9]\\d* animations, (textures \\S+|no texture file) -> ",
+  "^\\[export\\] c_luigi_pc: [1-9]\\d* animations, (textures \\S+|no texture file) -> ",
+  "^\\[export\\] c_kuribo: [1-9]\\d* animations, (textures \\S+|no texture file) -> ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "^\\[export\\] \\S+: not "
+ ],
+ "timeout": 420,
+ "new": true,
+ "file_must": {
+  "user/exports/a_mario/manifest.json": [
+   "\"model\": \"a_mario\"",
+   "\"animations\": \\[\\{\"name\""
+  ],
+  "user/exports/c_luigi_pc/manifest.json": [
+   "\"model\": \"c_luigi_pc\"",
+   "\"animations\": \\[\\{\"name\""
+  ],
+  "user/exports/c_kuribo/manifest.json": [
+   "\"model\": \"c_kuribo\"",
+   "\"animations\": \\[\\{\"name\""
+  ]
+ }
+}

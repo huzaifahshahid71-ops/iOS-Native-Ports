@@ -1,0 +1,50 @@
+{
+ "desc": "A settings.txt from before the recap's switch went (no recap_060 mark) whose \"Previously on...\" switch was on (lab_recap 1): once, Story recap stays on (recap_on 1), and a chapter 3 save loaded as eight days away opens its recap with no TTYD_LABS (recap has no switch now: settings merge 8)",
+ "groups": [
+  "recap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "42_egg"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_RECAP_AGE_DAYS": "8",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "settings": {
+  "recap_060": 0,
+  "lab_recap": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 360",
+  "shot recap_page1",
+  "end"
+ ],
+ "expect_shots": [
+  "recap_page1"
+ ],
+ "log_must": [
+  "^\\[recap\\] from the settings before its switch went: on$",
+  "^\\[recap\\] shown \\(after days away\\)",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "(?m)^extra\\trecap_on\\t1\\t",
+   "(?m)^extra\\trecap_060\\t1\\t"
+  ]
+ },
+ "timeout": 240
+}

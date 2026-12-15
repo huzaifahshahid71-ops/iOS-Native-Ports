@@ -1,0 +1,38 @@
+{
+ "desc": "replays across versions: replay_slash_record's recording as 0.5.0 made it: refused as an earlier release's game (game logic 4)",
+ "groups": [
+  "replay",
+  "replay_versions"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_dir_slash": true,
+ "user_from": "replay_slash_record",
+ "user_gen": [
+  {
+   "script": "tools/port/replay_tool.py",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/replay_slash_record/{version}/slash.replay",
+    "--version",
+    "0.5.0",
+    "--strip-vers"
+   ],
+   "dest": "replays/replay_versions_050_refused.pcreplay"
+  }
+ ],
+ "env": {
+  "TTYD_REPLAY_PLAY": "{out}/user/replays/replay_versions_050_refused.pcreplay",
+  "TTYD_REPLAY_EXIT": "1"
+ },
+ "log_must": [
+  "^\\[replay\\] refused: made with Paper Cut 0\\.5\\.0 \\(format 2, game logic 4; .*an earlier release's game"
+ ],
+ "log_must_not": [
+  "test: done"
+ ],
+ "timeout": 240,
+ "exit": [
+  5
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from general_photo_mode_key: Photo mode by its key (P) in Rogueport's plaza: the game holds, the photo mode's frame and help over it, P again: back to play",
+ "groups": [
+  "remake_feat",
+  "remake_feat_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_HOLD_TEST": "60",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "key P",
+  "wait 90",
+  "shot photo_open",
+  "wait 120",
+  "key P",
+  "wait 90",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Photo mode",
+  "shows": "the field -> P: photo mode over the held game -> P: back to play"
+ },
+ "expect_shots": [
+  "photo_open_ui"
+ ],
+ "log_must": [
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 240,
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

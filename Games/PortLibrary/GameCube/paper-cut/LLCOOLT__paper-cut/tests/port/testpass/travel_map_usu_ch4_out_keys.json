@@ -1,0 +1,75 @@
+{
+ "desc": "Fast travel by the Journal's map (the keyboard) while Doopliss has Mario's name (story 205): from Twilight Town, Rogueport is refused (usu_00.c bero_oshimodo: its pipe pushes Mario back from STORY_STG4_10_DOOPLISS_BATTLE to STORY_STG4_15_02_BACK_TO_NORMAL); the room greyed says why, {A} buzzes; the trail (gra_00) still travels",
+ "groups": [
+  "travel",
+  "travel_gate",
+  "travel_map"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "usu_00",
+  "TTYD_STORY": "205",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_gate.txt",
+  "TTYD_TRAVEL_AREA": "gor,gra"
+ },
+ "input": [
+  "wait 240",
+  "wait 300  # dwell: the room's notices settle before the first Start",
+  "dev wait 10",
+  "dev mash key start menu 300",
+  "dev wait 30",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 80",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 50",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 20",
+  "dev key b 4",
+  "dev wait 40",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 50",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warpmap\\] area gor \\(",
+  "^\\[warpmap\\] room gor_0. refused: Not now: the story keeps Mario in this area\\.$",
+  "^\\[warpmap\\] area gra \\(",
+  "^\\[travel\\] trip: gra_00 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[travel\\] trip: gor_",
+  "^\\[travel\\] (dropped)"
+ ],
+ "timeout": 360
+}

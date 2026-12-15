@@ -1,0 +1,132 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 12:00:00 -0500
+Subject: [PATCH] display: the post filter's strength
+
+aurora_set_post_strength(percent): how strong the presented picture's post
+filter is, 100 as it was. Paper grain reads it: less is a whisper of fibres,
+more a thick page whose coarser fibres and warmer tint come in with it. Sent
+in the resample uniform's post mode, bits 8-15 (0 there reads as 100).
+---
+diff --git a/include/aurora/display.h b/include/aurora/display.h
+index a743b17..95334db 100644
+--- a/include/aurora/display.h
++++ b/include/aurora/display.h
+@@ -50,6 +50,9 @@ void aurora_set_msaa(int samples);
+ /** A filter over the presented picture (not ImGui): 0 none, 1 CRT, 2 paper grain, 3 sharpen. Default 0. */
+ void aurora_set_post_filter(int mode);
+ 
++/** The post filter's strength, in percent (1-255; 100 the filter as it was): paper grain's fibres. Default 100. */
++void aurora_set_post_strength(int percent);
++
+ /**
+  * Variable refresh rate: present without waiting for vblank (Immediate) whatever vsync says, so a VRR display
+  * shows each frame when it comes; the application paces. Default false.
+diff --git a/lib/aurora.cpp b/lib/aurora.cpp
+index 16afef9..613329d 100644
+--- a/lib/aurora.cpp
++++ b/lib/aurora.cpp
+@@ -730,6 +730,13 @@ void aurora_set_post_filter(int mode) {
+   (void)mode;
+ #endif
+ }
++void aurora_set_post_strength(int percent) {
++#ifdef AURORA_ENABLE_GX
++  aurora::webgpu::set_post_strength(percent);
++#else
++  (void)percent;
++#endif
++}
+ void aurora_set_vrr(bool enabled) {
+ #ifdef AURORA_ENABLE_GX
+   aurora::webgpu::set_vrr(enabled);
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index 659bc23..0021320 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -89,6 +89,7 @@ static std::atomic_bool g_initialized = false;
+ static std::atomic_bool g_vsyncEnabled = true;
+ static std::atomic_bool g_vrrEnabled = false; // aurora_set_vrr
+ static std::atomic_int g_postFilter = 0;      // aurora_set_post_filter
++static std::atomic_int g_postStrength = 100;  // aurora_set_post_strength: percent
+ // Video memory ran out (an OutOfMemory error, any backend): counted, never fatal (AuroraOutOfMemoryCount)
+ static std::atomic_uint32_t g_outOfMemory = 0;
+ 
+@@ -196,7 +197,7 @@ struct ResampleUniformBlock {
+   uint32_t samplerMode = 0;
+   float frameWidth = 0.f;
+   float frameHeight = 0.f;
+-  uint32_t postMode = 0; // aurora_set_post_filter
++  uint32_t postMode = 0; // aurora_set_post_filter; bits 8-15 aurora_set_post_strength's percent (0: 100)
+   float time = 0.f;      // seconds, for the filters that move
+ };
+ 
+@@ -323,8 +324,15 @@ fn post_paper(color: vec3<f32>, frag: vec2<f32>) -> vec3<f32> {
+     let p = frag / scale;
+     let fibres = value_noise(p * vec2(0.08, 0.5)) * 0.5 + value_noise(p * vec2(0.5, 0.06)) * 0.5;
+     let speckle = hash12(floor(p * 1.5));
+-    let grain = 0.93 + 0.05 * fibres + 0.03 * speckle;
+-    return color * grain * vec3(1.02, 1.0, 0.95);
++    // the strength (aurora_set_post_strength): 1 as before; less a whisper of fibres, more a thick page, its
++    // coarser fibres and warmer tint coming in with it
++    let bits = (uniforms.post_mode >> 8u) & 0xFFu;
++    let k = select(f32(bits) / 100.0, 1.0, bits == 0u);
++    let coarse = value_noise(p * vec2(0.03, 0.2)) * 0.5 + value_noise(p * vec2(0.2, 0.025)) * 0.5;
++    let thick = clamp(k - 1.0, 0.0, 2.0);
++    let grain = 1.0 + k * (-0.07 + 0.05 * fibres + 0.03 * speckle) + thick * 0.03 * (coarse - 0.5);
++    let warm = mix(vec3(1.0), vec3(1.02, 1.0, 0.95), clamp(k, 0.0, 1.0) + thick * 0.4);
++    return color * grain * warm;
+ }
+ 
+ // Sharpen: an unsharp mask from the four neighbours
+@@ -342,11 +350,12 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
+         color = sample_area(in.position);
+     }
+     var rgb = color.rgb;
+-    if (uniforms.post_mode == 1u) {
++    let mode = uniforms.post_mode & 0xFFu;
++    if (mode == 1u) {
+         rgb = post_crt(rgb, in.uv, in.position.xy);
+-    } else if (uniforms.post_mode == 2u) {
++    } else if (mode == 2u) {
+         rgb = post_paper(rgb, in.position.xy);
+-    } else if (uniforms.post_mode == 3u) {
++    } else if (mode == 3u) {
+         rgb = post_sharpen(rgb, in.uv);
+     }
+     return vec4(rgb, 1.0);
+@@ -424,6 +433,9 @@ wgpu::PresentMode select_present_mode(const wgpu::SurfaceCapabilities& capabilit
+ }
+ 
+ void set_post_filter(int mode) noexcept { g_postFilter.store(std::clamp(mode, 0, 3), std::memory_order_relaxed); }
++void set_post_strength(int percent) noexcept {
++  g_postStrength.store(std::clamp(percent, 1, 255), std::memory_order_relaxed);
++}
+ 
+ void set_vrr(bool enabled) noexcept {
+   if (g_vrrEnabled.exchange(enabled, std::memory_order_acq_rel) == enabled) {
+@@ -1079,7 +1091,8 @@ static const TextureWithSampler& resample_present_source_only(const wgpu::Comman
+       .samplerMode = larger && window::super_sample() > 1 ? 1u : sampler_mode(g_Resampler),
+       .frameWidth = static_cast<float>(width),
+       .frameHeight = static_cast<float>(height),
+-      .postMode = static_cast<uint32_t>(g_postFilter.load(std::memory_order_relaxed)),
++      .postMode = static_cast<uint32_t>(g_postFilter.load(std::memory_order_relaxed)) |
++                  static_cast<uint32_t>(g_postStrength.load(std::memory_order_relaxed)) << 8,
+       .time = std::fmod(std::chrono::duration<float>(std::chrono::steady_clock::now().time_since_epoch()).count(),
+                         3600.f),
+   };
+diff --git a/lib/webgpu/gpu.hpp b/lib/webgpu/gpu.hpp
+index c1ab0ff..d86395f 100644
+--- a/lib/webgpu/gpu.hpp
++++ b/lib/webgpu/gpu.hpp
+@@ -106,6 +106,7 @@ void note_out_of_memory(std::string_view message) noexcept;
+ bool initialize(AuroraBackend backend, bool allowCpu, bool acceptDeviceErrors = false);
+ bool init_device_creation_failed() noexcept;
+ void set_post_filter(int mode) noexcept; // aurora_set_post_filter
++void set_post_strength(int percent) noexcept; // aurora_set_post_strength
+ void set_vrr(bool enabled) noexcept;     // aurora_set_vrr
+ void shutdown();
+ void release_surface() noexcept;
+-- 
+2.45.0
+

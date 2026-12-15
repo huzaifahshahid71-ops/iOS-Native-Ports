@@ -1,0 +1,42 @@
+{
+ "desc": "Effect blending at 144 Hz, Petal Meadows (hei_01): every in-between frame checked ($TTYD_INTERP_CHECK): each effect's colours, flags and ids drawn as one of the two game frames has them, only its f32s blended (a player's flashes on a 144 Hz handheld)",
+ "groups": [
+  "interp",
+  "interp_check"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1800,
+  "TTYD_FRAMERATE": 144,
+  "TTYD_INTERP_CHECK": 1
+ },
+ "input": [
+  "wait 200",
+  "stick 127 0 90",
+  "stick -127 0 90",
+  "stick 0 127 80",
+  "stick 0 -127 80",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to hei_01\\b",
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[input\\] end$",
+  "^\\[interp-check\\] \\d+ in-between frames: [1-9]\\d* effect regions, [1-9]\\d* f32 words, 0 fails$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "^\\[interp-check\\] FAIL",
+  "^\\[interp-check\\] .* [1-9]\\d* fails$"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,71 @@
+{
+ "desc": "Graduation 0.7.0, mode switches on the Modes tab: the eight switches (Versus battle, Raid boss, Boss refights, Endless Glitz Pit, Exhibition matches, Chapter select, Trophy room, Screening room) off (mode_on_* 0): the Start menu's Modes tab shown (its first page), then every Modes page's rows as built ($TTYD_SUBTABS_DUMP): none of the eight is there, Boss rush and Tattle cards (on) are. With them on, subtabs_b_dump lists all eight. 16:9",
+ "groups": [
+  "grad070",
+  "grad070_modesw"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SUBTABS_DUMP": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "mode_on_versus": 0,
+  "mode_on_raid": 0,
+  "mode_on_refights": 0,
+  "mode_on_endless_pit": 0,
+  "mode_on_exhibitions": 0,
+  "mode_on_chapters": 0,
+  "mode_on_trophy_room": 0,
+  "mode_on_screening": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right modes 600",
+  "wait 40",
+  "shot modes_tab",
+  "press_until_tab right settings 600",
+  "press a",
+  "wait 90",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "modes_tab"
+ ],
+ "log_must": [
+  "^\\[subtabs-dump\\] Modes/\\S+\\t[^\\t]*\\t\\d+\\t\\d+\\tBoss rush$",
+  "^\\[subtabs-dump\\] Modes/\\S+\\t[^\\t]*\\t\\d+\\t\\d+\\tTattle cards$",
+  "^\\[subtabs-dump\\] done$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[subtabs-dump\\] Modes/\\S+\\t[^\\t]*\\t\\d+\\t\\d+\\t(Versus battle|Raid boss|Boss refights|Endless Glitz Pit|Exhibition matches|Chapter select|Trophy room|Visit the screening room)$",
+  "font: no glyph for",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Mode switches: the Modes tab",
+  "shows": "eight modes off: the Modes tab without them"
+ }
+}

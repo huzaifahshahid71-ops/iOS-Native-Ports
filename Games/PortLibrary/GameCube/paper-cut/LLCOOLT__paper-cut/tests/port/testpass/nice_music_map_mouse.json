@@ -1,0 +1,104 @@
+{
+ "desc": "Music on the map, the mouse alone: turned on with a click on its row (Audio, Soundtrack), tagged Experimental, the menu closed by right clicks; then the map plays the place's music",
+ "groups": [
+  "niceties",
+  "nice_music_map",
+  "niceties_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PAUSE_ROW": "Audio/Soundtrack/Music on the map",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1"
+ },
+ "settings": {
+  "music_map_preview": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot row_before",
+  "dev click row:Music_on_the_map",
+  "dev wait 120",
+  "shot row_after",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "shot journal",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "shot map",
+  "wait_journal_map gor 600",
+  "wait 90",
+  "shot preview",
+  "press start",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] set Music on the map: .*\\(1\\)$",
+  "^\\[map music\\] [a-z]{3}: BGM_",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 600,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^music_map_preview=1$"
+  ]
+ },
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

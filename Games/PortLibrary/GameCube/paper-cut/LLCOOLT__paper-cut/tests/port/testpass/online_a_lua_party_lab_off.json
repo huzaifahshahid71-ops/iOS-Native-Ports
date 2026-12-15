@@ -1,0 +1,64 @@
+{
+ "desc": "Lua party modes online with their Lab (Party modes from Lua mods) off: both games run the same Lua mod (files/luaparty) in a room on the stand-in relay, every other Lab on; the host's start ($TTYD_LUA_PARTY_START, as the page's row would) is refused with the Lab's line and nothing is asked of the guest, whose game would also turn an ask away (the Lab off: no trace of the mode on either screen)",
+ "groups": [
+  "online",
+  "online_aurora",
+  "mods",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_files": [
+  "tests/port/testpass/files/luaparty/mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_LABS": "all,-lua_party"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 1100"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_LUA_PARTY_START": "quick@600"
+    },
+    "log_must": [
+     "^\\[sync\\] f\\d+ labs: lua_party off: a Lua party mode's start refused",
+     "^\\[luaparty\\] test start refused: Party modes from Lua mods are in Labs: switch them on there first\\.$"
+    ],
+    "log_must_not": [
+     "^\\[luaparty\\] quick asked of everyone",
+     "^\\[luaparty\\] quick started"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 1100"
+    ],
+    "log_must_not": [
+     "^\\[luaparty\\] the host asks for quick",
+     "^\\[luaparty\\] quick started"
+    ],
+    "backend": "offscreen"
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "log_must_not": [
+  "(?i)lua: .*error"
+ ],
+ "timeout": 300,
+ "new": true
+}

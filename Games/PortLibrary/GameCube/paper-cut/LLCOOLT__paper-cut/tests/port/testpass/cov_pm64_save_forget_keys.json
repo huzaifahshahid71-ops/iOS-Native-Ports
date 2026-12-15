@@ -1,0 +1,158 @@
+{
+ "desc": "Lab pm64_save alone, the keyboard: Start > Settings > Enhancements > Paper Mario 64 > Your Paper Mario save (TTYD_PAUSE_ROW: the cursor on the row, setup), its form: the found file's Check row, the save found and Star Rod Veteran earned; then down to Forget and A twice (its confirm): the find is forgotten (the form's note says so and the form says Not found yet; the setting back to 0 in the settings dump)",
+ "groups": [
+  "cov_060",
+  "lab_pm64_save"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "pm64_save",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Your Paper Mario save",
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "achievements": 1
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_save.py",
+   "args": [
+    "--order",
+    "z64",
+    "--kind",
+    "fla"
+   ],
+   "dest": "pm64/test.fla"
+  }
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "dev wait 120",
+  "shot clip_start",
+  "dev key start 4",
+  "dev wait 30",
+  "dev ifnot menu then key start 4",
+  "dev wait 30",
+  "dev ifnot menu then key start 4",
+  "dev wait 30",
+  "dev ifnot menu then key start 4",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev wait 50",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev wait 4",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 4",
+  "dev wait 60",
+  "shot row",
+  "shot row_set",
+  "dev key a 4",
+  "dev wait 4",
+  "dev wait 40",
+  "shot form",
+  "dev key down 4",
+  "dev wait 4",
+  "dev wait 15",
+  "dev key down 4",
+  "dev wait 4",
+  "dev wait 15",
+  "shot form_file",
+  "dev key a 4",
+  "dev wait 4",
+  "dev wait 60",
+  "shot checked",
+  "dev key down 4",
+  "dev wait 20",
+  "shot forget_row",
+  "dev key a 4",
+  "dev wait 30",
+  "shot forget_confirm",
+  "dev key a 4",
+  "dev wait 60",
+  "shot forgotten",
+  "dev key esc 4",
+  "dev wait 4",
+  "dev wait 30",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev wait 30",
+  "dev wait 30",
+  "dev ifnot menu closed then key esc 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "form",
+  "form_file",
+  "checked",
+  "forget_row",
+  "forget_confirm",
+  "forgotten"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Your Paper Mario save': (the cursor on it|found on the [^']+ page)",
+  "^\\[pm64\\] save: a Paper Mario save found \\(3 save blocks, 131072 bytes\\)",
+  "^\\[achievement\\] Star Rod Veteran( \\(already done\\))?$",
+  "^\\[pm64\\] save: forgotten$",
+  "^\\[pause\\] A Paper Mario save: Forgotten: point to your save again any time\\.$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "^extra\tachievements_pm64_save\t0\t"
+  ]
+ },
+ "timeout": 400,
+ "start": "gor_01.s405",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Your Paper Mario save: found, then Forget (Lab pm64_save)",
+  "shows": "the form, Check, Star Rod Veteran, Forget"
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "desc": "Ideas 2, Quicker little moments (pipe trips) and Signposts on pipes and doors (Quicker moments turned on; Signposts on by default): Mario goes down Rogueport's east pipe (gor_02) to the underground (tik_01), the trip at 2x until his control is back; coming out of tik_01's pipe from Rogueport (a way he has now used), standing by it, its signpost says it leads to Rogueport",
+ "groups": [
+  "ideas2",
+  "ideas2_b2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_SET_quick_moments": "1",
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "goto dokan",
+  "hold down 40",
+  "wait_map tik_01 3000",
+  "press_until_control b 1500",
+  "wait 60",
+  "expect control",
+  "end"
+ ],
+ "log_must": [
+  "^\\[explore\\] quick: pipe trip at 2x$",
+  "^\\[explore\\] signpost pipe dokan_2 -> gor_02: Rogueport$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 400,
+ "settings": {
+  "background_input": 1
+ }
+}

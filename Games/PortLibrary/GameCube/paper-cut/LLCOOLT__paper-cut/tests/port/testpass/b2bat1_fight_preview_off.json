@@ -1,0 +1,54 @@
+{
+ "desc": "Fight preview off: the same foe, no card",
+ "groups": [
+  "battle_notes",
+  "fight_preview"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_FIGHT_PREVIEW_TEST": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "fight_preview": 0
+ },
+ "input": [
+  "wait 240",
+  "flag 4475",
+  "flag 4476",
+  "flag 4477",
+  "press_until_control b 1500",
+  "wait 30",
+  "wait 20",
+  "shot card",
+  "wait 60",
+  "shot card_later",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "font: no glyph for",
+  "\\[fight preview\\] (?!room:|test:)"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "card",
+  "card_later"
+ ]
+}

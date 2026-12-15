@@ -1,0 +1,102 @@
+{
+ "desc": "Chapter select from the stage door (tik_05) by the controller: its question's 'Chapters 5 to 8...' turns the page; Chapter 5 picked: the chapter starts again (answer 5).",
+ "groups": [
+  "cov_060",
+  "lab_world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_05",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_dungeon_master": "1",
+  "TTYD_SET_mode_on_leaderboards": "1",
+  "TTYD_SET_mode_on_pit_coop": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto -200 0 330",
+  "wait 30",
+  "hold up 4",
+  "wait 40",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot talk",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot choice",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until choice 900",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot question",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until choice 900",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot page2",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev wait 600",
+  "shot started",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "question",
+  "page2",
+  "started"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_door: Chapter select \\(answer 5\\) to start",
+  "\\[world\\] pc_we_door: the mode started",
+  "\\[chapters\\] chapter 5 again from tik_05",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] the Start menu: "
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

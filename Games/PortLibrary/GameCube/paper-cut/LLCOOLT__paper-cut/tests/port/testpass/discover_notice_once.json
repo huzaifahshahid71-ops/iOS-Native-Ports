@@ -1,0 +1,35 @@
+{
+ "desc": "Finding features: a feature ready shows its one-line notice once, at a quiet moment in the field; ready again later (the same feature, the same file) it is told already and no second notice comes",
+ "groups": [
+  "discover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_DISCOVER": "1",
+  "TTYD_DISCOVER_POLL": "0",
+  "TTYD_DISCOVER_READY": "play_as@60,play_as@900",
+  "TTYD_EXIT_FRAMES": 1300
+ },
+ "input": [
+  "wait 1200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[discover\\] ready play_as$",
+  "^\\[discover\\] told play_as$",
+  "^\\[discover\\] notice #1 \\(1\\): Play as Luigi, Peach or Bowser",
+  "^\\[discover\\] notice gone after 360 frames$",
+  "^\\[discover\\] ready play_as: told already$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[discover\\] notice #2"
+ ],
+ "timeout": 300
+}

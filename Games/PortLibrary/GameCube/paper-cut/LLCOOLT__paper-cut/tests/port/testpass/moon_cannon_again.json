@@ -1,0 +1,46 @@
+{
+ "desc": "GitHub #77: after the ending (story 405) with \"The cannon to the Moon after the ending\" on, Fahr Outpost's mayor offers the cannon; the first answer fires Mario off, the flight (moo_03) lands on the Moon's first crater (moo_00, by the west road) with control, the story value still 405",
+ "groups": [
+  "places_060",
+  "gh77",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "moon_cannon"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "moon_cannon": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "practice warp bom_01",
+  "wait_map bom_01 1200",
+  "wait 120",
+  "where",
+  "talk 0",
+  "wait_map moo_03 2400",
+  "shot m01_flight",
+  "wait_map moo_00 2400",
+  "wait 200",
+  "where",
+  "shot m02_moon",
+  "end"
+ ],
+ "timeout": 500,
+ "log_must": [
+  "^\\[moon cannon\\] offered",
+  "^\\[input\\] where: map 'moo_00', .*story 405, sequence 2, control 1"
+ ],
+ "log_must_not": [
+  "map 'moo_04'"
+ ],
+ "start": "gor_01.s405"
+}

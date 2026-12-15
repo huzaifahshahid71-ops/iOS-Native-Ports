@@ -1,0 +1,68 @@
+{
+ "desc": "Modes in the world: the stagehand Toad at the plaza's stage (gor_01): Map editor opens the Start menu on its row in Settings (Tools, Editors)",
+ "groups": [
+  "world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all,-pm64_integration"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto -145 0 300",
+  "wait 30",
+  "hold right 4",
+  "wait 40",
+  "press a",
+  "wait 150",
+  "shot talk",
+  "press a",
+  "wait 160",
+  "wait 30",
+  "shot choice",
+  "press a",
+  "wait 160",
+  "press a",
+  "wait 60",
+  "wait 120",
+  "shot menu",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "menu"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_stage in gor_01: placed at",
+  "\\[world\\] pc_we_stage: talk",
+  "\\[world\\] pc_we_stage: Map editor, the Start menu next",
+  "^\\[s3\\] modes: host stage opens Settings at Tools/Editors/Map editor$",
+  "\\[pause\\] row 'Tools/Editors/Map editor': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

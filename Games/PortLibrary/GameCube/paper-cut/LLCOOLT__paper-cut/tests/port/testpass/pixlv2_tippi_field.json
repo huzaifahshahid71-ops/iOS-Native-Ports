@@ -1,0 +1,80 @@
+{
+ "desc": "Pixls v2: Tippi in Goombella's place, her own Pointer on the partner button (gra_01: the hidden Super Shroom block at 0 85 -100): Mario stands, the room holds still; she flies out in front of him (O_4a, W_1), hovers in her light over the hidden block (O_4b) until it shows and stays marked (O_4c, EFF_light); A on nothing: the room's tattle in her place; B: back to Mario (O_4e). Never a frame of Goombella",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_tippi"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gra_01",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "goto -70 0 -100",
+  "wait 20",
+  "hold right 4",
+  "wait 20",
+  "shot clip_start",
+  "press x",
+  "wait 30",
+  "shot out",
+  "hold right 6",
+  "wait 120",
+  "shot marked",
+  "hold up 30",
+  "wait 10",
+  "press a",
+  "wait 200",
+  "shot told",
+  "press b",
+  "wait 60",
+  "shot back",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Tippi: pointer out$",
+  "^\\[pixl\\] Tippi: a hidden block shows at ",
+  "^\\[pixl\\] Tippi: tattle: ",
+  "^\\[pixl\\] Tippi: pointer back$",
+  "^\\[pixl\\] Tippi: pointer done$",
+  "^\\[pixl\\] Tippi: her own words for the room gra_01"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixls v2: Tippi's Pointer",
+  "shows": "out -> a hidden block shows -> the room's tattle -> back"
+ },
+ "clean_frame": true
+}

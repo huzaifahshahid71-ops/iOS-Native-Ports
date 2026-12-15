@@ -1,0 +1,68 @@
+{
+ "desc": "Find-it task 25 (turn off Pixls), NOW = 5 choices, on the Party tab (win_party.c): 1 the Start menu, 2 the Party tab, 3 L to its Super Paper Mario tab, 4 up onto its Pixls switch, 5 A turns them off: pixls no longer 1 in settings.txt, the key Link your games' own switch sets. Needs the player's own Super Paper Mario ({spmdisc}; skipped without it). The GameCube look, 16:9 (1280x720); inputs as s3_gametabs_party_pixls_gc",
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_SPM_SOURCE": "{spmdisc}"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "pm64_partners": 0,
+  "pixls": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "press l",
+  "wait 30",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot pixls_off",
+  "end"
+ ],
+ "expect_shots": [
+  "pixls_off"
+ ],
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[s3\\] party tab: pixls -> 0$",
+  "^\\[your games\\] pixls = 0$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^pixls=1$"
+  ]
+ }
+}

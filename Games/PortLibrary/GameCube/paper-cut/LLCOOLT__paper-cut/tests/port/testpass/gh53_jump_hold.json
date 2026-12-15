@@ -1,0 +1,76 @@
+{
+ "desc": "#53/#55/#57: with the Super and Ultra Boots, A held through a jump and well past its landing (as a player holds the jump button) is a plain jump, in place and on the run; no Spin Jump or Spring Jump starts, as the player's video showed after each landing (marioGetRub left its turn count unwritten while the stick rested, and marioChkJabara, run every frame Mario stands, read that stack garbage as a finished stick turn). Played through: A held through a jump in place and past its landing (no Spring Jump), then a walking jump with A and the stick held through its landing, control and the walk expected back with them still held.",
+ "groups": [
+  "spring_jump",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_JUMP_LOG": "1",
+  "TTYD_EXIT_FRAMES": 2600
+ },
+ "settings": {
+  "playable_luigi": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "give 0x7",
+  "give 0x8",
+  "goto -100 27 50",
+  "until still 900",
+  "wait 20",
+  "shot stand",
+  "hold a 70",
+  "shot hold70",
+  "wait 60",
+  "stick 50 0 10",
+  "stick 50 0 30 a",
+  "stick 0 0 40 a",
+  "shot runhold",
+  "wait 60",
+  "shot after",
+  "# played through: A held through a jump in place and past its landing, the stick at rest (0.6.0)",
+  "through a",
+  "watch 90",
+  "expect motion rest 30",
+  "expect control 10",
+  "expect motion not:spring 60",
+  "release",
+  "# played through: a walking jump, A and the stick held through its landing (0.6.0)",
+  "stick 50 0 10",
+  "through stick 50 0 a",
+  "watch 80",
+  "expect control 20",
+  "expect motion walk 30",
+  "expect motion not:spring 40",
+  "release buttons",
+  "press a",
+  "watch 60",
+  "expect control 30",
+  "expect motion walk 30",
+  "release",
+  "watch 30",
+  "expect control 30",
+  "expect motion stand 30",
+  "end"
+ ],
+ "expect_shots": [
+  "stand",
+  "hold70",
+  "runhold",
+  "after"
+ ],
+ "log_must": [
+  "\\[jump\\] a jump: the top (.|\\n)*\\[jump\\] a jump: the top ",
+  "\\[input\\] frame \\d+: expect control: back after"
+ ],
+ "log_must_not": [
+  "Spin Jump",
+  "Spring Jump"
+ ],
+ "timeout": 300
+}

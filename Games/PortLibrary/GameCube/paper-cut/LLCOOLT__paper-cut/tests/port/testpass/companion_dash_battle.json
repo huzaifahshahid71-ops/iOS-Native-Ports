@@ -1,0 +1,54 @@
+{
+ "desc": "The second screen's dashboard in a battle (TTYD_COMPANION_WINDOW, TTYD_COMPANION_VIEW=dash): it turns to its battle page by itself. The turn and who acts in it on top, the enemies' cards (each its own model, as its Tattle Log picture, filling the left column; their HP bar in the battle's own art only once tattled or with Peekaboo, as the game shows it), Mario's and the partner's values in the HUD's art, the chosen card's Tattle Log text (or not tattled yet). Shots: the page as the battle starts, a second enemy's card tapped, then the field page again after the battle",
+ "groups": [
+  "menus",
+  "companion"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "dash",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "wait 200",
+  "companion shot b00_battle",
+  "companion tap 0.252 0.535",
+  "wait 150",
+  "companion shot b01_enemy_card",
+  "wait_seq 2 9000",
+  "wait 300",
+  "companion shot b02_field_again",
+  "end"
+ ],
+ "timeout": 1500,
+ "log_must": [
+  "\\[companion\\] dash: the battle page",
+  "\\[companion\\] dash picture: card 0 \\(unit kind [0-9]+, [^)]*\\): drawn",
+  "\\[companion\\] dash: the field page",
+  "\\[companion\\] dash drew [1-9][0-9]* \\([1-9][0-9]* on the canvas\\): the battle page",
+  "\\[companion\\] dash drew [1-9][0-9]* \\([1-9][0-9]* on the canvas\\): the field page"
+ ],
+ "expect_shots": [
+  "b00_battle"
+ ],
+ "new": true,
+ "log_must_not": [
+  "\\[companion\\] dash drew [0-9]+ \\(0 on the canvas\\)"
+ ],
+ "detail_shots": [
+  "b00_battle",
+  "b01_enemy_card"
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "desc": "Finding features: early in the story (before chapter 3) the story-gated ones aren't ready yet; every game's are",
+ "groups": [
+  "discover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "30",
+  "TTYD_DISCOVER": "1",
+  "TTYD_EXIT_FRAMES": 500
+ },
+ "input": [
+  "wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[discover\\] ready play_as$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[discover\\] ready after_story$",
+  "^\\[discover\\] ready directors_cut$",
+  "^\\[discover\\] ready chapters2$"
+ ],
+ "timeout": 300
+}

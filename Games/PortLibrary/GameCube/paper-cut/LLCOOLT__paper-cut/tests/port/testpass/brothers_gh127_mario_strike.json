@@ -1,0 +1,38 @@
+{
+ "desc": "GitHub #127, the other way: Brothers mode on, Mario's own hammer strikes a Koopa Troopa first in Petal Meadows (hei_04, as battleintro_first_strike_gc): the battle opens with Mario's strike, never Luigi's (offscreen: the headless backend has no battle hooks, so no Luigi in its battles)",
+ "groups": [
+  "brothers",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "timeout": 300,
+ "input": [
+  "wait 150",
+  "where npcs",
+  "goto -215 0 -52",
+  "npc_pin 1 -190 0 -52",
+  "wait 2",
+  "stick -60 0 2",
+  "press b",
+  "wait_seq 4",
+  "wait 1200",
+  "end"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_SET_brothers_mode": "1",
+  "TTYD_EXIT_FRAMES": "3000"
+ },
+ "log_must": [
+  "^\\[brothers\\] first strike 4: the game's own striker \\(not Luigi's\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[brothers\\] Luigi strikes first",
+  "^\\[brothers\\] Luigi's hammer hits"
+ ]
+}

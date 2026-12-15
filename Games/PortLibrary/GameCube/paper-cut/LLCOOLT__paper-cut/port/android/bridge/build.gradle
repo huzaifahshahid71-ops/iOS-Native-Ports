@@ -1,0 +1,66 @@
+// The bridges: small one-time updates of the old one-version apps, Paper Cut (JP) (dev.ttyd.port.jp) and
+// Paper Cut (EU) (dev.ttyd.port.eu), which since 0.7.0 are one app (../universal, dev.ttyd.port.us). Android
+// keeps each app's files to itself, so the old app is updated in place to its bridge (same app id, same key,
+// a higher versionCode: it keeps every file it had) and hands them over: the universal app reads them through
+// the bridge's provider, which only apps signed with the same key may read (MoveImportActivity.java). Nothing in
+// the bridge's folder is changed or removed; once the universal app says the move finished checked, the bridge
+// offers to uninstall itself. No game library: a few dozen KB. Build: gradle :bridge:assembleJpRelease
+// :bridge:assembleEuRelease (release.py: papercut-VERSION-move-from-<jp|eu>-android.apk).
+plugins {
+    id "com.android.application"
+}
+
+apply from: "../version.gradle"
+
+android {
+    namespace = "dev.ttyd.port.bridge"
+    compileSdk = 35
+    buildToolsVersion = "35.0.0"
+
+    defaultConfig {
+        applicationId = "dev.ttyd.port"
+        minSdk = 28
+        targetSdk = 35
+        versionCode = project.ext.appVersionCode
+        versionName = project.ext.appVersionName
+    }
+
+    flavorDimensions = ["version"]
+    productFlavors {
+        jp {
+            dimension = "version"
+            applicationIdSuffix = ".jp"
+            resValue "string", "app_name", "Paper Cut (JP)"
+            resValue "string", "bridge_from", "jp"
+        }
+        eu {
+            dimension = "version"
+            applicationIdSuffix = ".eu"
+            resValue "string", "app_name", "Paper Cut (EU)"
+            resValue "string", "bridge_from", "eu"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            // the old apps' key (the debug key unless you set your own): Android installs it over them only then
+            signingConfig = signingConfigs.debug
+        }
+    }
+
+    sourceSets {
+        main {
+            res.srcDirs += [new File(rootDir, "../assets/icon/android")]
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError = false
+    }
+}

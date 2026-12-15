@@ -1,0 +1,61 @@
+{
+ "desc": "Mario alone through a pipe: tik_02 (Rogueport sewers), Alone picked on the wheel, after the first visit (story 26: no Chapter 1 card in sys_01), Mario goes down the pipe to Petal Meadows (hei_00): he comes out alone, no partner follows him out of the pipe",
+ "groups": [
+  "alone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "tik_02",
+  "TTYD_STORY": "26",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PARTY": "1",
+  "TTYD_WHEEL_TEST": "31,60,0",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "partner_wheel": 1
+ },
+ "input": [
+  "until map ready 1800",
+  "dev wait 400",
+  "where",
+  "shot alone",
+  "goto dokan",
+  "wait 30",
+  "hold down 40",
+  "wait_map hei_00 3000",
+  "wait 120",
+  "where",
+  "shot out_of_pipe",
+  "hold right 60",
+  "wait 30",
+  "shot walk",
+  "end"
+ ],
+ "expect_shots": [
+  "alone",
+  "out_of_pipe",
+  "walk"
+ ],
+ "log_must": [
+  "^\\[alone\\] Mario goes alone: the partner rests \\(partner 1\\)",
+  "where: map 'hei_00'.*partner 0 \\(none\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\*\\*\\* crash",
+  "font: no glyph for",
+  "^\\[alone\\] alone ends: a partner came out"
+ ],
+ "timeout": 400
+}

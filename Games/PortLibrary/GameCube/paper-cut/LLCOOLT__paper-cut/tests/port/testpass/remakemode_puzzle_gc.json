@@ -1,0 +1,55 @@
+{
+ "desc": "Battle puzzle 1 (TTYD_PUZZLE_TEST 1) in the GameCube look (the twin of remakemode_puzzle): the same battle still with the remake off, to tell whether its stage's dim backdrop is the puzzle's own (the GameCube's stage as dark) or the remake's",
+ "groups": [
+  "remake_look",
+  "remake_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_ITEMS": "0x94,0x9A",
+  "TTYD_BADGES": "0xF0",
+  "TTYD_PUZZLE_TEST": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10"
+ },
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait_seq 4 9000",
+  "wait 240",
+  "shot battle",
+  "end"
+ ],
+ "expect_shots": [
+  "battle"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

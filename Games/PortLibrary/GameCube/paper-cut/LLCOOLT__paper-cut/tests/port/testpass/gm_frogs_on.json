@@ -1,0 +1,93 @@
+{
+ "desc": "Gameplay matrix, on: Enhancements > Restorations > Hooktail fears frogs turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Hooktail afraid of frogs, as in Japan",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "2",
+  "TTYD_PARTY": "1,2",
+  "TTYD_BADGES": "0x13B",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_PAUSE_ROW": "Extras/Restored content/Hooktail fears frogs"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "pg_jp_hooktail_frogs": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "battle 20",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 03_battle",
+  "wait 600",
+  "shot 04_battle",
+  "shot clip_end",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 20",
+  "shot 05_after",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "\\[postgame\\] Hooktail's frogs: 3 texts put back"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Hooktail fears frogs (on)",
+  "shows": "Start menu > Settings > Enhancements > Restorations > Hooktail fears frogs turned on -> Hooktail afraid of frogs, as in Japan"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^pg_jp_hooktail_frogs=1$"
+  ]
+ }
+}

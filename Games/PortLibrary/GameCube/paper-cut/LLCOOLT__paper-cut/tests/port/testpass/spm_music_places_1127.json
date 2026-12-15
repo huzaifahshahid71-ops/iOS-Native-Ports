@@ -1,0 +1,50 @@
+{
+ "desc": "Super Paper Mario's soundtrack (a Lab) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it), the 11-27 places: Mario's house (aaa, both its tracks) plays SPM's own house theme (evt_mario_house1, 12-04), Bowser's first stage and its hurry (kpa, BGM_STGK_FIELD1 and _UP1/_UP2) Lineland Road, his second (BGM_STGK_FIELD3 and _UP1) the Tile Pool (map_stg3_water1), his star (BGM_STGK_FIELD2, kpa_bgm_change's invincibility track) SPM's star theme (evt_star1), a stage cleared (BGM_FF_KUPPA_GOAL1) SPM's chapter clear (sys_stage_clear_E3), the Pit of 100 Trials (jon) the Flipside Pit's (map_100f), the Pianta Parlor's games (yuu) the Flipside Arcade (map_yuugizyou1); the same tracks outside those places keep the default map. Checked by the lookup each room makes ($TTYD_SPM_MUSIC_CHECK) and played for real on a Pit floor (jon_01)",
+ "groups": [
+  "audio",
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "jon_01",
+  "TTYD_STORY": "25",
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_MUSIC_CHECK": "aaa_00:BGM_EVT_MARIO_HOUSE1,aaa_00:BGM_EVT_MARIO_HOUSE2,kpa_01:BGM_STGK_FIELD1,kpa_01:BGM_STGK_FIELD1_UP1,kpa_01:BGM_STGK_FIELD1_UP2,kpa_02:BGM_STGK_FIELD3,kpa_02:BGM_STGK_FIELD3_UP1,kpa_01:BGM_STGK_FIELD2,jon_01:BGM_STG0_100DN1,yuu_00:BGM_EVT_MINIGAME1,yuu_03:BGM_EVT_MINIGAME1,gor_01:BGM_STG0_100DN1,gor_01:BGM_EVT_MINIGAME1,kpa_01:BGM_FF_KUPPA_GOAL1,kpa_01:BGM_STGK_CASTLE1,kpa_07:BGM_EVT_KUPPA1,kpa_01:BGM_FF_KUPPA_DOWN1,gor_01:BGM_EVT_KUPPA1",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "spm_music": 1
+ },
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[spm\\] music check: BGM_EVT_MARIO_HOUSE1 in aaa_00: evt_mario_house1_44k_lp$",
+  "^\\[spm\\] music check: BGM_EVT_MARIO_HOUSE2 in aaa_00: evt_mario_house1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STGK_FIELD1 in kpa_01: map_stg1_1_44k_e_lp$",
+  "^\\[spm\\] music check: BGM_STGK_FIELD1_UP1 in kpa_01: map_stg1_1_44k_e_lp$",
+  "^\\[spm\\] music check: BGM_STGK_FIELD1_UP2 in kpa_01: map_stg1_1_44k_e_lp$",
+  "^\\[spm\\] music check: BGM_STGK_FIELD3 in kpa_02: map_stg3_water1_22k_lp$",
+  "^\\[spm\\] music check: BGM_STGK_FIELD3_UP1 in kpa_02: map_stg3_water1_22k_lp$",
+  "^\\[spm\\] music check: BGM_STGK_FIELD2 in kpa_01: evt_star1_44k_lp$",
+  "^\\[spm\\] music check: BGM_FF_KUPPA_GOAL1 in kpa_01: sys_stage_clear_E3_lp$",
+  "^\\[spm\\] music check: BGM_STGK_CASTLE1 in kpa_01: evt_koopa_catsle_44k_lp$",
+  "^\\[spm\\] music check: BGM_EVT_KUPPA1 in kpa_07: evt_koopa_catsle_44k_lp$",
+  "^\\[spm\\] music check: BGM_FF_KUPPA_DOWN1 in kpa_01: sys_gameover1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STG0_100DN1 in jon_01: map_100f_44k_lp$",
+  "^\\[spm\\] music check: BGM_EVT_MINIGAME1 in yuu_00: map_yuugizyou1_e4_32k_lp$",
+  "^\\[spm\\] music check: BGM_EVT_MINIGAME1 in yuu_03: map_yuugizyou1_e4_32k_lp$",
+  "^\\[music\\] BGM_STG0_100DN1: Super Paper Mario: map_100f_44k_lp \\(\\d+ Hz, its loop\\)"
+ ],
+ "log_must_not": [
+  "music check: BGM_STG0_100DN1 in gor_01: map_100f",
+  "music check: BGM_EVT_KUPPA1 in gor_01: evt_koopa",
+  "music check: BGM_EVT_MINIGAME1 in gor_01: map_yuugizyou",
+  "can't be played",
+  "\\[spm\\] link refused"
+ ],
+ "timeout": 180,
+ "new": true
+}

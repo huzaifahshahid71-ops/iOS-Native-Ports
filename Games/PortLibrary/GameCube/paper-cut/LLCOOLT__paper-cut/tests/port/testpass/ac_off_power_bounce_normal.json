@@ -1,0 +1,63 @@
+{
+ "desc": "Control for #89: Power Bounce with action commands NOT automatic (ac_attack_assist 0) on hei_00 battle 4, no presses during the bounces: Mario stops after his own bounces and the partner's turn comes, nothing past 10",
+ "groups": [
+  "ac_auto"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "ac_attack_assist": 0
+ },
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "timeout": 400,
+ "input": [
+  "wait 60",
+  "practice wear 0xF1",
+  "practice wear 0xF2",
+  "maxfp 50",
+  "fp 50",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "fp 50",
+  "wait 30",
+  "shot ring",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 12",
+  "stick 0 -127 3",
+  "wait 12",
+  "shot list",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot bouncing",
+  "wait_command partner 3000",
+  "shot partner_turn",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "bouncing",
+  "partner_turn"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[ac\\] bounce (1[1-9]|[2-9]\\d|\\d{3,}):",
+  "OSPanic"
+ ]
+}

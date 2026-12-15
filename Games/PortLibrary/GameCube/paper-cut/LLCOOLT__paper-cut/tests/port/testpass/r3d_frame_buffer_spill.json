@@ -1,0 +1,54 @@
+{
+ "desc": "No draw is ever left out when a frame outgrows its vertex or index buffer (Aurora 0106; the owner's rule, zero flicker): gor_01, then gor_04 (the room whose light overflowed the buffers on an iPhone and a PC, 11-30, a draw left out for a frame) with the buffers started at 1 MiB and 256 KiB and their growing off (AURORA_FRAME_GROW=0), so every frame spills into host memory and is drawn from a larger buffer made for it. Must say it spilled and never that a draw was left out; the shot at gor_01 matches the plain run's (pixel for pixel when checked by hand, 11-30)",
+ "groups": [
+  "remake_flicker",
+  "remake_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "AURORA_VERTEX_BUFFER_KB": "1024",
+  "AURORA_INDEX_BUFFER_KB": "256",
+  "AURORA_FRAME_GROW": "0"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "remake_phone_tip": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 300",
+  "shot square",
+  "practice warp gor_04",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 300",
+  "shot station",
+  "end"
+ ],
+ "expect_shots": [
+  "square",
+  "station"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "Frame vertex buffer full at \\d+ KiB: the frame goes on in host memory"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "draw\\(s\\) left out",
+  "Validation"
+ ],
+ "timeout": 900
+}

@@ -1,0 +1,63 @@
+{
+ "desc": "Graduation, play: 'More read aloud' (read_aloud) on, Read text aloud on Messages and menus: in a Petal Meadows battle (hei_01, battle 0) Jump's target is read as the target select opens, and read again when the player backs out to the list with B and picks Jump again (the same Goomba under the cursor: it was said last, and a player coming back must hear it again). Each line written to TTYD_SPEECH_LOG (no voice). Shots: the first target select, the second",
+ "groups": [
+  "labs_grad",
+  "grad_a",
+  "lab_read_aloud"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_SPEECH_LOG": "{out}/speech.txt",
+  "TTYD_LABS": null
+ },
+ "settings": {
+  "tts": 2,
+  "lab_read_aloud": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "battle 0",
+  "until battle menu 1800",
+  "wait 20",
+  "shot ring",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot target_1",
+  "press b",
+  "wait 60",
+  "shot list",
+  "press a",
+  "wait 60",
+  "shot target_2",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "target_1",
+  "target_2"
+ ],
+ "file_must": {
+  "speech.txt": [
+   "(?ms)^Goomba[^\n]*$.*^Goomba[^\n]*$"
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK"
+ ],
+ "timeout": 260,
+ "start": "hei_00.s405"
+}

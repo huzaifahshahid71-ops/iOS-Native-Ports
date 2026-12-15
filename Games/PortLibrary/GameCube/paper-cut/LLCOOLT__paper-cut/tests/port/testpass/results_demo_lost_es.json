@@ -1,0 +1,62 @@
+{
+ "desc": "Results screen, lost, Spanish at 16:10 on an Xbox controller (a flows virtual pad): R turns each page, B leaves",
+ "groups": [
+  "results"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RESULTS_DEMO": "lost",
+  "TTYD_RESULTS_DEMO_FRAME": 200,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "widescreen": 1,
+  "aspect_ratio": 3,
+  "window_w": 1280,
+  "window_h": 800,
+  "menu_language": 4
+ },
+ "input": [
+  "dev pad 1 attach xbox",
+  "wait 180",
+  "shot clip_start",
+  "until results 1800",
+  "wait 40",
+  "shot es_summary",
+  "dev pad 1 r 4",
+  "dev wait 20",
+  "shot es_splits",
+  "dev pad 1 r 4",
+  "dev wait 20",
+  "shot es_battles",
+  "dev pad 1 b 4",
+  "dev wait 30",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "es_summary",
+  "es_splits",
+  "es_battles",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[results\\] closed: leave"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "results screen",
+  "shows": "Results screen, lost, Spanish at 16"
+ },
+ "timeout": 240
+}

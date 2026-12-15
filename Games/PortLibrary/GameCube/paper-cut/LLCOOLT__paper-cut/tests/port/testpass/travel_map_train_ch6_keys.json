@@ -1,0 +1,78 @@
+{
+ "desc": "The Journal's map after chapter 6 (story 346): Poshley Heights' room shows 'The Excess Express' in its hint (the ride shown, the game's name), then picked: {A} on the room, {A} on its way, and the trip rides the train (pik_00 'resha', the car, the platform). Stills: the area, the ways, the ride's arrival",
+ "groups": [
+  "travel",
+  "travel_gate",
+  "travel_map",
+  "travel_train"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "346",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch7.txt",
+  "TTYD_TRAVEL_AREA": "pik"
+ },
+ "input": [
+  "wait 240",
+  "wait 300  # dwell: the room's notices settle before the first Start",
+  "dev wait 10",
+  "dev mash key start menu 300",
+  "dev wait 30",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 80",
+  "shot t01_area",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 50",
+  "shot t02_ways",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 40",
+  "wait 300",
+  "shot t03_ride",
+  "wait 2400",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "t01_area",
+  "t02_ways",
+  "t03_ride"
+ ],
+ "log_must": [
+  "^\\[warpmap\\] area pik \\(",
+  "^\\[warpmap\\] ride shown: The Excess Express\\. ",
+  "^\\[travel\\] ride: The Excess Express, to Poshley Heights",
+  "^\\[travel\\] trip: pik_00 resha",
+  "^\\[travel\\] ride: arrived \\(rsh_02_a\\), on to pik_00 n_bero",
+  "^\\[input\\] where: map 'pik_00'"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[travel\\] (refused|dropped)",
+  "ride: dropped"
+ ],
+ "timeout": 600
+}

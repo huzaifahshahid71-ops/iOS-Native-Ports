@@ -1,0 +1,45 @@
+{
+ "desc": "upgrade, Labs carry-over: a playtest build's settings.txt with lab_item_wheel=0 keeps the Item wheel off (once), the features it has no lab_ line for are as the switch was off too",
+ "groups": [
+  "upgrade",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_files": [
+  "tests/port/upgrade/0.6.0-playtest/settings.txt>settings.txt",
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci"
+ ],
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_LOAD_SAVE": "{out}/user/USA/Card A/01-G8ME-mariost_save_file.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 120",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[labs\\] item_wheel: its switch is gone, and was off: item_wheel off, once",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^settings: .* left out",
+  "^settings: no room"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "(?m)^extra\titem_wheel\t0\t"
+  ]
+ },
+ "timeout": 300
+}

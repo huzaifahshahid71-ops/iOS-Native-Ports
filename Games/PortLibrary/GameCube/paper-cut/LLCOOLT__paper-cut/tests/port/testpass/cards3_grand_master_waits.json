@@ -1,0 +1,80 @@
+{
+ "desc": "Card players across the journey: Merluvlee, the grand master, on a fresh file after the story: Play cards chosen, she says what is still needed (the Westside champion and 12 card players) and no duel starts",
+ "groups": [
+  "cards3",
+  "cards3_play"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_TATTLES": "all",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_CARDS_AUTO": "1",
+  "TTYD_CARDS3_FORCE_WIN": "1",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_MAP": "tik_00",
+  "TTYD_CARDS3_TALK": "merluvlee"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "wait 200",
+  "shot challenge",
+  "press a",
+  "wait 40",
+  "shot choice",
+  "press a",
+  "wait 120",
+  "shot why",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "shot room",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "challenge",
+  "choice",
+  "why",
+  "room"
+ ],
+ "log_must": [
+  "\\[cards3\\] Merluvlee, grand master's talk offers cards in tik_00",
+  "\\[cards3\\] the grand master waits \\(0 beaten\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "didn't load",
+  "Assertion",
+  "No messages",
+  "font: no glyph for",
+  "\\[cards2\\] in gor_td with no duel",
+  "\\[cards3\\] test: .* not offered here",
+  "\\[cards3\\] duel against",
+  "\\[cards2\\] to the stage"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "desc": "Adventure setup: the hero picked by the pad: up to the Style line, down to Hero (the hand on Mario), right (Luigi), {A}: Play as is Luigi through its own Settings row, the tile chosen and This file says Luigi (still hero_luigi); the GameCube menu look, 16:9",
+ "groups": [
+  "s3",
+  "s3_adventure"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_ADVENTURE_SETUP": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 60",
+  "press up",
+  "wait 8",
+  "press up",
+  "wait 8",
+  "press up",
+  "wait 8",
+  "press up",
+  "wait 8",
+  "press up",
+  "wait 8",
+  "press up",
+  "wait 8",
+  "press up",
+  "wait 8",
+  "press up",
+  "wait 8",
+  "press down",
+  "wait 8",
+  "shot on_mario",
+  "press right",
+  "wait 8",
+  "press a",
+  "wait 30",
+  "shot hero_luigi",
+  "end"
+ ],
+ "expect_shots": [
+  "on_mario",
+  "hero_luigi"
+ ],
+ "log_must": [
+  "^\\[s3\\] adventure: page shown for file 1 \\(",
+  "^\\[s3\\] adventure: cursor on Mario$",
+  "^\\[s3\\] adventure: cursor on Luigi$",
+  "^\\[s3\\] adventure: hero -> Luigi$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600
+}

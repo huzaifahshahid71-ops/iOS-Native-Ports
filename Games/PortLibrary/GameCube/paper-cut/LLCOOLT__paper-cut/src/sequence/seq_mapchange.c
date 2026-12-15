@@ -1,0 +1,803 @@
+// Map change sequence: unloads the old map, loads the next area REL and map, and starts its scripts.
+#include "version.h"
+#ifdef TARGET_PC
+#include "port/rel_pc.h"
+#include "port/toggles.h"
+#include "port/qol.h"
+#include "port/special_places.h"
+#include "port/statesync.h" /* (portStateSyncArrivePlace) */
+#include "evt/evt_lecture.h" /* (portLectureMapLeft) */
+#include "port/hud.h"        /* (portStatusWinSnap) */
+#include "port/area_maps.h"  /* (portAreaRoomMapName) */
+#include "port/express_dusk.h" /* (portExpressDuskMapChange) */
+void portSeqGameLoadedWatch(void); /* seq_game.c */
+void portCardLoadModesBefore(void); /* src/manager/cardmgr.c: Mario's state a snapshot kept, put back on a load */
+void portCardLoadModesAfter(void);
+#endif
+#ifdef PORT_MODS
+#include "port/mods.h"
+#endif
+#include "port_hook.h"
+#include "evt/evt_cmd.h"
+#include "evt/evt_seq.h"
+#include "manager/evtmgr.h"
+#include "manager/filemgr.h"
+#include "memory.h"
+#include "mario/mario.h"
+#include "driver/camdrv.h"
+#include "driver/fadedrv.h"
+#include "driver/animdrv.h"
+#include "eff/eff_nice.h"
+#include "evt/evt_bero.h"
+#include "seq/seq_mapchange.h"
+#include "data/mapdata.h"
+#include "driver/bgdrv.h"
+#include "driver/mapdrv.h"
+#include "driver/msgdrv.h"
+#include "evt/evt_badgeshop.h"
+#include "mario/mario_party.h"
+#include "mario/mariost.h"
+#include "party.h"
+#include "pmario_sound.h"
+#include <stdio.h>
+#include <string.h>
+#include "evt/evt_lottery.h"
+#ifdef PORT_MODS
+#include "port/hooks/src_sequence_seq_mapchange.h"
+#endif
+#include "database.h"
+#include "driver/mobjdrv.h"
+#include "cam_road.h"
+#include "system.h"
+#include "cam_shift.h"
+#include "statuswindow.h"
+#include "driver/casedrv.h"
+#include "driver/extdrv.h"
+#include "driver/icondrv.h"
+#include "driver/itemdrv.h"
+#include "driver/offscreendrv.h"
+#include "driver/swdrv.h"
+#include "manager/winmgr.h"
+#include "mario/mario_cam.h"
+#include "win/win_main.h"
+#include "libc_decls.h"
+#include "evt/evt_fade.h"
+#include "evt/evt_mario.h"
+#include "mario/mario_sbr.h"
+#include "evt/evt_story.h"
+#include "driver/seqdrv.h"
+
+//.sbss
+char _next_area[0x20];
+char _next_map[0x20];
+char _next_bero[0x20];
+
+#ifdef TARGET_PC
+/* PC port: the loaded file's room live and the fade into it over: no curtain of the file select's left closed over
+ * it (fadedrv.c portFadeCurtainOpenGuard) */
+static USER_FUNC(port_load_curtain_guard) {
+    (void)event;
+    (void)isFirstCall;
+    portFadeCurtainOpenGuard();
+    return EVT_RETURN_DONE;
+}
+#endif
+
+/** Started after loading a save: waits two sequence frames and for the fade to end, then gives Mario back key input. */
+EVT_BEGIN(key_off)
+    CALL(evt_seq_wait, 2)
+    CALL(evt_fade_end_wait)
+#ifdef TARGET_PC
+    CALL(port_load_curtain_guard)
+#endif
+    CALL(evt_mario_key_onoff, 1)
+    RETURN
+EVT_END()
+
+u8 rel_bss[0xF10];
+void _load(const char*, const char*, const char*);
+
+#ifdef TARGET_PC /* the definition's return type (WebAssembly: a call must match its callee) */
+s32 evt_cam_road_reset(s32, s32);
+#else
+void evt_cam_road_reset(s32, s32);
+#endif
+#ifndef TARGET_PC /* PC port: the host libc declares these */
+double cos(double);
+#endif
+// FAKE: local prototype with an s32 mode (sound.h: SND_OUTPUTMODE, the same int): including sound.h (musyx.h,
+// <math.h>) changes the code of every function in this file.
+void SoundSetOutputMode(s32 mode);
+
+static const char mc_tou[4];
+static const char mc_tou2[5];
+static const char mc_tou_03[7];
+static const char mc_rel_fmt[14];
+static const char mc_tst[4];
+static const char mc_jon[4];
+
+/**
+ * Name of the REL to load for the next area: normally its three-letter prefix,
+ * but Glitzville (tou) uses the tou2 REL when entered from the title sequence or into tou_03.
+ */
+static inline const char* getAreaName(void) {
+    const char* area_name = _next_area;
+    if (!strcmp(_next_area, mc_tou)) {
+        if (seqGetSeq() == SEQ_TITLE) {
+            area_name = mc_tou2;
+        } else if (!strcmp(_next_map, mc_tou_03)) {
+            area_name = mc_tou2;
+        }
+#ifdef PORT_MODS
+        /* a new map of a mod or a mode with tou_03's files: the arena's REL too */
+        else if (portModsMapFiles(_next_map) != NULL && !strcmp(portModsMapFiles(_next_map), mc_tou_03)) {
+            area_name = mc_tou2;
+        }
+#endif
+    }
+    return area_name;
+}
+
+/**
+ * Enters the map change sequence: stores the target area, map and entrance (bero) names, fades out the ambience,
+ * and rerolls the Rogueport badge shop's bargain and Charlieton stock on entering gor_01
+ * after any map except gor_01.
+ */
+void PORT_HOOKABLE(seq_mapChangeInit)(SequenceWork* work) {
+    strcpy(_next_area, "");
+    strcpy(_next_map, "");
+    strcpy(_next_bero, "");
+    if (work->mapName) {
+        strncpy(_next_area, work->mapName, 3);
+        strncpy(_next_map, work->mapName, 0x20);
+    }
+    if (work->beroName) {
+        strncpy(_next_bero, work->beroName, 0x20);
+    }
+#ifdef TARGET_PC
+    /* PC port: Dusk rides on the Excess Express (port/include/port/express_dusk.h, GitHub #95) */
+    portExpressDuskMapChange(_next_map, _next_bero);
+    /* PC port: a map name the game has no MapData for (a bare Excess Express car, "rsh_01", whose maps are
+       rsh_01_a/_b/_c; a Practice warp, a test's TTYD_MAP, a mod or an old save naming it) read through a NULL
+       MapData in _load (map->mapName) and crashed. The car's part the game would load now stands in for it
+       (portAreaRoomMapName: the story's or the last ride's); a name with no map at all reloads this one. */
+    if (_next_map[0] != '\0' && strcmp(_next_map, "title") != 0 && mapDataPtr(_next_map) == NULL) {
+        char room[0x20];
+        if (portAreaRoomMapName(_next_map, room, sizeof(room))[0] == '\0') {
+            snprintf(room, sizeof(room), "%s",
+                     mapDataPtr(gp->currentMapName) != NULL ? gp->currentMapName : "gor_01");
+        }
+        printf("[mapchange] no map %s: loading %s\n", _next_map, room);
+        fflush(stdout);
+        strncpy(_next_map, room, 0x20);
+        strcpy(_next_area, "");
+        strncpy(_next_area, room, 3);
+    }
+#endif
+    psndENVOff(PSND_FADE_OUT);
+    psndENVOff(PSND_FADE_OUT | PSND_CH(1));
+    {
+        int c0 = strcmp(gp->currentMapName, "");
+        int c1 = strcmp(gp->currentMapName, "gor_01");
+        int c2 = strcmp(_next_map, "gor_01");
+        if (c0 && c1 && c2) {
+            bdsw->restockFlags |= BADGESHOP_RESTOCK_PENDING;
+        } else if (!c2 && bdsw->restockFlags & BADGESHOP_RESTOCK_PENDING) {
+            badgeShop_bargainGeneration();
+            badgeShop_bottakuruGeneration();
+            bdsw->restockFlags &= (u16)~BADGESHOP_RESTOCK_PENDING;
+        }
+    }
+}
+
+/** Leaves the map change sequence: resets the GX overflow counter and turns off the lottery debug display. */
+void PORT_HOOKABLE(seq_mapChangeExit)(SequenceWork* work) {
+    GXResetOverflowCount();
+    dbg_lotteryinfo = FALSE;
+}
+
+#if VERSION >= VERSION_US
+typedef struct {
+    const char* s[7];
+} LangTbl;
+/** Folder name of each language, used to load that language's window textures (win.tpl) on a map change. */
+static const LangTbl lang_tbl = {{"jp", "us", "ge", "fr", "sp", "it", "du"}};
+#else
+typedef struct {
+    const char* s[2];
+} LangTbl;
+/** Folder name of each language (Japanese, English), for loading its window textures (win.tpl) on a map change. */
+static const LangTbl lang_tbl = {{"jp", "us"}};
+#endif
+/**
+ * The demo's map change differs in the DEMO blocks below:
+ * no SFX stop, the REL is unloaded inline and the sound mode is not set in step 1,
+ * psndMapChange runs right after the unload, and the respawn point is not set.
+ */
+void PORT_HOOKABLE(seq_mapChangeMain)(SequenceWork* work) {
+#if VERSION <= VERSION_DEMO_JP
+    BOOL newarea = strcmp(_next_area, gp->currentAreaName) ? TRUE : FALSE;
+#else
+    BOOL newarea = strcmp(_next_area, gp->currentAreaName) != 0;
+#endif
+    const char* area_name;
+    EvtWord* evtCode;
+    FileEntry* fres;
+    BOOL fok;
+    switch (work->state) {
+        case 0:
+            if (strcmp(_next_map, "sys_01") == 0) {
+                if (gp->areaFadeInType != FADE_OUT_BLACK) {
+                    fadeEntry(gp->areaFadeInType, gp->areaFadeInDuration, (GXColor){0, 0, 0, 0xFF});
+                }
+                fadeEntry(FADE_OUT_WHITE, 2000, (GXColor){0, 0, 0, 0xFF});
+            } else if (!newarea) {
+#ifdef TARGET_PC
+                gp->mapFadeInType = portPageTurnLeave(gp->mapFadeInType); /* page-turn transitions (port/toggles.h) */
+#endif
+                fadeEntry(gp->mapFadeInType, gp->mapFadeInDuration, (GXColor){0, 0, 0, 0xFF});
+            } else {
+#ifdef TARGET_PC
+                gp->areaFadeInType = portPageTurnLeave(gp->areaFadeInType);
+#endif
+                fadeEntry(gp->areaFadeInType, gp->areaFadeInDuration, (GXColor){0, 0, 0, 0xFF});
+            }
+            gp->mapFadeInType = FADE_OUT_BLACK;
+            gp->mapFadeInDuration = 300;
+            gp->areaFadeInType = FADE_OUT_BLACK;
+            gp->areaFadeInDuration = 300;
+#if VERSION >= VERSION_JP
+            psndSFXAllOff();
+#endif
+            if (!newarea) {
+                gp->didAreaChange = FALSE;
+            } else {
+                gp->didAreaChange = TRUE;
+            }
+#if VERSION <= VERSION_DEMO_JP
+            area_name = getAreaName();
+            fileAsyncf(0, 0, mc_rel_fmt, getMarioStDvdRoot(), area_name);
+            mapPreLoad(_next_map);
+#else
+            if (strcmp(_next_map, mc_tou_03)) {
+                area_name = getAreaName();
+                fileAsyncf(0, 0, mc_rel_fmt, getMarioStDvdRoot(), area_name);
+            }
+#endif
+            work->state++;
+            break;
+        case 1:
+#if VERSION <= VERSION_DEMO_JP
+            if (fadeIsFinish()) {
+                if (gp->relocationBase) {
+#ifdef TARGET_PC
+                    portRelUnlink();
+#else
+                    ((void (*)(void))((OSModuleHeader*)gp->relocationBase)->epilog)();
+                    OSUnlink(gp->relocationBase);
+#endif
+                    if (gp->relocationBase != gp->mapAlloc) {
+                        _mapFree(gp->relocationBase);
+                    }
+                    gp->relocationBase = NULL;
+                }
+                _unload(gp->currentMapName, _next_map, _next_bero);
+                psndMapChange();
+                work->state++;
+            }
+#else
+            psndSFXAllOff();
+            if (fadeIsFinish()) {
+                _relUnLoad();
+                _unload(gp->currentMapName, _next_map, _next_bero);
+                if (strcmp(_next_map, "dmo_00") && strcmp(_next_map, "title")) {
+                    if (OSGetSoundMode() == 0) {
+                        SoundSetOutputMode(0);
+                    } else if (gp->soundMode == 0) {
+                        SoundSetOutputMode(1);
+                    } else {
+                        SoundSetOutputMode(2);
+                    }
+                }
+                work->state++;
+            }
+#endif
+            break;
+        case 2:
+            if (strcmp(_next_map, "title") == 0) {
+                strcpy(gp->currentAreaName + 0x10, gp->currentMapName);
+                strcpy(gp->currentAreaName, "");
+                strcpy(gp->currentMapName, "");
+                seqSetSeq(SEQ_TITLE, NULL, NULL);
+            } else {
+                area_name = getAreaName();
+                fres = fileAsyncf(0, 0, mc_rel_fmt, getMarioStDvdRoot(), area_name);
+                if (fres == NULL) {
+                    fok = FALSE;
+                } else if (fileAsyncMissing(fres)) {
+                    fok = TRUE;
+                } else {
+                    fok = TRUE;
+                }
+                if (fok) {
+                    if (mapPreLoad(_next_map)) {
+#ifdef TARGET_PC
+                        /* RELs are part of the PC build (port/src/common/rel_pc.c):
+                         * linking one gives it fresh data and runs its _prolog. */
+                        area_name = getAreaName();
+                        gp->relocationBase = NULL;
+                        if (portRelLink(area_name)) {
+                            gp->relocationBase = gp->mapAlloc;
+                        }
+#else
+                        FileEntry* file;
+                        area_name = getAreaName();
+                        file = fileAllocf(0, mc_rel_fmt, getMarioStDvdRoot(), area_name);
+                        if (file) {
+                            if (!strncmp(area_name, mc_tst, 3)) {
+                                gp->relocationBase = _mapAlloc(((smartEntry*)file->data)->size);
+                            } else if (!strncmp(area_name, mc_jon, 3)) {
+                                gp->relocationBase = _mapAlloc(((smartEntry*)file->data)->size);
+                            } else {
+                                gp->relocationBase = gp->mapAlloc;
+                            }
+                            memcpy(gp->relocationBase, ((smartEntry*)file->data)->address, ((smartEntry*)file->data)->size);
+                            fileFree(file);
+                        }
+                        if (gp->relocationBase) {
+                            // Not a bug for the shipped RELs, but fragile: rel_bss is a fixed 0xF10-byte buffer and only 0x3C4
+                            // bytes are cleared, the REL's bssSize and bssAlign are not checked against it, and OSLink's result is
+                            // ignored. A modified REL with a larger bss or a stricter bss/module alignment fails to link (or
+                            // overruns rel_bss) and its prolog is still called. gp->relocationBase itself is always 0x20-aligned.
+                            memset(rel_bss, 0, 0x3c4);
+                            OSLink(gp->relocationBase, rel_bss);
+                            ((void (*)(void))((OSModuleHeader*)gp->relocationBase)->prolog)();
+                        }
+#endif
+                        _load(gp->currentMapName, _next_map, _next_bero);
+                        work->state++;
+                    }
+                }
+            }
+            break;
+        case 3:
+            if (setupDataCheck()) {
+                if (psndGetFlag() & PSND_FLAG_WAIT_BGM_0) {
+                    if (psndBGMPlayTime(0) < 3000)
+                        break;
+                    psndClearFlag(PSND_FLAG_WAIT_BGM_0);
+                }
+                if (psndGetFlag() & PSND_FLAG_WAIT_BGM_1) {
+                    if (psndBGMPlayTime(1) < 3000)
+                        break;
+                    psndClearFlag(PSND_FLAG_WAIT_BGM_1);
+                }
+                setupDataBase(_next_area, _next_map);
+#if VERSION >= VERSION_JP
+                psndMapChange();
+#endif
+                evtCode = mapDataPtr(_next_map)->eventAddr;
+                if (evtCode) {
+                    gp->mapEventId = evtEntry(evtCode, 0, 0)->eventId;
+                } else {
+                    gp->mapEventId = 0;
+                }
+                work->state++;
+            }
+            break;
+        case 4:
+            if (gp->mapEventId == 0) {
+                camCtrlOn(4);
+                work->state++;
+            } else if (!evtCheckID(gp->mapEventId)) {
+                camCtrlOn(4);
+                gp->mapEventId = 0;
+                work->state++;
+            }
+            break;
+        case 5:
+            npcExecAllInitEvt();
+            work->state++;
+            break;
+        case 6:
+            if (!(camGetPtr(CAMERA_2D)->flags & CAM_FLAG_LETTER_BOX_DISABLE) && !(bero_get_BeroEXEC() & 1) &&
+                (!marioChkKey() || !marioChkCtrl())) {
+                camGetPtr(CAMERA_2D)->flags |= CAM_FLAG_LETTER_BOX | CAM_FLAG_LETTER_BOX_SNAP;
+            }
+            if (npcWaitAllInitEvtEnd()) {
+                npcExecAllReglEvt();
+                work->state++;
+            }
+            break;
+        case 7: {
+            MarioWork* mario;
+            PartyEntry* party;
+            PartyEntry* extraParty;
+#if VERSION <= VERSION_DEMO_JP
+            if (strncmp(_next_map, "dmo", 3) && strncmp(_next_map, "dig", 3) && strncmp(_next_map, "sys", 3)) {
+#else
+            if (strncmp(_next_map, "dmo", 3) && strncmp(_next_map, "dig", 3) && strncmp(_next_map, "end", 3) &&
+                strncmp(_next_map, "sys", 3) && strncmp(_next_map, "gor_10", 6)) {
+#endif
+                {
+                    LangTbl lang = lang_tbl;
+#if VERSION >= VERSION_US
+                    fileAsyncf(4, 0, "%s/w/%s/win.tpl", getMarioStDvdRoot(), lang.s[gp->language]);
+#else
+                    fileAsyncf(4, 0, "%s/window/%s/win.tpl", getMarioStDvdRoot(), lang.s[gp->language]);
+#endif
+                }
+#if VERSION >= VERSION_US
+                animGroupBaseAsync("p_roll", 0, 0);
+                animGroupBaseAsync("p_slit", 0, 0);
+#endif
+                animGroupBaseAsync("p_jyabara", 0, 0);
+                animGroupBaseAsync("p_kaiten_h", 0, 0);
+                animGroupBaseAsync("p_b_st", 0, 0);
+                animGroupBaseAsync("OFF_d_maku_up_down", 0, 0);
+                effNiceAsync(0);
+                fileAsyncf(4, 0, "%s/battle/common/battle_common.tpl", getMarioStDvdRoot());
+                fileAsyncf(4, 0, "%s/battle/audience/audience_normal.tpl", getMarioStDvdRoot());
+                fileAsyncf(4, 0, "%s/battle/audience/audience_luigi.tpl", getMarioStDvdRoot());
+            }
+            if (gp->flags & GLOBAL_FLAG_LOADED) {
+                mario = marioGetPtr();
+                party = partyGetPtr(marioGetPartyId());
+                extraParty = partyGetPtr(marioGetExtraPartyId());
+                switch (swByteGet(GSW_SAVE_RESUME_KIND)) {
+                    case 0:
+                        mario->position = gp->savePlayerPos;
+                        evt_cam_road_reset(0, 0);
+                        if (party) {
+                            party->position = gp->savePlayerPos;
+                            party->position.x += 30.0f * (f32)cos(camGetPtr(CAMERA_3D)->viewYaw);
+                            party->position.z += 30.0f * (f32)sin(camGetPtr(CAMERA_3D)->viewYaw);
+                        }
+                        if (extraParty) {
+                            extraParty->position = gp->savePlayerPos;
+                            extraParty->position.x += -30.0f * (f32)cos(camGetPtr(CAMERA_3D)->viewYaw);
+                            extraParty->position.z += 30.0f * (f32)sin(camGetPtr(CAMERA_3D)->viewYaw);
+                        }
+#if VERSION <= VERSION_DEMO_JP
+                        if (!strcmp(gp->currentMapName, "dou_05") && party) {
+                            party->position = mario->position;
+                            party->position.x -= 30.0f;
+                            if (extraParty) {
+                                extraParty->position = party->position;
+                                extraParty->position.x -= 30.0f;
+                            }
+                        }
+#else
+                        if (!strcmp(gp->currentMapName, "dou_05") || !strcmp(gp->currentMapName, "gor_01") ||
+                            !strcmp(gp->currentMapName, "muj_10") || !strcmp(gp->currentMapName, "tik_07")) {
+                            mario->position.x -= 5.0f;
+                            if (party) {
+                                party->position = mario->position;
+                                party->position.x -= 30.0f;
+                                if (extraParty) {
+                                    extraParty->position = party->position;
+                                    extraParty->position.x -= 30.0f;
+                                }
+                            }
+                        }
+#endif
+#if VERSION >= VERSION_JP
+                        N_marioSetBottomlessRespawnPos(mario->position.x, 10.0f + mario->position.y, mario->position.z);
+#endif
+                        marioKeyOff();
+                        evtEntryType(key_off, 0, 0, 0);
+                        break;
+                    default:
+                        fadeEntry(FADE_CURTAIN_SIDES_A2, 0, (GXColor){0, 0, 0, 0});
+                        break;
+                }
+#ifdef TARGET_PC
+                /* PC port: the loaded file's numbers as they are, and no blink after: statusWinMain's valueCheck ran
+                   through the map change's frames with the HUD still on the last game's numbers (0 after boot),
+                   flagging HP, FP and coins as changed, and once snapped here that stale flag blinked Mario's face
+                   and the numbers away for 2 seconds as the HUD came in ("/20", "/15") */
+                portStatusWinSnap();
+                /* Mario's state a quick resume or autosave snapshot kept (the back strip, a tube, a boat ...:
+                   cardmgr.c), for marioEntry to take up */
+                portCardLoadModesBefore();
+#else
+                statusWinForceUpdate();
+#endif
+                gp->flags &= ~GLOBAL_FLAG_LOADED;
+                marioStSystemLevel(0);
+#ifdef TARGET_PC
+                portSeqGameLoadedWatch(); /* (a room's field battle mode after a load: seq_game.c) */
+#endif
+            }
+            marioEntry();
+#ifdef TARGET_PC
+            portCardLoadModesAfter(); /* (8-bit Mario: only after a load's Before) */
+#endif
+            seqSetSeq(SEQ_GAME, NULL, NULL);
+            break;
+        }
+    }
+}
+
+/**
+ * Tears down the current map: resets Mario, the map, NPCs, map objects, effects, windows,
+ * events and other field drivers, stops rumble, frees map-lifetime memory,
+ * and clears the area-local LSW/LSWF flags on an area change.
+ * Also resets the fade (closing the curtain) unless coming from the load or title sequence
+ * or from sys_00/sys_01/dig_00.
+ */
+void PORT_HOOKABLE(_unload)(const char* prevMap, const char* nextMap, const char* bero) {
+    extern void* nanNPCWork;
+    BOOL swReinit = FALSE;
+    int i;
+
+    if (prevMap && nextMap && strncmp(prevMap, nextMap, 3)) {
+        swReinit = TRUE;
+    }
+    marioReInit();
+    marioInitCamId();
+    mapUnLoad();
+    npcReset(0);
+    extReset();
+    mobjReset(0);
+    offscreenReset(0);
+    imgAutoRelease(0);
+    effAutoRelease(0);
+    animPoseAutoRelease(0);
+    evtmgrReInit();
+    caseReInit();
+    itemReInit();
+    iconReInit();
+    windowReInit();
+    winReInit();
+    statusWinReInit();
+    bgReInit();
+    winMgrReInit();
+    if (seqGetPrevSeq() != SEQ_LOAD && seqGetPrevSeq() != SEQ_TITLE && strcmp(prevMap, "sys_00") &&
+        strcmp(prevMap, "sys_01") && strcmp(prevMap, "dig_00")) {
+        fadeReset(1);
+        gp->flags &= ~GLOBAL_FLAG_CURTAIN_OPEN;
+    }
+    for (i = 0; i < 4; i++) {
+        padRumbleHardOff(i);
+    }
+#ifdef TARGET_PC
+    portLectureMapLeft(); /* an upgrade's ceremony set on this map was this visit's only (evt_lecture.c, #36) */
+    if (portInterludeUnload()) { /* a skipped interlude: as if through its areas (port/qol.h) */
+        swReinit = TRUE;
+    }
+#endif
+    if (swReinit) {
+        swReInit();
+    }
+#ifdef TARGET_PC
+    portSpecialAreaReset(); /* a special place's stage in, or the file back on the way home (port/special_places.h) */
+#endif
+    memClear(1);
+    memClear(2);
+    smartAutoFree(1);
+    nanNPCWork = NULL;
+#if defined(TARGET_PC) && VERSION > VERSION_DEMO_JP
+    msgUnLoadArea(); /* (its text was in the map's memory: no lookups into it until the next map's) */
+#endif
+}
+
+/**
+ * Loads the next map and its messages, setup data and background (dmo_00 uses the gor_01 map),
+ * then places Mario: at the saved position after loading a save,
+ * else on the ground just inside the entrance (bero) whose name starts with a compass direction,
+ * else at the origin. Syncs the camera to him afterwards.
+ */
+#ifdef TARGET_PC
+char gPortLoadAtEntrance[16]; /* warp_pc.c: a save that enters its map by an entrance instead ("*": any) */
+
+/* The entrance such a save walks in by: its own when the map has it, else the map's first
+ * compass-named one ("e_bero", "nw_bero"...); NULL: none (it loads where it was made). */
+static const char* resumeEntrance(const char* saved) {
+    static const char* dir_str[8] = {"e", "ne", "n", "nw", "w", "sw", "s", "se"};
+    static char name[64];
+    MapWork* wp = mapGetWork();
+    MapEntry* map = wp->entries;
+    HitEntry* hit;
+    s32 i, j, k;
+    size_t len;
+    if (strcmp(saved, "*") != 0 && hitNameToPtr(saved) != NULL) {
+        snprintf(name, sizeof(name), "%s", saved);
+        return name;
+    }
+    for (i = 0; i < wp->entries->count; map++, i++) {
+        hit = map->hitEntries;
+        for (j = 0; j < map->hitNumJoints; j++, hit++) {
+            const char* nm = hit->joint->name;
+            if (hit->flags & HIT_FLAG_DELETED) {
+                continue;
+            }
+            for (k = 0; k < 8; k++) {
+                len = strlen(dir_str[k]);
+                if (!strncmp(nm, dir_str[k], len) && !strncmp(nm + len, "_bero", 5)) {
+                    snprintf(name, sizeof(name), "%s", nm);
+                    return name;
+                }
+            }
+        }
+    }
+    return NULL;
+}
+#endif
+
+void _load(const char* prevMapName, const char* newMapName, const char* beroName) {
+    MapData* map;
+    char mapFile[64];
+    CameraParams roadOut;
+    MarioWork* mw;
+    CameraEntry* cam;
+
+    map = mapDataPtr(newMapName);
+    strcpy(gp->beroEnterName, beroName ? beroName : "");
+    strcpy(gp->currentMapName, map->mapName);
+    strncpy(gp->currentAreaName, map->mapName, 3);
+    if (!strcmp(newMapName, "dmo_00")) {
+        mapLoad("gor_01");
+    } else {
+        mapLoad(map->mapName);
+    }
+    camCtrlOff(4);
+    if (gp->debugBattle) {
+        msgLoad("gon_11", 0);
+    } else {
+        memset(mapFile, 0, sizeof(mapFile));
+        strncpy(mapFile, map->mapName, 6);
+        msgLoad(mapFile, 0);
+    }
+    setupDataLoad(map->mapName);
+#if VERSION <= VERSION_DEMO_JP
+    sprintf(mapFile, "./bg/%s.tpl", newMapName);
+#else
+    sprintf(mapFile, "./b/%s.tpl", newMapName);
+#endif
+    bgEntry(mapFile);
+#ifdef TARGET_PC
+    if (gPortLoadAtEntrance[0] != '\0') {
+        /* an old quick resume save on a map with houses (warp_pc.c): walked in by an entrance,
+           as from the next map, rather than put where it was made (maybe inside, where the
+           floor is off and the bottomless-pit respawn would keep Mario falling) */
+        const char* in = (gp->flags & GLOBAL_FLAG_LOADED) ? resumeEntrance(gPortLoadAtEntrance) : NULL;
+        gPortLoadAtEntrance[0] = '\0';
+        if (in != NULL) {
+            gp->flags &= ~GLOBAL_FLAG_LOADED;
+            strcpy(gp->beroEnterName, in);
+            beroName = in;
+            printf("[resume] entering %s by %s\n", gp->currentMapName, in);
+            fflush(stdout);
+        }
+    }
+#endif
+    if (gp->flags & GLOBAL_FLAG_LOADED) {
+        MarioWork* mario;
+        PartyEntry* party;
+        PartyEntry* extraParty;
+
+        mario = marioGetPtr();
+        party = partyGetPtr(marioGetPartyId());
+        extraParty = partyGetPtr(marioGetExtraPartyId());
+        {
+            Vec at = gp->savePlayerPos;
+#ifdef TARGET_PC
+            if (beroName == NULL || beroName[0] == '\0') {
+                /* (a co-op guest's first room after the host's whole progress came as a load: at the host's place
+                   there, not the save's, which is another room's; a script waiting for Mario past a line took him
+                   there: tik_01's Goomba bullies in a guest's copy of the room alone) */
+                portStateSyncArrivePlace(newMapName, &at.x, &at.y, &at.z);
+            }
+#endif
+            mario->camTarget = mario->position = at;
+            camRoadReset();
+            camShiftReset();
+            if (party) {
+                party->position = at;
+            }
+            if (extraParty) {
+                extraParty->position = at;
+            }
+        }
+    } else {
+        Vec pos;
+        f32 hx, hy, hz;
+        f32 dist;
+        f32 nx, ny, nz;
+        f32 ang;
+        int i;
+        static const char* dir_str[8] = {"e", "ne", "n", "nw", "w", "sw", "s", "se"};
+        if (beroName) {
+            dist = 100000.0f;
+            hitObjGetPos(beroName, &pos);
+            for (i = 0; i < 8; i++) {
+                if (!strncmp(dir_str[i], beroName, strlen(dir_str[i]))) {
+                    ang = 3.141592f * (2.0f * (f32)i) / 8.0f;
+                    pos.x += -30.0f * (f32)cos(ang);
+                    pos.z += 30.0f * (f32)sin(ang);
+                    break;
+                }
+            }
+            if (i < 8) {
+                hz = 0.0f;
+                hy = 0.0f;
+                hx = 0.0f;
+                if (hitCheckFilter(NULL, &hx, &hy, &hz, &dist, &nx, &ny, &nz, pos.x, 10.0f + pos.y, pos.z, 0.0f, -1.0f, 0.0f)) {
+                    Vec t = {0.0f, 0.0f, 0.0f};
+                    t.x = hx;
+                    t.y = hy;
+                    t.z = hz;
+                    marioGetPtr()->position = t;
+                } else {
+                    Vec t = {0.0f, 0.0f, 0.0f};
+                    marioGetPtr()->position = t;
+                }
+            } else {
+                Vec t = {0.0f, 0.0f, 0.0f};
+                marioGetPtr()->position = t;
+            }
+        } else {
+            Vec t = {0.0f, 0.0f, 0.0f};
+            marioGetPtr()->position = t;
+        }
+#ifdef TARGET_PC
+        if (beroName == NULL || beroName[0] == '\0') {
+            /* (by no entrance, "" (an empty name matched "e" above: by the floor beside the origin), following
+               another player online, a co-op guest or a watcher after the host: at their place, not by the room's
+               origin, where a script waiting for Mario past a line took him at once: tik_01's Goomba bullies in a
+               guest's copy of the room alone) */
+            Vec t = marioGetPtr()->position;
+            if (portStateSyncArrivePlace(newMapName, &t.x, &t.y, &t.z)) {
+                marioGetPtr()->position = t;
+            }
+        }
+#endif
+    }
+    mw = marioGetPtr();
+    cam = camGetPtr(CAMERA_3D);
+    cam->marioPos.x = mw->position.x;
+    cam->marioPos.y = 0.01f + mw->position.y;
+    cam->marioPos.z = mw->position.z;
+    cam->marioAt.x = cam->marioPos.x;
+    cam->marioAt.y = cam->marioPos.y;
+    cam->marioAt.z = cam->marioPos.z;
+    mw->camTarget = mw->position;
+    camRoadReset();
+    camShiftReset();
+    if (cam->flags & CAM_FLAG_ROAD_LOADED) {
+        camRoadMain(&roadOut, 1.0f + cam->marioPos.x, 1.0f + cam->marioPos.y, 1.0f + cam->marioPos.z,
+                    1.0f + cam->marioAt.x, 1.0f + cam->marioAt.y, 1.0f + cam->marioAt.z, 0.0f);
+    }
+}
+
+/**
+ * Names the map change compares and builds with: Glitzville and the tou2 REL it switches to for tou_03,
+ * the area REL path, and the test (tst) and Pit of 100 Trials (jon) areas, whose REL gets its own buffer.
+ */
+static const char mc_tou[] = "tou";
+static const char mc_tou2[] = "tou2";
+static const char mc_tou_03[] = "tou_03";
+static const char mc_rel_fmt[] = "%s/rel/%s.rel";
+static const char mc_tst[] = "tst";
+static const char mc_jon[] = "jon";
+
+/** Unlinks the current area REL after running its epilog, freeing its buffer when it was not the shared map buffer. */
+void PORT_HOOKABLE(_relUnLoad)(void) {
+    if (gp->relocationBase) {
+#ifdef TARGET_PC
+        portRelUnlink();
+#else
+        ((void (*)(void))((OSModuleHeader*)gp->relocationBase)->epilog)();
+        OSUnlink(gp->relocationBase);
+#endif
+        if (gp->relocationBase != gp->mapAlloc) {
+            _mapFree(gp->relocationBase);
+        }
+        gp->relocationBase = NULL;
+    }
+}
+
+#ifdef PORT_MODS
+#include "port/hooks/src_sequence_seq_mapchange.inc"
+#endif

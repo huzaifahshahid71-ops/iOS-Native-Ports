@@ -1,0 +1,84 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Wed, 18 Nov 2026 05:00:00 -0500
+Subject: [PATCH] gfx: a 16 MiB frame vertex buffer, and a full buffer warned
+ about while it keeps happening
+
+A remake room with the deferred light draws its lit shapes twice (the scene and
+the G-buffer's second target), and its paper edge adds a coordinate to each
+vertex: gor_01 asked for more than the 5 MiB frame vertex buffer, and what
+didn't fit was left out, the HUD drawn last first of all. 16 MiB (low-memory
+devices 6 MiB, were 2). The full-buffer warning came once a run; it now comes
+again every ten seconds while draws are still being left out, with how many.
+---
+diff --git a/lib/gfx/frame.cpp b/lib/gfx/frame.cpp
+--- a/lib/gfx/frame.cpp
++++ b/lib/gfx/frame.cpp
+@@ -459,7 +459,7 @@
+   // buffers rather than five (210 MiB rather than 714 MiB)
+   if (g_config.lowMemoryGfx) {
+     UniformBufferSize = 8388608;  // 8 MiB
+-    VertexBufferSize = 2097152;   // 2 MiB
++    VertexBufferSize = 6291456;   // 6 MiB (a remake room's two draws needed more than 5)
+     IndexBufferSize = 1048576;    // 1 MiB
+     StorageBufferSize = 33554432; // 32 MiB
+     TextureUploadSize = 8388608;  // 8 MiB
+diff --git a/lib/gfx/recording.cpp b/lib/gfx/recording.cpp
+--- a/lib/gfx/recording.cpp
++++ b/lib/gfx/recording.cpp
+@@ -25,6 +25,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <atomic>
++#include <chrono>
+ #include <cstring>
+ #include <new>
+ #include <optional>
+@@ -300,10 +301,13 @@
+ }
+ 
+ // The frame's buffers are fixed-size mapped staging ranges (a ByteBuffer over them aborts when it would grow
+-// past them). What doesn't fit is left out instead: a warning once a buffer, an empty range, and the draw it
+-// was for dropped (push_draw_command). The uniforms keep MaxUniformSize free for finish's tail.
++// past them). What doesn't fit is left out instead: a warning (the first time a buffer fills, then at most every
++// ten seconds while draws keep being left out, with how many), an empty range, and the draw it was for dropped
++// (push_draw_command). The uniforms keep MaxUniformSize free for finish's tail.
+ bool g_pushFull = false;
+ uint32_t g_fullWarned = 0;
++uint64_t g_fullLeftOut = 0;
++std::chrono::steady_clock::time_point g_fullLastWarn{};
+ 
+ size_t push_needs(const ByteBuffer& target, size_t length, size_t alignment) noexcept {
+   const size_t begin = target.size();
+@@ -311,9 +315,14 @@
+ }
+ 
+ void warn_full(uint32_t bit, const char* what, size_t want, size_t room) {
+-  if ((g_fullWarned & bit) == 0) {
++  ++g_fullLeftOut;
++  const auto now = std::chrono::steady_clock::now();
++  if ((g_fullWarned & bit) == 0 || now - g_fullLastWarn >= std::chrono::seconds(10)) {
+     g_fullWarned |= bit;
+-    Log.warn("Frame {} buffer full ({} bytes wanted, {} free): draws left out of such frames", what, want, room);
++    Log.warn("Frame {} buffer full ({} bytes wanted, {} free): {} draw(s) left out since the last warning", what,
++             want, room, g_fullLeftOut);
++    g_fullLeftOut = 0;
++    g_fullLastWarn = now;
+   }
+ }
+ 
+diff --git a/lib/gfx/resources.hpp b/lib/gfx/resources.hpp
+--- a/lib/gfx/resources.hpp
++++ b/lib/gfx/resources.hpp
+@@ -6,7 +6,8 @@
+ inline constexpr bool UseTextureBuffer = true;
+ // (set once, before gfx::initialize: AuroraConfig.lowMemoryGfx takes the smaller sizes, frame.cpp)
+ inline uint64_t UniformBufferSize = 25165824; // 24 MiB
+-inline uint64_t VertexBufferSize = 5242880;   // 5 MiB
++inline uint64_t VertexBufferSize = 16777216;  // 16 MiB: a remake room drawn twice (its G-buffer's second target) with
++                                              // its paper edge's extra coordinates overflowed 5 MiB, and the HUD went
+ inline uint64_t IndexBufferSize = 2097152;    // 2 MiB
+ inline uint64_t StorageBufferSize = 67108864; // 64 MiB: crowded TTYD maps re-upload large vertex arrays (8 MiB overflowed)
+ inline uint64_t TextureUploadSize = 25165824; // 24 MiB
+-- 
+2.47.0

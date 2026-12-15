@@ -1,0 +1,78 @@
+{
+ "desc": "Play as Luigi, seen: a Game Over: a battle at 1 HP against tripled attacks (no guards), the hit that fells him and his fall, then the Game Over screen. The same input for every pick (tools/port/gen_playas_look.py: playas_look_*_battle_game_over), Mario's the reference; the stand-in's every pose in the log ($TTYD_LUIGI_TRACE) and no pose drawn by the safety net",
+ "groups": [
+  "playas_look",
+  "play_as",
+  "playas_look_luigi",
+  "playas_look_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_ASSIST": "0",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "playable_luigi": 1,
+  "difficulty": 3,
+  "difficulty_enemy_attack": 300,
+  "gameover_retry": 0
+ },
+ "input": [
+  "wait 60",
+  "maxhp 10",
+  "hp 1",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "hp 1",
+  "shot clip_start",
+  "shot start",
+  "wait_seq 5 12000",
+  "wait 60",
+  "shot game_over_a",
+  "wait 120",
+  "shot game_over_b",
+  "wait 60",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Play as Luigi: battle game over",
+  "shows": "a battle at 1 HP -> the hit that fells him, his fall -> the Game Over screen",
+  "frames": 3600
+ },
+ "expect_shots": [
+  "start",
+  "game_over_a",
+  "game_over_b"
+ ],
+ "log_must": [
+  "^\\[input\\] frame \\d+: shot game_over_a",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$",
+  "^\\[play-as\\] (field|battle|menu): Mario \\S+ 1 "
+ ],
+ "log_must_not": [
+  "^\\[play-as\\] \\S+ has no \\S+ \\(for Mario's",
+  "^play as: couldn't make ",
+  "^play as: \\S+ fails its check",
+  "OSPanic",
+  "^\\[play-as\\] .*: Mario's own$"
+ ],
+ "timeout": 600,
+ "new": true
+}

@@ -1,0 +1,55 @@
+{
+ "desc": "Map editor turned off ($TTYD_LABS): the Start menu's Modes > Just for fun has no Map editor (TTYD_PAUSE_ROW asks for it: not found), and nothing opens",
+ "groups": [
+  "mapedit",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Tools/Editors/Map editor",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "all,-pm64_integration,-map_editor"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "achievements": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 200",
+  "shot 02_after",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page",
+  "02_after"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Tools/Editors/Map editor': not found"
+ ],
+ "log_must_not": [
+  "\\[mapeditor\\] opened",
+  "\\[pause\\] row 'Tools/Editors/Map editor[^']*': found on"
+ ],
+ "timeout": 200,
+ "start": "gor_01.s405"
+}

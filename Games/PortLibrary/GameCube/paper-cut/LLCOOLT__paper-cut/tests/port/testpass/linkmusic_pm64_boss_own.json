@@ -1,0 +1,72 @@
+{
+ "desc": "Your music for a linked game's boss battle (#suggestions 12-09): Paper Mario 64's Jr. Troopa refight (TTYD_MODE_TEST=pm64:0:2, as bossmusic_refight_00_jr_troopa) with stand-ins made at test time in the music folder: PM64_JR_TROOPA_BATTLE.flac (LOOPSTART/LOOPLENGTH tags) and BGM_CHUBOSS_BATTLE1.wav (the battle track the PM64 bosses use). The boss's own file wins: the fight plays PM64_JR_TROOPA_BATTLE at its tags' loop, never the ROM's song nor the track's file. The fallback with no file is bossmusic_refight_00_jr_troopa (the ROM's song)",
+ "groups": [
+  "pm64",
+  "bossmusic",
+  "linked_music_files"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "pm64_bosses": 1,
+  "pm64_join": 0,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "custom_music": 1,
+  "music_shuffle": 0
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_MODE_TEST": "pm64:0:2",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_music_flac.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/PM64_JR_TROOPA_BATTLE.flac"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    8,
+    "--rate",
+    32000,
+    "--loop",
+    "1.0,7.0"
+   ],
+   "dest": "music/BGM_CHUBOSS_BATTLE1.wav"
+  }
+ ],
+ "input": [
+  "wait_seq 4 6000",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] boss: Jr\\. Troopa",
+  "^\\[music\\] BGM_CHUBOSS_BATTLE1: your PM64_JR_TROOPA_BATTLE\\.flac in place of Paper Mario 64's Jr\\. Troopa Battle \\(44100 Hz, its loop 154350 to 926100\\)$"
+ ],
+ "log_must_not": [
+  "\\[music\\] battle with no music",
+  "\\[pm64\\] music: Paper Mario 64: Jr\\. Troopa Battle",
+  "BGM_CHUBOSS_BATTLE1: BGM_CHUBOSS_BATTLE1\\.wav",
+  "can't be read"
+ ],
+ "timeout": 600
+}

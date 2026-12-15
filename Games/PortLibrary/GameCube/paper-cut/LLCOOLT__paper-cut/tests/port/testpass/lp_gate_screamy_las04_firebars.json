@@ -1,0 +1,52 @@
+{
+ "desc": "Luigi's partners joined and worn (TTYD_LUIGI_JOINED/WORN), playing as Luigi: in the Palace of Shadow's fire-bar hall (las_04) Screamy is in Vivian's place; from the last step Luigi runs the sliding bars east (firebar_run): the one at 15 no jump clears is waited out hidden in Screamy's shade (X: Vivian's hide, what the bars' check reads), X again once none is near; he reaches x 900 with no hit; Luigi in control after",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_MAP": "las_04",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_LUIGI_JOINED": 32,
+  "TTYD_LUIGI_WORN": "5"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 215 20 0",
+  "wait 30",
+  "until still 300",
+  "firebar_run 900 0 6000",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Screamy in partner slot 6$",
+  "firebar_run: the Veil: up at ",
+  "firebar_run: reached \\(\\S+ \\S+\\) after \\d+ frames, 0 hits",
+  "where: map 'las_04', .*control 1, .*partner 6 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "firebar_run: hit at ",
+  "firebar_run: the Veil never came"
+ ],
+ "timeout": 400,
+ "backend": "headless"
+}

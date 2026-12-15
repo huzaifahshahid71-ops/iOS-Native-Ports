@@ -1,0 +1,54 @@
+{
+ "desc": "Super Paper Mario's Pixls (Labs spm_link, spm_pixls) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it): Tippi (a/FRY_infom, read from the disc and checked) follows Mario around Rogueport's plaza, hovering when he stands and flying when he walks; shots for review (0.6.0: the Pixls' one switch: Tippi wears Goombella's place, the party's)",
+ "groups": [
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "spm_link,spm_pixls",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "spm_pixl": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot pixl_00_beside",
+  "wait 7",
+  "shot pixl_00b_beside",
+  "wait 7",
+  "shot pixl_00c_beside",
+  "hold right 90",
+  "shot pixl_01_walking",
+  "wait 60",
+  "shot pixl_01b_stopped",
+  "hold left 120",
+  "wait 60",
+  "shot pixl_02_back",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spm\\] model a/FRY_infom: \\d+ animations \\(first \\S+\\), texture FRY_infom \\(\\d+ bytes\\): given to the game as a/spm_FRY_infom",
+  "^\\[spm\\] Pixl Tippi: in the field in partner 1's place \\(a/FRY_infom, c_pkr\\)$"
+ ],
+ "log_must_not": [
+  "not given to the game"
+ ],
+ "expect_shots": [
+  "pixl_00_beside",
+  "pixl_00b_beside",
+  "pixl_00c_beside",
+  "pixl_01_walking",
+  "pixl_01b_stopped",
+  "pixl_02_back"
+ ],
+ "timeout": 240,
+ "new": true
+}

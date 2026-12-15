@@ -1,0 +1,111 @@
+{
+ "desc": "Gameplay matrix, off: Remake > Remake: wait for Star Power turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the enemy turn waiting on the Star Power sparkles (the sparkles still flying as the enemies' phase begins: with the partner asleep Mario's attack is the phase's last, its Star Power sparkles in the air as it ends (r47: 11 turns with Goombella acting last, none; r42 met it once on, never off)) (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Battle, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Battle"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_sp_fill_wait": 1,
+  "remake_guard_stance": 1,
+  "battle_fp_preview": 1,
+  "battle_sp_grey": 1,
+  "battle_immune_cross": 1,
+  "spring_jump_cue": 1,
+  "rules_audience_pause": 1,
+  "rules_hazard_pierce": 1,
+  "rules_deep_sleep": 1,
+  "rules_tremor_stagehand": 1,
+  "coin_cap": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "audience 80",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "foe_hp 30",
+  "partner_sleep 99",
+  "wait 220",
+  "shot 03_battle",
+  "wait 600",
+  "shot 04_battle",
+  "shot clip_end",
+  "wait_battle 8000",
+  "foe_hp 1",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 20",
+  "shot 05_after",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] rules_sp_fill_wait off: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: wait for Star Power (off)",
+  "shows": "Start menu > Settings > Remake > Remake: wait for Star Power turned off -> the enemy turn waiting on the Star Power sparkles"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] rules_sp_fill_wait on: "
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^rules_sp_fill_wait=1$"
+  ]
+ }
+}

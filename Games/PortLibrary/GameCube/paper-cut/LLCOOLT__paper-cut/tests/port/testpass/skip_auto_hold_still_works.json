@@ -1,0 +1,40 @@
+{
+ "desc": "Skip any scene at Hold Start (skip_any_scene 1, the switch's on of old): the inn's talk plays by itself with nothing held (no automatic skip), then START held 60 frames: the ring fills and the skip runs to the stay-or-not question as ever",
+ "groups": [
+  "scenes",
+  "skipany",
+  "skip_auto"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_CONTROL_WATCH": "120"
+ },
+ "settings": {
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 90",
+  "hold start 60",
+  "wait 600",
+  "where",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "kick ",
+  "\\[sceneskip\\] skipping from map 'gor_01'$",
+  "\\[sceneskip\\] stopped: a choice"
+ ],
+ "log_must_not": [
+  "\\(automatic\\)"
+ ]
+}

@@ -1,0 +1,75 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "luigi_partner",
+  "TTYD_PAUSE_ROW": "Multiplayer/Brothers and teams/Brothers mode"
+ },
+ "settings": {
+  "brothers_mode": 1
+ },
+ "timeout": 700,
+ "desc": "Labs B, luigi_partner: Brothers mode's Luigi in the partner's place: its Settings row found and set, the menu closed, by the mouse alone, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_luigi_partner",
+  "labs_b_parity"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev click tab:settings",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 40",
+  "shot row",
+  "dev click row:Brothers_mode",
+  "dev wait 250",
+  "shot row_set",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Multiplayer/Brothers and teams/Brothers mode': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set Brothers mode: .*Luigi in the partner's place \\(2\\)$",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "^\\[flows\\] FAIL"
+ ],
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "hei_01@w_bero.s25.p1-2"
+}

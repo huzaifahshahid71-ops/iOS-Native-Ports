@@ -1,0 +1,51 @@
+{
+ "desc": "upgrade: this release starts on the folder 0.5.1 wrote (no house Labs: as a player's), the title, the file select with 0.5.1's four files, file 1 loaded at Rogueport's plaza and saved again; the settings as this release reads them (settings_dump.txt) for upgrade_check",
+ "groups": [
+  "upgrade"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "upgrade_051_make_5",
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt",
+  "TTYD_SETTINGS_SAVE_AT_END": "1"
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "shot l1_files",
+  "press a",
+  "wait 300",
+  "shot l1_list",
+  "press_until_map a gor_01 3000",
+  "wait 300",
+  "shot l2_loaded",
+  "where",
+  "save",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "l1_files",
+  "l1_list",
+  "l2_loaded"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'gor_01', Mario at",
+  "mods: test\\.upgrade-overlay 1\\.0: 1 files",
+  "mods: test\\.upgrade-texpack 1\\.0: 0 files, 1 textures",
+  "mods: dev\\.ttyd\\.hello-text 1\\.0: "
+ ],
+ "log_must_not": [
+  "mods: dev\\.ttyd\\.lua-crowded-fields 1\\.0: "
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "^\\w+\\tonline_direct\\t1\\t"
+  ]
+ },
+ "timeout": 300
+}

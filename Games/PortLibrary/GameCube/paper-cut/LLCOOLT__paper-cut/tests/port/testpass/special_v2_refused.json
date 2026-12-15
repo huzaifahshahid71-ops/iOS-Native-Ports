@@ -1,0 +1,79 @@
+{
+ "desc": "Special places v2 (#48): each refusal says why and goes nowhere: fast travel off, Console-accurate on, a place not seen in the story yet, in a battle (only in the field), the place Mario is in already; after each, a trip that is allowed still goes and comes home with the file as before (online and replays share the warp map's one check, portStateSyncOn/portReplayActive)",
+ "groups": [
+  "special",
+  "gh48",
+  "special_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "fast_travel": 1,
+  "special_more": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "special_more",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "setting fast_travel 0",
+  "wait 10",
+  "special 0",
+  "wait 30",
+  "setting fast_travel 1",
+  "setting console_accurate 1",
+  "wait 10",
+  "special 0",
+  "wait 30",
+  "setting console_accurate 0",
+  "story 40",
+  "wait 10",
+  "special 7",
+  "wait 30",
+  "story 405",
+  "wait 10",
+  "where",
+  "special 0",
+  "wait_map aaa_00 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "special 0",
+  "wait 30",
+  "where",
+  "special -1",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 60",
+  "battle 4",
+  "until battle menu 1800",
+  "wait 20",
+  "special 0",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] refused: .*: Fast travel is off",
+  "^\\[special\\] refused: .*: Off in Console-accurate mode\\.",
+  "^\\[special\\] refused: .*: Not seen in the story yet\\.",
+  "^\\[special\\] refused: .*: Mario is here\\.",
+  "^\\[special\\] refused: .*: Only in the field\\.",
+  "^\\[special\\] trip: Mario's house \\(aaa_00 dokan_1\\), back to gor_01 ",
+  "^\\[special\\] file as before: words yes lsw \\S+ pouch yes dead yes"
+ ],
+ "log_must_not": [
+  "file as before: .*NO",
+  "save words DIFFER",
+  "^\\[special\\] trip: Bowser meets Rawk Hawk"
+ ],
+ "timeout": 600
+}

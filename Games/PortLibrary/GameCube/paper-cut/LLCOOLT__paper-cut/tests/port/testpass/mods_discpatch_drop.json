@@ -1,0 +1,70 @@
+{
+ "desc": "A disc patch as a mod (TTYD+'s xdelta, made up here): a VCDIFF patch for the US disc, made at test time against a tiny made-up stand-in disc named in library.txt (tools/port/make_disc_mods.py: a made-up line over msg/US/aaa_00.txt and 16 bytes in rel/aaa.rel, no game data, no copy of a disc), dropped on the window over the game: applied to the player's disc from the library into a temporary image, only the disc file it changes kept as a disc-file mod's overlay (the code file counted, said, not kept; the temporary image deleted), read as the game reads it; then Remove",
+ "groups": [
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_disc_mods.py",
+   "dest": "incoming"
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod recognise incoming/ttydplus_test.xdelta",
+  "practice mod drop incoming/ttydplus_test.xdelta",
+  "until mods idle 30000",
+  "practice mod settle",
+  "practice mod read /msg/US/aaa_00.txt",
+  "practice mod remove local.disc.ttydplus-test",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] recognise incoming/ttydplus_test\\.xdelta: yes kind 9 name \"ttydplus_test\" id \"local\\.disc\\.ttydplus-test\"",
+  "^\\[mods\\] patch .*ttydplus_test\\.xdelta on .*\\(G8ME01\\): applied",
+  "^\\[mods\\] whole disc ttydplus_test\\.xdelta: 1 files, 1 code, 0 removed",
+  "^\\[mods\\] install done: Installed ttydplus_test\\. Installed as a disc-file mod \\(1 files\\)\\. Nothing in its code files can apply in Paper Cut\\. 1 changes don't run in Paper Cut: not_imported\\.txt.* The patched disc image isn't kept\\.",
+  "^\\[mods\\] page \\d+: local\\.disc\\.ttydplus-test on$",
+  "^\\[mods\\] read /msg/US/aaa_00\\.txt: \\d+ bytes: synthetic text from a disc patch over aaa_00\\.txt",
+  "^\\[input\\] practice mod remove local\\.disc\\.ttydplus-test: done$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[flows\\] FAIL",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used"
+ ],
+ "file_must": {
+  "user/mods_old/ttydplus_test/mod.json": [
+   "\"id\": \"local\\.disc\\.ttydplus-test\"",
+   "\"games\": \\[\"G8ME01\"\\]",
+   "disc patch ttydplus_test\\.xdelta"
+  ],
+  "user/mods_old/ttydplus_test/overlay/msg/US/aaa_00.txt": [
+   "^synthetic text from a disc patch"
+  ]
+ },
+ "file_must_not": {
+  "user/mods_incoming/.mod-applying.iso": [
+   ""
+  ],
+  "user/mods_old/ttydplus_test/overlay/rel/aaa.rel": [
+   ""
+  ],
+  "user/mods/ttydplus_test/mod.json": [
+   ""
+  ]
+ },
+ "timeout": 600,
+ "new": true
+}

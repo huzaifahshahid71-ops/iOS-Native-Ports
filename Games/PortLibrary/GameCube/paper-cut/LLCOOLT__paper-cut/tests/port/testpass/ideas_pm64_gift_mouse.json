@@ -1,0 +1,83 @@
+{
+ "desc": "Rowf's parcel (pm64_save_gift) on, by mouse: Rowf talked to with A, his lines passed by clicks on the picture; the parcel given",
+ "groups": [
+  "next_helpers",
+  "pm64",
+  "pm64_save_gift",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_save.py",
+   "args": [
+    "--order",
+    "z64",
+    "--kind",
+    "fla",
+    "--badges"
+   ],
+   "dest": "pm64/test.fla"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_SAVE": "{out}/user/pm64/test.fla",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_badges": 1,
+  "pm64_save_gift": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 328 0 415",
+  "hold right 2",
+  "wait 10",
+  "shot clip_start",
+  "press a",
+  "wait 110",
+  "dev click 0.5 0.5",
+  "dev wait 45",
+  "dev click 0.5 0.5",
+  "dev wait 45",
+  "dev click 0.5 0.5",
+  "dev wait 45",
+  "wait 90",
+  "shot after",
+  "press_until_control b 1500",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "after"
+ ],
+ "log_must": [
+  "^\\[pm64\\] save: \\d+ file blocks?, \\d+ of Rowf's badges owned",
+  "^\\[pm64\\] Rowf's parcel: [1-9]\\d* badges?",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Rowf's parcel",
+  "shows": "Rowf's parcel (pm64_save_gift) on, by mouse: Rowf talked to with A, his lines passed by clicks on the picture; the parcel given"
+ }
+}

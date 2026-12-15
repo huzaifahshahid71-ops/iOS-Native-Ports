@@ -1,0 +1,52 @@
+{
+ "desc": "Remake cameras A/B: Petal Meadows' chapter 1 opening (hei_00 first_evt, story 22) played, not skipped, with the GameCube camera road: with the remake camera the opening pan is the remake's own shot (x 140 instead of 250, same height and depth: remake_camshots.inc), so the pan stills differ from the other row on purpose; the still after the scene shows the hand back to the road",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "22",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_CAM": "0"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait 200",
+  "shot pan_start",
+  "wait 240",
+  "shot pan_mid",
+  "press_until_control a 3000",
+  "wait 120",
+  "shot road",
+  "stick 90 0 60",
+  "wait 60",
+  "shot road_walk",
+  "end"
+ ],
+ "expect_shots": [
+  "pan_start",
+  "pan_mid",
+  "road",
+  "road_walk"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[remake-cam\\]"
+ ],
+ "timeout": 500,
+ "new": true
+}

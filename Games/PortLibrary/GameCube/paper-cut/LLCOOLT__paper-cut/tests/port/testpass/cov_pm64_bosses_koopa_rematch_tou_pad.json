@@ -1,0 +1,69 @@
+{
+ "desc": "PM64 bosses in their chapters, Glitzville's plaza: the Koopa Bros.' rematch (the end of chapter 5, story 281, Bobbery with Mario) waits south-west; Mario walks up to and talks to them and the ordinary battle starts on the Glitz Pit stage (the same refusal as General Guy's: no battle table in tou_01). Stills before and in the ring",
+ "groups": [
+  "cov_060",
+  "lab_pm64_bosses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "tou_01",
+  "TTYD_STORY": 281,
+  "TTYD_PARTY": "1,2,3,4,5,6",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LABS": "pm64_bosses",
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_bosses": 1,
+  "pm64_story_bosses": 1,
+  "pm64_boss_places": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 300",
+  "press_until_control a 3000",
+  "wait 60",
+  "where npcs",
+  "goto -360 10 330",
+  "wait 30",
+  "until still 300",
+  "shot 01_before",
+  "hold right 240",
+  "wait 20",
+  "press a",
+  "wait_seq 4 3000",
+  "wait 90",
+  "shot 02_battle",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "01_before",
+  "02_battle"
+ ],
+ "log_must": [
+  "\\[pm64\\] story boss: Koopa Bros\\. \\(rematch\\) waits in tou_01",
+  "\\[pm64\\] story boss: Koopa Bros\\. \\(rematch\\) met \\(talk\\) in tou_01: an ordinary battle on its NPC \\(stage 0\\)",
+  "^\\[input\\] end$",
+  "\\[pm64\\] boss: .* on tou's stage 0"
+ ],
+ "log_must_not": [
+  "no fight set",
+  "no battle table",
+  "\\(stage -1\\)",
+  "not fought \\(battle result 5\\)",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,50 @@
+{
+ "desc": "Remake rooms: las_26's secret room floor after Grodus (story 404): the remake floor sinks to the GameCube's S_yukaato (y -100), so Mario never walks under a drawn floor",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "las_26",
+  "TTYD_STORY": "404",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_REMAKE_CAM": "0"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait 500",
+  "map_part goto S_yukamae",
+  "wait 70",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "after"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] las_26: \\d+ shapes bent"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

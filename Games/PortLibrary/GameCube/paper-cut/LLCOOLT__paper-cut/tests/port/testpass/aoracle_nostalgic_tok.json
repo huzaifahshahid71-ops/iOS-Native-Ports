@@ -1,0 +1,129 @@
+{
+ "desc": "Audio oracle, Nostalgic Tunes with The Origami King's folder (stand-in WAVs: no Origami King files on this machine): the badge worn in Rogueport's plaza ($TTYD_NOSTALGIC=wear,off:900): the disc's own plaza theme, none of the soundtrack's files; taken off 900 field frames later: the soundtrack's file at once, once, never over itself",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_scene",
+  "aoracle_nostalgic",
+  "aoracle_tok"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_NOSTALGIC": "wear,off:900",
+  "TTYD_MORE_MUSIC": "log",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "more_music": 2,
+  "custom_music": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 1500",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[nostalgic\\] worn: the disc's music plays",
+  "^\\[nostalgic\\] taken off: the soundtrack chosen plays"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 900,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "other_sounds": true,
+  "restart_ok": true,
+  "nostalgic": true
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/origami_king/Field_Port_Town.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/origami_king/Field_Grass.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/origami_king/Field_Castle.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/origami_king/Field_Cave.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/origami_king/battle/Normal_Fight.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.0,20.0"
+   ],
+   "dest": "music/origami_king/battle/Boss_Fight.wav"
+  }
+ ]
+}

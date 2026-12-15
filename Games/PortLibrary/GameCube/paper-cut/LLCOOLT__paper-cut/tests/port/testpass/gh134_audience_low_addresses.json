@@ -1,0 +1,50 @@
+{
+ "desc": "Issue #134: a battle from Rogueport's harbour (gor_00) with Captions for sounds on and the program's memory under 2 GiB (TTYD_LOW_ADDRESSES, as Windows with bottom-up or high-entropy ASLR off). At the battle's start the crowd's noise loop has nobody in the stands yet, so its name buffer is empty; under 2 GiB an empty buffer isn't text, so it was read as a sound id (the buffer's address), past the end of the sound list, and the captions read a garbage name and crashed (strcmp from portCaptionSfx). Now the empty name plays nothing, an id past a list plays nothing ([sfx] an id past the list, never here), and captions never read an id as text: the battle reaches its command menu",
+ "groups": [
+  "platform",
+  "low_addresses",
+  "battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "captions": 1
+ },
+ "env": {
+  "TTYD_LOW_ADDRESSES": 1,
+  "TTYD_MAP": "gor_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_CAPTION_LOG": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "press_until_control b 3000",
+  "until still 900",
+  "battle 2",
+  "wait_seq 4 1500",
+  "wait 20",
+  "where sfx",
+  "until battle menu 2400",
+  "wait 30",
+  "where sfx",
+  "end"
+ ],
+ "log_must": [
+  "^\\[memory\\] TTYD_LOW_ADDRESSES: started with bottom-up and high-entropy ASLR off",
+  "the stack at \\S+ is under 2 GiB",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?i)fatal:",
+  "\\*\\*\\* crash",
+  "\\[sfx\\] an id past the list",
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "new": true,
+ "backend": "headless"
+}

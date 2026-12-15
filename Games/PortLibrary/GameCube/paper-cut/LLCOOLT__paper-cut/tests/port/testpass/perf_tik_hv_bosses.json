@@ -1,0 +1,69 @@
+{
+ "desc": "Frame rate in Star Haven (playtest report: the room lags with all its bosses and NPCs): story 405, Super Paper Mario, Paper Mario 64 and Sticker Star linked, every boss and NPC there; Mario walks in by the east way, stands, then walks across the plaza to the west past the bosses and back; real timing (no TTYD_FAST), a [fps] line a second, the profiler's samples in profile.txt",
+ "groups": [
+  "perf",
+  "perf_haven",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "spm_bosses": 1,
+  "ss_bosses": 1,
+  "ss_things": 1,
+  "pm64_story_bosses": 1,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_join": 0,
+  "pm64_npcs": 1,
+  "pm64_badges": 1
+ },
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_GFX_STATS": 60,
+  "TTYD_ANIM_TEX_STATS": 1,
+  "TTYD_WATCHDOG": 120,
+  "TTYD_PROFILE": "{out}/profile.txt",
+  "TTYD_MAP": "tik_hv,e_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_LABS": "all",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_GOD": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 300",
+  "where npcs",
+  "shot entry",
+  "hold left 420",
+  "wait 300",
+  "where",
+  "shot west",
+  "hold right 420",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[fps\\] present \\d+: ",
+  "^\\[spmb\\] Count Bleck waits in Star Haven",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "new": true,
+ "timeout": 420
+}

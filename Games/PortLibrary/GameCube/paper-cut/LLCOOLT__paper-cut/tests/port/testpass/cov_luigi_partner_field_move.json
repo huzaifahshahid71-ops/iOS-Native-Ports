@@ -1,0 +1,93 @@
+{
+ "desc": "Coverage 0.6.0, luigi_partner: Rogueport's plaza with Koops out first (setting saved on: setup), by pad: X (Koops' field move) brings Koops out in Luigi's place while it runs, and Luigi is the partner again after it; then Start > Party tab, the next partner picked there: she comes out in Luigi's place for a while and goes back",
+ "groups": [
+  "cov_060",
+  "lab_luigi_partner"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "luigi_partner",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "walk_to -150 140 300",
+  "wait 40",
+  "shot luigi_follows",
+  "press x",
+  "wait 12",
+  "shot partner_out",
+  "wait 90",
+  "expect control 300",
+  "wait 360",
+  "shot luigi_back",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 30",
+  "shot party_tab",
+  "press a",
+  "wait 40",
+  "press right",
+  "wait 40",
+  "shot party_next",
+  "press a",
+  "wait 60",
+  "press_until_control b 900",
+  "wait 20",
+  "shot party_out",
+  "wait 600",
+  "shot luigi_back2",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "luigi_follows",
+  "partner_out",
+  "luigi_back",
+  "party_next",
+  "party_out",
+  "luigi_back2"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi joins",
+  "\\[brothers\\] partner 2 needed: out in Luigi's place",
+  "\\[brothers\\] partner 2 needed: out in Luigi's place(?s:.*)\\[brothers\\] Luigi is the partner again",
+  "\\[brothers\\] partner \\d picked: out in Luigi's place for a while(?s:.*)\\[brothers\\] Luigi is the partner again",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3000,
+  "window": "640x480",
+  "feature": "Lab luigi_partner",
+  "shows": "Koops' field move: Koops out, Luigi back; a partner picked on the Party tab"
+ },
+ "start": "gor_01.s405.p2-1-3-4-5-6-7"
+}

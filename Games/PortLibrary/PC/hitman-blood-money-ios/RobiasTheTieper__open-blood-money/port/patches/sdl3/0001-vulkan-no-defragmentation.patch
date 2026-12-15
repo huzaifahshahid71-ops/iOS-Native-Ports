@@ -1,0 +1,18 @@
+--- a/src/gpu/vulkan/SDL_gpu_vulkan.c
++++ b/src/gpu/vulkan/SDL_gpu_vulkan.c
+@@ -2077,8 +2077,14 @@
+             return 1;
+         }
+ 
+-        // No suitable free regions exist, allocate a new memory region
++        /* No suitable free regions exist, allocate a new memory region.
++         * Open Blood Money: fragmented allocations are not marked for
++         * defragmentation. Defragmenting one recreates and copies every
++         * resource in it during a Submit, several milliseconds at a time over
++         * consecutive frames, which misses frames at a capped 60 fps. Their
++         * free regions are still used for new resources. */
+         if (
++            false &&
+             renderer->allocationsToDefragCount == 0 &&
+             !renderer->defragInProgress) {
+             // Mark currently fragmented allocations for defrag

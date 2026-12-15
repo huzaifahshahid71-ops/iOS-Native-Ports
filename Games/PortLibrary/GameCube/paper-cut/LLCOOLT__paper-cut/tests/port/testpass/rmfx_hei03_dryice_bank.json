@@ -1,0 +1,70 @@
+{
+ "desc": "Battle stage dry ice in hei_03 (remake look): the GameCube's whole-stage fog plays the remake's player-side and enemy-side fogs (the two the stage script plays), each placed at its nozzle; each fog's two wide, low cards stay for the fog's whole life (before, the set was freed once the first cards died: the bank showed for 100 frames, then only two thin plumes of puffs). Nozzle type 0 and a nozzle work every attack forced ($TTYD_STAGE_NOZZLE_TYPE, $TTYD_STAGE_FORCE 0x100)",
+ "groups": [
+  "remake_rooms",
+  "remake_fx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": "26",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "40",
+  "TTYD_STAGE_FORCE": "0x100",
+  "TTYD_STAGE_NOZZLE_TYPE": "0",
+  "TTYD_REMAKE_FX_LOG": "1",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_FX_LOG_DRAW": "Ice01"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_scenes": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "star_rank 3",
+  "foe_hp 99",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "wait 600",
+  "shot fog_bank",
+  "wait 300",
+  "shot fog_bank_late",
+  "end"
+ ],
+ "expect_shots": [
+  "fog_bank",
+  "fog_bank_late"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[stage\\] test: the nozzle type forced \\(0\\)",
+  "^\\[remakefx\\] effNozleEntry type 3 -> CMN/\\S+ \\(4 emitters\\) at 0 0 0 ",
+  "^\\[remakefx\\] draw \\S+ t240 #0/1 age 2[34]\\d at -105 25 ",
+  "^\\[remakefx\\] draw \\S+ t240 #0/1 age 2[34]\\d at 135 25 "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 900
+}

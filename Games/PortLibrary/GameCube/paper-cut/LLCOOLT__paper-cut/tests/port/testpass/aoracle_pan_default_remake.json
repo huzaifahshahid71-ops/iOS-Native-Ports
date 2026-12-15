@@ -1,0 +1,64 @@
+{
+ "desc": "Stereo, the remake's sound effects asked for as a script does (pan 0xFF, the sound's own): Mario's landing and hammer swing in Mario's house (no one else in the room, so nothing placed to one side is heard); the remake bus's own left/right ($TTYD_BUS_BALANCE) and audio.wav within 1 dB of the middle each time (Rogueport's plaza leans left with its walkers' steps, as the GameCube's own mix does there)",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_pan",
+  "monosweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "aaa_00",
+  "TTYD_STORY": "405",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": 1,
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_BUS_BALANCE": 1
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "remake_music": 1,
+  "game_sound_mode": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "sfx SFX_MARIO_LANDING1",
+  "wait 60",
+  "sfx SFX_MARIO_HAMMER_FURU1",
+  "wait 60",
+  "sfx SFX_MARIO_LANDING1",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[bus-balance\\] remake#\\d+: left/right ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bus-balance\\] remake#\\d+: left/right [+-]([1-9]\\d*\\.\\d|nan|inf)",
+  "^\\[audio\\] mono on",
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300,
+ "audio_oracle": {
+  "music": false,
+  "balance": {
+   "max_db": 1.0,
+   "min_dbfs": -50
+  }
+ }
+}

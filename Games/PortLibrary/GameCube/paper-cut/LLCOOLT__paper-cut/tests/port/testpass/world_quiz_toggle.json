@@ -1,0 +1,80 @@
+{
+ "desc": "Modes in the world, off and on, live: quiz night off in hei_07 takes the statue's A away at once (A there does nothing); on again (no reload), A asks the quiz Thwomp",
+ "groups": [
+  "world_entrances",
+  "world_game_hosts"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_07",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SET_world_entrances": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto 169 0 55",
+  "wait 30",
+  "hold up 6",
+  "wait 20",
+  "where at_statue",
+  "shot room_quiz",
+  "setting mode_on_quiz 0",
+  "wait 30",
+  "press a",
+  "wait 90 # dwell",
+  "shot off_nothing",
+  "where off_still_free",
+  "setting mode_on_quiz 1",
+  "wait 30",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot talk",
+  "press_until_choice a 2000",
+  "until message typed 900",
+  "wait 24",
+  "shot choice_back",
+  "press b",
+  "until control 900",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "off_nothing",
+  "talk",
+  "choice_back"
+ ],
+ "log_must": [
+  "(?s)setting mode_on_quiz = 0.*pc_we_quiz in hei_07: the game's own host, its offer off.*where: map 'hei_07'[^\\n]*control 1.*setting mode_on_quiz = 1.*its offer on.*its talk over: the offer",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] error: ",
+  "(?s)setting mode_on_quiz = 0(?:(?!setting mode_on_quiz = 1).)*its talk over"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

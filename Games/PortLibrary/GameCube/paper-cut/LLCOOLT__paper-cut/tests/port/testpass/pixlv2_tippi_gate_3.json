@@ -1,0 +1,61 @@
+{
+ "desc": "Pixls v2: Tippi's gate 3 in mri_00, a hidden ? block (MOBJ_hidden_hatena_block) only her light shows, at 400 60 110 (coordinates a first guess: fix from the where lines and shots): Mario 70 left of it facing right, X: Tippi flies out in front of him and her light holds over it until it shows (O_4c, EFF_light) and drops its reward",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_tippi"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "mri_00",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "wait 20",
+  "hold right 4",
+  "wait 20",
+  "shot gate_before",
+  "press x",
+  "wait 90",
+  "shot gate_frame",
+  "wait 60",
+  "press b",
+  "wait 60",
+  "shot gate_after",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Tippi: pointer out$",
+  "^\\[pixl\\] Tippi: gate 3 in mri_00 shown",
+  "^\\[pixl\\] Tippi: gate 3 solved"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "start": "mri_00.s405.p1-2-3-4-5-6-7.at330_110"
+}

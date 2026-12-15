@@ -1,0 +1,114 @@
+{
+ "desc": "Remake 2D art ON, 16:9 1080p: the Start menu's tabs in the remake's own layout (ui/menu/Tab cards hanging from the frame's top, read at run time; the chosen one lower after its select bounce; Paper Cut's Wardrobe and Multiplayer as two more cards, Settings on the gear card; the L / R keys at the row's ends); right to Party (a shot mid-bounce), then a click on the Badges card and on the gear (mouse hit boxes follow the cards)",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 3000,
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "give 0x8A",
+  "give 0x9A",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 60",
+  "shot tabs_mario",
+  "press right",
+  "wait 3",
+  "shot tabs_bounce",
+  "wait 40",
+  "shot tabs_party",
+  "dev click tab:3",
+  "wait 40",
+  "dev expect tab=3",
+  "shot tabs_click",
+  "dev click tab:settings",
+  "wait 40",
+  "dev expect tab=settings",
+  "shot tabs_gear",
+  "end"
+ ],
+ "expect_shots": [
+  "tabs_mario",
+  "tabs_party",
+  "tabs_click",
+  "tabs_gear"
+ ],
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "widescreen": 1,
+  "window_w": 1920,
+  "window_h": 1080,
+  "wide_hud": 1
+ },
+ "log_must": [
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake icons\\] set registered: .*hud$",
+  "^\\[remake icons\\] set registered: .*battle$",
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake ui\\] tabs: row -840\\.\\.840"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600,
+ "hue_check": {
+  "tabs_mario": [
+   {
+    "what": "the Gear card's yellow in the row",
+    "box": [
+     0.3,
+     0.0,
+     0.6,
+     0.14
+    ],
+    "hue": [
+     35,
+     55
+    ],
+    "sat": 0.4,
+    "light": [
+     0.4,
+     0.9
+    ],
+    "min": 0.02
+   },
+   {
+    "what": "the Badges card's green",
+    "box": [
+     0.36,
+     0.0,
+     0.5,
+     0.14
+    ],
+    "hue": [
+     95,
+     140
+    ],
+    "sat": 0.35,
+    "light": [
+     0.3,
+     0.9
+    ],
+    "min": 0.02
+   }
+  ]
+ }
+}

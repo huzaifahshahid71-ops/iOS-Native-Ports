@@ -1,0 +1,61 @@
+{
+ "desc": "Clip that by the mouse alone: Start menu > Settings > Full settings page (on Tools, Clip that), its switch clicked on",
+ "groups": [
+  "tools",
+  "clip_that"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "clip_that": 0,
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0
+ },
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_PAUSE_ROW": "Full settings page",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_FOCUS": "Clip that",
+  "TTYD_SETTINGS_TABS_LOG": 1
+ },
+ "timeout": 300,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "dev until control 1800",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev click tab:settings",
+  "wait 40",
+  "dev click tab:settings",
+  "wait 60",
+  "dev click row:Full_settings_page",
+  "wait 90",
+  "dev click srow:Clip_that",
+  "wait 40",
+  "shot after_click",
+  "end"
+ ],
+ "expect_shots": [
+  "after_click"
+ ],
+ "log_must": [
+  "^\\[settings\\] set Clip that: 1$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "start": "hei_01.s25"
+}

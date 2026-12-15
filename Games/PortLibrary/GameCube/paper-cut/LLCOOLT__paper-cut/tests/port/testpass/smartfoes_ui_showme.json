@@ -1,0 +1,58 @@
+{
+ "desc": "Things to try lists Smarter enemies once it is ready (in a battle; $TTYD_DISCOVER_READY here) with its line naming where difficulty settings live, and its Show me lands on its row: Smarter enemies on Adventure's Challenges. Final pictures of the list and the row",
+ "groups": [
+  "smart_foes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_DISCOVER_POLL": "0",
+  "TTYD_DISCOVER_READY": "smart_foes@30",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_PAUSE_ROW": "General/Updates and help/Things to try"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot list",
+  "press a",
+  "wait 60",
+  "shot landed",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "landed"
+ ],
+ "log_must": [
+  "^\\[discover\\] show me smart_foes: Smarter\\ enemies on Adventure$",
+  "^\\[pause\\] search: landed on Smarter\\ enemies$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300
+}

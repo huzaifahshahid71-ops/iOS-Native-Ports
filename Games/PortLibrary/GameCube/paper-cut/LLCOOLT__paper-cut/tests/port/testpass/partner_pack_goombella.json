@@ -1,0 +1,68 @@
+{
+ "desc": "Character packs for partners (ballot 2 #70; docs/CHARACTER_PACKS.md, A partner's pack): the partner template (examples/character_packs/cutout_goombella, base goombella) in the mods folder loads as Goombella's skin (9 of her 32 animations its own) and is worn (partner_skin_1: its name's hash): in the field it follows her moves under her names without the prefix (PKR_W_1 plays W_1); the Start menu's Party tab has its name, Cut-out, over her and its face; she plays as herself. Stills: stand, walk, party_tab, party_goombella",
+ "groups": [
+  "charpack",
+  "skins"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_files": [
+  "examples/character_packs/cutout_goombella>mods/cutout_goombella"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "partner_skin_1": 1055764798
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "shot stand",
+  "stick 45 0 30",
+  "shot walk",
+  "wait 30",
+  "stick -45 0 30",
+  "wait 30",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "shot party_tab",
+  "press a",
+  "wait 40",
+  "shot party_goombella",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "stand",
+  "walk",
+  "party_tab",
+  "party_goombella"
+ ],
+ "log_must": [
+  "^\\[charpack\\] example.cutout_goombella \\(cutout_goombella, Cut-out\\) loaded: dresses goombella, 9 of 32 animations of its own$",
+  "^\\[skin\\] pack example.cutout_goombella: PKR_S_1 plays S_1$",
+  "^\\[skin\\] pack example.cutout_goombella: PKR_W_1 plays W_1$",
+  "^\\[skin\\] partner 1's name in the menus: Cut-out \\(pack example.cutout_goombella\\)$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "refused",
+  "\\[tex\\] draw skipped"
+ ],
+ "timeout": 200
+}

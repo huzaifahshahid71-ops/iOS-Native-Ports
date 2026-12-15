@@ -1,0 +1,60 @@
+{
+ "desc": "Badge totals (#31) off: the Badges tab's help is the game's own line alone on both tabs, nothing summed. Shots: All Badges, Equipped Badges",
+ "groups": [
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "badge_totals": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BADGES": "0x10C,0x10C,0x116,0x112",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 3 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot all_badges",
+  "press down",
+  "wait 30",
+  "shot equipped",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "all_badges",
+  "equipped"
+ ],
+ "log_must": [
+  "\\[badges\\] TTYD_BADGES: \\d+ \\(0x[0-9a-f]+\\) worn",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[badge totals\\]",
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

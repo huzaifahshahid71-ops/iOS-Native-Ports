@@ -1,0 +1,40 @@
+{
+ "desc": "Labs graduation, OFF: 'Calmer fades' (fewer_flashes) with every Lab off (TTYD_LABS=none) and its settings saved as if chosen before: the flash fades as the game has it. The play: Less flashing (less_flashing 1) covers the scripts' short white fades too: the Thousand-Year Door's first pedestal scene (tik_05, story 17, run by its own script) flashes the screen white for 150 ms as the map is written; that fade is drawn at a quarter of its strength",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_fewer_flashes",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_STORY_KICK": "rel_tik__mahojin_event",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_LABS": "none"
+ },
+ "settings": {
+  "less_flashing": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 3000",
+  "shot after",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "timeout": 320,
+ "log_must_not": [
+  "\\[rules\\] less flashing: a \\d+ ms flash toned down",
+  "STUCK"
+ ],
+ "expect_shots": [],
+ "start": "tik_05.s17"
+}

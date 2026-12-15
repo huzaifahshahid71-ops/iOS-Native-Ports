@@ -1,0 +1,83 @@
+{
+ "desc": "Fast travel to any room Mario has been in, mid-chapter too: Riverside Station mid-chapter 6 (story 318, after the second origami stairs) from eki_01, its rooms walked (the record): Room 05 not shaded, the help box offers its ways in (not \"The story doesn't let Mario go there now.\", cliffordlonghead's playtest1 and playtest2 report), and {A} {A} takes Mario there",
+ "groups": [
+  "ftmap",
+  "travel",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "eki_01",
+  "TTYD_STORY": "318",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TRAVEL_AREA": "eki",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch7.txt"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "shot s1_here",
+  "press down",
+  "wait 60",
+  "shot s2_room05",
+  "press a",
+  "wait 60",
+  "shot s3_ways",
+  "press a",
+  "wait 400",
+  "shot s4_arrived",
+  "end"
+ ],
+ "expect_shots": [
+  "s1_here",
+  "s2_room05",
+  "s3_ways",
+  "s4_arrived"
+ ],
+ "log_must": [
+  "^\\[warpmap\\] area eki \\(",
+  "^\\[warpmap\\] room eki_05 ",
+  "^\\[travel\\] trip: eki_05 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[travel\\] refused",
+  "\\[flows\\] FAIL"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true,
+ "handmade": true
+}

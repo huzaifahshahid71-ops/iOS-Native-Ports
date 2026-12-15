@@ -1,0 +1,63 @@
+{
+ "desc": "Lab stick_cal, the next start: the user folder cov_stick_cal_cstick_measured_pad left (its stick_calibration.txt, user_from) read at start; the same 75%-gate controller plugged in (dev pad 1 attach gate=75), no visit to the page: it is calibrated at once (source 1), and pushed right and up-right Mario runs (a 95 push read as 127)",
+ "groups": [
+  "cov_060",
+  "lab_stick_cal"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "cov_stick_cal_cstick_measured_pad",
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_STICKCAL_LOG": 1,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "dev pad 1 attach",
+  "dev wait 60",
+  "dev pad 1 gate=75 2",
+  "dev wait 20",
+  "until still 900",
+  "dev wait 20",
+  "shot clip_start",
+  "dev pad 1 right 40",
+  "dev wait 2",
+  "shot field",
+  "dev wait 20",
+  "dev pad 1 right+up 40",
+  "dev wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "field"
+ ],
+ "log_must": [
+  "^\\[stickcal\\] [1-9]\\d* controllers' calibrations read$",
+  "^\\[stickcal\\] port 1: .* calibrated \\(source 1\\)$",
+  "^\\[stickcal\\] port 1 stick raw 95,0 -> 127,0 run$",
+  "^\\[stickcal\\] Mario runs$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[stickcal\\] page open",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 200,
+ "start": "gor_01.s150",
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Stick calibration kept at the next start (Lab stick_cal)",
+  "shows": "Mario runs with the saved calibration"
+ }
+}

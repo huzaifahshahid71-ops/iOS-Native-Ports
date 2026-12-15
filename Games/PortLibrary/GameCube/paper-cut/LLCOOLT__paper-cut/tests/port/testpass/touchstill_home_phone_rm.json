@@ -1,0 +1,66 @@
+{
+ "desc": "Touch controls stay still on the Settings home (Start menu > Settings, the first page), the remake menu look, a phone held sideways (touch build, 2532x1170): with no input for 60 frames the overlay draws the same controls in the same places at the same opacity every frame (dev touchstill: the overlay's own drawn state compared frame by frame; a 60-frame burst for the eye). The controls never move, hide, fade or change for what is on the screen.",
+ "groups": [
+  "touchstill",
+  "s3"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_USER_SHOT": "@still:60",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "remake_look": 1
+ },
+ "build": "touch",
+ "user_from": "remake2d_prepare",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot home",
+  "wait 30",
+  "shot still",
+  "wait 75",
+  "dev touchstill 60",
+  "wait 70",
+  "end"
+ ],
+ "expect_shots": [
+  "home"
+ ],
+ "log_must": [
+  "^.s3. home: shown .[0-9]+ buttons.$",
+  "^\\[touch\\] still: 60 frames, the overlay unchanged",
+  "^\\[burst\\] done: 60 frames \\(0 failed\\)",
+  "^.input. end$"
+ ],
+ "log_must_not": [
+  "^\\[touch\\] NOT still",
+  "font: no glyph for",
+  "^\\[touch\\] hidden under"
+ ],
+ "timeout": 600,
+ "shots_unchecked": false
+}

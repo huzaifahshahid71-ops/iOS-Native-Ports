@@ -1,0 +1,113 @@
+{
+ "desc": "Coverage 0.6.0, menu_search: Find on the Badges list, by pad. Power Jump and Power Smash worn (TTYD_BADGES: setup) in Rogueport (gor_01, story 405); Start, the Badges tab, Y opens Find; right ten times picks the first letter J (one match: Power Jump); down twice to it, A takes it off, A again wears it; B back to the list. Shots: the Find page, J picked, taken off, worn again, the list",
+ "groups": [
+  "cov_060",
+  "lab_menu_search"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_BADGES": "0xF0,0xF7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "dev wait 60",
+  "dev until menu 120",
+  "dev wait 30",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "dev pad 1 right 4",
+  "dev wait 20",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "dev pad 1 y 4",
+  "dev wait 40",
+  "shot page",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "dev wait 20",
+  "shot letter",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot taken_off",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot worn",
+  "dev pad 1 cancel 4",
+  "dev wait 40",
+  "shot list",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "letter",
+  "taken_off",
+  "worn",
+  "list"
+ ],
+ "log_must": [
+  "\\[search\\] open \\(badges\\): 2 of 2 shown",
+  "\\[search\\] find \"J\": 1",
+  "\\[search\\] badge 240 \\(place \\d+\\) taken off",
+  "\\[search\\] badge 240 \\(place \\d+\\) worn",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 260,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Find in item and badge menus",
+  "shows": "Find on the Badges list: a badge found by its first letter, taken off and worn again"
+ }
+}

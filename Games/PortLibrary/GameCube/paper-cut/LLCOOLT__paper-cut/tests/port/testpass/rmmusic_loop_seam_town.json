@@ -1,0 +1,47 @@
+{
+ "groups": [
+  "remake_music",
+  "audio",
+  "rmmusic_sweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "desc": "The remake's soundtrack loops in step with its stems: Rogueport's town theme (gor_01, story 405; #he03a73a4ee66f031 with its stems B, C, D and the harbour's, once the player's names and sound tables are made) played past its loop end (317015-5401705): every stem seeks back with it, one copy of the piece on, no stem left behind or started again (the heard list, the seam line); the mix to a 48 kHz WAV for tools/port/remake_music_instances.py; headless, other sounds at 0",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 8400
+ },
+ "settings": {
+  "remake_music": 1,
+  "sfx_volume": 0,
+  "ambience_volume": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 7400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[music\\] BGM_STG0_GOR1: Remake: ",
+  "^\\[remake\\] music: \\S+ \\(volume [\\d.]+\\) with \\S+",
+  "^\\[music log\\] loop 1 of Remake: \\S+: frame 5401705 \\(its loop end 5401705, its length \\d+\\) back to 317015$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "TWICE: ",
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "can't be played"
+ ],
+ "timeout": 800
+}

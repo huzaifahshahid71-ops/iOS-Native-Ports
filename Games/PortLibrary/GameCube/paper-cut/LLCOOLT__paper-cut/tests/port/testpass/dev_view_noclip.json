@@ -1,0 +1,56 @@
+{
+ "desc": "Developer view and noclip (0.6.0): Rogueport's plaza with the developer view on (collision, triggers, loading zones and hitboxes drawn as lines through the walls); then noclip by the Practice tab's call: Mario flies up (A) and forward through the fountain and the plaza's walls (the stick), and lands again with noclip off. Shots: the view, Mario up in the air past a wall",
+ "groups": [
+  "tools",
+  "gfx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "dev_view": 1,
+  "dev_view_parts": 15
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "where",
+  "shot v1_view",
+  "practice noclip on",
+  "hold a 40",
+  "hold up 90",
+  "where",
+  "shot v2_noclip",
+  "practice noclip off",
+  "wait 120",
+  "where",
+  "shot v3_landed",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "v1_view",
+  "v2_noclip"
+ ],
+ "log_must": [
+  "\\[devview\\] noclip on",
+  "\\[input\\] practice noclip on\\s*: done",
+  "\\[devview\\] noclip off",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Developer view and noclip",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

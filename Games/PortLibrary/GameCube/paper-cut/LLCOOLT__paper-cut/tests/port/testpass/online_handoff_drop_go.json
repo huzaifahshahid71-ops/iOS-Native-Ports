@@ -1,0 +1,64 @@
+{
+ "desc": "a drop mid-hand-off, before the switch: the guest says yes to the host's offer, then its game ends as the go comes (TTYD_SYNC_HANDOFF_CRASH=go: no word), never taking the host place; the host's connection was never let go, so after a few seconds it calls the hand-off off, its world goes on and it is still the host (its guests never lost it): 'didn't take the room: you're still the host'",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "coins 150",
+     "wait 1400",
+     "online handoff 2",
+     "wait 3400"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 5000,
+     "TTYD_SYNC_HANDOFF_TAKE": 5
+    },
+    "log_must": [
+     "handoff: player 2 says yes",
+     "handoff: going -> called off|handoff: player 2 never took the host place: called off, this game hosts on",
+     "handoff: the world goes on",
+     "handoff: said: Test Guest didn't take the room: you're still the host\\."
+    ],
+    "log_must_not": [
+     "handoff: into player 2's old place",
+     "handoff: this game's host place is taken"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 4900"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 5000,
+     "TTYD_SYNC_HANDOFF_CRASH": "go"
+    },
+    "checked": false,
+    "exit": "any",
+    "log_must": [
+     "handoff: the go: this game takes the room",
+     "test: the game ends at once mid-hand-off \\(go: no word, no Leave\\)"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 400
+}

@@ -1,0 +1,1230 @@
+<!doctype html>
+<!--
+  openmx in a browser (N4). The game runs in worker.js and draws into this page's canvas; this page is the site around
+  it (P181): with no disc stored it is a scrolling page that asks for one, and once a disc is in OPFS its first card is
+  Play, with a switch that opens straight to the game on later visits (`?site` shows the page again), as opentennis's. Its look is docs/menu-concept.html's: the ember
+  backdrop with the ghosted MX and streaks, maroon pills with chalk rims, oblique ExtraBold titles, the ink band with
+  the button hints, in Saira (web/fonts, a copy of crates/openmx/assets/fonts). Build the module with
+  tools/web.sh and serve this folder on localhost (or https: OPFS needs a secure context).
+
+  `body[data-state]` says where the page is: asking (no disc), menu (a disc is stored, nothing started yet), copying,
+  started, failed. crates/openmx/tests/web/chromium.mjs waits on it and presses `#ride` on the menu; `#pick` is the
+  disc's file input. `body[data-disc]` is yes/no: whether Play or Pick your disc shows.
+
+  The game (P196): Play, or a picked disc, starts the desktop's own front end in the canvas — its press-start
+  splash and main menu, and the rides, online lobby, settings and mods it starts. The canvas then fills the window in
+  device pixels and follows a resize or a turn of the phone; the page hands the worker its keys (on X keycodes, the
+  desktop's), the pointer's presses, the gamepads (standard mapping) and the canvas's size, and plays the mixer's sound
+  the worker sends back through WebAudio.
+
+  Online (N4): `?join=<code or ticket>` or `?host=<seats>`, with `&relay=<url>` (n0's relays when absent),
+  `&codes=<servers>`, `&name=`, `&bike=`, `&ticks=<n>`, rides against other machines through a relay instead of
+  starting the disc's game; the lobby's state shows in the corner and in `body[data-online]`, and `window.openmxOnline`
+  holds the last of it (`window.openmxTicks` the ticks' lines when `ticks` was asked). The tests' way in
+  (tests/netplay_browser.rs); a player goes online from the game's own menu.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>openMX: MX Unleashed remaster for PC, browser and online</title>
+<meta name="description" content="openMX is a free, open-source remaster of the PS2 game MX Unleashed: rewritten from scratch, it plays in your browser, on PC and Steam Deck, and online, with mods and MX vs. ATV Unleashed tracks. Bring your own disc.">
+<!-- P194, as opentennis's M107: search and link previews. The site's one address is openmx.dev (P392: no other site
+     carries this page). The originals are named only as what this is
+     a remaster of (the name is openMX). The pictures are docs/screenshots, copied into shots/ by tools/web.sh. -->
+<link rel="canonical" href="https://openmx.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="openMX">
+<meta property="og:url" content="https://openmx.dev/">
+<meta property="og:title" content="openMX: a remaster of MX Unleashed">
+<meta property="og:description" content="The PS2's MX Unleashed, rewritten from scratch: the same physics tick for tick, in your browser, on PC and Steam Deck, online, with mods. Bring your own disc.">
+<meta property="og:image" content="https://openmx.dev/shots/ride-free06.jpg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="A rider crossing the railway on the Dallas freeride map in openMX">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="openMX: a remaster of MX Unleashed">
+<meta name="twitter:description" content="The PS2's MX Unleashed, rewritten from scratch: in your browser, on PC and Steam Deck, online. Bring your own disc.">
+<meta name="twitter:image" content="https://openmx.dev/shots/ride-free06.jpg">
+<meta name="twitter:image:alt" content="A rider crossing the railway on the Dallas freeride map in openMX">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "openMX",
+  "description": "A free, open-source remaster of the PlayStation 2 game MX Unleashed: the same bike physics, tricks, wrecks and biplane, rewritten from scratch in Rust and proved against the original, with a new renderer, online play, split screen, mods and tracks from MX vs. ATV Unleashed. Runs from the player's own disc image.",
+  "url": "https://openmx.dev/",
+  "image": "https://openmx.dev/shots/ride-free06.jpg",
+  "screenshot": ["https://openmx.dev/shots/ride-free06.jpg", "https://openmx.dev/shots/air-cancan.jpg",
+    "https://openmx.dev/shots/biplane.jpg", "https://openmx.dev/shots/rain-nat01.jpg", "https://openmx.dev/shots/split-4p.jpg",
+    "https://openmx.dev/shots/menu-main.jpg"],
+  "genre": ["Racing", "Sports", "Motocross"],
+  "gamePlatform": ["Web browser", "PC", "Windows", "macOS", "Linux", "Steam Deck"],
+  "operatingSystem": "Windows, macOS, Linux, SteamOS, any browser with WebGPU or WebGL2",
+  "applicationCategory": "GameApplication",
+  "playMode": ["SinglePlayer", "MultiPlayer"],
+  "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 1, "maxValue": 16 },
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "sameAs": ["https://github.com/FIZL0/openmx"],
+  "isBasedOn": {
+    "@type": "VideoGame",
+    "name": "MX Unleashed",
+    "gamePlatform": ["PlayStation 2", "Xbox"],
+    "sameAs": ["https://en.wikipedia.org/wiki/MX_Unleashed", "https://www.mobygames.com/game/12609/mx-unleashed/",
+      "https://wiki.pcsx2.net/MX_Unleashed"],
+    "datePublished": "2004",
+    "author": { "@type": "Organization", "name": "Rainbow Studios" },
+    "publisher": { "@type": "Organization", "name": "THQ" }
+  }
+}
+</script>
+<script>
+// P257b (opentennis's B453): the page log for a bug report from a phone, which has no Web Inspector. With `?fps` in the
+// address, or the Settings switch (localStorage `openmx.log`, for the installed app, which has no address bar), every
+// console line is kept with ms since load: the page's, the worker's (worker.js forwards its own: the module's
+// `gpu: adapter limits`, `gpu: validation error in …`, a panic), errors nobody caught, and the page's own view of its
+// thread — `raf gap N ms` (two animation frames that far apart) and `blocked N ms` (a 50 ms timer that late). A Save
+// log button at the top, over the site and the game alike, downloads them as openmx-log.txt (a phone's share sheet
+// where it has one). The lines outlive a reload of the tab (sessionStorage): the WebGPU run a fallback restarted onto
+// `?webgl2`, or the shell's quit back to the page, is in the next page's log.
+window.openmxLog = (() => {
+  const SWITCH = 'openmx.log';
+  const KEPT = 'openmx.log-lines';
+  const log = { on: false, lines: [] };
+  log.start = () => {
+    if (log.on) return;
+    log.on = true;
+    const t0 = performance.now();
+    const lines = log.lines;
+    try {
+      const before = sessionStorage.getItem(KEPT);
+      if (before) lines.push(...before.split('\n'), '---- the page loaded again ----');
+    } catch {}
+    lines.push(`openmx-log ${new Date().toISOString()} ${navigator.userAgent} ${location.search}`);
+    log.keep = (kind, args, from = '') => {
+      const text = [...args].filter(a => !/^(color|font-style|background):/.test(a))
+        .map(a => (typeof a === 'string' ? a.replace(/%c/g, '') : String(a?.stack ?? a))).join(' ');
+      lines.push(`${Math.round(performance.now() - t0)}ms ${from}${kind}: ${text}`);
+      if (lines.length > 20000) lines.splice(0, 5000);
+    };
+    for (const k of ['log', 'info', 'warn', 'error']) {
+      const was = console[k].bind(console);
+      console[k] = (...a) => { log.keep(k, a); was(...a); };
+    }
+    addEventListener('error', e => log.keep('uncaught', [e.error ?? e.message]));
+    addEventListener('unhandledrejection', e => log.keep('unhandled rejection', [e.reason]));
+    let last = performance.now(), beat = last;
+    const raf = t => { if (t - last > 100) console.info(`page: raf gap ${Math.round(t - last)} ms`); last = t; requestAnimationFrame(raf); };
+    requestAnimationFrame(raf);
+    setInterval(() => {
+      const n = performance.now();
+      if (n - beat > 250 && !document.hidden) console.info(`page: blocked ${Math.round(n - beat - 50)} ms`);
+      beat = n;
+    }, 50);
+    document.addEventListener('visibilitychange', () => console.info(`page: ${document.visibilityState}`));
+    // kept for the next page of this tab: the last ~1.5 M characters (sessionStorage holds a few MB)
+    addEventListener('pagehide', () => {
+      try {
+        sessionStorage.setItem(KEPT, lines.join('\n').slice(-1500000));
+      } catch {}
+    });
+    const save = Object.assign(document.createElement('button'), { id: 'savelog', textContent: 'Save log' });
+    save.style.cssText = 'position:fixed;top:max(2px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483647;font:12px system-ui;padding:2px 10px;opacity:.7';
+    save.onclick = async () => {
+      const file = new File([lines.join('\n') + '\n'], 'openmx-log.txt', { type: 'text/plain' });
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+          return;
+        } catch (e) {
+          if (e?.name === 'AbortError') return;
+        }
+      }
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    };
+    if (document.body) document.body.append(save);
+    else addEventListener('DOMContentLoaded', () => document.body.append(save));
+  };
+  log.keep = () => {};
+  log.setting = on => {
+    try {
+      localStorage.setItem(SWITCH, on ? '1' : '0');
+    } catch {}
+    if (on) log.start();
+    else {
+      try {
+        sessionStorage.removeItem(KEPT);
+      } catch {}
+    }
+  };
+  let on = new URLSearchParams(location.search).has('fps');
+  try {
+    log.switched = localStorage.getItem(SWITCH) === '1';
+    on ||= log.switched;
+  } catch {}
+  if (on) log.start();
+  return log;
+})();
+</script>
+<link rel="preload" as="image" href="shots/ride-free06.jpg" fetchpriority="high">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<meta name="theme-color" content="#2a1408">
+<!-- P197: from the home screen it opens fullscreen (iOS reads these, not the manifest's display) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="openMX">
+<link rel="apple-touch-icon" href="icon-180.png">
+<!-- P197: the on-screen pad, audio unlock and phone bits; before the page's module so its AudioContext is resumable -->
+<script src="touch.js"></script>
+<script src="pads.js"></script>
+<style>
+@font-face { font-family: "OMX"; font-weight: 100 900; font-stretch: 50% 125%; font-display: swap; src: url(fonts/Saira.ttf) format("truetype"); }
+:root {
+  color-scheme: dark;
+  /* docs/menu-concept.html's colours */
+  --ember: #f0954a; --rust: #8a4420; --umber: #2a1408; --strip: rgba(18, 9, 4, .74);
+  --maroon: #8e0f17; --maroon-lo: #5a070c; --chalk: #f5f0e8; --bone: #d8cfc2; --dust: #9c8f80; --ink: #050302;
+  --x: #4a7be0; --o: #e0473f; --sq: #d872b8; --tri: #3cbf93;
+  --face: "OMX", "Saira", system-ui, sans-serif;
+  --pad: max(16px, env(safe-area-inset-left, 0px));
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--umber); color: var(--bone); font: 700 16px/1.45 var(--face); font-stretch: 105%; letter-spacing: .05em; }
+a { color: #ffcf9e; }
+button, input { font: inherit; font-stretch: inherit; letter-spacing: inherit; }
+
+/* ---- the game's canvas: only once something started ---- */
+canvas { display: none; }
+body[data-state="started"] { overflow: hidden; background: #000; }
+body[data-state="started"] canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #000; touch-action: none; }
+body[data-state="started"] #site, body[data-mode="online"] #site { display: none; }
+body[data-mode="online"] { background: #000; }
+#online { position: fixed; left: 1em; top: 1em; margin: 0; white-space: pre; color: #ffcf9e; z-index: 10; }
+
+/* ---- shared pieces ---- */
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: var(--pad); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.backdrop { position: relative; overflow: hidden; background: radial-gradient(60% 75% at 52% 40%, var(--ember) 0%, #c86a2c 32%, var(--rust) 62%, var(--umber) 100%); }
+.backdrop::before { /* the ghosted MX */
+  content: "MX"; position: absolute; right: -.08em; top: .1em; font-weight: 800; font-size: min(46vw, 560px); line-height: .8; font-style: oblique 14deg;
+  color: rgba(255, 220, 180, .07); letter-spacing: -.05em; pointer-events: none; }
+.backdrop::after { /* speed streaks */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(-14deg, transparent 0 52px, rgba(255,230,200,.03) 52px 57px); }
+.skew { display: inline-block; transform: skewX(-11deg); transform-origin: left bottom; }
+.pill { display: inline-flex; align-items: center; gap: .5em; padding: .5em 1.3em .56em; border-radius: 999px; border: 2px solid var(--chalk);
+  color: var(--chalk); font-weight: 800; font-style: oblique 12deg; text-decoration: none; cursor: pointer; white-space: nowrap;
+  background: linear-gradient(180deg, #b31a23 0%, var(--maroon) 45%, var(--maroon-lo) 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.35), 4px 5px 0 rgba(0,0,0,.33);
+  text-shadow: 0 1px 0 rgba(0,0,0,.6); }
+.pill:hover, .pill:focus-visible { filter: brightness(1.12); outline: none; }
+.pill.ghost { background: rgba(0,0,0,.35); border-color: rgba(245,240,232,.55); box-shadow: 4px 5px 0 rgba(0,0,0,.25); font-style: normal; }
+.pill.small { font-size: 14px; padding: .35em 1em .4em; }
+.pill.danger { background: linear-gradient(180deg, #5a1010, #2e0507); border-color: #e0473f; }
+.pill[aria-disabled="true"], .pill:disabled { opacity: .45; cursor: default; filter: none; }
+.pill svg { width: 1.1em; height: 1.1em; }
+.chip { display: inline-block; font-size: 13px; padding: .25em .8em; border-radius: 999px; background: rgba(0,0,0,.42); color: var(--chalk);
+  border: 1px solid rgba(255,255,255,.18); white-space: nowrap; font-style: normal; }
+.chip b { color: #ffcf9e; font-weight: 800; }
+.soon { opacity: .55; }
+.btn { width: 1.15em; height: 1.15em; border-radius: 50%; display: inline-grid; place-items: center; flex: none; box-shadow: inset 0 -.08em 0 rgba(0,0,0,.35); }
+.btn svg { width: 64%; height: 64%; }
+.btn.x { background: var(--x); } .btn.o { background: var(--o); } .btn.sq { background: var(--sq); } .btn.tri { background: var(--tri); }
+.hint { display: inline-flex; align-items: center; gap: .45em; color: var(--chalk); white-space: nowrap; text-decoration: none; cursor: pointer; }
+
+/* the open+MX wordmark */
+.logo { display: inline-flex; align-items: flex-end; gap: .1em; transform: skewX(-12deg); transform-origin: left bottom; filter: drop-shadow(.25em .3em 0 rgba(0,0,0,.35)); }
+.logo .mx { font-weight: 800; font-size: 5.4em; line-height: .78; -webkit-text-stroke: .055em var(--chalk); paint-order: stroke fill; letter-spacing: -.04em;
+  background: linear-gradient(#ee3a44, #9c0c14); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.logo .open { font-weight: 800; font-size: 2.1em; line-height: 1; color: var(--chalk); padding-bottom: .12em; letter-spacing: .01em; }
+
+/* ---- the Discord bar ---- */
+.discord { background: var(--ink); color: var(--bone); font-size: 14px; }
+.discord .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding-block: 8px; }
+.discord b { color: var(--chalk); }
+
+/* ---- the hero (no disc yet) ---- */
+.hero { padding-top: 56px; }
+.hero .wrap { position: relative; z-index: 1; display: grid; gap: 18px; padding-bottom: 40px; }
+.hero .logo { font-size: 22px; }
+.kicker { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #ffe0c4; opacity: .9; }
+.hero h1 { margin: 0; color: var(--chalk); font-weight: 800; font-style: oblique 12deg; font-size: clamp(30px, 5.2vw, 58px); line-height: 1.05;
+  text-shadow: .06em .08em 0 rgba(0,0,0,.4); max-width: 15em; text-wrap: balance; }
+.lede { margin: 0; max-width: 40em; font-size: 18px; color: #fff3e6; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+.row { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
+/* the hero's picture (P194): beside the text on a wide screen, under it on a narrow one */
+.htext { display: grid; gap: 18px; align-content: center; min-width: 0; }
+.hshot { margin: 0; min-width: 0; }
+.hshot img, .shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px;
+  border: 2px solid rgba(245,240,232,.85); box-shadow: 8px 10px 0 rgba(0,0,0,.3), 0 18px 40px rgba(0,0,0,.35); background: var(--umber); }
+@media (min-width: 960px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; align-items: center; }
+  .hshot img { transform: rotate(1.2deg); }
+}
+
+/* the ink band with the button hints, under the hero */
+.band { position: relative; z-index: 1; background: var(--ink); }
+.band .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; min-height: 64px; padding-block: 10px; }
+.band .who { color: var(--bone); font-size: 17px; }
+.band .who b { color: var(--chalk); font-weight: 800; }
+.band .hints { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 17px; }
+
+/* errors, over whatever shows */
+.toast { position: fixed; left: 50%; top: 1.4em; transform: translateX(-50%); z-index: 30; padding: .4em 1.1em; border-radius: 999px; background: rgba(0,0,0,.8);
+  color: var(--chalk); border: 2px solid rgba(255,255,255,.3); transition: opacity .25s; max-width: calc(100vw - 32px); opacity: 0; pointer-events: none; }
+.toast.up { opacity: 1; }
+
+/* ---- the page's sections ---- */
+main { display: grid; gap: 56px; padding-block: 48px 64px; }
+section h2.head { margin: 0 0 18px; color: var(--chalk); font-weight: 800; font-style: oblique 12deg; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1;
+  text-shadow: .06em .08em 0 rgba(0,0,0,.35); }
+section h2.head .skew { transform: skewX(-9deg); }
+.card { position: relative; min-width: 0; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 22px 24px; }
+.card h3 { margin: 0 0 8px; color: var(--chalk); font-weight: 800; font-style: oblique 10deg; font-size: 20px; }
+.card p { margin: 0 0 10px; color: var(--bone); }
+.card p:last-child { margin-bottom: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+/* Pick your disc */
+#disc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 28px; align-items: center; padding: 28px;
+  border: 2px dashed rgba(245,240,232,.4); background: linear-gradient(180deg, rgba(142,15,23,.28), rgba(10,5,2,.45)); }
+#disc h2.head { margin-bottom: 8px; }
+#disc input { display: none; }
+#disc .side { display: grid; gap: 10px; justify-items: end; text-align: right; }
+#disc .side small { color: var(--dust); }
+#status { margin: 6px 0 0; min-height: 1.45em; color: #ffcf9e; }
+.bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #b31a23, var(--chalk)); }
+#copybar { display: none; margin-top: 8px; }
+body[data-state="copying"] #copybar { display: block; }
+body[data-disc="yes"] [data-new], body[data-disc="no"] [data-have] { display: none !important; }
+/* back again (as opentennis's): Play, and a switch that skips this page on later visits */
+#disc .play { display: grid; gap: 14px; justify-items: end; text-align: right; }
+#disc .play small { color: var(--dust); }
+.pill.huge { font-size: 26px; padding: .45em 2.2em .5em; }
+.autoplay { display: inline-flex; align-items: center; gap: .6em; cursor: pointer; color: var(--bone); }
+.autoplay input { position: absolute; opacity: 0; pointer-events: none; }
+.autoplay .sw { position: relative; flex: none; width: 2.4em; height: 1.35em; border-radius: 999px; background: rgba(255,255,255,.15); border: 2px solid rgba(245,240,232,.55); }
+.autoplay .sw::after { content: ""; position: absolute; top: .12em; left: .12em; width: .9em; height: .9em; border-radius: 50%; background: var(--chalk); transition: left .12s; }
+.autoplay input:checked + .sw { background: var(--maroon); border-color: var(--chalk); }
+.autoplay input:checked + .sw::after { left: calc(100% - 1.02em); }
+.autoplay:focus-within .sw { outline: 2px solid var(--chalk); outline-offset: 2px; }
+.autoplay:not(:has(input:checked)) + small { display: none; }
+#dropzone { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: rgba(42,20,8,.88); color: var(--chalk);
+  font-weight: 800; font-style: oblique 12deg; font-size: clamp(28px, 5vw, 56px); border: 4px dashed var(--chalk); }
+#dropzone.up { display: grid; }
+
+/* the three steps */
+.step { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: start; }
+.step .n { grid-row: span 2; font-weight: 800; font-style: oblique 12deg; font-size: 48px; line-height: .9; color: var(--chalk);
+  -webkit-text-stroke: 2px var(--chalk); -webkit-text-fill-color: #b31a23; transform: skewX(-11deg); }
+.step h3 { margin: 0; }
+
+/* Settings & files */
+.rows { display: grid; gap: 8px; }
+.frow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 14px 18px; border-radius: 14px;
+  background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.07); }
+.frow .k { color: var(--chalk); font-weight: 800; font-size: 17px; }
+.frow .d { color: var(--dust); font-size: 14px; }
+.frow input[type="text"] { width: min(16em, 60vw); padding: .4em .9em; border-radius: 999px; border: 2px solid rgba(245,240,232,.5); background: rgba(0,0,0,.4); color: var(--chalk); font-weight: 800; }
+.frow input[type="text"]:focus { border-color: var(--chalk); outline: none; }
+.frow .bar { width: min(260px, 50vw); margin-top: 8px; }
+
+/* Support */
+.counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+.count { text-align: center; padding: 14px 8px; border-radius: 12px; background: rgba(0,0,0,.35); }
+.count b { display: block; font-weight: 800; font-style: oblique 10deg; font-size: 30px; color: var(--chalk); font-variant-numeric: tabular-nums; }
+.count span { color: var(--dust); font-size: 13px; }
+
+/* Screenshots, Questions, Credits (P194) */
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+.shot { margin: 0; min-width: 0; }
+.shot img { box-shadow: 5px 6px 0 rgba(0,0,0,.3); border-width: 1px; border-radius: 8px; }
+.shot a:hover img, .shot a:focus-visible img { border-color: var(--chalk); filter: brightness(1.08); }
+.shot figcaption { margin-top: 8px; color: var(--bone); font-size: 14px; }
+.feat { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.faq { display: grid; gap: 8px; }
+.faq details { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 14px 20px; }
+.faq summary { cursor: pointer; color: var(--chalk); font-weight: 800; font-style: oblique 10deg; font-size: 18px; }
+.faq details p { margin: 10px 0 2px; max-width: 52em; }
+.links { margin: 10px 0 0; padding-left: 1.2em; }
+.links li { margin: 4px 0; }
+
+footer { background: var(--ink); color: var(--dust); font-size: 14px; }
+footer .wrap { display: grid; gap: 10px; padding-block: 24px calc(24px + env(safe-area-inset-bottom, 0px)); }
+footer nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+footer p { margin: 0; max-width: 60em; }
+footer a { color: var(--bone); }
+/* a newer build is on the site (version.txt): offer the reload, never force it */
+#fresh { position: fixed; left: 50%; bottom: calc(1em + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 2em); opacity: 0; pointer-events: none;
+  z-index: 30; display: flex; gap: .8em; align-items: center; padding: .5em .6em .5em 1.2em; border-radius: 999px; background: var(--ink); color: var(--chalk);
+  box-shadow: 0 6px 24px rgba(0,0,0,.5); transition: opacity .2s, transform .2s; white-space: nowrap; max-width: calc(100vw - 32px); }
+/* F14: the build in the hero's corner, as the splash has it */
+.hero .corner { position: absolute; right: .9em; top: .6em; z-index: 2; font-size: 11px; color: #ffffffa8; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+#fresh b { color: var(--peach, #ffcf9e); margin-right: .5em; }
+#fresh.up { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+
+@media (max-width: 640px) {
+  .hero { padding-top: 32px; }
+  .hero .logo { font-size: 15px; }
+  .lede { font-size: 16px; }
+  #disc { grid-template-columns: 1fr; padding: 20px; }
+  #disc .side, #disc .play { justify-items: start; text-align: left; }
+  .frow { grid-template-columns: 1fr; }
+  .frow > .pill, .frow > input { justify-self: start; }
+  .band .hints, .band .who { font-size: 15px; }
+  main { gap: 44px; padding-block: 36px 48px; }
+  .counts b { font-size: 24px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pill { transition: background-color .08s, border-color .08s, filter .08s; }
+}
+</style>
+</head>
+<body data-disc="no">
+<canvas id="screen" width="640" height="448"></canvas>
+<p id="online"></p>
+<div id="dropzone">Drop your disc image</div>
+
+<div id="site">
+  <div class="discord"><div class="wrap">
+    <span><b>openMX has a Discord.</b> Find people to ride with, share mods, report bugs.</span>
+    <a class="pill small" data-link="discord" target="_blank" rel="noopener">Join the Discord</a>
+  </div></div>
+
+  <!-- the landing hero; with a disc stored its first buttons play -->
+  <header class="hero backdrop">
+    <!-- F14 (opentennis's B660): the build small in the corner, a release's version or the build's commit -->
+    <span class="corner" id="corner" hidden></span>
+    <div class="wrap">
+      <div class="htext">
+      <div class="logo" aria-label="openMX"><span class="open">open</span><span class="mx">MX</span></div>
+      <span class="kicker">openMX · a remaster of MX Unleashed</span>
+      <h1>Motocross, the way it rode on the PS2.</h1>
+      <p class="lede">openMX is a remaster of MX Unleashed, rewritten from scratch: the same game tick for tick, running in
+        your browser, on PC and Steam Deck, online with friends. You bring the disc.</p>
+      <div class="row">
+        <a class="pill" href="#disc" data-pick data-new>Play in your browser</a><a class="pill" href="#disc" data-go data-have>Play</a>
+        <a class="pill ghost" href="#get">Desktop downloads</a>
+        <a class="pill ghost" href="https://github.com/FIZL0/openmx" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+      </div>
+      </div>
+      <figure class="hshot"><img src="shots/ride-free06.jpg" width="1600" height="900" fetchpriority="high"
+        alt="openMX: a rider crossing the railway on the Dallas freeride map, the hills of MX Unleashed behind"></figure>
+    </div>
+    <div class="band"><div class="wrap">
+      <span class="who">Free and open source · <b>your own disc</b></span>
+      <span class="hints">
+        <a class="hint" href="#disc" data-pick data-new><span class="btn x"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span>Pick your disc</a><a class="hint" href="#disc" data-go data-have><span class="btn x"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span>Play</a>
+        <a class="hint" href="#shots"><span class="btn tri"><svg viewBox="0 0 10 10"><path d="M5 1.8 8.4 7.8H1.6Z" stroke="#fff" stroke-width="1.4" fill="none" stroke-linejoin="round"/></svg></span>Screenshots</a>
+        <a class="hint" href="#faq"><span class="btn sq"><svg viewBox="0 0 10 10"><rect x="2.2" y="2.2" width="5.6" height="5.6" stroke="#fff" stroke-width="1.5" fill="none"/></svg></span>Questions</a>
+      </span>
+    </div></div>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <main class="wrap">
+    <section id="disc" class="card">
+      <div>
+        <h2 class="head" data-new><span class="skew">Pick your disc</span></h2>
+        <h2 class="head" data-have><span class="skew">Your disc is here</span></h2>
+        <p data-have>Play starts openMX on the game's own main menu: ride, go online, change the settings and the mods from
+          there, with a pad, the keyboard or touch. Riding as <b class="rider">Browser</b>.</p>
+        <p data-new>openMX plays from your own copy of <b>MX Unleashed</b> for the PlayStation 2. Pick the disc image you dumped. It is
+          copied into this browser's own storage for this site (OPFS), stays there for your next visit, and never leaves your
+          machine.</p>
+        <div class="chips" data-new><span class="chip">MX Unleashed</span><span class="chip">PlayStation 2 · USA</span><span class="chip"><b>SLUS-20767</b></span><span class="chip">.iso</span></div>
+        <p id="status"></p>
+        <div class="bar" id="copybar"><i></i></div>
+      </div>
+      <div class="play" data-have>
+        <button class="pill huge" id="ride">Play</button>
+        <label class="autoplay"><input type="checkbox" id="autoplay"><span class="sw"></span>Open straight to the game</label>
+        <small>To see this page again, add <code>?site</code> to the address.</small>
+      </div>
+      <div class="side" data-new>
+        <label class="pill" tabindex="0" role="button">Pick disc image<input id="pick" type="file" accept=".iso,application/x-iso9660-image"></label>
+        <small>or drop it anywhere on this page</small>
+        <small>Needs MX Unleashed, US release, <b>SLUS-20767</b>, as an <b>.iso</b>.</small>
+      </div>
+    </section>
+
+    <!-- P194: the pictures are our renderer's (docs/screenshots, copied in by tools/web.sh); none loads before it is near -->
+    <section id="shots">
+      <h2 class="head"><span class="skew">Screenshots</span></h2>
+      <div class="gallery">
+        <figure class="shot"><a href="shots/air-cancan.jpg" target="_blank" rel="noopener"><img src="shots/air-cancan.jpg" width="1600" height="900" loading="lazy" decoding="async"
+          alt="A Can Can trick in the air over the railway on Dallas"></a><figcaption>A Can Can off the rail jump, the trick and its score on the HUD.</figcaption></figure>
+        <figure class="shot"><a href="shots/biplane.jpg" target="_blank" rel="noopener"><img src="shots/biplane.jpg" width="1600" height="900" loading="lazy" decoding="async"
+          alt="The red biplane flying over the hills of Dallas"></a><figcaption>The biplane, with its own flight model, over Dallas.</figcaption></figure>
+        <figure class="shot"><a href="shots/wreck.jpg" target="_blank" rel="noopener"><img src="shots/wreck.jpg" width="1600" height="900" loading="lazy" decoding="async"
+          alt="The rider thrown off the bike into a bush"></a><figcaption>Wrecks throw the rider; the bike tumbles on.</figcaption></figure>
+        <figure class="shot"><a href="shots/rain-nat01.jpg" target="_blank" rel="noopener"><img src="shots/rain-nat01.jpg" width="1600" height="900" loading="lazy" decoding="async"
+          alt="A rider on a national track in the rain"></a><figcaption>Rain on the national tracks.</figcaption></figure>
+        <figure class="shot"><a href="shots/road-free09.jpg" target="_blank" rel="noopener"><img src="shots/road-free09.jpg" width="1600" height="900" loading="lazy" decoding="async"
+          alt="A wide view over the Bridgeport freeride map"></a><figcaption>Bridgeport: free roam to the horizon.</figcaption></figure>
+        <figure class="shot"><a href="shots/split-4p.jpg" target="_blank" rel="noopener"><img src="shots/split-4p.jpg" width="1600" height="900" loading="lazy" decoding="async"
+          alt="Four riders on one screen in split screen"></a><figcaption>Up to eight riders on one screen, or sixteen online.</figcaption></figure>
+        <figure class="shot"><a href="shots/mxvatv-nat04.jpg" target="_blank" rel="noopener"><img src="shots/mxvatv-nat04.jpg" width="1600" height="900" loading="lazy" decoding="async"
+          alt="A rider by the sea on a track imported from MX vs. ATV Unleashed"></a><figcaption>A track from MX vs. ATV Unleashed, as a mod.</figcaption></figure>
+        <figure class="shot"><a href="shots/menu-main.jpg" target="_blank" rel="noopener"><img src="shots/menu-main.jpg" width="1600" height="900" loading="lazy" decoding="async"
+          alt="The main menu"></a><figcaption>Menus in the original's style, redrawn sharp.</figcaption></figure>
+        <figure class="shot"><a href="shots/menu-online.jpg" target="_blank" rel="noopener"><img src="shots/menu-online.jpg" width="1600" height="900" loading="lazy" decoding="async"
+          alt="The online menu: Quickplay, Host, Find Games, Join by Code"></a><figcaption>Online: quickplay, room codes and LAN.</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="head"><span class="skew">What is in it</span></h2>
+      <div class="grid3 feat">
+        <div class="card"><h3>Browser, PC and Steam Deck</h3><p>Plays in a web browser with nothing to install, or as a native
+          build for Windows, Linux and the Steam Deck. Pads, keyboard, any resolution, widescreen, and a
+          frame rate as high as your screen's.</p></div>
+        <div class="card"><h3>Online</h3><p>Ride with friends over the internet or your LAN: send a room code, or quickplay into an
+          open lobby. Rollback netcode keeps every rider in step, up to sixteen seats, browser and desktop together.</p></div>
+        <div class="card"><h3>The original's ride</h3><p>The bike physics, the 24 tricks, landings, wrecks and the biplane are
+          ported from MX Unleashed and checked against it in an emulator, tick for tick. Free roam, nationals and supercross
+          on the disc's own maps.</p></div>
+        <div class="card"><h3>Split screen</h3><p>Up to eight riders on one screen, each with their own pad, bike, rider and
+          controls, in the original's two-player layouts or quarters and eighths.</p></div>
+        <div class="card"><h3>Mods</h3><p>Track and music mods, upscaled texture packs and gameplay modifiers. Turn them off and
+          the ride is the original's again, exactly.</p></div>
+        <div class="card"><h3>MX vs. ATV Unleashed tracks</h3><p>Tracks from MX vs. ATV Unleashed and MX vs. ATV Untamed import
+          as mods from your own copies of those games, and ride with MX Unleashed's bikes.</p></div>
+      </div>
+    </section>
+
+    <section id="steps">
+      <h2 class="head"><span class="skew">Three steps</span></h2>
+      <div class="grid3">
+        <div class="card step"><span class="n">1</span><h3>Dump your disc</h3><p>Make an .iso of an MX Unleashed disc you own (ImgBurn, dd, or your PS2 tools).</p></div>
+        <div class="card step"><span class="n">2</span><h3>Pick it here</h3><p>It is copied once into this browser. Nothing is uploaded, and nothing from the disc is on this site.</p></div>
+        <div class="card step"><span class="n">3</span><h3>Ride</h3><p>Next time Play is the first thing on the page, or the game itself with the switch on. Ride alone, or join a friend with their code.</p></div>
+      </div>
+    </section>
+
+    <section id="about">
+      <h2 class="head"><span class="skew">About</span></h2>
+      <div class="grid2">
+        <div class="card">
+          <h3>The original</h3>
+          <p>MX Unleashed, Rainbow Studios' motocross game, published by THQ in 2004: free roam over big open maps, supercross and
+            nationals, the biplane, the monster truck and the rest of the lot.</p>
+          <div class="chips"><span class="chip">PlayStation 2</span><span class="chip">Xbox</span><span class="chip">2004</span></div>
+        </div>
+        <div class="card">
+          <h3>openMX</h3>
+          <p>A from-scratch rewrite in Rust. The physics, the timing and the rules are ported and proved against the original, tick
+            for tick; the picture is new, drawn as sharp as your screen allows. Everything is read from your disc as you play.</p>
+          <div class="chips"><span class="chip">Browser</span><span class="chip">Desktop</span><span class="chip">Online</span><span class="chip">Mods</span><span class="chip">Open source</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="get">
+      <h2 class="head"><span class="skew">Desktop &amp; mobile</span></h2>
+      <div class="grid2">
+        <div class="card">
+          <h3>Linux &amp; Steam Deck</h3>
+          <p>The same game as a native build: the GPU renderer, pads, split screen and mods. Unpack it and start <code>openmx</code>
+            with your disc image the first time (<code>./openmx "MX Unleashed (USA).iso"</code>, or drop the .iso on it); it remembers
+            the disc after that. Settings and mods live in <code>~/.local/share/openmx</code>.</p>
+          <div class="row" style="margin-top:14px"><a class="pill" data-file="openmx-linux-x86_64.tar.gz">Download for Linux</a></div>
+        </div>
+        <div class="card">
+          <h3>Windows</h3>
+          <p>Windows 10 and 11. Unzip it and drop your disc image on <code>openmx.exe</code> the first time; it remembers the disc
+            after that. Settings and mods live in <code>%APPDATA%\openmx</code>. Every build, its release notes and its signed
+            checksums are on GitHub.</p>
+          <div class="row" style="margin-top:14px"><a class="pill" data-file="openmx-windows-x86_64.zip">Download for Windows</a><a class="pill ghost" id="builds" target="_blank" rel="noopener">All builds</a></div>
+        </div>
+        <div class="card">
+          <h3>Mac</h3>
+          <p>Apple Silicon (M1 and later), macOS 11 and newer. Open the .dmg and drag openMX onto Applications. It isn't notarized,
+            so the first time right-click it → Open; on macOS 15 and later open it once, then System Settings → Privacy &amp;
+            Security → Open Anyway. It asks for your disc image on first start. Settings and mods live in
+            <code>~/Library/Application Support/openmx</code>.</p>
+          <div class="row" style="margin-top:14px"><a class="pill" id="macdl" data-file="openmx-macos-arm64.dmg">Download for Mac</a></div>
+        </div>
+        <div class="card">
+          <h3>iPhone &amp; iPad</h3>
+          <p>Add FIZL0's app source to Feather, AltStore or SideStore, install openMX from it and get every update there. Then put
+            your disc image in Files → On My iPhone → openMX. <a href="ios.html">Step by step</a>.</p>
+          <div class="row" style="margin-top:14px"><a class="pill" href="ios.html">Get it on iPhone</a><a class="pill ghost" id="feather">Feather</a><a class="pill ghost" id="altstore">AltStore</a><a class="pill ghost" id="sidestore">SideStore</a><a class="pill ghost" id="copysrc" href="#">Copy source URL</a></div>
+          <p style="margin-top:10px; overflow-wrap:anywhere"><code id="srcurl">https://fizl0.github.io/apps/source.json</code></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- P194, as opentennis's M107: the questions people search with, answered in text -->
+    <section id="faq">
+      <h2 class="head"><span class="skew">Questions</span></h2>
+      <div class="faq">
+        <details open><summary>Do I need the game?</summary><p>Yes: your own disc. openMX has none of MX Unleashed's data. It
+          reads the tracks, bikes, rider, textures, menus and sound from an .iso you make of your own PlayStation 2 disc
+          (the US release, SLUS-20767), on your own machine. Nothing from the disc is on this site or uploaded anywhere.</p></details>
+        <details><summary>Can I play MX Unleashed on PC?</summary><p>Yes. openMX is a remaster of MX Unleashed that runs in a web
+          browser and natively on Windows, Mac (Apple Silicon), Linux and the Steam Deck. It isn't an emulator: the game is rewritten,
+          so it runs at any resolution, in widescreen and at a high frame rate, with a pad or the keyboard.</p></details>
+        <details><summary>Is it the same game as the original?</summary><p>On the bike, yes. The physics, tricks, wrecks, biplane
+          and timing are ported from MX Unleashed and proved against it in an emulator, so the same inputs ride out the same
+          way. The renderer and the menus are new.</p></details>
+        <details><summary>Is this a decompilation?</summary><p>It's a rewrite. The original's code was studied to port its
+          behaviour, function by function, into new Rust; none of the original's code or data is in openMX. That is also why
+          it needs your disc.</p></details>
+        <details><summary>Is this MX vs. ATV Unleashed remastered?</summary><p>No, openMX remasters MX Unleashed, the 2004 game
+          before it. But MX vs. ATV Unleashed's tracks import as mods from your own copy, and ride in openMX.</p></details>
+        <details><summary>Can I play online?</summary><p>Yes, in the browser and on the desktop: host a lobby and send its code,
+          join one, or quickplay. Rollback netcode keeps the ride smooth, and a handshake makes sure every machine rides the
+          same build.</p></details>
+        <details><summary>Does it cost anything?</summary><p>No. openMX is free and open source, on GitHub. It is a fan project, not
+          affiliated with THQ, Rainbow Studios or Sony.</p></details>
+      </div>
+    </section>
+
+    <section id="files">
+      <h2 class="head"><span class="skew">Settings &amp; files</span></h2>
+      <div class="rows">
+        <div class="frow"><div><div class="k">Lobby name</div><div class="d">What other riders see when you join or host online.</div></div>
+          <input type="text" id="name" maxlength="16" placeholder="Browser" autocomplete="nickname" spellcheck="false" aria-label="Lobby name"></div>
+        <div class="frow"><div><div class="k">Storage</div><div class="d" id="usage">Reading what this site keeps…</div><div class="bar"><i id="usagebar"></i></div></div></div>
+        <div class="frow"><div><div class="k">Disc</div><div class="d" id="discinfo">No disc in this browser yet.</div></div>
+          <button class="pill small ghost" id="forget" disabled>Forget disc</button></div>
+        <div class="frow"><div><div class="k">Mods</div><div class="d">Mods load in the desktop build, from its mods folder. The browser does not take mods yet.</div></div>
+          <button class="pill small ghost" disabled>Add mod</button></div>
+        <div class="frow"><div><div class="k">Clear caches</div><div class="d">Drops the saved copy of the page and the game module; the next visit downloads them again. Keeps the disc.</div></div>
+          <button class="pill small ghost" id="clearcache">Clear caches</button></div>
+        <div class="frow"><div><div class="k">Export settings</div><div class="d">Downloads this site's settings as a file.</div></div>
+          <button class="pill small ghost" id="export">Export settings</button></div>
+        <div class="frow"><div><div class="k">Erase everything</div><div class="d">The disc, the settings and the caches: this site forgets you were here.</div></div>
+          <button class="pill small danger" id="erase">Erase everything</button></div>
+        <div class="frow"><div><div class="k">Log for bug reports</div><div class="d">Keeps what the page and the game say, and puts a Save log button at the top, over the game too, that saves it as a file to send with a bug report. <code>?fps</code> in the address does the same for one visit.</div></div>
+          <label class="autoplay"><input type="checkbox" id="logbox" aria-label="Log for bug reports"><span class="sw"></span></label></div>
+      </div>
+    </section>
+
+    <section id="support">
+      <h2 class="head"><span class="skew">Support</span></h2>
+      <div class="grid2">
+        <div class="card">
+          <h3>Chip in</h3>
+          <p id="pays">openMX is free and always will be.</p>
+          <div class="row" style="margin-top:14px"><a class="pill" data-link="donate" target="_blank" rel="noopener">Chip in</a></div>
+        </div>
+        <div class="card">
+          <h3>How it is made</h3>
+          <p>Written with AI agents, every change proved against the original before it lands. So far:</p>
+          <div class="counts">
+            <div class="count"><b data-count="prompts">—</b><span>prompts</span></div>
+            <div class="count"><b data-count="tokens">—</b><span>tokens</span></div>
+            <div class="count"><b data-count="commits">—</b><span>commits</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="links">
+      <h2 class="head"><span class="skew">Credits &amp; links</span></h2>
+      <div class="grid2">
+        <div class="card">
+          <h3>openMX</h3>
+          <p>Written by FIZL0 with AI agents, in Rust. Type: Saira.</p>
+          <ul class="links">
+            <li><a href="https://github.com/FIZL0/openmx" target="_blank" rel="noopener">Source code on GitHub</a></li>
+            <li><a href="https://github.com/FIZL0/openmx/releases" target="_blank" rel="noopener">Releases and release notes</a></li>
+            <li><a href="https://github.com/FIZL0/openmx/issues" target="_blank" rel="noopener">Report a bug</a></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>The originals</h3>
+          <p>MX Unleashed (2004) and MX vs. ATV Unleashed (2005) were made by Rainbow Studios and published by THQ.</p>
+          <ul class="links">
+            <li><a href="https://en.wikipedia.org/wiki/MX_Unleashed" target="_blank" rel="noopener">MX Unleashed on Wikipedia</a></li>
+            <li><a href="https://en.wikipedia.org/wiki/MX_vs._ATV_Unleashed" target="_blank" rel="noopener">MX vs. ATV Unleashed on Wikipedia</a></li>
+            <li><a href="https://www.mobygames.com/game/12609/mx-unleashed/" target="_blank" rel="noopener">MX Unleashed on MobyGames</a></li>
+            <li><a href="https://wiki.pcsx2.net/MX_Unleashed" target="_blank" rel="noopener">MX Unleashed on the PCSX2 wiki</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="wrap">
+    <nav><a href="#disc">Play</a><a href="#shots">Screenshots</a><a href="#get">Desktop</a><a href="#faq">Questions</a><a href="#files">Settings &amp; files</a><a href="#support">Support</a>
+      <a data-link="discord" target="_blank" rel="noopener">Discord</a><a href="https://github.com/FIZL0/openmx" target="_blank" rel="noopener">GitHub</a></nav>
+    <p>openMX is an unofficial fan project, not affiliated with THQ Nordic, Rainbow Studios, THQ or Sony Interactive Entertainment.
+      MX Unleashed is their trademark. This site hosts no game data: you bring your own disc. <span id="build"></span></p>
+  </div></footer>
+</div>
+<div id="fresh" role="status"><span><b>New version</b>A newer openMX is out<span id="fresh-tag"></span>. Your disc, settings and mods stay.</span><button class="pill small" id="reload">Refresh</button></div>
+
+<script type="module">
+  // What the user fills in (P181): an empty link stays on the page, dimmed and inert, until it has an address.
+  const SITE = {
+    discord: 'https://discord.gg/PYyXvWWC7N',
+    donate: 'https://ko-fi.com/fizlo',
+    pays: '',
+    counts: { prompts: '', tokens: '', commits: '' },
+  };
+  const DISC = 'disc.iso';
+  const $ = s => document.querySelector(s);
+  const screen = $('#screen');
+  const status = $('#status');
+  const worker = new Worker('worker.js', { type: 'module' });
+  // P257b: the worker's console lines come to the page's log when there is one (first, so none is held back)
+  worker.postMessage({ log: openmxLog.on });
+  // P193: the build this browser last started, which the game says "Updated to …" against; it sends back the one it starts.
+  {
+    let lastBuild = null;
+    try {
+      lastBuild = localStorage.getItem('openmx.build');
+    } catch {}
+    worker.postMessage({ lastBuild });
+  }
+
+  // the mod store's Hugging Face token (P199): kept in this site's storage only, never exported; and what is pasted
+  // into the page, for the store's Paste token (the worker has no clipboard)
+  const TOKEN = 'openmx.hf-token';
+  try {
+    worker.postMessage({ token: localStorage.getItem(TOKEN) ?? '' });
+  } catch {}
+  addEventListener('paste', e => {
+    const text = e.clipboardData?.getData('text') ?? '';
+    if (text) worker.postMessage({ pasted: text.slice(0, 4096) });
+  });
+
+  for (const a of document.querySelectorAll('[data-link]')) {
+    const url = SITE[a.dataset.link];
+    if (url) a.href = url;
+    else {
+      a.classList.add('soon');
+      a.setAttribute('aria-disabled', 'true');
+      a.title = 'Coming soon';
+    }
+  }
+  if (SITE.pays) $('#pays').textContent = SITE.pays;
+  for (const b of document.querySelectorAll('[data-count]')) b.textContent = SITE.counts[b.dataset.count] || '—';
+
+  // `body[data-state]` says where the page is (asking, menu, copying, started, failed): crates/openmx/tests/web/chromium.mjs
+  // waits on it.
+  const state = s => (document.body.dataset.state = s);
+  const gb = n => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round(n / 1e6)} MB`);
+
+  // The game's canvas goes to the worker once, with whatever starts first: a ride off the stored disc or a picked file.
+  // With it, what draws on it (P48): the GPU — WebGPU when the browser grants an adapter, else WebGL2 — unless the
+  // address says `?webgl2` or `?software`; and `?args=` the shell's command line (the tests' `--ride`).
+  const asked = new URLSearchParams(location.search);
+  const api = asked.has('software') ? 'software' : asked.has('webgl2') ? 'webgl2' : 'auto';
+  const args = asked.get('args') ?? '';
+  // A phone (P205): a touch screen for its pointer, or `?phone`. The game's defaults are a phone's on one (low shadows).
+  const phone = matchMedia('(pointer: coarse)').matches || asked.has('phone');
+  // P223 (opentennis's P53, B547): what the Auto video preset picks by — the screen in CSS px, the device pixels to
+  // one, the cores, Chromium's memory — and the display's rate as animation frames come (30 in a phone's Low Power
+  // Mode); a phone's canvas has no more than 2 device px to a CSS px.
+  const ratio = () => (phone ? Math.min(devicePixelRatio || 1, 2) : devicePixelRatio || 1);
+  {
+    const [w, h] = [window.screen.width, window.screen.height];
+    worker.postMessage({ device: [Math.min(w, h), Math.max(w, h), devicePixelRatio || 1, navigator.hardwareConcurrency || 0, (navigator.deviceMemory || 0) * 1024] });
+    let last = 0;
+    let gaps = [];
+    const measure = t => {
+      if (last) gaps.push(t - last);
+      last = t;
+      if (gaps.length >= 60) {
+        gaps.sort((a, b) => a - b);
+        worker.postMessage({ hz: Math.round(1000 / Math.max(gaps[30], 1)) });
+        gaps = [];
+      }
+      requestAnimationFrame(measure);
+    };
+    requestAnimationFrame(measure);
+  }
+  let sent = false;
+  const canvas = () => {
+    if (sent) return {};
+    sent = true;
+    const offscreen = screen.transferControlToOffscreen();
+    return { msg: { canvas: offscreen, api, args, phone }, move: [offscreen] };
+  };
+  // The GPU failing before its first frame (a refused first frame, a WebGPU validation error, a panic): the page starts
+  // again on the next API down, WebGPU to WebGL2 to software, as opentennis's does (its B244, B378). A canvas keeps the
+  // context it was first given, so the next try needs a fresh page. A WebGPU validation error after the first frame but
+  // before the first ride (P257: a phone's Safari on the menu, its sound playing over a dead canvas) does too: the
+  // browser reports one later than the call that made it, and the worker's error then starts with web_gpu.rs's FRONT.
+  // So does one in a ride, which web_gpu.rs's RIDE starts (P336: a phone's Safari broke every ride's first frame, and
+  // its menus, still on WebGPU, only led to the next ride breaking the same way).
+  let drawing = '';
+  let drawn = false;
+  const fallBack = why => {
+    const rode = drawing === 'webgpu' && String(why).includes('webgpu failed in a ride: ');
+    const front = drawing === 'webgpu' && String(why).startsWith('webgpu failed in the front end: ');
+    if ((drawn && !front && !rode) || !drawing || drawing === 'software') return false;
+    const next = new URLSearchParams(location.search);
+    next.delete('webgl2');
+    next.set(drawing === 'webgpu' ? 'webgl2' : 'software', '');
+    console.log(`openmx: ${drawing} failed ${rode ? 'in a ride' : front ? 'in the front end' : 'before its first frame'} (${why}); starting again on ${drawing === 'webgpu' ? 'webgl2' : 'software'}`);
+    location.replace(`${location.pathname}?${next.toString().replace(/=(&|$)/g, '$1')}`);
+    return true;
+  };
+  worker.addEventListener('error', e => {
+    console.error(`openmx: the worker failed: ${e.message}`);
+    fallBack(e.message);
+  });
+  const ride = () => {
+    const { msg = {}, move = [] } = canvas();
+    playing();
+    worker.postMessage({ start: msg }, move);
+  };
+
+  // ---- the game's input, size and sound (P196) ----
+  // KeyboardEvent.code to the desktop's X keycodes (Linux's evdev numbers plus 8): the shell's keyboard layout is the
+  // desktop's, so the page only says which key.
+  const EVDEV = {
+    Escape: 1, Minus: 12, Equal: 13, Backspace: 14, Tab: 15, BracketLeft: 26, BracketRight: 27, Enter: 28, ControlLeft: 29,
+    Semicolon: 39, Quote: 40, Backquote: 41, ShiftLeft: 42, Backslash: 43, Comma: 51, Period: 52, Slash: 53, ShiftRight: 54,
+    NumpadMultiply: 55, AltLeft: 56, Space: 57, CapsLock: 58, F11: 87, F12: 88, NumpadEnter: 96, ControlRight: 97,
+    AltRight: 100, Home: 102, ArrowUp: 103, PageUp: 104, ArrowLeft: 105, ArrowRight: 106, End: 107, ArrowDown: 108,
+    PageDown: 109, Insert: 110, Delete: 111,
+  };
+  [...'1234567890'].forEach((d, i) => (EVDEV[`Digit${d}`] = 2 + i));
+  [...'QWERTYUIOP'].forEach((k, i) => (EVDEV[`Key${k}`] = 16 + i));
+  [...'ASDFGHJKL'].forEach((k, i) => (EVDEV[`Key${k}`] = 30 + i));
+  [...'ZXCVBNM'].forEach((k, i) => (EVDEV[`Key${k}`] = 44 + i));
+  for (let f = 1; f <= 10; f++) EVDEV[`F${f}`] = 58 + f;
+  const started = () => document.body.dataset.state === 'started';
+  const key = down => e => {
+    const code = EVDEV[e.code];
+    if (!started() || code === undefined || e.isComposing) return;
+    // F11 stays the browser's full screen
+    if (e.code !== 'F11') e.preventDefault();
+    if (!(down && e.repeat)) worker.postMessage({ key: ((code + 8) << 1) | down });
+  };
+  addEventListener('keydown', key(1));
+  addEventListener('keyup', key(0));
+  // A key held as the tab goes is let go, as the desktop's window does on losing focus.
+  addEventListener('blur', () => started() && worker.postMessage({ blur: true }));
+  screen.addEventListener('pointerdown', e => {
+    if (!started()) return;
+    const r = screen.getBoundingClientRect();
+    const k = ratio();
+    worker.postMessage({ click: [Math.round((e.clientX - r.left) * k), Math.round((e.clientY - r.top) * k)] });
+  });
+  // The pointer's drags (P319, the Tricks page's orbit): 0 down, 1 move, 2 up, in canvas pixels; a
+  // move only while a button or finger is down.
+  const dragging = new Set();
+  const dragOf = kind => e => {
+    if (!started()) return;
+    if (kind === 0) {
+      dragging.add(e.pointerId);
+      try { screen.setPointerCapture(e.pointerId); } catch {}
+    } else if (!dragging.has(e.pointerId)) return;
+    if (kind === 2) dragging.delete(e.pointerId);
+    const r = screen.getBoundingClientRect();
+    const k = ratio();
+    worker.postMessage({ mouse: [kind, Math.round((e.clientX - r.left) * k), Math.round((e.clientY - r.top) * k)] });
+  };
+  screen.addEventListener('pointerdown', dragOf(0));
+  screen.addEventListener('pointermove', dragOf(1));
+  screen.addEventListener('pointerup', dragOf(2));
+  screen.addEventListener('pointercancel', dragOf(2));
+  // The canvas's size in device pixels, which the shell draws at: the whole window, no bars.
+  const view = () => {
+    const k = ratio();
+    worker.postMessage({ view: [Math.round(innerWidth * k), Math.round(innerHeight * k)] });
+  };
+  addEventListener('resize', view);
+  window.screen.orientation?.addEventListener?.('change', view);
+  // The gamepads, every frame of the page's (only the page's thread can read them): index, the 17 buttons, the 4 axes,
+  // of the standard mapping (a pad without it read as one by pads.js).
+  let names = '';
+  const pads = () => {
+    const out = [];
+    const named = {};
+    for (const g of navigator.getGamepads?.() ?? []) {
+      if (!g || !g.connected) continue;
+      const p = openmxPad(g);
+      out.push(g.index, ...p.buttons, ...p.axes);
+      named[g.index] = g.id;
+    }
+    const n = JSON.stringify(named);
+    worker.postMessage(n === names ? { pads: out } : { pads: out, names: named });
+    names = n;
+    requestAnimationFrame(pads);
+  };
+  // The sound: the mixer's 48 kHz stereo, as the worker renders it, played in order; what is played is told back so
+  // the worker keeps a tenth of a second ahead. Made on the press that starts the game, the gesture WebAudio waits for.
+  let audio;
+  const queue = [];
+  const sound = () => {
+    if (audio) return;
+    try {
+      audio = new AudioContext({ sampleRate: 48000 });
+    } catch {
+      return;
+    }
+    const node = audio.createScriptProcessor(1024, 0, 2);
+    let head = 0;
+    node.onaudioprocess = ({ outputBuffer }) => {
+      const [l, r] = [outputBuffer.getChannelData(0), outputBuffer.getChannelData(1)];
+      let played = 0;
+      for (let i = 0; i < l.length; i++) {
+        while (queue.length && head >= queue[0].length) queue.shift(), (head = 0);
+        if (!queue.length) {
+          l[i] = r[i] = 0;
+          continue;
+        }
+        l[i] = queue[0][head++];
+        r[i] = queue[0][head++];
+        played++;
+      }
+      if (played) worker.postMessage({ played });
+    };
+    node.connect(audio.destination);
+    audio.resume?.();
+  };
+  let going = false;
+  const playing = () => {
+    sound();
+    if (going) return;
+    going = true;
+    view();
+    // now, not on the next frame: the shell opens its seats as it starts, and a pad it finds there is 1P (P236)
+    pads();
+  };
+
+  worker.onmessage = ({ data }) => {
+    if (data.console) {
+      openmxLog.keep(data.console[0], [data.console[1]], 'worker ');
+    } else if (data.missing) {
+      document.body.dataset.disc = 'no';
+      state('asking');
+    } else if (data.progress) {
+      const [done, total] = data.progress;
+      state('copying');
+      const pct = Math.floor((100 * done) / total);
+      status.textContent = `Copying the disc: ${pct}%`;
+      $('#copybar i').style.width = `${pct}%`;
+    } else if (data.started) {
+      state('started');
+      screen.focus?.();
+      fresh();
+    } else if (data.build) {
+      try {
+        localStorage.setItem('openmx.build', data.build);
+      } catch {}
+    } else if (data.reload) {
+      location.reload();
+    } else if (data.play) {
+      queue.push(data.play);
+    } else if (data.gpu) {
+      drawing = data.gpu;
+      document.body.dataset.gpu = data.gpu;
+    } else if (data.drawn) {
+      drawn = true;
+      document.body.dataset.drawn = data.drawn.join(' ');
+    } else if (data.fps !== undefined) {
+      document.body.dataset.fps = data.fps.toFixed(1);
+    } else if (data.keepToken !== undefined) {
+      try {
+        if (data.keepToken) localStorage.setItem(TOKEN, data.keepToken);
+        else localStorage.removeItem(TOKEN);
+      } catch {}
+    } else if (data.touchBuzz !== undefined) {
+      // F108b: the Vibration setting, for the touch pad's buzz (web/touch.js)
+      window.openmxTouchBuzz?.(data.touchBuzz);
+    } else if (data.open) {
+      // the mod store's Report (P198): its Community discussion, prefilled, in a tab of its own
+      if (/^https:\/\/huggingface\.co\//.test(data.open)) window.open(data.open, '_blank', 'noopener');
+    } else if (data.quit !== undefined) {
+      // the shell quit (its Quit, or an error it ended on): back to the page, which then stays even with the switch on
+      try {
+        sessionStorage.setItem('openmx.quit', '1');
+      } catch {}
+      location.reload();
+    } else if (data.online) {
+      const o = data.online;
+      window.openmxOnline = o;
+      document.body.dataset.online = o.failed ? 'failed' : o.riding ? 'riding' : o.code ? 'lobby' : 'joining';
+      $('#online').textContent =
+        `${o.status}\n${o.code ? `room ${o.code}` : ''}  ${o.taken} seated  ${o.riding ? `tick ${o.tick}` : ''}${
+          o.failed ? `\n${o.failed}` : ''}`;
+    } else if (data.ticks) {
+      window.openmxTicks = data.ticks;
+    } else if (data.error) {
+      console.error(`openmx: ${data.error}`);
+      if (fallBack(data.error)) return;
+      status.textContent = data.error;
+      toast(data.error);
+      state('failed');
+    }
+  };
+
+  // ---- the stored disc ----
+  async function storedDisc() {
+    try {
+      const dir = await navigator.storage.getDirectory();
+      return (await (await dir.getFileHandle(DISC)).getFile()).size;
+    } catch {
+      return 0;
+    }
+  }
+  async function showStorage() {
+    const size = await storedDisc();
+    $('#discinfo').textContent = size ? `MX Unleashed, ${gb(size)}, kept in this browser.` : 'No disc in this browser yet.';
+    $('#forget').disabled = !size;
+    try {
+      const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+      $('#usage').textContent = `${gb(usage)} of the ${gb(quota)} this browser allows this site.`;
+      $('#usagebar').style.width = `${quota ? Math.max(1, (100 * usage) / quota) : 0}%`;
+    } catch {
+      $('#usage').textContent = 'This browser does not say how much it keeps.';
+    }
+    return size;
+  }
+
+  // ---- settings: the lobby name the `?join=`/`?host=` addresses ride under (the game's own menu keeps its own) ----
+  const KEY = 'openmx.name';
+  const nameBox = $('#name');
+  const rider = () => nameBox.value.trim() || 'Browser';
+  try {
+    nameBox.value = localStorage.getItem(KEY) ?? '';
+  } catch {}
+  const showRider = () => document.querySelectorAll('.rider').forEach(b => (b.textContent = rider()));
+  nameBox.oninput = () => {
+    try {
+      localStorage.setItem(KEY, nameBox.value.trim());
+    } catch {}
+    showRider();
+  };
+  showRider();
+
+  $('#forget').onclick = async () => {
+    if (!confirm('Forget the disc? You will need to pick it again to ride.')) return;
+    try {
+      await (await navigator.storage.getDirectory()).removeEntry(DISC);
+    } catch {}
+    document.body.dataset.disc = 'no';
+    state('asking');
+    showStorage();
+  };
+  const clearCaches = async () => {
+    for (const k of (await caches?.keys?.()) ?? []) await caches.delete(k);
+    for (const r of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await r.unregister();
+  };
+  $('#clearcache').onclick = async () => {
+    await clearCaches().catch(() => {});
+    $('#clearcache').textContent = 'Cleared';
+    showStorage();
+  };
+  $('#export').onclick = () => {
+    const out = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k.startsWith('openmx') && k !== TOKEN) out[k] = localStorage.getItem(k);
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
+    a.download = 'openmx-settings.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('#erase').onclick = async () => {
+    if (!confirm('Erase everything this site keeps: the disc, the settings and the caches?')) return;
+    try {
+      const dir = await navigator.storage.getDirectory();
+      for await (const k of dir.keys()) await dir.removeEntry(k, { recursive: true });
+    } catch {}
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith('openmx')) localStorage.removeItem(k);
+    } catch {}
+    await clearCaches().catch(() => {});
+    nameBox.value = '';
+    showRider();
+    document.body.dataset.disc = 'no';
+    state('asking');
+    showStorage();
+  };
+
+  // the log for bug reports (P257b): on from here, and on every load after
+  const logBox = $('#logbox');
+  logBox.checked = !!openmxLog.switched;
+  logBox.onchange = () => {
+    openmxLog.setting(logBox.checked);
+    if (logBox.checked) worker.postMessage({ log: true });
+  };
+
+  // ---- picking a disc: the button, or a drop anywhere ----
+  async function picked(file) {
+    if (!file) return;
+    status.textContent = 'Reading the disc…';
+    // A browser that refuses OPFS (a private window) plays straight off the picked file instead, for this visit.
+    let opfs = false;
+    try {
+      await navigator.storage.getDirectory();
+      opfs = true;
+    } catch {}
+    // Asked, not awaited (B14): Firefox shows persist() as a permission prompt, and the game must not wait on its answer.
+    if (opfs) navigator.storage.persist?.().catch(() => {});
+    const { msg = {}, move = [] } = canvas();
+    playing();
+    worker.postMessage(opfs ? { import: file, ...msg } : { start: { file, ...msg } }, move);
+  }
+  $('#pick').onchange = ({ target }) => picked(target.files[0]);
+  // The hero's and the band's Pick your disc open the file dialog at once, not only scroll to the card.
+  for (const a of document.querySelectorAll('[data-pick]')) a.onclick = (e) => { e.preventDefault(); $('#pick').click(); };
+  const zone = $('#dropzone');
+  let drags = 0;
+  const droppable = () => !sent && !document.body.dataset.mode;
+  addEventListener('dragenter', e => {
+    if (!droppable() || !e.dataTransfer?.types.includes('Files')) return;
+    drags++;
+    zone.classList.add('up');
+  });
+  addEventListener('dragleave', () => {
+    if (--drags <= 0) zone.classList.remove('up'), (drags = 0);
+  });
+  addEventListener('dragover', e => droppable() && e.preventDefault());
+  addEventListener('drop', e => {
+    e.preventDefault();
+    drags = 0;
+    zone.classList.remove('up');
+    if (droppable()) picked(e.dataTransfer.files[0]);
+  });
+
+  // ---- back again: Play opens the game's own main menu (P196); the switch skips the page on later visits ----
+  $('#ride').onclick = () => ride();
+  for (const a of document.querySelectorAll('[data-go]')) a.onclick = (e) => { e.preventDefault(); ride(); };
+  const AUTO = 'openmx.autoplay';
+  const auto = $('#autoplay');
+  try {
+    auto.checked = localStorage.getItem(AUTO) === '1';
+  } catch {}
+  auto.onchange = () => {
+    try {
+      localStorage.setItem(AUTO, auto.checked ? '1' : '0');
+    } catch {}
+  };
+  let toastTimer;
+  function toast(text) {
+    const t = $('#toast');
+    t.textContent = text;
+    t.classList.add('up');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('up'), 2400);
+  }
+
+  // A pad's bottom button rides too (standard mapping), until the game has the pads.
+  let pressed = true;
+  function padLoop() {
+    if (sent || document.body.dataset.mode) return;
+    const down = [...(navigator.getGamepads?.() ?? [])].some(g => g?.buttons[0]?.pressed);
+    if (down && !pressed && document.body.dataset.disc === 'yes') ride();
+    pressed = down;
+    requestAnimationFrame(padLoop);
+  }
+
+  // `?pads`: what the browser says of its gamepads, every frame, over everything (for a pad the game does not read)
+  if (new URLSearchParams(location.search).has('pads')) {
+    const o = document.body.appendChild(document.createElement('pre'));
+    o.style.cssText = 'position:fixed;left:8px;top:8px;z-index:40;margin:0;padding:8px;background:rgba(0,0,0,.8);color:#fff;font:12px monospace;pointer-events:none;white-space:pre-wrap;max-width:calc(100vw - 16px)';
+    const show = () => {
+      const list = [...(navigator.getGamepads?.() ?? [])].filter(Boolean);
+      o.textContent = `getGamepads: ${navigator.getGamepads ? list.length : 'none'}  secure: ${isSecureContext}  focus: ${document.hasFocus()}\n` +
+        list.map(g => `${g.index} ${g.connected ? '' : '(gone) '}"${g.id}" mapping "${g.mapping}"\n  down ${g.buttons.map((b, i) => (b.pressed || b.value > 0.1 ? i : '')).filter(String).join(' ') || '-'}` +
+          `  axes ${[...g.axes].map(a => a.toFixed(2)).join(' ')}`).join('\n');
+      requestAnimationFrame(show);
+    };
+    show();
+    for (const e of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(e, ev => console.log(e, ev.gamepad?.id));
+  }
+
+  // ---- the build ----
+  // openmx.dev is the latest release (.github/workflows/pages.yml); its downloads are that release's (P392: no beta).
+  // version.txt is the build tools/web.sh made; read again every minute and when the tab comes back, a different one means
+  // the site has moved on, and the page offers a reload (a ride in progress is never cut short). With the game on the
+  // canvas the offer is the game's (P193, opentennis's hstLatest): the newer build goes to it, and its main menu shows it
+  // with a reload, never the ride; the page's banner is for the site page alone. `openmxRecheck()` reads it at once.
+  const RELEASES = 'https://github.com/FIZL0/openmx/releases';
+  // FIZL0's shared sideloading source (github.com/FIZL0/apps), which openMX's iPhone build joins (P200/P201).
+  const SOURCE = 'https://fizl0.github.io/apps/source.json';
+  $('#feather').href = `feather://source/${SOURCE}`;
+  $('#altstore').href = `altstore://source?url=${encodeURIComponent(SOURCE)}`;
+  $('#sidestore').href = `sidestore://source?url=${encodeURIComponent(SOURCE)}`;
+  $('#copysrc').onclick = (e) => {
+    e.preventDefault();
+    navigator.clipboard.writeText(SOURCE).then(() => { e.target.textContent = 'Copied'; },
+      () => { getSelection().selectAllChildren($('#srcurl')); e.target.textContent = 'Select and copy the URL below'; });
+  };
+  for (const a of document.querySelectorAll('[data-file]')) a.href = `${RELEASES}/latest/download/${a.dataset.file}`;
+  $('#macdl').href = `${RELEASES}/latest/download/openmx-macos-arm64.dmg`;
+  $('#builds').href = `${RELEASES}/latest`;
+  const built = () =>
+    fetch('version.txt', { cache: 'no-store' })
+      .then(r => (r.ok ? r.text() : ''))
+      .then(t => t.trim())
+      .catch(() => '');
+  let ours = '';
+  // F14: the corner's label, as the game's splash has it: a release's tag ("v0.9.5 abc1234"), else the commit
+  const label = v => { const w = v.split(/\s+/); return w.length > 1 && /^v\d/.test(w[0]) ? w[0] : w[w.length - 1]; };
+  built().then(v => {
+    ours = v;
+    if (v) $('#build').textContent = `Build ${v}.`;
+    if (v && v.length < 60 && !v.includes('<')) { $('#corner').textContent = label(v); $('#corner').hidden = false; }
+  });
+  let newer = '';
+  const fresh = () => {
+    if (!newer) return;
+    $('#fresh-tag').textContent = ` (${label(newer)})`;
+    if (started()) worker.postMessage({ latest: newer });
+    $('#fresh').classList.toggle('up', !started());
+  };
+  const recheck = async () => {
+    const v = await built();
+    if (ours && v && v !== ours) newer = v;
+    fresh();
+  };
+  window.openmxRecheck = recheck;
+  // every minute and 5 s after load (opentennis's 651af09b: a phone's short visit never saw a 5-minute one); the game's
+  // splash and main menu show what it finds (F14)
+  setInterval(recheck, 60e3);
+  setTimeout(recheck, 5000);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && recheck());
+  $('#reload').onclick = () => location.reload();
+
+  // ---- where the visit starts ----
+  const ask = new URLSearchParams(location.search);
+  if (ask.has('join') || ask.has('host')) {
+    document.body.dataset.mode = 'online';
+    const o = Object.fromEntries(['name', 'relay', 'codes', 'join', 'host', 'bike', 'ticks'].map(k => [k, ask.get(k)]));
+    worker.postMessage({ online: o });
+  } else {
+    const size = await showStorage();
+    if (!sent) {
+      document.body.dataset.disc = size ? 'yes' : 'no';
+      state(size ? 'menu' : 'asking');
+      // straight into the game with the switch on, unless `?site` asked for the page or the game's Quit brought it back
+      let skip = false;
+      try {
+        skip = localStorage.getItem(AUTO) === '1' && !ask.has('site') && sessionStorage.getItem('openmx.quit') !== '1';
+        sessionStorage.removeItem('openmx.quit');
+      } catch {}
+      if (size && skip) ride();
+      else if (size) $('#ride').focus({ preventScroll: true });
+    }
+    requestAnimationFrame(padLoop);
+  }
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

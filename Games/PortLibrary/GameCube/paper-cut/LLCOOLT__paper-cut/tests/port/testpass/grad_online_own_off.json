@@ -1,0 +1,95 @@
+{
+ "desc": "Each in their own game online with every Lab off (TTYD_LABS=none): two games linked in a relay room in Rogueport's plaza; the host's game picks each in their own game as a test's pick would (TTYD_SYNC_PICK=-1): refused with the Lab's line, nothing sent; its Start > Multiplayer page, the cursor asked for 'Each in their own game', has no such row (no cursor line; pictured); the guest never hears a pick of -1",
+ "groups": [
+  "labs_grad",
+  "grad_online_own",
+  "online",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_LABS": "none"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_ONLINE_ROW": "Each in their own game"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "shot row",
+     "wait 60",
+     "shot own_absent",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 1200"
+    ],
+    "log_must": [
+     "^\\[online\\] page: front",
+     "labs: online_own off: the host's pick refused"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Each in their own game'",
+     "\\[online\\] each in their own game on",
+     "co-op: the host's pick -1 ",
+     "\\[flows\\] FAIL"
+    ],
+    "expect_shots": [
+     "row",
+     "own_absent"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 1800"
+    ],
+    "log_must_not": [
+     "co-op: the host picked -1",
+     "\\[flows\\] FAIL"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 420
+}

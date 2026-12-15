@@ -1,0 +1,84 @@
+{
+ "desc": "Hub lobbies (the Lab hub alone) on a poor link: two games in Rogueport's hub, every hub connection's frames held 150-250 ms with up to 40 ms jitter, 3% of them 'lost' and sent again late (TCP-like: tools/port/netshape.py). Checked: both join, the host's Hello! and the guest's later phrase both arrive, each draws the other on gor_01, and the hub never stops or reconnects on a slow link",
+ "groups": [
+  "labs_grad",
+  "grad_hub",
+  "online",
+  "hub"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_HUB_JOIN": "gor",
+  "TTYD_LABS": "hub"
+ },
+ "online": {
+  "link": "relay",
+  "relay_args": [
+   "--net",
+   "lat:150-250,jitter:40,loss:3"
+  ],
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 6900"
+    ],
+    "env": {
+     "TTYD_SYNC_HOST_ROOM": null,
+     "TTYD_HUB_EMOTE_AT": "1500:0"
+    },
+    "log_must": [
+     "\\[hub\\] joined gor1 as walker \\d+ \\(of 16\\)",
+     "\\[hub\\] sent emote 0",
+     "(?s)\\[hub\\] sent emote 0.*\\[hub\\] walker \\d+ says phrase 12 word 0",
+     "\\[hub\\] walker \\d+ 'Test Guest' drawn on gor_01"
+    ],
+    "log_must_not": [
+     "\\[hub\\] stopped",
+     "\\[hub\\] test (join|emote|phrase) refused",
+     "try [2-5] of 5",
+     "\\[hub\\] the link to "
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "hold right 55",
+     "wait 6600"
+    ],
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null,
+     "TTYD_HUB_SAY_AT": "4000:12:0"
+    },
+    "log_must": [
+     "\\[hub\\] joined gor1",
+     "\\[hub\\] walker \\d+ says emote 0",
+     "\\[hub\\] sent phrase 12 word 0",
+     "\\[hub\\] walker \\d+ 'Test Host' drawn on gor_01"
+    ],
+    "log_must_not": [
+     "\\[hub\\] stopped",
+     "\\[hub\\] test (join|emote|phrase) refused",
+     "try [2-5] of 5",
+     "\\[hub\\] the link to "
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 600,
+ "new": true
+}

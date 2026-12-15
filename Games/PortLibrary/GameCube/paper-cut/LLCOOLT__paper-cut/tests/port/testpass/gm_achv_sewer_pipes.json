@@ -1,0 +1,67 @@
+{
+ "desc": "Achievements: Plumbing Inspector (sewer_pipes) earned by real play: the blocked pipe to Twilight Town tried in the sewers (the other four opened before) (flag 1345 flag 1346 flag 1348 ... before it): its line, its toast, stills and clip",
+ "groups": [
+  "gameplay_matrix",
+  "gm_achv",
+  "gm_achv_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_08",
+  "TTYD_STORY": "150",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_ACHIEVEMENT_FILE": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "achievements": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "flag 1345",
+  "flag 1346",
+  "flag 1348",
+  "flag 1349",
+  "shot clip_start",
+  "goto dokan",
+  "wait 30",
+  "hold down 40",
+  "wait 300",
+  "where flag 1341",
+  "wait 45",
+  "shot 01_toast",
+  "wait 90",
+  "shot 02_toast_late",
+  "wait 200",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_toast"
+ ],
+ "log_must": [
+  "^\\[achievement\\] Plumbing Inspector$",
+  "^\\[achievement\\] toast shown: Plumbing Inspector$"
+ ],
+ "log_must_not": [
+  "^\\[achievement\\] Plumbing Inspector \\(already done\\)$"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Achievement toast: Plumbing Inspector",
+  "shows": "Plumbing Inspector earned: its toast"
+ }
+}

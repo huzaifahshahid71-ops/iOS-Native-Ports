@@ -1,0 +1,43 @@
+{
+ "desc": "Review clip sample, a field walk: Petal Meadows (hei_00) at story 405, Mario given control, runs right, jumps, runs back left and swings his hammer (the review GIF pipeline's own check: docs/REVIEW_GIFS.md)",
+ "groups": [
+  "review_samples"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "press_until_control b 900",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "hold right 90",
+  "hold a+right 30",
+  "hold right 30",
+  "wait 20",
+  "hold left 90",
+  "wait 10",
+  "press b",
+  "wait 40",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Review clips: a field walk",
+  "shows": "Petal Meadows with control: a run right, a jump, a run back left, a hammer swing"
+ },
+ "log_must": [
+  "^\\[burst\\] \\S*clip_start: from frame",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

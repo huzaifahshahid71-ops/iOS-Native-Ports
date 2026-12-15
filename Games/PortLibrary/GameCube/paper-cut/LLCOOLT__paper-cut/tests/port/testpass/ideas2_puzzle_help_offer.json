@@ -1,0 +1,58 @@
+{
+ "desc": "Puzzle help (ballot 2 #18), the first offer: the Great Tree's four-panel room (mri_09) after three tries ($TTYD_PUZZLE_TRIES 3): Goombella offers a hint by herself once Mario stands still, Yes, her small hint; then the Partner hint key (H) in the room asks again and gets the same hint, no 'where next'",
+ "groups": [
+  "ideas2",
+  "ideas2_b2w2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "mri_09",
+  "TTYD_STORY": "103",
+  "TTYD_PARTY": "1",
+  "TTYD_PUZZLE_TRIES": "3",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "background_input": 1,
+  "puzzle_help": 1
+ },
+ "input": [
+  "wait 120",
+  "shot clip_start",
+  "wait_choice 1800",
+  "wait 20",
+  "shot 01_offer",
+  "press a",
+  "wait 60",
+  "shot 02_hint",
+  "press_until_control a 1500",
+  "wait 60",
+  "key H 4",
+  "wait 90",
+  "shot 03_asked",
+  "press_until_control a 1500",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_offer",
+  "02_hint"
+ ],
+ "log_must": [
+  "^\\[puzzle-help\\] puzzle 1 open in mri_09 \\(3 tries so far\\)",
+  "^\\[puzzle-help\\] puzzle 1: offer 1$",
+  "^\\[puzzle-help\\] puzzle 1, offer 1: yes$",
+  "^\\[puzzle-help\\] puzzle 1: asked, stage 1$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[rule\\] partner_hint"
+ ],
+ "timeout": 420
+}

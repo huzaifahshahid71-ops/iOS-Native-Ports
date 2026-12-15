@@ -1,0 +1,39 @@
+{
+ "desc": "The Wrapped counters in the save words: Hooktail's fight (gon_04, battle 20, the auto-battler with god mode) counts one try for her (boss 3) as it starts, and as it ends a battle for the partner in it and each badge worn",
+ "groups": [
+  "t_battle",
+  "postgame"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "60",
+  "TTYD_WRAPPED_COUNT": "1",
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD_POWER": "10"
+ },
+ "input": [
+  "wait 60",
+  "battle 20",
+  "wait_seq 4 1200",
+  "wait_seq 2 12000",
+  "wait 200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[wrapped\\] boss 3 tried 1 times$",
+  "^\\[wrapped\\] battle over \\(1\\): partner [12], \\d+ badges worn$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "assert"
+ ],
+ "timeout": 480
+}

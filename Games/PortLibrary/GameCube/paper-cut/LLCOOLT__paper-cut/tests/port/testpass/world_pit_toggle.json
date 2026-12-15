@@ -1,0 +1,98 @@
+{
+ "desc": "Modes in the world, off and on: pc_we_pit in tik_06 is not there while the setting is off (from the room's load: no prompt), comes back at once when it is turned on and talks, and is gone at once when it is turned off again; with each of its modes' own switches off (pit1000, rogue, paper_tower) it is gone at once too, and back when they are on",
+ "groups": [
+  "world_entrances",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_06",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "0"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto -175 0 -110",
+  "wait 30",
+  "hold up 4",
+  "wait 40",
+  "shot gone_at_load",
+  "press a",
+  "wait 90",
+  "press_until_control b 600",
+  "wait 30",
+  "setting world_entrances 1",
+  "wait 30",
+  "shot back",
+  "press a",
+  "wait 150",
+  "shot talk",
+  "press_until_choice a 1500",
+  "wait 30",
+  "press b",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "press_until_control b 600",
+  "wait 30",
+  "setting mode_on_pit1000 0",
+  "setting mode_on_rogue 0",
+  "setting mode_on_paper_tower 0",
+  "setting mode_on_pit_coop 0",
+  "wait 30",
+  "shot modes_off",
+  "setting mode_on_pit1000 1",
+  "setting mode_on_rogue 1",
+  "setting mode_on_paper_tower 1",
+  "setting mode_on_pit_coop 1",
+  "wait 30",
+  "shot modes_on",
+  "setting world_entrances 0",
+  "wait 30",
+  "shot gone",
+  "press a",
+  "wait 90",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "gone_at_load",
+  "back",
+  "talk",
+  "modes_off",
+  "modes_on",
+  "gone"
+ ],
+ "log_must": [
+  "^\\[input\\] setting world_entrances = 1",
+  "(?s)setting world_entrances = 1.*\\[world\\] pc_we_pit in tik_06: placed at",
+  "(?s)\\[world\\] pc_we_pit in tik_06: placed at.*\\[world\\] pc_we_pit: talk",
+  "(?s)setting mode_on_pit_coop = 0.*\\[world\\] pc_we_pit taken away in tik_06",
+  "(?s)setting mode_on_paper_tower = 1.*\\[world\\] pc_we_pit in tik_06: placed at",
+  "(?s)setting world_entrances = 0.*\\[world\\] pc_we_pit taken away in tik_06",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "(?s)\\A(?:(?!setting world_entrances = 1).)*\\[world\\] pc_we_pit in tik_06: placed at",
+  "(?s)\\[world\\] pc_we_pit taken away in tik_06(?:(?!placed at).)*\\[world\\] pc_we_pit: talk"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

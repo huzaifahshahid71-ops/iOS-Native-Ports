@@ -1,0 +1,92 @@
+{
+ "desc": "Special places v2 (#48), Play as Bowser: Mario's house shows the pick (with the partner); Bowser's Castle is Bowser and Peach's room is Peach whoever is picked, as in the story's own interludes; home after each, the pick again with the partner called back and the file as before (pictures for review)",
+ "groups": [
+  "special",
+  "gh48",
+  "special_v2",
+  "play_as"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "fast_travel": 1,
+  "special_bowser": 1,
+  "special_more": 1,
+  "special_peach": 1,
+  "playable_luigi": 3
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_LABS": "special_bowser,special_more,special_peach",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "shot p00_bowser_start",
+  "special 0",
+  "wait_map aaa_00 1500",
+  "press_until_control b 1500",
+  "wait 90",
+  "where",
+  "shot p_bowser_house",
+  "special -1",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 90",
+  "where",
+  "shot p_bowser_home_after_house",
+  "special 1",
+  "wait_map kpa_01 1500",
+  "press_until_control b 1500",
+  "wait 90",
+  "where",
+  "shot p_bowser_castle",
+  "special -1",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 90",
+  "where",
+  "shot p_bowser_home_after_castle",
+  "special 25",
+  "wait_map aji_16 1500",
+  "press_until_control b 1500",
+  "wait 90",
+  "where",
+  "shot p_bowser_peach_room",
+  "special -1",
+  "wait_map gor_01 1500",
+  "press_until_control b 1500",
+  "wait 90",
+  "where",
+  "shot p_bowser_home_after_peach_room",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] trip: Mario's house ",
+  "^\\[special\\] trip: Bowser's Castle ",
+  "^\\[special\\] trip: Peach's room ",
+  "^\\[special\\] Mario again",
+  "^\\[input\\] where: map 'kpa_01'.*pose KPA_",
+  "^\\[input\\] where: map 'aji_16'.*partner 0 \\(none\\).*pose P_",
+  "^\\[play-as\\] field: Mario \\S+ 3 ",
+  "^\\[special\\] file as before: words yes lsw \\S+ pouch yes dead yes",
+  "^\\[input\\] where: map 'gor_01'.*partner 1 \\(Goombella\\)"
+ ],
+ "log_must_not": [
+  "file as before: .*NO",
+  "save words DIFFER",
+  "\\[special\\] refused",
+  "\\[special\\] sweep .*stuck"
+ ],
+ "timeout": 900
+}

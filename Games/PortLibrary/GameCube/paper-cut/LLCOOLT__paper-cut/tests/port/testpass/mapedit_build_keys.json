@@ -1,0 +1,63 @@
+{
+ "desc": "Map editor (Experimental), a small room built by the keyboard alone ($TTYD_MAPEDIT_TEST=keys): things placed, picked, moved, turned, taken away, undone and redone, test play and back, saved to the mod, closed and opened again with its things loaded back",
+ "groups": [
+  "mapedit",
+  "labs",
+  "mapedit_build"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAPEDIT_TEST": "keys",
+  "TTYD_EXIT_FRAMES": 1400
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 700",
+  "end"
+ ],
+ "expect_shots": [
+  "keys_01_open",
+  "keys_02_built",
+  "keys_03_test",
+  "keys_04_folded",
+  "keys_05_help",
+  "keys_06_reopened"
+ ],
+ "log_must": [
+  "\\[mapeditor\\] opened in gor_01 \\(a mod\\)",
+  "\\[mapedit test\\] opened: on 1, test 0, room gor_01",
+  "\\[mapedit test\\] keys saved: [1-9]\\d* bytes, the store has [1-9]",
+  "\\[mapedit test\\] opened again \\(its things loaded back\\): on 1, test 0, room gor_01, things [1-9]",
+  "\\[mapedit test\\] closed at the end: on 0",
+  "\\[mapedit test\\] +N, Space \\(a Save Block at the middle\\): on 1, test 0, room gor_01, things 1, palette save_block, picked save_block",
+  "\\[mapedit test\\] +Shift\\+N, Right twice, R, F .*palette pipe, picked save_block at .* turned 45",
+  "\\[mapedit test\\] +Space, \\[ \\(a pipe; the block picked again\\): .*things 2, palette pipe, picked save_block",
+  "\\[mapedit test\\] +Delete \\(taken away\\): .*things 1,",
+  "\\[mapedit test\\] +Ctrl\\+Z \\(back\\): .*things 2,",
+  "\\[mapedit test\\] +Ctrl\\+Y, Ctrl\\+Z \\(redone, back\\): .*things 2,",
+  "\\[mapedit test\\] +Tab \\(test play\\): on 1, test 1",
+  "\\[mapedit test\\] +T \\(started again\\): on 1, test 1",
+  "\\[mapedit test\\] +Tab \\(editing again\\): on 1, test 0",
+  "\\[mapedit test\\] +device 0, .*folded 1, help 0",
+  "\\[mapedit test\\] +device 0, .*folded 0, help 1",
+  "\\[mapedit test\\] +Esc \\(closed\\): on 0",
+  "\\[playbill\\] \\+\\d+ tickets \\(editor, goal room\\)"
+ ],
+ "log_must_not": [
+  "\\[mapedit test\\] .*(CLIMBED|SAME)",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 300,
+ "ui_shots": true,
+ "start": "gor_01.s405"
+}

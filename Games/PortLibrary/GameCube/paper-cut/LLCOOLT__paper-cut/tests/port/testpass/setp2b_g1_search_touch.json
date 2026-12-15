@@ -1,0 +1,63 @@
+{
+ "desc": "G1 on a phone: the Start menu's Settings front page with its last button, Search settings... (the cursor on it, nothing else on the page changed); A: the game's own keyboard, camera typed; Start (Done): every matching row under its page's name; X: Go there, the row's own page with the cursor on it",
+ "groups": [
+  "settings_p2b",
+  "settings_p2b_g1",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_PAUSE_ROW": "Search settings...",
+  "TTYD_SETTINGS_SEARCH": "camera",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "menu_language": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "wait 20",
+  "shot g1_front",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot g1_keys",
+  "press start",
+  "wait 40",
+  "shot g1_results",
+  "press x",
+  "wait 40",
+  "shot g1_there",
+  "end"
+ ],
+ "expect_shots": [
+  "g1_front",
+  "g1_keys",
+  "g1_results",
+  "g1_there"
+ ],
+ "log_must": [
+  "^\\[pause\\] search \"camera\": [1-9]\\d* rows",
+  "^\\[pause\\] search: to "
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "\\[pause_row\\] no match"
+ ],
+ "timeout": 300
+}

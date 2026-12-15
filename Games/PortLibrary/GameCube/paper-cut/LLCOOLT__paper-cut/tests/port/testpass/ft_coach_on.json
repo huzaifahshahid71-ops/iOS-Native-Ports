@@ -1,0 +1,70 @@
+{
+ "desc": "Partner field trials on (off by default; on here), by controller: the Toad coach stands in the first room under Rogueport; talking to him, the first open trial (Koops: Grotto switches) starts: the game kept, the switches made fresh, the warp to Pirate's Grotto, Koops out, the clock waiting. Stills: the coach, his rows (the choice held open: shot before A), the trial's brief, the trial's start; auto text off (TTYD_AUTO_TEXT=0: the row pages the talk and picks each choice itself)",
+ "groups": [
+  "side_jobs",
+  "field_trials"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "300",
+  "TTYD_PARTY": "1,2,3"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "field_trials": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "shot coach",
+  "walk_to npc pc_trial_coach 300",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "press_until_choice a 900",
+  "wait 10",
+  "shot rows",
+  "press a",
+  "wait 40",
+  "press_until_choice a 900",
+  "wait 10",
+  "shot brief",
+  "press a",
+  "wait 60",
+  "press_until_control a 900",
+  "wait 300",
+  "press_until_control b 1500",
+  "wait 600",
+  "shot trial_start",
+  "end"
+ ],
+ "log_must": [
+  "^\\[people\\] pc_trial_coach in tik_01: placed at ",
+  "^\\[trials\\] koops_grotto: start$",
+  "^\\[trials\\] koops_grotto: warp to dou_11, 2 targets$",
+  "^\\[trials\\] koops_grotto: ready$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "font: no glyph for",
+  "^\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "coach",
+  "rows",
+  "brief",
+  "trial_start"
+ ]
+}

@@ -1,0 +1,109 @@
+{
+ "desc": "Coverage 0.6.0, one_switch: a new user folder, keyboard only: Start > Settings > Accessibility (the cursor put on Scan speed: TTYD_PAUSE_ROW, setup), Scan speed stepped down to 660 ms by key presses (180 ms a press from 1200), then up to One-switch play and turned on by a key press: it acts at once (the page scans down every 39 frames) and the switch's long holds (Space) go back to the tabs and close the menu; saved for the next start (the cov_one_switch_* rows start from this user folder)",
+ "groups": [
+  "cov_060",
+  "lab_one_switch"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_one_switch": "1",
+  "TTYD_PAUSE_ROW": "Accessibility/Ways to play/Scan speed"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "dev key start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev key a 4",
+  "dev wait 90",
+  "shot row_before",
+  "dev key left 4",
+  "dev wait 20",
+  "dev key left 4",
+  "dev wait 20",
+  "dev key left 4",
+  "dev wait 20",
+  "shot scan_660",
+  "dev key up 4",
+  "dev wait 30",
+  "dev key right 4",
+  "dev wait 60",
+  "shot row_on",
+  "key space 60",
+  "wait 60",
+  "shot tabs",
+  "key space 60",
+  "wait 90",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row_before",
+  "scan_660",
+  "row_on",
+  "tabs"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Accessibility/Ways to play/Scan speed': the cursor on it",
+  "\\[pause\\] set Scan speed: 660 ms",
+  "\\[pause\\] set One-switch play: .*\\(1\\)$",
+  "\\[one switch\\] Start menu page: scanning down every 39 frames",
+  "\\[one switch\\] held: B \\(Start menu page\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found",
+  "set One-switch play: .*\\(0\\)$"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 2400,
+  "window": "640x480",
+  "feature": "Accessibility: One-switch play",
+  "shows": "One-switch play and its Scan speed set by keys"
+ },
+ "start": "gor_01.s405"
+}

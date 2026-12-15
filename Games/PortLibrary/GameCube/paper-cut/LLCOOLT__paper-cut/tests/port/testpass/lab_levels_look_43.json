@@ -1,0 +1,93 @@
+{
+ "desc": "Lab levels, looks at 4:3 in en (each still also in de, fr, es, it): the editor, its help, the timer's line and keys, the goal's marker, the results card (Play again, Edit, Leave)",
+ "groups": [
+  "labs_a",
+  "labs_a_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "levels",
+  "TTYD_LEVEL_TEST": "1",
+  "TTYD_LEVEL_TEST_KEYS": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LEVEL_TEST_SHOTS": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "menu_language": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev until level started 3000",
+  "dev wait 30",
+  "walk_to 30 160 600",
+  "dev until pick 6000",
+  "dev wait 30",
+  "shot 01_results",
+  "dev wait 4",
+  "setting menu_language 2",
+  "dev wait 8",
+  "shot 01_results_de",
+  "dev wait 4",
+  "setting menu_language 3",
+  "dev wait 8",
+  "shot 01_results_fr",
+  "dev wait 4",
+  "setting menu_language 4",
+  "dev wait 8",
+  "shot 01_results_es",
+  "dev wait 4",
+  "setting menu_language 5",
+  "dev wait 8",
+  "shot 01_results_it",
+  "dev wait 4",
+  "setting menu_language 1",
+  "dev wait 8",
+  "dev pad 1 right 4",
+  "dev wait 14",
+  "dev pad 1 right 4",
+  "dev wait 14",
+  "shot 02_leave_chosen",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until pick closed 300",
+  "dev wait 30",
+  "dev until control 900",
+  "dev wait 60",
+  "shot 03_after",
+  "end"
+ ],
+ "expect_shots": [
+  "01_results",
+  "01_results_de",
+  "01_results_fr",
+  "01_results_es",
+  "01_results_it",
+  "02_leave_chosen",
+  "03_after"
+ ],
+ "log_must": [
+  "\\[levels\\] results card up: 3 keys \\(Edit among them\\)",
+  "\\[levels\\] results card: Leave \\(A\\)"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[levels\\] .*: no start",
+  "evtmgrCmd",
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "ui_shots": true,
+ "start": "gor_01.s405"
+}

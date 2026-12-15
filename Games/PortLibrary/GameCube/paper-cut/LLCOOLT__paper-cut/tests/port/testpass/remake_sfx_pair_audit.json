@@ -1,0 +1,26 @@
+{
+ "desc": "Remake sound effects: every pairing listed, none of Mario's attacks on a jump (liarsden, #testers 11-28: 'Attack sounds like jumping'): with the remake's sounds on, $TTYD_REMAKE_SFX_COVERAGE=12 logs, for every game sound that plays one of the remake's, the remake sound it plays (through the pair table, its own name or a remake voice name); headless. No sound but a jump (Mario's field and battle jumps, his big jump, Doopliss-as-Mario's jump, the field enemies' and NPCs' jumps, a partner's field jump) plays the remake's battle jump (#h321b41d3e85610e2) or field jump (#hfc96eb8fa2bc9624): never a bounce, stomp, hammer, action command, guard or partner attack. The attacks' audio is proven by remake_sfx_attacks_not_jump",
+ "groups": ["remake_sfx"],
+ "versions": ["us"],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_COVERAGE": "12",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {"remake_sfx_on": 1, "music_volume": 0, "ambience_volume": 0},
+ "log_must": [
+  "^\\[remake sfx\\] coverage: [1-9]\\d* of \\d+ sounds",
+  "^\\[remake sfx\\] pair SFX_MARIO_BATTLE_JUMP1 -> #h321b41d3e85610e2$",
+  "^\\[remake sfx\\] pair SFX_MARIO_JUMP1 -> #hfc96eb8fa2bc9624$",
+  "^\\[remake sfx\\] pair SFX_MARIO_HAMMER_SWING1 -> #h699dde197a72cd98$"
+ ],
+ "log_must_not": [
+  "^\\[remake sfx\\] pair (?!SFX_(MARIO_JUMP1|MARIO_BATTLE_JUMP1|MARIO_BIG_JUMP1|BOSS_NM_JUMP1|FLD_ENM_\\w+_JUMP\\d|FLD_NPC_\\w*JUMP\\d|PARTY_JUMP1) )\\S+ -> #h(321b41d3e85610e2|fc96eb8fa2bc9624)$"
+ ],
+ "timeout": 300
+}

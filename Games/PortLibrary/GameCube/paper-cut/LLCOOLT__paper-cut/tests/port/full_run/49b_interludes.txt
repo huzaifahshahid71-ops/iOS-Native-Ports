@@ -1,0 +1,141 @@
+#start map=aji_16 story=165 party=0
+#end story=172 map=tou_01
+#env TTYD_GOD_POWER=2
+# Full run, segment 49b: Peach's and Bowser's chapter 3 interludes, then back to Mario (165 -> 172). Peach (aji_16,
+# 165, after TEC's message): out of her room (e_bero: aji_01's w_bero_5, the floor at y -1000), east to e_bero_5:
+# TEC's room (aji_17, peach_evt_stg3: his request, then back to aji_01 at e_bero_5: 166). West past x 490..610
+# elevator 2's door on this floor opens (peach_evt_stg3_1); in at it (A_e2_6_door1/2, x 508..592, z -70: walked into,
+# CASE_COND_FRONT): the ride up to the floor at y 1000 (TEC: soldiers near; the room with the green lamp). Its north
+# door n_bero_4 (x 818..882): the changing room (aji_09). The X-Naut uniform on its stand (A_R_fuku_g, x -116..-84,
+# front z -120: A facing north), booth 1 (A_kou1_ka_omo, x 50..125, front z -90: A facing north; inside, its back
+# A_kou1_ka_ura at z -105: A facing south): in disguise (167). Out (s_bero: aji_01 n_bero_4), east to e_bero3 (x 1099):
+# Grodus's room (aji_10): Grodus (-100 0 0) by A (peach_evt_stg3_syuryo_talk: 168, then aji_09 by itself). Booth 1
+# again: her dress (the booth she changed in), then the door s_bero by A (s_bero_out: aji_17): TEC (169), then Bowser
+# at the Great Tree (mri_01: Kammy and the Punies, 170). Bowser to planter 8 (A_ueki08, x 240..277, front z 70 facing
+# south: A facing north): the Puni Elder (171), the save, Glitzville's lobby (tou_02); out its south door: the plaza
+# (tou_01), evt_peach_after (172).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to e_bero 900               # aji_01's hall (w_bero_5)
+press_until_map a aji_01 900
+press_until_control a 3000
+where
+walk_to 950 0 900                # east along the hall (y -1000)
+press_until_control a 3000
+walk_to e_bero_5 900             # aji_17: TEC's request, then the hall again at e_bero_5 (166)
+press_until_map a aji_17 900
+press_until_map a aji_01 30000
+press_until_story a 166 3000
+press_until_control a 3000
+where
+walk_to 550 0 900                # west to elevator 2 (x 508..592): its door opens (peach_aji_127)
+press_until_control a 3000
+where
+walk_to 550 -40 300
+stick 0 127 20                   # north into the open door: the ride up (TEC: wait; the green lamp's room)
+press_until_control a 9000
+where
+walk_to n_bero_4 1800            # the north door with the green lamp: aji_09
+press_until_map a aji_09 900
+press_until_control a 3000
+where
+walk_to -100 -100 600            # locker 2 (a_door_2_omote, x -116..-84, z -120); the uniform A_R_fuku_g is in it
+walk_to -100 -110 120
+hold up 10                       # against its door, facing it
+wait 15                          # standing: the front-A check is the standing one
+where hits a_door_2_omote
+press a                          # the door swings open (evt_rokka_open, 40 frames; it sweeps Peach east to ~-60 -95)
+wait 20
+press_until_control a 3000 fresh
+where
+walk_to -60 -70 300              # round the open door's end (hinge -84 -120, end ~-68 -92): pushing it closes it
+walk_to -100 -70 300
+walk_to -100 -108 120            # before the uniform (front z -120)
+hold up 10
+wait 15
+where hits A_R_fuku_g
+press a                          # the uniform (peach_evt_fuku_g: peach_aji_134/135)
+wait 20
+press_until_control a 3000 fresh
+where flag GSWF_AJI09_PEACH3_UNIFORM_TAKEN
+walk_to 87 -80 600               # booth 1's curtain (front z -90)
+hold up 8
+wait 15
+press a                          # in: she changes (peach_aji_136/137)
+press_until_control a 3000 fresh
+where
+hold down 14                     # its back (z -105, she is at -125), from inside
+wait 15
+press a                          # out, in disguise (167)
+press_until_story a 167 3000
+press_until_control a 3000
+where
+walk_to s_bero 900               # out: aji_01's n_bero_4 (y 1000)
+press_until_map a aji_01 900
+press_until_control a 3000
+where
+walk_to e_bero3 1800             # east: Grodus's room (aji_10)
+press_until_map a aji_10 900
+press_until_control a 3000
+where
+where npcs
+walk_to npc シュリョー 900        # Grodus (-100 0 0)
+press_until_story a 168 3000     # his talk (peach_aji_141 .. 151), then the changing room
+press_until_map a aji_09 3000
+press_until_control a 3000
+where
+walk_to 87 -80 600               # booth 1 again: her dress
+hold up 8
+wait 15
+press a
+press_until_control a 3000 fresh
+hold down 14                     # its back, from inside
+wait 15
+press a
+press_until_control a 3000 fresh
+where flag GSWF_AJI09_PEACH3_DISGUISED
+walk_to 0 135 600                # the door s_bero (z 150)
+hold down 6
+wait 15
+press a                          # out: aji_17
+press_until_map a aji_17 3000
+press_until_story a 169 9000     # TEC (169), then Bowser
+press_until_map a mri_01 9000
+press_until_story a 170 9000     # Bowser and Kammy in the Puni village (170)
+press_until_control a 6000
+where
+walk_to 200 85 1200              # east, south of planter 8 (A_ueki08, x 240..277, front z 70, 28 high)
+# Bowser is 60 wide (kpaWidthDat[1], r 30): the planter's face (z 70, x 240..277) keeps him at z >= 100 for x
+# 210..307, and the room's south wall (z 126..143 here) at z <= ~96..111. Targets outside that band were unreachable:
+# 258 85 slid him east off the planter's end (309, ch3c4); 200 130 / 258 130 slid him to 239 99 / 328 110 (ch3c5).
+walk_to 248 109 300              # inside the band, in front of the planter's west half
+where
+# ch3c6: at 250 101 the A did nothing with Bowser facing 90 (east): his front check (searchFrontWall, standing:
+# the ray along directionView, rays at y 11 and 55) never meets the planter's face (z 70) unless he faces north,
+# and in 3D his directionView is the stick's angle only while he WALKS (kpa_walk/kpa_dash, view type 1);
+# "hold up" from a standstill against the face left it at 90. So walk him north into it: a walk_to past it
+# (short MAX; the Puni Elder within 80 keeps walk_to from jumping), then the A.
+walk_to 248 60 40                # north into the face (held at z ~100)
+where
+where hits A_ueki08
+# ch3c7: Bowser's directionView stays 90/270 even walking north (dir 90 at 243 100), so the standing front check
+# (along directionView) can't meet the face. The moving one can: marioMove's searchFrontWall runs along the
+# MOVEMENT direction while the stick is held (baseSpeed > 0, blocked or not) and sets hitobjFront to the wall it
+# meets; casedrv's FRONT_A takes WALK/DASH too. So the A goes in while he pushes north against the face.
+stick 0 127 20                   # pushing north into it
+stick 0 127 4 a                  # the A while still pushing (mri_01_koopa_second_evt)
+wait 30
+where
+stick 0 127 20                   # once more if the first didn't take (in the scene the keys are off)
+stick 0 127 4 a
+wait 30
+where
+press_until_story a 171 6000     # (171)
+press_until_map a tou_02 9000    # the save; Glitzville's lobby
+press_until_map a tou_01 9000    # (ch3c8: the scenes go on by themselves to the plaza, tou_01)
+press_until_story a 172 3000     # Mario and the partner back in the plaza (evt_peach_after, 172)
+press_until_control a 6000
+where
+save
+end

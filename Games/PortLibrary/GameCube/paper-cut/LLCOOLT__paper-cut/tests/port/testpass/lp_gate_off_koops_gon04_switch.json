@@ -1,0 +1,53 @@
+{
+ "desc": "Luigi's partners off (luigi_partners 0): lp_gate_torque_gon04_switch's steps with Koops himself: his shell crosses gon_04's gap and presses the blue switch (GSWF_GON04_BRIDGE_SWITCH_B); no friend swapped in; Mario in control after",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "47",
+  "TTYD_PARTY": "2,1"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 0
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "where flag GSWF_GON04_BRIDGE_SWITCH_B",
+  "goto 80 920 -100",
+  "wait 30",
+  "until still 300",
+  "hold left 4",
+  "wait 20",
+  "press x",
+  "wait 30",
+  "wait 300",
+  "where flag GSWF_GON04_BRIDGE_SWITCH_B",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "\\[input\\] where flag GSWF_GON04_BRIDGE_SWITCH_B \\(\\d+\\) = 1",
+  "where: map 'gon_04', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "^\\[luigi_partners\\] \\S+ in partner slot",
+  "^\\[host_jobs\\] "
+ ],
+ "timeout": 400,
+ "backend": "headless"
+}

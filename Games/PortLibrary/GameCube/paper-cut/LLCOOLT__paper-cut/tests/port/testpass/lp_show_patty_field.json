@@ -1,0 +1,109 @@
+{
+ "desc": "Owner showcase (12-11): Patty's field ability at Petal Meadows (hei_04), the foes pinned out of the way: X standing still is his Hop (a spinning hop in place), then X while walking is his Spin Ride (he spins up and Luigi hops onto his bun), ridden right, back left and right again, and X gets off; a 1280x720 clip with sound",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LUIGI_JOINED": 64,
+  "TTYD_LUIGI_WORN": "6",
+  "TTYD_LUIGI_RANK": "6:2"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "ac_attack_assist": 2,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "practice member 34 join",
+  "practice member 34 wear",
+  "practice member 34 show",
+  "wait 30",
+  "where npcs",
+  "npc_pin 1 430 0 -52",
+  "npc_pin 0 380 125 -94",
+  "goto -300 0 -52",
+  "wait 2",
+  "until still 300",
+  "wait 20",
+  "shot clip_start",
+  "press x",
+  "wait 30",
+  "shot patty_hop",
+  "wait 60",
+  "hold right 30",
+  "hold right+x 4",
+  "hold right 10",
+  "wait 30",
+  "shot patty_ride_on",
+  "hold right 30",
+  "hold left 60",
+  "shot patty_ride",
+  "hold right 30",
+  "wait 20",
+  "press x",
+  "wait 60",
+  "shot patty_ride_off",
+  "until still 120",
+  "wait 30",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[party\\] partner 4 drawn as c_lp_hannya",
+  "^\\[patty\\] Hop in place",
+  "^\\[patty\\] Spin Ride",
+  "where: map 'hei_04', .*control 1, .*partner 4 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "pose name not found",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "pose name not found.*in 'c_babyyoshi'",
+  "\\[host_jobs\\] X prompt over Mario",
+  "walk_to \\S+: not reached",
+  "^\\[patty\\] Hop: onto",
+  "first strike"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Patty's field ability"
+ },
+ "expect_shots": [
+  "patty_hop",
+  "patty_ride_on",
+  "patty_ride",
+  "patty_ride_off"
+ ]
+}

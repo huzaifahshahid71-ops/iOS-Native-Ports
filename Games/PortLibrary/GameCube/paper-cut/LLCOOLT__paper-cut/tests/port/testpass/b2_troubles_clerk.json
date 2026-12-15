@@ -1,0 +1,69 @@
+{
+ "desc": "Several Troubles at once + Troubles on the map (port/troubles_more.h): three Troubles held (#5 the one taken, #2 and #4 too). The Trouble Center's clerk is talked to: About this trouble, then his new which-one choice lists the three; the second is picked and made the one taken (still which). Then the Journal's map: a note at each held Trouble's area (still map_notes)",
+ "groups": [
+  "ballot2",
+  "b2_troubles"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_GSW": "1420:5,1688:5,1689:5,1690:2,1691:4",
+  "TTYD_GSWF": "5374",
+  "TTYD_STORY_KICK": "case:A_i04_kunter",
+  "TTYD_STORY_KICK_AFTER": "240"
+ },
+ "settings": {
+  "background_input": 1,
+  "troubles_more": 1,
+  "trouble_notes": 1
+ },
+ "timeout": 900,
+ "input": [
+  "wait 260",
+  "press_until_choice a 1500",
+  "wait 20",
+  "press a",
+  "wait_choice 600",
+  "wait 20",
+  "shot which",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press_until_control b 1500",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait_tab journal 300",
+  "press_until_journal_map a 600",
+  "wait 60",
+  "shot map_notes",
+  "end"
+ ],
+ "expect_shots": [
+  "which",
+  "map_notes"
+ ],
+ "log_must": [
+  "^\\[troubles\\] the clerk: #2 picked$",
+  "^\\[troubles\\] #2 is the one taken now \\(was #5\\)$",
+  "^\\[troubles\\] map notes:.*#5@.*#2@|^\\[troubles\\] map notes:.*#2@.*#5@",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

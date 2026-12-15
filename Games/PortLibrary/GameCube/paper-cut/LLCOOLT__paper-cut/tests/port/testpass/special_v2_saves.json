@@ -1,0 +1,85 @@
+{
+ "desc": "Special places v2 (#48): nothing saves on a visit. A real file (the full run's 02 checkpoint, raised to 405) with Autosave on every room: Mario's house and Riverside Station visited, no autosave in either; Riverside's Save Block answered yes writes nothing (\"On a visit: nothing is saved.\"); home each time with the file as before",
+ "groups": [
+  "special",
+  "gh48",
+  "special_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "settings": {
+  "autosave": 1,
+  "fast_travel": 1,
+  "special_more": 1
+ },
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_LABS": "special_more",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "story 405",
+  "wait 30",
+  "where",
+  "special 0",
+  "wait_map aaa_00 1200",
+  "press_until_control b 900",
+  "wait 300",
+  "where",
+  "special -1",
+  "wait_map gor_01 1200",
+  "press_until_control b 900",
+  "wait 120",
+  "where",
+  "special 5",
+  "wait_map hom_00 1200",
+  "press_until_control b 900",
+  "wait 300",
+  "mobj_hit mobj_save",
+  "wait 600",
+  "where",
+  "special -1",
+  "wait_map gor_01 1200",
+  "press_until_control b 900",
+  "wait 120",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] trip: Mario's house \\(aaa_00 dokan_1\\), back to gor_01 ",
+  "^\\[special\\] trip: Riverside Station \\(hom_00 n_bero_2\\), back to gor_01 ",
+  "^\\[special\\] save refused: on a visit, nothing written",
+  "^\\[special\\] file as before: words yes lsw \\S+ pouch yes dead yes",
+  "^\\[input\\] where: map 'hom_00'",
+  "^\\[input\\] where: map 'gor_01', .*story 405"
+ ],
+ "log_must_not": [
+  "^\\[autosave\\] file \\d+ saved in (aaa_00|hom_00|eki_)",
+  "file as before: .*NO",
+  "save words DIFFER",
+  "\\[special\\] refused"
+ ],
+ "timeout": 600
+}

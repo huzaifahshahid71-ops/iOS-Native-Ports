@@ -1,0 +1,118 @@
+# A bike, hand-written for the tests — NOT the disc's.
+#
+# `.phy` is the game's own parameter format and `phy::Phy::read_bytes` is the ported loader, so a test
+# bike is written in it. Nothing in this file came off a disc: it is a plausible 250 cc four-stroke
+# and no number in it is claimed to be the game's. The keys here are the ones `ride.rs` actually
+# drives; the loader's defaults cover the rest of the file.
+#
+# Units are the simulation's: feet, slugs, pounds of force, g = 32.2 ft/s^2. The four per-surface
+# grip keys — `WheelFriction`, `WheelDrag`, `MaxDriveForce`, `MaxSideForce` and `SideForce` — are
+# coefficients *per unit of tire load*, not pounds, so they are small numbers here where they used
+# to be hundreds. A wheel of this bike carries about two hundred pounds, which is the factor.
+#
+# `BodyTireForcePosition` is where the spin step puts the tire's force on the chassis, a short way
+# under the centre of gravity as on the original's own bikes, not where the wheel hangs: the hubs are
+# `game_sim::stock::MOUNTS`. The `Skid*` and `Slipping*` keys are what a sliding, spinning or locked
+# tire still pushes with; without them it pushes nothing at all (S58).
+#
+# Read by crates/game-sim/tests/ride.rs and crates/game-sim/tests/replay.rs.
+[Mass Properties]
+Weight = 400
+Gravity = 1
+Inertia = 22.4, 18.4, 10.9
+CofG = 0.0, 1.6, 0.0
+BalanceCofG = 0.0, 1.6, 0.0
+CofGTravelForward = 0.5
+CofGTravelBack = 0.5
+[Front Tire]
+StrutCompression = 1.0
+Spring = 2.5
+SpringWhenStopped = 2.5
+BounceDampingRatio = 0.4
+ReboundDampingRatio = 0.6
+TireRadius = 1.08
+TireInertia = 1.2
+SteeringTorque = 40
+SteeringDamping = 8
+SteeringInertia = 2
+MaxSteerAngle = 30
+BodyTireForcePosition = 0.0, -0.3, 0.8
+NumberOfSurfaces = 1
+WheelFriction1 = 8.0
+WheelDrag1 = 0.001
+MaxBrakingTorque1 = 330
+MaxDriveForce1 = 1.5
+SkidDriveForce1 = 1.4
+MaxSideForce1 = 3.5
+SideForce1 = 0.2
+SkidSideForce1 = 3.3
+SlippingSideForce1 = 0.2
+MaxSlippingSideForce1 = 3.5
+SkidSlippingSideForce1 = 3.3
+[Rear Tire]
+StrutCompression = 1.0
+Spring = 2.2
+SpringWhenStopped = 2.2
+BounceDampingRatio = 0.4
+ReboundDampingRatio = 0.6
+TireRadius = 1.12
+TireInertia = 1.4
+BodyTireForcePosition = 0.0, -0.3, -0.8
+OtherTireNormalLoadScale = 1.0
+NumberOfSurfaces = 1
+WheelFriction1 = 9.0
+WheelDrag1 = 0.001
+MaxBrakingTorque1 = 400
+MaxDriveForce1 = 2.4
+SkidDriveForce1 = 2.2
+MaxSideForce1 = 4.0
+SideForce1 = 0.25
+SkidSideForce1 = 3.8
+SlippingSideForce1 = 0.25
+MaxSlippingSideForce1 = 4.0
+SkidSlippingSideForce1 = 3.8
+[Engine]
+NumberOfRPMPoints = 4
+RPM1 = 1000
+HP1 = 11
+RPM2 = 5000
+HP2 = 26
+RPM3 = 8000
+HP3 = 38
+RPM4 = 11000
+HP4 = 30
+NumberOfGears = 5
+GearRatio1 = 2.1
+GearRatio2 = 1.7
+GearRatio3 = 1.4
+GearRatio4 = 1.15
+GearRatio5 = 1.0
+FinalGearRatio = 3.6
+EngineInertia = 0.4
+MinRPM = 1800
+IdleThrottle = 0.08
+EngineBraking = 0.00000005
+ClutchStaticFriction = 90
+ClutchKineticFriction = 70
+ClutchTorqueScaleTime = 1.5
+MaxClutchTorqueScale = 2.5
+MaxClutchTorqueScaleSpeed = 15
+ClutchCofGTravelBack = 0.2
+UpShiftRPM = 9500
+DownShiftRPM = 3000
+ReverseGain = 40
+ReverseSpeed = 4
+[Aerodynamics]
+Drag = 0.5
+[Joystick]
+XAxisRateLimit = 6
+YAxisRateLimit = 6
+GasRateLimit = 4
+BrakeRateLimit = 6
+ClutchInRateLimit = 8
+ClutchOutRateLimit = 4
+[Roll Control]
+RollGain = 6
+MaxRollCommand = 0.4
+[Pitch Control]
+WheelieTopSpeed = 40

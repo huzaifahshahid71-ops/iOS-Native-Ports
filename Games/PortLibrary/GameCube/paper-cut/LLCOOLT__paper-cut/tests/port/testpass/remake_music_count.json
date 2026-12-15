@@ -1,0 +1,30 @@
+{
+ "desc": "The remake's soundtrack (docs/REMAKE_MUSIC.md) from the tester's own extracted remake folder ({remakedir}): the folder check counts its music files and the game's tracks they match, and the count line says both plainly; the table's names with no stream on the disc (they play nothing) are left out of the count",
+ "groups": [
+  "audio",
+  "remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 400
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "log_must": [
+  "^\\[remake\\] folder: \\d+ music files, \\d+ playable, \\d+ of the game's tracks matched",
+  "^\\[remake\\] tracks matched: [1-9]\\d* / [1-9]\\d* \\(the game",
+  "^\\[remake\\]   not counted, no stream on the disc: BGM_EVT_REST1"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "no sound/sound.bfsar"
+ ],
+ "timeout": 240
+}

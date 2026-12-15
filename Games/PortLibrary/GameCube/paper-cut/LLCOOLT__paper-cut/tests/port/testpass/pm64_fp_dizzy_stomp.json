@@ -1,0 +1,60 @@
+{
+ "desc": "Dizzy Stomp alone: Sleepy Stomp's place shows and charges 2 FP (Paper Mario 64's)",
+ "groups": [
+  "pm64",
+  "pm64_battle",
+  "pm64_fp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_FP_LOG": 1,
+  "TTYD_BADGES": "0x1A5",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "pm64_badges": 1,
+  "ac_attack_assist": 2
+ },
+ "input": [
+  "wait 60",
+  "maxfp 60",
+  "fp 60",
+  "battle 4",
+  "until battle menu 1800",
+  "wait 30",
+  "shot menu",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 15",
+  "shot list",
+  "press a",
+  "wait 30",
+  "shot targets",
+  "press a",
+  "wait 120",
+  "shot after",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "menu",
+  "list"
+ ],
+ "log_must": [
+  "^\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[fp\\] shown Sleepy\\ Stomp: 2 FP \\(TTYD-priced copies 0, PM64 FP 2, Flower Saver 0\\)$",
+  "^\\[fp\\] paid 2 FP for item 0xf5 "
+ ],
+ "log_must_not": [
+  "\\[input\\] .*: refused"
+ ],
+ "timeout": 240
+}

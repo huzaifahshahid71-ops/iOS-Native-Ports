@@ -1,0 +1,51 @@
+{
+ "desc": "Paper notes' balloon sized round its text (TTYD_NOTES_TEST, no relay; Rogueport's harbour), in French at 4:3: Mario faces a long note (If only I had an action command..., +12); the closed balloon's text and score, then the opened one's second line and choices, all inside the balloon's drawn shape, none on its outline or past it",
+ "groups": [
+  "notes",
+  "notes_fit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "menu_language": 3,
+  "widescreen": 0,
+  "aspect_ratio": 1,
+  "notes_read_a": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 6 54 12;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "300",
+  "TTYD_EXIT_FRAMES": 800
+ },
+ "input": [
+  "wait 380  # timed: the test's notes are placed 300 field frames in (TTYD_NOTES_TEST_AFTER)",
+  "stick 127 0 2",
+  "wait 30",
+  "shot faced",
+  "press a",
+  "wait 30",
+  "shot opened",
+  "press b",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "faced",
+  "opened"
+ ],
+ "timeout": 200,
+ "log_must": [
+  "^\\[notes\\] near t0: ",
+  "^\\[notes\\] open t0 ",
+  "^\\[notes\\] drawn: .*opened t0; text '"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "\\[input\\] STUCK"
+ ],
+ "new": true
+}

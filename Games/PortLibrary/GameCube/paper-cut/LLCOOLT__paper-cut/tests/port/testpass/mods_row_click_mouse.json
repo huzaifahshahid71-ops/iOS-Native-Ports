@@ -1,0 +1,57 @@
+{
+ "desc": "A Mods list row clicked where the pointer had only just arrived (input parity: a tap's or a test's click, no hover the frame before): one Lua mod (make_modrows_fixture lua_mod), the full settings page open on Mods (tall, at Mod sets: the list in view), its row clicked (the row is drawn with its switch over it: AllowOverlap). A click on the page's title first: a page opened from the start takes its first click as focus (mod_notes_page_mouse), and the row's click then still comes with the pointer's jump",
+ "groups": [
+  "mods",
+  "press_after_move"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 1080,
+  "widescreen": 0
+ },
+ "env": {
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Mods",
+  "TTYD_SETTINGS_FOCUS": "Mod sets",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "lua_mod"
+   ],
+   "dest": "mods"
+  }
+ ],
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "dev click 0.12 0.1",
+  "wait 20",
+  "dev click srow:Mods/Mod_rows_Lua",
+  "wait 40",
+  "shot after_click",
+  "end"
+ ],
+ "expect_shots": [
+  "after_click_ui"
+ ],
+ "log_must": [
+  "^\\[ui\\] press where the pointer had just come: taken ",
+  "^\\[mods\\] row clicked: test\\.modrows\\.lua$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 200,
+ "start": "gor_01.s21",
+ "ui_shots": true
+}

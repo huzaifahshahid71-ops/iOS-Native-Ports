@@ -1,0 +1,389 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Chris Sotraidis <56282582+chrissotraidis@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 08:18:28 -0600
+Subject: [PATCH 1/6] port: iOS and iPadOS as reg2.framework
+
+Build the game as a framework on iOS (CMAKE_SYSTEM_NAME iOS) for an app that
+loads it once the game data is installed: reg2_Main replaces main, an app's
+callbacks get the window (compat/ios_host.h), and reg2_GameState reports the
+game, driving, pause, start menu and typing states. The window has the
+screen's pixel density, the renderer presents into the framebuffer and
+renderbuffer SDL made for its view, and the game waits without drawing from
+WILL_ENTER_BACKGROUND to DID_ENTER_FOREGROUND, which iOS requires of OpenGL ES
+apps. The update check is off.
+---
+ port/CMakeLists.txt               | 31 ++++++++++--
+ port/compat/ios_host.h            | 39 ++++++++++++++++
+ port/compat/src/ios_host.cpp      | 78 +++++++++++++++++++++++++++++++
+ port/compat/src/main.cpp          |  5 ++
+ port/compat/src/port_platform.hpp |  5 ++
+ port/compat/src/window.cpp        | 12 ++++-
+ port/renderer/gl_context.hpp      |  3 ++
+ port/renderer/gl_renderer.cpp     |  7 +--
+ port/renderer/sdl_gl_context.cpp  | 22 +++++++++
+ 9 files changed, 193 insertions(+), 9 deletions(-)
+ create mode 100644 port/compat/ios_host.h
+ create mode 100644 port/compat/src/ios_host.cpp
+
+diff --git a/port/CMakeLists.txt b/port/CMakeLists.txt
+index 76432d7df..fdc42dbfb 100644
+--- a/port/CMakeLists.txt
++++ b/port/CMakeLists.txt
+@@ -34,6 +34,13 @@ list(TRANSFORM lib_src PREPEND ${ROOT}/)
+ set(CMAKE_CXX_STANDARD 20)
+ set(CMAKE_CXX_STANDARD_REQUIRED ON)
+ 
++# iOS and iPadOS: the game as a framework (reg2.framework) that an app loads once the game's data is in place, with
++# SDL 3 as a shared framework of that app (port/docs/ios.md).
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    set(GTA2_IOS ON)
++    set(GTA2_IOS_FRAMEWORK_ID "io.github.reG2-project.reG2.engine" CACHE STRING "The iOS framework's bundle identifier")
++endif()
++
+ if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND NOT EMSCRIPTEN)
+     set(arch_flags -m32)
+ endif()
+@@ -187,8 +194,15 @@ else()
+     set_source_files_properties(${compat}/src/bink.cpp PROPERTIES COMPILE_DEFINITIONS BUILD_BINK)
+ 
+     list(FILTER lib_src EXCLUDE REGEX "/Source/(NetPlay|NetUi)\\.cpp$")
+-    add_executable(gta2 ${lib_src} ${net_game_src} ${ROOT}/test.cpp ${ROOT}/StdAfx.cpp
++    set(gta2_src ${lib_src} ${net_game_src} ${ROOT}/test.cpp ${ROOT}/StdAfx.cpp
+         src/debug_stubs.cpp src/menu.cpp src/options_menu.cpp src/pause_menu.cpp src/lights.cpp src/heat_haze.cpp src/fire_smoke.cpp src/shot_flash.cpp src/shadows.cpp src/settings.cpp src/game_hooks.cpp src/frame_loop.cpp src/interpolation.cpp src/view.cpp src/day_night.cpp src/ambient_occlusion.cpp src/twin_stick.cpp src/rumble.cpp src/ptr_slot.cpp src/saves.cpp src/explored.cpp src/autosave.cpp src/retry.cpp src/minimap.cpp src/minimap_data.cpp src/city_map.cpp src/png.cpp src/welcome.cpp src/prompts.cpp src/layout_checks.cpp src/port_globals.cpp src/rand/rand.cpp src/rand/particle.cpp src/pool/guard.cpp src/net_hooks.cpp src/player_names.cpp src/cd_scripts.cpp src/build_id.cpp ${compat_src})
++    if(GTA2_IOS)
++        add_library(gta2 SHARED ${gta2_src} ${compat}/src/ios_host.cpp)
++        target_compile_definitions(gta2 PRIVATE GTA2_PORT_IOS)
++        target_compile_definitions(gta2gl PRIVATE GTA2_PORT_IOS)
++    else()
++        add_executable(gta2 ${gta2_src})
++    endif()
+     target_compile_definitions(gta2 PRIVATE GTA2_PORT_SDL GTA2_NET_PLAY)
+     # The git commit, looked up at every build (the network game's join compares it); GTA2_COMMIT where git can't see the
+     # source tree (the packages' containers)
+@@ -197,8 +211,8 @@ else()
+         COMMAND ${CMAKE_COMMAND} -DSRC=${ROOT} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/reg2_commit.h -DFALLBACK=${GTA2_COMMIT}
+             -P ${CMAKE_CURRENT_LIST_DIR}/git_commit.cmake)
+     add_dependencies(gta2 reg2_commit)
+-    # Off in the Flatpak, which has no network access and updates itself, and on the web.
+-    if(EMSCRIPTEN)
++    # Off in the Flatpak, which has no network access and updates itself, on the web and on iOS.
++    if(EMSCRIPTEN OR GTA2_IOS)
+         set(GTA2_UPDATE_CHECK OFF CACHE BOOL "" FORCE)
+     endif()
+     option(GTA2_UPDATE_CHECK "Look for a newer release on GitHub at start, through curl or wget" ON)
+@@ -243,7 +257,16 @@ else()
+             -fno-builtin-wcsncmp -fno-builtin-wcschr -fno-builtin-wmemcpy -fno-builtin-wmemset -fno-builtin-wmemcmp)
+         target_include_directories(gta2 PRIVATE
+             ${compat}/include ${CMAKE_CURRENT_LIST_DIR}/include ${ROOT}/Source ${ROOT})
+-        if(APPLE)
++        if(GTA2_IOS)
++            # reg2.framework: the app embeds it next to SDL3.framework and loads it with dlopen.
++            set_target_properties(gta2 PROPERTIES FRAMEWORK ON
++                MACOSX_FRAMEWORK_IDENTIFIER ${GTA2_IOS_FRAMEWORK_ID}
++                MACOSX_FRAMEWORK_SHORT_VERSION_STRING ${version_base} MACOSX_FRAMEWORK_BUNDLE_VERSION ${version_base}
++                INSTALL_NAME_DIR @rpath BUILD_WITH_INSTALL_NAME_DIR ON
++                BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "@executable_path/Frameworks;@loader_path/..")
++            target_include_directories(gta2 PRIVATE ${CMAKE_CURRENT_LIST_DIR}/renderer/khronos ${compat}/macos)
++            target_include_directories(gta2gl PRIVATE ${CMAKE_CURRENT_LIST_DIR}/renderer/khronos)
++        elseif(APPLE)
+             # reg2.app (reG2.app in the .zip), with SDL3 and OpenAL Soft in Contents/Frameworks.
+             set_target_properties(gta2 PROPERTIES MACOSX_BUNDLE ON
+                 MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_LIST_DIR}/packaging/macos/Info.plist.in
+diff --git a/port/compat/ios_host.h b/port/compat/ios_host.h
+new file mode 100644
+index 000000000..8a436bf78
+--- /dev/null
++++ b/port/compat/ios_host.h
+@@ -0,0 +1,39 @@
++// reG2 in an iOS or iPadOS app (port/docs/ios.md). The app loads reg2.framework with dlopen once the game's data is
++// in GTA2_DIR, finds these with dlsym, sets its callbacks and calls reg2_Main on the main thread, inside SDL_RunApp.
++#pragma once
++
++#include <SDL3/SDL_video.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++typedef struct Reg2HostCallbacks
++{
++    // The game's window, once it exists: the app puts its own views over it.
++    void (*windowCreated)(SDL_Window* pWindow);
++} Reg2HostCallbacks;
++
++// reg2_GameState's flags.
++enum
++{
++    REG2_STATE_IN_GAME = 1 << 0, // a city is being played
++    REG2_STATE_DRIVING = 1 << 1, // the player drives a vehicle
++    REG2_STATE_PAUSED = 1 << 2, // the pause menu is open
++    REG2_STATE_FRONTEND = 1 << 3, // the start menu
++    REG2_STATE_TYPING = 1 << 4, // a name is being typed
++};
++
++typedef int (*Reg2MainFn)(int argc, char** argv);
++typedef void (*Reg2SetHostCallbacksFn)(const Reg2HostCallbacks* pCallbacks);
++typedef int (*Reg2GameStateFn)(void);
++
++// The game's main(): returns when the player quits.
++int reg2_Main(int argc, char** argv);
++void reg2_SetHostCallbacks(const Reg2HostCallbacks* pCallbacks);
++// REG2_STATE_* flags, read on the main thread (the game's).
++int reg2_GameState(void);
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/port/compat/src/ios_host.cpp b/port/compat/src/ios_host.cpp
+new file mode 100644
+index 000000000..206b582a7
+--- /dev/null
++++ b/port/compat/src/ios_host.cpp
+@@ -0,0 +1,78 @@
++// reG2 in an iOS app: the app's callbacks, the state it reads, and the wait in the background (compat/ios_host.h).
++#include "../ios_host.h"
++#include "port_platform.hpp"
++#include "../../src/pause_menu.hpp"
++#include <vector>
++
++bool port_Driving();
++
++namespace
++{
++Reg2HostCallbacks sCallbacks;
++} // namespace
++
++extern "C" void reg2_SetHostCallbacks(const Reg2HostCallbacks* pCallbacks)
++{
++    sCallbacks = pCallbacks ? *pCallbacks : Reg2HostCallbacks{};
++}
++
++extern "C" int reg2_GameState(void)
++{
++    int state = 0;
++    if (port_GameRunning())
++    {
++        state |= REG2_STATE_IN_GAME;
++        state |= port_Driving() ? REG2_STATE_DRIVING : 0;
++        state |= PortPauseMenu::IsOpen() ? REG2_STATE_PAUSED : 0;
++    }
++    if (port_FrontendActive())
++    {
++        state |= REG2_STATE_FRONTEND;
++        state |= port_FrontendTyping() ? REG2_STATE_TYPING : 0;
++    }
++    return state;
++}
++
++void port_IosWindowCreated(SDL_Window* pWindow)
++{
++    if (sCallbacks.windowCreated)
++    {
++        sCallbacks.windowCreated(pWindow);
++    }
++}
++
++// iOS ends an app that draws with OpenGL ES in the background. From WILL_ENTER_BACKGROUND until DID_ENTER_FOREGROUND
++// the game waits here; the window lost its focus before, which paused the sound. The other events that come meanwhile
++// (a controller disconnected) are queued again for the game.
++void port_IosWaitForForeground()
++{
++    typedef void (*FinishFn)(void);
++    if (FinishFn finish = reinterpret_cast<FinishFn>(SDL_GL_GetProcAddress("glFinish")))
++    {
++        finish();
++    }
++    SDL_Log("iOS: in the background");
++    std::vector<SDL_Event> later;
++    SDL_Event e;
++    while (SDL_WaitEvent(&e))
++    {
++        if (e.type == SDL_EVENT_DID_ENTER_FOREGROUND)
++        {
++            break;
++        }
++        if (e.type == SDL_EVENT_WILL_ENTER_FOREGROUND || e.type == SDL_EVENT_DID_ENTER_BACKGROUND)
++        {
++            continue;
++        }
++        later.push_back(e);
++        if (e.type == SDL_EVENT_TERMINATING)
++        {
++            break;
++        }
++    }
++    for (SDL_Event& queued : later)
++    {
++        SDL_PushEvent(&queued);
++    }
++    SDL_Log("iOS: in the foreground");
++}
+diff --git a/port/compat/src/main.cpp b/port/compat/src/main.cpp
+index 1aede109b..0122b69a4 100644
+--- a/port/compat/src/main.cpp
++++ b/port/compat/src/main.cpp
+@@ -163,7 +163,12 @@ void port_InstallCrashReport()
+ #endif
+ }
+ 
++#if defined(GTA2_PORT_IOS)
++// An iOS app calls it once it has loaded reg2.framework (compat/ios_host.h).
++extern "C" __attribute__((visibility("default"))) int reg2_Main(int argc, char** argv)
++#else
+ int main(int argc, char** argv)
++#endif
+ {
+     // Wine drops SDL_* variables before a Windows program sees them.
+     if (const char* driver = getenv("GTA2_AUDIO_DRIVER"))
+diff --git a/port/compat/src/port_platform.hpp b/port/compat/src/port_platform.hpp
+index 714b8033e..c01310f33 100644
+--- a/port/compat/src/port_platform.hpp
++++ b/port/compat/src/port_platform.hpp
+@@ -33,6 +33,11 @@ SDL_Window* port_GetSDLWindow(HWND h);
+ bool port_IsAltEnter(const SDL_Event& e);
+ void port_SetFullscreen(HWND h, bool fullscreen);
+ SDL_Window* port_MainSDLWindow();
++#if defined(GTA2_PORT_IOS)
++// compat/src/ios_host.cpp
++void port_IosWindowCreated(SDL_Window* pWindow);
++void port_IosWaitForForeground();
++#endif
+ 
+ // The player's window size (gta2_registry.ini), and the game resolution: the window's or, in full
+ // screen, the desktop's.
+diff --git a/port/compat/src/window.cpp b/port/compat/src/window.cpp
+index df40efd27..ae5132005 100644
+--- a/port/compat/src/window.cpp
++++ b/port/compat/src/window.cpp
+@@ -106,6 +106,11 @@ void Translate(const SDL_Event& e)
+                 Post(h, WM_SYSKEYDOWN, VK_RETURN, 1 << 29);
+             }
+             break;
++#if defined(GTA2_PORT_IOS)
++        case SDL_EVENT_WILL_ENTER_BACKGROUND:
++            port_IosWaitForForeground();
++            break;
++#endif
+         default:
+             break;
+     }
+@@ -162,8 +167,8 @@ HWND WINAPI CreateWindowExA(DWORD exStyle, LPCSTR className, LPCSTR title, DWORD
+     int windowW;
+     int windowH;
+     port_GetWindowSize(&windowW, &windowH);
+-#if defined(__EMSCRIPTEN__)
+-    // The canvas at the page's chosen pixel ratio (web/site/app.js sets devicePixelRatio).
++#if defined(__EMSCRIPTEN__) || defined(GTA2_PORT_IOS)
++    // The canvas at the page's chosen pixel ratio (web/site/app.js sets devicePixelRatio); on iOS the screen's pixels.
+     const SDL_WindowFlags density = SDL_WINDOW_HIGH_PIXEL_DENSITY;
+ #else
+     const SDL_WindowFlags density = 0;
+@@ -193,6 +198,9 @@ HWND WINAPI CreateWindowExA(DWORD exStyle, LPCSTR className, LPCSTR title, DWORD
+         sMainWindow = pWin;
+         port_SetWindowIcon(pSdl);
+         port_UpdateGameResolution();
++#if defined(GTA2_PORT_IOS)
++        port_IosWindowCreated(pSdl);
++#endif
+     }
+     return reinterpret_cast<HWND>(pWin);
+ }
+diff --git a/port/renderer/gl_context.hpp b/port/renderer/gl_context.hpp
+index 62e7ed505..17b7fad0a 100644
+--- a/port/renderer/gl_context.hpp
++++ b/port/renderer/gl_context.hpp
+@@ -15,3 +15,6 @@ struct SDL_Window;
+ 
+ // Creates the context on a window made with SDL_WINDOW_OPENGL.
+ IGLContext* CreateGLContext(SDL_Window* pWindow, const char** ppError);
++
++// The window's framebuffer: 0, but on iOS the one SDL made for its view.
++unsigned port_WindowFramebuffer();
+diff --git a/port/renderer/gl_renderer.cpp b/port/renderer/gl_renderer.cpp
+index 8d75350e6..5ccb471ff 100644
+--- a/port/renderer/gl_renderer.cpp
++++ b/port/renderer/gl_renderer.cpp
+@@ -1,4 +1,5 @@
+ #include "gl_renderer.hpp"
++#include "gl_context.hpp"
+ #include <math.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -1497,7 +1498,7 @@ void GLRenderer::Present(s32 drawableW, s32 drawableH)
+         return;
+     }
+     Flush();
+-    gl.glBindFramebuffer(GL_FRAMEBUFFER, 0);
++    gl.glBindFramebuffer(GL_FRAMEBUFFER, port_WindowFramebuffer());
+     gl.glViewport(0, 0, drawableW, drawableH);
+     gl.glClearColor(0, 0, 0, 1);
+     gl.glClear(GL_COLOR_BUFFER_BIT);
+@@ -1547,7 +1548,7 @@ void GLRenderer::PresentImage(const u8* pRgba, s32 width, s32 height, s32 drawab
+     {
+         gl.glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pRgba);
+     }
+-    gl.glBindFramebuffer(GL_FRAMEBUFFER, 0);
++    gl.glBindFramebuffer(GL_FRAMEBUFFER, port_WindowFramebuffer());
+     gl.glViewport(0, 0, drawableW, drawableH);
+     gl.glClearColor(0, 0, 0, 1);
+     gl.glClear(GL_COLOR_BUFFER_BIT);
+@@ -1576,7 +1577,7 @@ void GLRenderer::ReadPresented(std::vector<u8>& out, s32 drawableW, s32 drawable
+     {
+         return;
+     }
+-    gl.glBindFramebuffer(GL_FRAMEBUFFER, 0);
++    gl.glBindFramebuffer(GL_FRAMEBUFFER, port_WindowFramebuffer());
+     gl.glReadPixels(0, 0, drawableW, drawableH, GL_RGBA, GL_UNSIGNED_BYTE, &out[0]);
+     const size_t row = (size_t)drawableW * 4;
+     std::vector<u8> tmp(row);
+diff --git a/port/renderer/sdl_gl_context.cpp b/port/renderer/sdl_gl_context.cpp
+index 8e0c26374..86d00a3dd 100644
+--- a/port/renderer/sdl_gl_context.cpp
++++ b/port/renderer/sdl_gl_context.cpp
+@@ -10,6 +10,13 @@ extern "C" void port_WebMarkPresented();
+ 
+ namespace
+ {
++unsigned sWindowFramebuffer;
++#if defined(GTA2_PORT_IOS)
++// SDL's iOS swap presents the bound renderbuffer, which must be its view's (SDL_uikitopenglview.m).
++unsigned sWindowRenderbuffer;
++void(APIENTRY* sBindRenderbuffer)(GLenum target, GLuint renderbuffer);
++#endif
++
+ class SDLGLContext : public IGLContext
+ {
+   public:
+@@ -40,6 +47,9 @@ class SDLGLContext : public IGLContext
+         port_WebMarkPresented();
+ #else
+         mFlush();
++#if defined(GTA2_PORT_IOS)
++        sBindRenderbuffer(GL_RENDERBUFFER, sWindowRenderbuffer);
++#endif
+         SDL_GL_SwapWindow(mWindow);
+ #endif
+         PresentLog::AfterSwap();
+@@ -113,6 +123,13 @@ IGLContext* CreateGLContext(SDL_Window* pWindow, const char** ppError)
+     };
+     SDL_Log("OpenGL: %s, %s, %s, GLSL %s", glString(GL_VERSION), glString(GL_VENDOR), glString(GL_RENDERER),
+             glString(GL_SHADING_LANGUAGE_VERSION));
++#if defined(GTA2_PORT_IOS)
++    const SDL_PropertiesID props = SDL_GetWindowProperties(pWindow);
++    sWindowFramebuffer = static_cast<unsigned>(SDL_GetNumberProperty(props, SDL_PROP_WINDOW_UIKIT_OPENGL_FRAMEBUFFER_NUMBER, 0));
++    sWindowRenderbuffer = static_cast<unsigned>(SDL_GetNumberProperty(props, SDL_PROP_WINDOW_UIKIT_OPENGL_RENDERBUFFER_NUMBER, 0));
++    sBindRenderbuffer = reinterpret_cast<decltype(sBindRenderbuffer)>(SDL_GL_GetProcAddress("glBindRenderbuffer"));
++    SDL_Log("OpenGL: the view's framebuffer is %u, its renderbuffer %u", sWindowFramebuffer, sWindowRenderbuffer);
++#endif
+ #if !defined(__EMSCRIPTEN__)
+     // In a browser the page's frames pace the game (web/src/web_platform.cpp); SDL's swap interval there sets a
+     // main loop timing the port does not use.
+@@ -121,3 +138,8 @@ IGLContext* CreateGLContext(SDL_Window* pWindow, const char** ppError)
+     PresentLog::Attach(pWindow);
+     return new SDLGLContext(pWindow, ctx);
+ }
++
++unsigned port_WindowFramebuffer()
++{
++    return sWindowFramebuffer;
++}

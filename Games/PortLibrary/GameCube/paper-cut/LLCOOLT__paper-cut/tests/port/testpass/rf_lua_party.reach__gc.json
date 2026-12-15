@@ -1,0 +1,150 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_lua_party_play: Party modes from Lua mods (the Lab lua_party alone on) from their real entry point: both games run the same Lua mod (files/luaparty: its mode Quick test), linked in a room on the local stand-in relay; the host opens Start > Multiplayer > Mod party modes... and chooses Quick test: the guest's game an",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_LABS": "lua_party,remake_maps",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "user_files": [
+  "tests/port/testpass/files/luaparty/mods"
+ ],
+ "online": {
+  "link": "relay",
+  "check": {
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_ONLINE_ROW": "Mod party modes...>Quick test",
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "shot page_front",
+     "press a",
+     "wait 40",
+     "shot lua_page",
+     "press a",
+     "wait 60",
+     "shot lua_asked",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 900",
+     "shot clip_end",
+     "wait 300"
+    ],
+    "expect_shots": [
+     "page_front",
+     "lua_page",
+     "lua_asked"
+    ],
+    "log_must": [
+     "^\\[luaparty\\] quick asked of everyone \\(2 in the room\\)",
+     "^\\[luaparty\\] player 2 is in",
+     "^\\[luaparty\\] quick started with 2 players",
+     "lua: \\[dev\\.ttyd\\.lua-party-test\\] quick: start with 2 players",
+     "lua: \\[dev\\.ttyd\\.lua-party-test\\] quick: player 2's report came, from map gor_01",
+     "lua: \\[dev\\.ttyd\\.lua-party-test\\] quick: finish after [1-9]\\d* frames with every report",
+     "^\\[luaparty\\] quick over: 2 rows",
+     "^\\[online\\] test: the cursor on 'Mod party modes\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Quick test'"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen",
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "wait 1500",
+     "shot clip_end",
+     "wait_peer !here 3000"
+    ],
+    "log_must": [
+     "^\\[luaparty\\] the host asks for quick: in",
+     "^\\[luaparty\\] quick started by the host",
+     "lua: \\[dev\\.ttyd\\.lua-party-test\\] quick: this guest drew the host's state \\(player 2\\)",
+     "^\\[luaparty\\] quick over: 2 rows"
+    ],
+    "env": {
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   }
+  ]
+ },
+ "timeout": 420,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "expect_shots": []
+}

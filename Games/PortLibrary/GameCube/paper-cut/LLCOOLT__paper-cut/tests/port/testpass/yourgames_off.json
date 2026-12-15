@@ -1,0 +1,59 @@
+{
+ "desc": "Your games with every Experimental feature off (TTYD_LABS=none): the Start menu's Settings tab opened as a player does (a controller) and asked for Your games' own Paper Mario ROM row: not there, the row found is the Link Paper Mario 64 panel's (Games and mods since the regroup), the game plays as before (the menu shut, Mario back under control)",
+ "groups": [
+  "your_games",
+  "your_games_off",
+  "grad_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_LABS": "none",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Your Paper Mario ROM",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SPM_FIND_IN": "yourgames_nowhere"
+ },
+ "settings": {
+  "background_input": 1,
+  "menu_language": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot start_off",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 600",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "end"
+ ],
+ "expect_shots": [
+  "start_off"
+ ],
+ "log_must": [
+  "^\\[flows\\] ok: menu open",
+  "^\\[pause\\] row 'Games and mods/Your games/Your Paper Mario ROM': the cursor on it$",
+  "^\\[pause\\] row path Games and mods/Your games/Your Paper Mario ROM -> Games and mods/Link Paper Mario 64/Your Paper Mario ROM$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "^\\[your games\\]",
+  "found on the Your games page",
+  "\\[pause_row\\] no match"
+ ],
+ "timeout": 300
+}

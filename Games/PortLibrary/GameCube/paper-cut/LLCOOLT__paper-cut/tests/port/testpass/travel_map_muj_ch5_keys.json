@@ -1,0 +1,91 @@
+{
+ "desc": "Fast travel by the Journal's map (the keyboard) after chapter 5, before Keelhaul Anytime (story 270, A Mail from Peach): Keelhaul Key (muj_01) to Rogueport and back, as Cortez sails both ways from STORY_STG5_58_FAIR_WINDS (gor_00.c korutesu_init, muj_00.c korutesu_talk)",
+ "groups": [
+  "travel",
+  "travel_gate",
+  "travel_map"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "muj_01",
+  "TTYD_STORY": "270",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_gate.txt",
+  "TTYD_TRAVEL_AREA": "gor,muj"
+ },
+ "input": [
+  "wait 240",
+  "wait 300  # dwell: the room's notices settle before the first Start",
+  "dev wait 10",
+  "dev mash key start menu 300",
+  "dev wait 30",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 80",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 50",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 400",
+  "dev wait 10",
+  "dev mash key start menu 300",
+  "dev wait 30",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 80",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 50",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 40",
+  "dev wait 400",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warpmap\\] area gor \\(",
+  "^\\[travel\\] trip: gor_0",
+  "^\\[warpmap\\] area muj \\(",
+  "^\\[travel\\] trip: muj_0",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[travel\\] (refused|dropped|place .* refused)",
+  "^\\[warpmap\\] room .* refused"
+ ],
+ "timeout": 360
+}

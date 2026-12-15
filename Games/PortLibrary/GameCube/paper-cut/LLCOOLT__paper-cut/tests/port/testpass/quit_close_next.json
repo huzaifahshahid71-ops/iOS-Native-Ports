@@ -1,0 +1,39 @@
+{
+ "desc": "The start after the window's close (quit_close_ingame's user folder): the last run ended cleanly, no graphics API passed over (the same one starts), no 'closed unexpectedly' window or undo offer, no crash report",
+ "groups": [
+  "quit",
+  "platform"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "quit_close_ingame",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_QUIT_AT": 600
+ },
+ "input": [
+  "wait 1500",
+  "end"
+ ],
+ "log_must": [
+  "\\[flight\\] the last run ended cleanly",
+  "\\[gpu\\] starting ",
+  "\\[gpu\\] .* drew the first frame",
+  "\\[quit\\] the window closed: a clean exit"
+ ],
+ "log_must_not": [
+  "passed over",
+  "the last start ended while",
+  "\\[flight\\] the last run stopped",
+  "\\[crashsafe\\] stopped-on-screen window shown",
+  "\\[undo\\] offered",
+  "\\*\\*\\* crash"
+ ],
+ "exit": [
+  0
+ ],
+ "new": true,
+ "timeout": 200
+}

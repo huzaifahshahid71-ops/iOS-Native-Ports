@@ -1,0 +1,37 @@
+{
+ "desc": "A settings.txt from before the stage was how card duels play (no cards_stage_060 mark) whose switch Tattle cards on the stage was off (its default then): once, the old duel stays, as Tattle cards' Classic duels (settings merge 5)",
+ "groups": [
+  "cards_merge"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "settings": {
+  "cards_stage_060": 0,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[cards\\] from the settings before the stage: Classic duels$",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "(?m)^extra\\tcards_classic\\t1\\t",
+   "(?m)^extra\\tcards_stage_060\\t1\\t"
+  ]
+ },
+ "timeout": 240
+}

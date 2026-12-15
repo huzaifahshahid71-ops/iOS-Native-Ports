@@ -1,0 +1,66 @@
+{
+ "desc": "144 Hz, a Boggly Woods battle's curtain (a player's report, 12-05, SteamOS at the display's refresh: \"Boggly Woods glitches\"; c5d984fc5 blended the screen fades, not the curtain's pose, which the fade's logic alone stepped: posed at each frame's draw now, fadedrv.c fadePoseInBetween): win_00 at 144 Hz, Mario walked right into the Pale Piranha by the stump, every frame shown captured ($TTYD_TEST_GRID_UNDRAWN) from the walk through the curtain coming down for the battle: the curtain paced evenly (pace_check over the whole picture: never more than 3 frames in a row unchanged, jitter at most 0.6, as hz144_room_fade) (no flicker_check: the curtain's gold hem sweeping down a cell reads as a pop and back); stills before and once the battle is up",
+ "groups": [
+  "interp",
+  "hz144",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_FRAMERATE": 144,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_USER_SHOT": "@curtain:300"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "press_until_control b 3000",
+  "wait 60",
+  "shot start",
+  "shot curtain",
+  "hold right 130",
+  "wait_seq 4 1500",
+  "wait 120",
+  "shot battle",
+  "end"
+ ],
+ "expect_shots": [
+  "start",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[interp\\] 2\\.40 frames per game frame \\(144 Hz\\)$",
+  "^\\[burst\\] done: 300 frames \\(0 failed\\)",
+  "^\\[input\\] end$",
+  "^\\[music\\] battle music: BGM_ZAKO_BATTLE1"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400,
+ "pace_check": {
+  "dir": "burst",
+  "frames": 280,
+  "max_run": 3,
+  "max_jitter": 0.6,
+  "min_moving": 100
+ }
+}

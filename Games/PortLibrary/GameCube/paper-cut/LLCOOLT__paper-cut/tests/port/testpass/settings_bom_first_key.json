@@ -1,0 +1,11 @@
+{
+ "versions": ["us"],
+ "env": {"TTYD_MAP": "gor_01", "TTYD_EXIT_FRAMES": 3000},
+ "user_files": ["tests/port/testpass/files/settings_bom.txt>settings.txt"],
+ "timeout": 300,
+ "desc": "A settings.txt that starts with a UTF-8 byte-order mark (some editors save one) keeps its first key: skip_intro=1 on its first line still skips the intro, so the start warps to the field (settings_aurora.c readLines; without it the intro held the warp for good)",
+ "groups": ["settings"],
+ "input": ["wait_seq 2 3000", "wait 60", "where", "end"],
+ "log_must": ["^\\[warp\\] frame \\d+: to gor_01", "^\\[input\\] end$"],
+ "log_must_not": ["\\[warp\\] FAIL"]
+}

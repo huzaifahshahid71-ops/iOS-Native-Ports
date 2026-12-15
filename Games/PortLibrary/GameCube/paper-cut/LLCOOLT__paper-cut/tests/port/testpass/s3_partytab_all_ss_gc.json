@@ -1,0 +1,87 @@
+{
+ "desc": "The Party tab's Sticker Star tab (linked Sticker Star {ssgame}) with all seven Thousand-Year Door partners, GameCube look at 16:9: the strip Thousand-Year Door | Sticker Star; R to Sticker Star's page: Kersti from the linked game's own model in the partners' place, her name, Ask Kersti's window, her switch under the strip (the hand on it); A turns her off (still, grey) and on again (the Settings row's own setting ss_kersti); R wraps to the Thousand-Year Door; L back; a click on the switch turns her too.",
+ "groups": [
+  "s3",
+  "s3_gametabs",
+  "s3_partytab",
+  "sticker_star",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "ss_link,ss_kersti"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "pm64_partners": 0,
+  "pixls": 0,
+  "ss_kersti": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "press r",
+  "wait 60",
+  "shot ss_on",
+  "press a",
+  "wait 30",
+  "shot ss_off",
+  "press a",
+  "wait 30",
+  "shot ss_on_again",
+  "press r",
+  "wait 30",
+  "shot ss_r_wrap",
+  "press l",
+  "wait 40",
+  "dev click btn:s3_party_switch",
+  "dev wait 30",
+  "shot ss_off_ptr",
+  "dev click btn:s3_party_switch",
+  "dev wait 30",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "ss_on",
+  "ss_off",
+  "ss_on_again",
+  "ss_r_wrap",
+  "ss_off_ptr"
+ ],
+ "log_must": [
+  "^\\[member\\] Party tab: page Sticker Star \\(pad\\)$",
+  "^\\[kersti\\] the Party tab: her model",
+  "^\\[s3\\] party tab: kersti -> 0$",
+  "^\\[s3\\] party tab: kersti -> 1$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 700
+}

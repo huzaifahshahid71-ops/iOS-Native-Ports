@@ -1,0 +1,80 @@
+{
+ "desc": "Make a report file in game by the keyboard: F1 opens the full settings page on General with the focus on Make a report file (Report a problem's first button), Enter presses it; the zip in reports/ as the launcher's rows check it. Shots: the page with the button focused, the notice under it",
+ "groups": [
+  "reportkit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "settings": {
+  "background_input": 1,
+  "text_speed": 3
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_REPORT_KIT_TEST": 1,
+  "TTYD_SETTINGS_TAB": "General",
+  "TTYD_SETTINGS_FOCUS": "Report a problem",
+  "TTYD_SETTINGS_TABS_LOG": 1
+ },
+ "timeout": 300,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "dev key f1 4",
+  "wait 120",
+  "shot button",
+  "dev key enter 2",
+  "wait 90",
+  "shot notice",
+  "end"
+ ],
+ "expect_shots": [
+  "button",
+  "notice"
+ ],
+ "log_must": [
+  "^\\[reportkit\\] pressed \\(settings\\)",
+  "^\\[reportkit\\] made reports/papercut-report-test\\.zip \\(settings\\): \\d+ files, \\d+ bytes: report\\.txt settings\\.txt library\\.txt.* log\\.txt$",
+  "^\\[settings\\] focus: Report a problem$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[reportkit\\] made .*\\.(gci|sav|raw|iso|gcm|ciso|rvz|state)\\b",
+  "\\[flows\\] FAIL",
+  "^\\[reportkit\\] not made"
+ ],
+ "file_must": {
+  "user/reports/papercut-report-test.zip": [
+   "report\\.txt",
+   "settings\\.txt",
+   "library\\.txt",
+   "log\\.txt",
+   "Paper Cut report file",
+   "Version: ",
+   "Build: ",
+   "Disc: US \\(G8ME01\\)",
+   "Graphics API: ",
+   "Linked games:",
+   "Paper Mario 64: ",
+   "Mods:",
+   "Texture packs:",
+   "^text_speed=3$",
+   "(<home>|Users[/\\\\]<user>)[/\\\\]Repos"
+  ]
+ },
+ "file_must_not": {
+  "user/reports/papercut-report-test.zip": [
+   "Users[/\\\\]LT\\b",
+   "papercut-runs",
+   "reportkit_[a-z_]+[/\\\\]us[/\\\\]user"
+  ]
+ },
+ "start": "gor_01@s_bero.s405",
+ "ui_shots": true
+}

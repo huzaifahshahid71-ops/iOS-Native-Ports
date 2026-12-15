@@ -1,0 +1,68 @@
+{
+ "desc": "Playtest2 (no partner in the field after a load): 0.4.1's card (file 1) with a Paper Mario 64 partner (Bow in Vivian's place) out, saved to file 1, then quick resume's Continue (the launcher's): the partner is out and drawn beside Mario (and noparty_pm64_bow_title loads the file from the title)",
+ "groups": [
+  "noparty",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_files": [
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci"
+ ],
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/USA/Card A/01-G8ME-mariost_save_file.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "settings": {
+  "quick_resume": 1,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 120",
+  "party 6",
+  "gsw 2017 8",
+  "wait 120",
+  "where",
+  "shot field_before",
+  "save",
+  "wait 60",
+  "resume_continue",
+  "wait 600",
+  "press_until_control b 1500",
+  "wait 90",
+  "where resumed",
+  "shot field_resumed",
+  "end"
+ ],
+ "expect_shots": [
+  "field_before",
+  "field_resumed"
+ ],
+ "log_must": [
+  "^\\[pm64\\] the field partner drawn as Bow",
+  "^\\[input\\] where: map '[a-z0-9_]+', .*partner 6 \\(Vivian\\)",
+  "^\\[input\\] save: ",
+  "\\[resume\\] continue: file 1",
+  "(?s)\\[resume\\] continue: file 1.*\\[input\\] where: map '[a-z0-9_]+', .*partner 6 \\(Vivian\\)",
+  "(?s)\\[resume\\] continue: file 1.*\\[input\\] where partner: at ",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK",
+  "nothing drawn for partner pose",
+  "no room in the animation pool",
+  "not given to the game"
+ ],
+ "timeout": 360
+}

@@ -1,0 +1,69 @@
+{
+ "desc": "The full run with Paper Mario 64 on, segment 01p_jr_troopa (tests/port/full_run/pm64/01p_jr_troopa.txt), from its checkpoint: its script played to its end and its save at story 7 map gor_01; written by tools/port/gen_fullrun_scenarios.py",
+ "groups": [
+  "pm64run"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "01p_jr_troopa",
+    "--pm64"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "01p_jr_troopa",
+    "--pm64"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_met_all": 0,
+  "pm64_bosses": 1,
+  "pm64_story_bosses": 1,
+  "pm64_boss_places": 0
+ },
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 0,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_CHOICE": "pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "input": "tests/port/full_run/pm64/01p_jr_troopa.txt",
+ "log_must": [
+  "^\\[input\\] save: slot \\d+, map 'gor_01'.*, story 7\\b",
+  "^\\[input\\] end",
+  "\\[pm64\\] story boss: Jr\\. Troopa waits in gor_01",
+  "\\[pm64\\] story boss: Jr\\. Troopa met \\([a-z]+\\) in gor_01",
+  "\\[pm64\\] boss version: Jr\\. Troopa's first fight",
+  "\\[pm64\\] boss scaled: Mario level 1 against 1: 100%",
+  "\\[pm64\\] story boss: Jr\\. Troopa won",
+  "\\[pm64\\] Goombario joins with partner 1, its boss beaten",
+  "\\[pm64\\] notice: Goombario joined too",
+  "\\[pm64\\] Goombario in 1's place",
+  "\\[pm64\\] Party tab: Goombario's description:"
+ ],
+ "log_must_not": [
+  "Game Over"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 1800
+}

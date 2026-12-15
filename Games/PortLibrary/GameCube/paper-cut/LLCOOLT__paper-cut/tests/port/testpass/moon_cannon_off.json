@@ -1,0 +1,41 @@
+{
+ "desc": "GitHub #77: with \"The cannon to the Moon after the ending\" off (the default), the mayor after the ending only says his own line; Mario stays in Fahr Outpost",
+ "groups": [
+  "places_060",
+  "gh77",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 8000
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "moon_cannon": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "practice warp bom_01",
+  "wait_map bom_01 1200",
+  "wait 120",
+  "where",
+  "talk 0",
+  "wait 900",
+  "where",
+  "end"
+ ],
+ "timeout": 500,
+ "log_must": [
+  "^\\[moon cannon\\] not offered",
+  "^\\[input\\] where: map 'bom_01', .*story 405"
+ ],
+ "log_must_not": [
+  "moo_03"
+ ],
+ "start": "gor_01.s405"
+}

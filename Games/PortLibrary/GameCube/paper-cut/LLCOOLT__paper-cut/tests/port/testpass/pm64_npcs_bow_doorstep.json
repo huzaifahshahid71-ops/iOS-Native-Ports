@@ -1,0 +1,80 @@
+{
+ "desc": "Playtest 11-26 (cliffordlonghead): Bow, joined and not in the party, with the Atomic Boo unbeaten (its swarm takes Creepy Steeple's hall on every visit, so she stood nowhere): she waits at the steeple's doorstep, Twilight Trail's end (gra_06), story 405; Mario talks to her, Come along, and she joins in Vivian's place and leaves the room. Shots: room, ask, after",
+ "groups": [
+  "pm64",
+  "pm64_npcs",
+  "lab_pm64_npcs",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "pm64_npcs",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_PM64_NPC_TEST": "1",
+  "TTYD_MAP": "gra_06",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_partners": 1,
+  "pm64_npcs": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 700",
+  "shot room",
+  "walk_to npc pc_pm64_np8 300",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 30",
+  "until message typed 600",
+  "dev key a 4",
+  "dev wait 20",
+  "until message typed 600",
+  "dev wait 20",
+  "shot ask",
+  "dev key a 4",
+  "dev wait 30",
+  "until message typed 600",
+  "dev key a 4",
+  "dev wait 120",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "room",
+  "ask",
+  "after"
+ ],
+ "log_must": [
+  "^\\[pm64\\] npcs: Bow waits in gra_06",
+  "^\\[pm64\\] npcs placement: Bow in gra_06",
+  "^\\[pm64\\] npcs: talking to Bow",
+  "^\\[pm64\\] npcs: Bow comes along",
+  "^\\[pm64\\] npcs: Bow leaves gra_06 \\(in the party now\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "no floor at",
+  "pose name not found: 'KNP_"
+ ],
+ "timeout": 420
+}

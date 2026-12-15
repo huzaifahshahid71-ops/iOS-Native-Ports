@@ -1,0 +1,86 @@
+{
+ "desc": "Mario alone by the partner wheel (pad): held open ($TTYD_WHEEL_TEST 31), Alone pointed at (the last tile of the Thousand-Year Door's ring) and let go: Goombella goes and nobody comes; Mario walks with nobody following; then the Start menu's Party tab (its plate back to Swap Partners, nobody out) and A on Goombella: she comes back",
+ "groups": [
+  "alone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_WHEEL_TEST": "31,90,0"
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "partner_wheel": 1,
+  "remake_menus": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "until still 1320",
+  "wait 20",
+  "shot clip_start",
+  "dev wait 60",
+  "shot wheel_alone",
+  "dev wait 200",
+  "shot alone",
+  "dev pad 1 right 60",
+  "dev wait 30",
+  "shot alone_walk",
+  "where",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 1 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot menu_alone",
+  "press a",
+  "wait 200",
+  "shot back",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "wheel_alone",
+  "alone",
+  "alone_walk",
+  "menu_alone",
+  "back"
+ ],
+ "log_must": [
+  "^\\[wheel\\] partner 31 chosen",
+  "^\\[alone\\] partner 1 to rest \\(the wheel\\)",
+  "^\\[alone\\] Mario goes alone: the partner rests \\(partner 1\\)",
+  "\\[member\\] Party tab: Goombella out",
+  "^\\[alone\\] alone ends: a partner came out \\(partner [1-7]\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\*\\*\\* crash",
+  "font: no glyph for"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 640,
+  "feature": "Mario alone (a tester's suggestion)",
+  "shows": "Alone picked on the wheel, Mario walking alone, Goombella called back"
+ }
+}

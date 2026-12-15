@@ -1,0 +1,66 @@
+{
+ "desc": "A story moment that needs the partner brings them back: Petal Meadows east at story 62 (Koops Leaves), Alone picked on the wheel in Petalburg west (nok_00), Mario walks west into Petal Meadows east (the room's entrance keeps him alone), then on west into Peach's mail scene: Goombella comes back at his side for her line, and stays out after it",
+ "groups": [
+  "alone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": 62,
+  "TTYD_PARTY": "1",
+  "TTYD_WHEEL_TEST": "31,60,0",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "partner_wheel": 1
+ },
+ "input": [
+  "until map ready 1800",
+  "dev wait 400",
+  "where",
+  "shot alone",
+  "hold left 900",
+  "until map ready=hei_01 1800",
+  "wait 30",
+  "where",
+  "shot entered_alone",
+  "hold left 240",
+  "wait 60",
+  "shot scene",
+  "press_until_control a 3000",
+  "wait 60",
+  "where",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "alone",
+  "entered_alone",
+  "scene",
+  "after"
+ ],
+ "log_must": [
+  "^\\[alone\\] Mario goes alone: the partner rests \\(partner 1\\)",
+  "^\\[alone\\] a room's entrance keeps Mario alone",
+  "^\\[alone\\] a scene's partner line: partner 1 back for the scene",
+  "where: map 'nok_00'.*partner 0 \\(none\\)",
+  "where: map 'hei_01'.*story 63.*partner 1 \\(Goombella\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\*\\*\\* crash",
+  "font: no glyph for"
+ ],
+ "timeout": 500
+}

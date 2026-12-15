@@ -1,0 +1,53 @@
+{
+ "desc": "Roguelike, today's run and a seed code (docs/ROGUELIKE.md, R9): a code read as the page's Use this code reads it (TTYD_ROGUE_CODE 6G4-44J: seed 4242, Normal, 5 floors) and written back the same; then today's run started as the page's Start today's run starts it (TTYD_ROGUE_NET=daily, from gor_01 on a finished file): the day's seed, Normal, 10 floors, won to its last boss (tier 1: Hooktail or the Shadow Sirens) with the auto-battler and god mode, the draft's own picks (TTYD_ROGUE_PICK), and the file as it was after it (TTYD_MODERUN's check)",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ROGUE_CODE": "6G4-44J",
+  "TTYD_ROGUE_NET": "daily",
+  "TTYD_ROGUE_PICK": "30",
+  "TTYD_ROGUE_FLOORS": "5:battle",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 120000,
+  "TTYD_LABS": "all"
+ },
+ "log_must": [
+  "\\[roguenet\\] test: code 6G4-44J read: seed 4242, difficulty 1, floors choice 0 \\(6G4-44J\\)",
+  "\\[roguenet\\] test: today's run asked",
+  "\\[roguenet\\] the daily run: seed \\d+",
+  "\\[rogue\\] run from gor_01: seed \\d+, 10 floors, difficulty 1 \\(level 1, HP 10, FP 5, BP 3\\)",
+  "\\[rogue\\] floor 9 of 10: rest",
+  "\\[rogue\\] floor 10 of 10: boss \\((Hooktail|the Shadow Sirens), battle (20|4)\\)",
+  "\\[rogue\\] run over: won on floor 10 of 10",
+  "\\[rogue\\] history: run \\d+ written \\(won, floor 10 of 10\\)",
+  "\\[moderun\\] check after Roguelike: stats same, partners same, badges same, items same, key items same, coins (\\d+) -> \\1, star points (\\d+) -> \\2, story same",
+  "\\[moderun\\] done"
+ ],
+ "log_must_not": [
+  "\\[roguenet\\] test: today's run refused",
+  "\\[rogue\\] run over: (lost|left)",
+  "\\[rogue\\] the run couldn't be kept"
+ ],
+ "timeout": 1800
+}

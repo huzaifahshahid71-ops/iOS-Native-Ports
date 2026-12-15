@@ -1,0 +1,46 @@
+{
+ "desc": "Settings per save file, off: a real file (the full run's 02 checkpoint) saved without settings beside it",
+ "groups": [
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "settings": {
+  "settings_per_file": 0,
+  "save_library": 1
+ },
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "save",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[savefiles\\] file \\S+ saved without settings \\(settings per file off\\)"
+ ],
+ "timeout": 180
+}

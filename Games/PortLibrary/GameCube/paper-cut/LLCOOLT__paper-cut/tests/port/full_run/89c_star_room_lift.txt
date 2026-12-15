@@ -1,0 +1,68 @@
+#start map=las_20,s_bero_1 story=392 party=2,1,3,4,5,6 level=27 hp=50 fp=45 coins=200 maxsp=700 sp=700 stars=255 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch8_tower rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE
+#end story=392 map=las_21
+#env TTYD_GOD_POWER=3
+#env_hands TTYD_HANDS_HEAL=40 TTYD_HANDS_GUARD=1
+# Full run, segment 89c: las_20 from the north road (s_bero_1, in at -245 -290 77: the pit, floor -290) to its other
+# south road s_bero_2 (x 210..260, z 150, floor -500) and las_21 (n_bero). mapdump --at: the pit (x -600..-225, z
+# 75..150, and north under the walkway's gap x -500..-305) has stairs up west: -260 (x -595..-580), -230 (-615..-605),
+# -200 (x <= -630), the west ledge; north along it (x -690..-630, z -50..120) to the walkway (z -50..50, -200), east to
+# its gap: the west walkway ends at -505, the east one starts at -305. A_move_dai (x -460..-360, z -50..50, top -200)
+# is the bridge over it: the red switch dai_switch in the pit (-250 -290 100) runs las.c move_dai, which slides it out
+# of the back wall (z -150..-50 to -50..50) in 1 s, holds it 2.7 s, slides it back (~280 frames in all). The pit's
+# east side is a 90 wall up to the east walkway, so the bridge is the way; from the switch round to the gap is ~815
+# units, ~410 frames at a run: no player makes it on foot.
+# The game's way is Koops's held shell (party_nokonoko.c): thrown with X held, it stops ~150 out and spins there
+# while Mario walks wherever he likes (Koops in use doesn't take his keys: marioChkKey). Let go of X, it flies back
+# to where it was thrown from and 75 past it (case 80: moveDistance + 75), and on that return after a held throw it
+# hits what it meets (ccwall mode 1 sets hitobjAction when "dashed"); the red switch takes partner hits
+# (MOBJ_HIT_PARTY_ACTION). So: stand just west of the switch facing west, throw, keep X held all the way round to the
+# walkway's gap, let go: the shell comes back over the switch from the west, and the bridge slides out beside him.
+# (`through x` keeps X held, under walk_to's walking too.)
+wait_seq 2 3000
+press_until_control a 3000
+where
+party 2                           # Koops
+wait 40
+walk_to -250 145 300              # south of the switch
+walk_to -280 140 200              # west of it
+walk_to -300 105 200              # on its line (z 100), 50 west of it, facing west (away from it)
+wait 20
+where
+where mobjs
+through x                         # X pressed and held from here: the shell flies west and stops, spinning
+wait 45
+where                             # partner: use motion 20 (held), ~150 west of Mario
+walk_to -570 125 300 run          # west along the pit to the stairs' foot (X still held)
+where
+stick -127 0 10 a                 # up the three 30-high steps west, a jump each
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+stick -127 0 10 a
+stick -127 0 6
+walk_to -662 90 300 run           # the west ledge (-200)
+where
+walk_to -662 0 300 run            # north along it to the walkway
+walk_to -600 0 300 run            # on the walkway, a run-up short of the gap (-505)
+where                             # partner: still use motion 20 (the shell held in the pit)
+release                           # X let go: the shell flies back east over its throw point onto the switch
+wait 20
+where
+where hits A_move_dai
+wait 65                           # the bridge's 1 s slide out
+where hits A_move_dai             # out: z -50..50
+run_jump -510 -366                # over the west gap (-505..-460) onto the bridge, over the east one (-360..-305)
+wait 10
+where
+walk_to -150 0 300 run            # down the stairs east
+walk_to 60 0 300
+walk_to 235 100 300
+where
+walk_to s_bero_2 600              # las_21
+press_until_control a 3000
+where
+where hits
+where mobjs
+where npcs
+save
+end

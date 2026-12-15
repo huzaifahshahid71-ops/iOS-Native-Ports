@@ -1,0 +1,41 @@
+{
+ "desc": "Co-op: the partner player 2 walks plays the walk or the run its own speed calls for, and the animation plays on (no restarts, no held frames). Player 2 runs Goombella at full tilt both ways while player 1 walks Mario slowly (before, the pose came from player 1's stick: the slow walk at run speed, sliding), then walks her diagonally at an in-between speed while Mario stands (before: the run on the spot). Rogueport's plaza, Mario put at 240 0 20",
+ "groups": [
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_COOP_ANIM_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_P2_PRESS": "down@200+15,right+full@300+60,left+full@380+40,right+up@460+60"
+ },
+ "settings": {
+  "second_player": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 230 # timed: TTYD_P2_PRESS count frames from the script's first step",
+  "stick 0 30 140",
+  "wait 250",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "player 2 takes their character",
+  "player 2's walk: \\d+ frames, top speed 2\\.25, poses \\S*_W_1 \\S*_R_1, wrong pose 0, animation advanced [1-9]\\d* frames, held 0, restarted 0",
+  "player 2's walk: \\d+ frames, top speed 1\\.[0-6]\\d, poses \\S*_W_1, wrong pose 0, animation advanced [1-9]\\d* frames, held 0, restarted 0"
+ ],
+ "log_must_not": [
+  "player 2's walk: .*wrong pose [1-9]",
+  "player 2's walk: .*restarted [1-9]",
+  "player 2's walk: [1-9]\\d+ frames.*advanced 0 frames"
+ ]
+}

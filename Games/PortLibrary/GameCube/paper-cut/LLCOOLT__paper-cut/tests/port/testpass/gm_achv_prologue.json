@@ -1,0 +1,67 @@
+{
+ "desc": "Achievements: A Paper Adventure (prologue) earned by the story itself: the full run's segment 05_blooper played from its checkpoint (file 1 as real play left it), Aurora off screen: the achievement's line as the story reaches it, its toast, and a clip of the toast over the scene it comes up in; the segment's own end checks too",
+ "groups": [
+  "gameplay_matrix",
+  "gm_achv",
+  "gm_achv_play"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_AUTO_CHOICE": "mac_0_121_02_yesno:1,pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ACHIEVEMENT_SHOTS": 1
+ },
+ "input": "tests/port/full_run/05_blooper.txt",
+ "log_must": [
+  "^\\[achievement\\] A Paper Adventure$",
+  "^\\[achievement\\] toast shown: A Paper Adventure$",
+  "^\\[burst\\] \\S*achv_prologue_end: until frame",
+  "^\\[input\\] save: slot \\d+, map 'hei_00'.*, story 23\\b",
+  "^\\[input\\] end"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 3600,
+ "new": true,
+ "settings": {
+  "achievements": 1
+ },
+ "log_must_not": [
+  "^\\[achievement\\] A Paper Adventure \\(already done\\)$"
+ ],
+ "clip": {
+  "from": "@achv_prologue",
+  "to": "@achv_prologue_end",
+  "step": 4,
+  "frames": 2400,
+  "window": "640x480",
+  "feature": "Achievement toast: A Paper Adventure (real play)",
+  "shows": "A Paper Adventure earned as the story reaches it (the full run's 05_blooper): its toast"
+ }
+}

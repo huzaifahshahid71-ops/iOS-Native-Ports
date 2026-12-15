@@ -1,0 +1,101 @@
+{
+ "desc": "Remake retarget prototype (Luigi, owner go/no-go): Play as Luigi in a battle (Petal Meadows, battle 4), a Jump, then the enemies' turn met with A in time: the guard (M_B_1), then his turn's ready pose (M_C_3@b): every frame in the step-1 clip, stills of the ready pose. Switch ON: the remake's LUG model, the guard retargeted from our GameCube motion (pair: r3d_retarget_luigi_battle_off)",
+ "groups": [
+  "remake_retarget"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_P1_PRESS": "a@ac~6",
+  "TTYD_AC_LOG": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_RETARGET": "1"
+ },
+ "settings": {
+  "playable_luigi": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "ac_guard_assist": 1,
+  "remake_models_on": 1
+ },
+ "input": [
+  "wait 60",
+  "maxhp 99",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "wait 30",
+  "shot clip_start",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "wait_command partner 3600",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "wait_command mario 3600",
+  "shot after",
+  "shot ready_0",
+  "wait 2",
+  "shot ready_1",
+  "wait 2",
+  "shot ready_2",
+  "wait 2",
+  "shot ready_3",
+  "wait 2",
+  "shot ready_4",
+  "wait 2",
+  "shot ready_5",
+  "wait 2",
+  "shot ready_6",
+  "wait 2",
+  "shot ready_7",
+  "wait 2",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "width": 480,
+  "feature": "Remake retarget: Luigi battle guard (remake)",
+  "shows": "a Jump, the enemies' turn guarded (A in time)"
+ },
+ "expect_shots": [
+  "clip_start",
+  "after",
+  "ready_0"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[ac\\] guard by unit kind \\d+: result \\d+,",
+  "^\\[remake3d\\] retarget c_luigi_pc M_B_1 -> ",
+  "^\\[remake3d\\] retarget c_luigi_pc M_C_3@b -> ",
+  "^\\[remake3d\\] rowcover c_luigi_pc: remake model"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^play as: couldn't make ",
+  "^\\[remake3d\\] rowcover c_luigi_pc: GameCube model all session"
+ ],
+ "timeout": 600,
+ "new": true
+}

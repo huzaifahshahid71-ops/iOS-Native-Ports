@@ -1,0 +1,74 @@
+{
+ "desc": "Remake 2D art OFF: The battle's stat change numbers (eff_updown.c: an attack's +2, then a defense's -1) over Mario, spawned by the input script's fx in Rogueport (gor_01) as the game's callers spawn it",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "fx updown 0 2 90",
+  "wait 4",
+  "shot up_in",
+  "wait 12",
+  "shot up",
+  "wait 70",
+  "shot up_fold",
+  "wait 20",
+  "shot up_gone",
+  "fx updown 1 -1 90",
+  "wait 4",
+  "shot down_in",
+  "wait 12",
+  "shot down",
+  "wait 70",
+  "shot down_fold",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "up_in",
+  "up",
+  "up_fold",
+  "up_gone",
+  "down_in",
+  "down",
+  "down_fold"
+ ],
+ "clip": {
+  "from": "@up_in",
+  "to": "@down_fold",
+  "step": 2
+ },
+ "log_must": [
+  "^\\[input\\] fx \\S+ \\d+: spawned$"
+ ],
+ "timeout": 600,
+ "groups": [
+  "remake_2d",
+  "remake_2d_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "\\[remake icons\\] set registered",
+  "\\[remake ui\\] set registered",
+  "\\[remake fx\\] updown: "
+ ]
+}

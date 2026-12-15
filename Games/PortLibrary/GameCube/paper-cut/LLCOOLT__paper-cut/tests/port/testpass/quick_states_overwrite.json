@@ -1,0 +1,68 @@
+{
+ "desc": "Quick states: saving over a full slot asks first. Slot 1 saved from the Start menu's Save state; Save state again on Slot 1: the first A only asks ({A} again: save over this state), B leaves the page with nothing saved; the third time A twice saves over it. By the controller on the page (A, B), the keys by the mouse. Shot: the page asking",
+ "groups": [
+  "tools",
+  "saves"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "quick_states": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "timeout": 300,
+ "ui_shots": true,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "dev until control 1800",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "dev click row:Save_state",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "dev until nomenu 300",
+  "wait 60",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "dev click row:Save_state",
+  "wait 40",
+  "press a",
+  "wait 30",
+  "shot asking",
+  "press b",
+  "wait 30",
+  "dev click row:Save_state",
+  "wait 40",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "dev until nomenu 300",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "asking"
+ ],
+ "log_must": [
+  "\\[qstates\\] saved slot 1: gor_01",
+  "\\[qstates\\] page: slot 1 full: asks first",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[qstates\\] .* refused"
+ ],
+ "start": "gor_01.s0"
+}

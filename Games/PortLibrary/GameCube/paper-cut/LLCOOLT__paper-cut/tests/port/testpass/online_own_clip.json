@@ -1,0 +1,91 @@
+{
+ "desc": "Each in their own game online (the host's pick, $TTYD_SYNC_PICK=-1 as the page's choice would), both screens recorded: two games linked in a relay room in Rogueport's plaza, each walking their own Mario; each sees the other drawn as a ghost on gor_01, then the host walks out the east door to gor_02 alone while the guest stays. Checked: the host's pick -1 sent and followed, not refused by the Lab, each game drawing the other, the host's ghost gone from the guest's plaza, and the guest's game never going along to gor_02",
+ "groups": [
+  "online",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 4200
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "hold left 120",
+     "wait 120",
+     "walk_to 100 300 600",
+     "walk_to 300 50 600",
+     "walk_to e_bero 1500",
+     "until still 1200",
+     "wait 20",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "log_must": [
+     "co-op: the host's pick -1 \\(0, 0\\)",
+     "ghost: player 2 is here in gor_01"
+    ],
+    "log_must_not": [
+     "labs: online_own off",
+     "co-op: seat 2's character walked by player 2's own game"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "hold right 120",
+     "wait 120",
+     "hold left 60",
+     "wait 900",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "log_must": [
+     "co-op: the host picked -1 \\(0, 0\\)",
+     "ghost: player 1 is here in gor_01",
+     "ghost: player 1 gone"
+    ],
+    "log_must_not": [
+     "labs: online_own off",
+     "co-op: the host went to gor_02",
+     "co-op: this guest walks its own character"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 1800,
+  "step": 3,
+  "feature": "Each in their own game online",
+  "shows": "linked, each walking their own Mario with the other's ghost -> the host leaves for gor_02, the guest stays in the plaza"
+ },
+ "timeout": 500
+}

@@ -1,0 +1,72 @@
+{
+ "desc": "Graduation 0.7.0, mode switches at their world entrance: the raid boss switched off (mode_on_raid 0): the Toad fan outside the Glitz Pit (tou_01, the raid's host) talks as the game's own and makes no offer at its end; switched on in play, his offer comes on. 16:9",
+ "groups": [
+  "grad070",
+  "grad070_modesw"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tou_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_raid": "0",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "remake_look": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "walk_to npc キノピオ1 900",
+  "wait 40",
+  "shot clip_start",
+  "press a",
+  "wait 40",
+  "shot talk_off",
+  "until control 1800",
+  "wait 30",
+  "setting mode_on_raid 1",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk_off"
+ ],
+ "log_must": [
+  "^\\[world\\] pc_we_raid in tou_01: the game's own host, its talk over: no offer$",
+  "(?s)setting mode_on_raid = 1.*\\[world\\] pc_we_raid in tou_01: the game's own host, its offer on",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*: not started",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[world\\] pc_we_raid in tou_01: the game's own host, its talk over: the offer",
+  "\\[world\\] pc_we_raid offers:"
+ ],
+ "timeout": 360,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Mode switches: the raid's host",
+  "shows": "the raid off: the Toad fan makes no offer"
+ }
+}

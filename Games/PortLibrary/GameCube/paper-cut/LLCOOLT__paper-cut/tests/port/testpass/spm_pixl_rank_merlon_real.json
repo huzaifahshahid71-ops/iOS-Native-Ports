@@ -1,0 +1,80 @@
+{
+ "desc": "Super Paper Mario's Pixls as your partners: a Pixl ranks up at Merlon like the partner whose place it takes (Labs spm_link, spm_pixl_party; Experimental) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it). gor_02, story 405, Koops alone in the party with Thoreau in his place, 3 Shine Sprites: Merlon's table talk (kicked as scenes_merlon kicks it, text auto), his list names Thoreau, his help line names Thoreau where it named Koops (if it names him), the 3 Shine Sprites paid, Thoreau Super rank (Koops's party data: HP up, 3 moves), the game's ceremony drawn with Thoreau (no frame of Koops), then the Start menu's Party tab: Thoreau's Rank row shows 1 Shine Sprite. Shots for the judge. Mario is put at the door of Merlon's house first (goto A_i01_doa01, its outside hit), beside Merlon where his talk's camera looks, so list and ceremony_a frame Mario, Merlon and Thoreau (inside at -362 0 -120 the closed house's front hid him: review, r64_pixlrank2)",
+ "groups": [
+  "spm",
+  "spm_pixl_field",
+  "spm_pixl_rank"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2",
+  "TTYD_PARTY_RANK": 0,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_STORY_KICK": "rel_gor__powerupya_table_talk",
+  "TTYD_STORY_KICK_AFTER": "300",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}"
+ },
+ "settings": {
+  "spm_pixl_on_2": 1,
+  "pm64_partners": 0,
+  "rules_legend_rank": 0,
+  "skip_scenes": 0
+ },
+ "input": [
+  "wait 100",
+  "goto A_i01_doa01",
+  "wait 40",
+  "where at_table",
+  "practice stat shines 3",
+  "wait 160",
+  "where",
+  "shot list",
+  "wait 400",
+  "shot ceremony_a",
+  "wait 400",
+  "shot ceremony_b",
+  "wait 1400",
+  "press_until_control b 1500",
+  "wait 60",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "shot party_tab",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 30",
+  "where after",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "ceremony_a",
+  "ceremony_b",
+  "party_tab"
+ ],
+ "log_must": [
+  "^\\[party\\] rank: partner 2 now rank 1, max HP \\d+, 3 moves, Pixl Thoreau$",
+  "^\\[spm\\] Pixl Thoreau: in the field in partner 2's place \\(a/FRY_throw",
+  "^\\[spm\\] Pixl Thoreau: in the Party menu in partner 2's place \\(a/FRY_throw\\)"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "^\\[spm\\] Pixl drawn-model change: ",
+  "^\\[spm\\] Pixl \\S+: its icon \\(.*\\) not made"
+ ],
+ "timeout": 420
+}

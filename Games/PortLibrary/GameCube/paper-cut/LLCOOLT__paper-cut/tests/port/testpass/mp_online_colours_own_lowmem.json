@@ -1,0 +1,193 @@
+{
+ "desc": "Wardrobe colours online, each in their own game, on a device short of memory (the memory guard: $TTYD_MEM_GUARD_RAM=2048 on the host): no copies are made there, the guest's ghost is drawn from the textures already loaded (the host's own colours), and the log says so once; the guest's screen has the host's colours",
+ "groups": [
+  "online",
+  "colour_sync",
+  "cosmetics"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "settings": {
+     "cosmetic_cap": 4,
+     "cosmetic_overalls": 3,
+     "cosmetic_partner": 6,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait_peer look=2,1 9000",
+     "wait 100",
+     "stick -127 0 40",
+     "wait 300",
+     "setting cosmetic_bobbery_body 3",
+     "wait 30",
+     "wait_peer look=2,2 9000",
+     "wait 200",
+     "setting cosmetic_bobbery_fuse 3",
+     "wait 30",
+     "wait_peer look=2,3 9000",
+     "shot clip_start",
+     "shot two",
+     "wait 120",
+     "wait 110",
+     "shot clip_end",
+     "setting cosmetic_mowz_mask 3",
+     "wait 30",
+     "wait_peer look=2,4 9000",
+     "wait 60",
+     "wait_peer !here 4000",
+     "wait 300"
+    ],
+    "log_must": [
+     "look: this player's colours said \\(\\d+\\)",
+     "^\\[cosmetics\\] others: player 2's look heard: 4 colours",
+     "^\\[cosmetics\\] others: memory is short, other players' colours not made"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_MEM_GUARD": 1,
+     "TTYD_MEM_GUARD_RAM": 2048
+    },
+    "hue_check": {
+     "two": [
+      {
+       "what": "a purple cap (this player's own colours, on both Marios)",
+       "box": [
+        0.504,
+        0.461,
+        0.937,
+        0.706
+       ],
+       "hue": [
+        262,
+        300
+       ],
+       "min": 0.0129
+      },
+      {
+       "what": "no green cap (no copies made: the guest's colours not shown)",
+       "box": [
+        0.504,
+        0.461,
+        0.937,
+        0.706
+       ],
+       "hue": [
+        105,
+        140
+       ],
+       "max": 0.003
+      },
+      {
+       "what": "no pink hair (the guest's colours not shown)",
+       "box": [
+        0.504,
+        0.461,
+        0.937,
+        0.706
+       ],
+       "hue": [
+        310,
+        345
+       ],
+       "max": 0.003
+      }
+     ]
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "settings": {
+     "cosmetic_cap": 2,
+     "cosmetic_overalls": 10,
+     "cosmetic_partner": 9,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait_peer look=1,1 9000",
+     "wait 100",
+     "stick 127 0 40",
+     "wait 300",
+     "setting cosmetic_bobbery_body 3",
+     "wait 30",
+     "wait_peer look=1,2 9000",
+     "wait 200",
+     "wait_peer look=1,3 9000",
+     "setting cosmetic_bobbery_fuse 3",
+     "wait 30",
+     "shot clip_start",
+     "shot two",
+     "wait 120",
+     "wait 110",
+     "shot clip_end",
+     "setting cosmetic_mowz_mask 3",
+     "wait 30",
+     "wait_peer look=1,4 9000",
+     "wait 60"
+    ],
+    "log_must": [
+     "look: this player's colours said \\(\\d+\\)",
+     "^\\[cosmetics\\] others: player 1's look heard: 4 colours"
+    ],
+    "hue_check": {
+     "two": [
+      {
+       "what": "a green cap (this player's own Mario)",
+       "box": [
+        0.074,
+        0.562,
+        0.497,
+        0.733
+       ],
+       "hue": [
+        105,
+        140
+       ],
+       "min": 0.0095
+      },
+      {
+       "what": "a purple cap (the host's Mario, in the host's colours)",
+       "box": [
+        0.074,
+        0.562,
+        0.497,
+        0.733
+       ],
+       "hue": [
+        262,
+        300
+       ],
+       "min": 0.0078
+      }
+     ]
+    }
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

@@ -1,0 +1,42 @@
+{
+ "desc": "The remake's soundtrack (docs/REMAKE_MUSIC.md) from a tiny synthetic Switch Opus file made at test time (tools/port/make_nx_opus_test.py: random CELT packets, no game audio) in the user folder's remake_music, named as a rip names it (BGM_STG0_GOR1_opus): the folder check finds it, matches it to Rogueport's track by name, and it plays in the plaza with the file's own loop (its context chunk), the mixed sound in audio.wav",
+ "groups": [
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "3",
+    "--loop",
+    "24000",
+    "96000"
+   ],
+   "dest": "remake_music/BGM_STG0_GOR1_opus.lopus"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "log_must": [
+  "^\\[remake\\] folder: 1 music files, 1 playable, 2 of the game's tracks matched",
+  "^\\[remake\\]   BGM_STG0_GOR1_opus: BGM_STG0_GOR1$",
+  "^\\[music\\] BGM_STG0_GOR1: Remake: BGM_STG0_GOR1_opus \\(48000 Hz, its loop\\)"
+ ],
+ "log_must_not": [
+  "can't be played"
+ ],
+ "timeout": 180,
+ "new": true
+}

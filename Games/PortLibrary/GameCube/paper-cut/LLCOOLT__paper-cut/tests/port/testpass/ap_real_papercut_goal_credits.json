@@ -1,0 +1,57 @@
+{
+ "desc": "Paper Cut's own Archipelago world (tools/archipelago/papercut) against a REAL Archipelago 0.6.8 server, seed pc_goal_credits (slot Cut): the slot's goal (the end credits seen: the achievement Happily Ever After) is reported once story reaches 404, and the real server logs the goal as completed",
+ "groups": [
+  "ap_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "needs_ap_rig": [
+  "pc_goal_credits"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "pc_goal_credits",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "300"
+   ],
+   "dest": "ap_server.log"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Cut",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_STORY": "25"
+ },
+ "input": "tests/port/input/ap_real_papercut_goal_credits.txt",
+ "log_must": [
+  "archipelago: connected as Cut",
+  "archipelago: Paper Cut's own world: goal 1",
+  "archipelago: Paper Cut: checked Happily Ever After",
+  "archipelago: Paper Cut: the goal is reached",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "file_must": {
+  "user/ap_server.log": [
+   "Cut \\(Team #1\\) has completed their goal"
+  ]
+ },
+ "timeout": 300
+}

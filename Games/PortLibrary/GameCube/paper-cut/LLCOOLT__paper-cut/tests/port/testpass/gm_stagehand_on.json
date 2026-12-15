@@ -1,0 +1,111 @@
+{
+ "desc": "Gameplay matrix, on: Remake > Remake: stagehands turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then a stagehand carrying a sleeping partner off before the quake (Gloomtail (las battle 14, BTLNO_LAS_BUNBABA; Magnus 2.0 has no quake at all): his earthquake comes for sure the turn after his HP falls to 60% at the end of Mario's phase (unit_boss_bunbaba.c phase_event, stage 2), before that never (stage 1's lots: stomp, bite, breath). Mario at GOD_POWER 10 (20 a turn, 80 HP: under 48 after turn 2); the partner asleep by partner_sleep. r47 (defend x20, 99 HP, Mario's hits 0 on his defence) never got there and never ended) (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Battle, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Battle"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_tremor_stagehand": 0,
+  "remake_guard_stance": 0,
+  "battle_fp_preview": 0,
+  "battle_sp_grey": 0,
+  "battle_immune_cross": 0,
+  "spring_jump_cue": 0,
+  "rules_audience_pause": 0,
+  "rules_sp_fill_wait": 0,
+  "rules_hazard_pierce": 0,
+  "rules_deep_sleep": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "practice warp las_01",
+  "wait_map las_01 1200",
+  "wait 120",
+  "battle 14",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "partner_sleep 99",
+  "wait 220",
+  "shot 03_battle",
+  "wait 600",
+  "shot 04_battle",
+  "shot clip_end",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 20",
+  "shot 05_after",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] rules_tremor_stagehand on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: stagehands (on)",
+  "shows": "Start menu > Settings > Remake > Remake: stagehands turned on -> a stagehand carrying a sleeping partner off before the quake"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] rules_tremor_stagehand off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^rules_tremor_stagehand=1$"
+  ]
+ }
+}

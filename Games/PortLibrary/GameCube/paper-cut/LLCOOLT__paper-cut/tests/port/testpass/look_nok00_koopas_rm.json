@@ -1,0 +1,53 @@
+{
+ "desc": "Petalburg (nok_00, story 403) with the remake look on draws the remake's NPCs: Koopa B, a Toad (キノピオ, c_kinopio) in the GameCube setup and a Koopa (ノコノコ) in the remake's own room table (#h0c66a7c19822db89), is the remake's Koopa (NOK, by c_nokonoko and its NOK_ animations), so no Toad model is drawn for it; Koopas A and D stay NOK, the Toad child (#h7a0226b0d7753d58) and the flower lady (#h12d8dc85a492532e) stay as both games have them (remake_npc_swap_pc.c)",
+ "groups": [
+  "remake",
+  "bugs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "403",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 2,
+  "remake_models_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "shot village",
+  "hold right 60",
+  "wait 60",
+  "shot right",
+  "end"
+ ],
+ "expect_shots": [
+  "village",
+  "right"
+ ],
+ "log_must": [
+  "^\\[remakenpc\\] nok_00 ノコノコB: c_kinopio -> c_nokonoko \\(the remake's tribe\\)$",
+  "^\\[remake3d\\] c_nokonoko NOK_S_1 -> NOK\\.bfres\\.zst ",
+  "^\\[remake3d\\] c_kokinopio CKP_\\S+ -> KNPJR\\.bfres\\.zst ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remake3d\\] c_kinopio ",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 600
+}

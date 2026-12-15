@@ -1,0 +1,77 @@
+{
+ "desc": "The Lab practice_lag OFF with every Lab off (TTYD_LABS none) and its setting left on in settings.txt (a player who had it before): the Start menu's Settings tab asked for its row 'Simulated lag' finds it on no page; the full settings page's Practice and Mods tabs list their rows without it (TTYD_SETTINGS_TABS_LOG), and nothing of it runs: a battle's input is never held back. The game plays on.",
+ "groups": [
+  "labs_grad",
+  "grad_practice_lag",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "practice_lag": 6
+ },
+ "env": {
+  "TTYD_PAUSE_ROW": "Simulated lag",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LABS": "none",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_GOD": 1,
+  "TTYD_SETTINGS_TAB": "Tools"
+ },
+ "timeout": 300,
+ "input": [
+  "wait 150",
+  "shot clip_start",
+  "press_until_control b 3000",
+  "press_until_menu start 600",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot settings_tab",
+  "press b",
+  "wait 25",
+  "press b",
+  "wait 25",
+  "press b",
+  "wait 25",
+  "press b",
+  "wait 25",
+  "dev until nomenu 300",
+  "wait 30",
+  "battle 4",
+  "wait 240",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 300",
+  "dev key f1 4",
+  "wait 60",
+  "shot page",
+  "dev key esc 4",
+  "wait 300",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "settings_tab",
+  "page"
+ ],
+ "ui_shots": true,
+ "log_must": [
+  "\\[pause\\] row 'Simulated lag': not found",
+  "\\[settings\\] Tools rows: .*\\| Speedrun timer \\|",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "\\[settings\\] \\w+ rows: .*\\| Simulated lag \\|",
+  "^\\[lag\\] frame \\d+: a battle: the controllers",
+  "\\(\\d+ frames held back\\)"
+ ],
+ "start": "hei_01.s25"
+}

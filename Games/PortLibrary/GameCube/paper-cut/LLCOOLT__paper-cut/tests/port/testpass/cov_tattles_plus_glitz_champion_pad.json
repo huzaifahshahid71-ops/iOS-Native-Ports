@@ -1,0 +1,100 @@
+{
+ "desc": "Lab tattles_plus (US, 16:9, a controller): the Glitz Pit's returning champion tattled by hand. After the story, the post-game page's Golden Talon fight (the input's `practice champion`, its button: setup). Mario's turn by the pad (Jump, its target, the action command), then Goombella's: her abilities, down to Tattle, A, the cursor moved off his Chomp onto him, A: the Tattle chosen by hand (its aiming action command timed by the automatic action commands setting, ac_attack_assist 2: setup); the card and its text boxes captured (TTYD_TATTLE_SHOT, TTYD_AUTO_TEXT for the card's pages; TTYD_GOD so the scripted turn is safe). His own Tattle Log entry is marked",
+ "groups": [
+  "cov_060",
+  "lab_tattles_plus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "ac_attack_assist": 2
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_TATTLE_SHOT": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": 120,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "tattles_plus"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "practice champion",
+  "wait_seq 4 9000",
+  "wait_command mario 4000",
+  "wait 30",
+  "shot battle",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 10",
+  "press a",
+  "wait_command partner 4000",
+  "wait 30",
+  "shot partner_menu",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 20",
+  "shot tattle_pick",
+  "press a",
+  "wait 40",
+  "stick 127 0 3",
+  "wait 30",
+  "shot target",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 1800",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "battle",
+  "partner_menu",
+  "tattle_pick",
+  "target",
+  "tp_battle_64_0",
+  "tp_battle_64_0d"
+ ],
+ "log_must": [
+  "^\\[tattles\\+\\] battle: The Golden Talon tattled \\(.+\\)",
+  "\\[tattle\\] card: kind \\d+",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "No messages",
+  "\\[msg\\] missing",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 8,
+  "width": 480,
+  "feature": "Lab tattles_plus",
+  "shows": "the fight, Goombella's Tattle picked by hand, the card and its text"
+ },
+ "timeout": 600
+}

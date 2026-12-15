@@ -1,0 +1,40 @@
+{
+ "desc": "Photo assignments off: no reporter in the plaza",
+ "groups": [
+  "side_jobs",
+  "sj_photo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "200"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "photo_jobs": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL",
+  "^\\[photo jobs\\] the reporter set"
+ ],
+ "timeout": 600
+}

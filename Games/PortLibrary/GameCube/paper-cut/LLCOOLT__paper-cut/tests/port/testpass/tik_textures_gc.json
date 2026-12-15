@@ -1,0 +1,66 @@
+{
+ "desc": "tik_textures_rm's places with the remake rooms off (the GameCube room): the playtest report's frame, matched surface for surface",
+ "groups": [
+  "remake_rooms_tik",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "0",
+  "TTYD_REMAKE_ROOMS_DEV": "0"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "npc_pin 0 0 -600 0",
+  "npc_pin 1 0 -600 0",
+  "npc_pin 2 0 -600 0",
+  "npc_pin 3 0 -600 0",
+  "npc_pin 4 0 -600 0",
+  "npc_pin 5 0 -600 0",
+  "wait 10",
+  "goto 250 120 40",
+  "wait 45",
+  "shot report_spot",
+  "goto 520 0 40",
+  "wait 45",
+  "shot east",
+  "goto -650 120 120",
+  "wait 45",
+  "shot west",
+  "end"
+ ],
+ "expect_shots": [
+  "report_spot",
+  "east",
+  "west"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[music\\] battle music"
+ ],
+ "timeout": 900,
+ "shots_unchecked": true
+}

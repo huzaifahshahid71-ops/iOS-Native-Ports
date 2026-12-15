@@ -1,0 +1,91 @@
+{
+ "desc": "Streamer mode with its Lab (streamer) off, every other Lab on, the setting itself left on (streamer_mode 1), in a relay room: the host's Multiplayer page opens and Online... opens (both pictured), but Online... has no Streamer mode row (the cursor never put on it; the main page's code and the missing Copy invite link row are in the pictures): the setting alone does nothing",
+ "groups": [
+  "online",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "settings": {
+  "streamer_mode": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LABS": "all,-pm64_integration,-streamer"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Online...>Streamer mode"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 60",
+     "shot page_open",
+     "press a",
+     "wait 120",
+     "shot invite_page",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "page_open",
+     "invite_page"
+    ],
+    "log_must": [
+     "^\\[online\\] test: the cursor on 'Online\\.\\.\\.'"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Streamer mode'",
+     "streamer mode: a code or address shown"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer !here 900000"
+    ],
+    "env": {
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000
+    }
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 300,
+ "new": true
+}

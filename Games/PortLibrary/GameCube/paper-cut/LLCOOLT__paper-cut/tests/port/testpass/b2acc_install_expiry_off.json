@@ -1,0 +1,39 @@
+{
+ "desc": "Before the iPhone install expires (idea ballot 2), its reminder switched off (install_expiry_warn 0): two days left, and no notice",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "install_expiry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_INSTALL_EXPIRES_IN": "180000",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "settings": {
+  "install_expiry_warn": 0,
+  "background_input": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 500",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[expiry\\] .*told",
+  "OSPanic",
+  "STUCK"
+ ]
+}

@@ -1,0 +1,126 @@
+{
+ "desc": "Party games online with their Lab off (every other Lab on): two games linked in a relay room play the adventure together. Both open the Multiplayer page in turn (the guest first, by its card; the host once the guest's card is closed: TTYD_FAST runs the two games' frames at different speeds, so each waits on the other's state, not on frames) with the cursor asked for 'Party...' (the host by Start > Multiplayer, the guest by its card's Multiplayer...): each page opens but the row isn't there for the host or the guest (no cursor line). Then the host's game picks Versus as the page's picture would (TTYD_TOGETHER_PICK): the pick is refused with the Lab's line, nothing is sent, no versus fight is set up, and the guest never hears a pick or joins a fight",
+ "groups": [
+  "online",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "all,-pm64_integration,-online_party"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Party...",
+     "TTYD_TOGETHER_PICK": "1800:versus"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer card 6000",
+     "wait_peer !card 3000",
+     "wait 120",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 120",
+     "shot party_row_absent_host",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 1500",
+     "end"
+    ],
+    "log_must": [
+     "^\\[online\\] page: front",
+     "labs: online_party off: the host's pick refused"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Party",
+     "^\\[together\\] pick 10 ",
+     "co-op: the host's pick 10 ",
+     "a versus fight with player",
+     "^\\[versus\\] to "
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_ONLINE_ROW": "Party..."
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 200",
+     "wait 60",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 90",
+     "wait 30",
+     "shot party_row_absent_guest",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait_peer !here 9000",
+     "end"
+    ],
+    "log_must": [
+     "^\\[playermenu\\] player 2: the Multiplayer page asked for$",
+     "^\\[playermenu\\] the Start menu opened on the Multiplayer page",
+     "^\\[online\\] page: front"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Party",
+     "^\\[together\\] the host picked 10 ",
+     "co-op: the host picked 10 ",
+     "the other player's versus fight",
+     "^\\[versus\\] to "
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "timeout": 400
+}

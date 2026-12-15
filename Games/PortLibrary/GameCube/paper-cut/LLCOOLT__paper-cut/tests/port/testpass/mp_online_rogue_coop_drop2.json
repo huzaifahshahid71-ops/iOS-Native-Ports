@@ -1,0 +1,90 @@
+{
+ "desc": "Roguelike online, co-op with a dropped guest (Aurora, no window; docs/ROGUELIKE.md \"Online\", R10, the netlife rules): as mp_online_rogue_coop3 with two games, the guest's connection gone for a while mid-run (TTYD_NET_FAULTS offline, session frames 1500-2400) and back with its session: the host plays on alone meanwhile, the guest keeps its mirror of the run (the host's two minutes to come back aren't up), takes the host's word again (floor, pouch: a drifted pouch healed and logged) and follows to the end; the run won ends it in both games, the guest's own pouch back",
+ "groups": [
+  "mpparty"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/mp_card.py",
+   "dest": "start.gci",
+   "args": [
+    "tests/port/full_run/checkpoints/{version}/03_sewers.sav",
+    "--region",
+    "{version}",
+    "--card"
+   ]
+  }
+ ],
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_STORY_WATCH": "1200",
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop 6000",
+     "wait 14000",
+     "where coop 600",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ROGUE_NET": "coop,4243,3,1",
+     "TTYD_ROGUE_PICK": "60"
+    },
+    "log_must": [
+     "\\[roguenet\\] test: coop run asked",
+     "\\[rogue\\] run over: won on floor 3 of 3",
+     "\\[mp\\] where: .* \\| settled$"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "wait_peer here 6000",
+     "wait 14000",
+     "where coop 600",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_SYNC_AT": 400,
+     "TTYD_NET_FAULTS": "offline:1500-2400"
+    },
+    "log_must": [
+     "\\[roguenet\\] following the host's run: seed 4243",
+     "\\[roguenet\\] the host's run: floor 3 of 3",
+     "\\[roguenet\\] the host's run is over here \\(won\\): this game's pouch back"
+    ]
+   }
+  ],
+  "check": {
+   "same_where": true
+  }
+ },
+ "log_must_not": [
+  "\\[mp\\] where: .*NOT SETTLED",
+  "\\[roguenet\\] the host's run is over here \\(no host\\)",
+  "\\[rogue\\] run over: (lost|left)"
+ ],
+ "timeout": 1200
+}

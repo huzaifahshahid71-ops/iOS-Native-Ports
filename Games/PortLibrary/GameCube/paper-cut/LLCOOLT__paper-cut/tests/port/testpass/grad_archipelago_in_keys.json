@@ -1,0 +1,135 @@
+{
+ "desc": "Archipelago built in (Lab archipelago alone), input parity: the Start menu's Archipelago page filled (server, slot, password) and connected to the stand-in server by the keyboard alone (its arrows and keys bound to the pad for the menu, letters typed straight into the page's keyboard: SDL text input, Enter for Done); nothing else used",
+ "groups": [
+  "labs_grad",
+  "grad_archipelago",
+  "review",
+  "input_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--password",
+    "pw",
+    "--seconds",
+    "900",
+    "--items",
+    "77772162,77772177",
+    "--missing",
+    "78780194",
+    "--checked",
+    "78780004",
+    "--placements",
+    "78780194:1:2,78780004:77772124:1",
+    "--slot-data",
+    "{\"goal\": 3, \"remote_items\": 0, \"death_link\": 0}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gon_02,e_bero",
+  "TTYD_STORY": "45",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "archipelago",
+  "TTYD_PAUSE_ROW": "Adventure/Randomizer/Server",
+  "TTYD_EXIT_FRAMES": 40000
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 120",
+  "dev key start",
+  "wait 60",
+  "dev ifnot tab=settings then key left 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key left 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key left 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "wait 30",
+  "dev key a",
+  "wait 60",
+  "shot page_empty",
+  "dev key a",
+  "wait 30",
+  "dev text 127.0.0.1:{aport}",
+  "wait 10",
+  "shot text_server",
+  "dev key enter",
+  "wait 90",
+  "dev key down",
+  "wait 15",
+  "dev key a",
+  "wait 30",
+  "dev text Mario",
+  "wait 10",
+  "dev key enter",
+  "wait 90",
+  "dev key down",
+  "wait 15",
+  "dev key a",
+  "wait 30",
+  "dev text pw",
+  "wait 10",
+  "dev key enter",
+  "wait 90",
+  "shot page_filled",
+  "dev key down",
+  "wait 15",
+  "dev key down",
+  "wait 15",
+  "dev key a",
+  "wait 8",
+  "wait 300",
+  "shot connected",
+  "dev mash key b nomenu 600",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Adventure/Randomizer/Server': the cursor on it",
+  "\\[pause\\] text 'Server' done \\(Enter\\): 15 letters",
+  "\\[pause\\] text 'Slot' done \\(Enter\\): 5 letters",
+  "\\[pause\\] text 'Password' done \\(Enter\\): 2 letters",
+  "archipelago: connecting to 127\\.0\\.0\\.1:{aport}",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "archipelago: asking the server for \\d+ locations' items",
+  "archipelago: the server's seed: \\d+ placements",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused"
+ ],
+ "expect_shots": [
+  "page_empty",
+  "text_server",
+  "page_filled",
+  "connected"
+ ],
+ "file_must": {
+  "user/ap_server.jsonl": [
+   "\"cmd\": \"Connect\"",
+   "\"cmd\": \"LocationScouts\""
+  ]
+ },
+ "timeout": 900
+}

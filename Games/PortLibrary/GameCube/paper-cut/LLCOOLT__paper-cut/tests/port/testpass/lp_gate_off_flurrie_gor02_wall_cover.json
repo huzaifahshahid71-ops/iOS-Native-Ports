@@ -1,0 +1,48 @@
+{
+ "desc": "Luigi's partners off (luigi_partners 0): lp_gate_hayzee_gor02_wall_cover's steps with Flurrie herself: Mario just left of the wall cover facing east, X held, her gust's sweep blows it away (GSWF_GOR02_WALL_COVER_BLOWN); no friend swapped in, no host-jobs layer; Mario in control after",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 0
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 178 0 -251",
+  "wait 30",
+  "hold right 4",
+  "wait 20",
+  "hold x 300",
+  "wait 150",
+  "where flag GSWF_GOR02_WALL_COVER_BLOWN",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "\\[input\\] where flag GSWF_GOR02_WALL_COVER_BLOWN \\(\\d+\\) = 1",
+  "where: map 'gor_02', .*control 1, .*partner 5 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "^\\[luigi_partners\\] \\S+ in partner slot",
+  "^\\[host_jobs\\] "
+ ],
+ "timeout": 400,
+ "start": "gor_02.s405.p5-1-2-3-4-6-7",
+ "backend": "headless"
+}

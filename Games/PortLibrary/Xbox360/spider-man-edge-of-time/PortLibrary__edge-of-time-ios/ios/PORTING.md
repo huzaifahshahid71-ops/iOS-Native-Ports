@@ -1,0 +1,2 @@
+# Mobile port notes — Fix 3
+See the repository README and CHANGELOG. This package contains source modifications and local build helpers. It deliberately excludes game binaries, generated game code, compiled shader caches, retail game assets, and title update payloads. The local tested IPA is not a redistribution artifact. The source archive alone cannot regenerate the exact Fix 3 shader cache without the additional locally captured shader inputs. No claim of complete campaign testing is made.

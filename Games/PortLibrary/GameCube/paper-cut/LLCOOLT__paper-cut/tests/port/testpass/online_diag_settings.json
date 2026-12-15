@@ -1,0 +1,84 @@
+{
+ "desc": "Copy diagnostics from Settings > Multiplayer > Online diagnostics in a relay room: the guest opens the settings page (F1), finds the row and presses its button: the row answers Copied (nothing sent), and what was copied is the same text as the Multiplayer page's ('guest (player 2)', the join's steps), with no room code's secret half",
+ "groups": [
+  "online",
+  "review",
+  "settings"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "online": {
+  "link": "relay",
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 2400"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "ui_shots": true,
+    "settings": {
+     "background_input": 1
+    },
+    "env": {
+     "TTYD_SETTINGS_TAB": "Multiplayer",
+     "TTYD_SETTINGS_SEARCH": "diagnostics",
+     "TTYD_SETTINGS_PRESS": "online_diag:90",
+     "TTYD_DIAG_ECHO": "1"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "dev key f1 4",
+     "dev wait 6",
+     "shot clip_start",
+     "dev wait 54",
+     "shot diag_row",
+     "dev wait 90",
+     "shot clip_end",
+     "dev key f1 4",
+     "dev wait 300"
+    ],
+    "log_must": [
+     "^\\[test\\] settings button pressed: online_diag$",
+     "^\\[online\\] diagnostics copied from Settings, Multiplayer$",
+     "diag: Paper Cut online diagnostics",
+     "diag: online: guest \\(player 2\\) \\| through the relay"
+    ],
+    "log_must_not": [
+     "diag: .*RXYM",
+     "diagnostics not copied",
+     "^\\[flows\\] FAIL"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Online diagnostics",
+  "shows": "the settings page opened on Online diagnostics, its button pressed, Copied beside it"
+ },
+ "timeout": 400,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

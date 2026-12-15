@@ -1,0 +1,80 @@
+{
+ "desc": "Settings 3 book, Modes tab: Boss rush highlighted (the cursor and hover) shows its page on the right (no entry yet); A enters the right page, B comes back to the list, B leaves for the tabs (16:9 look, the GameCube)",
+ "groups": [
+  "s3",
+  "s3_book"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_MAP": "gor_01"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 6 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot strip",
+  "dev hover row:sub:Battles",
+  "wait 40",
+  "dev hover row:Boss rush",
+  "wait 40",
+  "shot preview_boss_rush",
+  "press down",
+  "wait 20",
+  "press up",
+  "wait 30",
+  "shot preview_follows_cursor",
+  "press a",
+  "wait 50",
+  "shot entered_boss_rush",
+  "press b",
+  "wait 40",
+  "shot back_by_b",
+  "press b",
+  "wait 40",
+  "shot left_to_tabs",
+  "end"
+ ],
+ "expect_shots": [
+  "strip",
+  "preview_boss_rush",
+  "preview_follows_cursor",
+  "entered_boss_rush",
+  "back_by_b",
+  "left_to_tabs"
+ ],
+ "log_must": [
+  "^\\[book\\] right page: Boss\\ rush \\(\\d+ rows\\)",
+  "^\\[s3\\] modes: page Boss\\ rush ",
+  "^\\[s3\\] modes left: back to the tabs$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 600
+}

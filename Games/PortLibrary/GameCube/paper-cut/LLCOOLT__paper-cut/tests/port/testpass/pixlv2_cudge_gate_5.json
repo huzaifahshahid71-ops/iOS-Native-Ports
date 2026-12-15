@@ -1,0 +1,59 @@
+{
+ "desc": "Pixls v2: Cudge block 5 in las_24 (lv2 at -420 100 0, a first guess: fix from the where lines and shots): Mario 40 left of it facing right with the Ultra Hammer, one tap of X (no charge: SPM) (las_24's foes may start a fight first, and the auto battler's Change Partner can leave another partner out: Vivian brought back out with Cudge in her place before the goto)",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_cudge"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "las_24",
+  "TTYD_PARTY": "6,2,1,3,4,5,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_6": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "party 6",
+  "wait 30",
+  "goto -460 150 0",
+  "wait 120",
+  "give 11",
+  "wait 20",
+  "wait 20",
+  "hold right 4",
+  "wait 20",
+  "shot gate_before",
+  "press x",
+  "wait 60",
+  "shot gate_after",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Cudge: smashed a Cudge block"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420
+}

@@ -1,0 +1,44 @@
+{
+ "desc": "Partner hint (#88) with the menus in French: the hint in her window in French (Ensuite : Rogueport Sewers), with the step's name in French where it has one",
+ "groups": [
+  "qol",
+  "partner_hint"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_STORY": "11",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "partner_hint": 1,
+  "menu_language": 3
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "key H 4",
+  "wait 90 # dwell: the hint typed out in her window",
+  "shot hint",
+  "press_until_control a 2000",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "hint"
+ ],
+ "log_must": [
+  "^\\[qol\\] partner hint: Ensuite\\s: Rogueport Sewers"
+ ],
+ "log_must_not": [
+  "^\\[msg\\] missing '(Where next|Ensuite|The story)"
+ ],
+ "timeout": 300
+}

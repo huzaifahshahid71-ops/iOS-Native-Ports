@@ -1,0 +1,84 @@
+{
+ "desc": "Remake rooms' memory over room changes on a phone's terms (an iPhone 17 Pro was ended at gor_04 after gor_01 and gor_03 each added about 200 MB, 11-30): as r3d_phone_memory_gor01, then gor_03, gor_04, gor_00 and back (warped), ten seconds in each; the memory record and the remake log say the memory at each room's load (with --keep-user), which must come back to about the same level each time",
+ "groups": [
+  "remake_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_WINDOW_SIZE": "1920x1080",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_REMAKE_PERF": "1",
+  "TTYD_MEM_GUARD": "1",
+  "TTYD_MEM_GUARD_LIMIT": "3375"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "supersample": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 600",
+  "shot square",
+  "practice warp gor_03",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "practice warp gor_04",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "practice warp gor_00",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "practice warp gor_04",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "practice warp gor_03",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "practice warp gor_01",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "practice warp gor_03",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "practice warp gor_04",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 600",
+  "shot last",
+  "end"
+ ],
+ "expect_shots": [
+  "square",
+  "last"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remakeperf\\] phone: supersampling off while the remake rooms are on \\(2x chosen\\)$",
+  "^\\[remakeperf\\] phone resolution capped: 2\\.00 \\(Balanced",
+  "^\\[practice\\] warp: gor_00 "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "warp refused"
+ ],
+ "timeout": 1200,
+ "new": true
+}

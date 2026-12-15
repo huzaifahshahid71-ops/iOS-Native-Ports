@@ -1,0 +1,58 @@
+{
+ "desc": "\"Previously on...\" (a Lab: port/include/port/story_recap.h): a prologue save (05_blooper's checkpoint) loaded as five days away (TTYD_RECAP_AGE_DAYS) opens on its recap once the field settles; a tap on Skip closes it on its first page and the field takes the controls back",
+ "groups": [
+  "recap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_LABS": "recap",
+  "TTYD_RECAP_AGE_DAYS": "5",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "shot clip_start",
+  "wait 360",
+  "shot recap_prologue_page1",
+  "tap 0.2385 0.7812",
+  "wait 60",
+  "shot recap_prologue_closed",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "recap_prologue_page1",
+  "recap_prologue_closed"
+ ],
+ "log_must": [
+  "^\\[recap\\] file loaded \\(slot -?\\d+, story \\d+\\): away 432000 s",
+  "^\\[recap\\] built: story \\d+, chapter 0,",
+  "^\\[recap\\] shown \\(after days away\\)",
+  "^\\[recap\\] closed \\(skipped, on page 1\\)",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "\"Previously on...\"",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "settings": {
+  "recap_on": 1
+ }
+}

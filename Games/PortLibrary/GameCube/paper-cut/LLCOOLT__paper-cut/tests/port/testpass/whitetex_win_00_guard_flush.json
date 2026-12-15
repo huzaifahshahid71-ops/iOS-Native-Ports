@@ -1,0 +1,41 @@
+{
+ "desc": "White textures after the graphics guard lets the decoded textures go (TTYD_GFX_GUARD_TEXTURE_MB=1: every few seconds, as on a small card with a pack): Boggly Woods drawn again from the bytes, nothing white or missing",
+ "groups": [
+  "whitetex",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_GFX_GUARD_TEXTURE_MB": "1",
+  "TTYD_STORY": 405
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot before",
+  "wait 400",
+  "shot flushed1",
+  "hold right 90",
+  "wait 300",
+  "shot flushed2",
+  "hold left 180",
+  "wait 300",
+  "shot flushed3",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "flushed1",
+  "flushed2",
+  "flushed3"
+ ],
+ "log_must": [
+  "^\\[gfx\\] guard: MB of textures alive"
+ ],
+ "timeout": 300,
+ "new": true
+}

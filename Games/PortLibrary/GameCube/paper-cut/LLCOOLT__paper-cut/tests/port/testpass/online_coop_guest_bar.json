@@ -1,0 +1,87 @@
+{
+ "desc": "The online co-op guest's own status bar, shot from the guest's screen (the guest drawn offscreen, not headless): two games linked in a relay room (the local stand-in) in Rogueport's plaza, the guest in seat 2 playing the partner. Both stand still until the game's own open-when-still rule opens the bar; the guest's bar is turned as split screen's player 2 has it (the partner's face and HP on top, Mario's under it, the same FP, Star Points and coins), the host's is the game's own (Mario on top). Shots: guest bar_open, host bar_open (the two side by side for the look)",
+ "groups": [
+  "online",
+  "review",
+  "grad_split_screen"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 200",
+     "shot clip_start",
+     "wait 600",
+     "shot bar_open",
+     "wait 10",
+     "wait 400",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "bar_open"
+    ],
+    "log_must_not": [
+     "^\\[online\\] this screen's bar is player",
+     "\\[flows\\] FAIL"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 200",
+     "shot clip_start",
+     "wait 600",
+     "shot bar_open",
+     "wait 10",
+     "wait 400",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "bar_open"
+    ],
+    "log_must": [
+     "^\\[online\\] this screen's bar is player 2's: partner 1's face, HP \\d+/\\d+; Mario's under it, HP \\d+/\\d+"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 1100,
+  "step": 3,
+  "feature": "Online co-op: the guest's own status bar",
+  "shows": "both games standing in the plaza -> the bar opens on each: the guest's has the partner on top, the host's Mario"
+ },
+ "timeout": 500,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

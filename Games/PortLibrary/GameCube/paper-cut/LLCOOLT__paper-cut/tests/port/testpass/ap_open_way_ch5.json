@@ -1,0 +1,75 @@
+{
+ "desc": "Archipelago, chapters in any order: chapter 5's way in on a server's seed, chapters 2, 3, 6 done first; the server gives the apworld's smallest set of items for Keelhaul Key (Old Letter, Paper Mode, Tube Mode, Yoshi), and the harbor with the Old Letter: Flavio waits to sail (story 228) and asks; the trip is the player's in an Archipelago file, so the ship sails and the voyage plays through to Keelhaul Key (muj_00, story 232) (tools/port/ap_open_check.py)",
+ "groups": [
+  "archipelago",
+  "ap_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "77772124,77772132,77772200,77772213",
+    "--slot-data",
+    "{\"goal\":1,\"goal_stars\":7,\"palace_stars\":7,\"palace_skip\":0,\"westside\":0,\"remote_items\":0,\"death_link\":0,\"blue_pipe_toggle\":0}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "gor_00,n_bero",
+  "TTYD_OPEN_TRACKS": "2:119,3:172,6:346",
+  "TTYD_STORY_KICK": "talk:*rel_gor__port_static__rels_gor_src_gor_00__marco_talk",
+  "TTYD_STORY_KICK_AFTER": "600",
+  "TTYD_OPEN_ITEMS": "0x45"
+ },
+ "input": [
+  "wait 900",
+  "wait 540",
+  "where items",
+  "press_until_map a muj_00 15000",
+  "press_until_control a 6000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] archipelago file: seed 'APWAYS'",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[open\\] trip 0 \\(the ship\\): can be finished",
+  "\\[open\\] chapter 5: story 231 -> 232 \\(map 'muj_00'\\)",
+  "\\[input\\] where: map 'muj_00', Mario at -?\\d+ -?\\d+ -?\\d+, story 232,",
+  "archipelago: gave item \\d+ \\(game item 0x[0-9A-F]+\\), 4 of 4"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 480
+}

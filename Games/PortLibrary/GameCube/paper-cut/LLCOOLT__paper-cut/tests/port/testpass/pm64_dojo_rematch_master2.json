@@ -1,0 +1,86 @@
+{
+ "desc": "PM64 dojo rematch (US, 16:9), playtest 'a refight for ... all Master phases': the Diploma held and its badge given (GSW 2043 = 127); The Master talked to offers a choice of his rounds (pc_pm64dj_rounds3: Round 3, Round 2, Round 1, Not now), Round 2 chosen, won: no rank, badge or achievement again. Star Haven by the test warp with a Paper Mario 64 ROM linked; the battle in the Glitz Pit's ring played by the auto battle (TTYD_GOD, TTYD_GOD_POWER only so it ends in a few turns); TTYD_PM64_TATTLE_TEST=2 tattles the fighter as Goombella's Tattle does (its own Tattle Log entry marked: the ROM's Tattle)",
+ "groups": [
+  "pm64",
+  "pm64_dojo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_dojo": 1,
+  "achievements": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration,pm64_dojo",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PM64_HAVEN_TEST": 1,
+  "TTYD_PM64_TATTLE_TEST": 2,
+  "TTYD_GSW": "2026:1,2043:127",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 60,
+  "TTYD_AUTO_CHOICE": "pc_pm64dj_rounds3:1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 3,
+  "TTYD_BATTLE_SHOTS": 300,
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1"
+ },
+ "input": [
+  "wait_map tik_hv 1800",
+  "until still 900",
+  "wait 60",
+  "walk_to -124 110 900",
+  "wait 20",
+  "shot dojo",
+  "stick -100 0 4",
+  "wait 10",
+  "press a",
+  "wait_seq 4 1800",
+  "wait 200",
+  "shot battle",
+  "wait_seq 2 9000",
+  "wait 120",
+  "shot after",
+  "wait 400",
+  "end"
+ ],
+ "expect_shots": [
+  "dojo",
+  "battle",
+  "after"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] dojo: offered a rematch with The Master \\(third round\\); rematches: The Master \\(second round\\), The Master \\(first round\\) \\(The Master talked to\\)",
+  "\\[pm64\\] dojo: rematch picked: The Master \\(second round\\)",
+  "\\[pm64\\] dojo: The Master \\(second round\\)'s fight starts \\(engine fight \\d+\\), a rematch",
+  "\\[pm64\\] boss: .* on tik's stage 0",
+  "\\[pm64\\] boss tattle: The Master marked \\(its own entry\\)",
+  "\\[pm64\\] dojo: the rematch with The Master \\(second round\\) won \\(battle result 1\\)",
+  "\\[pm64\\] dojo: a rematch won: no reward again",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] dojo: no fight now",
+  "\\[pm64\\] dojo: rank earned",
+  "\\[pm64\\] dojo: the Diploma's badge given",
+  "\\[pm64\\] boss .*: no fight set",
+  "host model shown: .*pc_pm64_dj",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 1300
+}

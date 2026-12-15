@@ -1,0 +1,62 @@
+{
+ "desc": "Today's battle puzzle from the title, no file: the hub over the title on the Battles page's Today's puzzle; A twice keeps it, the hidden hold room starts it, given up 600 frames in (TTYD_MODERUN_LEAVE), back in the hidden hold room and straight to the title's Modes list; nothing is saved",
+ "groups": [
+  "modes",
+  "title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PAUSE_ROW": "Modes/Battles/Today's puzzle",
+  "TTYD_MODERUN": 1,
+  "TTYD_MODERUN_LEAVE": 1200,
+  "TTYD_EXIT_FRAMES": 7000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "press start",
+  "wait 40",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 150",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_seq 4 3000",
+  "wait 215",
+  "shot 01_the_puzzle",
+  "dev until menu 4000",
+  "dev wait 120",
+  "shot 02_back_on_the_list",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_the_puzzle",
+  "02_back_on_the_list"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "(?s)^\\[title\\] Modes: Battle puzzles picked: into it from the hold room.*^\\[title\\] Modes: Battle puzzles: The puzzle begins once the menu is closed\\..*^\\[title\\] Modes: Battle puzzles on.*^\\[moderun\\] leave asked.*^\\[title\\] Modes: back to the title.*^\\[title\\] Modes: back on the list",
+  "\\[moderun\\] Battle puzzles started"
+ ],
+ "log_must_not": [
+  "the hold room shown",
+  "hidden too long",
+  "didn't start",
+  "Mario never free",
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "STUCK"
+ ]
+}

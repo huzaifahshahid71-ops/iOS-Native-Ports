@@ -1,0 +1,90 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_GSW": "2024:1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PAUSE_ROW": "Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 bosses",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7"
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1,
+  "pm64_badges": 1,
+  "pm64_bosses": 1,
+  "pm64_story_bosses": 1,
+  "pm64_haven_bosses": 0,
+  "pm64_boss_places": 0
+ },
+ "timeout": 900,
+ "desc": "Labs B, pm64_integration: Star Haven: the Paper Mario 64 partners' room and its bosses as memories: its Settings row found and set, the menu closed, by the mouse alone, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_pm64_integration",
+  "labs_b_parity"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev click tab:settings",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 40",
+  "shot row",
+  "dev click row:Paper_Mario_64_bosses",
+  "dev wait 40",
+  "shot panel",
+  "dev wait 220",
+  "dev click row:Paper_Mario_64_bosses",
+  "dev wait 250",
+  "shot row_set",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "panel",
+  "row_set"
+ ],
+ "log_must": [
+  "\\[pause\\] panel Paper Mario 64 bosses: \\d+ rows",
+  "\\[pause\\] row 'Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 bosses': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set Paper Mario 64 bosses: .*In their chapters \\(3\\)$",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "^\\[flows\\] FAIL"
+ ],
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

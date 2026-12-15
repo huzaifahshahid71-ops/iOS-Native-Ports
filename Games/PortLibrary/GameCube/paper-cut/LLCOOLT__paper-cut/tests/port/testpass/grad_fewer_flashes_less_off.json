@@ -1,0 +1,47 @@
+{
+ "desc": "Graduation, OFF: 'Calmer fades' (fewer_flashes) on, Less flashing off (its default): Calmer fades only softens flashes with Less flashing on, so a script's short white flash in Petal Meadows (a 150 ms FADE_IN_WHITE) is drawn at full strength, as the game has it. Shot: the flash's first frames",
+ "groups": [
+  "labs_grad",
+  "grad_a",
+  "lab_fewer_flashes",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_SET_lab_fewer_flashes": "1"
+ },
+ "settings": {
+  "less_flashing": 0,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "fade 16 150",
+  "wait 4",
+  "shot flash_1",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "flash_1"
+ ],
+ "log_must": [
+  "\\[rules\\] less flashing: a 150 ms flash at full strength",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[rules\\] less flashing: a \\d+ ms flash toned down",
+  "STUCK"
+ ],
+ "timeout": 200,
+ "start": "hei_00.s405"
+}

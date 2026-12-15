@@ -1,0 +1,55 @@
+{
+ "desc": "Chapter 8's Palace of Shadow rematch (las_09, battle 8): Doopliss with Marilyn and Beldam, fought to the end by the auto battler with god mode at story 391; Beldam's ten user words (UW 0-9) once overran their 5-word block and broke the map heap, a crash in the fight's middle on every partner",
+ "groups": [
+  "battles"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "skip_scenes": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_MAP": "las_09",
+  "TTYD_STORY": 391,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 60000
+ },
+ "input": [
+  "wait 60",
+  "battle 8",
+  "wait_seq 4 1200",
+  "until battle menu 3000",
+  "wait 20",
+  "shot r1",
+  "wait 1500",
+  "shot r2",
+  "wait_seq 2 55000",
+  "wait 80",
+  "shot r3_field",
+  "end"
+ ],
+ "expect_shots": [
+  "r1",
+  "r2",
+  "r3_field"
+ ],
+ "log_must": [
+  "\\[story\\] battle \\(story 391, map 'las_09'\\):",
+  "\\[battle\\] star points won: \\d+"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "assert",
+  "\\[story\\] STUCK",
+  "running away"
+ ],
+ "timeout": 900
+}

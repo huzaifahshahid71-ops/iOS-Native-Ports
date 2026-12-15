@@ -1,0 +1,86 @@
+{
+ "desc": "Gameplay matrix, off: Gameplay > Mouse camera turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then a move of the mouse turning the free camera (off: the mouse leaves it be)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Controls/Mouse and more/Mouse camera"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "free_camera": 1,
+  "mouse_camera": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "mouse_look 300 0",
+  "wait 30",
+  "mouse_look 0 -200",
+  "wait 30",
+  "shot 03_turned",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] mouse_camera off: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Mouse camera (off)",
+  "shows": "Start menu > Settings > Gameplay > Mouse camera turned off -> a move of the mouse turning the free camera (off: the mouse leaves it be)"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] mouse_camera on: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^mouse_camera=0$"
+  ]
+ }
+}

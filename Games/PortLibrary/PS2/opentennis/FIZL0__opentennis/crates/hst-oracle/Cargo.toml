@@ -1,0 +1,16 @@
+[package]
+name = "hst-oracle"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+# Test-only: runs the original's own functions (loaded from the user's disc at test time) so ports can be
+# compared against them bit for bit without PCSX2. Nothing ships with it. The interpreter is our own
+# FIZL0/ps2-oracle (fix or extend it there, tag a release, bump the tag here: AGENT.md).
+[dependencies]
+hst-data = { path = "../hst-data", features = ["testing"] }
+ps2-oracle = { git = "https://github.com/FIZL0/ps2-oracle", tag = "v0.1.5" }
+
+[dev-dependencies]
+hst-sim = { path = "../hst-sim" }

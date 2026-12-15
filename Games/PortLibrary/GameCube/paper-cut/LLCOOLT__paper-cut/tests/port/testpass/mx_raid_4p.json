@@ -1,0 +1,91 @@
+{
+ "desc": "Modes extra: the raid with 4 players on one computer (controllers 2-4 plugged in and joined with A before the Start menu opens; the second_player setting on): Party games > Raid boss > Play here, its three acts at 150% HP, won; the auto-battler plays every seat",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Party/Play here",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_ONLINE_SERVICES": " ",
+  "TTYD_ONLINE_RELAY": " ",
+  "TTYD_RESULTS_HOLD": "240",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_MODERUN_RAID_GUARD": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_P2_PRESS": "a@120",
+  "TTYD_P3_PRESS": "a@130",
+  "TTYD_P4_PRESS": "a@140",
+  "TTYD_PARTY": "1,2,3,4,5,6,7"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "duo_moves": 0
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "dev mash pad 1 b nomenu 600",
+  "wait_seq 4 4000",
+  "until battle menu 3600",
+  "wait 20",
+  "shot 02_raid",
+  "wait 1500",
+  "shot clip_end",
+  "wait_seq 2 200000",
+  "wait 600",
+  "wait 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[raid\\] week \\d+: .*, 4 players, Showdown \\(2\\.0\\)",
+  "\\[raid\\] act 2 at turn",
+  "\\[raid\\] act 3 at turn",
+  "\\[raid\\] won: week",
+  "\\[moderun\\] Raid boss started",
+  "\\[moderun\\] Raid boss over after",
+  "\\[moderun\\] control back after Raid boss: ",
+  "\\[moderun\\] check after Raid boss: .*story same",
+  "\\[moderun\\] done"
+ ],
+ "timeout": 1800,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Raid boss (4 players on one computer)",
+  "shows": "Start menu > Modes > Party games > Raid boss > Play here -> the raid's three acts with 4 players (players 2-4 on controllers 2-4)"
+ }
+}

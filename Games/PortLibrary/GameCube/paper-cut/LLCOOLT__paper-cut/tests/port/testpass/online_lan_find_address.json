@@ -1,0 +1,60 @@
+{
+ "desc": "Find games on your network (port/include/port/lan_find.h): a host by address with Show my room on this network on says its room on the local network (TTYD_LAN_PORT: this scenario's own port, so runs side by side never hear each other); a guest that never typed an address listens as the Online page's join page does, hears the room from this computer (the loopback datagram), and joins it as the room's row would ($TTYD_LAN_JOIN): linked by address with no code and no typing",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LAN_PORT": "{port}",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here 2000",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_SET_online_lan_show": 1,
+     "TTYD_SYNC_PICK": 1
+    },
+    "log_must": [
+     "\\[lan\\] showing the room on this network: by address"
+    ],
+    "log_must_not": [
+     "\\[lan\\] found a room on this network"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "input": [
+     "wait_peer here 2000",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_LAN_JOIN": 1
+    },
+    "log_must": [
+     "\\[lan\\] listening for rooms on this network \\(port \\d+\\)",
+     "\\[lan\\] found a room on this network: by address, 1 of 4 playing \\((this|another) computer\\)",
+     "\\[lan\\] test: joining the room found on this network \\(by address\\)",
+     "join: begins \\(by address\\)"
+    ],
+    "log_must_not": [
+     "\\[lan\\] test: the join was refused",
+     "another version"
+    ]
+   }
+  ],
+  "link": "address"
+ },
+ "timeout": 300
+}

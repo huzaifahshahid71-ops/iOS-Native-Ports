@@ -1,0 +1,75 @@
+{
+ "desc": "Send it to storage (full_bag_store) on, by mouse: the throw-away list's first row clicked; that item goes to storage",
+ "groups": [
+  "next_helpers",
+  "full_bag_store",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_GSWF": "235",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "background_input": 1,
+  "full_bag_store": 1,
+  "full_bag_use": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "give 0x94",
+  "shot clip_start",
+  "drop 0x80",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot list",
+  "dev click srow:0",
+  "dev wait 20",
+  "wait 90",
+  "shot after",
+  "press_until_control a 1200",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "after"
+ ],
+ "log_must": [
+  "^\\[qol\\] full bag: item \\d+ sent to storage",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Send it to storage",
+  "shows": "Send it to storage (full_bag_store) on, by mouse: the throw-away list's first row clicked; that item goes to storage"
+ }
+}

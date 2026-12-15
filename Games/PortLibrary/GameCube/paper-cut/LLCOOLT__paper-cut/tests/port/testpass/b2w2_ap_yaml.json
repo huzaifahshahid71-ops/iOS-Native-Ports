@@ -1,0 +1,86 @@
+{
+ "desc": "Archipelago setup in the game (ballot 2 #51): the Archipelago page's Your YAML in the Start menu (Settings, Adventure, Randomizer), the slot's name Mario from archipelago.json: the Goal turned to Crystal Stars (its count row appears), down to Save the YAML, A: the file written with every option of the TTYD apworld (the chosen goal, the rest at the apworld's defaults), the Saved row and the next step in the help box. Judge: the rows' names and values in the game's font, inside the page; the help box's next step readable and whole.",
+ "groups": [
+  "rando",
+  "ballot2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/b2w2rando/ap_yaml/archipelago.json"
+ ],
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_PAUSE_ROW": "Adventure/Randomizer/Goal"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "shot yaml_goal",
+  "press right",
+  "wait 40",
+  "shot yaml_goal_stars",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 40",
+  "shot yaml_save_row",
+  "press a",
+  "wait 60",
+  "shot yaml_saved",
+  "end"
+ ],
+ "ui_shots": true,
+ "expect_shots": [
+  "yaml_goal",
+  "yaml_goal_stars",
+  "yaml_save_row",
+  "yaml_saved"
+ ],
+ "log_must": [
+  "archipelago: YAML written to .*Mario\\.yaml",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "user/archipelago/Mario.yaml": [
+   "(?m)^name: \"Mario\"$",
+   "(?m)^game: \"Paper Mario: The Thousand-Year Door\"$",
+   "(?m)^\"Paper Mario: The Thousand-Year Door\":$",
+   "(?m)^  goal: crystal_stars$",
+   "(?m)^  goal_stars: 7$",
+   "(?m)^  starting_partner: goombella$",
+   "(?m)^  keysanity: true$",
+   "(?m)^  yoshi_name: \"Yoshi\"$",
+   "(?m)^  required_stars: \\[\"Diamond Star\", "
+  ],
+  "user/archipelago/yaml_choices.json": [
+   "\"goal\": ?2"
+  ]
+ },
+ "timeout": 300
+}

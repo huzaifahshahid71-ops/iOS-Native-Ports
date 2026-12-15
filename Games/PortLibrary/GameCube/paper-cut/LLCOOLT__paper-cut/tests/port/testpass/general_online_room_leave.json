@@ -1,0 +1,66 @@
+{
+ "desc": "General > Online room, its Leave the room pressed on the settings page (the host's, open from the start on the General tab): the room shown there, the host leaves, the guest told at once '<host> left the room. Your copy of the adventure is kept.' and takes the title",
+ "groups": [
+  "online",
+  "general"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "ui_shots": true,
+    "settings": {},
+    "input": [
+     "wait 1400",
+     "shot online_room_row",
+     "ui_click settings_leave",
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SETTINGS_OPEN": 1,
+     "TTYD_SETTINGS_TAB": "General"
+    },
+    "expect_shots": [
+     "online_room_row_ui"
+    ],
+    "log_must": [
+     "^\\[ui\\] click settings_leave",
+     "co-op: the host leaves: the guests told"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 2300"
+    ],
+    "log_must": [
+     "co-op: the host left the room",
+     "end: Test Host left the room\\. Your copy of the adventure is kept\\.",
+     "end: chose \"Title screen\""
+    ],
+    "log_must_not": [
+     "waiting [0-9]+ seconds"
+    ],
+    "env": {
+     "TTYD_SYNC_END_PICK": "title"
+    }
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

@@ -1,0 +1,184 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 04:00:00 -0500
+Subject: [PATCH] gfx: frame buffers grown with the old ones let go first
+
+Growing the frame buffers (a room whose draws need a larger vertex
+buffer) made the new vertex, index and staging buffers before the old
+ones went, so for that frame every staging slot was held at both sizes:
+5 x 130 MiB and more on top of a room load. On a phone that crossed the
+app's memory limit (gor_03 and gor_04: +650 to +800 MiB for a frame).
+The old buffers are destroyed and the backend's memory let go first
+(every slot is back and the GPU idle there), then the larger ones made;
+out of memory, the old sizes are made again.
+---
+diff --git a/lib/gfx/frame.cpp b/lib/gfx/frame.cpp
+index 722ecc98698633e081484f7009137e8827bbea32..f51d18558feec24adc9e6b74fdecb0c6e511aaa4 100644
+--- a/lib/gfx/frame.cpp
++++ b/lib/gfx/frame.cpp
+@@ -908,47 +908,55 @@ bool grow_frame_buffers() {
+   Log.info("Frame buffers grown: vertex {} -> {} KiB, index {} -> {} KiB (a frame wanted {} and {} KiB)",
+            VertexBufferSize >> 10, newVerts >> 10, IndexBufferSize >> 10, newIndices >> 10, wantVerts >> 10,
+            wantIndices >> 10);
+-  // Out of video memory for the larger buffers: the ones before kept, and no growing for the rest of the run (an
+-  // error buffer's map fails, an abort)
++  // The old buffers let go before the larger ones are made (every frame and staging slot is back, none mapped, the
++  // GPU done with them): made first, both sizes were held at once for the frame, the staging slots' whole set twice
++  // (5 x 130 MiB and more: a phone's room change crossed its memory limit on it, 12-05). Out of video memory for
++  // the larger ones: the sizes before made again, and no growing for the rest of the run
+   const uint64_t oldVerts = VertexBufferSize, oldIndices = IndexBufferSize;
+-  const wgpu::Buffer oldVertexBuffer = g_resources.vertexBuffer, oldIndexBuffer = g_resources.indexBuffer;
+-  const wgpu::BindGroup oldStaticBindGroup = g_resources.staticBindGroup;
+-  const auto oldStagingBuffers = g_stagingBuffers;
+-#ifndef __EMSCRIPTEN__
+-  g_device.PushErrorScope(wgpu::ErrorFilter::OutOfMemory);
+-#endif
+-  VertexBufferSize = newVerts;
+-  IndexBufferSize = newIndices;
+   const auto make = [](wgpu::BufferUsage usage, uint64_t size, const char* label) {
+     const wgpu::BufferDescriptor descriptor{.label = label, .usage = usage, .size = size};
+     return g_device.CreateBuffer(&descriptor);
+   };
+-  g_resources.vertexBuffer = make(wgpu::BufferUsage::Storage | wgpu::BufferUsage::Vertex | wgpu::BufferUsage::CopyDst,
+-                                  VertexBufferSize, "Shared Vertex Buffer");
+-  g_resources.indexBuffer =
+-      make(wgpu::BufferUsage::Index | wgpu::BufferUsage::CopyDst, IndexBufferSize, "Shared Index Buffer");
+-  {
+-    const std::array entries{
+-        wgpu::BindGroupEntry{.binding = 0, .buffer = g_resources.vertexBuffer},
+-        wgpu::BindGroupEntry{.binding = 1, .buffer = g_resources.storageBuffer},
+-    };
+-    const wgpu::BindGroupDescriptor bindGroupDescriptor{
+-        .label = "Static bind group",
+-        .layout = g_resources.staticBindGroupLayout,
+-        .entryCount = entries.size(),
+-        .entries = entries.data(),
+-    };
+-    g_resources.staticBindGroup = g_device.CreateBindGroup(&bindGroupDescriptor);
+-  }
+-  for (size_t i = 0; i < StagingBuffersUsed; ++i) {
++  const auto makeAll = [&] {
++    g_resources.vertexBuffer = make(wgpu::BufferUsage::Storage | wgpu::BufferUsage::Vertex | wgpu::BufferUsage::CopyDst,
++                                    VertexBufferSize, "Shared Vertex Buffer");
++    g_resources.indexBuffer =
++        make(wgpu::BufferUsage::Index | wgpu::BufferUsage::CopyDst, IndexBufferSize, "Shared Index Buffer");
++    detail::rebuild_static_bind_group();
++    for (size_t i = 0; i < StagingBuffersUsed; ++i) {
+ #ifdef AURORA_HOST_STAGING
+-    g_stagingHost[i].reset(); // (made again at the new size when mapped)
++      g_stagingHost[i].reset(); // (made again at the new size when mapped)
+ #else
+-    const auto label = fmt::format("Staging Buffer {}", i);
+-    g_stagingBuffers[i] = make(wgpu::BufferUsage::MapWrite | wgpu::BufferUsage::CopySrc, staging_buffer_size(),
+-                               label.c_str());
++      const auto label = fmt::format("Staging Buffer {}", i);
++      g_stagingBuffers[i] = make(wgpu::BufferUsage::MapWrite | wgpu::BufferUsage::CopySrc, staging_buffer_size(),
++                                 label.c_str());
+ #endif
+-  }
++    }
++  };
++  const auto letGo = [] {
++    g_resources.staticBindGroup = nullptr;
++    if (g_resources.vertexBuffer) {
++      g_resources.vertexBuffer.Destroy();
++    }
++    if (g_resources.indexBuffer) {
++      g_resources.indexBuffer.Destroy();
++    }
++#ifndef AURORA_HOST_STAGING
++    for (size_t i = 0; i < StagingBuffersUsed; ++i) {
++      if (g_stagingBuffers[i]) {
++        g_stagingBuffers[i].Destroy();
++      }
++    }
++#endif
++    webgpu::reduce_memory_now(); // (their memory back now, not at a later frame's cleanup)
++  };
++  letGo();
++#ifndef __EMSCRIPTEN__
++  g_device.PushErrorScope(wgpu::ErrorFilter::OutOfMemory);
++#endif
++  VertexBufferSize = newVerts;
++  IndexBufferSize = newIndices;
++  makeAll();
+ #ifndef __EMSCRIPTEN__
+   {
+     bool outOfMemory = false;
+@@ -963,12 +971,10 @@ bool grow_frame_buffers() {
+     if (outOfMemory) {
+       Log.warn("Out of video memory growing the frame buffers ({}): kept at {} and {} KiB for the rest of the run",
+                why, oldVerts >> 10, oldIndices >> 10);
++      letGo();
+       VertexBufferSize = oldVerts;
+       IndexBufferSize = oldIndices;
+-      g_resources.vertexBuffer = oldVertexBuffer;
+-      g_resources.indexBuffer = oldIndexBuffer;
+-      g_resources.staticBindGroup = oldStaticBindGroup;
+-      g_stagingBuffers = oldStagingBuffers;
++      makeAll();
+       s_growOutOfMemory = true;
+     }
+   }
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index 2c85a12eb44ac2a79e8dd0129249cfc8c64c78c0..619cd2d5eeeb6debe488fb8a94fb5c5b0ef82e0e 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -11,6 +11,7 @@
+ #include <span>
+ #include <string>
+ #include <string_view>
++#include <thread>
+ #include <utility>
+ #include <vector>
+ 
+@@ -121,6 +122,33 @@ static std::atomic_uint32_t g_memReduces = 0;
+ void request_reduce_memory() noexcept { g_reduceAsked.store(true, std::memory_order_release); }
+ void request_memory_stats() noexcept { g_statsAsked.store(true, std::memory_order_release); }
+ 
++void reduce_memory_now() noexcept {
++#if defined(WEBGPU_DAWN)
++  if (g_device) {
++    // (what was destroyed waits for the serial pending when it was destroyed, which only a later submit carries: an
++    // empty one sent and waited on, then Dawn asked again while it says some is still to go: up to 4 rounds of
++    // ~100 ms and a busy computer's slow GPU; the GPU has no other work here)
++    for (int round = 0; round < 4; ++round) {
++      if (g_queue && g_instance) {
++        const wgpu::CommandBuffer none = g_device.CreateCommandEncoder().Finish();
++        g_queue.Submit(1, &none);
++        const auto done = g_queue.OnSubmittedWorkDone(wgpu::CallbackMode::WaitAnyOnly,
++                                                      [](wgpu::QueueWorkDoneStatus, wgpu::StringView) {});
++        g_instance.WaitAny(done, 5000000000);
++      }
++      bool pending = true;
++      for (int i = 0; i < 100 && (pending = dawn::native::ReduceMemoryUsage(g_device.Get())); ++i) {
++        std::this_thread::sleep_for(std::chrono::milliseconds(1));
++      }
++      if (!pending) {
++        break;
++      }
++    }
++    g_memReduces.fetch_add(1, std::memory_order_relaxed);
++  }
++#endif
++}
++
+ void after_submit_memory() noexcept {
+ #if defined(WEBGPU_DAWN)
+   if (!g_device) {
+diff --git a/lib/webgpu/gpu.hpp b/lib/webgpu/gpu.hpp
+index 4913946d8101aac6fb9900644e45280b5635597c..5f5268259c5e26d6c783787e992235a219ec92b8 100644
+--- a/lib/webgpu/gpu.hpp
++++ b/lib/webgpu/gpu.hpp
+@@ -105,6 +105,9 @@ struct GpuMemory {
+   uint32_t reduces = 0;
+ };
+ void request_reduce_memory() noexcept;
++// the backend's freed and pooled GPU memory let go now, on this thread (the GPU idle: frame.cpp grow_frame_buffers,
++// between the old buffers and the new)
++void reduce_memory_now() noexcept;
+ void request_memory_stats() noexcept;
+ void after_submit_memory() noexcept;
+ GpuMemory gpu_memory() noexcept;
+-- 
+2.45.1

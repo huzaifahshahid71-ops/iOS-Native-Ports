@@ -1,0 +1,54 @@
+FROM emscripten/emsdk:6.0.10 AS builder
+
+ARG CMAKE_VERSION=3.29.3
+
+WORKDIR /src
+
+USER root
+
+RUN apt-get update && apt-get install -y git wget && rm -rf /var/lib/apt/lists/*
+RUN wget https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-Linux-x86_64.sh -O /tmp/cmake.sh && \
+    chmod +x /tmp/cmake.sh && \
+    /tmp/cmake.sh --skip-license --prefix=/usr/local && \
+    rm /tmp/cmake.sh
+
+RUN chown -R ubuntu:ubuntu /src
+
+USER ubuntu
+
+COPY ISLE/emscripten/emscripten.patch /tmp/
+RUN cd /emsdk/upstream/emscripten && \
+    git apply --check /tmp/emscripten.patch && \
+    git apply /tmp/emscripten.patch
+
+COPY --chown=ubuntu:ubuntu 3rdparty/ ./3rdparty/
+COPY --chown=ubuntu:ubuntu LEGO1/ ./LEGO1/
+COPY --chown=ubuntu:ubuntu ISLE/ ./ISLE/
+COPY --chown=ubuntu:ubuntu miniwin/ ./miniwin/
+COPY --chown=ubuntu:ubuntu util/ ./util/
+COPY --chown=ubuntu:ubuntu CMake/ ./CMake/
+COPY --chown=ubuntu:ubuntu packaging/ ./packaging/
+COPY --chown=ubuntu:ubuntu extensions/ ./extensions/
+COPY --chown=ubuntu:ubuntu CMakeLists.txt .
+
+RUN emcmake cmake -S . -B build -DISLE_BUILD_CONFIG=OFF -DCMAKE_BUILD_TYPE=Release && \
+    emmake cmake --build build -j 32
+
+RUN echo "Fetching isle.pizza frontend..."; \
+    git clone --depth 1 https://github.com/isledecomp/isle.pizza /tmp/isle.pizza;
+
+FROM node:22-alpine
+
+WORKDIR /app
+
+COPY --from=builder /tmp/isle.pizza ./
+COPY --from=builder /src/build/isle.js /src/build/isle.wasm ./
+
+RUN npm ci
+
+COPY docker/emscripten/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 6931
+
+ENTRYPOINT ["/entrypoint.sh"]

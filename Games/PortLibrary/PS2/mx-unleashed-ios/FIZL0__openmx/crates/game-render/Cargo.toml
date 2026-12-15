@@ -1,0 +1,42 @@
+[package]
+name = "game-render"
+description = "Draws the game's own models: disc -> meshes and textures -> pixels, on the GPU through wgpu or in software"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The disc's two archive formats live in the sim, which has no IO; this crate does the IO.
+game-sim = { path = "../game-sim" }
+# Not for arithmetic — this crate draws in host `f32`. A clip's timing record is the simulation's
+# own (`game_sim::motion::Clip`), and its fields are `F`, so the type has to be nameable here.
+ps2-float = { path = "../ps2-float" }
+# PCSX2's texture-replacement names are XXH3-64 (V87, `src/texhash.rs`), opentennis's crate and features.
+twox-hash = { version = "2.1", default-features = false, features = ["xxhash3_64", "alloc"] }
+
+# The GPU renderer (P44, `src/gpu.rs`): wgpu, which is Vulkan, Metal, DX12, GL and — in a browser —
+# WebGPU or WebGL2 behind one API, with `bytemuck` to hand it plain-old-data and `pollster` to wait
+# for its few async calls on the desktop. A feature so a build that cannot take them (the browser's
+# hand-instantiated module, N4) leaves them out; on by default, so the crate's own tests draw with it.
+wgpu = { version = "30", optional = true }
+bytemuck = { version = "1", features = ["derive"], optional = true }
+pollster = { version = "1", optional = true }
+
+# A browser's clock (P48): wasm32's std has none, and `Instant::now` panics there; the GPU renderer
+# times its ground pass with web-time's, which reads the page's `performance.now()`.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-time = "1"
+
+[features]
+default = ["gpu"]
+gpu = ["dep:wgpu", "dep:bytemuck", "dep:pollster"]
+# The browser's backends (P48): WebGPU, which wgpu has by default, and WebGL2 where a browser has no
+# WebGPU. Only a wasm32 build can use it.
+webgl = ["gpu", "wgpu/webgl"]
+
+[dev-dependencies]
+# The oracle is a *test* dependency: the port must not need the game's code to draw a frame.
+ps2-oracle = { path = "../ps2-oracle" }
+# wgpu's own shader translator, to write every shader out as WebGL2's GLSL ES 3.00 in a test (P48):
+# what WebGL2 cannot take fails there rather than in a browser.
+naga = { version = "30", features = ["wgsl-in", "glsl-out"] }

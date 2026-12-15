@@ -1,0 +1,62 @@
+{
+ "desc": "Flicker sweep: Rogueport (gor_01: house light states, the Shop/- flip on the upper bridge) with the remake on at Light (cap 2): 360 frames shown from a house door (A_ie_04): Mario goes in (the house_in fade: the house light state), walks about inside and out again; no cell of the picture pops and comes back, no lamp set churn, no light state flicker (flicker_check)",
+ "groups": [
+  "remake_flicker"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "320x240",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_USER_SHOT": "@flk:360",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst",
+  "TTYD_REMAKE_QUALITY": "light"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "goto A_ie_04_doa02",
+  "wait 30",
+  "where",
+  "shot flk",
+  "wait 30",
+  "press a",
+  "wait 120",
+  "where",
+  "hold left 40",
+  "hold right 40",
+  "hold down 70",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "flicker_check": {
+  "dir": "burst",
+  "frames": 330
+ },
+ "log_must": [
+  "^\\[burst\\] done: 360 frames \\(0 failed\\)",
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] light gor_01: state"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

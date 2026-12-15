@@ -1,0 +1,70 @@
+{
+ "desc": "Modes extra: moderun_hardcore again with a review clip (from moderun_hardcore.json)",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "hardcore_next": 1
+ },
+ "env": {
+  "TTYD_STORY_WATCH": "120"
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "shot clip_start",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 30",
+  "press start",
+  "wait 120",
+  "press up",
+  "wait 10",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait_map aaa_00 3000",
+  "shot prologue",
+  "shot clip_end",
+  "press_until_map a gor_00 30000",
+  "press_until_control a 6000",
+  "shot rogueport",
+  "where gsw 2040 2041 2042",
+  "save",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "prologue",
+  "rogueport"
+ ],
+ "log_must": [
+  "\\[remix\\] hardcore file \\d+$",
+  "\\[input\\] where gsw \\S+ \\(2040\\) = 197$",
+  "\\[input\\] save: slot 0, map 'gor_00', story 3"
+ ],
+ "log_must_not": [
+  "hardcore file \\d+ fell"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Hardcore (the title's form)",
+  "shows": "the title's new-file form with hardcore on, the file marked one-life, its first scene",
+  "to": "@clip_end"
+ }
+}

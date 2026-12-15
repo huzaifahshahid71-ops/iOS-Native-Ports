@@ -1,0 +1,35 @@
+{
+ "desc": "Setup codes as pictures by the mouse (test clicks): Show as a picture, then Copy the code and Close in the card's window",
+ "groups": [
+  "general",
+  "presets",
+  "code_pictures"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_SEARCH": "setup codes",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_UI_CLICK": "codecard_show|codecard_copy|codecard_close"
+ },
+ "input": [
+  "until still 1200",
+  "wait 90",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ui\\] click codecard_show",
+  "^\\[codecard\\] preset: shown",
+  "^\\[ui\\] click codecard_copy",
+  "^\\[ui\\] click codecard_close",
+  "^\\[codecard\\] preset: closed$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 120
+}

@@ -1,0 +1,54 @@
+{
+ "desc": "Flip to 3D (Experimental) still needs Tippi: with the Pixls off (Goombella out, no Super Paper Mario), the held partner button is Goombella's and never flips, and no Flip button is drawn",
+ "groups": [
+  "flip3d"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_MAP": "gor_01"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 40",
+  "shot no_button",
+  "where after_wait",
+  "dev pad 1 x 40",
+  "dev wait 60",
+  "shot no_flip",
+  "end"
+ ],
+ "expect_shots": [
+  "no_button",
+  "no_flip"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'gor_01', Mario at"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached",
+  "^\\[flip3d\\] to 3D",
+  "^\\[flip3d\\] flipped"
+ ],
+ "timeout": 600
+}

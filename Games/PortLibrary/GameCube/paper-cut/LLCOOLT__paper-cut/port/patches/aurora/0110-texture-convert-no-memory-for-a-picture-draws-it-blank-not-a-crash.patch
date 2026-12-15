@@ -1,0 +1,244 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:30:00 -0500
+Subject: [PATCH] texture convert: no memory for a picture draws it blank, not a crash
+
+convert_texture's decoders took their output buffer from calloc and
+wrote the first texel without looking: when the allocator said no (a
+phone or a PC at its memory limit; ten games at once on one PC in the
+remake sweeps: muj_01, mri_16, pik_00/03/04, rsh_*) the GX worker wrote
+to 0x0 in DecodeTiled (texture_convert.cpp:631, an I4 picture).
+
+Every decoder now gives back no buffer when it gets none, and
+convert_texture, convert_tlut and convert_texture_palette say "failed"
+(a warning, the first 8 times). new_static_texture_2d and write_texture
+then upload nothing: the texture stays blank (zeroed) for that draw,
+TextureRef::contentMissing keeps it out of the content and object
+caches, and its next draw makes it again, by when memory may be back.
+arb_mip_check's downscale reads a missing level as the game's own.
+---
+diff --git a/lib/gfx/texture_convert.cpp b/lib/gfx/texture_convert.cpp
+--- a/lib/gfx/texture_convert.cpp
++++ b/lib/gfx/texture_convert.cpp
+@@ -5,6 +5,7 @@
+ 
+ #include <algorithm>
+ #include <array>
++#include <atomic>
+ #include <cstring>
+ 
+ #include <tracy/Tracy.hpp>
+@@ -36,6 +37,9 @@
+ ByteBuffer downscale(const uint8_t* src, uint32_t srcWidth, uint32_t srcHeight, uint32_t dstWidth, uint32_t dstHeight) {
+   ByteBuffer dst{calc_size_rgba8(dstWidth, dstHeight)};
+   auto* dstPixels = dst.data();
++  if (dstPixels == nullptr) {
++    return {}; // (no memory: arb_mip_check takes the levels as the game's)
++  }
+   for (uint32_t y = 0; y < dstHeight; ++y) {
+     const uint32_t srcY0 = std::min(y * 2, srcHeight - 1);
+     const uint32_t srcY1 = std::min(srcY0 + 1, srcHeight - 1);
+@@ -104,6 +108,9 @@
+   for (uint32_t mip = 0; mip + 1 < mips; ++mip) {
+     const uint8_t* src = mip == 0 ? levels[mip] : downscaled.data();
+     downscaled = downscale(src, widths[mip], heights[mip], widths[mip + 1], heights[mip + 1]);
++    if (downscaled.data() == nullptr) {
++      return false;
++    }
+     totalDiff += avg_diff(levels[mip + 1], downscaled.data(), widths[mip + 1], heights[mip + 1]);
+   }
+   return (totalDiff / static_cast<float>(mips - 1)) > kArbMipThreshold;
+@@ -156,6 +163,9 @@
+ static ByteBuffer DecodeTiled(uint32_t width, uint32_t height, uint32_t mips, ArrayRef<uint8_t> data) {
+   const size_t texelCount = ComputeMippedTexelCount(width, height, mips);
+   ByteBuffer buf{texelCount * sizeof(typename T::Target)};
++  if (buf.data() == nullptr) {
++    return {}; // (no memory for it: convert_texture says so, and its picture is drawn blank)
++  }
+ 
+   uint32_t w = width;
+   uint32_t h = height;
+@@ -196,6 +206,9 @@
+ template <TextureDecoder T>
+ static ByteBuffer DecodeLinear(uint32_t texelCount, ArrayRef<uint8_t> data) {
+   ByteBuffer buf{texelCount * sizeof(typename T::Target)};
++  if (buf.data() == nullptr) {
++    return {}; // (no memory for it: convert_texture says so, and its picture is drawn blank)
++  }
+   auto* target = reinterpret_cast<typename T::Target*>(buf.data());
+   const auto* in = reinterpret_cast<const typename T::Source*>(data.data());
+   for (uint32_t x = 0; x < texelCount; ++x) {
+@@ -370,6 +383,9 @@
+ static ByteBuffer BuildRGBA8FromGCN(uint32_t width, uint32_t height, uint32_t mips, ArrayRef<uint8_t> data) {
+   const size_t texelCount = ComputeMippedTexelCount(width, height, mips);
+   ByteBuffer buf{sizeof(RGBA8) * texelCount};
++  if (buf.data() == nullptr) {
++    return {}; // (no memory for it: convert_texture says so, and its picture is drawn blank)
++  }
+ 
+   uint32_t w = width;
+   uint32_t h = height;
+@@ -418,6 +434,9 @@
+ static ByteBuffer BuildRGBA8FromCMPR(uint32_t width, uint32_t height, uint32_t mips, ArrayRef<uint8_t> data) {
+   const size_t texelCount = ComputeMippedTexelCount(width, height, mips);
+   ByteBuffer buf{sizeof(RGBA8) * texelCount};
++  if (buf.data() == nullptr) {
++    return {}; // (no memory for it: convert_texture says so, and its picture is drawn blank)
++  }
+ 
+   uint32_t h = height;
+   uint32_t w = width;
+@@ -501,6 +520,9 @@
+ static ByteBuffer BuildRGBA8FromBC1(uint32_t width, uint32_t height, uint32_t mips, ArrayRef<uint8_t> data) {
+   const size_t texelCount = ComputeMippedTexelCount(width, height, mips);
+   ByteBuffer buf{sizeof(RGBA8) * texelCount};
++  if (buf.data() == nullptr) {
++    return {}; // (no memory for it: convert_texture says so, and its picture is drawn blank)
++  }
+ 
+   uint32_t h = height;
+   uint32_t w = width;
+@@ -572,6 +594,19 @@
+   return buf;
+ }
+ 
++// No memory for a decoded picture (the system's allocator said no: a phone or a PC near its memory limit, many
++// games at once): the decoders used to write their first texel through the null buffer (texture_convert.cpp's
++// DecodeTiled, a write to 0x0 on the GX worker). Now `failed`: the caller makes the texture blank (its GPU texture
++// is zeroed), keeps it out of the caches, and makes it again on its next draw, by when memory may be back.
++static ConvertedTexture out_of_memory(uint32_t width, uint32_t height, uint32_t mips) {
++  static std::atomic<uint32_t> sTold{0};
++  if (const uint32_t n = sTold.fetch_add(1, std::memory_order_relaxed); n < 8) {
++    Log.warn("convert_texture: no memory for a {}x{} picture ({} levels): drawn blank, made again on its next draw{}",
++             width, height, mips, n == 7 ? " (said no more)" : "");
++  }
++  return {.format = wgpu::TextureFormat::RGBA8Unorm, .width = width, .height = height, .mips = mips, .failed = true};
++}
++
+ ConvertedTexture convert_texture(u32 format, uint32_t width, uint32_t height, uint32_t mips, ArrayRef<uint8_t> data) {
+   ZoneScoped;
+   ByteBuffer converted;
+@@ -596,6 +631,9 @@
+     }
+     const size_t bytes = ComputeMippedTexelCount(width, height, mips) * 4;
+     converted = ByteBuffer(bytes);
++    if (converted.data() == nullptr && bytes != 0) {
++      return out_of_memory(width, height, mips);
++    }
+     std::memset(converted.data(), 0x80, bytes);
+     return {.format = wgpu::TextureFormat::RGBA8Unorm,
+             .width = width,
+@@ -661,6 +699,9 @@
+     converted = BuildRGBA8FromCMPR(width, height, mips, data);
+     break;
+   }
++  if (converted.data() == nullptr && width != 0 && height != 0 && mips != 0) {
++    return out_of_memory(width, height, mips); // (every case here decodes: no buffer is no memory)
++  }
+   const auto wgpuFormat = to_wgpu(format);
+   bool hasArbitraryMips = false;
+   if (!is_pc_texture_format(format) && wgpuFormat == wgpu::TextureFormat::RGBA8Unorm && mips > 1) {
+@@ -690,6 +731,9 @@
+     converted = DecodeLinear<TextureDecoderRGB5A3>(width, data);
+     break;
+   }
++  if (converted.data() == nullptr && width != 0) {
++    return out_of_memory(width, 1, 1);
++  }
+   return {
+       .format = wgpu::TextureFormat::RGBA8Unorm,
+       .width = width,
+@@ -715,16 +759,25 @@
+                                          ArrayRef<uint8_t> textureData, GXTlutFmt tlutFormat, uint16_t tlutEntries,
+                                          ArrayRef<uint8_t> tlutData) {
+   const auto indices = convert_texture(textureFormat, width, height, mips, textureData);
++  if (indices.failed) {
++    return out_of_memory(width, height, mips);
++  }
+   if (indices.data.empty()) {
+     return {};
+   }
+   const auto palette = convert_tlut(tlut_texture_format(tlutFormat), tlutEntries, tlutData);
++  if (palette.failed) {
++    return out_of_memory(width, height, mips);
++  }
+   if (palette.data.empty()) {
+     return {};
+   }
+ 
+   ByteBuffer pixels;
+   pixels.reserve_extra(indices.data.size() / sizeof(u16) * 4);
++  if (pixels.data() == nullptr && !indices.data.empty()) {
++    return out_of_memory(width, height, mips);
++  }
+ 
+   const auto* indexData = reinterpret_cast<const u16*>(indices.data.data());
+   size_t offset = 0;
+diff --git a/lib/gfx/texture_convert.hpp b/lib/gfx/texture_convert.hpp
+--- a/lib/gfx/texture_convert.hpp
++++ b/lib/gfx/texture_convert.hpp
+@@ -97,6 +97,8 @@
+   uint32_t mips = 1;
+   ByteBuffer data;
+   bool hasArbitraryMips = false;
++  // no memory for the decoded picture (data empty): upload nothing, the texture stays blank (TextureRef::contentMissing)
++  bool failed = false;
+ };
+ 
+ // Returns converted bytes when Aurora must transform the source layout before upload.
+diff --git a/lib/gfx/texture.cpp b/lib/gfx/texture.cpp
+--- a/lib/gfx/texture.cpp
++++ b/lib/gfx/texture.cpp
+@@ -242,6 +242,10 @@
+     } else {
+       converted = convert_texture(ref.gxFormat, ref.size.width, ref.size.height, ref.mipCount, data);
+     }
++    if (converted.failed) {
++      ref.contentMissing = true; // (no memory to decode it: left blank, its caller doesn't cache it)
++      return handle;
++    }
+     if (!converted.data.empty()) {
+       data = converted.data;
+       ref.hasArbitraryMips = converted.hasArbitraryMips;
+@@ -392,6 +396,10 @@
+   if (ref.gxFormat != InvalidTextureFormat) {
+     converted = convert_texture(ref.gxFormat, ref.size.width, ref.size.height, ref.mipCount, data);
+     ref.hasArbitraryMips = converted.hasArbitraryMips;
++    ref.contentMissing = converted.failed;
++    if (converted.failed) {
++      return; // (no memory to decode it: the texture keeps what it had)
++    }
+     if (!converted.data.empty()) {
+       data = converted.data;
+     }
+diff --git a/lib/gfx/texture.hpp b/lib/gfx/texture.hpp
+--- a/lib/gfx/texture.hpp
++++ b/lib/gfx/texture.hpp
+@@ -71,6 +71,9 @@
+   u32 gxFormat;
+   bool hasArbitraryMips = false;
+   bool isReplacement = false;
++  // its picture couldn't be decoded (no memory: ConvertedTexture::failed): drawn blank, kept out of the texture caches
++  // so its next draw makes it again
++  bool contentMissing = false;
+   // a replacement: the last level drawn where the game doesn't mipmap the texture (0: its top level alone)
+   uint8_t replacementUnmippedMaxLevel = 0xFF;
+   uint64_t replacementId = 0; // a replacement: the registration it was loaded for
+diff --git a/lib/gx/texture.cpp b/lib/gx/texture.cpp
+--- a/lib/gx/texture.cpp
++++ b/lib/gx/texture.cpp
+@@ -1492,10 +1492,12 @@
+       }
+       ++s_stats.misses;
+       s_stats.uploadBytes += texture_handle_size(handle);
+-      cache_content_texture(std::move(keys->contentKey), handle);
++      if (!handle->contentMissing) { // (no memory to decode it: drawn blank this time, made again on its next draw)
++        cache_content_texture(std::move(keys->contentKey), handle);
++      }
+     }
+   }
+-  if (!obj.no_cache()) {
++  if (!obj.no_cache() && !(handle && handle->contentMissing)) {
+     store_cached_texture(obj, handle, 0, 0, replacementId);
+   }
+   return handle;

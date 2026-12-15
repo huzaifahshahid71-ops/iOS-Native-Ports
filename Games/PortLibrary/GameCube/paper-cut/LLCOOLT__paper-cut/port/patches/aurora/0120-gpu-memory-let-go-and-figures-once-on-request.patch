@@ -1,0 +1,118 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 02:00:00 -0500
+Subject: [PATCH] gpu: pooled memory let go and memory figures once, on request
+
+AuroraReduceGpuMemory ran Dawn's ReduceMemoryUsage after up to eight
+submits in a row, and the memory figures were taken every 30 frames: both
+on the submitting thread, under Dawn's device lock. Now each runs once,
+after the next submit, only when asked (a room change behind its
+transition; the figures when a caller reads them).
+---
+ include/dolphin/gx/GXAurora.h | 11 ++++++-----
+ lib/dolphin/gx/GXAurora.cpp   |  1 +
+ lib/webgpu/gpu.cpp            | 19 ++++++++-----------
+ lib/webgpu/gpu.hpp            |  5 +++--
+ 4 files changed, 18 insertions(+), 18 deletions(-)
+
+diff --git a/include/dolphin/gx/GXAurora.h b/include/dolphin/gx/GXAurora.h
+index b22162f..92984a5 100644
+--- a/include/dolphin/gx/GXAurora.h
++++ b/include/dolphin/gx/GXAurora.h
+@@ -260,14 +260,15 @@ void AuroraGetResourceStats(AuroraResourceStats* out);
+ 
+ /**
+  * The GPU memory the backend pools and no longer uses (staging and upload buffers, pooled heaps, cached resources) let
+- * go, right after the next frame's submit, and on the frames after while some of it still waits on the GPU (Dawn's
+- * ReduceMemoryUsage). Dawn keeps what a big upload (a room's textures) took for the run otherwise; on a phone (unified
+- * memory) and in a computer's system memory (upload heaps) it counts as the app's. For a room change or a memory
+- * warning. Nothing on screen changes.
++ * go once, right after the next frame's submit (Dawn's ReduceMemoryUsage; what still waits on the GPU then goes at the
++ * next ask). Ask it behind a transition, not while the game is shown: the next uploads make their heaps again. Dawn
++ * keeps what a big upload (a room's textures) took for the run otherwise; on a phone (unified memory) and in a
++ * computer's system memory (upload heaps) it counts as the app's. For a room change or a memory warning.
+  */
+ void AuroraReduceGpuMemory(void);
+ 
+-/** The backend's GPU memory (Dawn; zeros elsewhere), as of the last frame submitted (taken every 30 frames). */
++/** The backend's GPU memory (Dawn; zeros elsewhere) as last taken: each call asks for new figures, taken once after
++ * the next frame's submit (never every frame), so a call gets the figures its last call asked for. */
+ typedef struct AuroraGpuMemoryStats {
+   u64 textureBytes;  // Dawn's estimate: every texture alive
+   u64 bufferBytes;   // every buffer alive
+diff --git a/lib/dolphin/gx/GXAurora.cpp b/lib/dolphin/gx/GXAurora.cpp
+index 185b9a5..4786b7a 100644
+--- a/lib/dolphin/gx/GXAurora.cpp
++++ b/lib/dolphin/gx/GXAurora.cpp
+@@ -252,6 +252,7 @@ void AuroraGetGpuMemoryStats(AuroraGpuMemoryStats* out) {
+   if (out == nullptr) {
+     return;
+   }
++  aurora::webgpu::request_memory_stats(); // (taken after the next submit: these are the last ones taken)
+   const auto m = aurora::webgpu::gpu_memory();
+   *out = {};
+   out->textureBytes = m.textureBytes;
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index 4b73841..2c85a12 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -112,27 +112,24 @@ static void note_pipeline_error(std::string_view text) noexcept {
+ 
+ uint32_t out_of_memory_count() noexcept { return g_outOfMemory.load(std::memory_order_acquire); }
+ 
+-// AuroraReduceGpuMemory: the frames left to try (Dawn answers true while some of what it would free still waits on the
+-// GPU: tried again on the next frames, a few at most), and the figures as last taken
+-static std::atomic_uint32_t g_reduceFrames = 0;
++// AuroraReduceGpuMemory and AuroraGetGpuMemoryStats: asked for, done once after the next submit (never every frame
++// nor again on the frames after: what still waits on the GPU goes at the next ask), and the figures as last taken
++static std::atomic_bool g_reduceAsked = false, g_statsAsked = false;
+ static std::atomic_uint64_t g_memTextures = 0, g_memBuffers = 0, g_memUsed = 0, g_memHeld = 0;
+ static std::atomic_uint32_t g_memReduces = 0;
+ 
+-void request_reduce_memory() noexcept { g_reduceFrames.store(8, std::memory_order_release); }
++void request_reduce_memory() noexcept { g_reduceAsked.store(true, std::memory_order_release); }
++void request_memory_stats() noexcept { g_statsAsked.store(true, std::memory_order_release); }
+ 
+ void after_submit_memory() noexcept {
+ #if defined(WEBGPU_DAWN)
+   if (!g_device) {
+     return;
+   }
+-  static uint32_t s_frames = 0;
+-  bool take = ++s_frames % 30 == 1;
+-  if (const uint32_t left = g_reduceFrames.load(std::memory_order_acquire); left != 0) {
+-    const bool more = dawn::native::ReduceMemoryUsage(g_device.Get());
++  bool take = g_statsAsked.exchange(false, std::memory_order_acq_rel);
++  if (g_reduceAsked.exchange(false, std::memory_order_acq_rel)) {
++    (void)dawn::native::ReduceMemoryUsage(g_device.Get());
+     g_memReduces.fetch_add(1, std::memory_order_relaxed);
+-    // (at most one store wins against a new request: a request then is kept whole)
+-    uint32_t expected = left;
+-    g_reduceFrames.compare_exchange_strong(expected, more ? left - 1 : 0, std::memory_order_acq_rel);
+     take = true;
+   }
+   if (take) {
+diff --git a/lib/webgpu/gpu.hpp b/lib/webgpu/gpu.hpp
+index eac6aba..4913946 100644
+--- a/lib/webgpu/gpu.hpp
++++ b/lib/webgpu/gpu.hpp
+@@ -98,13 +98,14 @@ extern bool g_immediatesSupported;
+ // Video memory ran out: how many times this run (never fatal: gpu.cpp's error callback), and one noted (the
+ // error callback's, and AURORA_FAKE_TEXTURE_OOM's)
+ uint32_t out_of_memory_count() noexcept;
+-// AuroraReduceGpuMemory: asked from any thread; done on the submitting thread right after a frame's submit
+-// (after_submit_memory), with the memory figures taken there too (every 30 frames, and after a reduce)
++// AuroraReduceGpuMemory and AuroraGetGpuMemoryStats: asked from any thread; done once on the submitting thread right
++// after the next frame's submit (after_submit_memory), never every frame
+ struct GpuMemory {
+   uint64_t textureBytes = 0, bufferBytes = 0, allocatorUsed = 0, allocatorHeld = 0;
+   uint32_t reduces = 0;
+ };
+ void request_reduce_memory() noexcept;
++void request_memory_stats() noexcept;
+ void after_submit_memory() noexcept;
+ GpuMemory gpu_memory() noexcept;
+ void note_out_of_memory(std::string_view message) noexcept;
+-- 
+2.45.1
+

@@ -1,0 +1,85 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_item_wheel: Labs graduation, play: 'Item wheel' (item_wheel) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: The item wheel by a controller (0.6.0): the game's R held in the field with the stick up, then let go: the Mushroom (slot 0) goe",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 3900,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Controls/Mouse and more/Item wheel",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press right",
+  "wait 30",
+  "wait 20",
+  "shot labs_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "until still 1200",
+  "wait 20",
+  "hp 3",
+  "wait 30",
+  "stick 0 127 30 r",
+  "shot ring",
+  "wait 10  # R let go (the shot's frame): the wheel's pick taken; R held again would open the ring over it",
+  "wait 120",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on",
+  "ring"
+ ],
+ "log_must": [
+  "\\[itemwheel\\] open: 2 items",
+  "\\[itemwheel\\] item 148 \\(bag place 0\\) chosen, on Mario",
+  "\\[companion\\] item 148 \\(slot 0\\) used on Mario",
+  "\\[pause\\] row 'Controls/Mouse and more/Item wheel': the cursor on it",
+  "\\[pause\\] set Item wheel: .*\\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 320,
+ "settings": {
+  "background_input": 1,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "start": "gor_01.s405.xf060de",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

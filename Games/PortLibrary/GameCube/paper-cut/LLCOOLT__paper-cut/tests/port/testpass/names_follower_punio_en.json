@@ -1,0 +1,61 @@
+{
+ "desc": "Who's speaking, a story follower's and the partner's lines: Punio's from the Great Tree's ledge (mri_00, 'extparty') are tagged Punio, never Goombella (the follower's party slot was read as the partner's member id), and Flurrie's ('party') Flurrie (the partner's slot 0 named no one). The full run's segment 28 from its checkpoint",
+ "groups": [
+  "aid_who_speaks",
+  "who_speaks_names"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "28_secret_entrance"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "28_secret_entrance"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_AUTO_CHOICE": "pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "settings": {
+  "who_speaks": 2,
+  "background_input": 1,
+  "playable_luigi": 0,
+  "skip_any_scene": 0
+ },
+ "input": "tests/port/full_run/28_secret_entrance.txt",
+ "log_must": [
+  "^\\[speaker\\] Punio \\(follower 10\\)$",
+  "^\\[speaker\\] Flurrie \\(party\\)$",
+  "^\\[input\\] save: slot \\d+, map 'mri_00'.*, story 88\\b",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[speaker\\] Goombella \\(follower",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 900
+}

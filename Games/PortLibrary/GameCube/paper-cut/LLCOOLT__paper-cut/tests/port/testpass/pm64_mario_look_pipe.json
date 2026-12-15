@@ -1,0 +1,90 @@
+{
+ "desc": "Mario's Paper Mario 64 look down a pipe (the sewers, tik_02, to Petal Meadows): TTYD rolls his paper up to slip in (p_dokan_y PM_D_1A) and out (PM_D_1B); PM64's Mario goes down and comes up standing, his own sprite, never TTYD's rolled model",
+ "groups": [
+  "pm64",
+  "pm64_mario_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_02",
+  "TTYD_STORY": "26",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PARTY": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "pm64_mario_look": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "until map ready 1800",
+  "wait 60",
+  "goto dokan",
+  "wait 30",
+  "shot before",
+  "hold down 40",
+  "wait 4",
+  "shot p00",
+  "wait 4",
+  "shot p01",
+  "wait 4",
+  "shot p02",
+  "wait 4",
+  "shot p03",
+  "wait 4",
+  "shot p04",
+  "wait 4",
+  "shot p05",
+  "wait 4",
+  "shot p06",
+  "wait 4",
+  "shot p07",
+  "wait_map hei_00 3000",
+  "wait 5",
+  "shot o00",
+  "wait 5",
+  "shot o01",
+  "wait 5",
+  "shot o02",
+  "wait 5",
+  "shot o03",
+  "wait 5",
+  "shot o04",
+  "wait 5",
+  "shot o05",
+  "wait 5",
+  "shot o06",
+  "wait 5",
+  "shot o07",
+  "wait 5",
+  "shot o08",
+  "wait 5",
+  "shot o09",
+  "wait 5",
+  "shot o10",
+  "wait 5",
+  "shot o11",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "p04"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] mario paper look: PM_D_1A \\(field\\) as player sprite 0 anim 0 ",
+  "\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] host model shown",
+  "\\[pm64\\] mario look table: .* which the ROM hasn't",
+  "\\[pm64\\] mario look: .* as TTYD's model"
+ ],
+ "timeout": 300
+}

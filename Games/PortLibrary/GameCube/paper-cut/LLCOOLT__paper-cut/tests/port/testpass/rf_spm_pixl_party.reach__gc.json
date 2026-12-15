@@ -1,0 +1,77 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "spm_link,spm_pixl_party,remake_maps",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 2,
+  "background_input": 1,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "timeout": 600,
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from lgb_spm_pixl_party_play: Labs B, spm_pixl_party: a Super Paper Mario Pixl in a partner's place: Barry for Koops, his barrier in the field and his place in the Party menu, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "hold right 30",
+  "wait 10",
+  "press x",
+  "wait 8",
+  "shot barrier",
+  "hold right 30",
+  "shot walking",
+  "wait 100",
+  "shot after",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "shot party",
+  "press_until_control b 600",
+  "wait 30",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "barrier",
+  "walking",
+  "after",
+  "party"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Barry: guard up at ",
+  "^\\[pixl\\] Barry: guard down",
+  "^\\[spm\\] Pixl \\S+: in the Party menu in partner 2's place",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "start": "hei_01.s25.p2-1-3-4-5-6-7",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

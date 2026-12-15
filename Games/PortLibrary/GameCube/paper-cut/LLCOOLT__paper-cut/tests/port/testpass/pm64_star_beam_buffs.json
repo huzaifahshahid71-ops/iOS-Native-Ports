@@ -1,0 +1,95 @@
+{
+ "desc": "The Star Beam (port/pm64_spirits.h, a tester's request): with a Paper Mario 64 ROM linked and all seven Crystal Stars, Mario's first turn in a Rogueport Sewers battle (tik_01, battle 25: three Spinias) is the Star Beam, after every enemy was given Attack Up, Defense Up, Charge and Dodgy; the beam ends them all. Caught as it plays: the Spirits' ring over Mario, drawn in, flying over the enemies, the beam, its fade and the Spirits leaving",
+ "groups": [
+  "pm64",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_PICK": "starbeam",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "pm64_star_beam": 1,
+  "pm64_spirit_moves": 1
+ },
+ "input": [
+  "wait 160",
+  "stars 0xFF",
+  "maxsp 800",
+  "sp 800",
+  "battle 25",
+  "wait_command mario 3000",
+  "foe_hp 30",
+  "foe_status 0xC 2",
+  "foe_status 0xE 2",
+  "foe_status 0x10 3",
+  "foe_status 0x7 0",
+  "wait 4",
+  "wait_vfx StarBeamAppear 4000",
+  "wait 20",
+  "shot appear",
+  "wait 60",
+  "shot ring",
+  "wait_vfx StarBeamShrink 4000",
+  "wait 20",
+  "shot shrink",
+  "wait_vfx StarBeamFly 4000",
+  "wait 50",
+  "shot fly",
+  "wait 60",
+  "shot arrived",
+  "wait_vfx StarBeamFire 4000",
+  "wait 6",
+  "shot fire1",
+  "wait 20",
+  "shot fire2",
+  "wait 50",
+  "shot fire3",
+  "wait_vfx StarBeamFade 4000",
+  "wait 8",
+  "shot fade",
+  "wait_vfx StarBeamLeave 4000",
+  "wait 30",
+  "shot leave",
+  "wait 120",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "appear",
+  "ring",
+  "shrink",
+  "fly",
+  "arrived",
+  "fire1",
+  "fire2",
+  "fire3",
+  "fade",
+  "leave",
+  "after"
+ ],
+ "log_must": [
+  "\\[input\\] foe_status 0x10 3: [1-9] enemies",
+  "\\[starbeam\\] the Star Beam \\(0 SP\\)",
+  "\\[starbeam\\] the effect's art from the ROM: 9 of 9 pictures",
+  "\\[starbeam\\] unit \\d+ \\(kind \\d+\\): Attack Up, Defense Up, Charge, Dodgy ended",
+  "\\[vfx\\] StarBeamAppear drawn",
+  "\\[vfx\\] StarBeamFire drawn",
+  "\\[vfx\\] StarBeamLeave drawn"
+ ],
+ "log_must_not": [
+  "the forced pick starbeam can't be made"
+ ],
+ "timeout": 600
+}

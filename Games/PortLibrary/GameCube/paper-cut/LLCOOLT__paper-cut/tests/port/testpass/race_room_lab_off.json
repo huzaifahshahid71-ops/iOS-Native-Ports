@@ -1,0 +1,44 @@
+{
+ "desc": "Race rooms with their Lab (ghost_races) off, every other Lab on: the settings page open on Multiplayer lists its rows with no Race room among them (TTYD_SETTINGS_TABS_LOG), and a host's start (TTYD_RACE_HOST, as the row's Host a race room would) is refused with the Lab's words before any relay is tried: no room, nothing hosted",
+ "groups": [
+  "racerooms",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Multiplayer",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:9",
+  "TTYD_RACE_HOST": "NRCE-TST6",
+  "TTYD_RACE_AT": 120,
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all,-pm64_integration,-ghost_races"
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "shot multiplayer_rows",
+  "end"
+ ],
+ "expect_shots": [
+  "multiplayer_rows"
+ ],
+ "log_must": [
+  "\\[settings\\] Multiplayer rows: \\| ",
+  "^\\[race\\] test: couldn't host: Race rooms are in Labs: switch them on there first\\.$",
+  "labs: ghost_races off: a race room refused"
+ ],
+ "log_must_not": [
+  "\\[settings\\] Multiplayer rows: .*\\| Race room \\|",
+  "^\\[race\\] hosting ",
+  "^\\[race\\] in the room "
+ ],
+ "timeout": 150,
+ "new": true
+}

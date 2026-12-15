@@ -1,0 +1,122 @@
+{
+ "desc": "Paper echoes with every Lab off (TTYD_LABS=none) and the setting itself left on (paper_echoes 1 in both games' settings): the recorder's Start > Settings > Multiplayer has no Paper echoes row (asked for, not found; pictured) and its walk is not recorded or sent; the viewer in the same room fetches nothing and no silhouette is drawn (shot no_echo): only the Lab keeps it away",
+ "groups": [
+  "cov_060",
+  "lab_echoes",
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LABS": "none",
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "dev key start 4",
+     "dev until menu 120",
+     "dev wait 40",
+     "dev ifnot tab=settings then key right 4",
+     "dev wait 16",
+     "dev ifnot tab=settings then key right 4",
+     "dev wait 16",
+     "dev ifnot tab=settings then key right 4",
+     "dev wait 16",
+     "dev ifnot tab=settings then key right 4",
+     "dev wait 16",
+     "dev ifnot tab=settings then key right 4",
+     "dev wait 16",
+     "dev ifnot tab=settings then key right 4",
+     "dev wait 16",
+     "dev ifnot tab=settings then key right 4",
+     "dev wait 16",
+     "dev ifnot tab=settings then key right 4",
+     "dev wait 16",
+     "dev expect tab=settings",
+     "dev key a 4",
+     "dev wait 60",
+     "shot row_absent",
+     "dev key esc 4",
+     "dev wait 30",
+     "dev key esc 4",
+     "dev wait 30",
+     "dev key esc 4",
+     "dev wait 30",
+     "dev ifnot menu closed then key esc 4",
+     "dev wait 30",
+     "dev expect menu closed",
+     "hold right 160",
+     "hold left 160",
+     "wait 500"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 1800,
+     "TTYD_PAUSE_ROW": "Multiplayer/Notes and echoes/Paper echoes"
+    },
+    "log_must": [
+     "\\[pause\\] row 'Multiplayer/Notes and echoes/Paper echoes': not found",
+     "^\\[input\\] end$"
+    ],
+    "log_must_not": [
+     "^\\[echoes\\] (gor|recorded|sent)"
+    ],
+    "settings": {
+     "paper_echoes": 1
+    },
+    "expect_shots": [
+     "row_absent"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "settings": {
+     "paper_echoes": 1
+    },
+    "input": [
+     "wait 2300",
+     "shot no_echo",
+     "wait 300",
+     "end"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 3000,
+     "TTYD_ECHOES_TEST_POLL": "500"
+    },
+    "expect_shots": [
+     "no_echo"
+    ],
+    "log_must": [
+     "^\\[input\\] end$"
+    ],
+    "log_must_not": [
+     "^\\[echoes\\] (gor|recorded|sent|gor_01)"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 360,
+ "new": true
+}

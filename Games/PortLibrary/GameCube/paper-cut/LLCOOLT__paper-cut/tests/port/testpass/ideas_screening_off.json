@@ -1,0 +1,60 @@
+{
+ "desc": "The screening room (screening_room) off: a scene asked for (TTYD_SCREENING_TEST=pro_frankly) is refused, and the room's visit (TTYD_SCREENING_ROOM=1) too; Mario stays in gor_01",
+ "groups": [
+  "next_modes",
+  "screening_room",
+  "screening_room_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "none",
+  "TTYD_SCREENING_TEST": "pro_frankly",
+  "TTYD_SCREENING_ROOM": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "shot clip_start",
+  "wait 300",
+  "shot after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "after"
+ ],
+ "log_must": [
+  "^\\[screening\\] refused: Frankly reads the map: The screening room is off \\(Settings, Modes\\)\\.",
+  "^\\[screening\\] test visit refused: The screening room is off",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[screening\\] pro_frankly: row",
+  "\\[screening\\] visit from"
+ ],
+ "timeout": 260,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Screening room",
+  "shows": "The screening room (screening_room) off: nothing is shown and Mario stays where he is"
+ }
+}

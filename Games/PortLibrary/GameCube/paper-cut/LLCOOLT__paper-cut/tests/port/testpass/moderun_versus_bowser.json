@@ -1,0 +1,59 @@
+{
+ "desc": "A versus battle played in full as Bowser (playable_luigi 3; TTYD_VERSUS_TEST=1, against the computer): Bowser stands on Mario's side, to the ring and back; the auto-battler doesn't play the player's side of a versus (nor god mode), so his and his partner's commands are A presses (the first move, the first target) until the fight is over and he is back in the field; a winner either way; Brotherly Rivalry; the file's own words and pouch given back, control back with no menu open and nothing lent (TTYD_MODERUN's checks); the run ends when the versus does",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "playable_luigi": 3
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_VERSUS_TEST": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 90000
+ },
+ "input": [
+  "wait_seq 4 6000",
+  "until battle menu 1800",
+  "wait 20",
+  "shot versus_bowser",
+  "press_until_seq a 2 60000",
+  "wait 20000",
+  "end"
+ ],
+ "expect_shots": [
+  "versus_bowser"
+ ],
+ "log_must": [
+  "\\[versus\\] the fight starts: Mario \\(level \\d+\\) vs Luigi \\(level \\d+\\)",
+  "\\[moderun\\] Versus started",
+  "\\[versus\\] (Mario|Luigi)'s side wins \\(result \\d+\\)",
+  "\\[achievement\\] Brotherly Rivalry$",
+  "\\[versus\\] the file's own pouch back",
+  "\\[moderun\\] Versus over after",
+  "\\[moderun\\] control back after Versus: .*lending 0",
+  "\\[moderun\\] check after Versus: stats same, partners same, badges same, items same, key items same, .*story same",
+  "\\[moderun\\] done"
+ ],
+ "log_must_not": [
+  "\\[versus\\] test not started",
+  "\\[versus\\] no winner",
+  "\\[versus\\] the fight can't be set",
+  "\\[moderun\\] control not back",
+  "Another mode is running"
+ ],
+ "timeout": 900
+}

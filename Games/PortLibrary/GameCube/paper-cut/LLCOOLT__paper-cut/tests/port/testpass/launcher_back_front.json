@@ -1,0 +1,57 @@
+{
+ "desc": "Back to the launcher from the Start menu's Settings tab's front page (its last button, beside Full settings page): in the field and played on, its question in the game's window with 'Progress since your last save will be lost.', A: the game goes back to its title, and this program starts again on its launcher",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "launcher_skip": 1,
+  "quick_resume": 1
+ },
+ "library": [
+  "us"
+ ],
+ "library_last": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Back to the launcher",
+  "TTYD_RESTART_WAIT": 1,
+  "TTYD_LAUNCHER_SHOT": "4:launcher_back",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot front_row",
+  "press a",
+  "wait 40",
+  "shot front_question",
+  "press a",
+  "wait 600",
+  "end"
+ ],
+ "expect_shots": [
+  "front_row",
+  "front_question",
+  "launcher_back"
+ ],
+ "log_must": [
+  "\\[launcher-back\\] the Start menu's question \\(progress since the last save\\)",
+  "\\[launcher-back\\] confirmed \\(the Start menu\\)",
+  "\\[launcher-back\\] at the title",
+  "\\[launcher\\] shown: Back to the launcher"
+ ],
+ "ui_shots": true,
+ "new": true,
+ "timeout": 200
+}

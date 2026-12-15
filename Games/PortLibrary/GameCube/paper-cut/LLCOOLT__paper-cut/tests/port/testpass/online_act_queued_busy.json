@@ -1,0 +1,73 @@
+{
+ "desc": "A guest's action while the host is busy is queued, then done (not refused): in Rogueport's plaza under a 150 ms round trip, the guest's partner (seat 2) walks to the nearest townsperson and presses B (TTYD_SYNC_OWN_SEEK :npc:b); the host's field is held busy for one second from the moment that talk comes (TTYD_SYNC_BUSY_AT act:60, as a menu of the host's would). The host queues the talk, tells the guest it waits, and starts it once its field is free; the guest is never told it was refused",
+ "groups": [
+  "online",
+  "together",
+  "netdelay",
+  "fieldact"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "online": {
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop1 4000",
+     "wait_peer room1 4000",
+     "wait 3000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_BUSY_AT": "act:60"
+    },
+    "log_must": [
+     "test: the host's field held busy 60 frames",
+     "fieldact: player 2's talk #\\d+ '[^']+': queued \\(a test holds the host's field\\)",
+     "fieldact: player 2's queued talk #\\d+: the host's field is free, done now",
+     "fieldact: player 2's talk #\\d+ '[^']+': started here"
+    ],
+    "log_must_not": [
+     "fieldact: player 2's .*refused"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 4000",
+     "wait_peer room1 4000",
+     "wait 3300"
+    ],
+    "env": {
+     "TTYD_SYNC_OWN_SEEK": "1100:npc:b"
+    },
+    "log_must": [
+     "fieldact: talk #\\d+ '[^']+' \\(seat 2, 0\\) shown here",
+     "fieldact: the host's word on talk #\\d+: queued",
+     "(?s)the host's word on talk #\\d+: queued.*the host's word on talk #\\d+: done \\(started\\)"
+    ],
+    "log_must_not": [
+     "fieldact: the host's word on talk #\\d+: refused",
+     "\\[coop\\] The host has a menu open\\."
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  },
+  "faults": "delay:70-80"
+ },
+ "timeout": 360
+}

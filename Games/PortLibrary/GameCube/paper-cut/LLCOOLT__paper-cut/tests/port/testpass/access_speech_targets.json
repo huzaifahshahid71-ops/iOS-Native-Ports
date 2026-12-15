@@ -1,0 +1,47 @@
+{
+ "desc": "Read text aloud, Messages and menus: a Petal Meadows battle (hei_01, battle 0): Jump's target read as the cursor reaches it (its name; its HP once tattled), each line written to TTYD_SPEECH_LOG (no voice)",
+ "groups": [
+  "access",
+  "platform"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_SPEECH_LOG": "{out}/speech.txt",
+  "TTYD_STORY": 24
+ },
+ "settings": {
+  "tts": 2
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "until battle menu 1800",
+  "wait 20",
+  "shot ring",
+  "press a",
+  "wait 60",
+  "shot list",
+  "press a",
+  "wait 60",
+  "shot target",
+  "press right",
+  "wait 60",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "ring",
+  "target"
+ ],
+ "timeout": 200,
+ "file_must": {
+  "speech.txt": [
+   "(?m)^Goomba"
+  ]
+ }
+}

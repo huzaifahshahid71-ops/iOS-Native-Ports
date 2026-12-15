@@ -1,0 +1,81 @@
+{
+ "desc": "Gameplay matrix, on: Gameplay > Text speed turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Goombella's hint printed at Faster (4x) (off: back to Original)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Helpers/Speed/Text speed"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "partner_hint": 1,
+  "text_speed": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "key H 4",
+  "wait 90",
+  "shot 03_text",
+  "shot clip_end",
+  "press_until_control a 2000",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] text_speed on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Text speed (on)",
+  "shows": "Start menu > Settings > Gameplay > Text speed turned on -> Goombella's hint printed at Faster (4x) (off: back to Original)"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^text_speed=2$"
+  ]
+ }
+}

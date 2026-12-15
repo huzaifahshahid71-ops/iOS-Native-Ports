@@ -1,0 +1,82 @@
+{
+ "desc": "Audio oracle, Shadow Mario's own sounds with the remake's sounds (Discord remake part, 12-12: 'Mario is muted' while Doopliss has his body): jumps, hammer swings, steps and his voice each heard and at the GameCube run's level (aoracle_shadowm_sfx_gc)",
+ "groups": [
+  "shadowm",
+  "audio",
+  "audio_oracle",
+  "aoracle_sfx",
+  "aoracle_remake",
+  "remake_sfx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "jin_04",
+  "TTYD_STORY": "205",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX_LOG": "1"
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_sfx_on": 1,
+  "remake_music": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "press a",
+  "wait 70",
+  "press a",
+  "wait 70",
+  "press b",
+  "wait 70",
+  "press b",
+  "wait 70",
+  "hold right 60",
+  "wait 40",
+  "hold left 60",
+  "wait 40",
+  "press a",
+  "wait 70",
+  "press b",
+  "wait 90",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] SFX_MARIO_JUMP1 -> ",
+  "^\\[remake sfx\\] SFX_MARIO_HAMMER_",
+  "^\\[remake sfx\\] SFX_MARIO_MOVE1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: ",
+  "QUIETER"
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "sfx": true,
+  "sfx_baseline": "aoracle_shadowm_sfx_gc",
+  "sfx_ignore": "^SFX_FLD_NPC_",
+  "sfx_level_except": [
+   "SFX_MARIO_JUMP1"
+  ]
+ }
+}

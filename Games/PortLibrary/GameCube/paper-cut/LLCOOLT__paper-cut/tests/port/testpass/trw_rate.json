@@ -1,0 +1,99 @@
+{
+ "desc": "Your own Troubles: the request trw_write_keys posted taken at the board, its Mushroom brought to the Toad in Rogueport's plaza: paid 5 coins, then asked how it was: Loved it! (rated 3, this device's own)",
+ "groups": [
+  "races_v2",
+  "races_v2_play"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "trw_write_keys",
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "5374,1213",
+  "TTYD_LABS": "troubles",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "40",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_AUTO_CHOICE": "*:p",
+  "TTYD_ITEMS": "0x94"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "player_troubles": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "dev wait 240",
+  "shot clip_start",
+  "dev until control 1800",
+  "walk_to -120 135 900",
+  "walk_to 20 135 600",
+  "walk_to 250 110 600",
+  "walk_to A_ie_04_doa01 stop 600",
+  "hold up 8",
+  "dev key a 4",
+  "dev wait 4",
+  "dev wait 60",
+  "dev until control 1800",
+  "walk_to A_i04_keizi stop 900",
+  "hold up 6",
+  "dev key a 4",
+  "dev wait 4",
+  "dev until choice 900",
+  "dev wait 20",
+  "dev key down 4",
+  "dev wait 14",
+  "shot 01_board",
+  "dev key a 4",
+  "dev wait 30",
+  "dev wait 30",
+  "dev until choice 900",
+  "shot 02_take",
+  "dev key a 4",
+  "dev wait 30",
+  "dev wait 30",
+  "dev until control 1800",
+  "practice warp gor_01",
+  "wait_map gor_01 900",
+  "dev until control 1800",
+  "talk pc_ptr_client",
+  "dev until control 1800",
+  "dev wait 30",
+  "shot 04_rated",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_board",
+  "02_take",
+  "04_rated"
+ ],
+ "log_must": [
+  "^\\[trouble\\] taken: deliver ",
+  "^\\[trouble\\] goal met: deliver",
+  "^\\[trouble\\] reward: coins 5$",
+  "^\\[trouble\\] rated [0-9a-f]{4}: 3$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 6,
+  "frames": 40000,
+  "window": "640x480",
+  "feature": "Your own Troubles: paid and rated",
+  "shows": "Rogueport's Trouble Center board -> Write a request (who, job, item, reward, phrases) -> read back -> posted -> on the board"
+ }
+}

@@ -1,0 +1,116 @@
+{
+ "desc": "Remake Wardrobe tint online, co-op over the local relay, both players with the remake look on (hei_03, then a shared battle): the host's Mario wears its purple cap and yellow overalls, the guest (seat 2, Goombella) her blue hair and green helmet, on both screens on the remake's Mario and Goombella (each character in its player's colours, never the other's)",
+ "groups": [
+  "remake_look",
+  "remake_tint",
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "backend": "headless",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": "11",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "remake_icons,remake_models,remake_maps",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "settings": {
+     "remake_models_on": 1,
+     "remake_maps_on": 1,
+     "texture_remake_icons": 1,
+     "texture_remake_ui": 1,
+     "texture_remake_hud": 1,
+     "texture_remake_battle": 1,
+     "texture_remake_tattle": 1,
+     "cosmetic_cap": 4,
+     "cosmetic_overalls": 3,
+     "cosmetic_partner": 9,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer coop 6000",
+     "wait_peer look=2,1 9000",
+     "wait 200",
+     "stick -127 0 40",
+     "wait 300",
+     "shot field",
+     "battle 4",
+     "wait_seq 4 3000",
+     "foe_hp 200",
+     "wait 300",
+     "shot battle",
+     "wait 60"
+    ],
+    "log_must": [
+     "^\\[cosmetics\\] others: player 2's look heard",
+     "^\\[remake3d\\] tint: character/pera/MAR wears 0:6E2896,1:FAD21E,(?:\\d+:[0-9A-F]+,)* \\(own\\)",
+     "^\\[remake3d\\] tint: character/pera/#h783f58df611585da wears 2:2846E6,12:28AA32,(?:\\d+:[0-9A-F]+,)* \\(player 2's\\)"
+    ],
+    "log_must_not": [
+     "^\\[remake3d\\] tint: (warning: )?[#\\w]+ has no rule",
+     "tint: character/pera/#h783f58df611585da wears 2:F56EB4, \\(player 2's\\)"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "settings": {
+     "remake_models_on": 1,
+     "remake_maps_on": 1,
+     "texture_remake_icons": 1,
+     "texture_remake_ui": 1,
+     "texture_remake_hud": 1,
+     "texture_remake_battle": 1,
+     "texture_remake_tattle": 1,
+     "cosmetic_partner": 6,
+     "cosmetic_goombella_helmet": 2,
+     "cosmetic_cap": 10,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer look=1,1 9000",
+     "wait 200",
+     "stick 127 0 40",
+     "wait 300",
+     "shot field",
+     "wait_peer battle 9000",
+     "wait 300",
+     "shot battle",
+     "wait 60"
+    ],
+    "log_must": [
+     "^\\[cosmetics\\] others: player 1's look heard",
+     "^\\[remake3d\\] tint: character/pera/MAR wears 0:6E2896,1:FAD21E,(?:\\d+:[0-9A-F]+,)* \\(player 1's\\)",
+     "^\\[remake3d\\] tint: character/pera/#h783f58df611585da wears 2:2846E6,12:28AA32,(?:\\d+:[0-9A-F]+,)* \\(own\\)"
+    ],
+    "log_must_not": [
+     "^\\[remake3d\\] tint: (warning: )?[#\\w]+ has no rule",
+     "tint: character/pera/MAR wears 0:F58214, \\(player 1's\\)"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 900
+}

@@ -1,0 +1,133 @@
+#start map=aji_16 story=113 party=0
+#end story=118 map=mri_00
+#env TTYD_GOD_POWER=2
+# Full run, segment 39a: Peach's and Bowser's chapter 2 interludes, then back to Mario (113 -> 118). Peach: out of
+# her room (e_bero, rewritten to aji_01's w_bero_5), the hall east past x 900 to TEC's room (aji_17): the waltz
+# with TEC's holograms (114), the game's save (yes). Bowser: Petal Meadows (hei_00, 115), the side-scrolling
+# stage (kpa_02): from x -1450 east over the pit at x -250..-175, the blocks at 0 and 50 (y 25), onto the pipe at
+# 250 and over the pit 262..375, the pipes at 575 and 750, the brick stairs (800..1050, 50 a step, up to 250) to
+# the pole (1237.5): Petalburg (nok_00, 116), the poster (117), the save (yes); the Great Tree (mri_00): the Punies
+# thank Mario (118).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to e_bero 900               # aji_01's hall (w_bero_5)
+press_until_control a 3000
+where
+walk_to 950 0 900                # east, past x 900: the east door opens
+press_until_control a 3000
+where
+walk_to e_bero_5 900             # aji_17: TEC, the waltz (114), the save (yes), then Bowser in Petal Meadows
+# The waltz: 16 prompts (A step, B turn, X reverse), 10 right or TEC asks for it again (peach_aji_94/95, the dance
+# over again: with no presses it looped for ever). `dance` presses each prompt's button; the talk before it is
+# read by the story test's auto text (A pressed here would count as a wrong step).
+dance 30000                      # until the map changes (114, the save (yes), then hei_00): a second dance too
+wait_map kpa_02 40000            # hei_00 (Kammy, 115), the side-scrolling stage
+where npcs
+where mobjs
+press_until_control a 3000       # the stage's opening (ch2g: walk_to ran in it and gave up, "a scene took over")
+where
+walk_to -1150 -5 600             # east, under the first bricks (x -1225, -1100; y 125)
+where
+stick 127 0 24                   # past the row at x -1050..-900 (y 125) hopping: ch2g's walk stalled at x -980
+stick 127 0 14 a
+stick 127 0 10
+where
+stick 127 0 24
+stick 127 0 14 a
+stick 127 0 10
+stick 127 0 24
+stick 127 0 14 a
+stick 127 0 10
+stick 127 0 24
+stick 127 0 14 a
+stick 127 0 10
+where
+walk_to -500 -5 1200             # east (the pipes at -750 and -575 jumped when stuck), short of the big block
+where mobjs                      # (ojama, x -375 y 125: ch2i's walk stalled under it at -469, and walk_to's sideways
+hold right 2                     # detour then walked Bowser off the stage's front). The breath breaks nothing at level
+hold b 90                        # 0, but these 92 frames stay: without them (ch2q) walk_to -460 stood at -473 and the
+where mobjs                      # run-up below took off 14 short, into the pit
+walk_to -460 -5 300              # back from the first pit (x -250..-175: floor -200), for a run-up
+where
+stick 127 0 92                   # full tilt: Bowser runs (2.3 a frame; walk_to only walks, 1.0): ch2m's 70 frames
+where                            # ended at -315, 65 short of the pit's edge (-250); 92 end at about -265
+stick 127 0 55 a                 # the jump at a run, the stick held all the way (ch2m let it go after 30 frames:
+stick 127 0 10                   # he drifted down at -210); the pit is 75 wide, 33 frames at a run
+where
+walk_to -70 -5 300               # before the blocks at 0 and 50 (y 25); no walk_to INTO anything on this stage: stuck,
+where                            # its detour turns the stick sideways and walks Bowser off the stage's front
+stick 127 0 55 a                 # over or onto them at a run (ch2o: stopped against the first, at -22)
+stick 127 0 25
+where
+stick 127 0 45 a                 # from against it, a standing jump onto it (walk_to's stuck hop got over so)
+stick 127 0 20
+where
+stick 127 0 45 a
+stick 127 0 20
+where
+where                            # against the tall pipe at 250 (x 215, its west face 225). ch2u: `hold b 150` here broke nothing (the
+where npcs                       # ojama block neither): mobj_koopa_dokan_evt breaks a pipe for no hit at level 0, small Bowser. The
+hold a 20                        # way over is the hidden block at 212 (y 25), bumped from below: a jump straight up, here under it
+wait 30
+where mobjs
+where
+walk_to 110 -5 300               # back west on open ground for a run-up (the Koopa troop foes come from the west at ~0.5 a frame
+where                            # and killed him waiting here in ch2o and ch2q: no waiting)
+run_jump 143                     # east at a run, a jump from ~145 onto the block (ch2r: down on it at 197, y 50; small Bowser jumps
+where                            # 72 high, 94 far with A held, 76 let go); short of it, it jumps again where it stands
+stick 127 0 16 a                 # from the block, up the pipe's side and onto its top (ch2r: at 255, y 75)
+hold a 26                        # A held on: he falls slower (kpaSetFallPara)
+wait 6
+where
+walk_to 229 -5 90                # back to the pipe's west end (225): a full run-up along its top. ch2t: 7 frames' run from 255 left
+where                            # at 260 at speed 1.14 and the jump went 97, down at 357 (the pit ends at 375); he runs 2.3 after ~14
+stick 127 0 30                   # frames from a standstill (ch2u: 22 frames from 238 took off at 254, speed 2.18; ch2v/w: 29
+where                            # frames took off at 269); now 30: take-off ~271, the pipe's edge 275
+stick 127 0 55 a                 # the jump over the pit (275..375; far ground y 0 from 375), A and the stick held in ONE step. ch2w:
+where                            # four 10-frame `a` steps split by wheres rose only ~61 (A let go at the first where: peak at
+# (ch2w cont.) frame ~17) and reached x 365 at y ~0, a hair under the far edge; held through it rises ~72
+stick 127 0 5
+where
+where npcs
+# ch2x: walk_to 530 met the Koopa troop foe out of the pipe at 575 and he died. The pipe (npc_event.c dokan2D_regl_event,
+# zakoEntryDokan) sends a foe every 120 frames (土管４..６, whichever is parked), but NOT while Bowser stands on the
+# pipe, jumped from it or touches its front. z3: `breathe` burnt each one (~446), endless. z4: waiting for 土管４ at
+# 450 and a standing jump stomped it (+300) but 土管５ was already out, and he ran into it. Now no waiting: from the
+# landing (~404, 土管４ hopping out of the pipe to ~506) a run east, a jump at 420 that comes down on or past 土管４
+# (falling onto it = a stomp, small Bowser bounces), and the next jump at 525 over the pipe before 土管５ comes out.
+run_jump 420 525
+where
+where npcs
+stick 127 0 10
+where
+walk_to 705 -5 300               # before the pipe at 750
+where
+stick 127 0 60 a                 # over it, onto the brick stairs (800..1050: steps of 50, tops 50..250)
+stick 127 0 10
+where
+stick 127 0 30 a
+stick 127 0 10
+stick 127 0 30 a
+stick 127 0 10
+stick 127 0 30 a
+stick 127 0 10
+where
+stick 127 0 30 a
+stick 127 0 10
+stick 127 0 30 a
+stick 127 0 10
+stick 127 0 30 a
+stick 127 0 10
+where
+stick 127 0 90 a                 # off the top at a run, to the pole (1237.5): Petalburg (116)
+stick 127 0 60
+where
+press_until_map a nok_00 3000
+press_until_story a 117 9000     # the poster (117), the save (yes)
+press_until_map a mri_00 9000
+press_until_story a 118 9000     # the Great Tree: the Punies thank Mario (118)
+press_until_control a 6000
+where
+save
+end

@@ -1,0 +1,58 @@
+{
+ "desc": "Modes matrix, off: Big heads never started (the Start menu opened and closed, a field fight played): no trace of it",
+ "groups": [
+  "modes_matrix",
+  "mm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press start",
+  "wait 60",
+  "shot 01_menu",
+  "press b",
+  "wait 60",
+  "where",
+  "battle",
+  "wait_seq 4 1200",
+  "wait_seq 2 20000",
+  "until still 900",
+  "wait 20",
+  "shot 02_field",
+  "end"
+ ],
+ "expect_shots": [
+  "02_field"
+ ],
+ "log_must": [
+  "\\[input\\] battle with "
+ ],
+ "log_must_not": [
+  "\\[fun\\] \\S+: \\d+ head group"
+ ],
+ "timeout": 300
+}

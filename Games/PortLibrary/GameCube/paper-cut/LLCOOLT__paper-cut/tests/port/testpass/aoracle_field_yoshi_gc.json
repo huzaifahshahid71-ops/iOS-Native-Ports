@@ -1,0 +1,80 @@
+{
+ "desc": "Audio oracle, Yoshi's field ability: Mario mounts him, runs right, flutters (A held in the air), runs left, flutters again and gets off in Rogueport's plaza with the game's own sound effects, music and ambience at 0: the baseline for aoracle_field_yoshi_remake",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_sfx",
+  "aoracle_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "4",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_SFX": "0"
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "quick_swap": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_sfx_on": 0
+ },
+ "input": [
+  "wait_map gor_01 900",
+  "press_until_control b 900",
+  "wait 60",
+  "swap_to 4 600",
+  "wait 40",
+  "press x",
+  "expect motion yoshi 90",
+  "wait 40",
+  "stick 127 0 90",
+  "wait 30",
+  "hold a 2",
+  "through a",
+  "wait 70",
+  "release",
+  "wait 60",
+  "stick -127 0 60",
+  "wait 20",
+  "hold a 2",
+  "through a",
+  "wait 70",
+  "release",
+  "wait 60",
+  "press x",
+  "expect control 180",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[party\\] field move: Yoshi \\(member 4\\)$",
+  "^\\[party\\] Yoshi's flutter$",
+  "^\\[party\\] field move over: Yoshi \\(member 4\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "sfx": true,
+  "sfx_missing_share": 1.0
+ }
+}

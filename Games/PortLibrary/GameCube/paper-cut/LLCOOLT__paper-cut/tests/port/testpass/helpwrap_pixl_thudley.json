@@ -1,0 +1,76 @@
+{
+ "desc": "Pixl move help wraps in the help box (tester 11-24: Rainbow Flutter's help ran off the Party tab's box): Pixls in the party (Lab spm_pixl_party), Thudley in partner 3's place on the Start menu's Party tab; X (Check Moves) and each of its four moves: its help line broken inside the box with the font's widths (win_root.c portHelpLarge), two lines a page; TTYD_TEXT_FIT: no help word past the box. Stills: the tab's help and each move's",
+ "groups": [
+  "helpwrap",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,2,1,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "background_input": 1,
+  "spm_pixl_on_3": 2
+ },
+ "input": [
+  "wait 160",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot party_help",
+  "press x",
+  "wait 30",
+  "shot move1",
+  "press down",
+  "wait 30",
+  "shot move2",
+  "press down",
+  "wait 30",
+  "shot move3",
+  "press down",
+  "wait 30",
+  "shot move4",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "party_help",
+  "move1",
+  "move2",
+  "move3",
+  "move4"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl Thudley: in the Party menu in partner 3's place"
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK",
+  "font: no glyph for"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\\t.*\\thelp-box\\t"
+  ]
+ },
+ "timeout": 300
+}

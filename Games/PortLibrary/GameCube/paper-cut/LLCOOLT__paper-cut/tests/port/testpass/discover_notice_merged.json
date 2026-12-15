@@ -1,0 +1,34 @@
+{
+ "desc": "Finding features: three features ready at once (a disc linked) make one notice saying how many and where (Settings > General > Things to try), never three stacked; all three told",
+ "groups": [
+  "discover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_DISCOVER": "1",
+  "TTYD_DISCOVER_POLL": "0",
+  "TTYD_DISCOVER_READY": "play_as@60,brothers@60,item_wheel@61",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "wait 800",
+  "end"
+ ],
+ "log_must": [
+  "^\\[discover\\] told play_as$",
+  "^\\[discover\\] told brothers$",
+  "^\\[discover\\] told item_wheel$",
+  "^\\[discover\\] notice #1 \\(3\\): %d new things to try: Settings > General > Things to try\\.$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[discover\\] notice #2"
+ ],
+ "timeout": 300
+}

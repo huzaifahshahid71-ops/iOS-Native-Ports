@@ -1,0 +1,42 @@
+{
+ "desc": "Co-op on, a second controller's Start makes it player 2 (two playing), then the Co-op switch is turned off: player 2's seat is let go at once (the partner is the partner's AI again), player 1 plays on, and player 2's Start no longer joins. Shot: dropped",
+ "groups": [
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1400,
+  "TTYD_SEATS_TEST": "1:attach@430,1:a@460,2:attach@500,2:start@560,report@640,coopoff@680,report@740,2:start@780,1:a@830,report@880"
+ },
+ "settings": {
+  "second_player": 1
+ },
+ "input": [
+  "wait 920",
+  "shot dropped",
+  "end"
+ ],
+ "expect_shots": [
+  "dropped"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "\\[coop\\] controller 2 pressed Start: player 2 joins",
+  "\\[seats\\] 640: port 1 pad 1, port 2 pad 2; player 2 plays; 2 playing; .*co-op setting 1",
+  "\\[seats\\] 680: co-op setting off",
+  "\\[coop\\] co-op is off: player 2's seat is let go",
+  "\\[seats\\] 740: port 1 pad 1, port 2 pad 2; player 2 nobody; 1 playing; .*co-op setting 0",
+  "\\[seats\\] 880: port 1 pad 1, port 2 pad 2; player 2 nobody; 1 playing; .*co-op setting 0"
+ ],
+ "log_must_not": [
+  "seat is kept for"
+ ]
+}

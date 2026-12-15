@@ -1,0 +1,47 @@
+{
+ "desc": "Super Paper Mario's soundtrack (a Lab) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it), the Palace of Shadow's depths (tester 11-26: Lineland Road there didn't fit): its first track (las_00..09) stays Castle Bleck (map_stg8_1), its two deeper ones (BGM_STG8_LST2 las_10..18, BGM_STG8_LST3 las_19..26) play In the Darkness (evt_peach_hen1); played for real in las_20; the scenes and the Shadow Queen's rooms keep the game's own; Bowser's fight SPM's own Bowser Battle (btl_koopa1); its other battles and bosses checked against what the default map gave them (no Lineland Road). A tracks.txt marked with the 11-25 places gets the new pins once: the player's own lines kept",
+ "groups": [
+  "audio",
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "las_20",
+  "TTYD_STORY": "395",
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPM_MUSIC_CHECK": "las_01:BGM_STG8_LST1,las_19:BGM_STG8_LST1,las_10:BGM_STG8_LST2,las_12:BGM_STG8_LST2,las_18:BGM_STG8_LST2,las_19:BGM_STG8_LST3,las_26:BGM_STG8_LST3,las_10:BGM_M_STG8_LST2,las_20:BGM_M_STG8_LST3,las_20:BGM_ZAKO_BATTLE1,las_20:BGM_CHUBOSS_BATTLE1,las_09:BGM_BOSS_STG8_WITCH,las_28:BGM_BOSS_STG8_3RDHEAD1,las_28:BGM_BOSS_STG8_KOOPA,las_29:BGM_BOSS_STG8_LAST_BOSS1,las_29:BGM_BOSS_STG8_LAST_BOSS2,las_29:BGM_EVT_STG8_WITCH,las_29:BGM_ENDING1,las_26:BGM_EVT_DANGER2",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "spm_music": 1
+ },
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[spm\\] music check: BGM_STG8_LST1 in las_01: map_stg8_1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STG8_LST1 in las_19: map_stg8_1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STG8_LST2 in las_10: evt_peach_hen1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STG8_LST2 in las_12: evt_peach_hen1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STG8_LST2 in las_18: evt_peach_hen1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STG8_LST3 in las_19: evt_peach_hen1_44k_lp$",
+  "^\\[spm\\] music check: BGM_STG8_LST3 in las_26: evt_peach_hen1_44k_lp$",
+  "^\\[spm\\] music check: BGM_M_STG8_LST2 in las_10: evt_peach_hen1_44k_lp$",
+  "^\\[spm\\] music check: BGM_M_STG8_LST3 in las_20: evt_peach_hen1_44k_lp$",
+  "^\\[spm\\] music check: BGM_ZAKO_BATTLE1 in las_20: btl_",
+  "^\\[spm\\] music check: BGM_BOSS_STG8_LAST_BOSS1 in las_29: btl_",
+  "^\\[spm\\] music check: BGM_EVT_STG8_WITCH in las_29: \\(the game's\\)$",
+  "^\\[spm\\] music check: BGM_ENDING1 in las_29: \\(the game's\\)$",
+  "^\\[spm\\] music check: BGM_BOSS_STG8_KOOPA in las_28: btl_koopa1_44k_lp$",
+  "^\\[music\\] BGM_STG8_LST3: Super Paper Mario: evt_peach_hen1_44k_lp \\(\\d+ Hz, its loop\\)"
+ ],
+ "log_must_not": [
+  "music check: BGM_STG8_LST\\d in las_\\d+: map_stg1_",
+  "can't be played",
+  "\\[spm\\] link refused"
+ ],
+ "timeout": 180,
+ "new": true
+}

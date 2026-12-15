@@ -1,0 +1,215 @@
+{
+ "desc": "GitHub #109 at a real pack's scale (the reporter's: 6,307 PNGs): a pack of 6,300 PNGs, this run's own dumped pictures x4 (gh109_texdump_walk) and filler under made-up hashes, Uncompressed, Low's size cap squeezed to 64 MiB; win_03, Boggly Woods' other rooms and Rogueport by warp, and win_03 again (its arrival scene, shot unchecked). AURORA_REPLACEMENT_VERIFY checks every texture each draw binds against the file its memory asks for: no MISMATCH (a replacement drawn for another texture: a cache, slot or handle given to the wrong one), and the hedges solid on the first visit",
+ "groups": [
+  "gh_issues",
+  "platform-tex",
+  "gh109_scale"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "win_03",
+  "TTYD_STORY": "88",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "AURORA_REPLACEMENT_VERIFY": "1",
+  "TTYD_TEXPACK_BUDGET_MB": "64"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "texture_pack_memory": 1,
+  "texture_packs_compress": 0
+ },
+ "texpack_from": "gh109_texdump_walk",
+ "texpack_scale": 1,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_texpack_scale.py",
+   "dest": "textures",
+   "args": [
+    "6300",
+    "4",
+    "{repo}/local-docs/testpass/{run}/gh109_texdump_walk/{version}/cache/texture_dumps"
+   ]
+  }
+ ],
+ "input": [
+  "wait_map win_03 900",
+  "wait 60",
+  "expect control 3000",
+  "goto -150 0 60",
+  "wait 60",
+  "shot left",
+  "goto 450 0 60",
+  "wait 60",
+  "shot right",
+  "practice warp win_02",
+  "wait_map win_02 900",
+  "wait 120",
+  "wait 30",
+  "practice warp win_00",
+  "wait_map win_00 900",
+  "wait 120",
+  "wait 30",
+  "practice warp win_01",
+  "wait_map win_01 900",
+  "wait 120",
+  "wait 30",
+  "practice warp win_04",
+  "wait_map win_04 900",
+  "wait 120",
+  "wait 30",
+  "practice warp win_06",
+  "wait_map win_06 900",
+  "wait 120",
+  "wait 30",
+  "practice warp gor_01",
+  "wait_map gor_01 900",
+  "wait 120",
+  "wait 30",
+  "practice warp win_03",
+  "wait_map win_03 900",
+  "wait 600",
+  "shot again",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "left",
+  "right",
+  "again"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[texverify\\] frame \\d+: [1-9]\\d* binds checked, [1-9]\\d* from replacements"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[texverify\\] MISMATCH"
+ ],
+ "timeout": 900,
+ "hue_check": {
+  "left": [
+   {
+    "what": "hedge right of Mario",
+    "box": [
+     0.55,
+     0.45,
+     1.0,
+     0.58
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.0,
+     0.08
+    ],
+    "min": 0.5
+   },
+   {
+    "what": "the tan bushes behind the hedges drawn (the room drawn at all)",
+    "box": [
+     0.35,
+     0.36,
+     1.0,
+     0.44
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "min": 0.3
+   },
+   {
+    "what": "the bushes not seen through the hedge band (0.05 when drawn)",
+    "box": [
+     0.55,
+     0.45,
+     1.0,
+     0.58
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "max": 0.15
+   }
+  ],
+  "right": [
+   {
+    "what": "hedge left of Mario",
+    "box": [
+     0.0,
+     0.45,
+     0.5,
+     0.58
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.0,
+     0.08
+    ],
+    "min": 0.5
+   },
+   {
+    "what": "the tan bushes behind the hedges drawn (the room drawn at all)",
+    "box": [
+     0.0,
+     0.36,
+     0.6,
+     0.44
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "min": 0.25
+   },
+   {
+    "what": "the bushes not seen through the hedge band (0.05 when drawn)",
+    "box": [
+     0.0,
+     0.45,
+     0.5,
+     0.58
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "max": 0.15
+   }
+  ]
+ }
+}

@@ -1,0 +1,82 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_second_text: Labs graduation, play: 'Two languages at once' (second_text) saved on (its effect is set before the game starts), its rows looked at where they are (tagged Experimental), then played: Two languages at once (0.6.0): the US game with German as the second language, the European disc in the library: i",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "library": [
+  "eu"
+ ],
+ "new": true,
+ "settings": {
+  "second_text": 3,
+  "mode_on_cards": 0,
+  "background_input": 1,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_second_text": "1",
+  "TTYD_PAUSE_ROW": "General/Language/Second language under the text",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "talk キノじい 40  # his own (the disc's) line: he stands up on the plaza's ledge (310 154 -190), walk_to never reached him",
+  "wait 90",
+  "shot window",
+  "press_until_control b 600",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_on",
+  "window"
+ ],
+ "log_must": [
+  "\\[dualtext\\] a window: [1-9]\\d* pages under it",
+  "\\[dualtext\\] German: [1-9]\\d* texts here, [1-9]\\d* there",
+  "\\[pause\\] row 'General/Language/Second language under the text': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 340,
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "start": "gor_01.s405",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

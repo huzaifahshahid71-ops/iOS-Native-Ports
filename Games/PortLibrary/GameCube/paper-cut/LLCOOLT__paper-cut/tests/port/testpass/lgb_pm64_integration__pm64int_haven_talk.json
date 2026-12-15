@@ -1,0 +1,45 @@
+{
+ "desc": "Labs B, pm64_integration alone (TTYD_LABS=pm64_integration): The Lab pm64_integration: Star Haven, a talk: after the arrival scene ($TTYD_PM64_HAVEN_TEST=2) Mario stands beside the first partner (Goombario, Koops out), talks to him on his own model's talk animation, picks Come along, and Goombario comes out in Goombella's place",
+ "groups": [
+  "labs_b",
+  "labs_b_pm64_integration",
+  "labs_b_carry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_badges": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_PM64_HAVEN_TEST": "2",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": "tests/port/input/pm64_haven_talk.txt",
+ "expect_shots": [
+  "beside",
+  "talk",
+  "chosen",
+  "after"
+ ],
+ "log_must": [
+  "\\[pm64\\] haven: the arrival scene is over",
+  "\\[pm64\\] haven test: Mario beside pc_hv_1",
+  "\\[pm64\\] haven: pc_hv_1 comes along",
+  "\\[pm64\\] Goombario in 1's place"
+ ],
+ "log_must_not": [
+  "pose name not found: 'KNP_"
+ ],
+ "new": true,
+ "timeout": 300
+}

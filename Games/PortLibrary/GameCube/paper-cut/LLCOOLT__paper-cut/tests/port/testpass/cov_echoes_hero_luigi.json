@@ -1,0 +1,94 @@
+{
+ "desc": "Lab echoes alone, Paper echoes on in both games (paper_echoes 1: the switch is grad_e_echoes_play's), on the stand-in relay: the recorder plays as Luigi (playable_luigi 1) and walks right and back in Rogueport's west side: the walk is sent as hero 1; the viewer, in the same room, plays it back as Luigi's own figure (drawn as his model, not a_mario): shots echo_60, echo_180",
+ "groups": [
+  "cov_060",
+  "lab_echoes",
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LABS": "echoes",
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "dev pad 1 attach",
+     "dev wait 20",
+     "dev pad 1 right 160",
+     "dev pad 1 left 160",
+     "wait 500"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 2100
+    },
+    "log_must": [
+     "^\\[echoes\\] gor: 0 echoes",
+     "^\\[echoes\\] recorded gor_01: 24 samples, [0-9]+ units walked, hero 1$",
+     "^\\[echoes\\] sent gor_01: 24 samples: 200 ok"
+    ],
+    "log_must_not": [
+     "^\\[echoes\\] off",
+     "^\\[echoes\\] .*has no echoes"
+    ],
+    "settings": {
+     "paper_echoes": 1,
+     "playable_luigi": 1
+    }
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "checked": false,
+    "backend": "offscreen",
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "dev pad 1 attach",
+     "dev wait 20",
+     "wait 2600"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 3600,
+     "TTYD_ECHOES_TEST_POLL": "500",
+     "TTYD_ECHOES_TEST_SHOT": "60,180"
+    },
+    "expect_shots": [
+     "echo_60",
+     "echo_180"
+    ],
+    "log_must": [
+     "^\\[echoes\\] gor: 1 echoes",
+     "^\\[echoes\\] gor_01: drawing echo 0 \\(hero 1, 24 samples, [0-9]+ frames\\) as (?!a_mario\\b)\\S+",
+     "^\\[echoes\\] gor_01: capture echo_180, echo 0 at .* alpha 1\\.00",
+     "^\\[echoes\\] gor_01: echo 0 faded out"
+    ],
+    "settings": {
+     "paper_echoes": 1
+    }
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 360,
+ "new": true
+}

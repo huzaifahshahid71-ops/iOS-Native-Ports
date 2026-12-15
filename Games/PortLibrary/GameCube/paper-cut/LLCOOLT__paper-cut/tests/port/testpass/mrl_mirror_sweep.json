@@ -1,0 +1,91 @@
+{
+ "desc": "Mr. L's mirror match, every move on film: spmb_sweep_mrl's sweep (each of his moves in turn: Mirror Jump, Hammer, Spin Hammer, Spin Jump (Doopliss's), Green Thunder, his mock, Brobot's call and its three), the auto battler guarding every hit (its assist), a 720p clip from the battle's start (his scan of Mario, as Doopliss copies him) through the sweep. Watch: his own Super Paper Mario model at Luigi's height, Luigi's own battle Hammer animations (his hammer in Mr. L's front glove) on Mr. L's own model, mirrored, facing Mario through every move (the facing lines), the green flame, Brobot after",
+ "groups": [
+  "spm_bosses",
+  "spmb_mirror"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPMB_TEST": "5",
+  "TTYD_SPMB_SWEEP": "1",
+  "TTYD_SPMB_ANIMS": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "spm_bosses": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "shot boss",
+  "talk pc_spmb_5 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "shot battle",
+  "wait_battle 7000",
+  "shot swept",
+  "wait_seq 2 50000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spmb\\] Mr\\. L: the fight is set",
+  "^\\[spmb\\] sweep: Mr\\. L plays move 32 \\(10 of the sweep\\)",
+  "^\\[spmb\\] sheet: Mr\\. L move 6 c_hit",
+  "^\\[bosslook\\] green_flame",
+  "^\\[spmb\\] facing: Mr\\. L move 24 faced Mario all",
+  "^\\[spmb\\] facing: Mr\\. L move 25 faced Mario all",
+  "^\\[spmb\\] facing: Mr\\. L move 26 faced Mario all",
+  "^\\[spmb\\] facing: Mr\\. L move 27 faced Mario all",
+  "^\\[spmb\\] facing: Mr\\. L move 28 faced Mario all",
+  "^\\[spmb\\] facing: Mr\\. L move 29 faced Mario all",
+  "^\\[spmb\\] facing: Mr\\. L move 43 faced Mario all",
+  "^\\[spmb\\] Mr\\. L scans Mario, as Doopliss copies him \\(the scanning beam: on\\)",
+  "^\\[spm\\] a/e_dark_luigi: its animations of ours added",
+  "^\\[spmb\\] Mr\\. L's hammer: Luigi's M_H_1A@b$",
+  "^\\[spmb\\] Mr\\. L's hammer: Luigi's M_H_1B@b$",
+  "^\\[spmb\\] Mr\\. L's hammer: Luigi's M_H_1C@b$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash",
+  "\\[spmb\\] Mr\\. L \\(mirror\\): no ",
+  "\\[spmb\\] facing: Mr\\. L move [0-9]+ AWAY",
+  "^\\[spm\\] a/e_dark_luigi: its animations of ours not added",
+  "not on his model: his own pose"
+ ],
+ "timeout": 2700,
+ "expect_shots": [
+  "battle",
+  "swept"
+ ],
+ "clip": {
+  "from": "@battle",
+  "to": "@swept",
+  "step": 3,
+  "width": 1280,
+  "max_mb": 40,
+  "gif": false,
+  "feature": "spm_bosses",
+  "shows": "Mr. L's mirror moves, then Brobot's",
+  "frames": 7200
+ }
+}

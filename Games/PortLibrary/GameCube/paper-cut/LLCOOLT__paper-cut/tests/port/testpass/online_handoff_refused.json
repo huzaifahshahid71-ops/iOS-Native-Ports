@@ -1,0 +1,57 @@
+{
+ "desc": "hand-off refusals are plain and change nothing: the guest's game plays as a version from before the hand-off (TTYD_SYNC_HANDOFF_OFF=1: it never says it can take a room), so the host's Pass the room is refused at once ('That player has Pass the room turned off in Online options, or is on an older version'); a hand-off to a player who isn't there is refused too; by address it can't be asked (online_handoff_refused_busy covers a guest that says no); the session plays on, the same progress at the end",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "coins 150",
+     "wait 1400",
+     "online handoff 2",
+     "online handoff 3",
+     "wait 600",
+     "give 149",
+     "wait 900"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 3200
+    },
+    "log_must": [
+     "\\[input\\] online handoff 2: That player has Pass the room turned off in Online options, or is on an older version\\.",
+     "\\[input\\] online handoff 3: That player isn't in the room\\."
+    ],
+    "log_must_not": [
+     "handoff: the save and the room offered",
+     "\\] f[0-9]+ end: "
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 3100"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 3200,
+     "TTYD_SYNC_HANDOFF_OFF": 1
+    },
+    "log_must_not": [
+     "handoff: the host offers this game the room"
+    ]
+   }
+  ]
+ },
+ "timeout": 400
+}

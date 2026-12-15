@@ -1,0 +1,82 @@
+{
+ "desc": "Owner showcase (12-09): Blooey's field ability, the Ink Squirt, at Rogueport's plaza with an NPC before Luigi: he floats clear of Luigi, lies sideways and squirts; no word (no field Tattle); a 1280x720 clip with sound",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LUIGI_JOINED": 2,
+  "TTYD_LUIGI_WORN": "1"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "hold right 50",
+  "hold down 70",
+  "hold right 20",
+  "wait 40",
+  "wait 30",
+  "shot blooey_stand",
+  "press x",
+  "wait 60",
+  "shot blooey_squirt",
+  "wait 60",
+  "wait 30",
+  "shot blooey_after",
+  "wait 30",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Blooey in partner slot 1$",
+  "where: map 'gor_01', .*control 1, .*partner 1 ",
+  "^\\[superluigi\\] Blooey squirts "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "\\[tex\\] draw skipped",
+  "pose name not found",
+  "walk_to \\S+: not reached",
+  "\\[host_jobs\\] X prompt over Mario",
+  "\\[host_jobs\\] tattle: ",
+  "Blooey's tattle"
+ ],
+ "expect_shots": [
+  "blooey_stand",
+  "blooey_squirt",
+  "blooey_after"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Blooey's field ability"
+ },
+ "start": "gor_01.s405.p1-2-3-4-5-6-7"
+}

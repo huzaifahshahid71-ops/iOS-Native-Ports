@@ -1,0 +1,50 @@
+{
+ "desc": "The msg hook (input step msg ID): two known lines of the game's text opened in its message window on Rogueport's plaza and captured, Goombella's Goomba Tattle (btl_hlp_kuriboo, a script's evt_msg_print window) and the Tattle log's Goomba entry (menu_enemy_001); msg close shuts each, Mario's keys back after (the hook for capturing any text id; a tag with no text is a [flows] FAIL line)",
+ "groups": [
+  "msg_hook",
+  "text",
+  "test_infra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "until map ready 1800",
+  "until still 900",
+  "msg btl_hlp_kuriboo",
+  "until message typed 900",
+  "wait 10",
+  "shot msg_tattle",
+  "msg close",
+  "until message idle 600",
+  "wait 10",
+  "msg menu_enemy_001",
+  "until message typed 900",
+  "wait 10",
+  "shot msg_log",
+  "msg close",
+  "until message idle 600",
+  "until still 600",
+  "end"
+ ],
+ "expect_shots": [
+  "msg_tattle",
+  "msg_log"
+ ],
+ "log_must": [
+  "^\\[input\\] msg btl_hlp_kuriboo: opened",
+  "^\\[input\\] msg menu_enemy_001: opened",
+  "^\\[input\\] msg close",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

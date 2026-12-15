@@ -1,0 +1,40 @@
+{
+ "desc": "Fast travel mid-chapter 3 (story 144, Majors - 4th Pl.): Glitzville to Rogueport and back, as the game's blimp goes both ways all chapter (from STORY_STG3_00_WELCOME_TO_GLITZVILLE: gor_04.c hikosenkakari_talk, tou_01.c talk_hikuu have no story check). From tou_01, the hub trips Rogueport (travel 0, gor_01) then Glitzville (travel 3, tou_01); the rooms and ways come from a record (travel/record_gate.txt), as a file that has walked them keeps",
+ "groups": [
+  "travel",
+  "travel_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_MAP": "tou_01",
+  "TTYD_STORY": "144",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_gate.txt"
+ },
+ "input": [
+  "wait 240",
+  "travel 0",
+  "wait 600",
+  "wait 240",
+  "travel 3",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "\\[areamaps\\] record .* read",
+  "\\[travel\\] trip: gor_01 e_bero",
+  "\\[travel\\] trip: tou_01 a_door_mon"
+ ],
+ "log_must_not": [
+  "\\[travel\\] (refused|dropped)"
+ ],
+ "timeout": 300
+}

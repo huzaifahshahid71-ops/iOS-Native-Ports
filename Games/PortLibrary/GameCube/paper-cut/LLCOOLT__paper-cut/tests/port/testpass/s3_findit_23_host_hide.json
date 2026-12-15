@@ -1,0 +1,117 @@
+{
+ "desc": "Find-it task 23 (hide a mode's host), NOW = 3 choices, at the host (world_entrances_aurora.c): 1 talk to the Glitz Pit's clerk (tou_02), 2 Hide... among his rows (the hand walked down to it), 3 Boss rush in 'Hide which mode?': mode_on_boss_rush 0 in settings.txt, the key the Modes shown checklist sets. He has seven modes, so he stays with six; a host leaves with his last mode. The GameCube menu look, 16:9 (1280x720); inputs as s3_modes_host_hide_pad_gc",
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_MAP": "tou_02",
+  "TTYD_SET_mode_on_dungeon_master": "1",
+  "TTYD_SET_mode_on_leaderboards": "1",
+  "TTYD_SET_mode_on_pit_coop": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "mode_on_boss_rush": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto 215 0 60",
+  "wait 30",
+  "hold right 4",
+  "wait 40",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot choice",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev wait 10",
+  "dev expect hostrow=Hide...",
+  "shot on_hide",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until choice 900",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot hide_list",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev wait 10",
+  "dev expect hostrow=Boss_rush",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot hidden",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until control 900",
+  "dev wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "choice",
+  "on_hide",
+  "hide_list",
+  "hidden"
+ ],
+ "log_must": [
+  "^\\[s3\\] modes: host clerk asks which to hide \\(6\\)$",
+  "^\\[s3\\] modes: host clerk hides boss_rush$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[world\\] pc_we_clerk taken away",
+  "\\[world\\] .*not placed"
+ ],
+ "timeout": 900,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^mode_on_boss_rush=0$"
+  ]
+ },
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^mode_on_boss_rush=1$"
+  ]
+ }
+}

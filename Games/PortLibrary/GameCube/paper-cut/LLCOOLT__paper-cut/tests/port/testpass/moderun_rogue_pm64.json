@@ -1,0 +1,58 @@
+{
+ "desc": "Roguelike with a linked Paper Mario 64 ROM (docs/ROGUELIKE.md, R6 and R12): \"Roguelike Paper Mario 64 floors\" on Every floor and the Paper Mario partners on. Seed 4242, 5 floors, Normal: every floor is a Paper Mario 64 one, so each Pit battle's enemies with a Paper Mario 64 counterpart fight as it (armed and logged per kind, HP scaled to the depth) and the floors play its songs. The first pick's partner is a Paper Mario partner (TTYD_ROGUE_PM64_PARTNER: every partner draw), who joins in his TTYD host's place; the test takes it. The run is won and the file's own partner looks are back (TTYD_MODERUN's check).",
+ "groups": [
+  "moderun",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "pm64_partners": 1,
+  "rogue_pm64": 2
+ },
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_ROGUE_TEST": "4242,5,1",
+  "TTYD_ROGUE_PICK": "30",
+  "TTYD_ROGUE_PM64_PARTNER": "1",
+  "TTYD_ROGUE_FLOORS": "2:battle,3:battle",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 60000
+ },
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[rogue\\] extras: 1 pm64 2 pm64 3 pm64 4 pm64 5 pm64",
+  "\\[rogue\\] floor 1: .+ for kind \\d+ \\(HP \\d+\\)",
+  "\\[rogue\\] floor 1: a Paper Mario 64 floor, [1-8] kinds armed",
+  "\\[rogue\\] draft on floor 1: 8:[1-8]",
+  "\\[rogue\\] Paper Mario partner [1-8] joins in partner [1-7]'s place",
+  "\\[rogue\\] picked 8:[1-8] on floor 1",
+  "\\[rogue\\] floor 2: partner out [1-7]",
+  "\\[rogue\\] floor 3: partner out [1-7]",
+  "\\[rogue\\] run over: won on floor 5 of 5",
+  "\\[moderun\\] check after Roguelike: stats same, partners same, badges same, items same, key items same, coins (\\d+) -> \\1, star points (\\d+) -> \\2, story same",
+  "\\[moderun\\] done"
+ ],
+ "log_must_not": [
+  "\\[rogue\\] test start refused",
+  "\\[rogue\\] run over: (lost|left)",
+  "\\[moderun\\] control not back"
+ ],
+ "timeout": 900
+}

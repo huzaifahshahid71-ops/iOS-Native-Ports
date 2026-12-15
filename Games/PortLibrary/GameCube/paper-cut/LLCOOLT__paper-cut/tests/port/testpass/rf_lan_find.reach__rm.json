@@ -1,0 +1,188 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_lan_find_play: Rooms on your network (the Lab lan_find alone on): a host by address turns Show my room on this network on where a player does (Start > Settings > Multiplayer, its row) and says its room on the local network (TTYD_LAN_PORT: this scenario's own port); the guest, who never typed an address, opens Star",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_LABS": "lan_find,remake_maps",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "online": {
+  "link": "address",
+  "check": {
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_LAN_PORT": "{port}",
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_PAUSE_ROW": "Multiplayer/Online/Show my room on this network",
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "input": [
+     "wait 900",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "wait 30",
+     "press a",
+     "wait 90",
+     "shot show_on",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait_peer here 6000",
+     "wait 900"
+    ],
+    "expect_shots": [
+     "show_on"
+    ],
+    "log_must": [
+     "\\[pause\\] row 'Multiplayer/Online/Show my room on this network': the cursor on it",
+     "\\[pause\\] set Show my room on this network: On \\(1\\)",
+     "\\[lan\\] showing the room on this network: by address"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ],
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    }
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "env": {
+     "TTYD_LAN_PORT": "{port}",
+     "TTYD_ONLINE_ROW": "Online...>Test Host",
+     "TTYD_SHOT_FINAL": "1",
+     "TTYD_REMAKE_ROOT": "{remakedir}",
+     "TTYD_REMAKE_MODELS": "1",
+     "TTYD_REMAKE_MAPS": "1",
+     "TTYD_REMAKE_FEETLOG": "1"
+    },
+    "input": [
+     "wait 300",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "shot clip_start",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 60",
+     "shot no_rooms",
+     "dev until lan rooms 1 6000",
+     "wait 60",
+     "shot room_found",
+     "press a",
+     "wait_peer here 6000",
+     "wait 120",
+     "shot joined",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 150",
+     "shot together",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "no_rooms",
+     "room_found",
+     "joined"
+    ],
+    "log_must": [
+     "\\[lan\\] listening for rooms on this network \\(port \\d+\\)",
+     "\\[lan\\] found a room on this network: by address, 1 of 4 playing \\((this|another) computer\\)",
+     "^\\[online\\] joining a room found on this network \\(by address\\)",
+     "join: begins \\(by address\\)",
+     "^\\[online\\] test: the cursor on 'Online\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Test Host'"
+    ],
+    "log_must_not": [
+     "another version",
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen",
+    "settings": {
+     "remake_models_on": 1,
+     "remake_maps_on": 1,
+     "texture_remake_icons": 1,
+     "texture_remake_ui": 1,
+     "texture_remake_hud": 1,
+     "texture_remake_battle": 1,
+     "texture_remake_tattle": 1,
+     "remake_look": 1
+    }
+   }
+  ]
+ },
+ "timeout": 672,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "expect_shots": []
+}

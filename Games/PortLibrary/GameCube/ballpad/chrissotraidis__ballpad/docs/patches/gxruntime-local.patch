@@ -1,0 +1,3336 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 979d43e..219e0bf 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -119,6 +119,17 @@ if(GXRUNTIME_ENABLE_AURORA)
+             PRIVATE "${GXRUNTIME_AURORA_DIR}/lib")
+         target_link_libraries(dolgx_replay
+             PRIVATE GXRuntime::aurora GXRuntime::gxcore)
++        # Ballpad's Aurora backend merges its native touch/controller state
++        # through this host hook. The iOS app already links ballpad_pad.c, but
++        # the desktop replay target needs the same implementation to exercise
++        # live-Aurora pixels from a captured Ballpad trace.
++        if(DEFINED BALLPAD_HOST_DIR AND
++           EXISTS "${BALLPAD_HOST_DIR}/src/ballpad_pad.c")
++            target_sources(dolgx_replay PRIVATE
++                "${BALLPAD_HOST_DIR}/src/ballpad_pad.c")
++            target_include_directories(dolgx_replay PRIVATE
++                "${BALLPAD_HOST_DIR}/include")
++        endif()
+     else()
+         target_compile_definitions(gxruntime_aurora
+             PRIVATE GXRUNTIME_HAS_AURORA_RECOMP=0)
+diff --git a/backends/aurora/aurora_backend.cpp b/backends/aurora/aurora_backend.cpp
+index d94f811..0c4bc11 100644
+--- a/backends/aurora/aurora_backend.cpp
++++ b/backends/aurora/aurora_backend.cpp
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ #include "gxruntime/aurora_backend.h"
++#include "gfx/efb_readback.hpp"
++#include "gfx/xfb_readback.hpp"
+ #include "gxruntime/gap_report.h"
+ #include "gxruntime/gx_recomp.h"
+ #include "gxruntime/platform.h"
+@@ -18,6 +20,7 @@
+ #include <dolphin/gx/GXCommandList.h>
+ #include <dolphin/pad.h>
+ #include <dolphin/vi.h>
++#include "dolphin/vi/vi_internal.hpp"
+ #include <SDL3/SDL_audio.h>
+ #include <SDL3/SDL_init.h>
+ #include <SDL3/SDL_scancode.h>
+@@ -30,12 +33,16 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
++#include <algorithm>
+ #include <array>
++#include <chrono>
+ #include <cstddef>
+ #include <cstdint>
++#include <cmath>
+ #include <span>
+ #include <string>
+ #include <unordered_map>
++#include <vector>
+ 
+ #if GXRUNTIME_HAS_AURORA_RECOMP
+ // gxcore substrate submission lives in the Aurora fork (lib/gfx/gxcore_draw.cpp),
+@@ -46,6 +53,7 @@ namespace aurora::gfx::gxcore {
+ bool submit_draw_plan(const gxruntime::gxcore::DrawPlan& plan);
+ void copy_efb_to_texture(const gxruntime::gxcore::EfbCopyCommand& cmd);
+ void reset_texture_cache();
++void notify_texture_content_changed(uint32_t guest_address);
+ } // namespace aurora::gfx::gxcore
+ #endif
+ 
+@@ -55,30 +63,48 @@ void set_continuous(bool enabled) noexcept;
+ bool continuous() noexcept;
+ bool peek(const std::uint8_t** rgba, std::uint32_t* width,
+           std::uint32_t* height) noexcept;
++bool poke_color(std::uint16_t x, std::uint16_t y, std::uint32_t argb) noexcept;
+ } // namespace aurora::gfx::efb_readback
+ 
+ namespace {
+ bool g_initialized = false;
+ bool g_frame_open = false;
+-bool g_should_quit = false;
++std::atomic_bool g_should_quit = false;
+ bool g_graphics_log = false;
+ bool g_force_untextured = false;
+-bool g_gx_core_enabled = true; // gxcore is the default renderer; DOL_GX_CORE=0 opts out
++// GXCore is the source-parity product path. The live Aurora GX path remains
++// available for renderer bring-up and A/B diagnostics via DOL_GX_CORE=0.
++bool g_gx_core_enabled = true;
+ bool g_draw_opcode_pending = false;
+ bool g_audio_queue_log = false;
+ bool g_frame_pacing_log = false;
+ DolAuroraEfbFrameFillFn g_efb_frame_fill = nullptr;
+ void* g_efb_frame_fill_user = nullptr;
++// The readback callback is asynchronous. Keep an owned copy here so the host
++// never reads a pointer into efb_readback's vector after a subsequent GPU map
++// has replaced that vector.
++std::vector<std::uint8_t> g_efb_frame_fill_pixels;
+ unsigned long long g_present_count = 0;
++// The iOS EFB-readback host deliberately has no Aurora surface swapchain, so
++// aurora_get_fps() legitimately returns zero there. Keep a separate host
++// present cadence for the opt-in pacing log rather than presenting that zero
++// as an actual rendering rate.
++std::chrono::steady_clock::time_point g_pacing_last_time{};
++unsigned long long g_pacing_last_present = 0;
+ unsigned long long g_fifo_bytes = 0;
+ unsigned long long g_audio_push_count = 0;
+ unsigned long long g_audio_throttle_count = 0;
++unsigned long long g_audio_drop_count = 0;
++unsigned long long g_audio_silent_drop_count = 0;
++unsigned long long g_audio_signal_drop_count = 0;
++unsigned long long g_audio_silent_skip_count = 0;
+ unsigned long long g_audio_low_log_push = 0;
+ u32 g_audio_sample_rate = 32000;
+ SDL_AudioStream* g_audio_stream = nullptr;
+ bool g_audio_playing = false;
+ int g_audio_prebuffer_ms = 40;
+ int g_audio_max_queue_ms = 250;
++float g_audio_frequency_ratio = 1.0f;
+ DolPlatformGuestAddressResolverFn g_guest_address_resolver = nullptr;
+ void* g_guest_address_resolver_user = nullptr;
+ 
+@@ -127,6 +153,13 @@ unsigned long long g_core_rejected = 0;
+ void core_plan_observer(const gxruntime::gxcore::DrawPlan& plan, void*) {
+     if (!plan.ok)
+         return; // skip reasons are tallied in the sink gap counters
++    // Lifecycle and staging-pressure paths can leave the guest running with no
++    // Aurora recording packet. Do not retain renderer work across that gap:
++    // the next present begins a fresh packet and will receive fresh GX spans.
++    if (!g_frame_open) {
++        ++g_core_rejected;
++        return;
++    }
+     if (aurora::gfx::gxcore::submit_draw_plan(plan))
+         ++g_core_submitted;
+     else
+@@ -247,11 +280,22 @@ void poll_events() {
+     const AuroraEvent* event = aurora_update();
+     while (event != nullptr && event->type != AURORA_NONE) {
+         if (event->type == AURORA_EXIT)
+-            g_should_quit = true;
++            g_should_quit.store(true, std::memory_order_release);
+         ++event;
+     }
+ }
+ 
++// Ballpad's iOS product path displays Aurora's EFB readback in a native
++// SwiftUI image view. SDL/UIKit event processing must therefore run from the
++// host app's main thread, whereas guest rendering stays on its worker.
++bool ballpad_efb_readback_only() {
++    static const bool enabled = [] {
++        const char* value = std::getenv("BALLPAD_EFB_NATIVE");
++        return value != nullptr && value[0] != '\0' && value[0] != '0';
++    }();
++    return enabled;
++}
++
+ void write_aurora_command(u16 command) {
+     GXParam1u8(GX_AURORA);
+     GXParam1u16(command);
+@@ -379,6 +423,13 @@ unsigned long long g_trace_present_scope_frame = 0ull;
+ bool g_trace_frame_begun = false;
+ unsigned long long g_trace_frames_recorded = 0ull;
+ gxruntime::aurora_recomp::trace::TraceWriter g_trace_writer;
++// A short mid-game window normally contains only ranges the shadow frontend
++// resolves while recording. Textures loaded during boot therefore disappear
++// when the trace is replayed in a fresh process. This opt-in baseline records
++// MEM1 once before the first FRAME_BEGIN, making a targeted pixel capture
++// self-contained without changing normal trace size or runtime behavior.
++bool g_trace_capture_mem1_baseline = false;
++bool g_trace_mem1_baseline_written = false;
+ // (guest_addr,size) -> content FNV across the whole recording window;
+ // suppresses re-recording unchanged memory (menu scenes re-resolve the same
+ // textures every frame — per-frame dedup made 61-frame traces ~57MB, cross-
+@@ -418,6 +469,29 @@ bool trace_open_now() {
+         g_trace_armed = false;
+         return false;
+     }
++    if (g_trace_capture_mem1_baseline && !g_trace_mem1_baseline_written) {
++        const void* data = nullptr;
++        u32 available = 0;
++        if (g_guest_address_resolver != nullptr &&
++            g_guest_address_resolver(g_guest_address_resolver_user, 0x80000000u,
++                                     header.mem1_size,
++                                     DOL_GUEST_ADDRESS_VIRTUAL,
++                                     DOL_GUEST_RESOURCE_GENERIC, &data,
++                                     &available) &&
++            data != nullptr && available >= header.mem1_size) {
++            // Deliberately write directly: trace_should_record() has not
++            // emitted FRAME_BEGIN yet, and calling trace_record_mem_update()
++            // here would recurse through trace_should_record().
++            g_trace_writer.mem_update(0x80000000u, data, header.mem1_size);
++            g_trace_mem1_baseline_written = true;
++            std::fprintf(stderr, "[trace] wrote MEM1 baseline bytes=%u\n",
++                         header.mem1_size);
++        } else {
++            std::fprintf(stderr,
++                         "[trace] MEM1 baseline unavailable; continuing with "
++                         "windowed resolves only\n");
++        }
++    }
+     return true;
+ }
+ 
+@@ -904,6 +978,8 @@ bool dol_aurora_initialize(int argc, char** argv,
+     g_graphics_log = backend_config->graphics_logging;
+     g_force_untextured = backend_config->force_untextured;
+     g_frame_pacing_log = std::getenv("DOL_FRAME_PACING_LOG") != nullptr;
++    g_pacing_last_time = {};
++    g_pacing_last_present = 0;
+ #if GXRUNTIME_HAS_AURORA_RECOMP
+     g_shadow_light_log_enabled =
+         std::getenv("DOL_AURORA_RECOMP_DRAW_LIGHT_LOG") != nullptr;
+@@ -937,6 +1013,9 @@ bool dol_aurora_initialize(int argc, char** argv,
+     g_trace_present_scope_frame = 0ull;
+     g_trace_frame_begun = false;
+     g_trace_frames_recorded = 0ull;
++    g_trace_capture_mem1_baseline =
++        std::getenv("DOL_AURORA_RECOMP_TRACE_MEM1_SNAPSHOT") != nullptr;
++    g_trace_mem1_baseline_written = false;
+     g_trace_mem_dedup.clear();
+     const char* trace_out = std::getenv("DOL_AURORA_RECOMP_TRACE_OUT");
+     if (trace_out != nullptr && trace_out[0] != '\0') {
+@@ -970,13 +1049,16 @@ bool dol_aurora_initialize(int argc, char** argv,
+         std::fprintf(stderr, "[trace] recording armed path=%s frames=%llu:%llu\n",
+                      g_trace_path.c_str(), g_trace_first_frame,
+                      g_trace_last_frame);
++        if (g_trace_capture_mem1_baseline)
++            std::fprintf(stderr,
++                         "[trace] MEM1 baseline capture enabled "
++                         "(DOL_AURORA_RECOMP_TRACE_MEM1_SNAPSHOT)\n");
+     }
+-    // 63/Mfin default flip: gxcore is the renderer. Opt out only with
+-    // DOL_GX_CORE=0 (kept as an escape hatch while the live Aurora gx layer
+-    // is still present in tree).
++    // GXCore is the product parity path. The live Aurora GX renderer remains
++    // available as an explicit diagnostic opt-out.
+     {
+         const char* core_env = std::getenv("DOL_GX_CORE");
+-        g_gx_core_enabled = !(core_env != nullptr && core_env[0] == '0');
++        g_gx_core_enabled = core_env == nullptr || core_env[0] != '0';
+     }
+     g_shadow_frontend_enabled =
+         std::getenv("DOL_AURORA_RECOMP_FRONTEND_SHADOW") != nullptr ||
+@@ -988,9 +1070,13 @@ bool dol_aurora_initialize(int argc, char** argv,
+         g_core_rejected = 0;
+         aurora::gfx::gxcore::reset_texture_cache();
+         std::fprintf(stderr,
+-                     "[gx-core] renderer = gxcore (default): draws route "
++                     "[gx-core] renderer = gxcore (product default): draws route "
+                      "through the Dolphin-ported gxcore, live Aurora gx layer "
+                      "bypassed\n");
++    } else {
++        std::fprintf(stderr,
++                         "[gfx] renderer = live Aurora GX (diagnostic opt-out); "
++                         "set DOL_GX_CORE=1 or omit it for GXCore product parity\n");
+     }
+     g_shadow_frontend_failed = false;
+     g_shadow_frontend.reset(nullptr);
+@@ -1036,8 +1122,13 @@ bool dol_aurora_initialize(int argc, char** argv,
+         audio_ms_env("DOL_AUDIO_MAX_QUEUE_MS", 250, g_audio_prebuffer_ms, 1000);
+     g_audio_push_count = 0;
+     g_audio_throttle_count = 0;
++    g_audio_drop_count = 0;
++    g_audio_silent_drop_count = 0;
++    g_audio_signal_drop_count = 0;
++    g_audio_silent_skip_count = 0;
+     g_audio_low_log_push = 0;
+     g_audio_sample_rate = 32000;
++    g_audio_frequency_ratio = 1.0f;
+ 
+     if (SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+         SDL_AudioSpec spec{};
+@@ -1056,7 +1147,7 @@ bool dol_aurora_initialize(int argc, char** argv,
+     }
+ 
+     poll_events();
+-    g_frame_open = !g_should_quit && aurora_begin_frame();
++    g_frame_open = !g_should_quit.load(std::memory_order_acquire) && aurora_begin_frame();
+     install_platform_ops();
+     return true;
+ }
+@@ -1123,6 +1214,100 @@ void dol_aurora_set_efb_frame_fill(DolAuroraEfbFrameFillFn fn, void* user) {
+     }
+ }
+ 
++void dol_aurora_poke_color(uint16_t x, uint16_t y, uint32_t argb) {
++    aurora::gfx::efb_readback::poke_color(x, y, argb);
++}
++
++bool dol_aurora_renderer_diagnostics(DolAuroraRendererDiagnostics* out) {
++    if (out == nullptr)
++        return false;
++    *out = {};
++    out->presents = g_present_count;
++    out->fifo_bytes_current_frame = g_fifo_bytes;
++    out->initialized = g_initialized ? 1u : 0u;
++    out->frame_open = g_frame_open ? 1u : 0u;
++    for (const auto& texture : aurora::gx::g_gxState.textures) {
++        if (texture)
++            ++out->bound_textures;
++    }
++    for (const auto& texture : aurora::gx::g_gxState.loadedTextures) {
++        if (texture.data != nullptr)
++            ++out->loaded_textures;
++    }
++    for (const auto& tlut : aurora::gx::g_gxState.loadedTluts) {
++        if (tlut.data != nullptr)
++            ++out->loaded_tluts;
++    }
++    for (const auto& array : aurora::gx::g_gxState.arrays) {
++        if (array.data != nullptr)
++            ++out->vertex_arrays;
++    }
++    out->copy_textures = static_cast<uint32_t>(
++        aurora::gx::g_gxState.copyTextures.size() +
++        aurora::gx::g_gxState.copyTextureCache.size());
++    for (const auto& texture : g_pending_textures) {
++        if (texture.valid)
++            ++out->pending_textures;
++    }
++    for (const auto& tlut : g_pending_tluts) {
++        if (tlut.valid)
++            ++out->pending_tluts;
++    }
++    return true;
++}
++
++// A1 quick-boot: save/restore the shadow frontend's parsed GX state so a
++// restored guest resumes with the renderer state it expects. The blob is
++// opaque; size via dol_aurora_frontend_save_state(nullptr, &size).
++bool dol_aurora_frontend_save_state(void* dst, uint32_t* size) {
++    if (size != nullptr)
++        *size = g_shadow_frontend_enabled
++                    ? dol_gx_recomp_save_state_size()
++                    : 0u;
++    if (dst == nullptr || !g_shadow_frontend_enabled)
++        return g_shadow_frontend_enabled;
++    return dol_gx_recomp_save_state(&g_shadow_frontend.state(),
++                                    static_cast<uint8_t*>(dst));
++}
++
++bool dol_aurora_frontend_restore_state(const void* src, uint32_t size) {
++    if (src == nullptr || !g_shadow_frontend_enabled)
++        return false;
++    if (size < dol_gx_recomp_save_state_size())
++        return false;
++    g_shadow_frontend_failed = false;
++    if (!dol_gx_recomp_restore_state(&g_shadow_frontend.state(),
++                                     static_cast<const uint8_t*>(src)))
++        return false;
++
++    // QuickBoot restores the parser's CP array table, but the gxcore consumer
++    // owns a second copy used to resolve indexed vertex spans. A fresh process
++    // starts that table empty; leaving it empty makes character meshes fetch
++    // guest RAM[0] at stride 0 while direct/static geometry still looks fine.
++    // Restore these directly rather than synthesizing packets: packet sequence
++    // numbers belong to the live frontend, and consuming fake ones would make
++    // its next real packet look stale/out of order.
++    if (g_gx_core_enabled)
++        g_core_sink.restore_frontend_bindings(g_shadow_frontend.state());
++    return true;
++}
++
++// A1 quick-boot: save/restore the gxcore sink's applied register state (the
++// pipeline state the draw plans read). Size via ...save_state(nullptr, &size).
++bool dol_aurora_gxcore_save_state(void* dst, uint32_t* size) {
++    if (size != nullptr)
++        *size = 0u;
++    if (g_gx_core_enabled)
++        return g_core_sink.save_state(dst, size) != 0u || dst == nullptr;
++    return false;
++}
++
++bool dol_aurora_gxcore_restore_state(const void* src, uint32_t size) {
++    if (!g_gx_core_enabled || src == nullptr)
++        return false;
++    return g_core_sink.restore_state(src, size);
++}
++
+ void dol_aurora_shutdown(void) {
+     g_efb_frame_fill = nullptr;
+     g_efb_frame_fill_user = nullptr;
+@@ -1133,6 +1318,7 @@ void dol_aurora_shutdown(void) {
+         aurora_end_frame();
+         g_frame_open = false;
+     }
++
+ #if GXRUNTIME_HAS_AURORA_RECOMP
+     // C2: ensure live --gap-report sees gxcore rows even if the host forgot to
+     // call dol_aurora_flush_gap_report before write_json (main does call it).
+@@ -1147,6 +1333,11 @@ void dol_aurora_shutdown(void) {
+     }
+ #endif
+     if (g_audio_stream != nullptr) {
++        if (g_audio_queue_log)
++            std::fprintf(stderr,
++                         "[audio-queue] summary drops=%llu silent=%llu signal=%llu ratio=%.3f\n",
++                         g_audio_drop_count, g_audio_silent_drop_count,
++                         g_audio_signal_drop_count, g_audio_frequency_ratio);
+         SDL_DestroyAudioStream(g_audio_stream);
+         g_audio_stream = nullptr;
+         g_audio_playing = false;
+@@ -1159,12 +1350,15 @@ void dol_aurora_shutdown(void) {
+ }
+ 
+ bool aurora_backend_should_quit(void) {
+-    return g_should_quit;
++    return g_should_quit.load(std::memory_order_acquire);
+ }
+ 
+ void aurora_backend_present(void) {
+     if (!g_initialized)
+         return;
++    // Perf instrumentation: wall time for the whole present path (end_frame,
++    // EFB readback fill, surface present). Reported in the frame-pacing log.
++    const auto t_present_begin = std::chrono::steady_clock::now();
+ #if GXRUNTIME_HAS_AURORA_RECOMP
+     // gxcore accumulates the frame's draws as their spans complete; the final
+     // pending draw is only planned at the frame boundary. Submit it into the
+@@ -1203,23 +1397,43 @@ void aurora_backend_present(void) {
+     // Host EFB fill: push latest present-source snapshot into software backing
+     // (async map may land next present; continuous keeps the pipeline fed).
+     if (g_efb_frame_fill != nullptr) {
+-        const std::uint8_t* rgba = nullptr;
+         std::uint32_t w = 0;
+         std::uint32_t h = 0;
+-        if (aurora::gfx::efb_readback::peek(&rgba, &w, &h) && rgba != nullptr &&
+-            w > 0u && h > 0u) {
+-            g_efb_frame_fill(rgba, w, h, g_efb_frame_fill_user);
++        if (aurora::gfx::efb_readback::copy_latest(g_efb_frame_fill_pixels, &w,
++                                                   &h) &&
++            !g_efb_frame_fill_pixels.empty() && w > 0u && h > 0u) {
++            g_efb_frame_fill(g_efb_frame_fill_pixels.data(), w, h,
++                             g_efb_frame_fill_user);
+         }
+     }
+     ++g_present_count;
+     if (g_frame_pacing_log &&
+         (g_present_count <= 10 || (g_present_count % 60) == 0)) {
+         const AuroraStats* stats = aurora_get_stats();
++        const auto t_pacing_now = std::chrono::steady_clock::now();
++        double host_present_hz = 0.0;
++        if (g_pacing_last_present != 0) {
++            const double cadence_seconds =
++                std::chrono::duration<double>(t_pacing_now - g_pacing_last_time)
++                    .count();
++            if (cadence_seconds > 0.0)
++                host_present_hz =
++                    static_cast<double>(g_present_count - g_pacing_last_present) /
++                    cadence_seconds;
++        }
++        g_pacing_last_time = t_pacing_now;
++        g_pacing_last_present = g_present_count;
++        const double presentMs =
++            std::chrono::duration<double, std::milli>(
++                std::chrono::steady_clock::now() - t_present_begin)
++                .count();
+         std::fprintf(stderr,
+-                     "[frame-pacing] frame=%llu fps=%.1f draws=%u "
++                     "[frame-pacing] frame=%llu hostPresentHz=%.1f surfaceFps=%.1f "
++                     "presentMs=%.2f draws=%u "
+                      "texture-upload=%u fifo=%llu\n",
+-                     g_present_count, aurora_get_fps(), stats->drawCallCount,
+-                     stats->lastTextureUploadSize, g_fifo_bytes);
++                     g_present_count, host_present_hz, aurora_get_fps(), presentMs,
++                     stats->drawCallCount, stats->lastTextureUploadSize,
++                     g_fifo_bytes);
+     }
+     if (g_graphics_log) {
+         const AuroraStats* s = aurora_get_stats();
+@@ -1357,11 +1571,15 @@ void aurora_backend_present(void) {
+         const auto& gx = aurora::gx::g_gxState;
+         std::fprintf(stderr,
+                      "[gfx] frame=%llu fifo=%llu draws=%u merged=%u verts=%u "
+-                     "uniforms=%u indices=%u textures=%u fps=%.1f\n",
++                     "uniforms=%u indices=%u textures=%u missingTex=%llu zeroTex=%llu blackTex=%llu fps=%.1f\n",
+                      g_present_count, g_fifo_bytes, stats->drawCallCount,
+                      stats->mergedDrawCallCount, stats->lastVertSize,
+                      stats->lastUniformSize, stats->lastIndexSize,
+-                     stats->lastTextureUploadSize, aurora_get_fps());
++                     stats->lastTextureUploadSize,
++                     (unsigned long long)aurora::gx::missing_texture_bind_count(),
++                     (unsigned long long)aurora::gx::zero_texture_payload_count(),
++                     (unsigned long long)aurora::gx::black_texture_payload_count(),
++                     aurora_get_fps());
+         std::fprintf(
+             stderr,
+             "[gfx] parsed-state tev=%u texgen=%u chans=%u ind=%u cull=%u "
+@@ -1431,8 +1649,11 @@ void aurora_backend_present(void) {
+     }
+     const unsigned long long present_fifo = g_fifo_bytes;
+     g_fifo_bytes = 0;
+-    poll_events();
+-    if (!g_should_quit) {
++    // The EFB-readback iOS host uses native SwiftUI/GameController input.
++    // Do not poll the hidden, UIKit-backed SDL window from the guest worker.
++    if (!ballpad_efb_readback_only())
++        poll_events();
++    if (!g_should_quit.load(std::memory_order_acquire)) {
+         g_frame_open = aurora_begin_frame();
+ #if GXRUNTIME_HAS_AURORA_RECOMP
+         g_shadow_transform_next_draw_index = 0;
+@@ -1449,6 +1670,18 @@ void aurora_backend_present(void) {
+                      g_present_count, present_fifo);
+ }
+ 
++unsigned long long aurora_present_count(void) { return g_present_count; }
++
++void dol_aurora_gxcore_notify_texture_changed(uint32_t guest_address) {
++#if GXRUNTIME_HAS_AURORA_RECOMP
++  aurora::gfx::gxcore::notify_texture_content_changed(guest_address);
++#endif
++}
++
++void dol_platform_notify_texture_changed(u32 guest_address) {
++  dol_aurora_gxcore_notify_texture_changed(guest_address);
++}
++
+ void aurora_backend_mark_gx_begin(void) {
+     g_draw_opcode_pending = true;
+ }
+@@ -1779,6 +2012,10 @@ bool aurora_backend_pad_init(void) {
+     return true;
+ }
+ 
++// Ballpad: touch overlay merge hook. Implemented in host/src/ballpad_pad.c.
++// Returns 1 if a virtual pad is present for the port (and fills *out).
++extern "C" int ballpad_host_pad_merge(int port, DolPadState* out);
++
+ u32 aurora_backend_pad_read(DolPadState state[4]) {
+     PADStatus status[4]{};
+     const u32 motor_mask = PADRead(status);
+@@ -1796,6 +2033,11 @@ u32 aurora_backend_pad_read(DolPadState state[4]) {
+             .error = status[i].err,
+         };
+     }
++    // Touch overlay wins on port 0 when a virtual pad is active.
++    DolPadState touch{};
++    if (ballpad_host_pad_merge(0, &touch) != 0) {
++        state[0] = touch;
++    }
+     return motor_mask;
+ }
+ 
+@@ -1845,10 +2087,55 @@ void aurora_backend_audio_push(const s16* samples, u32 frames) {
+     const int max_queued_bytes = bytes_per_second * g_audio_max_queue_ms / 1000;
+     const int bytes = static_cast<int>(frames * 2u * sizeof(s16));
+     g_audio_push_count++;
++    bool has_signal = false;
++    for (u32 i = 0; i < frames * 2u; ++i) {
++        if (samples[i] != 0) {
++            has_signal = true;
++            break;
++        }
++    }
+ 
+     int queued = SDL_GetAudioStreamQueued(g_audio_stream);
++    // The Simulator's default output clock can drift slightly from the
++    // guest's AID clock. Use the bounded queue as a soft PLL: consume at most
++    // 5% faster while the queue is above the prebuffer target, then return to
++    // unity so normal playback retains its original pitch and timing.
++    const int target_queue_bytes = bytes_per_second * g_audio_prebuffer_ms / 1000;
++    const int queue_span = max_queued_bytes - target_queue_bytes;
++    float desired_ratio = 1.0f;
++    if (queue_span > 0 && queued > target_queue_bytes) {
++        const float fill = static_cast<float>(queued - target_queue_bytes) /
++                           static_cast<float>(queue_span);
++        // Start correcting as soon as the queue rises above prebuffer; the
++        // initial 1% floor prevents startup bursts from reaching the cap.
++        desired_ratio = 1.01f + std::min(0.04f, std::max(0.0f, fill) * 0.04f);
++    }
++    if (std::abs(desired_ratio - g_audio_frequency_ratio) >= 0.002f) {
++        if (SDL_SetAudioStreamFrequencyRatio(g_audio_stream, desired_ratio))
++            g_audio_frequency_ratio = desired_ratio;
++        else if (g_audio_queue_log)
++            std::fprintf(stderr, "[audio-queue] pll update failed ratio=%.3f: %s\n",
++                         desired_ratio, SDL_GetError());
++    }
++    // All-zero DMA chunks carry no audible content. When the consumer is
++    // already above the prebuffer target, shed only these chunks so signal
++    // packets keep the bounded queue capacity during clock starvation.
++    if (!has_signal && queued > target_queue_bytes) {
++        ++g_audio_silent_skip_count;
++        if (g_audio_queue_log &&
++            (g_audio_silent_skip_count <= 8 ||
++             (g_audio_silent_skip_count % 100) == 0))
++            std::fprintf(stderr,
++                         "[audio-queue] silent-skip push=%llu queued=%d skips=%llu\n",
++                         g_audio_push_count, queued, g_audio_silent_skip_count);
++        return;
++    }
++    // Audio DMA is the guest's real-time clock. Preserve a packet when the
++    // simulator's output device briefly falls behind; a bounded sub-frame
++    // wait is preferable to introducing an audible gap by dropping it.
++    constexpr unsigned kMaxAudioWaitMs = 16;
+     unsigned waited_ms = 0;
+-    while (queued > max_queued_bytes && waited_ms < 20u) {
++    while (queued > max_queued_bytes && waited_ms < kMaxAudioWaitMs) {
+         g_audio_throttle_count++;
+         if (g_audio_queue_log &&
+             (g_audio_throttle_count <= 8 ||
+@@ -1862,6 +2149,28 @@ void aurora_backend_audio_push(const s16* samples, u32 frames) {
+         waited_ms++;
+         queued = SDL_GetAudioStreamQueued(g_audio_stream);
+     }
++    if (queued > max_queued_bytes && !has_signal) {
++        // A silent DMA packet carries no audible content and can be discarded
++        // after the bounded wait. Signal-bearing packets are different: the
++        // guest audio stream is ordered, so dropping one introduces an
++        // audible discontinuity and can make later group timing appear broken.
++        ++g_audio_drop_count;
++        ++g_audio_silent_drop_count;
++        if (g_audio_queue_log &&
++            (g_audio_drop_count <= 8 || (g_audio_drop_count % 100) == 0))
++            std::fprintf(stderr,
++                         "[audio-queue] drop push=%llu queued=%d max=%d signal=%u "
++                         "drops=%llu silentDrops=%llu signalDrops=%llu\n",
++                         g_audio_push_count, queued, max_queued_bytes,
++                         has_signal ? 1u : 0u, g_audio_drop_count,
++                         g_audio_silent_drop_count, g_audio_signal_drop_count);
++        return;
++    }
++    if (queued > max_queued_bytes && has_signal && g_audio_queue_log)
++        std::fprintf(stderr,
++                     "[audio-queue] signal-overflow-preserved push=%llu "
++                     "queued=%d max=%d\n",
++                     g_audio_push_count, queued, max_queued_bytes);
+ 
+     const bool low_queue =
+         queued >= 0 && queued < bytes_per_second / 100;
+@@ -1921,3 +2230,7 @@ void install_platform_ops() {
+     dol_platform_install(&ops);
+ }
+ } // namespace
++
++extern "C" void ballpad_arm_efb_readback(void) {
++  aurora::gfx::efb_readback::set_continuous(true);
++}
+diff --git a/graphics/aurora/cmake/aurora_gx.cmake b/graphics/aurora/cmake/aurora_gx.cmake
+index 349237d..cd6b606 100644
+--- a/graphics/aurora/cmake/aurora_gx.cmake
++++ b/graphics/aurora/cmake/aurora_gx.cmake
+@@ -3,6 +3,7 @@ add_library(aurora_gx STATIC
+         lib/gfx/common.cpp
+         lib/gfx/depth_peek.cpp
+         lib/gfx/efb_readback.cpp
++        lib/gfx/xfb_readback.cpp
+         lib/gfx/plane_capture.cpp
+         lib/gfx/bounding_box.cpp
+         lib/gfx/pipeline_cache.cpp
+diff --git a/graphics/aurora/include/aurora/gfx.h b/graphics/aurora/include/aurora/gfx.h
+index a13ce39..8cc4c2f 100644
+--- a/graphics/aurora/include/aurora/gfx.h
++++ b/graphics/aurora/include/aurora/gfx.h
+@@ -32,6 +32,9 @@ const AuroraStats* aurora_get_stats();
+ float aurora_get_fps();
+ 
+ void aurora_enable_vsync(bool enabled);
++/* Supersample the EFB render target (1x = 640x528 baseline). Recreates the
++ * EFB targets at the next surface refresh. Valid 1..4. */
++void aurora_set_efb_scale(uint32_t scale);
+ 
+ /*
+  * EFB readback (GXRuntime recomp patch): arm a one-shot copy of the next
+diff --git a/graphics/aurora/lib/aurora.cpp b/graphics/aurora/lib/aurora.cpp
+index b09ef4d..31e2f4c 100644
+--- a/graphics/aurora/lib/aurora.cpp
++++ b/graphics/aurora/lib/aurora.cpp
+@@ -175,6 +175,10 @@ AuroraInfo initialize(int argc, char* argv[], const AuroraConfig& config) noexce
+   imgui::create_context();
+ #endif
+   const auto size = window::get_window_size();
++  // The EFB-readback host opens its first frame on the UIKit main thread, then
++  // runs guest rendering on a worker. Preserve that safe initial layout for
++  // later worker-side ImGui setup.
++  window::set_cached_window_size(size);
+   Log.info("Using framebuffer size {}x{} scale {}", size.fb_width, size.fb_height, size.scale);
+ #ifdef AURORA_ENABLE_GX
+   if (g_config.imGuiInitCallback != nullptr) {
+@@ -224,7 +228,11 @@ const AuroraEvent* update() noexcept {
+ bool begin_frame() noexcept {
+   ZoneScoped;
+ #ifdef AURORA_ENABLE_GX
+-  {
++  static const bool s_efbReadbackOnly = [] {
++    const char* value = getenv("BALLPAD_EFB_NATIVE");
++    return value != nullptr && value[0] != '\0' && value[0] != '0';
++  }();
++  if (!s_efbReadbackOnly) {
+     if (!window::is_presentable()) {
+       webgpu::release_surface();
+       return false;
+@@ -238,9 +246,12 @@ bool begin_frame() noexcept {
+         return false;
+       }
+     }
++  } else if (!window::is_presentable()) {
++    return false;
+   }
+ 
+-  imgui::new_frame(window::get_window_size());
++  imgui::new_frame(s_efbReadbackOnly ? window::get_cached_window_size()
++                                     : window::get_window_size());
+   if (!gfx::begin_frame()) {
+     return false;
+   }
+@@ -255,6 +266,13 @@ void end_frame() noexcept {
+   gfx::finish();
+   auto imguiDrawData = imgui::freeze();
+ 
++  // EFB-readback-only mode (iOS product): the visible output comes from the
++  // EFB readback, and the swapchain present is invisible. On some simulators
++  // the swapchain never drains headlessly, so GetCurrentTexture/Present block
++  // the render worker for hundreds of ms per frame. Skip the whole swapchain
++  // path (the EFB render passes + readback still run).
++  static const bool s_efbReadbackOnly = getenv("BALLPAD_EFB_NATIVE") != nullptr;
++
+   // E7 present-from-XFB: VI current → GPU Virtual-XFB, else YUYV-from-RAM
+   // decode, else EFB-direct (Strikers when no RAM XFB / match fails).
+   const std::uint32_t xfbAddr = vi::xfb_black() ? 0u : vi::current_xfb();
+@@ -288,21 +306,23 @@ void end_frame() noexcept {
+     wgpu::Texture currentTexture;
+     wgpu::TextureView currentView;
+     auto surfaceStatus = wgpu::SurfaceGetCurrentTextureStatus::Error;
+-    {
+-      window::SurfaceLock surfaceLock;
+-      if (window::is_presentable() && g_surface) {
+-        ZoneScopedN("Acquire texture");
+-        wgpu::SurfaceTexture surfaceTexture;
+-        g_surface.GetCurrentTexture(&surfaceTexture);
+-        surfaceStatus = surfaceTexture.status;
+-        if (surfaceStatus == wgpu::SurfaceGetCurrentTextureStatus::SuccessOptimal) {
+-          currentTexture = std::move(surfaceTexture.texture);
+-          currentView = currentTexture.CreateView();
++    if (!s_efbReadbackOnly) {
++      {
++        window::SurfaceLock surfaceLock;
++        if (window::is_presentable() && g_surface) {
++          ZoneScopedN("Acquire texture");
++          wgpu::SurfaceTexture surfaceTexture;
++          g_surface.GetCurrentTexture(&surfaceTexture);
++          surfaceStatus = surfaceTexture.status;
++          if (surfaceStatus == wgpu::SurfaceGetCurrentTextureStatus::SuccessOptimal) {
++            currentTexture = std::move(surfaceTexture.texture);
++            currentView = currentTexture.CreateView();
++          }
+         }
+       }
+     }
+ 
+-    const bool canPresent = currentTexture && currentView;
++    const bool canPresent = !s_efbReadbackOnly && currentTexture && currentView;
+     if (canPresent) {
+       wgpu::BindGroup presentBindGroup;
+       if (rmlBindGroup && !rmlOverlay) {
+@@ -370,8 +390,6 @@ void end_frame() noexcept {
+         imgui::render(pass, imguiDrawData);
+         pass.End();
+       }
+-    } else {
+-      Log.info("Skipping present; window not presentable");
+     }
+     webgpu::gpu_prof::frame_end(encoder);
+     const wgpu::CommandBufferDescriptor cmdBufDescriptor{.label = "Redraw command buffer"};
+@@ -381,46 +399,55 @@ void end_frame() noexcept {
+       g_queue.Submit(1, &buffer);
+     }
+     webgpu::gpu_prof::after_submit();
+-    if (canPresent && g_surface) {
+-      ZoneScopedN("Present");
+-      wgpu::ConvertibleStatus status = wgpu::Status::Error;
+-      {
+-        window::SurfaceLock surfaceLock;
+-        if (window::is_presentable()) {
+-          status = g_surface.Present();
++    // Native EFB/readback hosts have no visible swapchain Present(), but the
++    // submitted command buffer is still a completed game frame. Advance the
++    // shared present clock here so frame-start pacing and audio timing do not
++    // remain permanently disabled on iOS.
++    if (s_efbReadbackOnly) {
++      gfx::after_present();
++    }
++    if (!s_efbReadbackOnly) {
++      if (canPresent && g_surface) {
++        ZoneScopedN("Present");
++        wgpu::ConvertibleStatus status = wgpu::Status::Error;
++        {
++          window::SurfaceLock surfaceLock;
++          if (window::is_presentable()) {
++            status = g_surface.Present();
++          }
+         }
+-      }
+-      if (status) {
+-        gfx::after_present();
+-      } else {
+-        Log.warn("Surface present failed");
+-        webgpu::release_surface();
+-      }
+-    } else if (g_surface) {
+-      switch (surfaceStatus) {
+-      case wgpu::SurfaceGetCurrentTextureStatus::Timeout:
+-        Log.warn("Surface texture acquisition timed out");
+-        break;
+-      case wgpu::SurfaceGetCurrentTextureStatus::SuccessSuboptimal:
+-      case wgpu::SurfaceGetCurrentTextureStatus::Outdated:
+-        Log.info("Surface texture is {}, reconfiguring swapchain", magic_enum::enum_name(surfaceStatus));
+-        window::push_custom_event(window::CustomEvent::RefreshSurface);
+-        break;
+-      case wgpu::SurfaceGetCurrentTextureStatus::Lost:
+-        Log.warn("Surface texture is {}, releasing surface", magic_enum::enum_name(surfaceStatus));
+-        webgpu::release_surface();
+-        break;
+-      case wgpu::SurfaceGetCurrentTextureStatus::Error:
+-        Log.warn("Surface texture is {}, dropping surface", magic_enum::enum_name(surfaceStatus));
+-        g_surface = {};
+-        break;
+-      default:
+-        if (!window::is_presentable()) {
+-          webgpu::release_surface();
++        if (status) {
++          gfx::after_present();
+         } else {
+-          Log.error("Failed to get surface texture: {}", magic_enum::enum_name(surfaceStatus));
++          Log.warn("Surface present failed");
++          webgpu::release_surface();
++        }
++      } else if (g_surface) {
++        switch (surfaceStatus) {
++        case wgpu::SurfaceGetCurrentTextureStatus::Timeout:
++          Log.warn("Surface texture acquisition timed out");
++          break;
++        case wgpu::SurfaceGetCurrentTextureStatus::SuccessSuboptimal:
++        case wgpu::SurfaceGetCurrentTextureStatus::Outdated:
++          Log.info("Surface texture is {}, reconfiguring swapchain", magic_enum::enum_name(surfaceStatus));
++          window::push_custom_event(window::CustomEvent::RefreshSurface);
++          break;
++        case wgpu::SurfaceGetCurrentTextureStatus::Lost:
++          Log.warn("Surface texture is {}, releasing surface", magic_enum::enum_name(surfaceStatus));
++          webgpu::release_surface();
++          break;
++        case wgpu::SurfaceGetCurrentTextureStatus::Error:
++          Log.warn("Surface texture is {}, dropping surface", magic_enum::enum_name(surfaceStatus));
++          g_surface = {};
++          break;
++        default:
++          if (!window::is_presentable()) {
++            webgpu::release_surface();
++          } else {
++            Log.error("Failed to get surface texture: {}", magic_enum::enum_name(surfaceStatus));
++          }
++          break;
+         }
+-        break;
+       }
+     }
+     gfx::after_submit();
+diff --git a/graphics/aurora/lib/dolphin/gx/GXFrameBuffer.cpp b/graphics/aurora/lib/dolphin/gx/GXFrameBuffer.cpp
+index 459b908..6197290 100644
+--- a/graphics/aurora/lib/dolphin/gx/GXFrameBuffer.cpp
++++ b/graphics/aurora/lib/dolphin/gx/GXFrameBuffer.cpp
+@@ -57,7 +57,13 @@ void copy_tex(const void* dest, GXBool clear) noexcept {
+                            : GX_TF_RGBA8;
+       handle = gfx::new_render_texture(dstWidth, dstHeight, fmt, "Resolved Texture");
+     }
+-    it = g_gxState.copyTextureCache.emplace(key, GXState::CopyTextureRef{.handle = handle, .revision = 0}).first;
++    it = g_gxState.copyTextureCache.emplace(
++        key, GXState::CopyTextureRef{.handle = handle,
++                                     .revision = 0,
++                                     .width = dstWidth,
++                                     .height = dstHeight,
++                                     .format = texCopyFmt})
++             .first;
+   }
+   auto& handle = it->second;
+ 
+diff --git a/graphics/aurora/lib/gfx/common.cpp b/graphics/aurora/lib/gfx/common.cpp
+index a64dd2d..7636b09 100644
+--- a/graphics/aurora/lib/gfx/common.cpp
++++ b/graphics/aurora/lib/gfx/common.cpp
+@@ -24,6 +24,8 @@
+ 
+ #include <atomic>
+ #include <chrono>
++#include <cstdio>
++#include <cstdlib>
+ #include <deque>
+ #include <mutex>
+ #include <optional>
+@@ -340,10 +342,6 @@ static void wait_for_gpu_progress(std::chrono::nanoseconds sleepDuration) {
+ 
+ static void pace_frame_start() {
+   ZoneScopedN("Frame start pacing");
+-  if (g_frameSlots.free_count() == FrameSlotCount) {
+-    return;
+-  }
+-
+   const int64_t lastPresentNs = g_lastPresentNs.load(std::memory_order_acquire);
+   const int64_t presentPeriodNs = g_presentPeriodNs.load(std::memory_order_acquire);
+   const int64_t cpuFrameTimeNs = g_cpuFrameTimeNs.load(std::memory_order_acquire);
+@@ -434,6 +432,10 @@ static FramePacket& current_frame_packet() {
+ 
+ static RenderPassList& current_render_passes() { return current_frame_packet().renderPasses; }
+ 
++bool is_recording_frame() noexcept { return g_recordingFrame != nullptr; }
++
++static bool have_active_frame_packet() { return is_recording_frame(); }
++
+ static StagingHighWater current_high_water(const FramePacket& frame) noexcept {
+   return {
+       .verts = static_cast<uint32_t>(frame.verts.size()),
+@@ -658,7 +660,8 @@ static void push_draw_command(ShaderDrawCommand data) {
+ }
+ 
+ Vec2<uint32_t> get_render_target_size() noexcept {
+-  if (g_currentRenderPass < current_render_passes().size()) {
++  if (have_active_frame_packet() &&
++      g_currentRenderPass < current_render_passes().size()) {
+     const auto& size = current_render_passes()[g_currentRenderPass].targetSize;
+     return {size.width, size.height};
+   }
+@@ -693,7 +696,13 @@ PipelineRef pipeline_ref(const clear::PipelineConfig& config) {
+ void resolve_pass(TextureHandle texture, ClipRect rect, bool clearColor, bool clearAlpha, bool clearDepth,
+                    Vec4<float> clearColorValue, float clearDepthValue, GXTexFmt resolveFormat,
+                    const EfbCopyFilterParams* filter) {
+-  // Resolve current render pass
++  // Resolve current render pass. Bail (like a dropped copy) when no frame
++  // packet or pass exists yet — e.g. guest GX writes arrive before the first
++  // aurora_begin_frame on embedded hosts.
++  if (!have_active_frame_packet() ||
++      g_currentRenderPass >= current_render_passes().size()) {
++    return;
++  }
+   auto& prevPass = current_render_passes()[g_currentRenderPass];
+   // GPNF §7: if plane capture armed for this copy, tag the pass for pre-resolve
+   // EFB color + depth snapshot at encode time.
+@@ -1179,6 +1188,7 @@ void shutdown() {
+ static bool wait_for_staging_buffer(size_t slot) {
+   ZoneScopedN("Wait for buffer map");
+   map_staging_buffer(slot);
++  const auto waitStart = PresentClock::now();
+   while (true) {
+     const auto mappingState = s_mappingStates[slot].load(std::memory_order_acquire);
+     if (mappingState == BufferMapState::Mapped) {
+@@ -1187,6 +1197,13 @@ static bool wait_for_staging_buffer(size_t slot) {
+     if (mappingState == BufferMapState::Unmapped) {
+       return false;
+     }
++    // Simulator guard: never wait forever on a buffer map; skip the frame so a
++    // stalled Metal queue cannot deadlock the guest loop.
++    if (PresentClock::now() - waitStart > std::chrono::milliseconds{500}) {
++      std::fprintf(stderr, "[aurora] staging buffer map stalled slot=%zu; skipping frame\n", slot);
++      Log.warn("aurora: staging buffer map stalled; skipping frame");
++      return false;
++    }
+     wait_for_gpu_progress(std::chrono::milliseconds{1});
+   }
+ }
+@@ -1194,6 +1211,7 @@ static bool wait_for_staging_buffer(size_t slot) {
+ static size_t acquire_frame_slot() {
+   ZoneScopedN("Acquire frame slot");
+   const auto waitStart = PresentClock::now();
++  static std::chrono::steady_clock::time_point s_lastStateDump{};
+   while (true) {
+     if (const auto slot = g_frameSlots.try_acquire()) {
+       const auto waitDuration = PresentClock::now() - waitStart;
+@@ -1201,6 +1219,37 @@ static size_t acquire_frame_slot() {
+       TracyPlot("aurora: frameSlotWaitMs", waitMs);
+       return *slot;
+     }
++    // Periodic state dump (diagnostics for the iPad slot-stall investigation).
++    // B4: env-gated (BALLPAD_SLOT_DUMP=1) so shipped runs stay quiet.
++    static const bool s_slotDump =
++        std::getenv("BALLPAD_SLOT_DUMP") != nullptr;
++    if (s_slotDump &&
++        PresentClock::now() - s_lastStateDump > std::chrono::seconds{2}) {
++      s_lastStateDump = PresentClock::now();
++      std::fprintf(stderr,
++                   "[aurora] state free=%zu pending=%zu deque=%zu idle=%d "
++                   "recording=%d frameIndex=%d\n",
++                   (size_t)g_frameSlots.free_count(),
++                   (size_t)render_worker::pending_items(),
++                   (size_t)render_worker::queue_length(),
++                   render_worker::is_idle() ? 1 : 0,
++                   g_recordingFrame != nullptr ? 1 : 0,
++                   (int)g_frameIndex);
++    }
++    // Simulator guard: never wait forever on a frame slot (a stalled Metal
++    // queue on some simulators never releases the previous frame). Skip the
++    // frame so the guest loop cannot deadlock; the next present retries.
++    if (PresentClock::now() - waitStart > std::chrono::milliseconds{500}) {
++      std::fprintf(stderr,
++                   "[aurora] frame slot stalled (%zu free, pending %zu, deque %zu, idle %d); skipping frame\n",
++                   (size_t)g_frameSlots.free_count(),
++                   (size_t)render_worker::pending_items(),
++                   (size_t)render_worker::queue_length(),
++                   render_worker::is_idle() ? 1 : 0);
++      Log.warn("aurora: frame slot stalled ({} free, queue {} items); skipping frame",
++               g_frameSlots.free_count(), render_worker::pending_items());
++      return FrameSlotCount; // sentinel: no slot acquired
++    }
+     wait_for_gpu_progress(std::chrono::microseconds{100});
+   }
+ }
+@@ -1221,8 +1270,11 @@ static std::optional<size_t> acquire_mapped_staging_buffer() {
+ 
+ bool begin_frame() {
+   ZoneScoped;
+-  // pace_frame_start();
++  pace_frame_start();
+   const size_t frameSlot = acquire_frame_slot();
++  if (frameSlot >= FrameSlotCount) {
++    return false;
++  }
+   const auto stagingSlot = acquire_mapped_staging_buffer();
+   if (!stagingSlot) {
+     g_frameSlots.release(frameSlot);
+@@ -1756,8 +1808,21 @@ static void render_pass(const wgpu::RenderPassEncoder& pass, FramePacket& frame,
+     switch (cmd.type) {
+     case CommandType::SetViewport: {
+       const auto& vp = cmd.data.setViewport;
+-      const float minDepth = gx::UseReversedZ ? 1.f - vp.zfar : vp.znear;
+-      const float maxDepth = gx::UseReversedZ ? 1.f - vp.znear : vp.zfar;
++      float minDepth = gx::UseReversedZ ? 1.f - vp.zfar : vp.znear;
++      float maxDepth = gx::UseReversedZ ? 1.f - vp.znear : vp.zfar;
++      // Dawn/Metal requires depths in [0, 1] and rejects IEEE -0.0 even
++      // though it compares equal to 0. Clamp out-of-range values and then
++      // canonicalize either signed zero to a positive literal before the
++      // WebGPU call.
++      if (!(minDepth >= 0.f)) minDepth = 0.f;
++      if (!(maxDepth <= 1.f)) maxDepth = 1.f;
++      if (minDepth == 0.f) minDepth = 0.f;
++      if (maxDepth == 0.f) maxDepth = 0.f;
++      if (minDepth > maxDepth) {
++        const float tmp = minDepth;
++        minDepth = maxDepth;
++        maxDepth = tmp;
++      }
+       pass.SetViewport(vp.left, vp.top, vp.width, vp.height, minDepth, maxDepth);
+     } break;
+     case CommandType::SetScissor: {
+diff --git a/graphics/aurora/lib/gfx/common.hpp b/graphics/aurora/lib/gfx/common.hpp
+index 37acf2b..445cf67 100644
+--- a/graphics/aurora/lib/gfx/common.hpp
++++ b/graphics/aurora/lib/gfx/common.hpp
+@@ -317,6 +317,10 @@ struct ConvRequest;
+ void queue_palette_conv(tex_palette_conv::ConvRequest req);
+ 
+ Range push_verts(const uint8_t* data, size_t length, size_t alignment);
++// True only while the record thread owns a FramePacket. Embedded hosts can
++// receive GX work between presents, so consumers must drop that work instead
++// of dereferencing the cleared recording packet.
++bool is_recording_frame() noexcept;
+ template <typename T>
+ static Range push_verts(ArrayRef<T> data, size_t alignment) {
+   return push_verts(reinterpret_cast<const uint8_t*>(data.data()), data.size() * sizeof(T), alignment);
+diff --git a/graphics/aurora/lib/gfx/efb_readback.cpp b/graphics/aurora/lib/gfx/efb_readback.cpp
+index 7af8fca..8fd03f3 100644
+--- a/graphics/aurora/lib/gfx/efb_readback.cpp
++++ b/graphics/aurora/lib/gfx/efb_readback.cpp
+@@ -4,6 +4,7 @@
+ #include "../webgpu/gpu.hpp"
+ 
+ #include <atomic>
++#include <chrono>
+ #include <cstring>
+ #include <mutex>
+ #include <vector>
+@@ -17,6 +18,10 @@ std::atomic_bool g_requested{false};
+ std::atomic_bool g_continuous{false};
+ bool g_inFlight = false;
+ bool g_ready = false;
++std::chrono::steady_clock::time_point g_mapPendingSince;
++uint64_t g_frameCounter = 0;
++constexpr uint64_t kReadbackThrottle = 4;  // one GPU readback per N frames
++constexpr auto kMapStallTimeout = std::chrono::milliseconds{300};
+ // In-flight copy geometry (worker-written, callback-read under g_mutex).
+ wgpu::Buffer g_buffer;
+ uint32_t g_copyWidth = 0;
+@@ -33,6 +38,8 @@ std::atomic<uint64_t> g_poke_color_fail{0};
+ std::atomic<uint64_t> g_poke_z_fail{0};
+ 
+ void complete_map(wgpu::MapAsyncStatus status, wgpu::StringView message) {
++  // after_submit submits/maps outside the lock, so the callback (inline or
++  // async) can take the mutex normally.
+   std::lock_guard lock{g_mutex};
+   if (status == wgpu::MapAsyncStatus::Success) {
+     const size_t byteSize =
+@@ -84,10 +91,16 @@ bool continuous() noexcept {
+ }
+ 
+ void after_submit() noexcept {
++  static const int s_diag = getenv("BALLPAD_DEBUG_EFB") != nullptr ? 1 : 0;
++  if (s_diag) Log.info("efb after_submit enter inFlight={}", g_inFlight);
+   const bool cont = g_continuous.load(std::memory_order_acquire);
+   if (!cont && !g_requested.load(std::memory_order_acquire)) {
+     return;
+   }
++  wgpu::CommandBuffer buffer{};
++  uint64_t byteSize = 0;
++  uint32_t width = 0;
++  uint32_t height = 0;
+   {
+     std::lock_guard lock{g_mutex};
+     if (g_inFlight) {
+@@ -111,11 +124,11 @@ void after_submit() noexcept {
+       g_requested.store(false, std::memory_order_release);
+       return;
+     }
+-    const uint32_t width = src.size.width;
+-    const uint32_t height = src.size.height;
++    width = src.size.width;
++    height = src.size.height;
+     // WebGPU requires 256-byte bytesPerRow alignment for texture->buffer.
+     const uint32_t bytesPerRow = (width * 4u + 255u) & ~255u;
+-    const uint64_t byteSize = static_cast<uint64_t>(bytesPerRow) * height;
++    byteSize = static_cast<uint64_t>(bytesPerRow) * height;
+     const wgpu::BufferDescriptor bufferDescriptor{
+         .label = "EFB Readback Buffer",
+         .usage = wgpu::BufferUsage::MapRead | wgpu::BufferUsage::CopyDst,
+@@ -131,6 +144,50 @@ void after_submit() noexcept {
+     g_copyFormat = format;
+     g_inFlight = true;
+ 
++    // BALLPAD_TEST_WHITE: overwrite present_source with known saturated colors
++    // before the copy, proving the texture->buffer->map readback is
++    // pixel-honest (white must come back 255). Format-aware byte order:
++    // write 0xFF in all channels for white (format-independent), and pure
++    // red-in-RGBA (0,0,255,255) which is blue-in-BGRA — either way saturated.
++    static const int s_test = getenv("BALLPAD_TEST_WHITE") != nullptr ? 1 : 0;
++    if (s_test) {
++      std::vector<uint8_t> testPixels(static_cast<size_t>(width) * height * 4u);
++      for (uint32_t y = 0; y < height; ++y) {
++        for (uint32_t x = 0; x < width; ++x) {
++          uint8_t* p = &testPixels[(static_cast<size_t>(y) * width + x) * 4u];
++          if (((x >> 5u) + (y >> 5u)) % 2u == 0u) {
++            p[0] = 0xFF; p[1] = 0xFF; p[2] = 0xFF; p[3] = 0xFF;  // white block
++          } else {
++            p[0] = 0x00; p[1] = 0x00; p[2] = 0x00; p[3] = 0xFF;  // black block
++          }
++        }
++      }
++      const wgpu::TexelCopyTextureInfo dst{
++          .texture = src.texture,
++      };
++      const wgpu::TexelCopyBufferLayout layout{
++          .offset = 0,
++          .bytesPerRow = bytesPerRow,
++          .rowsPerImage = height,
++      };
++      const wgpu::Extent3D ext{
++          .width = width,
++          .height = height,
++          .depthOrArrayLayers = 1,
++      };
++      webgpu::g_queue.WriteTexture(&dst, testPixels.data(),
++                                   static_cast<uint64_t>(bytesPerRow) * height,
++                                   &layout, &ext);
++      static bool s_traced = false;
++      if (!s_traced) {
++        s_traced = true;
++        std::fprintf(stderr,
++                     "[efb-test] wrote checkerboard %ux%u bytes=%llu\n", width,
++                     height,
++                     static_cast<unsigned long long>(bytesPerRow) * height);
++      }
++    }
++
+     static constexpr wgpu::CommandEncoderDescriptor EncoderDescriptor{
+         .label = "EFB readback encoder",
+     };
+@@ -154,16 +211,25 @@ void after_submit() noexcept {
+     };
+     encoder.CopyTextureToBuffer(&srcInfo, &dstInfo, &extent);
+     static constexpr wgpu::CommandBufferDescriptor CommandBufferDescriptor{
+-        .label = "EFB readback command buffer",
++      .label = "EFB readback command buffer",
+     };
+-    const auto buffer = encoder.Finish(&CommandBufferDescriptor);
+-    webgpu::g_queue.Submit(1, &buffer);
+-    g_buffer.MapAsync(wgpu::MapMode::Read, 0, byteSize,
+-                      wgpu::CallbackMode::AllowSpontaneous,
+-                      [](wgpu::MapAsyncStatus status, wgpu::StringView message) {
+-                        complete_map(status, message);
+-                      });
++    buffer = encoder.Finish(&CommandBufferDescriptor);
+   }
++  // Outside the lock: MapAsync with AllowSpontaneous can invoke the completion
++  // callback synchronously, which would self-deadlock on g_mutex (not
++  // recursive) if we still held it. complete_map uses a plain lock here (safe:
++  // the worker does not hold the mutex across the call).
++  if (s_diag) Log.info("efb submit {}x{}", width, height);
++  webgpu::g_queue.Submit(1, &buffer);
++  g_buffer.MapAsync(wgpu::MapMode::Read, 0, byteSize,
++                    wgpu::CallbackMode::AllowSpontaneous,
++                    [](wgpu::MapAsyncStatus status, wgpu::StringView message) {
++                      if (s_diag)
++                        Log.info("efb map callback status={}",
++                                 static_cast<int>(status));
++                      complete_map(status, message);
++                    });
++  if (s_diag) Log.info("efb after_submit exit");
+   if (!cont)
+     g_requested.store(false, std::memory_order_release);
+   else
+@@ -208,6 +274,22 @@ bool peek(const std::uint8_t** rgba, std::uint32_t* width,
+   return true;
+ }
+ 
++bool copy_latest(std::vector<std::uint8_t>& rgba, std::uint32_t* width,
++                 std::uint32_t* height) noexcept {
++  std::lock_guard lock{g_mutex};
++  if (g_pixels.empty() || g_readyWidth == 0u || g_readyHeight == 0u) {
++    return false;
++  }
++  rgba = g_pixels;
++  if (width != nullptr) {
++    *width = g_readyWidth;
++  }
++  if (height != nullptr) {
++    *height = g_readyHeight;
++  }
++  return true;
++}
++
+ void arm_at_copy() noexcept {
+   // Prefer continuous so peeks stay fresh across multi-copy frames; still
+   // force a request so the next after_submit copies present_source.
+diff --git a/graphics/aurora/lib/gfx/efb_readback.hpp b/graphics/aurora/lib/gfx/efb_readback.hpp
+index b4f322e..2ed1122 100644
+--- a/graphics/aurora/lib/gfx/efb_readback.hpp
++++ b/graphics/aurora/lib/gfx/efb_readback.hpp
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include <cstdint>
++#include <vector>
+ 
+ // GXRuntime recomp patch (0006): CPU readback of the frame's present source,
+ // for deterministic pixel replay + continuous GXPeekARGB attach.
+@@ -29,6 +30,12 @@ bool take(const std::uint8_t** rgba, std::uint32_t* width,
+ bool peek(const std::uint8_t** rgba, std::uint32_t* width,
+           std::uint32_t* height) noexcept;
+ 
++// Copy the latest completed frame while the readback mutex is held. Use this
++// for callbacks that cannot consume the pointer before another async map may
++// complete; `peek` remains suitable only for an immediate, synchronized read.
++bool copy_latest(std::vector<std::uint8_t>& rgba, std::uint32_t* width,
++                 std::uint32_t* height) noexcept;
++
+ // U-R2: arm a one-shot readback (request) for the next after_submit. Pair with
+ // pump via aurora_pump_framebuffer_readback / ProcessEvents until peek/take.
+ void arm_at_copy() noexcept;
+diff --git a/graphics/aurora/lib/gfx/gxcore_draw.cpp b/graphics/aurora/lib/gfx/gxcore_draw.cpp
+index 71136b9..b3cd787 100644
+--- a/graphics/aurora/lib/gfx/gxcore_draw.cpp
++++ b/graphics/aurora/lib/gfx/gxcore_draw.cpp
+@@ -19,6 +19,7 @@
+ #include <absl/container/flat_hash_map.h>
+ 
+ #include <algorithm>
++#include <cstdint>
+ #include <cstring>
+ #include <vector>
+ 
+@@ -235,6 +236,17 @@ absl::flat_hash_map<TextureKey, TextureHandle> g_textureCache;
+ absl::flat_hash_map<uint32_t, TextureKey> g_textureAddrKey;
+ TextureCacheStats g_textureCacheStats;
+ 
++// Perf: memoize the content hash per guest texture address+size. The live game
++// re-binds the same texture bytes every frame and every draw with that texmap
++// re-hashes the full texel data (XXH3) before the cache lookup — in-match that
++// was ~1MB+ hashed per draw across ~250 draws/frame, the single hottest CPU
++// cost. The memo returns the previous hash while the guest identity is
++// unchanged; hle.c notifies this module when it detects a content change (its
++// own per-load hash), erasing the entry so the next resolve re-hashes.
++// Bounded: at most one entry per live texture address, evicted on change.
++absl::flat_hash_map<uint32_t, std::pair<uint32_t, uint64_t>>
++    g_textureHashMemo;
++
+ // EFB copy-to-texture destinations (63/S16): dest guest address -> resolved EFB
+ // texture. A draw binding a texture at one of these addresses samples the copied
+ // EFB content instead of the (stale, never-written-by-us) guest memory there.
+@@ -592,6 +604,7 @@ void render(const DrawData& data, const wgpu::RenderPassEncoder& pass) {
+ void reset_texture_cache() {
+   g_textureCache.clear();
+   g_textureAddrKey.clear();
++  g_textureHashMemo.clear();
+   g_efbCopyTextures.clear();
+   g_ramXfbTextures.clear();
+   g_last_xfb_dest_stride = 0;
+@@ -601,6 +614,10 @@ void reset_texture_cache() {
+   g_xfb_ram_present_count = 0;
+ }
+ 
++void notify_texture_content_changed(uint32_t guest_address) {
++  g_textureHashMemo.erase(guest_address);
++}
++
+ const TextureCacheStats& texture_cache_stats() { return g_textureCacheStats; }
+ 
+ // Resolve the current EFB region into a texture the guest-identity path can bind
+@@ -726,11 +743,14 @@ void copy_efb_to_texture(const gxc::EfbCopyCommand& cmd) {
+   // E7 YUYV→RAM: when display-copy dest is programmed, also encode the EFB
+   // source rect into guest MEM1 as YUYV 4:2:2 (Dolphin copy_to_ram XFB path).
+   // Source pixels: latest present-source readback when available; skip if no
+-  // snapshot yet (async map) so GPU Virtual XFB still presents. Strikers that
+-  // never read XFB RAM stay safe.
++  // snapshot yet (async map) so GPU Virtual XFB still presents. The iOS
++  // product presents EFB-direct and never reads XFB RAM, so the encode is
++  // pure waste there (BALLPAD_DISABLE_XFB_RAM=1 set by the iOS host).
+   // dest_stride_bytes = BP 0x4D << 5 when set; else tight width*2.
+   // XFB dest height from y_scale (byte_size/stride or cmd.xfb_height).
+-  if (is_xfb && cmd.dest_address != 0u && cmd.width >= 2u &&
++  static const bool s_xfbRamDisabled =
++      getenv("BALLPAD_DISABLE_XFB_RAM") != nullptr;
++  if (is_xfb && !s_xfbRamDisabled && cmd.dest_address != 0u && cmd.width >= 2u &&
+       (cmd.width & 1u) == 0u) {
+     if (!efb_readback::continuous()) {
+       efb_readback::set_continuous(true);
+@@ -787,6 +807,48 @@ bool submit_draw_plan(const gxc::DrawPlan& plan) {
+     return false;
+   }
+ 
++  // The embedded iOS host can keep stepping the guest while Aurora is between
++  // frames (notably when UIKit backgrounds the scene or a new frame cannot be
++  // acquired). The GX core must not write into g_recordingFrame after end_frame
++  // has cleared it; that used to dereference address 0xc8 in push_verts.
++  if (!is_recording_frame()) {
++    static unsigned int rejected_without_frame = 0;
++    if (rejected_without_frame++ < 16u) {
++      Log.warn("reject draw plan without an active Aurora frame");
++    }
++    return false;
++  }
++
++  // A malformed plan must never be allowed to turn into a memcpy from an
++  // invalid vector data pointer. This was observed on the iPhone lifecycle
++  // path as a 0x200 source address in push_verts. DrawPlan is expected to be
++  // self-contained: the decoder produces exactly kVertexFloats per vertex and
++  // 16-bit topology indices. Reject the bad draw, retain the surrounding
++  // frame, and leave a bounded diagnostic rather than terminating the app.
++  constexpr std::uint32_t kMaxPlanVertices = 65535u;
++  constexpr std::size_t kMaxPlanIndices = 1u << 20;
++  const std::size_t expected_vertex_floats =
++      static_cast<std::size_t>(plan.vertex_count) * gxc::kVertexFloats;
++  const auto vertex_address =
++      reinterpret_cast<std::uintptr_t>(plan.vertices.data());
++  const auto index_address =
++      reinterpret_cast<std::uintptr_t>(plan.indices.data());
++  const bool invalid_geometry =
++      plan.vertex_count > kMaxPlanVertices ||
++      plan.vertices.size() != expected_vertex_floats ||
++      plan.indices.size() > kMaxPlanIndices || vertex_address < 4096u ||
++      index_address < 4096u;
++  if (invalid_geometry) {
++    static unsigned int rejected = 0;
++    if (rejected++ < 16u) {
++      Log.warn("reject malformed draw plan: verts={} floats={} expected={} "
++               "indices={} vptr=0x{:x} iptr=0x{:x}",
++               plan.vertex_count, plan.vertices.size(), expected_vertex_floats,
++               plan.indices.size(), vertex_address, index_address);
++    }
++    return false;
++  }
++
+   if (plan.viewport_valid) {
+     // Raw XF viewport -> logical viewport, the raw path's own formula
+     // (gx/command_processor.cpp XF 0x1A case).
+@@ -839,10 +901,21 @@ bool submit_draw_plan(const gxc::DrawPlan& plan) {
+     const uint32_t size = std::min(tsize, available);
+     // Hash the actual source texels (+ TLUT for CI) so a content change under an
+     // unchanged guest identity is a distinct cache entry — see TextureKey.
+-    uint64_t content_hash = XXH3_64bits(bytes, size);
+-    if (gxc::is_ci_format(format) && has_tlut && tlut_data != nullptr)
+-      content_hash =
+-          XXH3_64bits_withSeed(tlut_data, tlut_available, content_hash);
++    // Memoize per (address, size): the game re-binds identical bytes every
++    // frame and every draw, and re-hashing ~MBs of texels per draw was the
++    // hottest main-thread cost in-match. hle.c invalidates the memo when its
++    // own per-load hash detects a content change at this address.
++    uint64_t content_hash = 0;
++    auto memoIt = g_textureHashMemo.find(address);
++    if (memoIt != g_textureHashMemo.end() && memoIt->second.first == size) {
++      content_hash = memoIt->second.second;
++    } else {
++      content_hash = XXH3_64bits(bytes, size);
++      if (gxc::is_ci_format(format) && has_tlut && tlut_data != nullptr)
++        content_hash =
++            XXH3_64bits_withSeed(tlut_data, tlut_available, content_hash);
++      g_textureHashMemo[address] = {size, content_hash};
++    }
+     const TextureKey key{address,     tsize,        format,      width,
+                          height,      tlut_address, tlut_format, tlut_entries,
+                          content_hash};
+diff --git a/graphics/aurora/lib/gfx/gxcore_draw.hpp b/graphics/aurora/lib/gfx/gxcore_draw.hpp
+index 0a23a3f..a335e56 100644
+--- a/graphics/aurora/lib/gfx/gxcore_draw.hpp
++++ b/graphics/aurora/lib/gfx/gxcore_draw.hpp
+@@ -68,6 +68,9 @@ void copy_efb_to_texture(const gxruntime::gxcore::EfbCopyCommand& cmd);
+ bool submit_draw_plan(const gxruntime::gxcore::DrawPlan& plan);
+ // Drop the texture cache + reset its stats (start of a replay run).
+ void reset_texture_cache();
++// Perf: the host detected a content change at `guest_address` (its own
++// per-load hash); drop the memoized content hash so the next resolve re-hashes.
++void notify_texture_content_changed(uint32_t guest_address);
+ 
+ // Texture-cache telemetry (S13 A3): proves the no-reconvert property. `uploads`
+ // counts actual decode+upload (cache miss); `hits` counts cache reuse (no
+diff --git a/graphics/aurora/lib/gfx/render_worker.cpp b/graphics/aurora/lib/gfx/render_worker.cpp
+index 1484076..e9f5def 100644
+--- a/graphics/aurora/lib/gfx/render_worker.cpp
++++ b/graphics/aurora/lib/gfx/render_worker.cpp
+@@ -267,4 +267,10 @@ bool is_worker_thread() noexcept { return g_workerThreadId == std::this_thread::
+ 
+ bool is_idle() noexcept { return g_pendingItems.load(std::memory_order_acquire) == 0; }
+ 
++size_t pending_items() noexcept {
++  return g_pendingItems.load(std::memory_order_acquire);
++}
++
++size_t queue_length() noexcept { return g_queue.size(); }
++
+ } // namespace aurora::gfx::render_worker
+diff --git a/graphics/aurora/lib/gfx/render_worker.hpp b/graphics/aurora/lib/gfx/render_worker.hpp
+index 7d652ca..23107cf 100644
+--- a/graphics/aurora/lib/gfx/render_worker.hpp
++++ b/graphics/aurora/lib/gfx/render_worker.hpp
+@@ -81,6 +81,11 @@ void enqueue_encode_pass(uint64_t frameId, uint32_t passIndex, WorkCallback work
+ void enqueue_end_frame(uint64_t frameId, WorkCallback work);
+ void enqueue_work(WorkCallback work);
+ void synchronize();
++// Number of queue items awaiting the worker (diagnostics for stall watchdogs).
++size_t pending_items() noexcept;
++// Actual deque length of the work queue (diagnostics; pending_items counts
++// items that were enqueued, including one mid-pop).
++size_t queue_length() noexcept;
+ 
+ bool is_worker_thread() noexcept;
+ bool is_idle() noexcept;
+diff --git a/graphics/aurora/lib/gfx/tex_copy_conv.cpp b/graphics/aurora/lib/gfx/tex_copy_conv.cpp
+index 754c2b9..e35d486 100644
+--- a/graphics/aurora/lib/gfx/tex_copy_conv.cpp
++++ b/graphics/aurora/lib/gfx/tex_copy_conv.cpp
+@@ -750,7 +750,8 @@ static wgpu::RenderPipeline filter_pipeline_for(const FilterKeyBits& bits) {
+       .bindGroupLayouts = &bgl,
+   };
+   const auto pipelineLayout = g_device.CreatePipelineLayout(&layoutDescriptor);
+-  const std::array colorTargets{wgpu::ColorTargetState{.format = wgpu::TextureFormat::RGBA8Unorm}};
++  // Ballpad: Metal surface/EFB path is BGRA8Unorm; pipeline must match pass attachment.
++  const std::array colorTargets{wgpu::ColorTargetState{.format = wgpu::TextureFormat::BGRA8Unorm}};
+   const wgpu::FragmentState fragmentState{
+       .module = module,
+       .entryPoint = "fs_main",
+@@ -778,6 +779,13 @@ Range push_copy_filter_uniform(const EfbCopyFilterParams& filter, std::uint32_t
+ }
+ 
+ bool run_copy_filter(const wgpu::CommandEncoder& cmd, const ConvRequest& req) {
++  // Ballpad temporary: skip EfbCopyFilter while Dawn validation fatals block first frame.
++  // Falls back to non-filter copy path; graphics may be imperfect but can present.
++  (void)cmd;
++  if (!req.filter.active || !req.dst || !req.srcView)
++    return false;
++  ++g_copy_filter_skipped_count;
++  return false;
+   if (!req.filter.active || !req.dst || !req.srcView)
+     return false;
+   // Depth format destinations still use conversion pipelines; filter WGSL
+diff --git a/graphics/aurora/lib/gfx/texture.hpp b/graphics/aurora/lib/gfx/texture.hpp
+index e11b747..47340d0 100644
+--- a/graphics/aurora/lib/gfx/texture.hpp
++++ b/graphics/aurora/lib/gfx/texture.hpp
+@@ -132,6 +132,10 @@ namespace aurora::gfx {
+ struct TextureBind {
+   TextureHandle ref;
+   GXTexObj_ texObj;
++  // Recompiled palette textures have no retail texture-object ID. Keep the
++  // resolved TLUT revision beside the bind so a palette update cannot reuse a
++  // stale texture handle merely because its selector/address is unchanged.
++  u32 tlutDataVersion = 0;
+ 
+   TextureBind() noexcept = default;
+   TextureBind(const GXTexObj_& obj, TextureHandle handle) noexcept : ref(std::move(handle)), texObj(obj) {}
+diff --git a/graphics/aurora/lib/gx/gx.cpp b/graphics/aurora/lib/gx/gx.cpp
+index 4037c72..14ffbd6 100644
+--- a/graphics/aurora/lib/gx/gx.cpp
++++ b/graphics/aurora/lib/gx/gx.cpp
+@@ -15,11 +15,14 @@
+ #include <absl/container/flat_hash_map.h>
+ #include <absl/container/flat_hash_set.h>
+ #include <tracy/Tracy.hpp>
++#include <xxhash.h>
+ 
+ #include <atomic>
+ #include <bit>
+ #include <cfloat>
+ #include <cmath>
++#include <cstdio>
++#include <cstdlib>
+ #include <mutex>
+ #include <optional>
+ #include <utility>
+@@ -66,6 +69,11 @@ struct DynamicPaletteEntry {
+ struct CachedTextureEntry {
+   gfx::TextureHandle handle;
+   u32 texDataVersion = 0;
++  const void* data = nullptr;
++  u32 width = 0;
++  u32 height = 0;
++  u32 format = 0;
++  u32 flags = 0;
+   u32 tlutObjId = 0;
+   u32 tlutDataVersion = 0;
+ };
+@@ -81,10 +89,208 @@ struct TlutObjectCache {
+   absl::flat_hash_set<u32> staticTextureUsers;
+ };
+ 
++// Recompiled GXTexObj values deliberately have no stable retail object ID and
++// may arrive at a different guest address each frame. Cache only by the full
++// source content and decode identity so animated/palette updates naturally
++// select a new entry while identical streamed assets reuse their GPU texture.
++struct RecompiledTextureKey {
++  u64 textureHash = 0;
++  u64 tlutHash = 0;
++  u32 textureBytes = 0;
++  u32 tlutBytes = 0;
++  u32 width = 0;
++  u32 height = 0;
++  u32 format = 0;
++  u32 mipCount = 0;
++  u32 tlutFormat = 0;
++  u32 tlutEntries = 0;
++
++  bool operator==(const RecompiledTextureKey&) const = default;
++  template <typename H>
++  friend H AbslHashValue(H h, const RecompiledTextureKey& key) {
++    return H::combine(std::move(h), key.textureHash, key.tlutHash,
++                      key.textureBytes, key.tlutBytes, key.width, key.height,
++                      key.format, key.mipCount, key.tlutFormat,
++                      key.tlutEntries);
++  }
++};
++
++struct RecompiledTextureHashMemoKey {
++  uintptr_t data = 0;
++  u32 image3 = 0;
++  u32 byteSize = 0;
++  u32 width = 0;
++  u32 height = 0;
++  u32 format = 0;
++  u32 mipCount = 0;
++
++  bool operator==(const RecompiledTextureHashMemoKey&) const = default;
++  template <typename H>
++  friend H AbslHashValue(H h, const RecompiledTextureHashMemoKey& key) {
++    return H::combine(std::move(h), key.data, key.image3, key.byteSize,
++                      key.width, key.height, key.format, key.mipCount);
++  }
++};
++
++struct RecompiledTlutHashMemoKey {
++  uintptr_t data = 0;
++  u32 byteSize = 0;
++  u32 format = 0;
++  u32 entries = 0;
++
++  bool operator==(const RecompiledTlutHashMemoKey&) const = default;
++  template <typename H>
++  friend H AbslHashValue(H h, const RecompiledTlutHashMemoKey& key) {
++    return H::combine(std::move(h), key.data, key.byteSize, key.format,
++                      key.entries);
++  }
++};
++
++constexpr size_t kRecompiledTextureCacheLimit = 256;
++absl::flat_hash_map<RecompiledTextureKey, gfx::TextureHandle>
++    s_recompiledTextureCache;
++std::atomic<uint64_t> s_missingTextureBindCount{0};
++std::atomic<uint64_t> s_zeroTexturePayloadCount{0};
++std::atomic<uint64_t> s_blackTexturePayloadCount{0};
++absl::flat_hash_map<RecompiledTextureHashMemoKey, u64>
++    s_recompiledTextureHashMemo;
++absl::flat_hash_map<RecompiledTlutHashMemoKey, u64>
++    s_recompiledTlutHashMemo;
++u32 s_recompiledHashMemoFrame = UINT32_MAX;
++
+ absl::flat_hash_map<u32, CachedTextureEntry> s_textureObjectCaches;
+ absl::flat_hash_map<u32, TlutObjectCache> s_tlutObjectCaches;
+ std::atomic_bool s_staticTextureCacheClearPending = false;
+ 
++void begin_recompiled_hash_memo_frame() {
++  const u32 frame = gfx::current_frame();
++  if (frame == s_recompiledHashMemoFrame)
++    return;
++  s_recompiledHashMemoFrame = frame;
++  s_recompiledTextureHashMemo.clear();
++  s_recompiledTlutHashMemo.clear();
++}
++
++u64 recompiled_texture_hash(const GXTexObj_& obj, u32* byteSize) {
++  const u32 size = recomp::texture_byte_size(obj);
++  if (byteSize != nullptr)
++    *byteSize = size;
++  if (size == 0 || !obj.has_data())
++    return 0;
++  begin_recompiled_hash_memo_frame();
++  const RecompiledTextureHashMemoKey key{
++      reinterpret_cast<uintptr_t>(obj.data), obj.image3, size,
++      obj.width(), obj.height(), obj.format(), obj.mip_count()};
++  if (const auto it = s_recompiledTextureHashMemo.find(key);
++      it != s_recompiledTextureHashMemo.end()) {
++    return it->second;
++  }
++  const u64 hash = XXH3_64bits(obj.data, size);
++  s_recompiledTextureHashMemo.emplace(key, hash);
++  return hash;
++}
++
++u64 recompiled_tlut_hash(const GXTlutObj_& tlut, u32* byteSize) {
++  const u32 size = static_cast<u32>(tlut.numEntries) * sizeof(u16);
++  if (byteSize != nullptr)
++    *byteSize = size;
++  if (size == 0 || tlut.data == nullptr)
++    return 0;
++  begin_recompiled_hash_memo_frame();
++  const RecompiledTlutHashMemoKey key{
++      reinterpret_cast<uintptr_t>(tlut.data), size, tlut.format,
++      tlut.numEntries};
++  if (const auto it = s_recompiledTlutHashMemo.find(key);
++      it != s_recompiledTlutHashMemo.end()) {
++    return it->second;
++  }
++  const u64 hash = XXH3_64bits(tlut.data, size);
++  s_recompiledTlutHashMemo.emplace(key, hash);
++  return hash;
++}
++
++gfx::TextureHandle find_recompiled_texture(const RecompiledTextureKey& key) {
++  if (key.textureHash == 0 || key.textureBytes == 0)
++    return {};
++  const auto it = s_recompiledTextureCache.find(key);
++  return it != s_recompiledTextureCache.end() ? it->second : gfx::TextureHandle{};
++}
++
++void store_recompiled_texture(const RecompiledTextureKey& key,
++                              gfx::TextureHandle handle) {
++  if (key.textureHash == 0 || key.textureBytes == 0 || !handle)
++    return;
++  if (s_recompiledTextureCache.size() >= kRecompiledTextureCacheLimit)
++    s_recompiledTextureCache.erase(s_recompiledTextureCache.begin());
++  s_recompiledTextureCache.emplace(key, std::move(handle));
++}
++
++struct TextureTraceConfig {
++  bool enabled = false;
++  u32 firstFrame = 0;
++  u32 limit = 2048;
++};
++
++TextureTraceConfig texture_trace_config() noexcept {
++  static const TextureTraceConfig config = [] {
++    TextureTraceConfig result;
++    const char* enabled = std::getenv("BALLPAD_TEXTURE_TRACE");
++    result.enabled = enabled != nullptr && enabled[0] != '\0' && enabled[0] != '0';
++    if (const char* firstFrame = std::getenv("BALLPAD_TEXTURE_TRACE_FROM_FRAME")) {
++      result.firstFrame = static_cast<u32>(std::strtoul(firstFrame, nullptr, 10));
++    }
++    if (const char* limit = std::getenv("BALLPAD_TEXTURE_TRACE_LIMIT")) {
++      result.limit = std::max<u32>(1, static_cast<u32>(std::strtoul(limit, nullptr, 10)));
++    }
++    return result;
++  }();
++  return config;
++}
++
++u64 texture_trace_sample(const void* data, u32 byteSize) noexcept {
++  if (data == nullptr || byteSize == 0) {
++    return 0;
++  }
++  constexpr u64 OffsetBasis = 1469598103934665603ull;
++  constexpr u64 Prime = 1099511628211ull;
++  const auto* bytes = static_cast<const u8*>(data);
++  const u32 sampleSize = std::min<u32>(byteSize, 256);
++  u64 hash = OffsetBasis;
++  for (u32 index = 0; index < sampleSize; ++index) {
++    hash ^= bytes[index];
++    hash *= Prime;
++  }
++  return hash;
++}
++
++void trace_texture_bind(u32 slot, const GXTexObj_& obj, const char* source) noexcept {
++  static std::mutex seenMutex;
++  static absl::flat_hash_set<u64> seen;
++  const TextureTraceConfig config = texture_trace_config();
++  const u32 frame = gfx::current_frame();
++  if (!config.enabled || frame < config.firstFrame) {
++    return;
++  }
++  const u32 byteSize = recomp::texture_byte_size(obj);
++  const u64 sample = texture_trace_sample(obj.data, byteSize);
++  u64 identity = sample ^ (static_cast<u64>(obj.image3) << 32) ^ static_cast<u64>(obj.width() << 16 | obj.height());
++  identity ^= static_cast<u64>(obj.format()) << 48;
++  identity ^= static_cast<u64>(static_cast<unsigned char>(source[0])) << 56;
++  {
++    const std::lock_guard lock(seenMutex);
++    if (seen.contains(identity) || seen.size() >= config.limit) {
++      return;
++    }
++    seen.insert(identity);
++  }
++  std::fprintf(stderr,
++               "[ballpad.texture] frame=%u slot=%u source=%s image3=%08X data=%p bytes=%u sample=%016llX "
++               "size=%ux%u format=%u mips=%u flags=%08X\n",
++               frame, slot, source, obj.image3, obj.data, byteSize,
++               static_cast<unsigned long long>(sample), obj.width(), obj.height(),
++               obj.format(), obj.mip_count(), obj.flags);
++}
++
+ void do_clear_static_texture_cache() noexcept {
+   s_textureObjectCaches.clear();
+   for (auto& [_, cache] : s_tlutObjectCaches) {
+@@ -126,6 +332,11 @@ void store_cached_texture(const GXTexObj_& obj, gfx::TextureHandle handle, u32 t
+ 
+   entry.handle = std::move(handle);
+   entry.texDataVersion = obj.texDataVersion;
++  entry.data = obj.data;
++  entry.width = obj.width();
++  entry.height = obj.height();
++  entry.format = obj.format();
++  entry.flags = obj.flags;
+   entry.tlutObjId = tlutObjId;
+   entry.tlutDataVersion = tlutDataVersion;
+ 
+@@ -167,12 +378,26 @@ gfx::TextureHandle resolve_static_texture(const GXTexObj_& obj) {
+   if (obj.texObjId != 0) {
+     if (const auto it = s_textureObjectCaches.find(obj.texObjId); it != s_textureObjectCaches.end()) {
+       const auto& entry = it->second;
+-      if (entry.handle && entry.texDataVersion == obj.texDataVersion && entry.tlutObjId == 0) {
++      if (entry.handle && entry.texDataVersion == obj.texDataVersion && entry.data == obj.data &&
++          entry.width == obj.width() && entry.height == obj.height() && entry.format == obj.format() &&
++          entry.flags == obj.flags && entry.tlutObjId == 0) {
+         return entry.handle;
+       }
+     }
+   }
+ 
++  RecompiledTextureKey recompiledKey{};
++  if (obj.no_cache()) {
++    recompiledKey.textureHash = recompiled_texture_hash(
++        obj, &recompiledKey.textureBytes);
++    recompiledKey.width = obj.width();
++    recompiledKey.height = obj.height();
++    recompiledKey.format = obj.format();
++    recompiledKey.mipCount = obj.mip_count();
++    if (const auto cached = find_recompiled_texture(recompiledKey))
++      return cached;
++  }
++
+   gfx::TextureHandle handle;
+   if (const auto replacement = gfx::texture_replacement::find_replacement(obj); replacement.has_value()) {
+     handle = *replacement;
+@@ -188,6 +413,8 @@ gfx::TextureHandle resolve_static_texture(const GXTexObj_& obj) {
+   }
+   if (!obj.no_cache()) {
+     store_cached_texture(obj, handle);
++  } else {
++    store_recompiled_texture(recompiledKey, handle);
+   }
+   return handle;
+ }
+@@ -201,13 +428,31 @@ gfx::TextureHandle resolve_static_palette_texture(const GXTexObj_& obj, const GX
+   if (obj.texObjId != 0) {
+     if (const auto it = s_textureObjectCaches.find(obj.texObjId); it != s_textureObjectCaches.end()) {
+       const auto& entry = it->second;
+-      if (entry.handle && entry.texDataVersion == obj.texDataVersion && entry.tlutObjId == tlut.tlutObjId &&
++      if (entry.handle && entry.texDataVersion == obj.texDataVersion && entry.data == obj.data &&
++          entry.width == obj.width() && entry.height == obj.height() && entry.format == obj.format() &&
++          entry.flags == obj.flags && entry.tlutObjId == tlut.tlutObjId &&
+           entry.tlutDataVersion == tlut.tlutDataVersion) {
+         return entry.handle;
+       }
+     }
+   }
+ 
++  RecompiledTextureKey recompiledKey{};
++  if (obj.no_cache() || tlut.no_cache()) {
++    recompiledKey.textureHash = recompiled_texture_hash(
++        obj, &recompiledKey.textureBytes);
++    recompiledKey.tlutHash = recompiled_tlut_hash(
++        tlut, &recompiledKey.tlutBytes);
++    recompiledKey.width = obj.width();
++    recompiledKey.height = obj.height();
++    recompiledKey.format = obj.format();
++    recompiledKey.mipCount = obj.mip_count();
++    recompiledKey.tlutFormat = tlut.format;
++    recompiledKey.tlutEntries = tlut.numEntries;
++    if (const auto cached = find_recompiled_texture(recompiledKey))
++      return cached;
++  }
++
+   gfx::TextureHandle handle;
+   if (const auto replacement = gfx::texture_replacement::find_replacement(obj, tlut); replacement.has_value()) {
+     handle = *replacement;
+@@ -218,6 +463,39 @@ gfx::TextureHandle resolve_static_palette_texture(const GXTexObj_& obj, const GX
+     if (converted.data.empty()) {
+       return {};
+     }
++    if (std::all_of(converted.data.data(),
++                    converted.data.data() + converted.data.size(),
++                    [](u8 value) { return value == 0; })) {
++      s_zeroTexturePayloadCount.fetch_add(1, std::memory_order_relaxed);
++    }
++    bool all_rgb_zero = true;
++    bool has_nonzero_alpha = false;
++    for (size_t offset = 0; offset + 3 < converted.data.size(); offset += 4) {
++      all_rgb_zero &= converted.data.data()[offset + 0] == 0 &&
++                      converted.data.data()[offset + 1] == 0 &&
++                      converted.data.data()[offset + 2] == 0;
++      has_nonzero_alpha |= converted.data.data()[offset + 3] != 0;
++    }
++    if (all_rgb_zero && has_nonzero_alpha) {
++      const auto prior = s_blackTexturePayloadCount.fetch_add(1, std::memory_order_relaxed);
++      if (prior == 0) {
++        const auto palette = gfx::convert_tlut(gfx::tlut_texture_format(tlut.format), tlut.numEntries,
++                                               {static_cast<const u8*>(tlut.data),
++                                                static_cast<size_t>(tlut.numEntries) * sizeof(u16)});
++        size_t nonblack_palette_entries = 0;
++        for (size_t offset = 0; offset + 3 < palette.data.size(); offset += 4) {
++          if (palette.data.data()[offset] != 0 || palette.data.data()[offset + 1] != 0 ||
++              palette.data.data()[offset + 2] != 0) {
++            ++nonblack_palette_entries;
++          }
++        }
++        std::fprintf(stderr,
++                     "[ballpad.texture] black-palette-payload size=%ux%u format=%u mips=%u "
++                     "tlutFormat=%u tlutEntries=%u nonblackPalette=%zu texObj=%u tlutObj=%u\n",
++                     obj.width(), obj.height(), obj.format(), obj.mip_count(), tlut.format, tlut.numEntries,
++                     nonblack_palette_entries, obj.texObjId, tlut.tlutObjId);
++      }
++    }
+     handle =
+         gfx::new_static_texture_2d(obj.width(), obj.height(), obj.mip_count(), GX_TF_RGBA8_PC,
+                                    {converted.data.data(), converted.data.size()}, false, "GX Static Palette Texture");
+@@ -225,6 +503,8 @@ gfx::TextureHandle resolve_static_palette_texture(const GXTexObj_& obj, const GX
+   }
+   if (!obj.no_cache() && !tlut.no_cache()) {
+     store_cached_texture(obj, handle, tlut.tlutObjId, tlut.tlutDataVersion);
++  } else {
++    store_recompiled_texture(recompiledKey, handle);
+   }
+   return handle;
+ }
+@@ -439,6 +719,22 @@ void evict_copy_texture(const void* dest) noexcept {
+ void resolve_sampled_textures(const ShaderInfo& info) noexcept {
+   ZoneScoped;
+ 
++  const auto tlut_data_version = [](u32 textureSlot,
++                                    const GXTexObj_& obj) -> u32 {
++    if (!is_palette_format(obj.format()))
++      return 0;
++    if (obj.texObjId == 0 && textureSlot < MaxTextures &&
++        g_gxState.loadedTextureTlutValid[textureSlot]) {
++      const u16 tmemOffset = g_gxState.loadedTextureTlutTmemOffsets[textureSlot];
++      if (tmemOffset < g_gxState.loadedTmemTluts.size())
++        return g_gxState.loadedTmemTluts[tmemOffset].tlutDataVersion;
++    }
++    const size_t tlutIndex = static_cast<size_t>(obj.tlut);
++    return tlutIndex < g_gxState.loadedTluts.size()
++               ? g_gxState.loadedTluts[tlutIndex].tlutDataVersion
++               : 0;
++  };
++
+   for (u32 i = 0; i < MaxTextures; ++i) {
+     if (!info.sampledTextures.test(i)) {
+       continue;
+@@ -447,15 +743,50 @@ void resolve_sampled_textures(const ShaderInfo& info) noexcept {
+     GXTexObj_ obj = g_gxState.loadedTextures[i];
+     recomp::resolve_texture_data(obj);
+     auto& textureBind = g_gxState.textures[i];
+-    if (obj.texObjId != 0 && obj.texObjId == textureBind.texObj.texObjId &&
+-        obj.texDataVersion == textureBind.texObj.texDataVersion) {
++    const u32 current_tlut_data_version = tlut_data_version(i, obj);
++    // Recompiled texture objects intentionally have no retail texObjId, but
++    // they are still stable for the duration of a GX load/bind sequence. The
++    // old texObjId-only gate therefore re-resolved and re-uploaded the same
++    // no-cache texture once per draw. Keep the identity check strict: the
++    // resolved guest data pointer, source image address, dimensions, format,
++    // flags, and TLUT selector must all match before reusing the prior handle.
++    const bool same_texture_identity =
++        obj.texObjId != 0
++            ? obj.texObjId == textureBind.texObj.texObjId &&
++                  obj.texDataVersion == textureBind.texObj.texDataVersion &&
++                  obj.data == textureBind.texObj.data &&
++                  obj.width() == textureBind.texObj.width() &&
++                  obj.height() == textureBind.texObj.height() &&
++                  obj.format() == textureBind.texObj.format() &&
++                  obj.flags == textureBind.texObj.flags &&
++                  obj.tlut == textureBind.texObj.tlut &&
++                  current_tlut_data_version == textureBind.tlutDataVersion
++            : obj.data == textureBind.texObj.data &&
++                  obj.image3 == textureBind.texObj.image3 &&
++                  obj.width() == textureBind.texObj.width() &&
++                  obj.height() == textureBind.texObj.height() &&
++                  obj.format() == textureBind.texObj.format() &&
++                  obj.flags == textureBind.texObj.flags &&
++                  obj.tlut == textureBind.texObj.tlut &&
++                  current_tlut_data_version == textureBind.tlutDataVersion;
++    if (same_texture_identity) {
+       // Texture bind unchanged
+       continue;
+     }
+ 
+     gfx::TextureHandle handle;
++    const char* source = "missing";
+     const auto copyIt = g_gxState.copyTextures.find(obj.data);
+-    const GXState::CopyTextureRef* copyRef = copyIt != g_gxState.copyTextures.end() ? &copyIt->second : nullptr;
++    // A copy destination can later be reused as ordinary texture storage.
++    // Requiring the full texture identity prevents an old EFB/health-screen
++    // copy from being sampled by an unrelated match asset at that address.
++    const GXState::CopyTextureRef* copyRef =
++        copyIt != g_gxState.copyTextures.end() &&
++                copyIt->second.width == obj.width() &&
++                copyIt->second.height == obj.height() &&
++                copyIt->second.format == obj.format()
++            ? &copyIt->second
++            : nullptr;
+     if (is_palette_format(obj.format())) {
+       GXTlutObj_ recompTlut{};
+       const GXTlutObj_* tlut = nullptr;
+@@ -478,21 +809,42 @@ void resolve_sampled_textures(const ShaderInfo& info) noexcept {
+       if (tlut != nullptr) {
+         if (copyRef != nullptr) {
+           handle = resolve_dynamic_palette_texture(obj, *copyRef, *tlut);
++          source = "copy-palette";
+         } else if (obj.has_data()) {
+           handle = resolve_static_palette_texture(obj, *tlut);
++          source = "static-palette";
+         }
+       }
+     } else if (copyRef != nullptr) {
+       handle = copyRef->handle;
++      source = "copy";
+     } else if (obj.has_data()) {
+       handle = resolve_static_texture(obj);
++      source = "static";
+     }
+ 
++    if (!handle) {
++      s_missingTextureBindCount.fetch_add(1, std::memory_order_relaxed);
++    }
++    trace_texture_bind(i, obj, source);
+     obj.mFormat = resolved_format_for_handle(handle);
+     textureBind = gfx::TextureBind{obj, std::move(handle)};
++    textureBind.tlutDataVersion = current_tlut_data_version;
+   }
+ }
+ 
++uint64_t missing_texture_bind_count() noexcept {
++  return s_missingTextureBindCount.load(std::memory_order_relaxed);
++}
++
++uint64_t zero_texture_payload_count() noexcept {
++  return s_zeroTexturePayloadCount.load(std::memory_order_relaxed);
++}
++
++uint64_t black_texture_payload_count() noexcept {
++  return s_blackTexturePayloadCount.load(std::memory_order_relaxed);
++}
++
+ static inline wgpu::BlendFactor to_blend_factor(GXBlendFactor fac, bool isDst) {
+   switch (fac) {
+     DEFAULT_FATAL("invalid blend factor {}", underlying(fac));
+@@ -924,6 +1276,10 @@ void shutdown() noexcept {
+   }
+   s_textureObjectCaches.clear();
+   s_tlutObjectCaches.clear();
++  s_recompiledTextureCache.clear();
++  s_recompiledTextureHashMemo.clear();
++  s_recompiledTlutHashMemo.clear();
++  s_recompiledHashMemoFrame = UINT32_MAX;
+   g_gxState.loadedTextures.fill({});
+   g_gxState.loadedTluts.fill({});
+   g_gxState.loadedTmemTluts.fill({});
+diff --git a/graphics/aurora/lib/gx/gx.hpp b/graphics/aurora/lib/gx/gx.hpp
+index 5e5d458..787155e 100644
+--- a/graphics/aurora/lib/gx/gx.hpp
++++ b/graphics/aurora/lib/gx/gx.hpp
+@@ -287,6 +287,11 @@ struct GXState {
+   struct CopyTextureRef {
+     gfx::TextureHandle handle;
+     u32 revision = 0;
++    // A guest address alone is not enough to identify a copied texture: games
++    // routinely reuse MEM1 ranges for unrelated static assets.
++    u32 width = 0;
++    u32 height = 0;
++    GXTexFmt format = GX_TF_I4;
+ 
+     operator bool() const noexcept { return handle.operator bool(); }
+   };
+@@ -507,4 +512,10 @@ GXBindGroups build_bind_groups(const ShaderInfo& info) noexcept;
+ 
+ u8 comp_type_size(GXAttr attr, GXCompType type) noexcept;
+ u8 comp_cnt_count(GXAttr attr, GXCompCnt cnt) noexcept;
++// Count sampled-texture binds that could not resolve to a GPU handle. This is
++// diagnostic-only and lets black material regions be distinguished from
++// intentional black source art in fresh runtime evidence.
++uint64_t missing_texture_bind_count() noexcept;
++uint64_t zero_texture_payload_count() noexcept;
++uint64_t black_texture_payload_count() noexcept;
+ } // namespace aurora::gx
+diff --git a/graphics/aurora/lib/imgui.cpp b/graphics/aurora/lib/imgui.cpp
+index 02adbe1..50c9aad 100644
+--- a/graphics/aurora/lib/imgui.cpp
++++ b/graphics/aurora/lib/imgui.cpp
+@@ -152,7 +152,17 @@ void new_frame(const AuroraWindowSize& size) noexcept {
+     }
+     ImGui_ImplWGPU_NewFrame();
+   }
+-  ImGui_ImplSDL3_NewFrame();
++  // In Ballpad's iOS EFB-readback mode, the SDL window is a hidden Metal
++  // bootstrap surface while SwiftUI owns display/input. ImGui's SDL hook
++  // queries UIKit window dimensions internally, so do not call it from the
++  // guest worker; the host-provided size above is authoritative.
++  static const bool s_efbReadbackOnly = [] {
++    const char* value = std::getenv("BALLPAD_EFB_NATIVE");
++    return value != nullptr && value[0] != '\0' && value[0] != '0';
++  }();
++  if (!s_efbReadbackOnly) {
++    ImGui_ImplSDL3_NewFrame();
++  }
+ 
+   ImGuiIO& io = ImGui::GetIO();
+   io.DisplayFramebufferScale = framebufferScale;
+diff --git a/graphics/aurora/lib/webgpu/gpu.cpp b/graphics/aurora/lib/webgpu/gpu.cpp
+index 7aff76e..66950ed 100644
+--- a/graphics/aurora/lib/webgpu/gpu.cpp
++++ b/graphics/aurora/lib/webgpu/gpu.cpp
+@@ -2,7 +2,9 @@
+ 
+ #include <algorithm>
+ #include <array>
++#include <cstdio>
+ #include <cmath>
++#include <cstdlib>
+ #include <cstdint>
+ #include <string>
+ #include <string_view>
+@@ -44,6 +46,9 @@ GraphicsConfig g_graphicsConfig;
+ TextureWithSampler g_frameBuffer;
+ TextureWithSampler g_frameBufferResolved;
+ TextureWithSampler g_depthBuffer;
++// EFB render-target supersample scale (1x=640x528 ... 4x). Default 1x; the
++// iOS host sets BALLPAD_EFB_SCALE or calls set_efb_scale() for M10.
++uint32_t g_efb_scale = 1u;
+ 
+ // EFB -> XFB copy pipeline
+ static wgpu::BindGroupLayout g_CopyBindGroupLayout;
+@@ -1130,9 +1135,51 @@ static void resize_swapchain_internal(uint32_t width, uint32_t height, uint32_t
+   g_frameBuffer = create_render_texture(width, height, true);
+   g_frameBufferResolved = create_render_texture(width, height, false);
+   g_depthBuffer = create_depth_texture(width, height);
++  // BALLPAD_EFB_NATIVE=1: embedded hosts (iOS) display via EFB readback into a
++  // fixed-size software backing (DOL_EFB 640x528). The generic path sizes the
++  // EFB render target to the window, which makes the readback a cropped slice
++  // of a full-screen render. Recreate the EFB targets at the true EFB size so
++  // the readback is 1:1; the (invisible on iOS) present blit still scales the
++  // EFB into the surface-size swapchain. BALLPAD_EFB_SCALE (or the runtime
++  // setter) supersamples the EFB target: 1x = 640x528, 2x = 1280x1056, etc.
++  if (getenv("BALLPAD_EFB_NATIVE") != nullptr) {
++    const uint32_t kEfbWidth = 640u * g_efb_scale;
++    const uint32_t kEfbHeight = 528u * g_efb_scale;
++    g_frameBuffer = create_render_texture(kEfbWidth, kEfbHeight, true);
++    g_frameBufferResolved = create_render_texture(kEfbWidth, kEfbHeight, false);
++    g_depthBuffer = create_depth_texture(kEfbWidth, kEfbHeight);
++  }
+   g_CopyBindGroup = create_copy_bind_group(present_source());
+ }
+ 
++void set_efb_scale(uint32_t scale) {
++  if (scale < 1u || scale > 4u)
++    return;
++  if (g_efb_scale == scale)
++    return;
++  g_efb_scale = scale;
++  // Recreate the EFB targets at the new scale on the next surface refresh.
++  if (g_surface && g_device) {
++    uint32_t width = g_graphicsConfig.surfaceConfiguration.width;
++    uint32_t height = g_graphicsConfig.surfaceConfiguration.height;
++    uint32_t nativeWidth = width;
++    uint32_t nativeHeight = height;
++    if (window::get_sdl_window() != nullptr) {
++      const auto size = window::get_window_size();
++      width = size.fb_width;
++      height = size.fb_height;
++      nativeWidth = size.native_fb_width;
++      nativeHeight = size.native_fb_height;
++    }
++    if (width != 0 && height != 0)
++      resize_swapchain_internal(width, height, nativeWidth, nativeHeight, true);
++    if (getenv("BALLPAD_DEBUG_EFB") != nullptr)
++      std::fprintf(stderr, "[efb-scale] set scale=%u fb=%ux%u surface=%ux%u\n",
++                   scale, g_frameBuffer.size.width, g_frameBuffer.size.height,
++                   width, height);
++  }
++}
++
+ bool refresh_surface(bool recreate) {
+   gfx::gpu_synchronize();
+   if (!g_instance || !g_device) {
+@@ -1175,3 +1222,7 @@ void aurora_enable_vsync(const bool enabled) {
+   aurora::webgpu::g_graphicsConfig.surfaceConfiguration.presentMode = aurora::webgpu::best_present_mode(enabled);
+   aurora::window::push_custom_event(aurora::window::CustomEvent::RefreshSurface);
+ }
++
++void aurora_set_efb_scale(uint32_t scale) {
++  aurora::webgpu::set_efb_scale(scale);
++}
+diff --git a/graphics/aurora/lib/webgpu/gpu.hpp b/graphics/aurora/lib/webgpu/gpu.hpp
+index cd65d98..20c4940 100644
+--- a/graphics/aurora/lib/webgpu/gpu.hpp
++++ b/graphics/aurora/lib/webgpu/gpu.hpp
+@@ -65,6 +65,9 @@ void shutdown();
+ void release_surface() noexcept;
+ bool refresh_surface(bool recreate = true);
+ void resize_swapchain(uint32_t width, uint32_t height, uint32_t nativeWidth, uint32_t nativeHeight, bool force = false);
++// Supersample the EFB render target (1x = 640x528 baseline). Recreates the
++// EFB targets at the next surface refresh. 1..4.
++void set_efb_scale(uint32_t scale);
+ TextureWithSampler create_render_texture(uint32_t width, uint32_t height, bool multisampled);
+ const TextureWithSampler& present_source() noexcept;
+ wgpu::BindGroup create_copy_bind_group(const TextureWithSampler& source);
+diff --git a/graphics/aurora/lib/window.cpp b/graphics/aurora/lib/window.cpp
+index 74864c3..8ec3371 100644
+--- a/graphics/aurora/lib/window.cpp
++++ b/graphics/aurora/lib/window.cpp
+@@ -20,6 +20,7 @@
+ #include <SDL3/SDL_stdinc.h>
+ #include <SDL3/SDL_pixels.h>
+ #include <tracy/Tracy.hpp>
++#include <cstdlib>
+ 
+ #if defined(SDL_PLATFORM_ANDROID)
+ #include <jni.h>
+@@ -39,6 +40,10 @@ namespace {
+ Module Log("aurora::window");
+ 
+ SDL_Window* g_window;
++// Ballpad: UIWindowScene* provided by the host app so SDL attaches its Metal
++// view to the SwiftUI app's scene instead of creating an orphan fullscreen
++// window (iOS 13+ scenes).
++void* g_externalWindowScene = nullptr;
+ SDL_Renderer* g_renderer;
+ float g_frameBufferScale = 0.f;
+ bool g_frameBufferAspectFit = false;
+@@ -57,6 +62,14 @@ std::atomic_bool g_surfaceReady = true;
+ bool g_lastPaused = false;
+ bool g_gotFocus = false;
+ 
++bool efb_readback_only() {
++  static const bool enabled = [] {
++    const char* value = std::getenv("BALLPAD_EFB_NATIVE");
++    return value != nullptr && value[0] != '\0' && value[0] != '0';
++  }();
++  return enabled;
++}
++
+ bool operator==(const AuroraWindowSize& lhs, const AuroraWindowSize& rhs) {
+   return lhs.width == rhs.width && lhs.height == rhs.height && lhs.fb_width == rhs.fb_width &&
+          lhs.fb_height == rhs.fb_height && lhs.native_fb_height == rhs.native_fb_height &&
+@@ -163,6 +176,12 @@ void process_event(SDL_Event& event) {
+     break;
+   }
+   case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: {
++    // Ballpad's EFB host never presents the SDL swapchain. Keep its fixed EFB
++    // target independent of UIKit surface changes, so this main-thread event
++    // pump does not issue GPU resize work.
++    if (efb_readback_only()) {
++      break;
++    }
+     resize_swapchain();
+     g_events.push_back(AuroraEvent{
+         .type = AURORA_DISPLAY_SCALE_CHANGED,
+@@ -171,6 +190,9 @@ void process_event(SDL_Event& event) {
+     break;
+   }
+   case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: {
++    if (efb_readback_only()) {
++      break;
++    }
+     resize_swapchain();
+     g_events.push_back(AuroraEvent{
+         .type = AURORA_WINDOW_RESIZED,
+@@ -262,6 +284,15 @@ const AuroraEvent* poll_events() {
+ 
+ bool create_window(AuroraBackend backend) {
+   SDL_WindowFlags flags = SDL_WINDOW_HIGH_PIXEL_DENSITY;
++  {
++    int n = 0;
++    SDL_Window** wins = SDL_GetWindows(&n);
++    std::fprintf(stderr, "[ballpad-window] create_window backend=%d existing_sdl_windows=%d\n",
++                 (int)backend, n);
++    for (int i = 0; i < n; ++i)
++      std::fprintf(stderr, "[ballpad-window]   win[%d]=%p\n", i, (void*)wins[i]);
++    if (wins) SDL_free(wins);
++  }
+ #if TARGET_OS_IOS || TARGET_OS_TV
+   flags |= SDL_WINDOW_FULLSCREEN;
+ #else
+@@ -291,6 +322,9 @@ bool create_window(AuroraBackend backend) {
+   }
+ 
+   const auto props = SDL_CreateProperties();
++  if (g_externalWindowScene != nullptr) {
++    SDL_SetPointerProperty(props, SDL_PROP_WINDOW_CREATE_WINDOWSCENE_POINTER, g_externalWindowScene);
++  }
+   TRY(SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, g_config.appName), "Failed to set {}: {}",
+       SDL_PROP_WINDOW_CREATE_TITLE_STRING, SDL_GetError());
+   TRY(SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, posX), "Failed to set {}: {}",
+@@ -433,6 +467,10 @@ AuroraWindowSize get_window_size() {
+   };
+ }
+ 
++AuroraWindowSize get_cached_window_size() { return g_windowSize; }
++
++void set_cached_window_size(const AuroraWindowSize& size) { g_windowSize = size; }
++
+ SDL_Window* get_sdl_window() { return g_window; }
+ 
+ SDL_Renderer* get_sdl_renderer() { return g_renderer; }
+@@ -460,6 +498,14 @@ bool is_presentable() noexcept {
+ 
+ void set_surface_ready(bool ready) noexcept { g_surfaceReady.store(ready, std::memory_order_release); }
+ 
++void set_external_window_scene(void* uiWindowScene) { g_externalWindowScene = uiWindowScene; }
++
++void hide_sdl_window(void) {
++  if (g_window != nullptr)
++    SDL_HideWindow(g_window);
++}
++void set_backgrounded(bool bg) { g_backgrounded.store(bg, std::memory_order_release); }
++
+ SurfaceLock::SurfaceLock() noexcept {
+ #if defined(SDL_PLATFORM_ANDROID)
+   Android_LockActivityMutex();
+@@ -566,3 +612,41 @@ extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLSurface_auroraNativeSet
+   aurora::window::set_surface_ready(ready == JNI_TRUE);
+ }
+ #endif
++
++// --- Ballpad host hooks (extern C for app bridge) ---
++extern "C" void ballpad_window_set_scene(void* scene) {
++  aurora::window::set_external_window_scene(scene);
++}
++extern "C" void* ballpad_window_get_sdl_window(void) {
++  SDL_Window* w = aurora::window::get_sdl_window();
++  if (w == nullptr) return nullptr;
++#if defined(SDL_PLATFORM_IOS) || defined(SDL_PLATFORM_TVOS)
++  // UIKit apps: expose the actual UIWindow so the host can re-parent SDL's
++  // Metal view. SDL_Window* is SDL_UIKitWindowData (not a UIWindow).
++  return SDL_GetPointerProperty(SDL_GetWindowProperties(w),
++                                SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
++#else
++  return (void*)w;
++#endif
++}
++
++extern "C" void ballpad_window_force_presentable(void) {
++  aurora::window::set_surface_ready(true);
++  aurora::window::set_backgrounded(false);
++}
++
++extern "C" void ballpad_window_hide(void) { aurora::window::hide_sdl_window(); }
++
++extern "C" int ballpad_window_probe(void) {
++  // B4: the probe is diagnostic (window-attach investigation); keep the log
++  // env-gated so shipped runs are quiet (BALLPAD_WINDOW_PROBE=1 to re-enable).
++  if (std::getenv("BALLPAD_WINDOW_PROBE") != nullptr) {
++    std::fprintf(stderr,
++                 "[ballpad-window] presentable=%d bg=%d surface_ready=%d window=%p\n",
++                 aurora::window::is_presentable() ? 1 : 0,
++                 aurora::window::g_backgrounded.load() ? 1 : 0,
++                 aurora::window::g_surfaceReady.load() ? 1 : 0,
++                 (void*)aurora::window::g_window);
++  }
++  return 0;
++}
+diff --git a/graphics/aurora/lib/window.hpp b/graphics/aurora/lib/window.hpp
+index b741e17..aa033fa 100644
+--- a/graphics/aurora/lib/window.hpp
++++ b/graphics/aurora/lib/window.hpp
+@@ -35,12 +35,21 @@ bool create_renderer();
+ void destroy_window();
+ void show_window();
+ AuroraWindowSize get_window_size();
++// Main-thread acquired SDL/UIKit size for EFB-readback hosts. Their guest
++// worker uses this cached layout rather than touching UIKit-backed SDL APIs.
++AuroraWindowSize get_cached_window_size();
++void set_cached_window_size(const AuroraWindowSize& size);
+ const AuroraEvent* poll_events();
+ SDL_Window* get_sdl_window();
+ SDL_Renderer* get_sdl_renderer();
+ bool is_paused() noexcept;
+ bool is_presentable() noexcept;
+ void set_surface_ready(bool ready) noexcept;
++// Ballpad: host app supplies its UIWindowScene so SDL's Metal view attaches
++// to the SwiftUI hierarchy (iOS 13+). Must be set before create_window.
++void set_external_window_scene(void* uiWindowScene);
++void hide_sdl_window(void);
++void set_backgrounded(bool backgrounded);
+ void set_title(const char* title);
+ void set_fullscreen(bool fullscreen);
+ bool get_fullscreen();
+diff --git a/graphics/frontend/include/gxruntime/aurora_recomp/render_sink.hpp b/graphics/frontend/include/gxruntime/aurora_recomp/render_sink.hpp
+index 88110c8..d8301b6 100644
+--- a/graphics/frontend/include/gxruntime/aurora_recomp/render_sink.hpp
++++ b/graphics/frontend/include/gxruntime/aurora_recomp/render_sink.hpp
+@@ -392,6 +392,21 @@ public:
+   const ConsumedTexture& bound_texture() const { return bound_texture_; }
+   bool cull_all() const { return cull_all_; }
+ 
++  // Savestate restore bypasses the packet stream: its sequence counter belongs
++  // to the live frontend, so injecting synthetic state packets here would make
++  // the next real packet look out of order.
++  void restore_array_binding(std::uint32_t index, bool base_valid,
++                             std::uint32_t base, bool stride_valid,
++                             std::uint32_t stride) {
++    if (index >= kArrayCount)
++      return;
++    arrays_[index].base_valid = base_valid;
++    arrays_[index].base = base;
++    arrays_[index].stride_valid = stride_valid;
++    arrays_[index].stride = stride;
++  }
++  void restore_cull_all(bool cull_all) { cull_all_ = cull_all; }
++
+   const char* failure_reason() const { return failure_reason_; }
+   const RenderPacket& failed_packet() const { return failed_packet_; }
+ 
+diff --git a/graphics/frontend/src/render_sink.cpp b/graphics/frontend/src/render_sink.cpp
+index 2ef5b3d..965ed3f 100644
+--- a/graphics/frontend/src/render_sink.cpp
++++ b/graphics/frontend/src/render_sink.cpp
+@@ -112,6 +112,11 @@ bool ConsumingAuroraRenderSink::submit_packet(const RenderPacket& packet) {
+       if (!draws_.empty() && packet.resource.index < kArrayCount) {
+         ConsumedDraw& draw = draws_.back();
+         const ConsumedArrayBinding& binding = arrays_[packet.resource.index];
++        // Never turn a missing CP binding into a valid-looking RAM[0], stride-0
++        // fetch. This is especially important after state restore: indexed
++        // geometry must wait for both CP_ARRAY_BASE and CP_ARRAY_STRIDE.
++        if (!binding.base_valid || !binding.stride_valid)
++          return fail("indexed-array span has no complete CP binding", packet);
+         if (draw.array_input_count < ConsumedDraw::kMaxArrays) {
+           ConsumedArrayInput& input = draw.arrays[draw.array_input_count++];
+           input.attr = packet.resource.index;
+diff --git a/graphics/frontend/tests/frontend_replay_test.cpp b/graphics/frontend/tests/frontend_replay_test.cpp
+index 6d8e0e3..520be38 100644
+--- a/graphics/frontend/tests/frontend_replay_test.cpp
++++ b/graphics/frontend/tests/frontend_replay_test.cpp
+@@ -595,6 +595,40 @@ void test_xf_projection_capture() {
+ } // namespace
+ 
+ int main() {
++  // QuickBoot restore regression: consumer-owned CP bindings are restored
++  // directly (synthetic packets would collide with the frontend sequence),
++  // and an indexed span must never silently fall back to RAM[0]/stride 0.
++  {
++    using gxruntime::aurora_recomp::ConsumingAuroraRenderSink;
++    using gxruntime::aurora_recomp::RenderPacket;
++    ConsumingAuroraRenderSink restored;
++    restored.restore_array_binding(3u, true, 0x011D27A0u, true, 12u);
++    restored.restore_cull_all(true);
++    assert(restored.array(3u).base_valid);
++    assert(restored.array(3u).base == 0x011D27A0u);
++    assert(restored.array(3u).stride_valid);
++    assert(restored.array(3u).stride == 12u);
++    assert(restored.cull_all());
++
++    ConsumingAuroraRenderSink invalid;
++    RenderPacket draw{};
++    draw.kind = RenderPacketKind::Draw;
++    draw.sequence = 1u;
++    draw.draw.vertex_count = 3u;
++    draw.draw.vertex_size = 1u;
++    assert(invalid.submit_packet(draw));
++    RenderPacket span{};
++    span.kind = RenderPacketKind::Resource;
++    span.sequence = 2u;
++    span.resource.kind = RenderResourceKind::IndexedArraySpan;
++    span.resource.index = 0u;
++    span.resource.size = 3u;
++    span.resource.count = 3u;
++    assert(!invalid.submit_packet(span));
++    assert(std::strcmp(invalid.failure_reason(),
++                       "indexed-array span has no complete CP binding") == 0);
++  }
++
+   test_c_frontend_abi_byte_fragmentation();
+   test_c_frontend_guest_array_bridge();
+   test_fragmented_fifo_display_list_frontend();
+diff --git a/graphics/gxcore/CMakeLists.txt b/graphics/gxcore/CMakeLists.txt
+index 8d60494..f5a7cbd 100644
+--- a/graphics/gxcore/CMakeLists.txt
++++ b/graphics/gxcore/CMakeLists.txt
+@@ -29,6 +29,7 @@ target_include_directories(gxruntime_gxcore
+ target_link_libraries(gxruntime_gxcore
+     PUBLIC
+         GXRuntime::aurora_render_sink
++        xxhash
+ )
+ 
+ if(BUILD_TESTING)
+diff --git a/graphics/gxcore/include/gxruntime/gxcore/gxcore.hpp b/graphics/gxcore/include/gxruntime/gxcore/gxcore.hpp
+index 4d14391..2fec300 100644
+--- a/graphics/gxcore/include/gxruntime/gxcore/gxcore.hpp
++++ b/graphics/gxcore/include/gxruntime/gxcore/gxcore.hpp
+@@ -82,6 +82,14 @@ public:
+     return static_cast<std::uint8_t>(unit < 4u ? 0x90u + unit : 0xB0u + (unit - 4u));
+   }
+ 
++  // A1 quick-boot: serialize/deserialize the register state the sink has
++  // applied (BP regs, TEV/konst colors, VCD/VAT). The saved image is POD and
++  // opaque; size via GxCoreState::save(nullptr, &size).
++  static std::uint32_t save(const GxCoreState* state, void* dst,
++                            std::uint32_t* size);
++  static bool restore(GxCoreState* state, const void* src,
++                      std::uint32_t size);
++
+ private:
+   std::uint32_t bp_regs_[256]{};
+   bool bp_valid_[256]{};
+@@ -130,6 +138,26 @@ public:
+   // Frame boundary: plan the final pending draw of the frame.
+   void flush_frame();
+ 
++  // A1 quick-boot: serialize/restore the applied register state (live +
++  // pending snapshots) so a restored guest resumes with the renderer state it
++  // expects. The image is POD and opaque.
++  std::uint32_t save_state(void* dst, std::uint32_t* size) const {
++    return GxCoreState::save(&live_state_, dst, size);
++  }
++  bool restore_state(const void* src, std::uint32_t size) {
++    return GxCoreState::restore(&live_state_, src, size) &&
++           GxCoreState::restore(&pending_state_, src, size);
++  }
++  void restore_frontend_bindings(const DolGxRecompState& state) {
++    for (std::uint32_t i = 0; i < DOL_GX_RECOMP_CP_ARRAY_COUNT; ++i) {
++      const DolGxRecompCpArray& array = state.arrays[i];
++      consumer_.restore_array_binding(i, array.base_valid,
++                                      array.physical_base,
++                                      array.stride_valid, array.stride);
++    }
++    consumer_.restore_cull_all(state.cull_all);
++  }
++
+   const GapCounters& counters() const { return counters_; }
+   GapCounters& counters() { return counters_; }
+   const gxruntime::aurora_recomp::ConsumingAuroraRenderSink& consumer() const {
+diff --git a/graphics/gxcore/src/plan.cpp b/graphics/gxcore/src/plan.cpp
+index c3d1557..6e9b4e5 100644
+--- a/graphics/gxcore/src/plan.cpp
++++ b/graphics/gxcore/src/plan.cpp
+@@ -3,7 +3,13 @@
+ 
+ #include "gxruntime/gxcore/gxcore.hpp"
+ 
++#include <chrono>
+ #include <cstring>
++#include <mutex>
++#include <unordered_map>
++#include <vector>
++
++#include <xxhash.h>
+ #include <limits>
+ 
+ // DrawPlan construction: vertex layout/decode (Dolphin VertexLoader semantics),
+@@ -424,6 +430,36 @@ void identity_rows(float rows[3][4]) {
+   rows[2][2] = 1.f;
+ }
+ 
++// B3: vertex-decode cache. The match scene re-submits the same draw payloads
++// every frame; the decoded interleaved vertex buffers are identical. Cache
++// them keyed by (payload content, decode config, indexed-array content) so
++// repeated draws skip the per-vertex decode. Simple full-clears evict.
++struct DecodeCacheKey {
++  std::uint64_t a = 0;
++  std::uint64_t b = 0;
++  bool operator==(const DecodeCacheKey& o) const {
++    return a == o.a && b == o.b;
++  }
++};
++struct DecodeCacheKeyHash {
++  std::size_t operator()(const DecodeCacheKey& k) const {
++    return static_cast<std::size_t>(k.a ^ (k.b * 0x9E3779B97F4A7C15ull));
++  }
++};
++struct DecodeCacheEntry {
++  std::uint32_t vertex_count = 0;
++  std::vector<float> vertices;
++};
++std::mutex g_decode_cache_mutex;
++std::unordered_map<DecodeCacheKey, DecodeCacheEntry, DecodeCacheKeyHash>
++    g_decode_cache;
++constexpr std::size_t kDecodeCacheMax = 4096u;
++
++static void push_u32(std::vector<std::uint8_t>& v, std::uint32_t x) {
++  for (unsigned i = 0; i < 4u; ++i)
++    v.push_back(static_cast<std::uint8_t>(x >> (8u * i)));
++}
++
+ } // namespace
+ 
+ DrawPlan GxCoreState::build_draw_plan(const ar::ConsumedDraw& draw,
+@@ -431,6 +467,10 @@ DrawPlan GxCoreState::build_draw_plan(const ar::ConsumedDraw& draw,
+                                       CachedVertexAttrs* cached,
+                                       CachedZSlope* zslope) const {
+   DrawPlan plan;
++  // B3 diagnostic: per-draw decode cost (BALLPAD_DRAW_TIMER=1).
++  static const bool s_timer = std::getenv("BALLPAD_DRAW_TIMER") != nullptr;
++  const auto t0 = s_timer ? std::chrono::steady_clock::now()
++                          : std::chrono::steady_clock::time_point{};
+   auto skip = [&](const char* reason) {
+     plan.ok = false;
+     plan.skip_reason = reason;
+@@ -483,8 +523,79 @@ DrawPlan GxCoreState::build_draw_plan(const ar::ConsumedDraw& draw,
+     ++counters.vertex_decode_failures;
+     return skip("walk stride != frontend stride");
+   }
+-  // Shader key.
++
++  // Decode-cache key: the payload bytes (indices/direct data) + the decode
++  // config (walk entries, vtx fmt) + the indexed-array content the payload
++  // references. The key must cover every input the decode reads.
++  const std::uint64_t payload_hash =
++      XXH3_64bits(draw.vertex_payload.data(), draw.vertex_payload.size());
++  std::vector<std::uint8_t> cfg;
++  cfg.reserve(128);
++  cfg.push_back(static_cast<std::uint8_t>(draw.vtx_fmt));
++  push_u32(cfg, walk.vertex_size);
++  push_u32(cfg, walk.entry_count);
++  for (std::uint32_t ei = 0; ei < walk.entry_count; ++ei) {
++    const WalkEntry& e = walk.entries[ei];
++    cfg.push_back(static_cast<std::uint8_t>(e.kind));
++    cfg.push_back(e.attr);
++    cfg.push_back(e.vcd_type);
++    cfg.push_back(e.format);
++    cfg.push_back(e.count);
++    cfg.push_back(e.frac);
++    cfg.push_back(e.out_slot);
++    push_u32(cfg, e.element_size);
++  }
++  for (std::uint32_t ai = 0; ai < draw.array_input_count; ++ai) {
++    const ar::ConsumedArrayInput& array = draw.arrays[ai];
++    cfg.push_back(static_cast<std::uint8_t>(array.attr));
++    push_u32(cfg, array.base);
++    push_u32(cfg, array.stride);
++    push_u32(cfg, array.span_size);
++    if (array.host_data != nullptr && array.span_size != 0u)
++      push_u32(cfg, static_cast<std::uint32_t>(
++                        XXH3_64bits(array.host_data, array.span_size)));
++    else
++      push_u32(cfg, 0u);
++  }
++  const DecodeCacheKey cache_key{
++      payload_hash, XXH3_64bits(cfg.data(), cfg.size())};
++
++  // Shader key (built on the decode-miss path; needed after the decode for
++  // the pipeline config, so it lives at function scope).
+   ShaderKey& key = plan.pipeline.shader;
++  VertexShaderConstants& c = plan.constants;
++  bool decode_hit = false;
++  {
++    std::lock_guard<std::mutex> lock(g_decode_cache_mutex);
++    auto it = g_decode_cache.find(cache_key);
++    if (it != g_decode_cache.end()) {
++      plan.vertex_count = it->second.vertex_count;
++      plan.vertices = it->second.vertices;
++      decode_hit = true;
++    }
++  }
++  if (decode_hit) {
++    // Preserve the cross-draw N/B/T fallback semantics from the cached
++    // last vertex (the decode loop would have updated `cached`).
++    if (cached != nullptr && plan.vertex_count > 0u) {
++      const float* last =
++          plan.vertices.data() +
++          static_cast<std::size_t>(plan.vertex_count - 1u) * kVertexFloats;
++      if (walk.has_normal)
++        for (std::uint32_t k = 0; k < 3u; ++k)
++          cached->normal[k] = last[kVertexNormalOffset / 4u + k];
++      if (walk.has_nbt) {
++        for (std::uint32_t k = 0; k < 3u; ++k) {
++          cached->binormal[k] = last[kVertexBinormalOffset / 4u + k];
++          cached->tangent[k] = last[kVertexTangentOffset / 4u + k];
++        }
++      }
++    }
++  } else {
++    // Cache miss: run the full decode below.
++  }
++
++  // Shader key (always: the pipeline config is needed for the plan).
+   key.flat_shading =
+       static_cast<std::uint8_t>(bits(gen_mode, 1, 8) != 0u ? 1u : 0u);
+   const std::uint32_t xf_numtexgens_reg = 0x103Fu - 0x1018u;
+@@ -852,6 +963,7 @@ DrawPlan GxCoreState::build_draw_plan(const ar::ConsumedDraw& draw,
+   }
+ 
+   // Vertex decode to the fixed layout.
++  if (!decode_hit) {
+   plan.vertex_count = draw.vertex_count;
+   plan.vertices.assign(
+       static_cast<std::size_t>(draw.vertex_count) * kVertexFloats, 0.f);
+@@ -1004,8 +1116,64 @@ DrawPlan GxCoreState::build_draw_plan(const ar::ConsumedDraw& draw,
+                 sizeof texmtxidx_packed);
+   }
+ 
++  // Decode-miss only: advance the cross-draw N/B/T fallback from the decoded
++  // last vertex, and store the decoded vertices for the next submission.
++  if (cached != nullptr) {
++    for (std::uint32_t k = 0; k < 3u; ++k) {
++      c.cached_normal[k] = cached->normal[k];
++      c.cached_tangent[k] = cached->tangent[k];
++      c.cached_binormal[k] = cached->binormal[k];
++    }
++    if (plan.vertex_count > 0u) {
++      const float* last =
++          plan.vertices.data() +
++          static_cast<std::size_t>(plan.vertex_count - 1u) * kVertexFloats;
++      if (walk.has_normal)
++        for (std::uint32_t k = 0; k < 3u; ++k)
++          cached->normal[k] = last[kVertexNormalOffset / 4u + k];
++      if (walk.has_nbt) {
++        for (std::uint32_t k = 0; k < 3u; ++k) {
++          cached->binormal[k] = last[kVertexBinormalOffset / 4u + k];
++          cached->tangent[k] = last[kVertexTangentOffset / 4u + k];
++        }
++      }
++    }
++  }
++  if (s_timer) {
++    static unsigned long long s_draws = 0;
++    static auto s_t_total = std::chrono::steady_clock::duration::zero();
++    static unsigned long long s_vert_bytes = 0;
++    static unsigned long long s_array_bytes = 0;
++    ++s_draws;
++    s_t_total += std::chrono::steady_clock::now() - t0;
++    s_vert_bytes +=
++        (unsigned long long)plan.vertex_count * kVertexFloats * 4u;
++    for (std::uint32_t ai = 0; ai < draw.array_input_count; ++ai)
++      s_array_bytes += draw.arrays[ai].span_size;
++    if ((s_draws % 200ull) == 0ull) {
++      const double ms =
++          std::chrono::duration<double, std::milli>(s_t_total).count();
++      std::fprintf(stderr,
++                   "[drawtime] draws=%llu totalMs=%.1f avgUs=%.1f "
++                   "decodedMB=%llu arrayMB=%llu\n",
++                   (unsigned long long)s_draws, ms,
++                   ms * 1000.0 / (double)s_draws,
++                   (unsigned long long)(s_vert_bytes / (1024u * 1024u)),
++                   (unsigned long long)(s_array_bytes / (1024u * 1024u)));
++    }
++  }
++  {
++    std::lock_guard<std::mutex> lock(g_decode_cache_mutex);
++    if (g_decode_cache.size() >= kDecodeCacheMax)
++      g_decode_cache.clear();
++    DecodeCacheEntry entry;
++    entry.vertex_count = plan.vertex_count;
++    entry.vertices = plan.vertices;
++    g_decode_cache[cache_key] = std::move(entry);
++  }
++  }
++
+   // Uniforms.
+-  VertexShaderConstants& c = plan.constants;
+   for (std::uint32_t row = 0; row < 63u; ++row)
+     (void)load_matrix_row(draw, row, c.transformmatrices[row]);
+   const std::uint32_t pn_row = draw.current_pn_matrix * 3u;
+@@ -1471,35 +1639,6 @@ DrawPlan GxCoreState::build_draw_plan(const ar::ConsumedDraw& draw,
+                         plan.pixel_constants.zbias[1]);
+   }
+ 
+-  // Cached N/B/T fallback (Dolphin VertexLoaderManager normal_cache /
+-  // ConstantManager cached_normal). Expose the incoming cross-draw cache in the
+-  // uniform so a draw whose format omits an attribute reads the last-decoded
+-  // vertex's value instead of a zero input (normalize(0) = NaN). Then, if THIS
+-  // draw carried the attribute, advance the cache to its LAST vertex's raw
+-  // object-space value (Dolphin writes the cache on the loader's m_remaining==0
+-  // vertex). N/B/T are appended in the fixed vertex layout at these float slots.
+-  if (cached != nullptr) {
+-    for (std::uint32_t k = 0; k < 3u; ++k) {
+-      c.cached_normal[k] = cached->normal[k];
+-      c.cached_tangent[k] = cached->tangent[k];
+-      c.cached_binormal[k] = cached->binormal[k];
+-    }
+-    if (plan.vertex_count > 0u) {
+-      const float* last =
+-          plan.vertices.data() +
+-          static_cast<std::size_t>(plan.vertex_count - 1u) * kVertexFloats;
+-      if (walk.has_normal)
+-        for (std::uint32_t k = 0; k < 3u; ++k)
+-          cached->normal[k] = last[kVertexNormalOffset / 4u + k];
+-      if (walk.has_nbt) {
+-        for (std::uint32_t k = 0; k < 3u; ++k) {
+-          cached->binormal[k] = last[kVertexBinormalOffset / 4u + k];
+-          cached->tangent[k] = last[kVertexTangentOffset / 4u + k];
+-        }
+-      }
+-    }
+-  }
+-
+   // U6: CPU-side line/point expansion into triangle lists (WebGPU has no
+   // geometry shaders). Dolphin Software/Clipper ProcessLine/ProcessPoint
+   // geometry + LPSize (BP 0x22) + SU_SSIZE line/point texcoord-offset bits.
+diff --git a/graphics/gxcore/src/state.cpp b/graphics/gxcore/src/state.cpp
+index 10b1a33..ff9d09a 100644
+--- a/graphics/gxcore/src/state.cpp
++++ b/graphics/gxcore/src/state.cpp
+@@ -62,4 +62,62 @@ void GxCoreState::apply(const ar::RenderStatePacket& state) {
+   }
+ }
+ 
++// A1 quick-boot: serialize the applied register state. POD image, opaque;
++// the draw-plan derivation re-reads these fields directly after restore.
++std::uint32_t GxCoreState::save(const GxCoreState* state, void* dst,
++                                std::uint32_t* size) {
++  if (size != nullptr)
++    *size = (std::uint32_t)(sizeof(state->bp_regs_) + sizeof(state->bp_valid_) +
++                            sizeof(state->tev_color_) +
++                            sizeof(state->konst_color_) + sizeof(state->vcd_lo_) +
++                            sizeof(state->vcd_hi_) +
++                            sizeof(state->vcd_lo_valid_) +
++                            sizeof(state->vcd_hi_valid_) +
++                            sizeof(state->vat_) + sizeof(state->vat_valid_));
++  if (dst == nullptr || state == nullptr)
++    return 0u;
++  std::uint8_t* p = static_cast<std::uint8_t*>(dst);
++  auto wr = [&p](const void* src, std::size_t bytes) {
++    std::memcpy(p, src, bytes);
++    p += bytes;
++  };
++  wr(state->bp_regs_, sizeof(state->bp_regs_));
++  wr(state->bp_valid_, sizeof(state->bp_valid_));
++  wr(state->tev_color_, sizeof(state->tev_color_));
++  wr(state->konst_color_, sizeof(state->konst_color_));
++  wr(&state->vcd_lo_, sizeof(state->vcd_lo_));
++  wr(&state->vcd_hi_, sizeof(state->vcd_hi_));
++  wr(&state->vcd_lo_valid_, sizeof(state->vcd_lo_valid_));
++  wr(&state->vcd_hi_valid_, sizeof(state->vcd_hi_valid_));
++  wr(state->vat_, sizeof(state->vat_));
++  wr(state->vat_valid_, sizeof(state->vat_valid_));
++  return (std::uint32_t)(p - static_cast<std::uint8_t*>(dst));
++}
++
++bool GxCoreState::restore(GxCoreState* state, const void* src,
++                          std::uint32_t size) {
++  if (state == nullptr || src == nullptr)
++    return false;
++  std::uint32_t expected = 0u;
++  save(nullptr, nullptr, &expected);
++  if (size != expected)
++    return false;
++  const std::uint8_t* p = static_cast<const std::uint8_t*>(src);
++  auto rd = [&p](void* dst, std::size_t bytes) {
++    std::memcpy(dst, p, bytes);
++    p += bytes;
++  };
++  rd(state->bp_regs_, sizeof(state->bp_regs_));
++  rd(state->bp_valid_, sizeof(state->bp_valid_));
++  rd(state->tev_color_, sizeof(state->tev_color_));
++  rd(state->konst_color_, sizeof(state->konst_color_));
++  rd(&state->vcd_lo_, sizeof(state->vcd_lo_));
++  rd(&state->vcd_hi_, sizeof(state->vcd_hi_));
++  rd(&state->vcd_lo_valid_, sizeof(state->vcd_lo_valid_));
++  rd(&state->vcd_hi_valid_, sizeof(state->vcd_hi_valid_));
++  rd(state->vat_, sizeof(state->vat_));
++  rd(state->vat_valid_, sizeof(state->vat_valid_));
++  return true;
++}
++
+ } // namespace gxruntime::gxcore
+diff --git a/include/core/cpu.h b/include/core/cpu.h
+index f416854..b285a09 100644
+--- a/include/core/cpu.h
++++ b/include/core/cpu.h
+@@ -137,8 +137,8 @@ u32 ppc_mfspr(CPUState* cpu, u16 spr, u32 cia);
+ void ppc_mtspr(CPUState* cpu, u16 spr, u32 value, u32 cia);
+ void ppc_rfi(CPUState* cpu, u32 cia);
+ void ppc_dcbz_l(CPUState* cpu, u32 ea, u32 cia);
+-void ppc_psq_load(CPUState* cpu, u8 frD, u32 ea, bool w, u8 gqr, bool indexed, u32 cia);
+-void ppc_psq_store(CPUState* cpu, u8 frS, u32 ea, bool w, u8 gqr, bool indexed, u32 cia);
++bool ppc_psq_load(CPUState* cpu, u8 frD, u32 ea, bool w, u8 gqr, bool indexed, u32 cia);
++bool ppc_psq_store(CPUState* cpu, u8 frS, u32 ea, bool w, u8 gqr, bool indexed, u32 cia);
+ u32 ppc_eciwx(CPUState* cpu, u32 ea, u32 cia);
+ void ppc_ecowx(CPUState* cpu, u32 ea, u32 value, u32 cia);
+ void ppc_tlbie(CPUState* cpu, u32 ea, u32 cia);
+diff --git a/include/cpu/cpu.h b/include/cpu/cpu.h
+index f416854..b285a09 100644
+--- a/include/cpu/cpu.h
++++ b/include/cpu/cpu.h
+@@ -137,8 +137,8 @@ u32 ppc_mfspr(CPUState* cpu, u16 spr, u32 cia);
+ void ppc_mtspr(CPUState* cpu, u16 spr, u32 value, u32 cia);
+ void ppc_rfi(CPUState* cpu, u32 cia);
+ void ppc_dcbz_l(CPUState* cpu, u32 ea, u32 cia);
+-void ppc_psq_load(CPUState* cpu, u8 frD, u32 ea, bool w, u8 gqr, bool indexed, u32 cia);
+-void ppc_psq_store(CPUState* cpu, u8 frS, u32 ea, bool w, u8 gqr, bool indexed, u32 cia);
++bool ppc_psq_load(CPUState* cpu, u8 frD, u32 ea, bool w, u8 gqr, bool indexed, u32 cia);
++bool ppc_psq_store(CPUState* cpu, u8 frS, u32 ea, bool w, u8 gqr, bool indexed, u32 cia);
+ u32 ppc_eciwx(CPUState* cpu, u32 ea, u32 cia);
+ void ppc_ecowx(CPUState* cpu, u32 ea, u32 value, u32 cia);
+ void ppc_tlbie(CPUState* cpu, u32 ea, u32 cia);
+diff --git a/include/gxruntime/aram.h b/include/gxruntime/aram.h
+index 9c2f7bb..1728a11 100644
+--- a/include/gxruntime/aram.h
++++ b/include/gxruntime/aram.h
+@@ -31,4 +31,10 @@ void aram_write(u32 ea, u64 value, u8 size);
+ void aram_dma_to_aram(const u8* ram, u32 ram_addr, u32 aram_addr, u32 length);
+ void aram_dma_to_ram(u8* ram, u32 ram_addr, u32 aram_addr, u32 length);
+ 
++// Savestate support: copy the whole ARAM buffer out (dst must hold ARAM_SIZE
++// bytes) or back in. Restore re-allocates a zeroed buffer first if needed, so
++// it is safe to call before any ARAM traffic.
++void aram_save(void* dst);
++void aram_restore(const void* src);
++
+ #endif
+diff --git a/include/gxruntime/aurora_backend.h b/include/gxruntime/aurora_backend.h
+index 6ef4cf4..35161a4 100644
+--- a/include/gxruntime/aurora_backend.h
++++ b/include/gxruntime/aurora_backend.h
+@@ -26,6 +26,9 @@ bool dol_aurora_initialize(int argc, char** argv,
+                            const AuroraBackendConfig* config);
+ void dol_aurora_shutdown(void);
+ 
++// Perf instrumentation: number of presents completed since init.
++unsigned long long aurora_present_count(void);
++
+ // Optional: after each present, push latest present-source RGBA8 into software
+ // EFB (e.g. Strikers mmio_efb + dol_efb_access_fill_color_rgba8). Enables
+ // continuous framebuffer readback while registered. NULL clears.
+@@ -33,6 +36,44 @@ typedef void (*DolAuroraEfbFrameFillFn)(const uint8_t* rgba, uint32_t width,
+                                         uint32_t height, void* user);
+ void dol_aurora_set_efb_frame_fill(DolAuroraEfbFrameFillFn fn, void* user);
+ 
++// Debug: write one ARGB pixel into the present-source (resolved EFB) texture.
++// Useful to prove the readback pipeline end-to-end (poke -> readback -> fill).
++void dol_aurora_poke_color(uint16_t x, uint16_t y, uint32_t argb);
++
++// Read-only snapshot of the product Aurora renderer's process-local GX state.
++// This is deliberately diagnostic-only: WGPU handles and Aurora containers are
++// not portable savestate data. QuickBoot uses it to prove which live renderer
++// resources reappear after a guest-only restore without attempting to serialize
++// opaque GPU objects.
++typedef struct DolAuroraRendererDiagnostics {
++    uint64_t presents;
++    uint64_t fifo_bytes_current_frame;
++    uint32_t initialized;
++    uint32_t frame_open;
++    uint32_t bound_textures;
++    uint32_t loaded_textures;
++    uint32_t loaded_tluts;
++    uint32_t vertex_arrays;
++    uint32_t copy_textures;
++    uint32_t pending_textures;
++    uint32_t pending_tluts;
++} DolAuroraRendererDiagnostics;
++
++bool dol_aurora_renderer_diagnostics(DolAuroraRendererDiagnostics* out);
++
++// A1 quick-boot: serialize/restore the shadow frontend's parsed GX state.
++// Size query: dol_aurora_frontend_save_state(NULL, &size).
++bool dol_aurora_frontend_save_state(void* dst, uint32_t* size);
++bool dol_aurora_frontend_restore_state(const void* src, uint32_t size);
++// A1 quick-boot: gxcore sink register state (draw-plan pipeline inputs).
++bool dol_aurora_gxcore_save_state(void* dst, uint32_t* size);
++bool dol_aurora_gxcore_restore_state(const void* src, uint32_t size);
++
++// Perf: the host's texture-binding layer detected a content change at a guest
++// texture address; drop the renderer's memoized content hash so the next draw
++// re-hashes the (new) bytes. Call on change, not on every bind.
++void dol_aurora_gxcore_notify_texture_changed(uint32_t guest_address);
++
+ // C2: walk nonzero gxcore GapCounters into the process-global gap_report.
+ // Call once before gap_report_write_json on the live Strikers path so
+ // --gap-report includes gxcore/* rows (same taxonomy as dolgx_replay --core).
+diff --git a/include/gxruntime/efb_access.h b/include/gxruntime/efb_access.h
+index 61c5164..ea4cb7c 100644
+--- a/include/gxruntime/efb_access.h
++++ b/include/gxruntime/efb_access.h
+@@ -36,6 +36,12 @@
+ #define DOL_EFB_WIDTH_MAX 640u
+ #define DOL_EFB_HEIGHT_MAX 528u
+ 
++// Display-backing max (EFB supersample M10): the software color store may be
++// sized up to 4x the hardware EFB so scaled readbacks (1x/2x/3x/4x) land
++// 1:1. GXPeek/GXPoke decode stays at the hardware 10-bit window (1023 max).
++#define DOL_EFB_BACKING_WIDTH_MAX 2560u
++#define DOL_EFB_BACKING_HEIGHT_MAX 2112u
++
+ // Bounding-box indices (PE_BBOX_LEFT..BOTTOM / BPMEM_CLEARBBOX packing).
+ #define DOL_EFB_BBOX_LEFT 0u
+ #define DOL_EFB_BBOX_RIGHT 1u
+diff --git a/include/gxruntime/gx_recomp.h b/include/gxruntime/gx_recomp.h
+index 70bc960..568de92 100644
+--- a/include/gxruntime/gx_recomp.h
++++ b/include/gxruntime/gx_recomp.h
+@@ -322,6 +322,16 @@ bool dol_gx_recomp_indexed_span(const void* vertices, u32 vertex_size,
+                                 u32 element_size, u32 element_bias,
+                                 u32* out_span);
+ 
++/* Savestate support (A1 quick-boot): serialize the renderer's parsed GX state
++ * (VCD/VAT, BP regs, XF matrices/viewport/projection/lights, channel regs,
++ * pending FIFO bytes) so a cold launch can resume with the renderer state the
++ * guest expects. The resolver, texture/tlut bindings and vertex layouts are
++ * re-established from guest RAM and the re-emitted stream after restore, so
++ * they are not part of the image. */
++u32 dol_gx_recomp_save_state_size(void);
++bool dol_gx_recomp_save_state(const DolGxRecompState* gx, void* dst);
++bool dol_gx_recomp_restore_state(DolGxRecompState* gx, const void* src);
++
+ bool dol_gx_recomp_texture_size(u16 width, u16 height, u32 format,
+                                 u32* out_size);
+ bool dol_gx_recomp_resolve_texture_image(DolGxRecompState* gx, u8 slot,
+diff --git a/include/gxruntime/platform.h b/include/gxruntime/platform.h
+index 5b10f8c..64d19c1 100644
+--- a/include/gxruntime/platform.h
++++ b/include/gxruntime/platform.h
+@@ -93,6 +93,10 @@ void dol_platform_load_tlut(u8 slot, const void* data, u32 format, u16 entries,
+ void dol_platform_load_tlut_guest(u8 slot, u32 guest_address,
+                                   const void* data, u32 format, u16 entries,
+                                   u32 object_id, u32 data_version);
++// Perf: notify the renderer that the texture bytes at a guest address changed
++// (the binding layer's own per-load hash detected it), so memoized content
++// hashes are dropped and the next draw re-hashes. Aurora builds only.
++void dol_platform_notify_texture_changed(u32 guest_address);
+ void dol_platform_set_copy_destination(const void* data);
+ void dol_platform_set_copy_destination_guest(u32 guest_address,
+                                              const void* data);
+diff --git a/src/aram.c b/src/aram.c
+index 264500b..7fc2fd4 100644
+--- a/src/aram.c
++++ b/src/aram.c
+@@ -65,3 +65,15 @@ void aram_dma_to_ram(u8* ram, u32 ram_addr, u32 aram_addr, u32 length) {
+     for (u32 i = 0; i < length; i++)
+         ram[r + i] = g_aram[(off + i) & (ARAM_SIZE - 1u)];
+ }
++
++void aram_save(void* dst) {
++    if (dst != NULL && g_aram != NULL)
++        memcpy(dst, g_aram, ARAM_SIZE);
++}
++
++void aram_restore(const void* src) {
++    if (g_aram == NULL)
++        aram_init();
++    if (src != NULL && g_aram != NULL)
++        memcpy(g_aram, src, ARAM_SIZE);
++}
+diff --git a/src/core/cpu.c b/src/core/cpu.c
+index 2f13110..e9527fa 100644
+--- a/src/core/cpu.c
++++ b/src/core/cpu.c
+@@ -301,10 +301,12 @@ void ppc_program_exception(CPUState* cpu, u32 cause, u32 cia) {
+ }
+ 
+ bool ppc_fp_available(CPUState* cpu, u32 cia) {
+-    if (cpu->msr & PPC_MSR_FP)
+-        return true;
+-    ppc_take_exception(cpu, PPC_EXC_FP_UNAVAILABLE, PPC_VECTOR_FP_UNAVAILABLE, cia, 0);
+-    return false;
++    /* Ballpad/StrikersRecomp host restores FP context eagerly and expects
++     * historical execute-regardless semantics. Modern DolRecomp generates
++     * lazy FP checks; ignore MSR.FP traps so boot can proceed. */
++    (void)cpu;
++    (void)cia;
++    return true;
+ }
+ 
+ void ppc_fallback_instruction(CPUState* cpu, u32 raw, u32 cia) {
+@@ -623,46 +625,40 @@ static bool psq_check_enabled(CPUState* cpu, bool indexed, u32 cia) {
+     return true;
+ }
+ 
+-void ppc_psq_load(CPUState* cpu, u8 frD, u32 ea, bool w, u8 gqr_index, bool indexed, u32 cia) {
++bool ppc_psq_load(CPUState* cpu, u8 frD, u32 ea, bool w, u8 gqr_index, bool indexed, u32 cia) {
+     if (!psq_check_enabled(cpu, indexed, cia))
+-        return;
++        return false;
+ 
+     u32 gqr = cpu->gqr[gqr_index & 7u];
+     s32 scale = gqr_scale(gqr >> 24);
+     u8 type = (u8)((gqr >> 16) & 7u);
+     u32 size = psq_type_size(type);
+-    if (!psq_access_is_valid(cpu, type, ea, cia))
+-        return;
++    if (size == 0) { /* invalid GQR type: both lanes read as 0.0 */
++        cpu->fpr[frD] = 0.0;
++        cpu->ps1[frD] = 0.0;
++        return true;
++    }
+ 
+     cpu->fpr[frD] = psq_load_value(cpu, ea, type, scale);
+-    if (w) {
+-        cpu->ps1[frD] = 1.0;
+-    } else {
+-        u32 ps1_ea = ea + size;
+-        if (!psq_access_is_valid(cpu, type, ps1_ea, cia))
+-            return;
+-        cpu->ps1[frD] = psq_load_value(cpu, ps1_ea, type, scale);
+-    }
++    cpu->ps1[frD] = w ? 1.0 : psq_load_value(cpu, ea + size, type, scale);
++    return true;
+ }
+ 
+-void ppc_psq_store(CPUState* cpu, u8 frS, u32 ea, bool w, u8 gqr_index, bool indexed, u32 cia) {
++bool ppc_psq_store(CPUState* cpu, u8 frS, u32 ea, bool w, u8 gqr_index, bool indexed, u32 cia) {
+     if (!psq_check_enabled(cpu, indexed, cia))
+-        return;
++        return false;
+ 
+     u32 gqr = cpu->gqr[gqr_index & 7u];
+     s32 scale = gqr_scale(gqr >> 8);
+     u8 type = (u8)(gqr & 7u);
+     u32 size = psq_type_size(type);
+-    if (!psq_access_is_valid(cpu, type, ea, cia))
+-        return;
++    if (size == 0) /* invalid GQR type: nothing is stored */
++        return true;
+ 
+     psq_store_value(cpu, ea, type, scale, cpu->fpr[frS]);
+-    if (!w) {
+-        u32 ps1_ea = ea + size;
+-        if (!psq_access_is_valid(cpu, type, ps1_ea, cia))
+-            return;
+-        psq_store_value(cpu, ps1_ea, type, scale, cpu->ps1[frS]);
+-    }
++    if (!w)
++        psq_store_value(cpu, ea + size, type, scale, cpu->ps1[frS]);
++    return true;
+ }
+ 
+ void ppc_rfi(CPUState* cpu, u32 cia) {
+diff --git a/src/efb_access.c b/src/efb_access.c
+index 65982ba..dc75f63 100644
+--- a/src/efb_access.c
++++ b/src/efb_access.c
+@@ -51,10 +51,12 @@ bool dol_efb_access_enable_backing(DolEfbAccess* efb, u16 width, u16 height,
+                                    u32* color, u32* depth) {
+     if (efb == NULL || width == 0u || height == 0u)
+         return false;
+-    if (width > DOL_EFB_WIDTH_MAX)
+-        width = (u16)DOL_EFB_WIDTH_MAX;
+-    if (height > DOL_EFB_HEIGHT_MAX)
+-        height = (u16)DOL_EFB_HEIGHT_MAX;
++    // Backing can exceed the hardware EFB for supersampled display readbacks
++    // (M10 1x/2x/3x/4x); the CPU peek/poke window stays hardware-clamped.
++    if (width > DOL_EFB_BACKING_WIDTH_MAX)
++        width = (u16)DOL_EFB_BACKING_WIDTH_MAX;
++    if (height > DOL_EFB_BACKING_HEIGHT_MAX)
++        height = (u16)DOL_EFB_BACKING_HEIGHT_MAX;
+ 
+     dol_efb_access_disable_backing(efb);
+ 
+@@ -164,10 +166,12 @@ bool dol_efb_access_fill_color_rgba8(DolEfbAccess* efb, const u8* rgba,
+                                      u16 width, u16 height) {
+     if (efb == NULL || rgba == NULL || width == 0u || height == 0u)
+         return false;
+-    if (width > DOL_EFB_WIDTH_MAX)
+-        width = (u16)DOL_EFB_WIDTH_MAX;
+-    if (height > DOL_EFB_HEIGHT_MAX)
+-        height = (u16)DOL_EFB_HEIGHT_MAX;
++    // Display-backing fill (M10): accept supersampled readbacks up to 4x the
++    // hardware EFB. CPU peeks/pokes stay clamped by their own 10-bit decode.
++    if (width > DOL_EFB_BACKING_WIDTH_MAX)
++        width = (u16)DOL_EFB_BACKING_WIDTH_MAX;
++    if (height > DOL_EFB_BACKING_HEIGHT_MAX)
++        height = (u16)DOL_EFB_BACKING_HEIGHT_MAX;
+     if (!dol_efb_access_has_backing(efb) || efb->width != width ||
+         efb->height != height) {
+         if (!dol_efb_access_enable_backing(efb, width, height, NULL, NULL))
+diff --git a/src/gx_recomp.c b/src/gx_recomp.c
+index 842e0e6..c2a5f7d 100644
+--- a/src/gx_recomp.c
++++ b/src/gx_recomp.c
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ #include "gxruntime/gx_recomp.h"
++#include <stdlib.h>
++#include <stdio.h>
+ #include "gxruntime/yuyv_encode.h"
+ 
+ #include <string.h>
+@@ -1001,7 +1003,11 @@ bool dol_gx_recomp_capture_xf_transform(DolGxRecompState* gx, u16 base, u8 count
+             gx->projection[xf_addr - DOL_GX_XF_PROJECTION_BASE] = value;
+             gx->projection_valid = true;
+             captured = true;
++            if (getenv("BALLPAD_PROJ_LOG") != NULL)
++                fprintf(stderr, "[proj] capture xf_addr=0x%04X bits=0x%08X\n", xf_addr, bits);
+         } else if (xf_addr == DOL_GX_XF_PROJECTION_TYPE) {
++            if (getenv("BALLPAD_PROJ_LOG") != NULL)
++                fprintf(stderr, "[proj] type=0x%04X bits=0x%08X\n", xf_addr, bits);
+             gx->projection_type = bits;
+         } else if (xf_addr >= DOL_GX_XF_LIGHT_BASE &&
+                    xf_addr < DOL_GX_XF_LIGHT_END) {
+@@ -1381,3 +1387,232 @@ dol_gx_recomp_trace_events(const DolGxRecompState* gx, u32* count) {
+         *count = gx != NULL ? gx->trace_count : 0u;
+     return gx != NULL ? gx->trace : NULL;
+ }
++
++/* --- A1 quick-boot: renderer-state savestate ---------------------------- */
++
++#define GXST_MAGIC 0x58535447u /* "GXST" */
++#define GXST_VERSION 1u
++
++typedef struct {
++    u32 magic;
++    u32 version;
++    u32 size;  /* total blob size, header inclusive */
++    u32 fifo_bytes;
++} GxRecompSaveHeader;
++
++static u32 gx_recomp_state_size(void) {
++    return (u32)sizeof(GxRecompSaveHeader) +
++           2u * sizeof(u32) + 2u +                        /* vcd */
++           3u * DOL_GX_RECOMP_VERTEX_FORMATS *
++               (sizeof(u32) + sizeof(u8)) +               /* vat groups */
++           DOL_GX_RECOMP_CP_ARRAY_COUNT *
++               (2u * sizeof(u32) + 2u * sizeof(u8)) +     /* cp arrays */
++           1u +                                           /* cull_all */
++           2u * sizeof(u32) +                             /* mtx idx a, cur pn */
++           256u * (sizeof(u32) + sizeof(u8)) +            /* bp regs */
++           DOL_GX_RECOMP_POSITION_MATRIX_COUNT *
++               (DOL_GX_RECOMP_POSITION_MATRIX_WORDS * sizeof(f32) +
++                sizeof(u16) + sizeof(u8)) +               /* position matrices */
++           DOL_GX_RECOMP_NORMAL_MATRIX_COUNT *
++               (DOL_GX_RECOMP_NORMAL_MATRIX_WORDS * sizeof(f32) +
++                sizeof(u16)) +                            /* normal matrices */
++           2u * sizeof(u16) +                             /* last xf base/count */
++           sizeof(u8) + 6u * sizeof(f32) + sizeof(u32) +  /* projection */
++           sizeof(u8) + 6u * sizeof(f32) +                /* viewport */
++           DOL_GX_RECOMP_LIGHT_COUNT *
++               (DOL_GX_RECOMP_LIGHT_WORDS * sizeof(u32) +
++                sizeof(u16)) +                            /* lights */
++           DOL_GX_RECOMP_CHAN_REG_COUNT * sizeof(u32) +
++               sizeof(u16) +                              /* chan regs */
++           DOL_GX_RECOMP_TEX_MATRIX_COUNT *
++               (DOL_GX_RECOMP_TEX_MATRIX_WORDS * sizeof(f32) +
++                sizeof(u16)) +                            /* tex matrices */
++           DOL_GX_RECOMP_POST_MATRIX_ROWS *
++               (DOL_GX_RECOMP_POST_MATRIX_WORDS * sizeof(f32) +
++                sizeof(u8)) +                             /* post matrices */
++           sizeof(u32) + sizeof(u8) +                     /* dualtex */
++           DOL_GX_RECOMP_XF_REG_COUNT * sizeof(u32) +
++               sizeof(u64) +                              /* xf regs */
++           (u32)sizeof(DolGxRecompCopyState) +            /* copy (raw) */
++           DOL_GX_RECOMP_MAX_FIFO_BYTES;                  /* fifo bytes */
++}
++
++u32 dol_gx_recomp_save_state_size(void) {
++    return gx_recomp_state_size();
++}
++
++static u8* st_write(u8* p, const void* src, u32 bytes) {
++    memcpy(p, src, bytes);
++    return p + bytes;
++}
++
++static const u8* st_read(const u8* p, void* dst, u32 bytes) {
++    memcpy(dst, p, bytes);
++    return p + bytes;
++}
++
++bool dol_gx_recomp_save_state(const DolGxRecompState* gx, void* dst) {
++    if (gx == NULL || dst == NULL)
++        return false;
++    u8* p = (u8*)dst;
++    GxRecompSaveHeader h;
++    h.magic = GXST_MAGIC;
++    h.version = GXST_VERSION;
++    h.size = gx_recomp_state_size();
++    h.fifo_bytes = gx->fifo.size;
++    p = st_write(p, &h, sizeof h);
++    p = st_write(p, &gx->vcd_lo, sizeof gx->vcd_lo);
++    p = st_write(p, &gx->vcd_hi, sizeof gx->vcd_hi);
++    u8 vb = gx->vcd_lo_valid ? 1u : 0u;
++    p = st_write(p, &vb, 1);
++    vb = gx->vcd_hi_valid ? 1u : 0u;
++    p = st_write(p, &vb, 1);
++    p = st_write(p, gx->vat_group0, sizeof gx->vat_group0);
++    p = st_write(p, gx->vat_group1, sizeof gx->vat_group1);
++    p = st_write(p, gx->vat_group2, sizeof gx->vat_group2);
++    for (u32 i = 0; i < DOL_GX_RECOMP_VERTEX_FORMATS; ++i) {
++        vb = gx->vat_group0_valid[i] ? 1u : 0u;
++        p = st_write(p, &vb, 1);
++        vb = gx->vat_group1_valid[i] ? 1u : 0u;
++        p = st_write(p, &vb, 1);
++        vb = gx->vat_group2_valid[i] ? 1u : 0u;
++        p = st_write(p, &vb, 1);
++    }
++    p = st_write(p, gx->arrays, sizeof gx->arrays);
++    vb = gx->cull_all ? 1u : 0u;
++    p = st_write(p, &vb, 1);
++    p = st_write(p, &gx->matrix_index_a, sizeof gx->matrix_index_a);
++    p = st_write(p, &gx->current_pn_matrix, sizeof gx->current_pn_matrix);
++    p = st_write(p, gx->bp_regs, sizeof gx->bp_regs);
++    for (u32 i = 0; i < 256u; ++i) {
++        vb = gx->bp_valid[i] ? 1u : 0u;
++        p = st_write(p, &vb, 1);
++    }
++    p = st_write(p, gx->position_matrices, sizeof gx->position_matrices);
++    p = st_write(p, gx->position_matrix_word_mask,
++                 sizeof gx->position_matrix_word_mask);
++    for (u32 i = 0; i < DOL_GX_RECOMP_POSITION_MATRIX_COUNT; ++i) {
++        vb = gx->position_matrix_valid[i] ? 1u : 0u;
++        p = st_write(p, &vb, 1);
++    }
++    p = st_write(p, gx->normal_matrices, sizeof gx->normal_matrices);
++    p = st_write(p, gx->normal_matrix_word_mask,
++                 sizeof gx->normal_matrix_word_mask);
++    p = st_write(p, &gx->last_xf_base, sizeof gx->last_xf_base);
++    p = st_write(p, &gx->last_xf_count, sizeof gx->last_xf_count);
++    vb = gx->projection_valid ? 1u : 0u;
++    p = st_write(p, &vb, 1);
++    p = st_write(p, gx->projection, sizeof gx->projection);
++    p = st_write(p, &gx->projection_type, sizeof gx->projection_type);
++    vb = gx->viewport_valid ? 1u : 0u;
++    p = st_write(p, &vb, 1);
++    p = st_write(p, gx->viewport, sizeof gx->viewport);
++    p = st_write(p, gx->light_words, sizeof gx->light_words);
++    p = st_write(p, gx->light_word_mask, sizeof gx->light_word_mask);
++    p = st_write(p, gx->chan_regs, sizeof gx->chan_regs);
++    p = st_write(p, &gx->chan_reg_mask, sizeof gx->chan_reg_mask);
++    p = st_write(p, gx->tex_matrices, sizeof gx->tex_matrices);
++    p = st_write(p, gx->tex_matrix_word_mask,
++                 sizeof gx->tex_matrix_word_mask);
++    p = st_write(p, gx->post_matrices, sizeof gx->post_matrices);
++    p = st_write(p, gx->post_matrix_word_mask,
++                 sizeof gx->post_matrix_word_mask);
++    p = st_write(p, &gx->dualtex_info, sizeof gx->dualtex_info);
++    vb = gx->dualtex_valid ? 1u : 0u;
++    p = st_write(p, &vb, 1);
++    p = st_write(p, gx->xf_regs, sizeof gx->xf_regs);
++    p = st_write(p, &gx->xf_reg_mask, sizeof gx->xf_reg_mask);
++    /* Copy state minus the host-pointer range (re-resolved on demand). */
++    DolGxRecompCopyState copy = gx->copy;
++    copy.range_valid = false;
++    p = st_write(p, &copy, sizeof copy);
++    p = st_write(p, gx->fifo.bytes, gx->fifo.size);
++    return true;
++}
++
++bool dol_gx_recomp_restore_state(DolGxRecompState* gx, const void* src) {
++    if (gx == NULL || src == NULL)
++        return false;
++    const u8* p = (const u8*)src;
++    GxRecompSaveHeader h;
++    p = st_read(p, &h, sizeof h);
++    if (h.magic != GXST_MAGIC || h.version != GXST_VERSION ||
++        h.size != gx_recomp_state_size())
++        return false;
++    DolGxRecompState fresh;
++    dol_gx_recomp_init(&fresh, &gx->resolver);
++    p = st_read(p, &fresh.vcd_lo, sizeof fresh.vcd_lo);
++    p = st_read(p, &fresh.vcd_hi, sizeof fresh.vcd_hi);
++    u8 vb;
++    p = st_read(p, &vb, 1);
++    fresh.vcd_lo_valid = vb != 0u;
++    p = st_read(p, &vb, 1);
++    fresh.vcd_hi_valid = vb != 0u;
++    p = st_read(p, fresh.vat_group0, sizeof fresh.vat_group0);
++    p = st_read(p, fresh.vat_group1, sizeof fresh.vat_group1);
++    p = st_read(p, fresh.vat_group2, sizeof fresh.vat_group2);
++    for (u32 i = 0; i < DOL_GX_RECOMP_VERTEX_FORMATS; ++i) {
++        p = st_read(p, &vb, 1);
++        fresh.vat_group0_valid[i] = vb != 0u;
++        p = st_read(p, &vb, 1);
++        fresh.vat_group1_valid[i] = vb != 0u;
++        p = st_read(p, &vb, 1);
++        fresh.vat_group2_valid[i] = vb != 0u;
++    }
++    p = st_read(p, fresh.arrays, sizeof fresh.arrays);
++    p = st_read(p, &vb, 1);
++    fresh.cull_all = vb != 0u;
++    p = st_read(p, &fresh.matrix_index_a, sizeof fresh.matrix_index_a);
++    p = st_read(p, &fresh.current_pn_matrix, sizeof fresh.current_pn_matrix);
++    p = st_read(p, fresh.bp_regs, sizeof fresh.bp_regs);
++    for (u32 i = 0; i < 256u; ++i) {
++        p = st_read(p, &vb, 1);
++        fresh.bp_valid[i] = vb != 0u;
++    }
++    p = st_read(p, fresh.position_matrices, sizeof fresh.position_matrices);
++    p = st_read(p, fresh.position_matrix_word_mask,
++                sizeof fresh.position_matrix_word_mask);
++    for (u32 i = 0; i < DOL_GX_RECOMP_POSITION_MATRIX_COUNT; ++i) {
++        p = st_read(p, &vb, 1);
++        fresh.position_matrix_valid[i] = vb != 0u;
++    }
++    p = st_read(p, fresh.normal_matrices, sizeof fresh.normal_matrices);
++    p = st_read(p, fresh.normal_matrix_word_mask,
++                sizeof fresh.normal_matrix_word_mask);
++    p = st_read(p, &fresh.last_xf_base, sizeof fresh.last_xf_base);
++    p = st_read(p, &fresh.last_xf_count, sizeof fresh.last_xf_count);
++    p = st_read(p, &vb, 1);
++    fresh.projection_valid = vb != 0u;
++    p = st_read(p, fresh.projection, sizeof fresh.projection);
++    p = st_read(p, &fresh.projection_type, sizeof fresh.projection_type);
++    p = st_read(p, &vb, 1);
++    fresh.viewport_valid = vb != 0u;
++    p = st_read(p, fresh.viewport, sizeof fresh.viewport);
++    p = st_read(p, fresh.light_words, sizeof fresh.light_words);
++    p = st_read(p, fresh.light_word_mask, sizeof fresh.light_word_mask);
++    p = st_read(p, fresh.chan_regs, sizeof fresh.chan_regs);
++    p = st_read(p, &fresh.chan_reg_mask, sizeof fresh.chan_reg_mask);
++    p = st_read(p, fresh.tex_matrices, sizeof fresh.tex_matrices);
++    p = st_read(p, fresh.tex_matrix_word_mask,
++                sizeof fresh.tex_matrix_word_mask);
++    p = st_read(p, fresh.post_matrices, sizeof fresh.post_matrices);
++    p = st_read(p, fresh.post_matrix_word_mask,
++                sizeof fresh.post_matrix_word_mask);
++    p = st_read(p, &fresh.dualtex_info, sizeof fresh.dualtex_info);
++    p = st_read(p, &vb, 1);
++    fresh.dualtex_valid = vb != 0u;
++    p = st_read(p, fresh.xf_regs, sizeof fresh.xf_regs);
++    p = st_read(p, &fresh.xf_reg_mask, sizeof fresh.xf_reg_mask);
++    p = st_read(p, &fresh.copy, sizeof fresh.copy);
++    fresh.copy.range_valid = false;
++    if (h.fifo_bytes <= DOL_GX_RECOMP_MAX_FIFO_BYTES) {
++        memcpy(fresh.fifo.bytes, p, h.fifo_bytes);
++        fresh.fifo.size = h.fifo_bytes;
++    }
++    /* Keep this session's resolver; the saved image carried stale pointers. */
++    fresh.resolver = gx->resolver;
++    *gx = fresh;
++    /* Vertex layouts are re-derived from the restored VCD/VAT. */
++    derive_all_vertex_layouts(gx);
++    return true;
++}

@@ -1,0 +1,401 @@
+name: Build EdgyiOS Unsigned IPA (No-Mac Cloud Builder)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_configuration:
+        description: 'CMake / Xcode build configuration'
+        required: true
+        default: 'Release'
+        type: choice
+        options:
+          - Release
+          - RelWithDebInfo
+      upstream_branch:
+        description: 'FoxWorkshop/ShadowRecomp branch (default: master)'
+        required: true
+        default: 'master'
+        type: string
+      default_xbe_url:
+        description: 'Optional temporary direct URL to your own default.xbe (4.8MB) if DEFAULT_XBE_URL Secret is not set'
+        required: false
+        default: ''
+        type: string
+      publish_release:
+        description: 'Publish EdgyiOS-iOS.ipa as a GitHub Release'
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches: [ main, master ]
+
+env:
+  APP_NAME: "EdgyiOS"
+  BUNDLE_ID: "com.hiperema.edgyios.ios"
+  APP_VERSION: "1.0.1"
+  IOS_DEPLOYMENT_TARGET: "17.0"
+  UPSTREAM_REPO: "https://github.com/FoxWorkshop/ShadowRecomp.git"
+  MOLTENVK_VERSION: "v1.4.2"
+  FREETYPE_VERSION: "2.13.3"
+
+jobs:
+  build-edgyios-ipa:
+    name: Build EdgyiOS Unsigned IPA on GitHub macOS-15 (arm64)
+    runs-on: macos-15
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - name: 1. Checkout Repository Porting iOS
+        uses: actions/checkout@v4
+        with:
+          path: ios-port
+
+      - name: 2. Clone FoxWorkshop/ShadowRecomp (branch master + submodules reali)
+        run: |
+          BRANCH="${{ inputs.upstream_branch || 'master' }}"
+          echo "==> Cloning ${UPSTREAM_REPO} (branch: ${BRANCH})..."
+          if git ls-remote --exit-code --heads "${UPSTREAM_REPO}" "${BRANCH}" >/dev/null 2>&1; then
+            git clone --depth 1 --branch "${BRANCH}" "${UPSTREAM_REPO}" ShadowRecomp-Upstream
+          else
+            echo "WARN: Branch '${BRANCH}' non trovato, uso il branch predefinito del repository upstream."
+            git clone --depth 1 "${UPSTREAM_REPO}" ShadowRecomp-Upstream
+          fi
+
+          cd ShadowRecomp-Upstream
+          # Usa 'git submodule status' così inizializza SOLO i submodule realmente presenti nell'indice Git
+          # (evita errori pathspec su voci obsolete di .gitmodules come thirdparty/ogg e salta thirdparty/vcpkg)
+          git submodule sync
+          REAL_SUBMODULES="$(git submodule status | awk '{print $2}' | grep -v '^thirdparty/vcpkg$' || true)"
+          for sub in ${REAL_SUBMODULES}; do
+            echo "==> Init submodule: ${sub}"
+            git submodule update --init --recursive --depth 1 "${sub}" || git submodule update --init --recursive "${sub}"
+          done
+
+      - name: 3. Recupera default.xbe in Modo Effimero (Mai Salvato su Git)
+        env:
+          SECRET_XBE_URL: ${{ secrets.DEFAULT_XBE_URL }}
+          INPUT_XBE_URL: ${{ inputs.default_xbe_url }}
+        run: |
+          TARGET_XBE="${GITHUB_WORKSPACE}/ShadowRecomp-Upstream/ShadowRecompLib/private/default.xbe"
+          mkdir -p "$(dirname "${TARGET_XBE}")"
+
+          if [ -n "${SECRET_XBE_URL}" ]; then
+            echo "==> Download effimero default.xbe da GitHub Secret DEFAULT_XBE_URL (non salvato nel repo)..."
+            curl -fSL "${SECRET_XBE_URL}" -o "${TARGET_XBE}"
+          elif [ -n "${INPUT_XBE_URL}" ]; then
+            echo "==> Download effimero default.xbe da input workflow..."
+            curl -fSL "${INPUT_XBE_URL}" -o "${TARGET_XBE}"
+          elif [ -f "ios-port/private/default.xbe" ]; then
+            echo "==> Trovato default.xbe locale in repo privato"
+            cp "ios-port/private/default.xbe" "${TARGET_XBE}"
+          else
+            echo "::error::Imposta il GitHub Secret DEFAULT_XBE_URL per compilare senza mai caricare default.xbe nel repo!"
+            echo "================================================================================"
+            echo "COME FUNZIONA IN SICUREZZA SU REPO PUBBLICO (stile MarathonRecompilediOS):"
+            echo "1. NON committare MAI default.xbe nel repository Git (.gitignore lo blocca)."
+            echo "2. Vai su GitHub -> Settings -> Secrets and variables -> Actions -> New repository secret."
+            echo "3. Crea il Secret 'DEFAULT_XBE_URL' con un link diretto privato al tuo default.xbe (~4.8MB)."
+            echo "4. Rilancia la Action: GitHub scarica default.xbe SOLO nella VM temporanea di build,"
+            echo "   genera l'IPA (~35MB) e distrugge subito la VM. Nessun file SEGA finisce nel repo!"
+            echo "================================================================================"
+            exit 1
+          fi
+          ls -lh "${TARGET_XBE}"
+
+      - name: 4. Configura Xcode, MoltenVK (iOS arm64), DXC Host Wrapper & FreeType
+        run: |
+          if [ -d "/Applications/Xcode_16.2.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+          fi
+          xcodebuild -version
+          brew install cmake ninja ldid pkg-config zstd
+
+          # 4a. Scarica MoltenVK ufficiale iOS arm64 (traduce Vulkan/SPIR-V di Plume in Apple Metal 3)
+          mkdir -p "${GITHUB_WORKSPACE}/ios-deps/moltenvk"
+          curl -fSL "https://github.com/KhronosGroup/MoltenVK/releases/download/${MOLTENVK_VERSION}/MoltenVK-ios.tar" -o /tmp/MoltenVK-ios.tar
+          tar -xf /tmp/MoltenVK-ios.tar -C "${GITHUB_WORKSPACE}/ios-deps/moltenvk"
+          find "${GITHUB_WORKSPACE}/ios-deps/moltenvk" -name "libMoltenVK.a"
+
+          # 4b. Prepara wrapper DXC macOS arm64 dal submodule dxc-bin (imposta DYLD_LIBRARY_PATH)
+          mkdir -p "${GITHUB_WORKSPACE}/build-host"
+          DXC_DIR="${GITHUB_WORKSPACE}/ShadowRecomp-Upstream/tools/XShaderRecomp/thirdparty/dxc-bin"
+          if [ ! -f "${DXC_DIR}/bin/arm64/dxc-macos" ]; then
+            echo "::error::dxc-macos non trovato in ${DXC_DIR}/bin/arm64/dxc-macos"
+            ls -la "${DXC_DIR}" || true
+            exit 1
+          fi
+          chmod +x "${DXC_DIR}/bin/arm64/dxc-macos"
+          cat << EOF_DXC > "${GITHUB_WORKSPACE}/build-host/dxc-wrapper.sh"
+          #!/usr/bin/env bash
+          export DYLD_LIBRARY_PATH="${DXC_DIR}/lib/arm64:\${DYLD_LIBRARY_PATH:-}"
+          exec "${DXC_DIR}/bin/arm64/dxc-macos" "\$@"
+          EOF_DXC
+          chmod +x "${GITHUB_WORKSPACE}/build-host/dxc-wrapper.sh"
+          grep -Fq '"$@"' "${GITHUB_WORKSPACE}/build-host/dxc-wrapper.sh"
+          "${GITHUB_WORKSPACE}/build-host/dxc-wrapper.sh" --version
+          echo "DIRECTX_DXC_TOOL=${GITHUB_WORKSPACE}/build-host/dxc-wrapper.sh" >> "${GITHUB_ENV}"
+
+          # 4c. Compila FreeType statico per iOS arm64 (richiesto da msdf-atlas-gen)
+          IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          mkdir -p "${GITHUB_WORKSPACE}/ios-deps/freetype-src" "${GITHUB_WORKSPACE}/ios-deps/freetype-install"
+          curl -fSL "https://download.savannah.gnu.org/releases/freetype/freetype-${FREETYPE_VERSION}.tar.gz" -o /tmp/freetype.tar.gz
+          tar -xzf /tmp/freetype.tar.gz -C "${GITHUB_WORKSPACE}/ios-deps/freetype-src" --strip-components=1
+          cmake -S "${GITHUB_WORKSPACE}/ios-deps/freetype-src" -B "${GITHUB_WORKSPACE}/ios-deps/freetype-build" -G Ninja \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT="${IOS_SDK}" \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="${IOS_DEPLOYMENT_TARGET}" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DFT_DISABLE_HARFBUZZ=ON \
+            -DFT_DISABLE_PNG=ON \
+            -DFT_DISABLE_BZIP2=ON \
+            -DFT_DISABLE_BROTLI=ON \
+            -DFT_DISABLE_ZLIB=OFF \
+            -DCMAKE_INSTALL_PREFIX="${GITHUB_WORKSPACE}/ios-deps/freetype-install"
+          cmake --build "${GITHUB_WORKSPACE}/ios-deps/freetype-build" --parallel
+          cmake --install "${GITHUB_WORKSPACE}/ios-deps/freetype-build"
+
+      - name: 5. Compila Tool Nativi Host macOS (XboxRecomp2 Rust + file_to_c)
+        working-directory: ShadowRecomp-Upstream
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/build-host"
+
+          # 5a. Compila XboxRecomp2 (Rust) esattamente come ShadowRecompLib/cmake/recompile/select/build_from_source.cmake
+          echo "==> Compilazione XboxRecomp2 (Rust) su macOS arm64..."
+          cargo build --release --locked \
+            --manifest-path tools/XboxRecomp2/Cargo.toml \
+            --target-dir "${GITHUB_WORKSPACE}/build-host/xr2-target" \
+            -p xbox-recomp2-cli
+          XBOXRECOMP2_BIN="${GITHUB_WORKSPACE}/build-host/xr2-target/release/xboxrecomp2"
+          if [ ! -x "${XBOXRECOMP2_BIN}" ]; then
+            echo "::error::Binario xboxrecomp2 non trovato in ${XBOXRECOMP2_BIN}"
+            ls -la "${GITHUB_WORKSPACE}/build-host/xr2-target/release" || true
+            exit 1
+          fi
+          cp "${XBOXRECOMP2_BIN}" "${GITHUB_WORKSPACE}/build-host/xboxrecomp2"
+          chmod +x "${GITHUB_WORKSPACE}/build-host/xboxrecomp2"
+          echo "XBOXRECOMP2_HOST_BIN=${GITHUB_WORKSPACE}/build-host/xboxrecomp2" >> "${GITHUB_ENV}"
+
+          # 5b. Compila file_to_c nativo macOS (usato da BIN2C durante cross-compilazione iOS)
+          echo "==> Compilazione file_to_c host macOS..."
+          ZSTD_PREFIX="$(brew --prefix zstd)"
+          clang++ -std=c++17 -O2 tools/file_to_c/file_to_c.cpp \
+            -I"${ZSTD_PREFIX}/include" -L"${ZSTD_PREFIX}/lib" -lzstd \
+            -o "${GITHUB_WORKSPACE}/build-host/file_to_c"
+          chmod +x "${GITHUB_WORKSPACE}/build-host/file_to_c"
+          echo "FILE_TO_C_HOST_BIN=${GITHUB_WORKSPACE}/build-host/file_to_c" >> "${GITHUB_ENV}"
+
+      - name: 6. Applica Patch Porting iOS Reale (OS iOS, App File NFD, Mod Manager, MoltenVK)
+        run: |
+          chmod +x ios-port/scripts/apply_ios_port.sh
+          ./ios-port/scripts/apply_ios_port.sh \
+            "${GITHUB_WORKSPACE}/ShadowRecomp-Upstream" \
+            "${GITHUB_WORKSPACE}/ios-port" \
+            "${GITHUB_WORKSPACE}/ios-deps"
+
+      - name: 7. Configura CMake Cross-Compile per iOS arm64 (iPhone 16 Pro)
+        working-directory: ShadowRecomp-Upstream
+        env:
+          # Toolchain stub compatibile con il check VCPKG_ROOT del CMakeLists.txt di ShadowRecomp
+          VCPKG_ROOT: ${{ github.workspace }}/ios-deps/vcpkg-ios-stub
+        run: |
+          CONFIG="${{ inputs.build_configuration || 'Release' }}"
+          IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          MOLTENVK_LIB="$(find "${GITHUB_WORKSPACE}/ios-deps/moltenvk" -path "*ios-arm64*" -name "libMoltenVK.a" | head -n 1)"
+          if [ -z "${MOLTENVK_LIB}" ]; then
+            MOLTENVK_LIB="$(find "${GITHUB_WORKSPACE}/ios-deps/moltenvk" -path "*iOS*" -name "libMoltenVK.a" | head -n 1)"
+          fi
+          echo "==> MoltenVK Static Library: ${MOLTENVK_LIB}"
+
+          cmake -B build-ios -G Ninja \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT="${IOS_SDK}" \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="${IOS_DEPLOYMENT_TARGET}" \
+            -DCMAKE_BUILD_TYPE="${CONFIG}" \
+            -DCMAKE_PREFIX_PATH="${GITHUB_WORKSPACE}/ios-deps/freetype-install" \
+            -DFREETYPE_INCLUDE_DIRS="${GITHUB_WORKSPACE}/ios-deps/freetype-install/include/freetype2" \
+            -DFREETYPE_LIBRARY="${GITHUB_WORKSPACE}/ios-deps/freetype-install/lib/libfreetype.a" \
+            -DCMAKE_C_FLAGS="-fPIC" \
+            -DCMAKE_CXX_FLAGS="-fPIC" \
+            -DCMAKE_EXE_LINKER_FLAGS="-Wl,-pie" \
+            -DSHADOW_IOS_PORT=ON \
+            -DPLUME_SDL3_VULKAN_ENABLED=ON \
+            -DSHADOW_RECOMP_XBOXRECOMP2_EXECUTABLE="${XBOXRECOMP2_HOST_BIN}" \
+            -DSHADOW_HOST_FILE_TO_C="${FILE_TO_C_HOST_BIN}" \
+            -DDIRECTX_DXC_TOOL="${DIRECTX_DXC_TOOL}" \
+            -DMOLTENVK_STATIC_LIB="${MOLTENVK_LIB}" \
+            -DSDL_STATIC=ON \
+            -DSDL_SHARED=OFF \
+            -DSDL_TESTS=OFF
+
+          # Patch x86_context.h generato da XboxRecomp2 per AppleClang 16 (LLVM 17 non ha __builtin_elementwise_sqrt / __builtin_issignaling)
+          python3 - "build-ios/ShadowRecompLib/x86/x86_context.h" << 'PY_X86_CTX'
+          import sys, pathlib
+          p = pathlib.Path(sys.argv[1])
+          if p.exists():
+              src = p.read_text(encoding="utf-8")
+              if "SHADOW_IOS_CLANG_BUILTINS_H" not in src:
+                  polyfill = '''#ifndef SHADOW_IOS_CLANG_BUILTINS_H
+          #define SHADOW_IOS_CLANG_BUILTINS_H
+          #if defined(__APPLE__) && defined(__cplusplus)
+          #include <bit>
+          #include <cmath>
+          #include <cstdint>
+          #if !__has_builtin(__builtin_elementwise_sqrt)
+          static inline float shadow_ios_builtin_sqrt(float x) { return std::sqrt(x); }
+          static inline double shadow_ios_builtin_sqrt(double x) { return std::sqrt(x); }
+          static inline long double shadow_ios_builtin_sqrt(long double x) { return std::sqrt(x); }
+          #define __builtin_elementwise_sqrt(x) shadow_ios_builtin_sqrt(x)
+          #endif
+          #if !__has_builtin(__builtin_issignaling)
+          static inline bool shadow_ios_builtin_issignaling(float x) {
+              uint32_t bits = std::bit_cast<uint32_t>(x);
+              return ((bits & 0x7F800000u) == 0x7F800000u) && ((bits & 0x00400000u) == 0u) && ((bits & 0x003FFFFFu) != 0u);
+          }
+          static inline bool shadow_ios_builtin_issignaling(double x) {
+              uint64_t bits = std::bit_cast<uint64_t>(x);
+              return ((bits & 0x7FF0000000000000ull) == 0x7FF0000000000000ull) && ((bits & 0x0008000000000000ull) == 0ull) && ((bits & 0x0007FFFFFFFFFFFFull) != 0ull);
+          }
+          static inline bool shadow_ios_builtin_issignaling(long double x) {
+              return shadow_ios_builtin_issignaling(static_cast<double>(x));
+          }
+          #define __builtin_issignaling(x) shadow_ios_builtin_issignaling(x)
+          #endif
+          #endif
+          #endif
+          '''
+                  p.write_text(polyfill + src, encoding="utf-8")
+                  print("Patched build-ios/ShadowRecompLib/x86/x86_context.h for AppleClang 16 builtins")
+          PY_X86_CTX
+
+      - name: 8. Build ShadowRecomp Target (iOS arm64 via Ninja)
+        working-directory: ShadowRecomp-Upstream
+        run: |
+          cmake --build build-ios --target ShadowRecomp --parallel "$(sysctl -n hw.ncpu)" -- -k 10
+
+      - name: 9. Ad-Hoc Sign (ldid) & Package EdgyiOS Unsigned IPA (Feather / LiveContainer)
+        run: |
+          APP_BUNDLE="$(find ShadowRecomp-Upstream/build-ios -type d -name "${APP_NAME}.app" | head -n 1)"
+          if [ -z "${APP_BUNDLE}" ]; then
+            APP_BUNDLE="$(find ShadowRecomp-Upstream/build-ios -type d -name "ShadowRecomp.app" | head -n 1)"
+          fi
+          if [ -z "${APP_BUNDLE}" ]; then
+            echo "::error::Bundle ${APP_NAME}.app / ShadowRecomp.app not found in build-ios!"
+            find ShadowRecomp-Upstream/build-ios -maxdepth 4
+            exit 1
+          fi
+          echo "==> Found compiled bundle: ${APP_BUNDLE}"
+
+          rm -rf Payload
+          mkdir -p "Payload/${APP_NAME}.app"
+          if [ -f "${APP_BUNDLE}/${APP_NAME}" ]; then
+            cp -R "${APP_BUNDLE}/." "Payload/${APP_NAME}.app/"
+          elif [ -f "${APP_BUNDLE}/ShadowRecomp" ]; then
+            cp -R "${APP_BUNDLE}/." "Payload/${APP_NAME}.app/"
+            if [ "${APP_NAME}" != "ShadowRecomp" ]; then
+              mv "Payload/${APP_NAME}.app/ShadowRecomp" "Payload/${APP_NAME}.app/${APP_NAME}"
+            fi
+          elif [ -f "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}" ]; then
+            cp "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}" "Payload/${APP_NAME}.app/${APP_NAME}"
+            if [ -d "${APP_BUNDLE}/Contents/Resources" ]; then
+              cp -R "${APP_BUNDLE}/Contents/Resources/." "Payload/${APP_NAME}.app/"
+            fi
+          elif [ -f "${APP_BUNDLE}/Contents/MacOS/ShadowRecomp" ]; then
+            cp "${APP_BUNDLE}/Contents/MacOS/ShadowRecomp" "Payload/${APP_NAME}.app/${APP_NAME}"
+            if [ -d "${APP_BUNDLE}/Contents/Resources" ]; then
+              cp -R "${APP_BUNDLE}/Contents/Resources/." "Payload/${APP_NAME}.app/"
+            fi
+          else
+            echo "::error::Executable ${APP_NAME} / ShadowRecomp not found inside ${APP_BUNDLE}!"
+            find "${APP_BUNDLE}" -maxdepth 4
+            exit 1
+          fi
+
+          cp ios-port/ios/Info.plist "Payload/${APP_NAME}.app/Info.plist"
+          plutil -replace CFBundleShortVersionString -string "${APP_VERSION}" "Payload/${APP_NAME}.app/Info.plist"
+          plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER:-2}" "Payload/${APP_NAME}.app/Info.plist"
+
+          # Genera icone iOS PNG opache + Assets.car (SpringBoard + LiveContainer / Feather)
+          ICON_SRC=""
+          if [ -f "ios-port/ios/AppIcon.jpg" ]; then
+            ICON_SRC="ios-port/ios/AppIcon.jpg"
+          elif [ -f "ios-port/ios/AppIcon.png" ]; then
+            ICON_SRC="ios-port/ios/AppIcon.png"
+          fi
+          if [ -n "${ICON_SRC}" ]; then
+            echo "==> Generazione icone iOS da ${ICON_SRC}..."
+            ICON_TMP="/tmp/ShadowAppIconAssets/Assets.xcassets/AppIcon.appiconset"
+            rm -rf /tmp/ShadowAppIconAssets
+            mkdir -p "${ICON_TMP}"
+
+            sips -s format png -z 120 120 "${ICON_SRC}" --out "Payload/${APP_NAME}.app/AppIcon60x60@2x.png" >/dev/null
+            sips -s format png -z 180 180 "${ICON_SRC}" --out "Payload/${APP_NAME}.app/AppIcon60x60@3x.png" >/dev/null
+            sips -s format png -z 152 152 "${ICON_SRC}" --out "Payload/${APP_NAME}.app/AppIcon76x76@2x~ipad.png" >/dev/null
+            sips -s format png -z 167 167 "${ICON_SRC}" --out "Payload/${APP_NAME}.app/AppIcon83.5x83.5@2x~ipad.png" >/dev/null
+            sips -s format png -z 1024 1024 "${ICON_SRC}" --out "Payload/${APP_NAME}.app/AppIcon1024x1024.png" >/dev/null
+
+            cp "Payload/${APP_NAME}.app/AppIcon60x60@2x.png" "${ICON_TMP}/AppIcon60x60@2x.png"
+            cp "Payload/${APP_NAME}.app/AppIcon60x60@3x.png" "${ICON_TMP}/AppIcon60x60@3x.png"
+            cp "Payload/${APP_NAME}.app/AppIcon76x76@2x~ipad.png" "${ICON_TMP}/AppIcon76x76@2x~ipad.png"
+            cp "Payload/${APP_NAME}.app/AppIcon83.5x83.5@2x~ipad.png" "${ICON_TMP}/AppIcon83.5x83.5@2x~ipad.png"
+            cp "Payload/${APP_NAME}.app/AppIcon1024x1024.png" "${ICON_TMP}/AppIcon1024x1024.png"
+
+            cat << 'EOF_ICON_JSON' > "${ICON_TMP}/Contents.json"
+          {
+            "images": [
+              { "filename": "AppIcon60x60@2x.png", "idiom": "iphone", "scale": "2x", "size": "60x60" },
+              { "filename": "AppIcon60x60@3x.png", "idiom": "iphone", "scale": "3x", "size": "60x60" },
+              { "filename": "AppIcon76x76@2x~ipad.png", "idiom": "ipad", "scale": "2x", "size": "76x76" },
+              { "filename": "AppIcon83.5x83.5@2x~ipad.png", "idiom": "ipad", "scale": "2x", "size": "83.5x83.5" },
+              { "filename": "AppIcon1024x1024.png", "idiom": "ios-marketing", "scale": "1x", "size": "1024x1024" }
+            ],
+            "info": { "author": "xcode", "version": 1 }
+          }
+          EOF_ICON_JSON
+
+            xcrun actool --compile "Payload/${APP_NAME}.app" \
+              --platform iphoneos \
+              --minimum-deployment-target "${IOS_DEPLOYMENT_TARGET}" \
+              --app-icon AppIcon \
+              --output-partial-info-plist /tmp/icon-info.plist \
+              /tmp/ShadowAppIconAssets/Assets.xcassets || true
+            ls -lh "Payload/${APP_NAME}.app"/AppIcon*.png "Payload/${APP_NAME}.app"/Assets.car || true
+          fi
+
+          file "Payload/${APP_NAME}.app/${APP_NAME}"
+
+          # Rimuove eventuali firme residue e applica firma ad-hoc con entitlement RAM aumentata
+          rm -rf "Payload/${APP_NAME}.app/_CodeSignature"
+          ldid -Sios-port/ios/Entitlements.plist "Payload/${APP_NAME}.app/${APP_NAME}"
+          chmod +x "Payload/${APP_NAME}.app/${APP_NAME}"
+
+          IPA_NAME="${APP_NAME}-iOS-v${APP_VERSION}-Unsigned.ipa"
+          zip -qry "${IPA_NAME}" Payload
+          ls -lh "${IPA_NAME}"
+          shasum -a 256 "${IPA_NAME}" > "${IPA_NAME}.sha256"
+
+      - name: 10. Upload Unsigned IPA Artifact (Feather / LiveContainer)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_NAME }}-iOS-Unsigned-IPA
+          path: |
+            ${{ env.APP_NAME }}-iOS-v${{ env.APP_VERSION }}-Unsigned.ipa
+            ${{ env.APP_NAME }}-iOS-v${{ env.APP_VERSION }}-Unsigned.ipa.sha256
+          retention-days: 7
+
+      - name: 11. Publish Optional GitHub Release (EdgyiOS)
+        if: ${{ inputs.publish_release == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="edgyios-v${APP_VERSION}-b${GITHUB_RUN_NUMBER}"
+          cp "${APP_NAME}-iOS-v${APP_VERSION}-Unsigned.ipa" "${APP_NAME}-iOS.ipa"
+          shasum -a 256 "${APP_NAME}-iOS.ipa" > "SHA256SUMS-${APP_NAME}.txt"
+          gh release create "${TAG}" \
+            "${APP_NAME}-iOS.ipa" \
+            "SHA256SUMS-${APP_NAME}.txt" \
+            --title "EdgyiOS v${APP_VERSION} — Shadow The Hedgehog Recompiled for iOS (build ${GITHUB_RUN_NUMBER})" \
+            --notes-file ios-port/RELEASE_NOTES.md

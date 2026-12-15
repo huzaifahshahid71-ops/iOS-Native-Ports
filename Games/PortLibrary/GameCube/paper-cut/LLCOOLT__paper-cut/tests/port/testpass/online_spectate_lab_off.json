@@ -1,0 +1,74 @@
+{
+ "desc": "Choose whom to watch with its Lab (spectate) off, every other Lab on (watching itself on), on the local relay: a host in hei_03, a guest in hei_01; the watcher joins and watches the host as ever, but its R and L presses (as in online_relay_spectate) choose nothing: no [spectate] line, no free camera, never warped after the guest to hei_01",
+ "groups": [
+  "online",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_GSWF": "1805",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_LABS": "all,-pm64_integration,-spectate"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here2 6000",
+     "wait 3000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_MAP": "hei_03"
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait 3000"
+    ],
+    "env": {
+     "TTYD_MAP": "hei_01"
+    }
+   },
+   {
+    "role": "watcher",
+    "input": [
+     "wait_peer here2 6000",
+     "wait 600",
+     "press r",
+     "wait 900",
+     "press r",
+     "wait 60",
+     "hold up+cright 90",
+     "wait 60",
+     "press l",
+     "wait 900"
+    ],
+    "env": {
+     "TTYD_SYNC_WATCH": 1,
+     "TTYD_MAP": "hei_03"
+    },
+    "log_must": [
+     "watch: this game watches the host's"
+    ],
+    "log_must_not": [
+     "\\[spectate\\]",
+     "watch: player 2 \\(followed\\)",
+     "went to hei_01: after them"
+    ]
+   }
+  ]
+ },
+ "timeout": 360,
+ "new": true
+}

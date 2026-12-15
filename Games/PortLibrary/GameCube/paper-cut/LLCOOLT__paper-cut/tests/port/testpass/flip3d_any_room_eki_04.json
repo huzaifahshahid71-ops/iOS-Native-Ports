@@ -1,0 +1,99 @@
+{
+ "desc": "Flip to 3D (Experimental), every room flips: in eki_04 (Riverside Station's tower: walls side on, refused before the allow-list went), Tippi's hold flips to 3D; the flipped still has no void (the room's sky behind the set) and Mario in view; a tap flips back",
+ "groups": [
+  "flip3d",
+  "flip3d_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_MAP": "eki_04"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 40",
+  "shot plain",
+  "dev pad 1 x 40",
+  "dev wait 50",
+  "shot flipped",
+  "dev pad 1 x 4",
+  "dev wait 40",
+  "shot back",
+  "end"
+ ],
+ "expect_shots": [
+  "plain",
+  "flipped",
+  "back"
+ ],
+ "hue_check": {
+  "flipped": [
+   {
+    "what": "void: near-black pixels",
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.0,
+     0.03
+    ],
+    "max": 0.01
+   },
+   {
+    "what": "Mario's red cap and shirt, in view",
+    "box": [
+     0.3,
+     0.25,
+     0.7,
+     0.9
+    ],
+    "hue": [
+     345,
+     15
+    ],
+    "sat": 0.45,
+    "light": [
+     0.2,
+     0.7
+    ],
+    "min": 0.002
+   }
+  ]
+ },
+ "log_must": [
+  "^\\[flip3d\\] to 3D in eki_04 \\(Tippi: the partner button held\\)$",
+  "^\\[flip3d\\] flipped \\(eki_04\\)$",
+  "^\\[flip3d\\] back in 2D \\(eki_04\\)$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached",
+  "^\\[pixl\\] Tippi: pointer out$",
+  "^\\[flip3d\\] refused"
+ ],
+ "timeout": 600
+}

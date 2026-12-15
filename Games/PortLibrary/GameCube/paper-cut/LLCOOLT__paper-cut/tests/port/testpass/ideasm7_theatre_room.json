@@ -1,0 +1,40 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "desc": "Theatre frame on in a wide picture (21:9) where a room's set ends (Petalburg's street, its west end): the picture's own bars there are the frame, under the HUD",
+ "groups": [
+  "ideasm7_theatre"
+ ],
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "120",
+  "TTYD_WIDESCREEN": "1",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "settings": {
+  "theatre_frame": 1,
+  "aspect_ratio": 4,
+  "aspect_scene_limits": 1
+ },
+ "input": [
+  "wait 300",
+  "hold left 240",
+  "wait 60",
+  "shot frame",
+  "end"
+ ],
+ "log_must": [
+  "^\\[theatre\\] the frame in the picture's own bars \\((one side|both sides)\\)$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "frame"
+ ]
+}

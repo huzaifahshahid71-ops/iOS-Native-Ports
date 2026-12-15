@@ -1,0 +1,37 @@
+{
+ "desc": "upgrade: tools/port/upgrade_compare.py over the rows above (upgrade_compare.txt): every file 0.5.1 wrote is still there after this release ran (mods, their order, switches and options, online, Archipelago, the randomizer, photos, stats, achievements, the card), every setting kept by value (or migrated), files 1-4 where 0.5.1 saved them, and 0.5.1 again reads what this release wrote",
+ "groups": [
+  "upgrade"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_from": "upgrade_051_back",
+ "user_gen": [
+  {
+   "script": "tools/port/upgrade_compare.py",
+   "dest": "upgrade_compare.txt",
+   "args": [
+    "{repo}/local-docs/testpass/{run}",
+    "{version}",
+    "{tree}"
+   ]
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 30
+ },
+ "file_must": {
+  "user/upgrade_compare.txt": [
+   "^RESULT ok$"
+  ]
+ },
+ "file_must_not": {
+  "user/upgrade_compare.txt": [
+   "^FAIL "
+  ]
+ },
+ "timeout": 120
+}

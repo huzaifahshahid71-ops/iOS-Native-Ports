@@ -1,0 +1,58 @@
+{
+ "desc": "Battle status on one key (idea ballot 2), the mouse and touch's way (input parity: no controller button is free in a battle): a click on Mario's HP and FP at the top left of a Petal Meadows battle (hei_01, battle 0) reads the battle aloud as the key does, the click taken by it (the command menu isn't moved); then the battle goes on: A opens the attacks list",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "battle_status"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SPEECH_LOG": "{out}/speech.txt"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "battle 0",
+  "until battle menu 1800",
+  "dev wait 30",
+  "dev click 0.18 0.09",
+  "dev wait 60",
+  "shot read",
+  "dev key a 4",
+  "dev wait 60",
+  "shot list",
+  "dev key b 4",
+  "dev wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "read",
+  "list"
+ ],
+ "timeout": 300,
+ "file_must": {
+  "speech.txt": [
+   "(?m)^Mario: \\d+ of \\d+ HP"
+  ]
+ },
+ "log_must": [
+  "^\\[battlestatus\\] \\(tap\\) Mario: \\d+ of \\d+ HP",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "^\\[flows\\] FAIL"
+ ],
+ "transition_exempt": "device steps (dev): a click, then the battle's own menu",
+ "start": "hei_00.s405"
+}

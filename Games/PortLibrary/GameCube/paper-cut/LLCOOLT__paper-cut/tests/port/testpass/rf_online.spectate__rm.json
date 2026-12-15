@@ -1,0 +1,162 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_spectate_play: Choose whom to watch (the Lab spectate, with online_watch on too: joining to watch is that Lab's, statesync_pc.c, and spectating has nothing to choose without it) on the local stand-in relay, the watcher's screen: a host in hei_03 and a guest who started in hei_01 and, a co-op guest, went along to t",
+ "groups": [
+  "remake_feat2",
+  "remake_feat2_rm"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_GSWF": "1805",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_LABS": "online_watch,spectate,remake_maps",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer <here2 900000"
+    ],
+    "env": {
+     "TTYD_MAP": "hei_03",
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer <here2 900000"
+    ],
+    "env": {
+     "TTYD_MAP": "hei_01",
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "backend": "offscreen"
+   },
+   {
+    "role": "watcher",
+    "env": {
+     "TTYD_SYNC_WATCH": 1,
+     "TTYD_MAP": "hei_03",
+     "TTYD_SHOT_FINAL": "1",
+     "TTYD_REMAKE_ROOT": "{remakedir}",
+     "TTYD_REMAKE_MODELS": "1",
+     "TTYD_REMAKE_MAPS": "1",
+     "TTYD_REMAKE_FEETLOG": "1"
+    },
+    "input": [
+     "wait_peer here2 6000",
+     "wait 600",
+     "shot clip_start",
+     "shot strip_host",
+     "wait 120",
+     "press r",
+     "wait 240",
+     "shot strip_guest",
+     "wait 10",
+     "press r",
+     "wait 60",
+     "shot strip_free",
+     "wait 10",
+     "hold up+cright 90",
+     "wait 60",
+     "shot free_moved",
+     "wait 10",
+     "press l",
+     "wait 240",
+     "press l",
+     "wait 240",
+     "shot back_host",
+     "shot clip_end",
+     "wait 300"
+    ],
+    "expect_shots": [
+     "strip_host",
+     "strip_guest",
+     "strip_free",
+     "back_host"
+    ],
+    "log_must": [
+     "watch: this game watches the host's",
+     "\\[spectate\\] following player 2 ",
+     "\\[spectate\\] free camera$",
+     "\\[spectate\\] following player 1 ",
+     "\\[spectate\\] free camera moved: offset",
+     "^\\[online\\] this screen's bar is player 2's: "
+    ],
+    "log_must_not": [
+     "\\[spectate\\] player \\d left",
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen",
+    "settings": {
+     "remake_models_on": 1,
+     "remake_maps_on": 1,
+     "texture_remake_icons": 1,
+     "texture_remake_ui": 1,
+     "texture_remake_hud": 1,
+     "texture_remake_battle": 1,
+     "texture_remake_tattle": 1,
+     "remake_look": 1
+    }
+   }
+  ]
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 3000,
+  "step": 4,
+  "feature": "Choose whom to watch",
+  "shows": "watching the host -> R: the guest (a co-op guest: in the host's hei_03) -> R: free camera -> L: the guest -> L: the host (each stop about 4 s: once 15 s of the same picture, review)"
+ },
+ "timeout": 768,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "expect_shots": []
+}

@@ -1,0 +1,62 @@
+{
+ "desc": "Action commands at 240 Hz: Mario's Jump (ac_timing_a, command 1) and Koops's Shell Toss (the held stick and its gauge, command 19) at Petal Meadows (battle 4), pressed by the run's own timed presses (TTYD_P1_PRESS a@ac, left+full@acstart..zone); both succeed, and the [ac] lines (result, out) are the same as the 60 Hz row's (ac_hz_attacks_60). In-between frames draw the command as the game frame shown (portBattleAcHold), never live but for its first frame",
+ "groups": [
+  "ac_hz",
+  "interp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AC_LOG": "1",
+  "TTYD_FRAMERATE": 240,
+  "TTYD_P1_PRESS": "a@ac,left+full@acstart..zone"
+ },
+ "input": [
+  "wait 60",
+  "maxhp 99",
+  "maxfp 50",
+  "fp 50",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait_command partner 3600",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait_command mario 3600",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[ac\\] command 1 of unit kind \\d+: result 2 \\(success\\)",
+  "^\\[ac\\] command 19 of unit kind \\d+: result 2 \\(success\\)",
+  "^\\[interp\\] 4 frames per game frame \\(240 Hz\\)$",
+  "^\\[ac\\] command 1 drawn between frames: [1-9]\\d* as the frame shown, [0-3] live$",
+  "^\\[ac\\] command 19 drawn between frames: [1-9]\\d* as the frame shown, [0-3] live$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "^\\[ac\\] command (1|19) of unit kind \\d+: result 0",
+  "^\\[ac\\] command \\d+ drawn between frames: 0 as the frame shown"
+ ],
+ "timeout": 420
+}

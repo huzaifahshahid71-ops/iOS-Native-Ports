@@ -1,0 +1,59 @@
+{
+ "desc": "Letters from friends (0.6.0): two games linked in a room on the stand-in relay tell each other their letters addresses (statesync's M_MAIL) and remember them with the friend; the host writes the guest a letter (a paper note's phrase, \"Thank you!\") to the stand-in's /mail, and the guest's game, looking at its box, takes it and names its sender from its own friends list",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 1100"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_LETTER_SEND": "720:12:0"
+    },
+    "log_must": [
+     "^\\[letters\\] a letters address made: ",
+     "^\\[letters\\] player 2's letters address heard",
+     "^\\[friends\\] 'Test Guest' can be written to \\(letters address ",
+     "^\\[letters\\] send to [0-9A-Z]{2}\\*{6}: 200 ok "
+    ],
+    "log_must_not": [
+     "^\\[letters\\] test send refused"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 1100"
+    ],
+    "env": {
+     "TTYD_LETTERS_CHECK_AT": "960"
+    },
+    "log_must": [
+     "^\\[letters\\] a letters address made: ",
+     "^\\[letters\\] player 1's letters address heard",
+     "^\\[friends\\] 'Test Host' can be written to \\(letters address ",
+     "^\\[letters\\] the box looked at: 1 waiting",
+     "^\\[letters\\] 1 new letter \\(the first from 'Test Host'\\)"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 300
+}

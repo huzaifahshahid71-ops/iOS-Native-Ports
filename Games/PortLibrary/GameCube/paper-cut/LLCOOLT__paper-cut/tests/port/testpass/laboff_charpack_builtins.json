@@ -1,0 +1,38 @@
+{
+ "desc": "The Lab char_packs OFF (every other Lab on): charpack_builtins played again with it switched off: the template pack in the user folder is never loaded; Peach plays as ever. The ON run: Character packs: Play as Peach with the template pack installed and chosen (its base is Mario, so it doesn't show over Peach): Peach's own stand-ins exactly as playas_moves_peach (her walk and stand from her model), the same moves and motions; the four built-in picks are unchanged by the table and the packs (with the play_as group)",
+ "groups": [
+  "labs_off",
+  "lab_char_packs"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "4",
+  "TTYD_EXIT_FRAMES": 5200,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_LABS": "all,-char_packs"
+ },
+ "settings": {
+  "playable_luigi": 2
+ },
+ "input": "tests/port/input/playas_moves.txt",
+ "timeout": 300,
+ "user_files": [
+  "examples/character_packs/cutout>mods/cutout",
+  "tests/port/charpack/choose_cutout.txt>character_pack.txt"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[play-as\\] field: Mario \\S+ 4 ",
+  "^\\[charpack\\] \\d+ character packs, [1-9]\\d* loaded$"
+ ],
+ "new": true
+}

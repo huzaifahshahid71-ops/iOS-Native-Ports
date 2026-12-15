@@ -1,0 +1,100 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from grad_e_place_names_en: Place names (Lab place_names) from their real entry: after the ending (story 405) in Petalburg (nok_00) with Goombella; Start, the Settings tab, Remake > Scenes and text (the cursor put on \"Place name on every area entry\" by $TTYD_PAUSE_ROW) switched on, the menu backed out of: the area banner (the ",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Place name on every area entry",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "place_names,remake_maps",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "jukebox_unlock": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "shot rows_before",
+  "press a",
+  "wait 30",
+  "shot rows_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "expect control 300",
+  "wait 50",
+  "shot banner_nok",
+  "wait 260",
+  "where",
+  "walk_to w_bero 1800",
+  "wait_map hei_01 600",
+  "expect control 600",
+  "wait 50",
+  "shot banner_hei",
+  "wait 260",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 640,
+ "expect_shots": [
+  "clip_start",
+  "rows_before",
+  "rows_on",
+  "banner_nok",
+  "banner_hei",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[flows\\] ok: menu open",
+  "^\\[place\\] banner for nok \\(map nok_00\\)$",
+  "^\\[place\\] banner for hei \\(map hei_01\\)$",
+  "^\\[input\\] where: map 'hei_01', .*story 405"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for",
+  "^\\[place\\] banner for \\w+: not shown"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

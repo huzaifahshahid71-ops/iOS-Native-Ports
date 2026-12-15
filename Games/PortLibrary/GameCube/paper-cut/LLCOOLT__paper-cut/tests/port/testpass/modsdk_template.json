@@ -1,0 +1,18 @@
+{
+ "desc": "The mod SDK's template (tools/mod_sdk/template, built with the game as my_mod) loads on the stable mod API: its code runs, adds its setting and hears the room it starts in",
+ "groups": ["modes", "mods"],
+ "versions": ["us", "jp", "eu"],
+ "user_files": ["tools/mod_sdk/template>mods/my-mod"],
+ "user_gen": [{"script": "tools/port/stage_mod_lib.py", "dest": "mods/my-mod/lib/staged",
+               "args": ["{tree}", "{version}", "my_mod"]}],
+ "env": {"TTYD_MAP": "gor_01", "TTYD_EXIT_FRAMES": 600},
+ "input": ["wait 300", "end"],
+ "log_must": [
+  "mods: com\\.example\\.my-mod: code running \\(mod API 2\\)",
+  "\\[com\\.example\\.my-mod\\] started on G8M[JEP]01 with mod API \\d+",
+  "\\[com\\.example\\.my-mod\\] map gor_01 \\(room 1 this session\\)",
+  "\\[input\\] end"
+ ],
+ "log_must_not": ["com\\.example\\.my-mod (its code|needs|was built)"],
+ "timeout": 180
+}

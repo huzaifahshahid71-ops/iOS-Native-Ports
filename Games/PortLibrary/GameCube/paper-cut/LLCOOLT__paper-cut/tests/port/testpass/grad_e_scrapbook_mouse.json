@@ -1,0 +1,94 @@
+{
+ "desc": "Experimental graduation, input parity (the mouse alone (a right click Start and Back, clicks on the tab, the row and the picture)): Scrapbook (Lab scrapbook alone) played as it comes: chapter 1's end in Rogueport (story 66, Goombella and Koops), the Diamond Star got (its picture) and the story past the chapter's end (its picture), then the Journal's Scrapbook entry (fifth: the map, Crystal Stars, Tattle Log, badges, then it): the two pictures on one spread, the picked one copied to Pictures (A, or a click or tap on it), back out and the field's controls back; no Adventure in numbers card (its own Lab is off).",
+ "groups": [
+  "grad_e",
+  "grad_scrapbook",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "scrapbook,-progress_hub,-adventure_numbers"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "give 114",
+  "wait 240",
+  "story_played 70",
+  "wait 360",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev expect menu open",
+  "dev wait 40",
+  "dev click tab:4",
+  "dev wait 60",
+  "dev click tab:4",
+  "dev wait 40",
+  "dev click lrow:4",
+  "dev wait 30",
+  "shot journal_list",
+  "dev click lrow:4",
+  "dev wait 60",
+  "shot scrapbook_spread",
+  "dev click 0.45 0.5",
+  "dev wait 30",
+  "shot scrapbook_copied",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "journal_list",
+  "scrapbook_spread",
+  "scrapbook_copied"
+ ],
+ "log_must": [
+  "^\\[scrapbook\\] picture file\\d/066_1_114\\.png: ",
+  "^\\[scrapbook\\] picture file\\d/070_3_1\\.png: End of chapter 1 \\(chapter 1, story 70\\)",
+  "^\\[scrapbook\\] journal: 2 leaves \\(2 pictures\\)",
+  "^\\[scrapbook\\] exported .*Paper Cut Scrapbook ",
+  "^\\[flows\\] ok: menu open",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[numbers\\]",
+  "\\[scrapbook\\] cannot",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for",
+  "^\\[flows\\] FAIL"
+ ],
+ "start": "gor_01.s66.p1-2",
+ "backend": "offscreen",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

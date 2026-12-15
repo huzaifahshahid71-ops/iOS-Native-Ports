@@ -1,0 +1,51 @@
+{
+ "desc": "The Options window's last row: opened in the field by the test hook ($TTYD_S3_OPTIONS=retry: Retry on Game Over alone), down to All settings and A: the window closes and the Start menu opens on Settings with the cursor on Retry on Game Over's row (portPauseSettingsOpenAt with the row's own tab, as the settings table places it). Stills: the window, the Settings row",
+ "groups": [
+  "s3",
+  "s3_options"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_S3_OPTIONS": "retry",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 220",
+  "shot opened",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 180",
+  "shot settings_row",
+  "end"
+ ],
+ "expect_shots": [
+  "opened",
+  "settings_row"
+ ],
+ "log_must": [
+  "^\\[s3\\] options: Retry on Game Over opened \\(1 rows\\)$",
+  "^\\[s3\\] options: Retry on Game Over closed \\(all settings\\)$",
+  "^\\[s3\\] options: all settings -> the Start menu's Settings on .+/Retry on Game Over$",
+  "^\\[pause\\] row '.*Retry on Game Over': the cursor on it$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

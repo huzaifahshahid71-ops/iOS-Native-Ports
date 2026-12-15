@@ -1,0 +1,38 @@
+{
+ "desc": "Preparing graphics only when there is new work, first start (the stage showed for 12 s at every start on an AYN Thor and an Odin 3; the Dawn cache's prune deleted the custom draws' blobs, aurora 0128): a fresh cache ({out}/cache), Preparing graphics waited for as on a player's first start (TTYD_WARMUP=1); the custom draws' pipelines are new and waited for, built ahead, and the notes stamped for this build and GPU. gfx_warm_cache_second starts again from this user folder and cache",
+ "groups": [
+  "gfx",
+  "seed"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_WARMUP": "1",
+  "TTYD_WARMUP_SECONDS": "400",
+  "TTYD_CACHE_DIR": "{out}/cache",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_EXIT_FRAMES": 1800
+ },
+ "input": [
+  "until map ready 1200",
+  "wait 300",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[pipelines\\] ahead: [1-9]\\d* custom draws' pipelines to build ahead, new to this build, GPU or driver",
+  "^\\[warmup\\] Preparing graphics done: [1-9]\\d* pipelines built in \\d+ ms \\(\\d+ Aurora's, [1-9]\\d* the custom draws'; ",
+  "\\[pipelines\\] ahead: (\\d+) of \\1 custom draws' pipelines built ahead",
+  "^\\[input\\] where: map 'gor_01'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* stall",
+  "\\*\\*\\* crash",
+  "^\\[warmup\\] Preparing graphics (stopped|skipped)"
+ ],
+ "timeout": 600
+}

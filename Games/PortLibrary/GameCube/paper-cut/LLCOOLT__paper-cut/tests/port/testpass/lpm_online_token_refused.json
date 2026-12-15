@@ -1,0 +1,62 @@
+{
+ "desc": "Luigi's partners on in the guest's game only (protocol 13; was a refusal before): the host's hello has no \"luigip\"; the guest turns them off for the session (the host's luigi_partners=0) and gets in.",
+ "groups": [
+  "online",
+  "luigi_partners",
+  "lpm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "settings": {
+     "luigi_partners": 0,
+     "lab_online_own": 1
+    },
+    "log_must": [
+     "net: the guest's switches differ"
+    ],
+    "log_must_not": [
+     "net: refused:"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 800"
+    ],
+    "settings": {
+     "luigi_partners": 1,
+     "lab_online_own": 1
+    },
+    "log_must": [
+     "settings: luigi_partners=0, the host's, for the session",
+     "net: session with player 1"
+    ],
+    "log_must_not": [
+     "net: refused:"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

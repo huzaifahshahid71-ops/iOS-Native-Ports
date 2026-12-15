@@ -1,0 +1,40 @@
+{
+ "desc": "Co-op pings on one screen: player 1 taps the Ping key (keyboard G) by a Goomba in Petal Meadows' first field: the arrow goes to the nearest enemy and follows it, fading after 5 s",
+ "groups": [
+  "coop",
+  "review",
+  "pings"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_SET_second_player": "1"
+ },
+ "input": [
+  "press_until_control b 900",
+  "shot clip_start",
+  "key G 4",
+  "wait 360",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Co-op pings",
+  "shows": "a quick ping -> its arrow fades"
+ },
+ "log_must": [
+  "^\\[ping\\] player 1 sent a ping at",
+  "^\\[ping\\] player 1: (a spot|an enemy) at",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

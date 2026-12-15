@@ -1,0 +1,94 @@
+{
+ "desc": "Player report (0.6.0: players 3 and 4 can't fight with us in battle): three games playing together in win_00 (Goombella, Koops and Flurrie in the party, Goombella out). Player 3 picks another companion with R in the field, then the host's first strike. The battle gives player 3 the companion they walk in the field (before, the first free one in the order: with another picked, its turns went to player 2 when it was switched in), and player 3's game says plainly what they can do (the partner relay: the partner's turns go round the players, one turn each), never a silent fight",
+ "groups": [
+  "online",
+  "together"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": 76,
+  "TTYD_PARTY": "1,2,5",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_SYNC_BATTLE_LOG": 1
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop2 6000",
+     "wait_peer room2 6000",
+     "wait 400",
+     "stick 60 0 2",
+     "press_until_seq b 4 2400",
+     "wait 3000",
+     "wait_seq 2 12000",
+     "press_until_control a 6000",
+     "wait 200",
+     "where"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_ENEMY_TO_SEAT": "1500:1:30:0"
+    },
+    "log_must": [
+     "battle \\d+: all 3 games load the battle",
+     "battle \\d+: place 2 \\(seat 3\\) fights as its field companion's partner \\d+: \\d+"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer room2 6000",
+     "wait_peer battle 9000",
+     "wait_peer field 14000",
+     "wait 200",
+     "where"
+    ],
+    "log_must_not": [
+     "\\[coop\\] You watch this battle from the field"
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer room2 6000",
+     "wait 120",
+     "press r",
+     "wait 120",
+     "wait_peer battle 9000",
+     "wait_peer field 14000",
+     "wait 200",
+     "where"
+    ],
+    "log_must": [
+     "battle \\d+: partner relay: this player \\(character 3\\) takes the partner's turns in rotation: told",
+     "^\\[coop\\] Partner relay: the partner's turns go round the players"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false,
+   "battle_ended": true
+  }
+ },
+ "log_must_not": [
+  "the battle didn't start here",
+  "the start never came",
+  "OSPanic",
+  "assert"
+ ],
+ "timeout": 600,
+ "new": true
+}

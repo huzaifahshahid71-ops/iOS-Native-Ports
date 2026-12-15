@@ -1,0 +1,73 @@
+{
+ "desc": "Remake animation audit (peach, spin): the spin hammer (hold B), Super then Ultra, facing right and left; the remake look ON. Pair: the same row _off. Gates: tools/port/remake_anim_gates.py check; subject poses /^c_peach(_r)?_pc$/",
+ "groups": [
+  "remake_anim",
+  "remake_anim_peach"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_ANIM_AUDIT": "1",
+  "TTYD_P1_PRESS": "a@ac~6",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "ac_guard_assist": 1,
+  "playable_luigi": 2,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "give 0x7",
+  "give 0xA",
+  "goto -100 27 50",
+  "wait 40",
+  "shot clip_start",
+  "wait 20",
+  "stick 90 0 20",
+  "wait 40",
+  "hold b 80",
+  "wait 100",
+  "give 0xB",
+  "wait 10",
+  "stick 270 0 20",
+  "wait 40",
+  "hold b 80",
+  "wait 100",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "width": 640,
+  "feature": "Remake animation audit: peach spin",
+  "shows": "the spin hammer (hold B), Super then Ultra, facing right and left"
+ },
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[animaudit\\] f \\d+ p \\d+ "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "new": true
+}

@@ -1,0 +1,51 @@
+{
+ "desc": "The Wrapped counters: a real Game Over (Petal Meadows, Mario at 1 HP, the enemies' hit) counts one in the save words as the Game Over starts",
+ "groups": [
+  "t_battle",
+  "postgame"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_WRAPPED_COUNT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "hp 1",
+  "wait 30",
+  "battle",
+  "until battle menu 1800",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 500",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 500",
+  "wait_seq 5 3000",
+  "wait 200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[wrapped\\] Game Over 1$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 200
+}

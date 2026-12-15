@@ -1,0 +1,62 @@
+{
+ "desc": "Review clip (owner): the Yoshi baton: player 3's X trades places with the partner (Mario rides player 3's Yoshi), a ride, X again trades back",
+ "groups": [
+  "p34_review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1,4",
+  "TTYD_SET_second_player": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "coop_moves": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "pad 3 none",
+  "wait 120",
+  "where coop 600",
+  "shot clip_start",
+  "pad 3 x",
+  "wait 60",
+  "hold right 90",
+  "wait 100",
+  "shot traded",
+  "pad 3 x",
+  "wait 80",
+  "pad 3 x",
+  "wait 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "\\[coop\\] baton: P3 takes the partner's place",
+  "\\[coop\\] baton: P3 gives the partner's place back"
+ ],
+ "log_must_not": [
+  "\\[coop\\] baton: P3 gives the partner's place back \\(battle\\): Mario's partner 4",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2
+ }
+}

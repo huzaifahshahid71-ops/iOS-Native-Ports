@@ -1,0 +1,53 @@
+{
+ "desc": "Coverage 0.6.0, remake_icons: the launcher's Settings searched for Remake (TTYD_LAUNCHER_TAB/TTYD_SETTINGS_SEARCH, the Remake icons row focused: TTYD_SETTINGS_FOCUS), a folder that is not the remake's picked (TTYD_REMAKE_PICK answers the system folder picker, which a test can't drive: the checkout's docs folder, a real folder with no ui/icon/icon.bntx.zst): the icons' folder check finds no icon set (log; the launcher_search still is not required: the launcher has no test hook to scroll to the Remake icons card), nothing prepared",
+ "groups": [
+  "cov_060",
+  "lab_remake_icons"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Settings",
+  "TTYD_SETTINGS_SEARCH": "Remake",
+  "TTYD_LABS": "remake_icons,remake_maps",
+  "TTYD_REMAKE_PREPARE": "1",
+  "TTYD_REMAKE_PICK": "{repo}/docs",
+  "TTYD_SETTINGS_FOCUS": "Icons",
+  "TTYD_LAUNCHER_SHOT": "4:launcher_search",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_WATCHDOG": 200
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "settings_advanced": 1,
+  "texture_remake_icons": 1
+ },
+ "expect_shots": [],
+ "log_must": [
+  "^\\[remake\\] picker \\(TTYD_REMAKE_PICK\\): .*docs",
+  "^\\[remake icons\\] folder .*docs: no icon set"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found",
+  "^\\[remake icons\\] \\d+ made",
+  "^\\[remake\\] folder: .* can't be read"
+ ],
+ "timeout": 240,
+ "disc": false,
+ "library": [
+  "us"
+ ],
+ "library_last": true,
+ "exit": "any",
+ "ui_shots": true
+}

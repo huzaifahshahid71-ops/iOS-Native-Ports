@@ -1,0 +1,46 @@
+From fb25b14a90c069fde4cfb1c6be2b6b26fd3216df Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 21:02:52 -0500
+Subject: [PATCH] gpu: request the adapter's sampled textures per shader stage
+
+WebGPU's default is 16; the remake rooms' light pass samples more. The game
+checks the device's limit (and the core features) before building it.
+---
+ lib/webgpu/gpu.cpp | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index db82a9e..5010981 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -1906,6 +1906,11 @@ static bool initialize_backend(AuroraBackend auroraBackend, bool allowCpu, bool
+                                                                             : supportedLimits.maxTextureDimension3D,
+         .maxTextureArrayLayers = supportedLimits.maxTextureArrayLayers == 0 ? WGPU_LIMIT_U32_UNDEFINED
+                                                                             : supportedLimits.maxTextureArrayLayers,
++        // (the adapter's own: a light pass may sample more than WebGPU's default 16 textures in one stage; the
++        // game checks the device's limit before building one, aurora::gfx::device().GetLimits)
++        .maxSampledTexturesPerShaderStage = supportedLimits.maxSampledTexturesPerShaderStage == 0
++                                                ? WGPU_LIMIT_U32_UNDEFINED
++                                                : supportedLimits.maxSampledTexturesPerShaderStage,
+         .maxStorageBuffersPerShaderStage = 2,
+         .minUniformBufferOffsetAlignment =
+             supportedLimits.minUniformBufferOffsetAlignment < 64 ? 64 : supportedLimits.minUniformBufferOffsetAlignment,
+@@ -1920,13 +1925,14 @@ static bool initialize_backend(AuroraBackend auroraBackend, bool allowCpu, bool
+         "\n  maxTextureDimension2D: {}"
+         "\n  maxTextureDimension3D: {}"
+         "\n  maxTextureArrayLayers: {}"
++        "\n  maxSampledTexturesPerShaderStage: {}"
+         "\n  maxStorageBuffersPerShaderStage: {}"
+         "\n  minUniformBufferOffsetAlignment: {}"
+         "\n  minStorageBufferOffsetAlignment: {}"
+         "\n  maxImmediateSize: {}",
+         requiredLimits.maxTextureDimension1D, requiredLimits.maxTextureDimension2D,
+         requiredLimits.maxTextureDimension3D, requiredLimits.maxTextureArrayLayers,
+-        requiredLimits.maxStorageBuffersPerShaderStage, requiredLimits.minUniformBufferOffsetAlignment,
++        requiredLimits.maxSampledTexturesPerShaderStage, requiredLimits.maxStorageBuffersPerShaderStage, requiredLimits.minUniformBufferOffsetAlignment,
+         requiredLimits.minStorageBufferOffsetAlignment, requiredLimits.maxImmediateSize);
+     std::vector<wgpu::FeatureName> requiredFeatures;
+     g_hasCoreFeatures = false;
+-- 
+2.53.0.windows.1
+

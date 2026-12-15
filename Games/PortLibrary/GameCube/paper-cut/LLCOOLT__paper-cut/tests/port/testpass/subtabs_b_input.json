@@ -1,0 +1,97 @@
+{
+ "desc": "Layout B prototype (settings_subtabs 1): every device turns Graphics' sub-tabs in the Start menu's Settings tab (input parity). ZR and ZL (the game's R and L), the keyboard's Page Down, Shift+Right and Page Up, a click on a tab, the wheel over the strip, a tap on a tab (as a finger's, the picture's place), a sideways swipe on the rows (left: the next page), and up from the first row to the strip, then right there; each turn logged with its device",
+ "groups": [
+  "subtabs_b"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_PAUSE_ROW": "Graphics/Quality/Internal resolution"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press r",
+  "wait 30",
+  "press l",
+  "wait 30",
+  "dev key pagedown 4",
+  "dev wait 30",
+  "dev key shift+arrowright 4",
+  "dev wait 30",
+  "dev key pageup 4",
+  "dev wait 30",
+  "dev click row:sub:Paper_and_3D",
+  "dev wait 30",
+  "dev hover row:sub:Paper_and_3D",
+  "dev wait 10",
+  "wheel 1",
+  "wait 30",
+  "tap 0.247 0.185",
+  "wait 30",
+  "tap 0.55 0.47",
+  "wait 3",
+  "drag 0.45 0.47",
+  "wait 1",
+  "drag 0.35 0.47",
+  "wait 30",
+  "shot after_swipe",
+  "press up",
+  "wait 20",
+  "press up",
+  "wait 20",
+  "press up",
+  "wait 20",
+  "press up",
+  "wait 20",
+  "press up",
+  "wait 20",
+  "press up",
+  "wait 20",
+  "press right",
+  "wait 30",
+  "shot strip_right",
+  "end"
+ ],
+ "expect_shots": [
+  "after_swipe",
+  "strip_right"
+ ],
+ "log_must": [
+  "^\\[pause\\] sub-tab Remake look and HD \\(by pad\\)",
+  "^\\[pause\\] sub-tab Quality \\(by pad\\)",
+  "^\\[pause\\] sub-tab Remake look and HD \\(by keys\\)",
+  "^\\[pause\\] sub-tab Remaster and light \\(by keys\\)",
+  "^\\[pause\\] sub-tab Remake look and HD \\(by keys\\)",
+  "^\\[pause\\] sub-tab Paper and 3D \\(by click\\)",
+  "^\\[pause\\] sub-tab Remaster and light \\(by wheel\\)",
+  "^\\[pause\\] sub-tab Quality \\(by tap\\)",
+  "^\\[pause\\] sub-tab Remake look and HD \\(by swipe\\)",
+  "^\\[pause\\] sub-tab Remaster and light \\(by pad\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 360
+}

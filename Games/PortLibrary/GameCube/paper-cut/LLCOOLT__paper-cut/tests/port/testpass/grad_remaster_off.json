@@ -1,0 +1,71 @@
+{
+ "desc": "Labs graduation, OFF: 'Remaster' (remaster) with every Lab off (TTYD_LABS=none) and its settings saved as if chosen before: the plaza as the game draws it. The play: Graphics > Remaster: the Remaster preset (desktop): every upgrade on together, with 16x anisotropic filtering and sharper texture detail. Rogueport's plaza at story 405: the old capture's spot, a walk down, left and up to the crowd; compare with remaster_off_capture's shots of the same frames",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_remaster",
+  "labs_off"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 4400,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Graphics/Remaster and light/Remaster"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "until still 1200",
+  "wait 20",
+  "shot spot",
+  "hold down 60",
+  "wait 10",
+  "shot down",
+  "hold left 110",
+  "wait 10",
+  "shot left",
+  "hold up 80",
+  "wait 10",
+  "shot crowd",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "spot",
+  "down",
+  "left",
+  "crowd"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[remaster\\]",
+  "STUCK"
+ ],
+ "timeout": 320,
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "start": "gor_01.s405"
+}

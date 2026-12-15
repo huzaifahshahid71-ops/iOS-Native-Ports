@@ -1,0 +1,72 @@
+{
+ "desc": "Mods > Mods (the page's tick boxes and Move up/down: practice mod), two text mods that replace the same line (Goombella's first in Petal Meadows' first battle): Move up on the first, Move down on the last and an unknown mod refused with the page's reasons; nothing changed: A still wins; mods.txt written in the new order, the list in the log, the battle's line read from the message log",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 24,
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_MESSAGE_LOG_PRINT": "1"
+ },
+ "input": [
+  "wait 60",
+  "practice mods",
+  "practice mod up dev.ttyd.order-a",
+  "wait 10",
+  "practice mod down dev.ttyd.order-b",
+  "wait 10",
+  "practice mod on no.such.mod",
+  "wait 10",
+  "practice warp hei_01",
+  "wait 240",
+  "battle 0",
+  "wait 300",
+  "shot clip_start",
+  "shot line",
+  "wait 200",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "dither": "none",
+  "feature": "Mods: the mod list (refused)",
+  "shows": "the list changed -> the next room -> the battle's line"
+ },
+ "expect_shots": [
+  "line"
+ ],
+ "log_must": [
+  "^\\[mods\\] page: 2 mods$",
+  "\\[message log\\] .*order test A",
+  "^\\[input\\] practice mod: It is first already\\.",
+  "^\\[input\\] practice mod: It is last already\\.",
+  "^\\[input\\] practice mod: No mod with that id in the list\\.",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[message log\\] .*order test B",
+  "\\[message log\\] .*One more thing, Mario"
+ ],
+ "timeout": 300,
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/files/modorder/mods"
+ ],
+ "file_must": {
+  "user/mods/mods.txt": [
+   "^dev\\.ttyd\\.order-a\\ndev\\.ttyd\\.order-b$"
+  ]
+ }
+}

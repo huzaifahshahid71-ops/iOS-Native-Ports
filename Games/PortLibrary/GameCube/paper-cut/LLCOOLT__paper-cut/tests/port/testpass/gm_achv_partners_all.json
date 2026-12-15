@@ -1,0 +1,64 @@
+{
+ "desc": "Achievements: Full Party (partners_all) earned by real play: Goombella's own joining scene in the plaza (the other six joined before) (join 2 join 3 join 4 ... before it): its line, its toast, stills and clip",
+ "groups": [
+  "gameplay_matrix",
+  "gm_achv",
+  "gm_achv_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "6",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_ACHIEVEMENT_FILE": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "achievements": 1
+ },
+ "input": [
+  "wait 30",
+  "join 2",
+  "join 3",
+  "join 4",
+  "join 5",
+  "join 6",
+  "join 7",
+  "shot clip_start",
+  "press_until_control a 6000",
+  "where",
+  "wait 45",
+  "shot 01_toast",
+  "wait 90",
+  "shot 02_toast_late",
+  "wait 200",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_toast"
+ ],
+ "log_must": [
+  "^\\[achievement\\] Full Party$",
+  "^\\[achievement\\] toast shown: Full Party$"
+ ],
+ "log_must_not": [
+  "^\\[achievement\\] Full Party \\(already done\\)$"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Achievement toast: Full Party",
+  "shows": "Full Party earned: its toast"
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "desc": "Ideas 2, A landing marker (landing_marker, on by default): in Rogueport's plaza Mario jumps in place and then jumps while walking right, held through the landing; the paper dot is shown under him while he is in the air and gone once he lands (down from his jump's height), and he has control after",
+ "groups": [
+  "ideas2",
+  "ideas2_b2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "through right",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "release",
+  "wait 30",
+  "expect control",
+  "end"
+ ],
+ "log_must": [
+  "^\\[explore\\] landing marker: shown under Mario \\(jump\\)$",
+  "^\\[explore\\] landing marker: down from \\d+ over the floor$(?s:.*)^\\[explore\\] landing marker: down from \\d+ over the floor$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 200
+}

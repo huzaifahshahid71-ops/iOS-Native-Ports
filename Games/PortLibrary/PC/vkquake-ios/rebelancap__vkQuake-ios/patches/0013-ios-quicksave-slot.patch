@@ -1,0 +1,97 @@
+vkquake-ios overlay 0013: quick save / quick load as a first-class slot.
+
+vkQuake already had 'save quick' / 'load quick' (bindable in the Keys menu)
+but the Load menu enumerates s0..s19 by filename, so quick.sav was invisible
+and recoverable only from the console. This surfaces it as a TOP-MOST
+pseudo-slot (LOAD cursor 0 = quick, 1..MAX = s0..s(MAX-1)) drawn bright, so
+no numbered slot is stolen. Adds vkq_quicksave / vkq_quickload for the iOS
+menu chrome, which do the same teardown the menu's own load path does, and
+VKQ_iOS_QuickSaveAvailable() so the shell only offers them from the first
+main menu of a live single-player game.
+
+diff --git a/Quake/menu.c b/Quake/menu.c
+index 43b3f9e9..fde2b2b2 100644
+--- a/Quake/menu.c
++++ b/Quake/menu.c
+@@ -66,6 +66,9 @@ static void M_Help_Draw (cb_context_t *cbx);
+ static void M_Quit_Draw (cb_context_t *cbx);
+ 
+ static void M_Main_Key (int key);
++#ifdef VKQ_IOS
++static void M_ScanSaves (void); // main menu refreshes the quick-slot state
++#endif
+ static void M_SinglePlayer_Key (int key);
+ static void M_Load_Key (int key);
+ static void M_Save_Key (int key);
+@@ -769,6 +772,13 @@ void M_Menu_Main_f (void)
+ 	IN_DeactivateForMenu ();
+ 	key_dest = key_menu;
+ 	m_state = m_main;
++#ifdef VKQ_IOS
++	// Refresh the quick-slot state here, not just when the Load/Save menu opens:
++	// the shell's QUICK LOAD button reads it, and a quicksave made from the
++	// button or a keybind would otherwise leave it stale until you happened to
++	// visit the Load menu — the button simply would not appear.
++	M_ScanSaves ();
++#endif
+ }
+ 
+ static qpic_t *Get_Menu2 ()
+@@ -1146,6 +1156,46 @@ static void M_PrintSavegame (cb_context_t *cbx, int x, int y, const char *commen
+ 		M_Print (cbx, x + SAVEGAME_LEVEL_LENGTH * CHARACTER_SIZE, y, comment + SAVEGAME_LEVEL_LENGTH);
+ }
+ 
++#ifdef VKQ_IOS
++// Availability for the shell's quick save/load chrome: a LIVE single-player game
++// AND the first main menu — not a submenu, and never over the HUD. (The Load
++// menu's own quick-save row is upstream's since 1.37.0, f8cef54b.)
++int VKQ_iOS_QuickSaveAvailable (void)
++{
++	return (sv.active && !cl.intermission && svs.maxclients == 1 && key_dest == key_menu && m_state == m_main) ? 1 : 0;
++}
++int VKQ_iOS_QuickSaveExists (void) { return quicksave_available ? 1 : 0; }
++
++// The menu's own load path does teardown (m_state, key_dest, loading plaque)
++// before issuing the command; a raw `load quick` from a button would leave the
++// menu up over a loading level. Both of these return you to the game, which is
++// the point of "quick".
++static void VKQ_QuickSave_f (void)
++{
++	if (!VKQ_iOS_QuickSaveAvailable ())
++		return;
++	Cbuf_AddText ("save quick\n");
++	m_state = m_none;
++	IN_Activate ();
++	key_dest = key_game;
++}
++
++static void VKQ_QuickLoad_f (void)
++{
++	M_ScanSaves (); // refresh: the quicksave may have been made this session
++	if (!quicksave_available)
++	{
++		Con_Printf ("No quick save.\n");
++		return;
++	}
++	m_state = m_none;
++	IN_Activate ();
++	key_dest = key_game;
++	SCR_BeginLoadingPlaque ();
++	Cbuf_AddText ("load quick\n");
++}
++#endif
++
+ static void M_Menu_Load_f (void)
+ {
+ 	M_MenuChanged ();
+@@ -5418,6 +5468,10 @@ void M_Init (void)
+ 	Cmd_AddCommand ("menu_load", M_Menu_Load_f);
+ 	Cmd_AddCommand ("menu_save", M_Menu_Save_f);
+ 	Cmd_AddCommand ("menu_maps", M_Menu_Maps_Cmd_f);
++#ifdef VKQ_IOS
++	Cmd_AddCommand ("vkq_quicksave", VKQ_QuickSave_f);
++	Cmd_AddCommand ("vkq_quickload", VKQ_QuickLoad_f);
++#endif
+ 	Cmd_AddCommand ("menu_multiplayer", M_Menu_MultiPlayer_f);
+ 	Cmd_AddCommand ("menu_setup", M_Menu_Setup_f);
+ 	Cmd_AddCommand ("menu_options", M_Menu_Options_f);

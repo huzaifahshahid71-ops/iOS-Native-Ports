@@ -1,0 +1,67 @@
+{
+ "desc": "The Options window (port/include/port/pou.h), opened once in the field by the test hook ($TTYD_S3_OPTIONS=battle_popups) and walked by the pad: Battle recap, Battle grades and Battle pop-ups as the settings page lists them, then All settings. Down and A turn Battle grades On, up and right turn Battle recap from Short to Full (each said in the log and saved), B closes it. Stills: opened, changed, closed",
+ "groups": [
+  "s3",
+  "s3_options"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_S3_OPTIONS": "battle_popups",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "battle_grades": 0,
+  "battle_recap": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 220",
+  "shot opened",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 20",
+  "press right",
+  "wait 30",
+  "shot changed",
+  "press b",
+  "wait 60",
+  "shot closed",
+  "end"
+ ],
+ "expect_shots": [
+  "opened",
+  "changed",
+  "closed"
+ ],
+ "log_must": [
+  "^\\[s3\\] options: Battle pop-ups opened \\(3 rows\\)$",
+  "^\\[s3\\] options: Battle grades -> On$",
+  "^\\[s3\\] options: Battle recap -> Full$",
+  "^\\[s3\\] options: Battle pop-ups closed \\(by B\\)$",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^battle_grades=1$",
+   "(?m)^battle_recap=2$"
+  ]
+ },
+ "timeout": 300
+}

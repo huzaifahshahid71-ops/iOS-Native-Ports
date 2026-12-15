@@ -1,0 +1,39 @@
+{
+ "desc": "Fast travel to Poshley Heights is refused before the train runs both ways: Rogueport's plaza at story 339 (Welcome Back, before STORY_STG6_56_ROGUEPORT_STATION), travel 6 asked; no ride, no trip, and Mario stays",
+ "groups": [
+  "travel",
+  "travel_gate",
+  "travel_train"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "339",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch7.txt"
+ },
+ "input": [
+  "wait 240",
+  "travel 6",
+  "wait 600",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[travel\\] refused: Not now: the story keeps Mario here\\.",
+  "\\[input\\] where: map 'gor_01'"
+ ],
+ "log_must_not": [
+  "\\[travel\\] (trip|ride|asked)",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

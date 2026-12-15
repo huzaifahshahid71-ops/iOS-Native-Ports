@@ -1,0 +1,37 @@
+{
+ "desc": "The next start of modrows_restart_off's user folder (the mod off from the start): turned on in play, the log says its file read only at the start (Mario's model's names) changes after a restart; turned off again it is as this start had it, no note",
+ "groups": [
+  "modrows",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "user_gen": [],
+ "user_from": "modrows_restart_off",
+ "input": [
+  "wait 120",
+  "practice mods",
+  "practice mod on test.modrows.restart",
+  "wait 10",
+  "practice mod off test.modrows.restart",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] page \\d+: test\\.modrows\\.restart off$",
+  "^\\[mods\\] test\\.modrows\\.restart on: 1 files change after a restart$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[mods\\] test\\.modrows\\.restart off: \\d+ files change after a restart$",
+  "^\\[input\\] practice mod .*: refused$"
+ ],
+ "timeout": 240,
+ "new": true
+}

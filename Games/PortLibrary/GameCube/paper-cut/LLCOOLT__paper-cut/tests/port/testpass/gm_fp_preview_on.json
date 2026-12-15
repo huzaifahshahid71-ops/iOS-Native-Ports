@@ -1,0 +1,105 @@
+{
+ "desc": "Gameplay matrix, on: Remake > FP cost preview turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the FP gauge blinking while the cursor is on Power Bounce (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Battle, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Battle"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "battle_fp_preview": 0,
+  "remake_guard_stance": 0,
+  "battle_sp_grey": 0,
+  "battle_immune_cross": 0,
+  "spring_jump_cue": 0,
+  "rules_audience_pause": 0,
+  "rules_sp_fill_wait": 0,
+  "rules_hazard_pierce": 0,
+  "rules_deep_sleep": 0,
+  "rules_tremor_stagehand": 0,
+  "coin_cap": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "practice wear 0xF2",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "shot 03_menu",
+  "press a",
+  "wait 20",
+  "stick 0 -127 3",
+  "wait 30",
+  "shot 04_bounce",
+  "wait 30",
+  "shot clip_end",
+  "wait 60",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] battle_fp_preview on: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "FP cost preview (on)",
+  "shows": "Start menu > Settings > Remake > FP cost preview turned on -> the FP gauge blinking while the cursor is on Power Bounce"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] battle_fp_preview off: "
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^battle_fp_preview=1$"
+  ]
+ }
+}

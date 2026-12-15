@@ -1,0 +1,50 @@
+{
+ "desc": "Start menu painted tabs on the Japanese release (Settings, Wardrobe, Multiplayer): each tab's word as tall as it fits on its own, in Japanese chosen and by Auto (the release's own language), the Settings tab chosen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "menu_language": 6
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 40",
+  "setting menu_language 6",
+  "wait 40",
+  "shot tabs_ja",
+  "wait 10",
+  "setting menu_language 0",
+  "wait 40",
+  "shot tabs_auto",
+  "wait 10",
+  "where windows",
+  "end"
+ ],
+ "expect_shots": [
+  "tabs_ja",
+  "tabs_auto"
+ ],
+ "timeout": 400,
+ "groups": [
+  "menu_lang"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ]
+}

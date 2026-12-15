@@ -1,0 +1,89 @@
+{
+ "desc": "Gameplay matrix, off: Remake > Mail without stopping turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then mail arriving as a notice while Mario walks on (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Scenes and text, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "228",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GSWF": "37,38",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Scenes and text"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "mail_no_stop": 1,
+  "talk_prompts": 1,
+  "coin_cap": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "walk_to 380 0 900",
+  "until still 900",
+  "wait 20",
+  "shot 03_mail",
+  "where",
+  "shot clip_end",
+  "press_until_control b 2000",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] mail_no_stop off: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Mail without stopping (off)",
+  "shows": "Start menu > Settings > Remake > Mail without stopping turned off -> mail arriving as a notice while Mario walks on"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] mail_no_stop on: "
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^mail_no_stop=1$"
+  ]
+ }
+}

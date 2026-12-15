@@ -1,0 +1,58 @@
+{
+ "desc": "Player 3's companion's own move, one scenario per partner (this one: Mowz find text (player 3's A closes it)): X starts it (`[coop] P3's move: sniff starts`), it ends (`... ends`), the first-time notice shows once",
+ "groups": [
+  "p34",
+  "p34_field",
+  "coop"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_GOD": 1,
+  "TTYD_STORY": "21",
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1,7",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TIPS": "1"
+ },
+ "settings": {
+  "second_player": 1,
+  "four_fighters": 1,
+  "coop_moves": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "pad 3 x 120",
+  "wait 200",
+  "pad 3 a 2",
+  "wait 120",
+  "shot move_mowz",
+  "wait 200",
+  "end"
+ ],
+ "log_must": [
+  "\\[coop\\] P3's move: .* starts",
+  "\\[coop\\] P3's move: .* ends",
+  "\\[tips\\] tip_moves_for_all"
+ ],
+ "log_must_not": [
+  "another move runs",
+  "OSPanic",
+  "\\bassert",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "move_mowz"
+ ]
+}

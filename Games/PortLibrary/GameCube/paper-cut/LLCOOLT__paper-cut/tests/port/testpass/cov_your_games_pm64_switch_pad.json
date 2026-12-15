@@ -1,0 +1,98 @@
+{
+ "desc": "Coverage 0.6.0, your_games: the Start menu's Games and mods tab (Paper Mario 64: bosses and world since the regroup; the row is the setting's own, not the Your games form's), the tester's Paper Mario ROM linked (TTYD_PM64_ROM: setup), by pad: the cursor on Paper Mario 64 badges (TTYD_PAUSE_ROW: setup), A turns it Off, A turns it On again (the unlock's own switch on the page). Shots: before, off, on",
+ "groups": [
+  "cov_060",
+  "lab_your_games"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_PAUSE_ROW": "Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 badges",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SPM_FIND_IN": "yourgames_nowhere",
+  "TTYD_PM64_ROM": "{pm64rom}"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_badges": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "dev wait 40",
+  "dev until menu 120",
+  "dev wait 30",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev pad 1 a 4",
+  "dev wait 90",
+  "shot before",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot off",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot on",
+  "dev mash pad 1 cancel nomenu 600",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "off",
+  "on"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "\\[pause\\] row 'Games and mods/Paper Mario 64: bosses and world/Paper Mario 64 badges': the cursor on it",
+  "(?s)^\\[pause\\] set Paper Mario 64 badges: Off \\(0\\)$.*^\\[pause\\] set Paper Mario 64 badges: On \\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Your games: an unlock's switch",
+  "shows": "Paper Mario 64 badges turned Off and On from the page"
+ }
+}

@@ -1,0 +1,65 @@
+{
+ "desc": "No partner in the field after loading a save (coincraze255, playtest 1575019480101158912; switching to Kooper brought one back), the save: the full run's checkpoint after Frankly (Goombella out), the partner wheel's pick: Tippi (a Pixl) worn in Goombella's place, out in the field, saved as a Save Block does, for fieldfix_partner_pixl_reload",
+ "groups": [
+  "fieldfix",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/mp_card.py",
+   "dest": "start.gci",
+   "args": [
+    "tests/port/full_run/checkpoints/{version}/02_frankly.sav",
+    "--region",
+    "{version}",
+    "--card"
+   ]
+  }
+ ],
+ "env": {
+  "TTYD_LABS": "spm_pixl_party",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_WHEEL_TEST": "18",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "pixls": 1,
+  "spm_pixl_met_all": 1,
+  "spm_pixl_join": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "until control 3000",
+  "wait 240",
+  "where",
+  "stick 127 0 30",
+  "wait 60",
+  "where",
+  "where gsw 2012",
+  "save",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[gameplus\\] TTYD_WHEEL_TEST: partner 18 picked",
+  "^\\[input\\] where: .*partner 1 \\(Goombella\\)",
+  "^\\[input\\] where partner: at ",
+  "^\\[input\\] save: ",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "\\[input\\] (FAIL|STUCK)",
+  "\\[flows\\] (FAIL|STUCK)",
+  "partner 0 \\(none\\)"
+ ],
+ "timeout": 200
+}

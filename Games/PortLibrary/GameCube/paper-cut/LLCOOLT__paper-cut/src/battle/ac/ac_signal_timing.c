@@ -1,0 +1,701 @@
+// Action command: signal timing (ac_signal_timing); press the matching button when the signal lights up.
+#pragma optimize_for_size on
+#include "battle/battle.h"
+#include <dolphin/pad.h>
+#include "battle/battle_ac.h"
+#include "battle/battle_pad.h"
+#include "battle/battle_unit.h"
+#include "battle/battle_disp.h"
+#include "driver/camdrv.h"
+#include "driver/icondrv.h"
+#include "pmario_sound.h"
+#include "system.h"
+#include <string.h>
+#include "icon_ids.h"
+#include "version.h"
+#ifdef TTYD_BACKEND_AURORA
+#include "port/remake_actrack.h"
+#include "port/remake_acplate.h"
+#endif
+
+// US battle texture ids are 0x16 higher for these entries.
+#define BTL_TEX(id) ((id) + VERSION_PICK(0, 0x16))
+
+// BattleActions.acFlags for this command (btlevtcmd_AcSetFlag).
+enum {
+    SIGNAL_TIMING_SHOW_BUTTONS = 0x1, // the signals show their buttons; no OK/NG icon
+    SIGNAL_TIMING_HIDE_BUTTONS = 0x2, // with SHOW_BUTTONS: the button icons are left out after all
+    SIGNAL_TIMING_HIDE_COUNT = 0x4,   // no hit counter
+    SIGNAL_TIMING_BIG_COUNT = 0x8,    // the hit counter at 1.5x
+    SIGNAL_TIMING_END_ON_HIT = 0x10,  // the command ends at the first hit, succeeding once enough hits are in
+};
+
+typedef struct SignalTimingWork {
+    s32 hits; // 0x0
+#if VERSION >= VERSION_JP
+    s32 misses; // 0x4, retail only: the demo has no miss count (later fields are 4 lower)
+#endif
+    s32 index;      // 0x8
+    s32 next;       // 0xC
+    s32 frame;      // 0x10
+    s32 rangeStart; // 0x14
+    s32 rangeEnd;   // 0x18
+    s32 okStart;    // 0x1C
+    s32 okEnd;      // 0x20
+    s32 pressed;    // 0x24
+    s32 nextEnd;    // 0x28, last frame of the next step
+    s32 difficulty; // 0x2C
+    s32 okFlag;     // 0x30
+    u32 button;     // 0x34
+    u32 buttons[5]; // 0x38
+    s8 results[8];  // 0x4C
+    s32 endTimer;   // 0x54
+} SignalTimingWork;
+
+#define ST_FIELD30(w) ((w)->actionCommands.doneFlags)
+#define ST_FLAGS(w) ((w)->actionCommands.acFlags)
+#define ST_COUNT(w) ((w)->actionCommands.params[0])   /* number of signals */
+#define ST_MODE(w) ((w)->actionCommands.params[1])    /* 1: use the wider ok-frame table */
+#define ST_STEP(w) ((w)->actionCommands.params[2])    /* frames per signal */
+#define ST_NEEDED(w) ((w)->actionCommands.params[3])  /* hits needed for success */
+#define ST_BUTTONS(w) ((w)->actionCommands.params[4]) /* 1: d-pad directions, 2: A/B/X/Y */
+#define ST_EXTRA(w) ((w)->actionCommands.params[5])   /* added to hits for the displayed count */
+#define ST_LEAD(w) ((w)->actionCommands.params[6])    /* lead-in signals before the first button */
+#define ST_OKBASE(w) ((w)->actionCommands.params[7])  /* base ok frame range */
+#define ST_OUT_HITS(w) ((w)->actionCommands.outputParams[0])
+#define ST_OUT_RESULT(w) ((w)->actionCommands.outputParams[1])
+#define ST_COUNTDOWN(w) ((w)->actionCommands.countdown)
+#define ST_CONF(work) ((work->actionCommands.setupFlags & AC_SETUP_FLAG_CONFUSED_AUTO) && (work->actionCommands.acUnit->tokenFlags & TOKEN_FLAG_CONFUSED_ACTION))
+
+/**
+ * Buttons a signal can ask for (the four stick directions, or A, B, X and Y)
+ * and the frames a signal stays answerable by difficulty (the second table when params[1] is 1).
+ * Used by Vivian's Shade Fist, Flurrie's Dodgy Fog and Bobbery's Hold Fast.
+ */
+u32 _button_table_4dir[4] = {0x10000, 0x20000, 0x40000, 0x80000};
+u32 _button_table_abxy[4] = {PAD_BUTTON_A, PAD_BUTTON_B, PAD_BUTTON_X, PAD_BUTTON_Y};
+s32 ac_signaltiming_ok_frame_range[7] = {20, 16, 12, 10, 6, 4, 2};
+s32 ac_signaltiming_ok_frame_range_2[7] = {30, 30, 30, 30, 25, 20, 15};
+
+static void actionCommandDisp(f32 x, f32 y);
+static s32 _get_ok_frame_range(s32 difficulty);
+
+// FAKE: inlining off (FAKES.md); without it _get_ok_frame_range is inlined into battleAcMain_SignalTiming (531 -> 561 instructions)
+#pragma dont_inline on
+/** Frames a signal stays pressable: params[7] plus 20 down to 2 by difficulty, or 30 down to 15 when params[1] is 1. */
+static s32 _get_ok_frame_range(s32 difficulty) {
+    BattleWork* work = _battleWorkPointer;
+    switch (ST_MODE(work)) {
+        case 1:
+            return ST_OKBASE(work) + ac_signaltiming_ok_frame_range_2[difficulty];
+    }
+    return ST_OKBASE(work) + ac_signaltiming_ok_frame_range[difficulty];
+}
+
+#pragma dont_inline reset
+/**
+ * Per-frame driver of action command 18, used by Vivian's Shade Fist,
+ * Flurrie's Dodgy Fog and Bobbery's Hold Fast.
+ * A signal sounds every params[2] frames: params[6] lead-in beeps, then params[0] signals,
+ * each to be answered with its button (A, or random d-pad-style stick directions or A/B/X/Y per params[4])
+ * within the ok window.
+ * Counts hits in outputParams[0] ([1] is the last answer, 1 or -1) and succeeds with params[3] or more.
+ * The releases also stop taking presses once every signal is answered.
+ */
+s32 battleAcMain_SignalTiming(BattleWork* work) {
+    const char* sfxPi;
+    const char* sfxPone;
+    const char* sfxOk;
+    const char* sfxNg;
+    const char* sfxNg2; // FAKE: second name for the NG sound; the chained assignment puts its address first in the pre-loop block
+    s32 j;
+    s32 i;
+    s32 k;
+    BOOL unique;
+    BattleActions* ac = &work->actionCommands;
+    SignalTimingWork* w = (SignalTimingWork*)ac->work;
+    BattleACDispParams* disp = (BattleACDispParams*)&ac->disp;
+    BOOL loop;
+    BOOL autoCommand = 0;
+    BOOL got;
+    BOOL good;
+    u32 btn;
+    BOOL done;
+    if (ac->acUnit->badgesEquipped.AutoCommand) {
+        autoCommand = 1;
+    }
+    sfxPi = "SFX_AC_PI1";
+    sfxPone = "SFX_AC_PONE1";
+    sfxOk = "SFX_AC_COMMAND_OK1";
+    sfxNg2 = sfxNg = "SFX_AC_COMMAND_NG1";
+    do {
+        loop = 0;
+        got = 0;
+        switch (ac->acState) {
+            case 0:
+                ac->result = 1;
+                memset(disp, 0, sizeof(BattleACDispParams));
+                disp->iconX = -300.0f;
+                disp->iconY = 0.0f;
+                *(&disp->slideTimer) = 20;
+                w->hits = 0;
+#if VERSION >= VERSION_JP
+                w->misses = 0;
+#endif
+                w->frame = 0;
+                w->index = 0;
+                w->next = 0;
+                w->difficulty = BattleActionCommandGetDifficulty(work);
+                w->okFlag = 0;
+                ST_OUT_RESULT(work) = 0;
+                for (k = 0; k < 5; k++) {
+                    w->results[k] = 0;
+                }
+
+                switch
+                    ST_BUTTONS(work) {
+                        case 1:
+
+                        case 2:
+                            for (i = 0; i < ST_COUNT(work); i++) {
+                                done = 0;
+                                while (!done) {
+                                    if (ST_BUTTONS(work) == 1) {
+                                        btn = _button_table_4dir[irand(4)];
+                                    } else {
+                                        btn = _button_table_abxy[irand(4)];
+                                    }
+                                    unique = 1;
+                                    for (j = i - 1; j >= 0; j--) {
+                                        if (w->buttons[j] == btn) {
+                                            unique = 0;
+                                        }
+                                    }
+
+                                    if (unique) {
+                                        done = 1;
+                                    }
+                                }
+
+                                w->buttons[i] = btn;
+                            }
+
+                            w->button = w->buttons[0];
+                            break;
+
+                        default:
+                            w->button = 0x100;
+                            for (i = 0; i < ST_COUNT(work); i++) {
+                                w->buttons[i] = 0x100;
+                            }
+
+                            w->button = w->buttons[0];
+                    }
+
+                ac->acState = 99;
+                break;
+
+            case 99:
+                break;
+
+            case 100:
+                if (ST_COUNTDOWN(work) > 0) {
+                    ST_COUNTDOWN(work)
+                    --;
+                    ac->result = 2;
+                    loop = 1;
+                    ac->acState = 1002;
+                    break;
+                }
+                w->rangeStart = w->index * ST_STEP(work);
+                w->rangeEnd = ((w->index + 1) * ST_STEP(work)) - 1;
+                w->okStart = w->rangeStart;
+                j = _get_ok_frame_range(w->difficulty) - 1;
+                w->okEnd = w->okStart + j;
+                ac->acState = 1000;
+
+            case 1000:
+                w->nextEnd = ((w->next + 1) * ST_STEP(work)) - 1;
+                w->next++;
+                if (w->next < (ST_LEAD(work) + 1)) {
+                    if (!((work->actionCommands.setupFlags & AC_SETUP_FLAG_CONFUSED_AUTO) && (work->actionCommands.acUnit->tokenFlags & TOKEN_FLAG_CONFUSED_ACTION))) {
+                        psndSFXOn(sfxPi);
+                    }
+                } else if (!((work->actionCommands.setupFlags & AC_SETUP_FLAG_CONFUSED_AUTO) && (work->actionCommands.acUnit->tokenFlags & TOKEN_FLAG_CONFUSED_ACTION))) {
+                    psndSFXOn(sfxPone);
+                }
+                w->pressed = 0;
+                ac->acState = 1001;
+
+            case 1001:
+                w->frame++;
+                if (w->pressed) {
+                    w->okFlag = 0;
+                } else if (w->index >= ST_LEAD(work)) {
+                    if ((w->frame >= w->okStart) && (w->frame <= w->okEnd)) {
+                        w->okFlag = 1;
+                    } else {
+                        w->okFlag = 0;
+                    }
+                } else {
+                    w->okFlag = 0;
+                }
+                good = 0;
+                if (BattlePadCheckTrigger(w->button)) {
+                    got = 1;
+                }
+                if (got) {
+                    switch
+                        ST_BUTTONS(work) {
+                            case 2:
+                                if (w->button == BattlePadGetTrigger()) {
+                                    good = 1;
+                                } else {
+                                    good = 0;
+                                }
+                                break;
+
+                            default:
+                                good = 1;
+                        }
+                }
+                if (autoCommand && w->okFlag) {
+                    got = 1;
+                    good = 1;
+                }
+#if VERSION >= VERSION_JP
+                if ((w->hits + w->misses) >= ST_COUNT(work)) {
+                    got = 0;
+                }
+#endif
+                if (((w->index >= ST_LEAD(work)) && got) && (!w->pressed)) {
+                    w->pressed = 1;
+                    if (((w->frame >= w->okStart) && (w->frame <= w->okEnd)) && good) {
+                        w->hits++;
+                        ST_OUT_RESULT(work) = 1;
+                        if ((w->index >= ST_LEAD(work)) && (w->index < (ST_COUNT(work) + ST_LEAD(work)))) {
+                            w->results[w->index - ST_LEAD(work)] = 1;
+                            if (!((work->actionCommands.setupFlags & AC_SETUP_FLAG_CONFUSED_AUTO) && (work->actionCommands.acUnit->tokenFlags & TOKEN_FLAG_CONFUSED_ACTION))) {
+                                psndSFXOn(sfxOk);
+                            }
+                        }
+                        if (ST_FLAGS(work) & SIGNAL_TIMING_END_ON_HIT) {
+                            ST_OUT_HITS(work) = w->hits;
+                            ac->result &= ~1;
+                            if (w->hits >= ST_NEEDED(work)) {
+                                ac->result |= 2;
+                            }
+                            loop = 1;
+                            ac->acState = 1002;
+                        }
+                    } else if ((w->index >= ST_LEAD(work)) && (w->index < (ST_COUNT(work) + ST_LEAD(work)))) {
+#if VERSION >= VERSION_JP
+                        w->misses++;
+#endif
+                        if (w->frame >= w->rangeStart) {
+                            w->results[w->index - ST_LEAD(work)] = -1;
+                            if (!((work->actionCommands.setupFlags & AC_SETUP_FLAG_CONFUSED_AUTO) && (work->actionCommands.acUnit->tokenFlags & TOKEN_FLAG_CONFUSED_ACTION))) {
+                                psndSFXOn(sfxNg2);
+                            }
+                            ST_OUT_RESULT(work) = -1;
+                        } else {
+                            w->pressed = 0;
+                        }
+                    }
+                }
+                if ((!w->pressed) && (w->frame > w->okEnd)) {
+                    w->pressed = 1;
+                    ST_OUT_RESULT(work) = -1;
+                    if ((w->index >= ST_LEAD(work)) && (w->index < (ST_COUNT(work) + ST_LEAD(work)))) {
+#if VERSION >= VERSION_JP
+                        w->misses++;
+#endif
+                        w->results[w->index - ST_LEAD(work)] = -1;
+                        if (!((work->actionCommands.setupFlags & AC_SETUP_FLAG_CONFUSED_AUTO) && (work->actionCommands.acUnit->tokenFlags & TOKEN_FLAG_CONFUSED_ACTION))) {
+                            psndSFXOn(sfxNg);
+                        }
+                    }
+                }
+                if (w->pressed && (w->index < (ST_COUNT(work) + ST_LEAD(work)))) {
+                    w->index++;
+                    if (w->index < (ST_COUNT(work) + ST_LEAD(work))) {
+                        w->rangeStart = (w->index * ST_STEP(work)) - 10;
+                        w->rangeEnd = ((w->index + 1) * ST_STEP(work)) - 1;
+                        w->okStart = w->index * ST_STEP(work);
+                        j = _get_ok_frame_range(w->difficulty) - 1;
+                        w->okEnd = w->okStart + j;
+                        w->pressed = 0;
+                        if ((w->index >= ST_LEAD(work)) && (w->index < (ST_COUNT(work) + ST_LEAD(work)))) {
+                            w->button = w->buttons[w->index - ST_LEAD(work)];
+                        }
+                    }
+                }
+                if (w->frame >= (w->next * ST_STEP(work))) {
+                    if (w->next < (ST_COUNT(work) + ST_LEAD(work))) {
+                        ac->acState = 1000;
+                    } else {
+                        ST_OUT_HITS(work) = w->hits;
+                        ac->result &= ~1;
+                        if (w->hits >= ST_NEEDED(work)) {
+                            ac->result |= 2;
+                        }
+                        loop = 1;
+                        ac->acState = 1002;
+                    }
+                }
+                break;
+
+            case 1002:
+                ac->acState = 1003;
+                break;
+
+            case 1003:
+                break;
+
+            case 1004:
+                ST_FIELD30(work) |= 1;
+                w->okFlag = 0;
+                w->endTimer = 60;
+                ac->acState = 1005;
+                break;
+
+            case 1005:
+                w->endTimer--;
+                if (w->endTimer <= 0) {
+                    ac->acState = 1006;
+                }
+                break;
+
+            case 1006:
+                ac->maincb = (void*)0;
+                ac->dispcb = (void*)0;
+                ac->resultcb = (void*)0;
+                ac->deletecb = (void*)0;
+                break;
+        }
+
+    } while (loop);
+    return 1;
+}
+
+/** Returns the result word: 1 while running, 2 on success, 0 on failure. */
+s32 battleAcResult_SignalTiming(BattleWork* work) {
+    return work->actionCommands.result;
+}
+
+#ifdef TTYD_BACKEND_AURORA
+/* Remake menus and windows: the remake's own plate for this command (port/remake_acplate.h), when it made one for this
+ * many lead-in lights and signals, over where the game's bar stands (its left end, its middle): each lead-in light lit
+ * so far in its hole, each signal's picture (its button, its stick direction, or the star) in its own, the hit count
+ * past the plate's right end, the OK/miss marks under the holes; what the game draws, in the plate's places (the
+ * plate's dark holes are the unlit lights). 0: no plate for it (the game's bar is drawn) */
+static int portPlateDisp(BattleWork* work, SignalTimingWork* w, f32 x, f32 y) {
+    const s32 lead = ST_LEAD(work), count = ST_COUNT(work);
+    const s32 kind = (lead == 3 && count == 1)   ? PORT_AC_PLATE_SIGNAL_KEY1
+                     : (lead == 2 && count == 3) ? (ST_BUTTONS(work) == 1 ? PORT_AC_PLATE_SIGNAL_STICK3
+                                                                           : PORT_AC_PLATE_SIGNAL_KEY3)
+                                                 : -1;
+    const f32 left = -288.0f + x - 8.0f, mid = 25.0f + y + 12.0f;
+    float hx, hy;
+    s32 i;
+    if (kind < 0 || !portRemakeAcPlateDisp(kind, lead, left, mid)) {
+        return 0;
+    }
+    if (!(ST_FLAGS(work) & SIGNAL_TIMING_HIDE_COUNT)) {
+        Mtx mOut, mTrans, mScale;
+        const f32 big = (ST_FLAGS(work) & SIGNAL_TIMING_BIG_COUNT) ? 1.5f : 1.0f;
+        PSMTXTrans(mTrans, left + portRemakeAcPlateWidth(kind, lead) + 6.0f, mid - 12.0f * big, 0.0f);
+        PSMTXScale(mScale, big, big, big);
+        PSMTXConcat(mTrans, mScale, mOut);
+        iconNumberDispGx(mOut, w->hits + ST_EXTRA(work), 0, (GXColor){255, 255, 255, 255});
+    }
+    /* the lead-in lights (a picture 24 high: its foot 12 under the hole's middle) */
+    for (i = 0; i < lead && i < w->next; i++) {
+        if (portRemakeAcPlateHole(kind, lead, i, left, mid, &hx, &hy)) {
+            Vec p = {0.0f, 0.0f, 0.0f};
+            p.x = hx;
+            p.y = hy - 12.0f;
+            iconDispGx(&p, ICON_DISP_2D, i < 3 ? (u16)(ICON_092 + i) : ICON_094, 1.0f);
+        }
+    }
+    /* the signals (the game's pictures 48 high, centred on the hole) */
+    for (i = 0; i < count; i++) {
+        const s32 at = i + lead;
+        if (!portRemakeAcPlateHole(kind, lead, at, left, mid, &hx, &hy)) {
+            continue;
+        }
+        if (!(ST_FLAGS(work) & SIGNAL_TIMING_SHOW_BUTTONS)) {
+            Vec p = {0.0f, 0.0f, 0.0f};
+            p.x = hx;
+            p.y = hy - 24.0f * 0.8f;
+            iconDispGx(&p, ICON_DISP_2D, at < w->next ? ICON_095 : ICON_091, 0.8f);
+        } else if (!(ST_FLAGS(work) & SIGNAL_TIMING_HIDE_BUTTONS)) {
+            const s32 now = w->next == at && w->frame >= ST_STEP(work) * at - 5 && w->frame < ST_STEP(work) * at;
+            const f32 scale = now ? 0.8f : (w->next <= at ? 0.6f : 0.8f);
+            Vec p = {0.0f, 0.0f, 0.0f};
+            p.x = hx;
+            p.y = hy - 24.0f * scale;
+            iconDispGx(&p, ICON_DISP_2D, BattleACGetButtonIcon(w->buttons[i], now ? 0 : 1), scale);
+        } else if (w->next == at && w->frame >= ST_STEP(work) * at - 20 && w->frame <= ST_STEP(work) * at) {
+            Vec p = {0.0f, 0.0f, 0.0f};
+            p.x = hx;
+            p.y = hy - 24.0f * 0.8f;
+            iconDispGx(&p, ICON_DISP_2D, BattleACGetButtonIcon(w->buttons[i], 0), 0.8f);
+        } else if (w->next <= at) {
+            if (i >= count - 1) {
+                btlDispTexPlane(BTL_TEX(0x40), (GXColor){255, 255, 255, 255}, 0, hx, hy, 0.0f, 0.8f, 0.8f);
+            }
+        } else {
+            Vec p = {0.0f, 0.0f, 0.0f};
+            p.x = hx;
+            p.y = hy - 24.0f * 0.8f;
+            iconDispGx(&p, ICON_DISP_2D, BattleACGetButtonIcon(w->buttons[i], 1), 0.8f);
+        }
+        if (w->results[i] == 1 || w->results[i] == -1) {
+            btlDispTexPlane(BTL_TEX(w->results[i] == 1 ? 0x3E : 0x3F), (GXColor){255, 255, 255, 255}, 0, hx, mid - 37.0f,
+                            0.0f, 1.0f, 1.0f);
+        }
+    }
+    return 1;
+}
+#endif
+
+/**
+ * Display callback: slides the signal row in from the left over 20 frames, holds it while running,
+ * and once the command is stopped keeps it up for 40 frames before sliding it back out.
+ */
+void battleAcDisp_SignalTiming(CameraId cameraId, BattleWork* work) {
+    BattleActions* ac = &work->actionCommands;
+    BattleACDispParams* disp = (BattleACDispParams*)&ac->disp;
+
+    switch (ac->acState) {
+        case 99:
+        case 100:
+            disp->iconX = intplGetValue(4, -300.0f, 30.0f, 20 - disp->slideTimer, 20);
+            actionCommandDisp(disp->iconX, disp->iconY);
+            if (disp->slideTimer > 0) {
+                disp->slideTimer--;
+            }
+            break;
+        case 1000:
+        case 1001:
+        case 1002:
+        case 1003:
+            actionCommandDisp(30.0f, 0.0f);
+            break;
+        case 1004:
+        case 1005:
+            if (disp->slideTimer >= 40) {
+                disp->iconX = intplGetValue(4, 30.0f, -300.0f, disp->slideTimer - 40, 20);
+            } else {
+                disp->iconX = 30.0f;
+            }
+            actionCommandDisp(disp->iconX, disp->iconY);
+            if (disp->slideTimer < 60) {
+                disp->slideTimer++;
+            }
+            break;
+    }
+}
+
+/** Called by btlevtcmd_StopAC: marks the command done and starts the 60-frame end wait. */
+void battleAcDelete_SignalTiming(BattleWork* work) {
+    work->actionCommands.acState = 1004;
+}
+
+/**
+ * Draws the signal row: the A icon (pressed during the ok window) or the buttons to press per acFlags,
+ * the numbered lead-in lights, a star per signal lit once it has sounded,
+ * OK/miss marks per answer and the hit count (+params[5]).
+ */
+static void actionCommandDisp(f32 x, f32 y) {
+    BattleActions* ac = &_battleWorkPointer->actionCommands;
+    // FAKE: work recovered from ac (container-of through offsetof) so its web is a codegen temp numbered above the
+    // rodata base; then work takes r31 and the base r30, as in the target
+    BattleWork* work = (BattleWork*)((u8*)ac - offsetof(BattleWork, actionCommands));
+    SignalTimingWork* w;
+    s32 i;
+    s32 count;
+    s32 next;
+    s32 n;
+    s32 num;
+    f32 yb;
+    f32 yd;
+    f32 fx;
+    f32 yc;
+    Mtx mOut;
+    Mtx mTrans;
+    Mtx mScale;
+
+    camGetPtr(CAMERA_2D);
+    w = (SignalTimingWork*)ac->work;
+    count = ST_COUNT(work);
+    next = w->next;
+    if (!(ST_FLAGS(work) & SIGNAL_TIMING_SHOW_BUTTONS)) {
+        if (w->okFlag) {
+            Vec pos = {0.0f, 0.0f, 0.0f};
+            pos.x = -200.0f + x;
+            pos.y = 70.0f + y;
+            iconDispGx(&pos, ICON_DISP_2D, ICON_065, 1.0f);
+        } else {
+            Vec pos = {0.0f, 0.0f, 0.0f};
+            pos.x = -200.0f + x;
+            pos.y = 70.0f + y;
+            iconDispGx(&pos, ICON_DISP_2D, ICON_064, 1.0f);
+        }
+    }
+
+#ifdef TTYD_BACKEND_AURORA
+    if (portPlateDisp(work, w, x, y)) {
+        return;
+    }
+#endif
+
+    switch (count) {
+        case 1:
+            n = ST_LEAD(work) * 2 + 5;
+            break;
+        case 3:
+            n = ST_LEAD(work) * 2 + 11;
+            break;
+        case 4:
+            n = ST_LEAD(work) * 2 + 13;
+            break;
+        case 5:
+            n = ST_LEAD(work) * 2 + 15;
+            break;
+        default:
+            n = ST_LEAD(work) * 2 + 11;
+            break;
+    }
+
+#ifdef TTYD_BACKEND_AURORA
+    /* the remake's gauge frame for the bar (port/remake_actrack.h); the game's pieces otherwise */
+    yb = 25.0f + y;
+    if (!portRemakeAcTrackDisp(-288.0f + x, x + (f32)((n > 1 ? n : 1) * 16 - 288), yb)) {
+#endif
+    {
+        Vec pos = {0.0f, 0.0f, 0.0f};
+        pos.x = -288.0f + x;
+        pos.y = yb = 25.0f + y;
+        iconDispGx(&pos, ICON_DISP_2D, ICON_08F, 1.0f);
+    }
+    for (i = 1; i < n; i++) {
+        Vec pos = {0.0f, 0.0f, 0.0f};
+        pos.x = x + (f32)(i * 16 - 288);
+        pos.y = yb;
+        iconDispGx(&pos, ICON_DISP_2D, ICON_08E, 1.0f);
+    }
+    {
+        Vec pos = {0.0f, 0.0f, 0.0f};
+        pos.x = x + (f32)(i * 16 - 288);
+        pos.y = yb;
+        iconDispGx(&pos, ICON_DISP_2D, ICON_090, 1.0f);
+    }
+#ifdef TTYD_BACKEND_AURORA
+    }
+#endif
+
+    if (!(ST_FLAGS(work) & SIGNAL_TIMING_HIDE_COUNT)) {
+        fx = -200.0f + x;
+        num = w->hits + ST_EXTRA(work);
+        PSMTXTrans(mTrans, fx + (f32)((ST_FLAGS(work) & SIGNAL_TIMING_SHOW_BUTTONS) ? count * 0x30 - 26 + ST_LEAD(work) * 32 : count * 0x30 - 26 + ST_LEAD(work) * 32), yb, 0.0f);
+        if (ST_FLAGS(work) & SIGNAL_TIMING_BIG_COUNT) {
+            PSMTXScale(mScale, 1.5f, 1.5f, 1.5f);
+        } else {
+            PSMTXScale(mScale, 1.0f, 1.0f, 1.0f);
+        }
+        PSMTXConcat(mTrans, mScale, mOut);
+        iconNumberDispGx(mOut, num, 0, (GXColor){255, 255, 255, 255});
+    }
+
+    for (i = 0; i < ST_LEAD(work); i++) {
+        if (i < w->next) {
+            if (i < ST_LEAD(work)) {
+                Vec pos = {0.0f, 0.0f, 0.0f};
+                pos.x = x + (f32)(i * 33 - 258);
+                pos.y = yb;
+                iconDispGx(&pos, ICON_DISP_2D, (u16)(ICON_092 + i), 1.0f);
+            } else {
+                Vec pos = {0.0f, 0.0f, 0.0f};
+                pos.x = x + (f32)(i * 33 - 258);
+                pos.y = yb;
+                iconDispGx(&pos, ICON_DISP_2D, ICON_094, 1.0f);
+            }
+        } else {
+            Vec pos = {0.0f, 0.0f, 0.0f};
+            pos.x = x + (f32)(i * 33 - 258);
+            pos.y = yb;
+            iconDispGx(&pos, ICON_DISP_2D, ICON_091, 0.5f);
+        }
+    }
+
+    if (!(ST_FLAGS(work) & SIGNAL_TIMING_SHOW_BUTTONS)) {
+        for (i = 0; i < count; i++) {
+            if (i + ST_LEAD(work) < next) {
+                Vec pos = {0.0f, 0.0f, 0.0f};
+                pos.x = x + (f32)(i * 48 + (ST_LEAD(work) * 33 - 250));
+                pos.y = yb;
+                iconDispGx(&pos, ICON_DISP_2D, ICON_095, 1.0f);
+            } else {
+                Vec pos = {0.0f, 0.0f, 0.0f};
+                pos.x = x + (f32)(i * 48 + (ST_LEAD(work) * 33 - 250));
+                pos.y = yb;
+                iconDispGx(&pos, ICON_DISP_2D, ICON_091, 1.0f);
+            }
+        }
+    } else if (!(ST_FLAGS(work) & SIGNAL_TIMING_HIDE_BUTTONS)) {
+        yc = 15.0f + y;
+        for (i = 0; i < count; i++) {
+            f32 scale = 0.8f;
+            if (w->next == (i + ST_LEAD(work)) && w->frame >= ST_STEP(work) * (i + ST_LEAD(work)) - 5 && w->frame < ST_STEP(work) * (i + ST_LEAD(work))) {
+                Vec pos = {0.0f, 0.0f, 0.0f};
+                pos.x = x + (f32)(i * 48 + (ST_LEAD(work) * 33 - 250));
+                pos.y = yc;
+                iconDispGx(&pos, ICON_DISP_2D, BattleACGetButtonIcon(w->buttons[i], 0), 0.8f);
+            } else {
+                s32 dy;
+                if (w->next <= (i + ST_LEAD(work))) {
+                    scale = 0.6f;
+                    dy = -2;
+                } else {
+                    dy = -10;
+                }
+                {
+                    Vec pos = {0.0f, 0.0f, 0.0f};
+                    pos.x = x + (f32)(i * 48 + (ST_LEAD(work) * 33 - 250));
+                    pos.y = (f32)(dy + 25) + y;
+                    iconDispGx(&pos, ICON_DISP_2D, BattleACGetButtonIcon(w->buttons[i], 1), scale);
+                }
+            }
+        }
+    } else {
+        yc = 20.800001f + yb;
+        for (i = 0; i < count; i++) {
+            if (w->next == (i + ST_LEAD(work)) && w->frame >= ST_STEP(work) * (i + ST_LEAD(work)) - 20 && w->frame <= ST_STEP(work) * (i + ST_LEAD(work))) {
+                Vec pos = {0.0f, 0.0f, 0.0f};
+                pos.x = x + (f32)(i * 48 + (ST_LEAD(work) * 33 - 250));
+                pos.y = yb;
+                iconDispGx(&pos, ICON_DISP_2D, BattleACGetButtonIcon(w->buttons[i], 0), 0.8f);
+            } else if (w->next <= (i + ST_LEAD(work))) {
+                if (i >= count - 1) {
+                    btlDispTexPlane(BTL_TEX(0x40), (GXColor){255, 255, 255, 255}, 0, x + (f32)(i * 48 + (ST_LEAD(work) * 33 - 250)), yc, 0.0f, 0.8f, 0.8f);
+                }
+            } else {
+                Vec pos = {0.0f, 0.0f, 0.0f};
+                pos.x = x + (f32)(i * 48 + (ST_LEAD(work) * 33 - 250));
+                pos.y = yb;
+                iconDispGx(&pos, ICON_DISP_2D, BattleACGetButtonIcon(w->buttons[i], 1), 0.8f);
+            }
+        }
+    }
+
+    yd = yb - 25.0f;
+    for (i = 0; i < count; i++) {
+        if (w->results[i] == 1) {
+            btlDispTexPlane(BTL_TEX(0x3E), (GXColor){255, 255, 255, 255}, 0, x + (f32)(i * 48 + (ST_LEAD(work) * 33 - 250)), yd, 0.0f, 1.0f, 1.0f);
+        } else if (w->results[i] == -1) {
+            btlDispTexPlane(BTL_TEX(0x3F), (GXColor){255, 255, 255, 255}, 0, x + (f32)(i * 48 + (ST_LEAD(work) * 33 - 250)), yd, 0.0f, 1.0f, 1.0f);
+        }
+    }
+}

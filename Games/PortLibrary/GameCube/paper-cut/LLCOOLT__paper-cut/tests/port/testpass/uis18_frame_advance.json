@@ -1,0 +1,36 @@
+{
+ "desc": "UI style: frame advance's hint over the held game (F6 holds; $TTYD_HOLD_TEST takes the picture \"held\" and lets go), now the kit's low notice drawn in the hold's own pass (port/ui_kit.h portUiAddHeldPoster). Judge: the game's window and font low in the middle, its two keys named, standing (no half-open window), gone once play goes on",
+ "groups": [
+  "uistyle",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_HOLD_TEST": "120"
+ },
+ "settings": {
+  "frame_advance": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "key F6",
+  "wait 30",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[practice\\] hold test: let go",
+  "^\\[shot\\] wrote .*held",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 150
+}

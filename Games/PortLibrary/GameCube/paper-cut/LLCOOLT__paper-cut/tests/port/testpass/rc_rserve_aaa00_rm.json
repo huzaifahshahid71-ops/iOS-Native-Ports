@@ -1,0 +1,46 @@
+{
+ "desc": "Remake cameras: a room whose remake road is only the placeholder curve (Mario's house in the prologue, aaa_00): the resting shot is the room script's own fixed shot, carried with Mario as he walks, not the placeholder curve's eye inside the foreground bush (a shot looking far above Mario would keep the GameCube's camera instead)",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_MAP": "aaa_00"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "shot stand",
+  "stick 100 0 60",
+  "wait 30",
+  "shot walk",
+  "end"
+ ],
+ "expect_shots": [
+  "stand",
+  "walk"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake-cam\\] aaa_00: placeholder road; "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "new": true
+}

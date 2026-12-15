@@ -1,0 +1,85 @@
+# Runtime state: written by the game/launcher on first run, never source
+Rebloom-0.1-Windows-x86_64/game/keys.ini
+Rebloom-0.1-Windows-x86_64/game/gamepad.ini
+Rebloom-0.1-Windows-x86_64/game/logs/
+Rebloom-0.1-Windows-x86_64/game/states/
+Rebloom-0.1-Windows-x86_64/game/vu1-live/
+Rebloom-0.1-Windows-x86_64/game/*.ps2
+
+# Installed texture packs and the user's own pack archives: large third-party art, never in git
+# (the folder's own README.txt is versioned, since it explains what a pack is)
+Rebloom-0.1-Windows-x86_64/textures/*
+!Rebloom-0.1-Windows-x86_64/textures/README.txt
+Rebloom-0.1-Windows-x86_64/packs/
+*.dds
+
+# Build and release artifacts
+*.zip
+*.tar.gz
+*.AppImage
+Rebloom-0.1-Linux-x86_64/
+Rebloom-0.1-Windows-x86_64/game/*.exe
+Rebloom-0.1-Windows-x86_64/game/*.dll
+Rebloom-0.1-Windows-x86_64/game/data/
+Rebloom-0.1-Windows-x86_64/discs/*.iso
+Rebloom-0.1-Windows-x86_64/discs/*.bin
+Rebloom-0.1-Windows-x86_64/discs/*.cue
+Rebloom-0.1-Windows-x86_64/launcher.ini
+Rebloom-0.1-Windows-x86_64/startup-error.txt
+Rebloom-0.1-Windows-x86_64/import-trace.txt
+Rebloom-0.1-Windows-x86_64/import-error.txt
+Rebloom-0.1-Windows-x86_64/source/.build/
+
+# The same for the 0.2 staging tree. A release folder holds a built game binary and its DLLs,
+# a texture pack and the player's disc; none of that belongs in git, and a stray "git add -A"
+# would commit a GB of it. Only the versioned pieces are listed back in below.
+Rebloom-0.2-Windows-x86_64/
+Rebloom-0.2-android-arm64.apk
+!Rebloom-0.2-Windows-x86_64/textures/README.txt
+
+# Android build output and machine-local SDK path
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/app/.cxx/
+mobile/android/local.properties
+mobile/android/dist/*.apk
+
+# iOS build output
+mobile/ios/dist/*.ipa
+
+# Local caches
+__pycache__/
+*.pyc
+Rebloom-0.1-Windows-x86_64/Rebloom Launcher.exe
+
+# Android Gradle output (already covered above, kept together for a fresh clone)
+mobile/android/app/build/
+
+# Test scratch
+tests/__pycache__/
+tests/.work/
+
+# Built launcher (the build script makes it; only the source is versioned)
+Rebloom-0.1-Windows-x86_64/source/Rebloom Launcher.exe
+*.jks
+keystore.properties
+*.keystore
+
+# Release binaries at the repository root: they belong on the release page, not in git.
+# The Android build output and iOS dist folder are already ignored above.
+Rebloom-0.*-android-*.apk
+Rebloom-0.*-ios-unsigned.ipa
+Rebloom-0.*-*.zip
+Rebloom-0.*-*.tar.gz
+Rebloom-0.*-*.AppImage
+
+# Backups made while assembling a release
+*.bak-*
+
+# Assets staged into a mobile app by mobile/stage_assets.py. They are derived, like
+# the atlas above: the shader is versioned at tools/subtitle-font/ and the atlas is
+# rebuilt from the game with build_subtitle_font.py. A build copies them in; git
+# must not, or a stray "git add -A" would commit a packaged duplicate.
+mobile/android/app/src/main/assets/blit-subtitles-gentle.wgsl
+mobile/ios/assets/

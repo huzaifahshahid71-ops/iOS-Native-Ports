@@ -1,0 +1,52 @@
+{
+ "desc": "Cross-version play (0.6.0): a game of an older protocol (TTYD_ONLINE_PROTOCOL 3, 0.5.0's) meets this build's: both refuse as before, and each names the lowest version that plays with the newer game (0.7.0: the newer game's own table, and its hello's word on the older one's side), saying whose update it is",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 800"
+    ],
+    "log_must": [
+     "net: another protocol: theirs 3 \\(Paper Cut 0\\.5\\.0-test\\), this game's \\d+ ",
+     "net: another protocol: the newer game plays with Paper Cut 0\\.7\\.0 or newer \\(the other game's to update\\)"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 800"
+    ],
+    "env": {
+     "TTYD_ONLINE_VERSION": "0.5.0-test",
+     "TTYD_ONLINE_PROTOCOL": "3"
+    },
+    "log_must": [
+     "net: another protocol: theirs \\d+ \\(Paper Cut .*\\), this game's 3",
+     "net: another protocol: the newer game plays with Paper Cut 0\\.7\\.0 or newer \\(this game's to update\\)"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

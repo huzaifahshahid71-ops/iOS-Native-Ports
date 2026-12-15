@@ -1,0 +1,87 @@
+{
+ "desc": "A partner who just joins is itself, never its Pixl (playtest, vulpixfox 11-24: Vivian came out as Slim and her primer waited forever): Goombella out as Tippi (a Pixl out before), Vivian joins in usu_00 (the join as the story's evt_pouch_party_join does it) and comes out as Vivian, never Slim, and her/his own field move answers X; Mario leaves the room (fast travel to Rogueport) and the partner is still itself (the join set its place to itself: it stays so until the player picks a Pixl); the pick made,  Slim, the Pixl picked for that place, wears it again",
+ "groups": [
+  "pixl_v2",
+  "pixlspread",
+  "pixlspread_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "usu_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1,
+  "spm_pixl_on_6": 1,
+  "background_input": 1,
+  "fast_travel": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "join 6",
+  "party 6",
+  "wait 90",
+  "shot clip_start",
+  "shot joined",
+  "press x",
+  "wait 60",
+  "shot field_move",
+  "press x",
+  "wait 60",
+  "where joined",
+  "travel 0",
+  "wait_map gor_01 3000",
+  "until still 900",
+  "wait 90",
+  "where still_itself",
+  "shot still_itself",
+  "setting spm_pixl_on_6 1",
+  "wait 90",
+  "shot pixl_after",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "expect_shots": [
+  "joined",
+  "field_move",
+  "still_itself",
+  "pixl_after"
+ ],
+ "log_must": [
+  "\\[spm\\] Pixl party: partner 6 joined in usu_00: itself there \\(its primer\\), never its Pixl",
+  "\\[spm\\] Pixl party: partner 6's join room left: its Pixl may wear its place again",
+  "^\\[spm\\] Pixl Slim: in the field in partner 6's place \\(a/FRY_slit, c_vivian\\)$",
+  "where: map 'usu_00', .*partner 6 ",
+  "where: map 'gor_01', .*partner 6 ",
+  "where: map 'gor_01', .*partner 6 \\("
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[tex\\] draw skipped"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 5000,
+  "window": "640x480",
+  "feature": "Pixls: a new partner is itself",
+  "shows": "Vivian joins as Vivian, Slim after the room"
+ }
+}

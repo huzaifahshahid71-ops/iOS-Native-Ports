@@ -1,0 +1,97 @@
+{
+ "desc": "Modes in the world, off and on: the Trouble Center clerk's talk (gor_02) ends with no offer while Your Troubles, the ghost races and the time trials are off; on again (no reload), all three are offered",
+ "groups": [
+  "world_entrances",
+  "world_game_hosts"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02,w_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_troubles": "0",
+  "TTYD_SET_mode_on_ghost_races": "0",
+  "TTYD_SET_mode_on_time_trials": "0"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto 250 0 90",
+  "wait 30",
+  "hold up 20",
+  "wait 10",
+  "press a",
+  "until control 600",
+  "wait 60",
+  "goto A_i04_kunter",
+  "wait 30",
+  "hold up 4",
+  "wait 20",
+  "shot room_clerk",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot lecture",
+  "press_until_control a 4000",
+  "wait 30",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot own_talk",
+  "press_until_control a 2000",
+  "wait 30",
+  "shot modes_off",
+  "setting mode_on_troubles 1",
+  "setting mode_on_ghost_races 1",
+  "setting mode_on_time_trials 1",
+  "wait 30",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot own_talk2",
+  "press_until_choice a 2000",
+  "until message typed 900",
+  "wait 24",
+  "shot choice_back",
+  "press b",
+  "until control 900",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "modes_off",
+  "choice_back"
+ ],
+ "log_must": [
+  "(?s)its talk over: no offer.*setting mode_on_time_trials = 1.*pc_we_notices in gor_02: the game's own host, its talk over: the offer",
+  "\\[world\\] pc_we_notices offers: Your Troubles[^,]*, Ghost races[^,]*, Time trials",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] error: "
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "desc": "Raid boss (Showdown): the Raid page's \"Fight a past boss\" row, by a controller: right picks the next of the six bosses after this week's, A starts it here and offline; won with god mode, it counts toward Every Boss in Turn and the Raid rank as that week's raid (the reachability sweep: one boss a week)",
+ "groups": [
+  "raid2",
+  "raid2_pad"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Party/Raid boss",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_LABS": "raid_v2",
+  "TTYD_RAID_SHOTS": "1",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_RESULTS_HOLD": "240",
+  "TTYD_ONLINE_RELAY": " ",
+  "TTYD_ONLINE_SERVICES": " "
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "duo_moves": 0
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "wait 20",
+  "shot 01b_rows",
+  "press down",
+  "wait 8",
+  "press down",
+  "wait 8",
+  "press down",
+  "wait 8",
+  "press down",
+  "wait 8",
+  "press down",
+  "wait 8",
+  "shot 01c_past_row",
+  "press right",
+  "wait 12",
+  "shot 01d_past_pick",
+  "press a",
+  "dev mash pad 1 b nomenu 600",
+  "wait_seq 4 4000",
+  "until battle menu 3600",
+  "wait 20",
+  "shot 02_act1",
+  "wait 1500",
+  "shot clip_end",
+  "wait_seq 2 200000",
+  "until still 900",
+  "wait 20",
+  "shot 03_reviews",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "\\[raid\\] a past boss asked for: .* \\(week \\d+\\)",
+  "\\[pause\\] Raid boss: The raid begins once the menu is closed\\.",
+  "\\[raid\\] won: week",
+  "\\[moderun\\] check after Raid boss: .*story same"
+ ],
+ "timeout": 1500,
+ "log_must_not": [
+  "\\[raid\\] lobby: looking",
+  "\\[flows\\] FAIL"
+ ]
+}

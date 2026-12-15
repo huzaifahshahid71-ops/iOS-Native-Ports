@@ -1,0 +1,56 @@
+{
+ "desc": "A modded disc added on the Play tab (tools/port/make_modded_disc.py: a copy of the tester's own US disc made in the run's folder, one byte of rel/aaa.rel flipped and one letter of msg/US/aaa_00.txt changed; never committed): its code files checked against the release's hashes, 1 of 30 differs, the notice once (a card over the stage: its words, Make it a mod / Play anyway / Back; the words stay under the picture), Back clicked with the mouse (asked again at the next Play)",
+ "groups": [
+  "menus",
+  "launcher",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_ADD": "1:{out}/user/discs/modded.iso",
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_INPUT": "3:shot:moddisc_notice,4:click:mod_back,4.5:shot:moddisc_after_back",
+  "TTYD_LAUNCHER_SHOT": "5:moddisc_end"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modded_disc.py",
+   "dest": "discs/modded.iso",
+   "args": [
+    "{repo}",
+    "{version}"
+   ]
+  }
+ ],
+ "expect_shots": [
+  "moddisc_notice",
+  "moddisc_after_back"
+ ],
+ "log_must": [
+  "^\\[launcher\\] disc code modded\\.iso \\(G8ME01\\): 1 of 30 code files differ from the release's \\(main\\.dol the same, 1 RELs\\): a modded disc",
+  "^\\[launcher\\] modded disc notice: modded\\.iso \\(1 code files differ\\)",
+  "\\[launcher\\] test input: click mod_back at \\d+,\\d+\n(?:.*\n)*?\\[launcher\\] modded disc: Back"
+ ],
+ "log_must_not": [
+  "no such item",
+  "modded disc: Play anyway"
+ ],
+ "file_must": {
+  "user/disc_code.txt": [
+   "\t1\t30\t0\t.*modded\\.iso"
+  ]
+ },
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

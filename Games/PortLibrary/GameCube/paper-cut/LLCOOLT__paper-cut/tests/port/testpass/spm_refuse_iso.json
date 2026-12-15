@@ -1,0 +1,38 @@
+{
+ "desc": "Link your Super Paper Mario refuses a plain disc image: a header-only look-alike named .iso (tools/port/make_spm_test.py --iso; nothing in it) is refused by its name, unopened, with the plain words; and another Wii game's folder (--id RABCD1) is refused as not Super Paper Mario. The game's own music plays.",
+ "groups": [
+  "spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_spm_test.py",
+   "args": [
+    "--iso"
+   ],
+   "dest": "spm_disc.iso"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{out}/user/spm_disc.iso",
+  "TTYD_EXIT_FRAMES": 300
+ },
+ "settings": {
+  "spm_music": 1
+ },
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: refused: That's a plain disc image, whose game data is encrypted"
+ ],
+ "log_must_not": [
+  "\\[spm\\] linked:",
+  "Super Paper Mario: "
+ ],
+ "timeout": 120,
+ "new": true
+}

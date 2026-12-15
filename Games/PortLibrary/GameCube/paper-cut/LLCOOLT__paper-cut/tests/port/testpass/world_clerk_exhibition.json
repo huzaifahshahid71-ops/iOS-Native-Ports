@@ -1,0 +1,84 @@
+{
+ "desc": "Modes in the world: the Glitz Pit's clerk (tou_02): Exhibition matches: the champions' gauntlet when it is open (Champions' medals), else its Start menu row; the menu still is the gauntlet's first command (the battle's curtain first)",
+ "groups": [
+  "world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tou_02",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all,-pm64_integration"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto 215 0 60",
+  "wait 30",
+  "hold right 4",
+  "wait 40",
+  "press a",
+  "wait 150",
+  "shot talk",
+  "press a",
+  "wait 160",
+  "wait 30",
+  "shot choice",
+  "dev ifnot hostrow=Exhibition_matches then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Exhibition_matches then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Exhibition_matches then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Exhibition_matches then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Exhibition_matches then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Exhibition_matches then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Exhibition_matches then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Exhibition_matches then key down 4",
+  "dev wait 12",
+  "dev expect hostrow=Exhibition_matches",
+  "press a",
+  "wait 160",
+  "press a",
+  "wait 60",
+  "wait_command mario 3000",
+  "wait 30",
+  "shot menu",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "menu"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_clerk in tou_02: placed at",
+  "\\[world\\] pc_we_clerk: talk",
+  "\\[world\\] pc_we_clerk: Exhibition matches(, the Start menu next| \\(answer 0\\) to start)",
+  "^\\[input\\] frame \\d+: wait_command mario",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

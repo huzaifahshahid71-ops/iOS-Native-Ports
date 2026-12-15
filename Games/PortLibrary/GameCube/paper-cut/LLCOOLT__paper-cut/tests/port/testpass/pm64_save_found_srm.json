@@ -1,0 +1,41 @@
+{
+ "desc": "The Paper Mario 64 save bonus from a RetroArch-style save: a made-up .srm (every save kind in one file, the FlashRAM at 0x28800) with the FlashRAM in 32-bit swapped words is found all the same, and Star Rod Veteran is earned",
+ "groups": [
+  "pm64",
+  "pm64_save"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_save.py",
+   "args": [
+    "--order",
+    "n64",
+    "--kind",
+    "srm"
+   ],
+   "dest": "Paper Mario (USA).srm"
+  }
+ ],
+ "env": {
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_PM64_SAVE": "{out}/user/Paper Mario (USA).srm",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "achievements": 1
+ },
+ "input": [
+  "wait 500",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pm64\\] save: a Paper Mario save found \\(3 save blocks, 296960 bytes\\)",
+  "^\\[achievement\\] Star Rod Veteran( \\(already done\\))?$"
+ ],
+ "timeout": 120,
+ "start": "gor_01.s405"
+}

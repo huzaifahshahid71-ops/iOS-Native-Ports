@@ -1,0 +1,63 @@
+--- a/source/main.cpp
++++ b/source/main.cpp
+@@ -1,5 +1,6 @@
+ #include "sceneModes.hpp"
+ #include <string>
++#include <cstdlib> // getenv/strtoul for the iOS dev test hook below
+ 
+ #include "blockEngine.hpp"
+ #include "cmath"
+@@ -183,7 +184,12 @@
+     checkSongs();
+ }
+ 
++#ifdef IOS
++// The app shell owns main() (SwiftUI); the game loop runs on its own thread.
++int apotris_main(int argc, char* argv[]) {
++#else
+ int main(int argc, char* argv[]) {
++#endif
+     std::string scenarioPath;
+ #ifdef PC
+     for (int i = 1; i < argc; i++) {
+@@ -212,6 +218,40 @@
+     initialize();
+ 
+ #ifndef MULTIBOOT
++#ifdef IOS
++    // Dev-only connection test hook (no effect unless the env var is set,
++    // which requires a debugging launch). APOTRIS_TEST_ROOM boots straight
++    // into a private Multi Battle room, bypassing menu nav so two simulators
++    // pair deterministically. APOTRIS_TEST_SEED gives each instance a
++    // distinct localId - randomId() draws from the game PRNG, so two fresh
++    // saves would otherwise collide and fail to pair.
++    if (const char* testRoom = getenv("APOTRIS_TEST_ROOM");
++        testRoom && testRoom[0]) {
++        if (const char* s = getenv("APOTRIS_TEST_SEED"))
++            randSetSeed((unsigned)strtoul(s, nullptr, 10));
++        std::string room(testRoom);
++        changeScene([room]() { return new MultBattleScene(room); });
++    } else if (const char* soloMode = getenv("APOTRIS_TEST_SOLO");
++               soloMode && soloMode[0]) {
++        // Boots straight into a single-player run of the given mode
++        // number (see BlockEngine::Modes; 1 = Marathon). The attract
++        // demo makes scripted menu nav to gameplay unreliable, and
++        // the suspend-save round-trip check needs a real game.
++        BlockEngine::Options opt;
++        opt.mode = (BlockEngine::Modes)atoi(soloMode);
++        opt.level = 1;
++        opt.goal = 40;
++        opt.tuning = getTuning();
++        startGame(opt, (int)randNext());
++        changeScene([]() { return new GameScene(); });
++    } else if (const char* m = getenv("APOTRIS_TEST_MENU");
++               m && m[0]) {
++        // Straight to the main menu, skipping the title and its
++        // attract demo -- which restarts on any button press and so
++        // makes scripted navigation to the menu unreliable.
++        changeScene([]() { return new MainMenuScene(); });
++    } else
++#endif
+     changeScene([]() { return new TitleScene(); });
+ #else
+     changeScene([]() { return new MultBattleScene(); });

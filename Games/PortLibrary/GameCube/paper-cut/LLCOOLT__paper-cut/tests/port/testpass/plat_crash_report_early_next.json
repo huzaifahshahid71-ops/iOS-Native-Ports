@@ -1,0 +1,10 @@
+{
+ "desc": "The start after plat_crash_report_early: its report found, the recovery screen with no quick resume save to continue from, then Dismiss",
+ "groups": ["platform", "recovery"],
+ "versions": ["us"],
+ "user_from": "plat_crash_report_early",
+ "env": {"TTYD_RECOVERY_TEST": "dismiss:30", "TTYD_EXIT_FRAMES": 300},
+ "log_must": ["\\[crash\\] the last run's report kept as last_crash.txt", "\\[recovery\\] shown: crash: exception 0xc0000005.*; continue: none", "\\[recovery\\] dismissed"],
+ "file_must": {"user/last_crash.txt": ["\\APaper Cut: (\\d+\\.\\d+\\.\\d+|dev)\\S*.* \\((Windows|Linux|macOS|Android|iOS)( arm64| x86_64)?, Aurora\\)\\r?\\nPaper Cut crash report\\r?\\nversion: US \\(G8ME01\\), built "]},
+ "timeout": 120
+}

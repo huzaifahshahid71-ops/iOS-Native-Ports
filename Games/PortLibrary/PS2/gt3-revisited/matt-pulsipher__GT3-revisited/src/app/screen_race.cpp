@@ -1,0 +1,540 @@
+// The race screen: every race, solo run, replay and demonstration (on the exact core, race/exact_field.h). The
+// race steps at a fixed rate (RaceField::tick_hz) decoupled from the frame rate; rendering interpolates between the last
+// two steps. On its own (--screen race): choose a course and a car, then a time trial.
+//
+// Driving controls come from each player's race pad (InputManager::race_pad: the race
+// layout, modern or GT3's own, with buttons in GT3's meaning): Cross throttle, Square brake
+// (pressure), Circle handbrake, Triangle reverse, left stick / d-pad steer, R2/L2 shift
+// (manual), R1 camera, L1 look back, Start pause (Restart /
+// camera / gearbox / exit). See race/controls.h and docs/INPUT.md.
+//
+// GT3R_RACE="course=trialmt,car=r34_gtr_v_99,cam=0,auto=1,warp=6,mt=0,quit=20,paint=0"
+// skips the selection: auto=1 lets the race's AI drive the player's car, warp=N
+// simulates N seconds before the first frame (driving screenshots with
+// --shot), quit=N exits after N seconds (frame-time measurements).
+//
+// The screen core: construction (menu, online, --screen race), the Screen interface
+// (update / render dispatch between the selection and the drive), init, the toast and the
+// perf log, and the public entry points (menu request handler, make_*_race_screen, the
+// --screen registration).
+// (Race screen code map: docs/dev/RACE.md.)
+
+#include "app/screen_race_impl.h"
+#include "game/data/mod_event_def.h"
+#include "base/frame_clock.h"
+#include "game/gt_catalog.h"
+#include "game/language_rules.h"
+#include "platform/render_scale.h"
+
+namespace gt3r::race_screen {
+
+LastView g_last_view[2];
+
+// The menus' logical keys from a pad (menus §2): confirm = Circle or Cross,
+// cancel = Triangle or Square, the left stick doubles the D-pad.
+u16 menu_keys(const PadState& pad) {
+    using menu::flow::MenuKey;
+    u16 k = 0;
+    auto set = [&](MenuKey key, bool on) {
+        if (on) k |= menu::flow::key_bit(key);
+    };
+    set(MenuKey::Up, pad.down(PadButton::Up) || pad.axis(PadAxis::LY) < 0x40);
+    set(MenuKey::Down, pad.down(PadButton::Down) || pad.axis(PadAxis::LY) > 0xC0);
+    set(MenuKey::Left, pad.down(PadButton::Left) || pad.axis(PadAxis::LX) < 0x40);
+    set(MenuKey::Right, pad.down(PadButton::Right) || pad.axis(PadAxis::LX) > 0xC0);
+    set(MenuKey::Confirm, pad.down(PadButton::Circle) || pad.down(PadButton::Cross));
+    set(MenuKey::Cancel, pad.down(PadButton::Triangle) || pad.down(PadButton::Square));
+    set(MenuKey::Start, pad.down(PadButton::Start));
+    set(MenuKey::Select, pad.down(PadButton::Select));
+    set(MenuKey::L1, pad.down(PadButton::L1));
+    set(MenuKey::R1, pad.down(PadButton::R1));
+    return k;
+}
+
+RaceScreen::RaceScreen(MenuLaunch l) : preset_(read_preset()), launch_(std::move(l)) {
+    from_menu_ = true;
+    loading_ = menu::flow::race_loading_picture(); // what the menu left on screen (menus §6)
+    scripted_ = preset_.have; // GT3R_RACE given (screenshots / tests)
+    preset_.have = true;
+    // Replay Theater (docs/dev/RACE.md "Replay Theater"): a saved replay, or the disc's
+    // demonstration of an event (run as its licence test / arcade time trial with the
+    // demo's inputs), played once; then back to the theater with no result.
+    menu::flow::GameRequest& rq = launch_.request;
+    if (rq.mode == "theater_replay") {
+        theater_ = true;
+        preset_.replay = rq.replay_file;
+    } else if (rq.mode == "logger") { // the Analyzer: track A's replay (B from replay_file2)
+        theater_ = logger_mode_ = true;
+        preset_.replay = rq.replay_file;
+    } else if (rq.mode == "theater_demo") {
+        theater_ = true;
+        theater_demo_ = rq.event;
+        preset_.demo = true;
+        if (rq.event.size() == 8 && rq.event.rfind("AT", 0) == 0) { // arcade time trial NN
+            rq.mode = "time_trial";
+            rq.course = "tt" + rq.event.substr(2, 2);
+            rq.event.clear(), rq.race_code.clear();
+        } else {
+            rq.mode = "go_license";
+            rq.practice = true; // nothing goes into the GT Mode save
+        }
+    }
+}
+
+// Online battle (docs/dev/ONLINE.md): the session's race; leaving returns to the lobby.
+RaceScreen::RaceScreen(const OnlineLaunch& l) : preset_(read_preset()) {
+    online_ = true;
+    preset_.have = true;
+    preset_.course = l.course;
+    preset_.car = l.car;
+    preset_.paint = l.paint;
+    preset_.manual = l.manual;
+    // The Options' ASM / TCS, as arcade single race takes them (the lobby sets them too).
+    aids_options_apply_ = true, asm_on_ = l.asm_on, tcs_on_ = l.tcs_on;
+    preset_.laps = l.laps;
+    preset_.event.clear(), preset_.tt_event.clear(), preset_.replay.clear();
+    preset_.two_player = preset_.watch = preset_.save = false;
+    preset_.warp = 0;
+    net_.car_info.assign(l.car_info.begin(), l.car_info.end());
+}
+
+RaceScreen::~RaceScreen() {
+    if (loading_own_) SDL_DestroyTexture(loading_own_);
+    if (!app_) return;
+    finish_video_export(*app_, true); // (a screen gone mid-export: what was written is kept; sound, pacing back)
+    if (ss_drawing_) { // (Super Sampled PS2's holds: 30 frames a second, the render scale, 4:3, MSAA off)
+        app_->set_frame_cap(0), app_->hold_render_scale(false), app_->set_aspect_override(std::nullopt);
+        if (ss_msaa_ > 1 && app_->gpu()) app_->gpu()->set_msaa(ss_msaa_);
+    }
+    if (view_) view_->release_picture_targets(); // (the race's or replay's pictures, Super Sampled PS2's size too: off the GPU now)
+    app_->remember_race_scale();
+    silence(*app_);
+    music_.stop(app_->audio());
+    ambience_.reset(app_->audio().voices());
+}
+
+void RaceScreen::update(App& app, double dt) {
+    // (the scenery's fades, collect_items; a video exporting: its frame's replay time once, below, not the
+    // time the renders take)
+    frame_dt_ = export_ ? 0.0 : dt, ++frame_serial_;
+    if (ss_ || ss_drawing_) ss_sync(app);
+    // Launched from the menus or online: the loading picture is drawn before each blocking
+    // part of the load, the set-up and then the course and cars (menus §6).
+    if (!init_) {
+        if ((from_menu_ || online_) && !loading_drawn_) return; // the first frame: the picture only
+        init(app);
+        if (begin_pending_) return;
+    } else if (begin_pending_) {
+        begin_pending_ = false;
+        begin(app);
+        return;
+    }
+    if (launch_failed_) { // the message, then back to the menus with any button or a tap
+        if (launch_failed_tap_) {
+            app.pop();
+            return;
+        }
+        const MenuInput& m = app.menu();
+        for (PadButton b : {PadButton::Cross, PadButton::Circle, PadButton::Triangle, PadButton::Start})
+            if (m.pressed(b)) {
+                app.pop();
+                return;
+            }
+        return;
+    }
+    // A video exporting: the replay waits while each frame is built, then steps exactly its
+    // frame's ticks, one update a tick, each tick's sound captured after it
+    // (screen_race_export.cpp).
+    bool exported = false;
+    if (export_ && stage_ != Stage::Drive) finish_video_export(app, true); // (the replay left: as a cancel)
+    if (export_ && stage_ == Stage::Drive) {
+        if (!update_export(app)) return;
+        exported = true;
+        const int k = export_->ticks_per_frame;
+        for (int i = 0; i < k && export_ && stage_ == Stage::Drive; ++i) {
+            step_.reset();
+            dt = frame_dt_ = export_tick_dt();
+            update_drive(app, dt);
+            if (export_) export_tick_sound(app);
+        }
+        frame_dt_ = export_tick_dt() * k; // (the scenery's fades: the frame's ticks, once)
+    }
+    if (exported) {
+    } else if (stage_ == Stage::Select) update_select(app);
+    else if (stage_ == Stage::Drive) update_drive(app, dt);
+    // Screenshots: the pause menu's Exit in a live run once it has driven exit_laps laps.
+    if (preset_.exit_laps > 0 && stage_ == Stage::Drive && !replaying_ && !paused_ && !quick_ && exit_transition_ < 0 &&
+        track_ && track_->laps_completed() >= preset_.exit_laps) {
+        preset_.exit_laps = 0;
+        pause_exit();
+    }
+    // Tests: leave for the menus a set time after the finish, as the quick menu's Exit.
+    // (Also from the run's own replay, which follows the finish at once: the latched result goes back.)
+    const bool run_replay = replaying_ && run_replay_ && result_latch_.has() && exit_transition_ < 0;
+    if (preset_.leave > 0 && from_menu_ && stage_ == Stage::Drive && ((finished_ && !replaying_) || run_replay)) {
+        leave_clock_ += dt;
+        if (leave_clock_ > preset_.leave) {
+            leave_clock_ = 0;
+            preset_.leave = 0;
+            quick_ = false;
+            leave(app);
+            return;
+        }
+    }
+    if (preset_.quit > 0 && (clock_ += dt) > preset_.quit) {
+        log_perf(true);
+        app.quit();
+    }
+}
+
+void RaceScreen::on_event(App& app, const SDL_Event& e) {
+    if (launch_failed_) { // (a phone has no button to press: a tap or click anywhere returns too, once it has begun here)
+        const bool mouse = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP;
+        if (mouse && e.button.which == SDL_TOUCH_MOUSEID) return; // (the finger's own events count)
+        if (e.type == SDL_EVENT_FINGER_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) launch_failed_press_ = true;
+        if ((e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_MOUSE_BUTTON_UP) && launch_failed_press_)
+            launch_failed_tap_ = true;
+        return;
+    }
+    if (editor_) { // the camera editor takes the pointer (and the race never pauses)
+        if (stage_ == Stage::Drive) editor_->event(e, editor_scene());
+        return;
+    }
+    if (stage_ == Stage::Drive) camera_.handle_event(e);
+    if (stage_ == Stage::Select) xr_list_.event(e);
+    if (quick_ || paused_) menu_pointer_.event(e); // (none while driving)
+    else menu_pointer_.clear();
+    // Mobile: going to the background pauses the race, like the console.
+    if (e.type == SDL_EVENT_DID_ENTER_BACKGROUND && stage_ == Stage::Drive && !paused_) open_pause(app);
+    // Ours, computers: another window in front (race::focus_loss). Only while the player drives (replays,
+    // demonstrations and the menus over the race play no rumble); the pause stays on when the window is back.
+    if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) focus_quiet_ = false;
+    if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+        // (VR builds read controllers in the background: the headset's own focus pauses, App::iterate.)
+        const bool desktop = !platform::is_mobile();
+        const bool driving = stage_ == Stage::Drive && !paused_ && !quick_ && !replaying_ && !demo_ && !attract_ &&
+                             !race_preview_ && exit_transition_ < 0;
+        switch (race::focus_loss(desktop, app.input().reads_background(), online_)) {
+        case race::FocusLoss::Pause:
+            if (driving) LOG_INFO("Race: paused, the window lost the focus"), open_pause(app);
+            break;
+        case race::FocusLoss::Quiet:
+            if (!focus_quiet_) LOG_INFO("Race: rumble and force feedback off while the window is away (online)");
+            focus_quiet_ = true;
+            for (int p = 0; p < 2; ++p) app.input().set_rumble(p, {}), app.input().stop_force_feedback(p);
+            break;
+        case race::FocusLoss::None: break;
+        }
+    }
+}
+
+// Phones: driving touch controls while racing, menu controls otherwise (the quick menus
+// run over the race stage: a GT race's field behind them is not a replay).
+TouchLayout RaceScreen::touch_layout() const {
+    if (launch_failed_) return TouchLayout::Menu; // (the camera editor's race too: its buttons answer the message)
+    if (editor_) return TouchLayout::None; // (the editor is tapped and dragged directly)
+    if (photo_) return TouchLayout::Photo; // (photo mode: its stick, height buttons and gestures)
+    // (A demonstration plays like a replay, the Preview is the computer's: the menu buttons end them.)
+    return stage_ == Stage::Drive && !paused_ && !replaying_ && !demo_ && !race_preview_ && !quick_ ? TouchLayout::Driving
+                                                                                                     : TouchLayout::Menu;
+}
+
+TouchSwitches RaceScreen::touch_switches() const {
+    TouchSwitches s;
+    if (touch_layout() != TouchLayout::Driving || !preset_.ghost || !(whole_run_ghost() || lap_ghost())) return s;
+    // The race's own recorders: a free run's lap becomes the ghost there, the visit's follow only when the race ends.
+    const sim::exact::SoloRecorders* rec = exact_field() ? exact_solo_recorders(*exact_field()) : nullptr;
+    s.ghost = rec && !rec->ghost_empty, s.ghost_off = !ghost_shown_;
+    return s;
+}
+
+bool RaceScreen::touch_fades() const {
+    // (Not the pause menu over a replay, nor the quick menus: they are used, not watched. Photo
+    // mode's controls fade off the picture while it is left alone, as a replay's.)
+    if (photo_) return true;
+    return touch_layout() == TouchLayout::Menu && stage_ == Stage::Drive && !paused_ && !quick_;
+}
+
+bool RaceScreen::follows_aspect() const {
+    return launch_failed_ || stage_ == Stage::Drive || ((from_menu_ || online_) && error_.empty());
+}
+
+void RaceScreen::render(App& app, Ui& ui) {
+    xr_list_.clear();
+    if (launch_failed_) {
+        ui.fill(0, 0, ui.width(), ui.height(), Color{0, 0, 0, 255});
+        ui.text_center(ui.height() / 2 - 16, "The race cannot start.", colors::kText);
+        ui.text_center(ui.height() / 2, Ui::clip(error_, ui.width() - 40.0f), colors::kDim);
+        ui.footer(ui.touch() ? "Tap to return" : "Press any button to return");
+        return;
+    }
+    if (stage_ == Stage::Drive) render_drive(app, ui);
+    else if ((from_menu_ || online_) && error_.empty()) render_loading(app, ui);
+    else render_select(app, ui);
+}
+
+// The loading screen (menus §6): the game keeps drawing the transition it left the menu with
+// over the menu's last frame, every frame however long the load takes (with the "still
+// loading" square from 3 s after the menu was left); the race then appears as a cut. Ours: the
+// menu hands it over covered, so the screen is black while it loads, and the frames our
+// blocking load took are caught up.
+void RaceScreen::render_loading(App& app, Ui& ui) {
+    SDL_Renderer* r = app.renderer();
+    if (!loading_.valid() && !loading_own_) { // nothing handed over: black, with the Fadeout's square
+        loading_own_ = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, 640, 448);
+        if (loading_own_) {
+            SDL_Texture* prev = SDL_GetRenderTarget(r);
+            SDL_SetRenderTarget(r, loading_own_);
+            SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+            SDL_RenderClear(r);
+            SDL_SetRenderTarget(r, prev);
+            loading_.frame = loading_own_;
+            loading_.transition.start(menu::flow::TransitionType::Fadeout);
+            loading_.transition.cover();
+        }
+    }
+    const u64 now = frame_clock::now_ns();
+    const int frames = loading_drawn_ ? menu::flow::LoadingPicture::frames_for(now - loading_ns_) : 1;
+    loading_ns_ = now;
+    loading_drawn_ = true;
+    ui.fill(0, 0, ui.width(), ui.height(), Color{0, 0, 0, 255});
+    if (!loading_.valid()) return;
+    SDL_Texture* prev = SDL_GetRenderTarget(r);
+    SDL_SetRenderTarget(r, loading_.frame);
+    float fw = 640, fh = 448; // (the picture of a page with a 3D model is larger)
+    SDL_GetTextureSize(loading_.frame, &fw, &fh);
+    for (int i = 0; i < frames; ++i) loading_.transition.draw_frame(r, SDL_FRect{0, 0, fw, fh});
+    SDL_SetRenderTarget(r, prev);
+    const UiRect pic = ui.picture43(); // the menu's 4:3 picture in the middle
+    const SDL_FRect dst{pic.x, pic.y, pic.w, pic.h};
+    SDL_RenderTexture(r, loading_.frame, nullptr, &dst);
+}
+
+void RaceScreen::init(App& app) {
+    init_ = true;
+    app_ = &app;
+    if (!app.vfs()) {
+        error_ = "No disc loaded";
+        return;
+    }
+    db_ok_ = db_.load(*app.vfs());
+    // The makers' countries, for the driver's side of a car ([vr] seat_side = car).
+    if (db_ok_) game::load_maker_countries([&](const std::string& p) { return app.vfs()->read(p); }, db_);
+    if (!colors_.load(*app.vfs())) LOG_WARN("Race: database/carcolor.db not loaded (opponents in default paint)");
+    if (db_ok_) colors_.add_mod_cars(db_); // mod cars' own paints, under paint_key
+    if (!db_ok_) error_ = db_.player_error();
+    for (const data::Course& c : db_.courses()) {
+        if (c.label.rfind("L_", 0) == 0 || course_path(*app.vfs(), c.label).empty()) continue;
+        courses_.push_back({c.label, c.name.empty() ? c.label : c.name});
+    }
+    if (courses_.empty())
+        for (const char* l : {"trialmt", "deepforest", "grandvalley", "laguna", "midfield", "seattle", "rome"})
+            if (!course_path(*app.vfs(), l).empty()) courses_.push_back({l, l});
+    for (const data::Car& c : db_.cars()) {
+        std::string model = db_.model_of(c);
+        if (model.empty() || !app.vfs()->exists("cars/day/" + model)) continue;
+        cars_.push_back({c.label, c.name.empty() ? c.label : c.name, model});
+    }
+    std::sort(cars_.begin(), cars_.end(), [](const CarEntry& a, const CarEntry& b) { return a.name < b.name; });
+    auto find_course = [&](const std::string& l) {
+        for (size_t i = 0; i < courses_.size(); ++i)
+            if (courses_[i].label == l) return int(i);
+        return -1;
+    };
+    auto find_car = [&](const std::string& l) {
+        for (size_t i = 0; i < cars_.size(); ++i)
+            if (cars_[i].label == l || cars_[i].model == l) return int(i);
+        return -1;
+    };
+    if (from_menu_) resolve_launch();
+    if (online_) resolve_online();
+    if (!preset_.tt_event.empty())
+        if (const data::Event* te = db_.event(preset_.tt_event)) { // the event's own layout (licence sections)
+            preset_.course = te->course;
+            solo_event_ = preset_.tt_event;
+            if (license_times(*te).valid()) license_event_ = preset_.tt_event;
+            if (preset_.tt_event == "M400" || preset_.tt_event == "M1000" || preset_.tt_event == "MMAX")
+                machine_.emplace(int(te->laps)); // the event's test byte (presentation §B7)
+            if (preset_.car.empty() && !te->entries.empty()) { // licence tests: the event's car
+                // (gt_mode §21; in the game's language: docs/dev/GT_MODE.md "Language")
+                const bool lic = license_times(*te).valid();
+                const game::LicenseCar lc = game::license_car(db_, *te, db_.language());
+                const std::string e0 = lic ? lc.entry : te->entries[0];
+                if (lic) event_paint_id_ = lc.color;
+                launch_source_ = ExactCarSource{e0};
+                if (db_.car(e0)) preset_.car = e0;
+                else if (const data::CarVariant* v = db_.variant(e0)) preset_.car = v->car;
+            }
+            bool listed = false;
+            for (const CourseEntry& c : courses_) listed = listed || c.label == te->course;
+            if (!listed) courses_.push_back({te->course, te->course});
+        }
+    // The preset's car= as an arcade or event variant (e.g. a Concept class's "gtcrr_pod_tmv_01"): its base car, run with the
+    // variant's own parts and its racing tires, as the menus' Single Race gives it (resolve_launch).
+    if (!from_menu_ && !online_ && !preset_.car.empty() && find_car(preset_.car) < 0 && !launch_source_) {
+        std::string err;
+        if (std::optional<ArcadeCar> ac = arcade_car(db_, preset_.car, 0, preset_.course, &err)) {
+            launch_source_ = ExactCarSource{ac->label, std::nullopt, std::nullopt, ac->stage};
+            LOG_INFO("Race: preset car %s: base car %s, tyres stage %d", preset_.car.c_str(), ac->car.c_str(), ac->stage);
+            preset_.car = ac->car;
+        } else if (const data::CarVariant* v = db_.variant(preset_.car)) {
+            launch_source_ = ExactCarSource{preset_.car};
+            LOG_INFO("Race: preset car %s: base car %s", preset_.car.c_str(), v->car.c_str());
+            preset_.car = v->car;
+        } else {
+            LOG_WARN("Race: preset car %s is not a car of this disc", preset_.car.c_str());
+        }
+    }
+    course_sel_ = std::max(0, find_course(preset_.course.empty() ? "trialmt" : preset_.course));
+    car_sel_ = std::max(0, find_car(preset_.car.empty() ? "r34_gtr_v_99" : preset_.car));
+    controls_.config().automatic = !preset_.manual;
+    // Title Options menu ([options]): Race BGM and 1P vibration.
+    music_on_ = preset_.music && menu::flow::option_value(&app.config(), "race_bgm") != "off";
+    // The quick menus' music follows the Menu BGM switch (music §3.3).
+    menu_music_on_ = preset_.music && menu::flow::option_value(&app.config(), "menu_bgm") != "off";
+    // The race playlist (the options' music list, music §2.3), kept in [options].
+    music_.load_playlist(app.audio(), *app.vfs(), app.config().get("options", "music_playlist"));
+    // Ours: the player's own songs, from the Options music list's Original / Custom / Both.
+    music_.set_custom(&app.music_library(), race::parse_music_source(app.config().get("options", "music_source").value_or("")),
+                      app.config().get("options", "music_mix").value_or("shuffle") != "order");
+    // Ours, [music] next_race = same: the run starts with the song the last one ended on, from
+    // its start; otherwise a new song, as GT3 takes one every run (music §2.1).
+    if (race::same_song_next_race(app.config().get("music", "next_race").value_or("")))
+        music_.set_first_song(app.config().get("music", "race_song").value_or(""));
+    rumble_on_ = menu::flow::option_value(&app.config(), "vib1") != "off";
+    rumble2_on_ = menu::flow::option_value(&app.config(), "vib2") != "off";
+    wheel_force_on_ = menu::flow::option_value(&app.config(), "force_feedback_1p") != "off";
+    wheel_force2_on_ = menu::flow::option_value(&app.config(), "force_feedback_2p") != "off";
+    // Options (the original's options record): race / replay SE, ghost, wide mode (2P split).
+    race_se_ = menu::flow::option_value(&app.config(), "race_se") != "off";
+    replay_se_ = menu::flow::option_value(&app.config(), "replay_se") != "off";
+    // REPLAY OPTIONS (view mode, target, HUD items, sound; presentation §G).
+    replay_settings_ = ReplaySettings::load(app.config());
+    replay_se_ = replay_settings_.se;
+    ghost_on_ = menu::flow::option_value(&app.config(), "ghost") != "off";
+    wide_mode_ = menu::flow::option_value(&app.config(), "wide_mode") == "on";
+    if (!preset_.event.empty()) race_event_ = preset_.event;
+    // (A preset's mod event race: its point-to-point section, as a launch from the menus finds it.)
+    if (!preset_.event.empty() && !online_ && !preset_.two_player)
+        if (const data::ModEvent* me = db_.mod_event(race_event_))
+            if (const data::ModEventRace* mr = me->race_of(race_event_); mr && mr->section && mr->section_start != mr->section_finish)
+                race_section_ = true, race_section_start_ = mr->section_start, race_section_finish_ = mr->section_finish;
+    // The preset's event= runs its pool's entries as the field; a pool smaller than the race's field (Concept's pod race:
+    // one entry, six cars) is drawn from as the menus' Single Race draws it.
+    if (!from_menu_ && !online_ && !preset_.two_player && race_opponents_.empty())
+        if (const data::Event* pe = preset_.event.empty() ? nullptr : db_.event(preset_.event))
+            if (!pe->entries.empty() && int(pe->entries.size()) < int(pe->cars_in_race) - 1)
+                race_opponents_ = race::draw_opponents(db_, *pe, int(pe->cars_in_race) - 1, race_info_random(),
+                                                       &race_opponent_color_ids_);
+    if (!preset_.tt_event.empty())
+        if (const data::Event* te = db_.event(preset_.tt_event)) tt_start_ = event_start(*te);
+    if (preset_.two_player) two_player_ = true;
+    if (preset_.laps > 0) race_laps_ = preset_.laps;
+    camera_.set_orbit(preset_.oyaw, preset_.opitch, preset_.odist);
+    show_perf_ = preset_.perf;
+    // The player's own cameras that are enabled join change view (Settings -> Cameras).
+    {
+        std::vector<CustomCamera> cams = load_custom_cameras(app.config());
+        std::erase_if(cams, [](const CustomCamera& c) { return !c.enabled; });
+        camera_.set_custom_cameras(cams);
+        camera2_.set_custom_cameras(std::move(cams));
+    }
+    camera_.set_view(g_last_view[0].mode, g_last_view[0].mirror, g_last_view[0].custom);
+    camera2_.set_view(g_last_view[1].mode, g_last_view[1].mirror, g_last_view[1].custom);
+    drive_camera_ = camera_.mode();
+    if (preset_.cam >= 0) camera_.set_mode(CameraMode(std::clamp(preset_.cam, 0, int(CameraMode::Count) - 1)));
+    if (from_menu_ || online_) begin_pending_ = true; // the course and cars on the next frame
+    else begin(app);
+}
+
+void RaceScreen::begin(App& app) {
+    if (!preset_.replay.empty()) {
+        std::vector<ReplayFile> files = list_replays(replay_dir(app));
+        for (const ReplayFile& f : files)
+            if (preset_.replay == "last" || f.name == preset_.replay || f.path == preset_.replay) {
+                load_replay_file(app, f);
+                if (logger_mode_ && stage_ == Stage::Drive) setup_logger(app);
+                return;
+            }
+        error_ = "replay not found: " + preset_.replay;
+        return;
+    }
+    if (preset_.have && !courses_.empty() && !cars_.empty()) start(app);
+    if (editor_ && stage_ == Stage::Drive) start_camera_editor(app);
+    if ((from_menu_ || online_) && stage_ != Stage::Drive) { // (it says why, then back to the menus)
+        LOG_WARN("Race: could not start the menu's race: %s", error_.c_str());
+        if (error_.empty()) error_ = "The race could not be set up.";
+        launch_failed_ = true;
+    }
+}
+
+void RaceScreen::toast(std::string s) {
+    toast_ = std::move(s);
+    toast_time_ = 3.0;
+}
+
+void RaceScreen::log_perf(bool force) {
+    if (!course_scene_) return;
+    if (force && perf_.frames > 0) perf_.window = 1e9;
+    if (!perf_.roll()) return;
+    const render::DrawStats& ds = view_ ? view_->stats() : render::DrawStats{};
+    LOG_INFO("Race perf [%s]: frame %.2f ms avg (%.0f fps), worst %.2f ms; scene draw (CPU) %.2f ms; "
+             "%d meshes drawn, %d culled, %d draw calls, %zu triangles; %d voices",
+             course_name_.c_str(), perf_.avg_frame, 1000.0 / std::max(perf_.avg_frame, 0.01), perf_.peak_frame,
+             perf_.avg_draw, ds.meshes_drawn, ds.meshes_culled, ds.draw_calls, ds.triangles,
+             app_ ? app_->audio().voices().active_voices() : 0);
+}
+
+} // namespace gt3r::race_screen
+
+namespace gt3r {
+
+using race_screen::MenuLaunch;
+using race_screen::RaceScreen;
+
+// Races requested by the interactive menus start the time trial directly; the
+// menus resume when the race screen is popped.
+static const bool race_menu_hook = [] {
+    menu::flow::set_game_request_handler([](const menu::flow::GameRequest& r, App& app) {
+        if (r.kind != menu::flow::GameRequest::Kind::StartRace) return false;
+        if (r.mode == "online_battle") { // i.LINK Battle: the online lobby (docs/dev/ONLINE.md)
+            app.push(make_online_lobby_screen());
+            return true;
+        }
+        static const char* const kSupported[] = {"time_trial", "free_run",       "single_race",     "two_player_battle",
+                                                 "go_race",    "go_free_run",    "go_license",      "go_machine_test",
+                                                 "go_preview",  "attract_demo",   "theater_replay",  "theater_demo",
+                                                 "logger"};
+        bool ok = false;
+        for (const char* m : kSupported) ok = ok || r.mode == m;
+        if (!ok) return false;
+        app.push(std::make_unique<RaceScreen>(MenuLaunch{r}));
+        return true;
+    });
+    return true;
+}();
+
+std::unique_ptr<Screen> make_online_race_screen(const OnlineLaunch& l) { return std::make_unique<RaceScreen>(l); }
+
+std::unique_ptr<Screen> make_menu_race_screen(const menu::flow::GameRequest& r) {
+    return std::make_unique<RaceScreen>(MenuLaunch{r});
+}
+
+GT3R_REGISTER_PLAYER_SCREEN(race, "race", "Time trial", "Any car on any course, nothing to unlock; saved replays too.", 8,
+                     []() -> std::unique_ptr<Screen> {
+                         // GT3R_RACE="theater=AT010001": the Replay Theater's demonstration of an event.
+                         if (const char* env = SDL_getenv("GT3R_RACE")) {
+                             std::string s = std::string(",") + env + ",";
+                             size_t at = s.find(",theater=");
+                             if (at != std::string::npos) {
+                                 menu::flow::GameRequest r;
+                                 r.kind = menu::flow::GameRequest::Kind::StartRace;
+                                 r.mode = "theater_demo";
+                                 r.event = s.substr(at + 9, s.find(',', at + 9) - at - 9);
+                                 return std::make_unique<RaceScreen>(MenuLaunch{r});
+                             }
+                         }
+                         return std::make_unique<RaceScreen>();
+                     });
+
+} // namespace gt3r

@@ -1,0 +1,17 @@
+# A Kick channel's public chat (written from Kick's web chat's public formats, no real channel):
+# the channel lookup turned away first (Cloudflare's browser check: a 403 web page, as v2 often
+# answers), then v1's JSON naming chatroom 4242; then Pusher's frames: connected, subscribed, a
+# ping (answered with a pong), another event, a frame that isn't JSON, and viewers' messages once
+# a battle is on (ChatMessageEvent: its data JSON in a string). Read by port/settings/features/
+# crowd_chat.cpp with $TTYD_CROWD_FAKE (the format is described there).
+http 403 <!DOCTYPE html><html><head><title>Just a moment...</title></head><body></body></html>
+http 200 {"id":4243,"user_id":5000,"slug":"papercuttest","is_banned":false,"playback_url":null,"chatroom":{"id":4242,"chatable_type":"App\\Models\\Channel","channel_id":4243,"slow_mode":false,"chat_mode":"public","followers_mode":false,"subscribers_mode":false,"emotes_mode":false,"message_interval":0,"following_min_duration":0},"user":{"id":5000,"username":"PaperCutTest"}}
+ws {"event":"pusher:connection_established","data":"{\"socket_id\":\"123456.7890123\",\"activity_timeout\":120}"}
+ws {"event":"pusher_internal:subscription_succeeded","data":"{}","channel":"chatrooms.4242.v2"}
+ws {"event":"pusher:ping","data":{}}
+ws {"event":"App\\Events\\ChatroomUpdatedEvent","data":"{\"id\":4242,\"slow_mode\":{\"enabled\":false,\"message_interval\":0}}","channel":"chatrooms.4242.v2"}
+ws not json at all
+ws @battle {"event":"App\\Events\\ChatMessageEvent","data":"{\"id\":\"5b6c1f3e-0000-4000-8000-000000000001\",\"chatroom_id\":4242,\"content\":\"hello [emote:37226:KEKW]\",\"type\":\"message\",\"created_at\":\"2026-11-13T12:00:00+00:00\",\"sender\":{\"id\":101,\"username\":\"Chatter\",\"slug\":\"chatter\",\"identity\":{\"color\":\"#E9113C\",\"badges\":[]}}}","channel":"chatrooms.4242.v2"}
+ws @wait=300 {"event":"App\\Events\\ChatMessageEvent","data":"{\"id\":\"5b6c1f3e-0000-4000-8000-000000000002\",\"chatroom_id\":4242,\"content\":\"!rock\",\"type\":\"message\",\"created_at\":\"2026-11-13T12:00:01+00:00\",\"sender\":{\"id\":102,\"username\":\"RockFan\",\"slug\":\"rockfan\",\"identity\":{\"color\":\"#72ACED\",\"badges\":[]}}}","channel":"chatrooms.4242.v2"}
+ws @wait=300 {"event":"App\\Events\\ChatMessageEvent","data":"{\"id\":\"5b6c1f3e-0000-4000-8000-000000000003\",\"chatroom_id\":4242,\"content\":\"!gift\",\"type\":\"message\",\"created_at\":\"2026-11-13T12:00:02+00:00\",\"sender\":{\"id\":103,\"username\":\"KickViewer\",\"slug\":\"kickviewer\",\"identity\":{\"color\":\"#FBCFD8\",\"badges\":[{\"type\":\"subscriber\",\"text\":\"Subscriber\",\"count\":1}]}}}","channel":"chatrooms.4242.v2"}
+ws @wait=300 {"event":"App\\Events\\ChatMessageEvent","data":"{\"id\":\"5b6c1f3e-0000-4000-8000-000000000004\",\"chatroom_id\":4242,\"content\":\"!star\",\"type\":\"message\",\"created_at\":\"2026-11-13T12:00:03+00:00\",\"sender\":{\"id\":104,\"username\":\"StarFan\",\"slug\":\"starfan\",\"identity\":{\"color\":\"#BC66FF\",\"badges\":[]}}}","channel":"chatrooms.4242.v2"}

@@ -1,0 +1,54 @@
+{
+ "desc": "Pixls v2: input parity: Thoreau's field ability by the keyboard (the partner button, nothing new bound), hei_02",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "hei_02",
+  "TTYD_STORY": 40,
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "dev key x 4",
+  "dev wait 40",
+  "shot out",
+  "wait 120",
+  "shot after",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Thoreau: ",
+  "^\\[pixl\\] Thoreau: reach$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "walk_to \\S+: not reached",
+  "reward refused",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$"
+ ],
+ "timeout": 300
+}

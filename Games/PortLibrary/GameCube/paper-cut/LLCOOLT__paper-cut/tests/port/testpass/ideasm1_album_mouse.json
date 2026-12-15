@@ -1,0 +1,91 @@
+{
+ "desc": "Album, input parity (the mouse alone): the Progress book opened by clicks, the Album tab clicked (ptab:Album), an icon hovered and clicked (acell:1), then the exact hint's key clicked (acell:key)",
+ "groups": [
+  "ideasm1",
+  "ideasm1_album"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "album,progress_hub"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "coins 99",
+  "give 114",
+  "wait 30",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev expect menu open",
+  "dev wait 40",
+  "dev click tab:4",
+  "dev wait 60",
+  "dev click tab:4",
+  "dev wait 40",
+  "dev click lrow:4",
+  "dev wait 30",
+  "dev click lrow:4",
+  "dev wait 60",
+  "shot hub",
+  "dev click ptab:Album",
+  "dev wait 20",
+  "dev click ptab:Album",
+  "dev wait 60",
+  "shot album_tab",
+  "dev hover acell:1",
+  "dev wait 20",
+  "dev click acell:1",
+  "dev wait 30",
+  "shot album_pick",
+  "dev click acell:key",
+  "dev wait 40",
+  "shot album_hint",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 360,
+ "expect_shots": [
+  "hub",
+  "album_tab",
+  "album_pick",
+  "album_hint",
+  "clip_end"
+ ],
+ "start": "gor_01.s405.p1-2",
+ "log_must": [
+  "^\\[album\\] Badges: \\d+ of \\d+$",
+  "^\\[album\\] Items: \\d+ of \\d+$",
+  "^\\[album\\] (Badges|Items|Key items): item \\d+ ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

@@ -1,0 +1,110 @@
+{
+ "desc": "Roguelike online, co-op (Aurora, no window; docs/ROGUELIKE.md \"Online\", R10): three games in a relay room playing together on the full run's segment 3 checkpoint; once the first guest is in, the host starts a run as the page's Start does (TTYD_ROGUE_NET=coop: seed 4242, 3 floors, Normal): every game said hello first (the run together needs it), the guest's game follows the host's floors (its own stand-in for the host's battle's invitation), mirrors the run (the host's floor, its pouch lent here, the draft) and the battles are shared; the second guest joins mid-run (TTYD_SYNC_AT 2600) and follows the same run from the host's next word; the host's draft takes its own pick (TTYD_ROGUE_PICK); the last boss won ends the run in every game: each guest's own pouch (the host's progress it kept) back, and everyone back in the host's room together",
+ "groups": [
+  "mpparty"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/mp_card.py",
+   "dest": "start.gci",
+   "args": [
+    "tests/port/full_run/checkpoints/{version}/03_sewers.sav",
+    "--region",
+    "{version}",
+    "--card"
+   ]
+  }
+ ],
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_STORY_WATCH": "1200",
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop 6000",
+     "wait 12000",
+     "where coop 600",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ROGUE_NET": "coop,4242,3,1",
+     "TTYD_ROGUE_PICK": "60"
+    },
+    "log_must": [
+     "\\[roguenet\\] player 2 has the roguelike online",
+     "\\[roguenet\\] test: coop run asked",
+     "\\[rogue\\] run from \\w+: seed 4242, 3 floors, difficulty 1",
+     "\\[rogue\\] floor 2 of 3: battle",
+     "\\[rogue\\] floor 3 of 3: boss",
+     "\\[rogue\\] run over: won on floor 3 of 3",
+     "\\[roguenet\\] this game's co-op run is over \\(won on floor 3\\): told the others",
+     "\\[mp\\] where: .* \\| settled$"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "wait_peer here 6000",
+     "wait 12600"
+    ],
+    "env": {
+     "TTYD_SYNC_AT": 400
+    },
+    "log_must": [
+     "\\[roguenet\\] following the host's run: seed 4242, floor 1 of 3, difficulty 1",
+     "co-op: the host went to jon_g0: along",
+     "\\[roguenet\\] the host's run: floor 2 of 3",
+     "\\[roguenet\\] the host's run: floor 3 of 3",
+     "\\[roguenet\\] the host's run is over here \\(won\\): this game's pouch back"
+    ]
+   },
+   {
+    "role": "guest2",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "wait 12600"
+    ],
+    "env": {
+     "TTYD_SYNC_AT": 2600
+    },
+    "log_must": [
+     "\\[roguenet\\] following the host's run: seed 4242, floor [1-3] of 3, difficulty 1",
+     "\\[roguenet\\] the host's run is over here \\(won\\)"
+    ]
+   }
+  ],
+  "check": {
+   "same_where": true
+  }
+ },
+ "log_must_not": [
+  "\\[mp\\] where: .*NOT SETTLED",
+  "\\[rogue\\] run over: (lost|left)",
+  "\\[roguenet\\] test: start refused",
+  "\\[rogue\\] test start refused"
+ ],
+ "timeout": 1200
+}

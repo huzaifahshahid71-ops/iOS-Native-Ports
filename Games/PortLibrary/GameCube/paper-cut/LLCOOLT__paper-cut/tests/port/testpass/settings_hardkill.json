@@ -1,0 +1,35 @@
+{
+ "desc": "a setting changed outside the settings page (as a feature's own menu or the Start menu's, no save of its own) and then the process killed outright ($TTYD_HARD_KILL_AT: no quit path, as Android's low-memory kill; owner's test 12-11) is in settings.txt: the once-a-second look wrote it first. The kill is at frame 3000 (the change near 800): at 900 it came 94 frames after the change, under a second at a fast display rate, before the look. settings_hardkill_next starts again from this user folder.",
+ "groups": [
+  "settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_HARD_KILL_AT": 3000,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "speedrun_timer": 0
+ },
+ "input": [
+  "wait 120",
+  "setting speedrun_timer 1",
+  "wait 3200"
+ ],
+ "log_must": [
+  "\\[input\\] setting speedrun_timer = 1",
+  "\\[settings\\] changed since the last write: settings\\.txt written",
+  "\\[test\\] hard kill at frame"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "^speedrun_timer=1$"
+  ]
+ },
+ "timeout": 240
+}

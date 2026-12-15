@@ -1,0 +1,51 @@
+{
+ "desc": "Map editor look (es, 169): the keys run's stills (open, built, test play's box, the panel folded or by the controller, the help, reopened) for the frame-by-frame review",
+ "groups": [
+  "mapedit",
+  "labs",
+  "mapedit_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAPEDIT_TEST": "keys",
+  "TTYD_EXIT_FRAMES": 1400
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720,
+  "menu_language": 4
+ },
+ "input": [
+  "wait 700",
+  "end"
+ ],
+ "expect_shots": [
+  "keys_01_open",
+  "keys_02_built",
+  "keys_03_test",
+  "keys_04_folded",
+  "keys_05_help",
+  "keys_06_reopened"
+ ],
+ "log_must": [
+  "\\[mapeditor\\] opened in gor_01 \\(a mod\\)",
+  "\\[mapedit test\\] opened: on 1, test 0, room gor_01",
+  "\\[mapedit test\\] keys saved: [1-9]\\d* bytes, the store has [1-9]",
+  "\\[mapedit test\\] opened again \\(its things loaded back\\): on 1, test 0, room gor_01, things [1-9]",
+  "\\[mapedit test\\] closed at the end: on 0"
+ ],
+ "log_must_not": [
+  "\\[mapedit test\\] .*(CLIMBED|SAME)",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 300,
+ "ui_shots": true,
+ "start": "gor_01.s405"
+}

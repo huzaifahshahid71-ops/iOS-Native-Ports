@@ -1,0 +1,45 @@
+{
+ "desc": "Remake animation sweep (playtest 1, 11-23 liarsden: 'Mario having glitched sprites animation transitions not playing'): with the remake look on, every one of Mario's 196 animations as his own rows pick it (TTYD_REMAKE_ANIM_DUMP: a_mario, a_mario_r from behind, b_mario in battle). A pick by the kind's stand-in that the retarget doesn't pose is a move the GameCube Mario plays in the remake Mario's place (a model flip mid-move); none may be left",
+ "groups": [
+  "remake_anim",
+  "remake_anim_mario"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_ANIM_DUMP": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "shot stand",
+  "end"
+ ],
+ "expect_shots": [
+  "stand"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "\\[remake3d\\] mariopick done: 0 of Mario's animations flip"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "mariopick .* FLIP$",
+  "mariopick .*: no model"
+ ],
+ "timeout": 600,
+ "new": true
+}

@@ -1,0 +1,79 @@
+{
+ "desc": "Play as Bowser, seen: Boat Mode from the Rogueport Sewers' panel (tik_02): folded into a boat, sailed out and back, turned. The same input for every pick (tools/port/gen_playas_look.py: playas_look_*_field_boat), Mario's the reference; the stand-in's every pose in the log ($TTYD_LUIGI_TRACE) and no pose drawn by the safety net",
+ "groups": [
+  "playas_look",
+  "play_as",
+  "playas_look_bowser",
+  "playas_look_field"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "settings": {
+  "playable_luigi": 3
+ },
+ "input": [
+  "wait 60",
+  "give 0x5",
+  "practice warp tik_02 w_bero_1",
+  "wait_map tik_02 900",
+  "wait 90",
+  "goto ue_1",
+  "wait 30",
+  "shot clip_start",
+  "shot on_panel",
+  "press y",
+  "wait 30",
+  "shot boat_fold",
+  "wait 30",
+  "where boat",
+  "shot boat_on",
+  "stick 100 0 60",
+  "shot boat_sail",
+  "stick -100 0 60",
+  "shot boat_back",
+  "stick 0 100 40",
+  "shot boat_turn",
+  "wait 30",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "Play as Bowser: field boat",
+  "shows": "on the Rogueport Sewers' boat panel -> folded into a boat, sailed out, back and turned"
+ },
+ "expect_shots": [
+  "on_panel",
+  "boat_fold",
+  "boat_on",
+  "boat_sail",
+  "boat_back"
+ ],
+ "log_must": [
+  "^\\[input\\] frame \\d+: where boat\\s*\\n\\[input\\] where: map '\\w+', Mario at -?\\d+ -?\\d+ -?\\d+, .*motion 25,",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$",
+  "^\\[play-as\\] (field|battle|menu): Mario \\S+ 3 "
+ ],
+ "log_must_not": [
+  "^\\[play-as\\] \\S+ has no \\S+ \\(for Mario's",
+  "^play as: couldn't make ",
+  "^play as: \\S+ fails its check",
+  "OSPanic",
+  "^\\[play-as\\] .*: Mario's own$"
+ ],
+ "timeout": 420,
+ "new": true
+}

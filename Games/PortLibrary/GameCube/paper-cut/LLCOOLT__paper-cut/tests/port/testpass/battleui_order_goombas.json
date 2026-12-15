@@ -1,0 +1,41 @@
+{
+ "desc": "Turn order and enemy intent (battle_order 2): Petal Meadows' Goombas (hei_01, battle 4). The list names who acts this turn, Mario first, and each Goomba's box reads its one attack, ATK 1 (its script uses one weapon and draws no lots); a shot shows the list at the top right and the boxes",
+ "groups": [
+  "access",
+  "t_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_BATTLE_ORDER_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "settings": {
+  "battle_order": 2
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "wait_command mario 1800",
+  "wait 30",
+  "shot order",
+  "end"
+ ],
+ "expect_shots": [
+  "order"
+ ],
+ "log_must": [
+  "\\[battle order\\] turn 1: Mario \\(now\\), Goombella, Goomba",
+  "\\[battle order\\] Goomba: ATK 1$"
+ ],
+ "log_must_not": [
+  "\\[battle order\\] Goomba: \\?"
+ ],
+ "timeout": 180
+}

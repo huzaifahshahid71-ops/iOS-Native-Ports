@@ -1,0 +1,109 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_remake_music",
+  "labs_parity"
+ ],
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Audio/Soundtrack/Soundtrack"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "timeout": 420,
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "3",
+    "--loop",
+    "24000",
+    "96000"
+   ],
+   "dest": "remake_music/BGM_STG0_GOR1_opus.lopus"
+  }
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot labs_off",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev click row:Soundtrack",
+  "dev wait 250",
+  "dev wait 20",
+  "shot labs_on",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Audio/Soundtrack/Soundtrack': the cursor on it",
+  "\\[pause\\] set Soundtrack: The remake's \\(\\d+\\)$",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "^\\[flows\\] FAIL"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on"
+ ],
+ "desc": "Experimental graduation, input parity (the mouse alone (a right click Start and Back, clicks on the tab and the row)): Experimental graduation, play (remake_music): the remake's soundtrack chosen in Audio > Soundtrack, with a synthetic Switch Opus file named as the remake names Rogueport's theme in the user folder's remake_music (tools/port/make_nx_opus_test.py: no game audio); from the next start the plaza plays it (this run: the choice; grad_remake_music_next: the next start)",
+ "backend": "offscreen",
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "start": "gor_01.s405"
+}

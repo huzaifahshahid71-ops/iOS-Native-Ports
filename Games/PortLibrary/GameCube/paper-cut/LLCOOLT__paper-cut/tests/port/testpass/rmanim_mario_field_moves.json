@@ -1,0 +1,90 @@
+{
+ "desc": "Remake animation (playtest 1, 11-23 liarsden's clips 1574439262336843936 / 1574439927842873366: 'Mario having glitched sprites animation transitions not playing'): Mario in Petal Meadows (hei_00, open ground; the clips were in Rogueport) with the remake look on: walks right and left (turns), walks away from the camera and back (the back model and the front one), runs, stops, jumps and swings the hammer; then the same with the Wardrobe's Buzzy Beetle shell costume (clip 1's). A clip at every frame for the turns and the front/back changes; every pick in the log ([remake3d] a_mario ... -> ...), and no move drawn as the GameCube Mario ([remake3d] gcdraw ... a_mario)",
+ "groups": [
+  "remake_anim",
+  "remake_anim_mario",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_COSTUMES_ALL": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto -100 27 50",
+  "wait 60",
+  "shot clip_start",
+  "stick 60 0 40",
+  "wait 20",
+  "stick -60 0 40",
+  "wait 20",
+  "stick 0 60 40",
+  "wait 20",
+  "stick 0 -60 40",
+  "wait 20",
+  "stick 127 0 40",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press b",
+  "wait 50",
+  "shot plain_end",
+  "setting costume 8",
+  "wait 30",
+  "shot shell_stand",
+  "stick -60 0 40",
+  "wait 20",
+  "stick 0 60 40",
+  "wait 20",
+  "shot shell_back",
+  "stick 0 -60 40",
+  "wait 20",
+  "stick 60 0 30",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "plain_end",
+  "shell_stand",
+  "shell_back",
+  "clip_end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "width": 640,
+  "feature": "Remake Mario's field moves",
+  "shows": "walks, turns, away and back, run, jump, hammer; then with the Buzzy Beetle shell"
+ },
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] setting costume = 8",
+  "^\\[remake3d\\] a_mario M_W_1 -> "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[remake3d\\] gcdraw \\S+ char a_mario"
+ ],
+ "timeout": 900,
+ "new": true
+}

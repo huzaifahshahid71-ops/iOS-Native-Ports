@@ -1,0 +1,116 @@
+{
+ "desc": "Gameplay matrix, off: Remake > Remake: Sweet Treat turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Sweet Treat's Poison Mushrooms (0.6.0: the change has no row of its own; its category's switch, Remake rules > Custom > Items and coins, sets it)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_PICK": "special:0",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Items and coins"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "rules_sweet_treat": 1,
+  "full_bag_use": 1,
+  "coin_cap": 1,
+  "rules_sleepy_sheep": 1,
+  "rules_power_lift": 1,
+  "rules_mystery_box": 1,
+  "rules_lottery": 1,
+  "rules_pit_shop": 1,
+  "rules_trouble_coins": 1,
+  "rules_boss_coins": 1,
+  "rules_flee_coins": 1,
+  "shop_plus": 1,
+  "coin_hints": 1,
+  "save_file_details": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 40",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "stars 0xFF",
+  "maxsp 800",
+  "sp 800",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "foe_hp 30",
+  "wait 220",
+  "shot 03_battle",
+  "wait 600",
+  "shot 04_battle",
+  "shot clip_end",
+  "wait_battle 2400",
+  "foe_hp 1",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 20",
+  "shot 05_after",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] rules_sweet_treat off: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Remake: Sweet Treat (off)",
+  "shows": "Start menu > Settings > Remake > Remake: Sweet Treat turned off -> Sweet Treat's Poison Mushrooms"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] rules_sweet_treat on: "
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^rules_sweet_treat=1$"
+  ]
+ }
+}

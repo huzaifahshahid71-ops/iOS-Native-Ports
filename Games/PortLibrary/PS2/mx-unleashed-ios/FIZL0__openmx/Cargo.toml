@@ -1,0 +1,38 @@
+# The Rust side of ps2-decomp-kit: the PS2's arithmetic, the function oracle, and your port.
+#
+#   crates/ps2-float   the EE FPU / VU0 / libm models — what makes a port bit-exact
+#   crates/ps2-oracle  an R5900 interpreter that calls the original game's own functions (test-only)
+#   crates/game-sim    your port: a skeleton to fill in
+#
+# `cargo test --workspace` works with no disc present: everything that needs the game's code skips
+# with a message naming what is missing.
+[workspace]
+resolver = "3"
+members = ["crates/ps2-float", "crates/ps2-oracle", "crates/game-sim", "crates/game-lift", "crates/game-render", "crates/openmx", "crates/stitch", "crates/trnwrite", "crates/openmx-net", "crates/openmx-ios", "crates/openmx-android", "crates/openmx-sdl"]
+# Vendored crates (ggrs: `crates/openmx`'s online play, N2) build as path dependencies and are not ours to test.
+exclude = ["third_party"]
+
+[workspace.package]
+edition = "2024"
+version = "0.30.0"
+publish = false
+
+# Small, release-speed tests: an oracle run is tens of thousands of interpreted calls, which is
+# minutes in a debug build and seconds here.
+[profile.test]
+opt-level = 2
+# Line tables keep a panic's file:line; full debug info made 100-800 MB test binaries, 364 of them, and
+# every worktree's target hit the 80 GB cap and was cleaned and rebuilt whole (11-11).
+debug = "line-tables-only"
+
+[profile.test.package."*"]
+debug = false
+
+[profile.dev]
+opt-level = 1
+
+# Vendored crates patched in for the whole workspace (third_party/README.md says what each changes and why).
+[patch.crates-io]
+# P200: opentennis's winit 0.30.13 fork — iOS 27's UIScene lifecycle (M91) and the rotation lock's
+# one-sided landscape, ValidOrientations::LandscapeRight (B694); its Android changes are unused here.
+winit = { path = "third_party/winit" }

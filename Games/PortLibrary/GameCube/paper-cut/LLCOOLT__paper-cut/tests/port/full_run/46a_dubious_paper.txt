@@ -1,0 +1,68 @@
+#start map=tou_10 story=142 party=2,1,5,4 level=9 hp=20 fp=15 coins=268 maxsp=300 sp=300 stars=7 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR flags=@rogueport_open,@ch2_sewers_cleared,18,37,46,250,1187,1188,1189,1191,1197,1212,1213,1339,1343,1344,2392,2394,2395,2396,2397,2398,2402,2405,2406,2407,2408,2409,2410,2411,2412,2413,2416,2440,2442,2443,2446,2473,2474,2475,2476,2477,2478,2479,2480,2481,2482,2483,2484,2486,2509,2510,2511,2512,2522,2529,2530,2532 gsw=8:10,9:252,10:91,11:154,12:128,501:8,503:1,504:255,505:1,506:9,507:8,511:10,512:231,513:181,514:92,515:136,519:249,521:211,523:188,525:178,527:162,529:157,531:142,533:131,535:116,537:117,539:96,541:82,543:86,545:63,547:56,549:42,551:40,553:29,555:19,557:22,561:4,580:8
+#end story=143 map=tou_10
+#env TTYD_GOD_POWER=2 TTYD_GLITZ_RULE=none
+# Full run, segment 46a: the Dubious Paper (tou_10, 142 -> 143). Behind the broken yellow block, the paper lies on
+# the tall locker pCube27 (x -486..-456, z -51..89, top 90) at (-475 90 75). Mario climbs bench pCube28 (30, front
+# at z ~12), the box (60, x -351..-326, z -21..-11) and the shelf pCube31_q00005 (90, x -365..-311, z -51..-26);
+# Yoshi (swap_to 4: out already after 46) is ridden there (X) and flutters west over the 91 gap (A pressed while
+# he is still on the ground, held: party_yoshi.c only starts the flutter on a new A while grounded). On the locker,
+# south to the paper: Mario reads it (evt_syorui), is walked down to (-365 75); once he is back east past x -270
+# (the broken block's gap), Jolene confiscates it (evt_okorareru, 143). Yoshi stays out for 47 (his Gulp).
+# Camera: the usual one (up is -z, right is +x).
+wait_seq 2 3000
+press_until_control a 3000
+where
+swap_to 4                        # Yoshi (from 46's end he is out already; a generated start has Koops out)
+wait 30
+where
+walk_to -338 40 600              # south of the bench (its front z ~12)
+walk_to -338 30 60
+where
+stick 0 127 14 a                 # jump north onto the bench (30)
+wait 30
+where
+stick 0 127 14 a                 # onto the box (60, z -21..-11)
+wait 30
+where
+stick 0 127 14 a                 # onto the shelf (90, z -51..-26)
+wait 30
+where
+press x                          # Yoshi: ride
+wait 60
+where
+stick 127 0 6                    # east, to the shelf's east end (~-318) for a run-up
+wait 30
+where
+stick -127 0 9                   # west, to just short of the west edge (-365): ~-354 (takeoff -350 landed at -459, the locker edge -456)
+where
+stick -127 0 10 a                # A while still on the shelf: the flutter, west over the gap
+where
+stick -127 0 10 a
+where
+stick -127 0 10 a
+where
+stick -127 0 10 a
+where
+stick -127 0 10 a
+where
+stick -127 0 10 a
+where
+stick -127 0 10 a
+where
+wait 30
+where                            # on the locker (x -486..-456, y 90)?
+stick 0 -127 20                  # south along it to the paper (z 75)
+where
+stick 0 -127 20
+where
+stick 0 -127 10
+where
+press_until_control a 3000       # the paper read (evt_syorui), Mario walked to (-365 75)
+where
+walk_to -330 100 300
+walk_to -250 100 300             # east past x -270: Jolene (evt_okorareru)
+press_until_story a 143 3000     # the paper confiscated (143)
+press_until_control a 3000
+where
+save
+end

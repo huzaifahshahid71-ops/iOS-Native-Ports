@@ -1,0 +1,103 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "stat_caps,remake_maps",
+  "TTYD_PAUSE_ROW": "Adventure/Difficulty and battle rules/Stat caps",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "timeout": 700,
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from lgb_stat_caps_play: Labs B, stat_caps: level-ups past the game's own HP, FP and BP limits, played with only its Lab on: Start > Settings > Enhancements > Battle > Stat caps changed by the player's presses, the menu closed with the stick held through it, then the feature as a player plays it",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "level 1",
+  "maxhp 990",
+  "maxfp 990",
+  "maxbp 993",
+  "starpoints 99",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "press right",
+  "wait 30",
+  "press right",
+  "wait 30",
+  "shot row_set",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle",
+  "wait_seq 2 6000",
+  "stick 0 -100 4",
+  "through",
+  "wait 30",
+  "expect control 900",
+  "release",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 60",
+  "shot mario_tab",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set",
+  "battle",
+  "mario_tab"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Adventure/Difficulty and battle rules/Stat caps': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set Stat caps: .*Up to 999 \\(2\\)$",
+  "\\[stat_caps\\] level 2: HP 99[05], FP 99[05], BP 99[36] \\(caps 995, 995, 999\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "start": "hei_01@w_bero.s25",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

@@ -1,0 +1,62 @@
+{
+ "desc": "Archipelago built in: the Start menu page's server commands, sent as its rows send them ($TTYD_AP_SAY): !hint (the stand-in's Hint about the slot's missing place, kept for the Hints page), !getitem (the item comes in and is given in the field) and !release; the server's log shows the three Say commands",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "420",
+    "--missing",
+    "78780004",
+    "--placements",
+    "78780004:77772124:1"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AP_SAY": "!hint Castle Key;!getitem 77772162;!release"
+ },
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "archipelago: hint: Mario's Item 77772124 is at Location 78780004 in Mario's World\\.",
+  "archipelago: gave item 77772162 \\(game item 0x57\\), 1 of 1",
+  "archipelago: Mario has released all remaining items\\.",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "file_must": {
+  "user/ap_server.jsonl": [
+   "\"text\": \"!hint Castle Key\"",
+   "\"text\": \"!getitem 77772162\"",
+   "\"text\": \"!release\""
+  ]
+ },
+ "timeout": 400,
+ "input": "tests/port/input/ap_commands_standin.txt"
+}

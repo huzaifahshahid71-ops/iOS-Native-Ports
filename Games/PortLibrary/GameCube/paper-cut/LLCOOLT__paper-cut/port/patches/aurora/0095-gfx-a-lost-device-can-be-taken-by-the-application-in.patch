@@ -1,0 +1,86 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 23 Nov 2026 04:46:59 -0500
+Subject: [PATCH] gfx: a lost device can be taken by the application instead of
+  aborting
+
+aurora_set_device_lost_handler: a device lost after start (a driver reset,
+DXGI_ERROR_DEVICE_REMOVED) asks the application's handler first. One that
+returns true takes it: the loss is logged as a warning, there is no abort, and
+WebGPU errors after it are logged rather than fatal, so the application can end
+what it was doing cleanly and start again. aurora_device_lost says whether that
+happened. Without a handler, or one that returns false, it aborts as before.
+---
+ include/aurora/aurora.h | 11 +++++++++++
+ lib/webgpu/gpu.cpp      | 19 ++++++++++++++++++-
+ 2 files changed, 29 insertions(+), 1 deletion(-)
+
+diff --git a/include/aurora/aurora.h b/include/aurora/aurora.h
+index 41965e9..9e3b1f5 100644
+--- a/include/aurora/aurora.h
++++ b/include/aurora/aurora.h
+@@ -167,6 +167,17 @@ AuroraBackend aurora_get_backend();
+ const AuroraBackend* aurora_get_available_backends(size_t* count);
+ float aurora_get_timescale();
+ 
++/**
++ * The graphics device lost after start (a driver reset, DXGI_ERROR_DEVICE_REMOVED): the handler is asked, from
++ * whatever thread found it. It returns true to take it: no abort, the loss logged as a warning, and the run goes
++ * on with no picture until the application ends or restarts itself; WebGPU errors after it are logged, not fatal.
++ * false (or no handler: the default) aborts as before. One handler; NULL removes it.
++ */
++typedef bool (*AuroraDeviceLostHandler)(const char* message);
++void aurora_set_device_lost_handler(AuroraDeviceLostHandler handler);
++/** The device was lost and a handler took it (aurora_set_device_lost_handler). */
++bool aurora_device_lost();
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index 66ca6ca..f71c0ed 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -94,6 +94,14 @@ static std::atomic_uint32_t g_outOfMemory = 0;
+ 
+ uint32_t out_of_memory_count() noexcept { return g_outOfMemory.load(std::memory_order_acquire); }
+ 
++// The device lost after start, taken by the application's handler (aurora_set_device_lost_handler): no abort; the
++// errors after it aren't fatal either
++static std::atomic<AuroraDeviceLostHandler> g_deviceLostHandler = nullptr;
++static std::atomic_bool g_deviceLostTaken = false;
++
++extern "C" void aurora_set_device_lost_handler(AuroraDeviceLostHandler handler) { g_deviceLostHandler = handler; }
++extern "C" bool aurora_device_lost() { return g_deviceLostTaken.load(); }
++
+ // Surface diagnostics (issue #86: a black flash every few seconds on Direct3D 12): every swapchain configure is
+ // logged once with its reason, the time and a count, and so is each present or acquire failure; a log then shows
+ // what reconfigured the window and how often. The reason a request left is kept until its event is handled
+@@ -2037,7 +2045,7 @@ static bool initialize_backend(AuroraBackend auroraBackend, bool allowCpu, bool
+             }
+             return;
+           }
+-          if (g_initialized) {
++          if (g_initialized && !g_deviceLostTaken) {
+             FATAL("WebGPU error {}: {}", underlying(type), message);
+           } else {
+             Log.warn("WebGPU error {}: {}", underlying(type), message);
+@@ -2047,6 +2055,15 @@ static bool initialize_backend(AuroraBackend auroraBackend, bool allowCpu, bool
+         wgpu::CallbackMode::AllowSpontaneous,
+         [](const wgpu::Device& device, wgpu::DeviceLostReason reason, wgpu::StringView message) {
+           if (g_initialized) {
++            // the application's handler may take it (aurora_set_device_lost_handler): no abort, no picture
++            if (const AuroraDeviceLostHandler handler = g_deviceLostHandler.load()) {
++              const std::string text{std::string_view{message}};
++              if (handler(text.c_str())) {
++                g_deviceLostTaken = true;
++                Log.warn("Device lost (taken by the application): {}", text);
++                return;
++              }
++            }
+             FATAL("Device lost: {}", message);
+           } else {
+             Log.warn("Device lost: {}", message);
+-- 
+2.53.0.windows.1
+

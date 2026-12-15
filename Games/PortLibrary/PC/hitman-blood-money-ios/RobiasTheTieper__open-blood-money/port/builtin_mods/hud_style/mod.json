@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "id": "openblood.hud_style",
+  "name": "HUD style",
+  "version": "1.0.0",
+  "author": "Open Blood Money",
+  "category": "ui",
+  "description": "Choose the in-game HUD style: Original Blood Money, or Reprisal (minimap with health/suspicion ring and warnings).",
+  "toggle": "style",
+  "settings": [
+    {
+      "key": "style",
+      "label": "HUD style",
+      "type": "choice",
+      "choices": ["Original", "Reprisal"],
+      "default": "Original",
+      "help": "Choose the in-game HUD. This changes only the HUD.",
+      "tab": "gameplay"
+    },
+    {
+      "key": "reprisal_minimap",
+      "label": "MINIMAP",
+      "type": "bool",
+      "default": true,
+      "help": "Show the live minimap with tension and health arcs. Off shows health and tension bars and a compass.",
+      "tab": "gameplay",
+      "requires": "style=Reprisal"
+    },
+    {
+      "key": "reprisal_warnings",
+      "label": "WARNINGS",
+      "type": "bool",
+      "default": true,
+      "help": "Show alerts for suspicion, alerted guards, trespassing and camera footage, with the warning symbols.",
+      "tab": "gameplay",
+      "requires": "style=Reprisal"
+    },
+    {
+      "key": "reprisal_reticle",
+      "label": "VIEW RETICLE",
+      "type": "bool",
+      "default": true,
+      "help": "Show a small reticle at the centre of the screen, where 47 looks, while no weapon crosshair shows.",
+      "tab": "gameplay",
+      "requires": "style=Reprisal"
+    },
+    {
+      "key": "reprisal_rating",
+      "label": "LIVE RATING",
+      "type": "bool",
+      "default": false,
+      "help": "Show the live mission rating beside the minimap. An Open Blood Money addition: Reprisal's HUD has none.",
+      "tab": "gameplay",
+      "requires": "style=Reprisal",
+      "hidden": true
+    },
+    {
+      "key": "pc_defaults",
+      "label": "Set PC defaults",
+      "type": "action",
+      "help": "Sets the HUD, controls, Instinct and weapon handling as the PC version has them.",
+      "hidden": true,
+      "preset": {
+        "openblood.hud_style": { "style": "Original" },
+        "openblood.reprisal_aim": { "modern": false, "modern_kbm": false, "mouse_aim_assist": "Classic", "controller_aim_assist": "Classic", "shoulder": false, "gyro": false, "vibration": false },
+        "openblood.reprisal_weapons": { "manual_reload": false, "hot_swap": false, "simple_wire": "Off", "last_stand": false, "handling": false },
+        "openblood.instinct": { "enabled": false },
+        "openblood.interaction": { "gaze": false, "outline": false, "reticle": false }
+      }
+    },
+    {
+      "key": "reprisal_defaults",
+      "label": "Set Reprisal defaults",
+      "type": "action",
+      "help": "Sets the HUD, controls, Instinct and weapon handling as Reprisal has them.",
+      "hidden": true,
+      "preset": {
+        "openblood.hud_style": { "style": "Reprisal", "reprisal_minimap": true, "reprisal_warnings": true, "reprisal_reticle": true, "reprisal_rating": false },
+        "openblood.reprisal_aim": { "modern": true, "modern_kbm": true, "mouse_aim_assist": "Classic", "controller_aim_assist": "Lock-on", "shoulder": true, "gyro": false, "vibration": true },
+        "openblood.reprisal_weapons": { "manual_reload": false, "hot_swap": true, "simple_wire": "Enhanced", "last_stand": true, "handling": true },
+        "openblood.instinct": { "enabled": true },
+        "openblood.interaction": { "gaze": true, "outline": true, "reticle": false }
+      }
+    }
+  ]
+}

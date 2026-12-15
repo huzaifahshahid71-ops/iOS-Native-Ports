@@ -1,0 +1,66 @@
+{
+ "desc": "\"Previously on...\" (port/include/port/story_recap.h) on a chapter 3 save (42_egg's checkpoint, Glitzville) loaded as four days away: its three pages (the chapter and the story so far, what's next, the party) turned with A, the last A closing it",
+ "groups": [
+  "recap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "42_egg"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_LABS": "recap",
+  "TTYD_RECAP_AGE_DAYS": "4",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "shot clip_start",
+  "wait 360",
+  "shot recap_ch3_page1",
+  "press a",
+  "wait 30",
+  "shot recap_ch3_page2",
+  "press a",
+  "wait 30",
+  "shot recap_ch3_page3",
+  "press a",
+  "wait 60",
+  "shot recap_ch3_closed",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "recap_ch3_page1",
+  "recap_ch3_page2",
+  "recap_ch3_page3",
+  "recap_ch3_closed"
+ ],
+ "log_must": [
+  "^\\[recap\\] built: story 1[3-5]\\d, chapter 3, map tou_",
+  "^\\[recap\\] shown \\(after days away\\)",
+  "^\\[recap\\] page 3",
+  "^\\[recap\\] closed \\(read, on page 3\\)",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "\"Previously on...\"",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "settings": {
+  "recap_on": 1
+ }
+}

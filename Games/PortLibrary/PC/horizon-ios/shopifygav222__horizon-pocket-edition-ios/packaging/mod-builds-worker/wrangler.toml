@@ -1,0 +1,33 @@
+# Horizon PE's mod builds (worker.js). Setting it up: README.md beside this file.
+name = "horizon-pe-mod-builds"
+main = "entry.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# The repository whose `mod-build` workflow builds the app: this one, or your fork.
+REPO = "shopifygav222/horizon-pocket-edition-ios"
+# How many builds one device may start in a day, how many everyone may, and how many mods a build
+# takes. A build a player asks for that exists already is found, not started, and counts for nothing.
+PER_DEVICE_PER_DAY = "6"
+PER_DAY = "300"
+MAX_MODS = "24"
+
+# The records (the daily counters, who asked for a build), which lapse by themselves: a Durable
+# Object with its own SQLite store, which takes 100,000 writes a day on Cloudflare's free plan
+# (KV takes 1,000, too few for a busy day). Nothing to set up: the first deploy makes it.
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "Ledger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Ledger"]
+
+# The records before 2026-12-02, read until they have lapsed. No id: Cloudflare creates the store
+# on the first deploy, from the Deploy button and from `npx wrangler deploy` alike.
+[[kv_namespaces]]
+binding = "LIMITS"
+
+# The token is a secret, never in this file: the Deploy button asks for it (.dev.vars.example),
+# and from a computer it is `npx wrangler secret put GITHUB_TOKEN`.

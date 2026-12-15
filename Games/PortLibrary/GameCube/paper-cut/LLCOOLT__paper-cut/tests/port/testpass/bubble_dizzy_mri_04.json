@@ -1,0 +1,57 @@
+{
+ "desc": "The dizzy X-Naut's bubble in the Great Tree (mri_04, story 92, Ms. Mowz's scene chuchurina_sogu): eff_fukidashi type 2 draws the blue swirl inside the white bubble from eff_fukidashi.c's own vertex tables, big-endian bytes like the disc's. Read as native, the swirl's positions came out scrambled and the bubble showed empty (Discord report 11-23). The captures show the swirl (hue_check: blue in the bubble's corner of the frame)",
+ "groups": [
+  "world",
+  "effects",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "mri_03,w_bero",
+  "TTYD_STORY": "92",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_GOD": "1",
+  "TTYD_WATCHDOG": "60",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 60",
+  "press_until_control a 3000",
+  "stick -127 0 40",
+  "wait 150",
+  "where",
+  "shot bubble_a",
+  "wait 30",
+  "shot bubble_b",
+  "end"
+ ],
+ "expect_shots": [
+  "bubble_a",
+  "bubble_b"
+ ],
+ "hue_check": {
+  "bubble_a": [
+   {
+    "what": "the blue swirl in the X-Naut's bubble (0.011 without it, 0.073 with it)",
+    "box": [0.0, 0.57, 0.12, 0.67],
+    "hue": [200, 240],
+    "sat": 0.35,
+    "light": [0.15, 0.8],
+    "min": 0.04
+   }
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] where: map 'mri_04'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?i)fatal:",
+  "watchdog"
+ ],
+ "new": true,
+ "timeout": 240
+}

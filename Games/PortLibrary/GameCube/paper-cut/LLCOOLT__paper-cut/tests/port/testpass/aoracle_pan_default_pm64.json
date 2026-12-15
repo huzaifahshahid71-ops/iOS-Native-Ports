@@ -1,0 +1,64 @@
+{
+ "desc": "Stereo, Paper Mario 64's sound effects asked for as a script does (evt_snd_sfxon: pan 0xFF, the sound's own): a coin and Mario's hammer swing in Mario's house, nothing placed in the room; the PM64 bus's own left/right ($TTYD_BUS_BALANCE) and audio.wav within 1 dB of the middle each time (0xFF taken as a pan would put them hard right). Not the jump: the game's own jump sound has volume 0, so its PM64 sound is silent too",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_pan",
+  "monosweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "aaa_00",
+  "TTYD_STORY": "405",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_SFX_LOG": 1,
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_BUS_BALANCE": 1
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "pm64_sfx": 1,
+  "pm64_sfx_general": 1,
+  "game_sound_mode": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "sfx SFX_COIN_GET1",
+  "wait 60",
+  "sfx SFX_MARIO_HAMMER_FURU1",
+  "wait 60",
+  "sfx SFX_COIN_GET1",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[bus-balance\\] pm64#\\d+: left/right ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bus-balance\\] pm64#\\d+: left/right [+-]([1-9]\\d*\\.\\d|nan|inf)",
+  "^\\[audio\\] mono on",
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300,
+ "audio_oracle": {
+  "music": false,
+  "balance": {
+   "max_db": 1.0,
+   "min_dbfs": -50
+  }
+ }
+}

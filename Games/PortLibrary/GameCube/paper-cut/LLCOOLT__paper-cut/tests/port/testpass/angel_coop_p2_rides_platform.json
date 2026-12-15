@@ -1,0 +1,70 @@
+{
+ "desc": "Playtest fix 557a1bec6: players 2-4 ride moving floors. Local co-op (Brothers mode, player 2 walks Luigi) in the Rogueport Sewers' tik_02: with the east stone island (a_ugo_yuka_2, centre -94..-131) at its east end Mario jumps onto it, then player 2 walks Luigi onto it and lets go (still driven: under the 150-frame idle). The island slides 37 west: Mario and Luigi both move 37 with it (Mario -63 to -100, Luigi about -113 to -150), Luigi still on it at height 0, not left behind or in the water",
+ "groups": [
+  "playtest_fixes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "tik_02",
+  "TTYD_STORY": "26",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SET_brothers_mode": "1",
+  "TTYD_SET_second_player": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "until map ready 1800",
+  "pad 2 none 2",
+  "dev wait 60",
+  "wait_hit a_ugo_yuka_2 x <= -130",
+  "wait_hit a_ugo_yuka_2 x >= -95",
+  "walk_to -15 0 60",
+  "stick -127 0 18 a",
+  "wait 70",
+  "pad 2 left 4",
+  "wait 30",
+  "where",
+  "where hits a_ugo_yuka_2",
+  "shot 01_both_on_platform_east",
+  "wait_hit a_ugo_yuka_2 x <= -100",
+  "where",
+  "where hits a_ugo_yuka_2",
+  "shot 02_moving_west",
+  "wait_hit a_ugo_yuka_2 x <= -130",
+  "wait 15",
+  "where",
+  "where hits a_ugo_yuka_2",
+  "where coop",
+  "shot 03_carried_west",
+  "end"
+ ],
+ "log_must": [
+  "\\[brothers\\] the second player takes Luigi",
+  "(?s)where: map 'tik_02', Mario at -6[0-6] 0 .*?where Luigi: at -1(0[6-9]|1[0-9]|20) 0 .*?where hits: on 'a_ugo_yuka_2'.*?where hit 'a_ugo_yuka_2' at -9[3-5] .*?shot 01_both_on_platform_east",
+  "(?s)shot 02_moving_west.*?where: map 'tik_02', Mario at -(9[7-9]|10[0-3]) 0 .*?where Luigi: at -1(4[3-9]|5[0-7]) 0 .*?where hits: on 'a_ugo_yuka_2'.*?where hit 'a_ugo_yuka_2' at -13[01] .*?shot 03_carried_west",
+  "^\\[input\\] end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "01_both_on_platform_east",
+  "02_moving_west",
+  "03_carried_west"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[brothers\\] Luigi is back beside Mario"
+ ]
+}

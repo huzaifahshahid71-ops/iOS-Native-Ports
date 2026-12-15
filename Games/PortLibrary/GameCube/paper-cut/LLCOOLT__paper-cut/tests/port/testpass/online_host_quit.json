@@ -1,0 +1,57 @@
+{
+ "desc": "playing together on the relay, the host's app quits on purpose (the window closed; TTYD_SYNC_BACKGROUND_AT ...:quit runs what Aurora's quit does): it leaves the room first, so the guest is told '<host> left the room.' at once, never the drop's wait for a host that might come back; succession off (its Lab), so the room ends",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "none"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 1600"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_BACKGROUND_AT": "1400:0:quit"
+    },
+    "log_must": [
+     "test: the app quits on purpose",
+     "quit: the app closes on purpose: this game leaves the room first"
+    ],
+    "checked": false,
+    "exit": "any"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 3400"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 3500,
+     "TTYD_SYNC_END_PICK": "own"
+    },
+    "log_must": [
+     "end: Test Host left the room\\."
+    ],
+    "log_must_not": [
+     "the host's game is gone: waiting"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false,
+   "linked": false
+  }
+ },
+ "timeout": 300
+}

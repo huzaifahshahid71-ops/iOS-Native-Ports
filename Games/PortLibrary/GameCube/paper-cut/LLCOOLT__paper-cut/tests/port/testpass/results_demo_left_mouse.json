@@ -1,0 +1,59 @@
+{
+ "desc": "Results screen, left, mouse at 21:9 in French: Left stamped; a click on the R arrow turns the page; a click on Leave closes it",
+ "groups": [
+  "results"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RESULTS_DEMO": "left",
+  "TTYD_RESULTS_DEMO_FRAME": 200,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "widescreen": 1,
+  "aspect_ratio": 4,
+  "window_w": 1680,
+  "window_h": 720,
+  "menu_language": 3
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "until results 1800",
+  "wait 40",
+  "shot left_summary",
+  "dev click 0.708 0.348",
+  "dev wait 20",
+  "shot left_page2",
+  "dev click 0.671 0.8625",
+  "dev wait 30",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "left_summary",
+  "left_page2",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[results\\] page 2",
+  "\\[results\\] closed: leave"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "results screen",
+  "shows": "Results screen, left, mouse at 21"
+ },
+ "timeout": 240
+}

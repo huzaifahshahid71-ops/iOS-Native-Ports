@@ -1,0 +1,72 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_FOE_HP": 20,
+  "TTYD_AUTO_DUO": "blast_bounce",
+  "TTYD_P1_PRESS": "a+mash@acstart+90,b+mash@acbstart+90",
+  "TTYD_EXIT_FRAMES": 13000,
+  "TTYD_LABS": "team_attacks"
+ },
+ "settings": {
+  "duo_moves": 2,
+  "ac_attack_assist": 0,
+  "menu_language": 5,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "timeout": 1100,
+ "desc": "Labs B, team_attacks: duo moves with a job each (team attacks v2), in it, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_team_attacks",
+  "labs_b_look"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 1500",
+  "shot battle",
+  "wait_duo 1 3000",
+  "wait 30",
+  "shot duo",
+  "foe_hp 1",
+  "wait_seq 2 9000",
+  "stick 0 -100 4",
+  "through",
+  "wait 30",
+  "expect control 900",
+  "release",
+  "wait 30",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "battle",
+  "duo"
+ ],
+ "log_must": [
+  "^\\[duo\\] role blast_bounce: 0x[0-9a-f]+",
+  "^\\[duo\\] blast_bounce \\(",
+  "^\\[duo\\] half 1 hits: power [1-9]",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "start": "hei_01.s70.p3.x0ac069"
+}

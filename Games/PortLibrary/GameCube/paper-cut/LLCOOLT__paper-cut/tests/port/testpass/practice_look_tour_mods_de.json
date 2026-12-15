@@ -1,0 +1,109 @@
+{
+ "desc": "The Settings tab's Mods rows in de: the Start menu's Settings opened on Games and mods/Mods/Mods and walked down every row, a still of each with its value and its help line; every text measured against its box (fit.txt: nothing over)",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "eu"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt",
+  "TTYD_LANGUAGE": "de"
+ },
+ "settings": {
+  "menu_language": 2
+ },
+ "input": [
+  "wait 200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot clip_start",
+  "shot row_00",
+  "press down",
+  "wait 16",
+  "shot row_01",
+  "press down",
+  "wait 16",
+  "shot row_02",
+  "press down",
+  "wait 16",
+  "shot row_03",
+  "press down",
+  "wait 16",
+  "shot row_04",
+  "press down",
+  "wait 16",
+  "shot row_05",
+  "press down",
+  "wait 16",
+  "shot row_06",
+  "press down",
+  "wait 16",
+  "shot row_07",
+  "press down",
+  "wait 16",
+  "shot row_08",
+  "press down",
+  "wait 16",
+  "shot row_09",
+  "press down",
+  "wait 16",
+  "shot row_10",
+  "press down",
+  "wait 16",
+  "shot row_11",
+  "press down",
+  "wait 16",
+  "shot row_12",
+  "shot clip_end",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "dither": "none",
+  "feature": "Settings: Mods (de)",
+  "shows": "Mods's rows, top to bottom",
+  "frames": 640
+ },
+ "expect_shots": [
+  "row_00",
+  "row_05",
+  "row_10"
+ ],
+ "log_must": [
+  "^\\[input\\] frame \\d+: shot clip_end",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 300,
+ "new": true,
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ }
+}

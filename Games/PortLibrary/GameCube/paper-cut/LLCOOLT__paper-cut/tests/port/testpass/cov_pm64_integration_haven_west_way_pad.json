@@ -1,0 +1,78 @@
+{
+ "desc": "Lab pm64_integration (US, 16:9, a controller): Star Haven's west way back to the plaza. The haven (tik_hv, on tik_05's room) keeps the game's own route: its raised west ledge with the door is reached only by coming in by the west way (w_bero), as from tik_06 in the vanilla room (the floor never joins it: the stairs end at the fence, x about -391). Setup: Rogueport's plaza (savestate gor_01.s405, Goombella joined) and a practice warp into the haven by w_bero (Mario walks in onto the ledge, `where` there); the arrival scene closed by the pad (A); then Mario walks back out by the west way: the hand-off to the plaza (gor_01, `where` there), as the east way's row (cov_pm64_integration_haven_revisit_pad) checks its own",
+ "groups": [
+  "cov_060",
+  "lab_pm64_integration"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_partners": 1,
+  "pm64_join": 0,
+  "pm64_badges": 1,
+  "pm64_bosses": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "start": "gor_01.s405",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "practice warp tik_hv w_bero",
+  "wait_map tik_hv 900",
+  "until still 900",
+  "wait 20",
+  "press_until_control a 1800",
+  "wait 60",
+  "shot clip_start",
+  "where hits",
+  "shot ledge",
+  "walk_to w_bero 900",
+  "wait_map gor_01 900",
+  "until still 900",
+  "wait 30",
+  "shot plaza",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "ledge",
+  "plaza"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[practice\\] warp: tik_hv w_bero$",
+  "^\\[pm64\\] haven: walk-in over",
+  "^\\[pm64\\] haven: the arrival scene$",
+  "^\\[pm64\\] haven: the arrival scene is over$",
+  "\\[input\\] where: map 'tik_hv', Mario at -(39[2-9]|[4-9]\\d\\d)\\b",
+  "\\[input\\] where: map 'gor_01'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 8,
+  "width": 480,
+  "feature": "Lab pm64_integration",
+  "shows": "Star Haven's west ledge, out by its west way, back in the plaza"
+ },
+ "timeout": 600
+}

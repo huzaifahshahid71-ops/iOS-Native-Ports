@@ -1,0 +1,38 @@
+{
+ "desc": "The footlights by controller alone (an Xbox controller's buttons named along the bottom): the page opens on the bar's play button; RT steps to the discs, then the games, then the language; X goes straight to the language; LT steps back; Y is Add a game (the picker, not shown offscreen)",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_PAD": "xbox",
+  "TTYD_LAUNCHER_INPUT": "3:shot:footlights_pad_bar,3.5:pad_rt,4:pad_rt,4.2:shot:footlights_pad_games,4.5:pad_rt,5:pad_lt,5.5:pad_x,5.8:shot:footlights_pad_language,6.2:pad_rt,6.6:pad_y",
+  "TTYD_LAUNCHER_SHOT": "8:footlights_pad_end"
+ },
+ "expect_shots": [
+  "footlights_pad_bar",
+  "footlights_pad_games",
+  "footlights_pad_language"
+ ],
+ "log_must": [
+  "\\[launcher\\] footlights section: the bar\\n(?:.*\\n)*?\\[launcher\\] footlights section: the discs\\n(?:.*\\n)*?\\[launcher\\] footlights section: the games\\n(?:.*\\n)*?\\[launcher\\] footlights section: the language\\n(?:.*\\n)*?\\[launcher\\] footlights section: the games\\n(?:.*\\n)*?\\[launcher\\] footlights section: the language\\n(?:.*\\n)*?\\[launcher\\] footlights section: the bar",
+  "\\[launcher\\] test input: pad_y\\n(?:.*\\n)*?\\[offscreen\\] disc picker: not shown"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

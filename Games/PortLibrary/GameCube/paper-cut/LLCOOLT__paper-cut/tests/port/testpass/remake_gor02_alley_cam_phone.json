@@ -1,0 +1,62 @@
+{
+ "desc": "Remake look, Rogueport East (gor_02) at phone landscape (1560x720, the window's aspect): Mario walks from the street round onto the back alley path; with the GameCube road on its back curve (C_ground_ok) the remake road flips to its back set (its back curve and that curve's stop and slit curves), so the camera swings behind the alley as the GameCube's does (the gor_01 report's camera miss, same rule)",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_WINDOW_SIZE": "1560x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MUSIC_LOG": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "background_input": 1,
+  "aspect_ratio": 6,
+  "remake_look": 1,
+  "remake_rooms": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "shot b0_street",
+  "hold up 120",
+  "hold left 150",
+  "hold up 120",
+  "shot b1",
+  "hold right 100",
+  "shot b2",
+  "hold right 100",
+  "shot b3",
+  "hold right 100",
+  "wait 60",
+  "shot b4_alley",
+  "end"
+ ],
+ "expect_shots": [
+  "b0_street",
+  "b1",
+  "b2",
+  "b3",
+  "b4_alley"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake-cam\\] gor_02: back set \\(the GameCube road on C_ground_ok\\)"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600
+}

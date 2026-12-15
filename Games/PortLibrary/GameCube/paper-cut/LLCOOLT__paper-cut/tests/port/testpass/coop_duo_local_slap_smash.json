@@ -1,0 +1,54 @@
+{
+ "desc": "Duo moves on one screen (couch co-op, player 2 plays Ms. Mowz): in hei_03's script battle Mario takes Slap Smash (TTYD_AUTO_DUO, from the end of his move list) and both halves run with their action commands; the move's whole animation recorded; player 2 seated by a scripted controller 2 (TTYD_P2_PRESS) pressing on the partner's cues: 'Co-op and versus' needs two players, and without one the auto battle never took the duo move; both halves hit (a half whose foe the other felled goes on to the next foe)",
+ "groups": [
+  "coop",
+  "duo",
+  "review"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "duo_moves": 1,
+  "second_player": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_PARTY": "7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_DUO": "slap_smash",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_P1_PRESS": "a@ac",
+  "TTYD_P2_PRESS": "a@ac"
+ },
+ "input": [
+  "wait 60",
+  "give 148",
+  "battle 4",
+  "wait_seq 4 1200",
+  "shot clip_start",
+  "wait 1500",
+  "shot clip_end",
+  "wait_seq 2 4000",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Duo move: Slap Smash",
+  "shows": "the battle's first turns -> the duo move, both halves"
+ },
+ "log_must": [
+  "^\\[duo\\] half 0 hits: power \\d+",
+  "^\\[duo\\] half 1 hits: power \\d+",
+  "^\\[duo\\] results: Mario \\d, the partner \\d",
+  "\\[input\\] battle with "
+ ],
+ "timeout": 500,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

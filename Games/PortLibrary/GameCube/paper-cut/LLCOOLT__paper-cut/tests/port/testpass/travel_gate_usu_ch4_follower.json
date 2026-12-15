@@ -1,0 +1,38 @@
+{
+ "desc": "Fast travel refused in Twilight Town while Doopliss has Mario's name (story 205) with a guest following (party 10, Punio): refused for the story's stretch (usu_00.c bero_oshimodo: the town's pipe pushes Mario back), as without a guest; a guest alone refuses nothing (GitHub #123) (hub trip: travel 0, Rogueport)",
+ "groups": [
+  "travel",
+  "travel_gate",
+  "gh123"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "fast_travel": 1
+ },
+ "env": {
+  "TTYD_MAP": "usu_00",
+  "TTYD_STORY": "205",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_gate.txt"
+ },
+ "input": [
+  "wait 120",
+  "party 10",
+  "wait 60",
+  "travel 0",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "\\[travel\\] refused: Not now: the story keeps Mario in this area\\."
+ ],
+ "log_must_not": [
+  "\\[travel\\] (asked|trip)",
+  "following Mario"
+ ],
+ "timeout": 300
+}

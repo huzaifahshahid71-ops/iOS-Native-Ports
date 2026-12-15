@@ -1,0 +1,121 @@
+{
+ "desc": "Each in their own game online, a battle shared (the Lab online_own alone on; the pick -1 set by TTYD_SYNC_PICK as setup: picking it from the page is cov_online_own_back_pad): two games linked in a relay room in Petal Meadows (hei_02, story 11), the host in at the west door, the guest at the east, each walking their own Mario; the host walks into an enemy (fight: a real touch in the field) and the battle invites the guest, free in the same room; the guest's game loads it and plays the partner's side; won, both are back in their own field. Checked: own mode on both, the invitation, both games loading the battle (host player 1, guest player 2), the fight won, the shared battle's end on both. Shots: the battle on the guest's screen, both back in the field. (Not covered here: an item picked up in one game merged into the other, and a scene pulling the other player in: hei_02 has no field item or walk-in scene.)",
+ "groups": [
+  "cov_060",
+  "lab_online_own"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "hei_02,w_bero",
+  "TTYD_STORY": "11",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "online_own",
+  "TTYD_SET_lab_online_own": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_SET_lab_online_own": "1"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "wait_peer free 9000",
+     "wait 60",
+     "shot clip_start",
+     "fight 3000",
+     "wait 60",
+     "shot host_after_battle",
+     "wait_peer field 6000",
+     "wait 300",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "log_must": [
+     "co-op: the host's pick -1 \\(0, 0\\)",
+     "battle \\d+: .* here with the other player in the room: invited",
+     "battle \\d+: both games load the battle \\(player 1, Mario\\)",
+     "battle \\d+: the shared battle begins",
+     "fight enemy: beaten after \\d+ frames",
+     "battle \\d+: the shared battle ends \\(back in the field\\)"
+    ],
+    "log_must_not": [
+     "labs: online_own off"
+    ],
+    "allow_failures": [
+     "stuck"
+    ],
+    "expect_shots": [
+     "host_after_battle"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait_seq 4 6000",
+     "until battle menu 3600",
+     "wait 20",
+     "shot battle_both",
+     "wait_seq 2 12000",
+     "wait 120",
+     "until still 900",
+     "shot guest_after_battle",
+     "wait 900"
+    ],
+    "env": {
+     "TTYD_MAP": "hei_02,e_bero",
+     "TTYD_SET_lab_online_own": "1"
+    },
+    "log_must": [
+     "co-op: the host picked -1 \\(0, 0\\)",
+     "battle \\d+: both games load the battle \\(player 2, the partner\\)",
+     "battle \\d+: the shared battle ends \\(back in the field\\)"
+    ],
+    "log_must_not": [
+     "labs: online_own off"
+    ],
+    "allow_failures": [
+     "stuck"
+    ],
+    "expect_shots": [
+     "battle_both",
+     "guest_after_battle"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 6000,
+  "step": 20,
+  "feature": "Each in their own game",
+  "shows": "each in their own game: the host's battle invites the guest, both fight it, back to their own"
+ },
+ "timeout": 1500
+}

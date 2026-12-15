@@ -1,0 +1,82 @@
+{
+ "desc": "Pixls v2: Piccolo in Flurrie's place, her own Song on the partner button (hei_01, Petal Meadows' foes): she floats by Mario's head and plays (A_1, A_2), Mario walks back west (away from the path's Goomba) with his steps ringing, every 2 s a pulse lulls the foes in reach; the song ends by itself after SPM's 290 frames (A_3). Never a frame of Flurrie or her gust",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_piccolo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 25,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": 99
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_5": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "fight 1800",
+  "wait_battle 4000",
+  "press_until_control b 3000",
+  "wait 30",
+  "goto -322 0 -10",
+  "wait 40",
+  "wait 30",
+  "where offbridge",
+  "shot clip_start",
+  "press x",
+  "wait 60",
+  "shot playing",
+  "hold left 60",
+  "shot walking",
+  "wait 130",
+  "shot pulse",
+  "hold right 30",
+  "wait 60",
+  "wait 1",
+  "wait 40",
+  "shot stopped",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Piccolo: song on$",
+  "^\\[pixl\\] Piccolo: Mario's footsteps ring$",
+  "^\\[pixl\\] Piccolo: song off \\(the song ends after ",
+  "where: map 'hei_01', .*control 1, .*partner 5 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixls v2: Piccolo's Song",
+  "shows": "song on -> steps ring -> a pulse -> song off"
+ },
+ "clean_frame": true
+}

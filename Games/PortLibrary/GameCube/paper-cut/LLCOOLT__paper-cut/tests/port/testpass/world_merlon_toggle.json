@@ -1,0 +1,112 @@
+{
+ "desc": "Modes in the world, off and on: Merlon's talk at his table (gor_02) ends with no offer while Battle puzzles and the dojo are off, and while Modes in the world is off; on again, the offer comes back (no reload)",
+ "groups": [
+  "world_entrances",
+  "world_game_hosts"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02,w_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_puzzles": "0",
+  "TTYD_SET_mode_on_dojo": "0"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto -321 0 40",
+  "wait 30",
+  "hold up 6",
+  "wait 20",
+  "shot merlon_outside",
+  "press a",
+  "until message typed 900",
+  "shot portent",
+  "press_until_control a 3000",
+  "wait 60",
+  "where portent_told",
+  "goto -321 0 -10",
+  "wait 30",
+  "hold up 20",
+  "wait 10",
+  "press a",
+  "until control 600",
+  "wait 60",
+  "goto A_power_up",
+  "wait 30",
+  "hold up 4",
+  "wait 20",
+  "shot room_merlon",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot own_talk",
+  "press_until_control a 2000",
+  "wait 30",
+  "shot modes_off",
+  "setting mode_on_puzzles 1",
+  "setting mode_on_dojo 1",
+  "setting world_entrances 0",
+  "wait 30",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot own_talk2",
+  "press_until_control a 2000",
+  "wait 30",
+  "shot setting_off",
+  "setting world_entrances 1",
+  "wait 30",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot own_talk3",
+  "press_until_choice a 2000",
+  "until message typed 900",
+  "wait 24",
+  "shot choice_back",
+  "press b",
+  "until control 900",
+  "wait 30",
+  "shot never_mind",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "modes_off",
+  "setting_off",
+  "choice_back",
+  "never_mind"
+ ],
+ "log_must": [
+  "(?s)pc_we_merlon in gor_02: the game's own host, its talk over: no offer.*setting world_entrances = 0.*its talk over: no offer.*setting world_entrances = 1.*pc_we_merlon in gor_02: the game's own host, its talk over: the offer",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] error: "
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

@@ -1,0 +1,1181 @@
+diff --git a/runner/src/frontend.cpp b/runner/src/frontend.cpp
+index 8cbd6a2..a5c8244 100644
+--- a/runner/src/frontend.cpp
++++ b/runner/src/frontend.cpp
+@@ -33,6 +33,7 @@
+ #include "runtime_arm.h"
+ #include "scheduler.h"
+ #include "savestate_slots.h"
++#include "state.h"
+ #include "spu.h"
+ #include "title_patches.h"
+ #if defined(NDS_HAVE_COMPUTE_RENDERER)
+@@ -214,6 +215,10 @@ void observe_top_black_bands(const uint32_t* pixels, uint64_t frame,
+ #endif
+ #include "recomp_runtime_ui.h"
+ 
++#include "ui/guest_ui_state.hpp"
++#include "ui/settings_overlay.hpp"
++#include "ui/remaster_hud.hpp"
++
+ #include "frontend_latency.h"
+ 
+ namespace {
+@@ -277,6 +282,8 @@ namespace {
+ #define SDL_CONTROLLER_BUTTON_A SDL_GAMEPAD_BUTTON_SOUTH
+ #define SDL_CONTROLLER_BUTTON_B SDL_GAMEPAD_BUTTON_EAST
+ #define SDL_CONTROLLER_BUTTON_BACK SDL_GAMEPAD_BUTTON_BACK
++#undef SDL_CONTROLLER_BUTTON_GUIDE
++#define SDL_CONTROLLER_BUTTON_GUIDE SDL_GAMEPAD_BUTTON_GUIDE
+ #define SDL_CONTROLLER_BUTTON_DPAD_DOWN SDL_GAMEPAD_BUTTON_DPAD_DOWN
+ #define SDL_CONTROLLER_BUTTON_DPAD_LEFT SDL_GAMEPAD_BUTTON_DPAD_LEFT
+ #define SDL_CONTROLLER_BUTTON_DPAD_RIGHT SDL_GAMEPAD_BUTTON_DPAD_RIGHT
+@@ -729,6 +736,7 @@ constexpr uint32_t kAudioCapacityFrames = 65536;
+ struct AudioQueue {
+     // Host output only. Consumption, guest mixing and pacing remain active.
+     bool output_muted = false;
++    std::atomic<int> volume_percent{100};
+ #if !defined(NDS_HAVE_SDL3)
+     std::array<int16_t, kAudioCapacityFrames * 2> samples{};
+     uint32_t read = 0;
+@@ -987,6 +995,25 @@ void set_touch_from_mouse(float x, float y, bool down,
+     nds_set_touch(touch_x, touch_y, true);
+ }
+ 
++void set_touch_from_rect(float x, float y, bool down, const SDL_Rect& rect) {
++    if (!down || rect.w <= 0 || rect.h <= 0 || x < rect.x ||
++        x >= rect.x + rect.w || y < rect.y || y >= rect.y + rect.h) {
++        nds_set_touch(0, 0, false);
++        return;
++    }
++    const float scaled_x =
++        (x - static_cast<float>(rect.x)) * kScreenWidth /
++        static_cast<float>(rect.w);
++    const float scaled_y =
++        (y - static_cast<float>(rect.y)) * kScreenHeight /
++        static_cast<float>(rect.h);
++    const auto touch_x = static_cast<uint16_t>(std::clamp<int>(
++        static_cast<int>(scaled_x), 0, kScreenWidth - 1));
++    const auto touch_y = static_cast<uint16_t>(std::clamp<int>(
++        static_cast<int>(scaled_y), 0, kScreenHeight - 1));
++    nds_set_touch(touch_x, touch_y, true);
++}
++
+ uint32_t audio_queue_count(const NdsAudioDevice& device, AudioQueue& queue) {
+     if (!device) return 0;
+ #if defined(NDS_HAVE_SDL3)
+@@ -1017,6 +1044,14 @@ uint32_t drain_audio(const NdsAudioDevice& device, AudioQueue& queue,
+             std::copy_n(owned_pcm->data()+pcm_offset,frames*2u,samples.data());
+             pcm_offset+=frames*2u;
+         }
++        const int volume = queue.volume_percent.load(std::memory_order_relaxed);
++        if (volume < 100) {
++            const int clamped = std::clamp(volume, 0, 100);
++            for (uint32_t i = 0; i < frames * 2u; ++i) {
++                samples[i] = static_cast<int16_t>(
++                    (static_cast<int32_t>(samples[i]) * clamped) / 100);
++            }
++        }
+         bool pushed = false;
+         while (!pushed) {
+ #if defined(NDS_HAVE_SDL3)
+@@ -1180,121 +1215,12 @@ uint64_t framebuffer_rgb_fnv(int screen) {
+     return hash;
+ }
+ 
+-constexpr const char* kRuntimeMouseSensitivityKey =
+-    "input.mouse_sensitivity";
+-constexpr const char* kRuntimeResumeKey = "system.resume";
+-constexpr const char* kRuntimeQuitKey = "system.quit";
+-
+-struct RuntimeMenuState {
+-    NdsFrontendOptions* options = nullptr;
+-    bool* running = nullptr;
+-    bool close_requested = false;
+-};
+-
+-bool save_runtime_mouse_sensitivity(const std::string& path, uint16_t value) {
+-    if (path.empty()) return false;
+-    std::filesystem::path settings(path);
+-    std::error_code error;
+-    if (!settings.parent_path().empty()) {
+-        std::filesystem::create_directories(settings.parent_path(), error);
+-        if (error) return false;
+-    }
+-
+-    std::vector<std::string> lines;
+-    bool found = false;
+-    bool saw_version = false;
+-    {
+-        std::ifstream in(settings);
+-        std::string line;
+-        while (std::getline(in, line)) {
+-            const size_t equals = line.find('=');
+-            if (equals != std::string::npos) {
+-                const std::string key = line.substr(0, equals);
+-                if (key == "settings_version") saw_version = true;
+-                if (key == "mouse_sensitivity") {
+-                    line = "mouse_sensitivity=" + std::to_string(value);
+-                    found = true;
+-                }
+-            }
+-            lines.push_back(line);
+-        }
+-    }
+-    if (!saw_version)
+-        lines.insert(lines.begin(), "settings_version=12");
+-    if (!found)
+-        lines.push_back("mouse_sensitivity=" + std::to_string(value));
+-
+-    std::ofstream out(settings, std::ios::trunc);
+-    if (!out) return false;
+-    for (const std::string& line : lines)
+-        out << line << '\n';
+-    return static_cast<bool>(out);
+-}
+-
+-int runtime_menu_get_value(void* context, const RecompRuntimeUiItem* item,
+-                           int* value_out) {
+-    auto* state = static_cast<RuntimeMenuState*>(context);
+-    if (!state || !state->options || !item || !value_out) return 0;
+-    if (std::strcmp(item->key, kRuntimeMouseSensitivityKey) == 0) {
+-        *value_out = state->options->relative_mouse_sensitivity;
+-        return 1;
+-    }
+-    return 0;
+-}
+-
+-int runtime_menu_set_value(void* context, const RecompRuntimeUiItem* item,
+-                           int value) {
+-    auto* state = static_cast<RuntimeMenuState*>(context);
+-    if (!state || !state->options || !item) return 0;
+-    if (std::strcmp(item->key, kRuntimeMouseSensitivityKey) == 0) {
+-        if (value < 10 || value > 400) return 0;
+-        state->options->relative_mouse_sensitivity =
+-            static_cast<uint16_t>(value);
+-        std::fprintf(stderr, "[sdl] mouse sensitivity set to %d%%\n", value);
+-        return 1;
+-    }
+-    return 0;
+-}
+-
+-int runtime_menu_run_action(void* context, const RecompRuntimeUiItem* item) {
+-    auto* state = static_cast<RuntimeMenuState*>(context);
+-    if (!state || !item) return 0;
+-    if (std::strcmp(item->key, kRuntimeResumeKey) == 0) {
+-        state->close_requested = true;
+-        return 1;
+-    }
+-    if (std::strcmp(item->key, kRuntimeQuitKey) == 0) {
+-        if (state->running) *state->running = false;
+-        return 1;
+-    }
+-    return 0;
+-}
+-
+-int runtime_menu_is_enabled(void* context, const RecompRuntimeUiItem* item) {
+-    auto* state = static_cast<RuntimeMenuState*>(context);
+-    if (!state || !state->options || !item) return 0;
+-    if (std::strcmp(item->key, kRuntimeMouseSensitivityKey) == 0)
+-        return state->options->relative_mouse_touch ? 1 : 0;
+-    return 1;
+-}
+-
+-void runtime_menu_save(void* context) {
+-    auto* state = static_cast<RuntimeMenuState*>(context);
+-    if (!state || !state->options) return;
+-    if (save_runtime_mouse_sensitivity(
+-            state->options->runtime_settings_path,
+-            state->options->relative_mouse_sensitivity)) {
+-        std::fprintf(stderr,
+-                     "[sdl] saved mouse sensitivity to runtime settings\n");
+-    }
+-}
+-
+ bool runtime_menu_key_input(SDL_Scancode scancode,
+                             RecompRuntimeUiInput* input) {
+     if (!input) return false;
+     switch (scancode) {
+         case SDL_SCANCODE_ESCAPE:
+-            *input = RECOMP_RUNTIME_UI_INPUT_TOGGLE;
++            *input = RECOMP_RUNTIME_UI_INPUT_BACK;
+             return true;
+         case SDL_SCANCODE_BACKSPACE:
+             *input = RECOMP_RUNTIME_UI_INPUT_BACK;
+@@ -1324,9 +1250,6 @@ bool runtime_menu_controller_input(SDL_GameControllerButton button,
+                                    RecompRuntimeUiInput* input) {
+     if (!input) return false;
+     switch (button) {
+-        case SDL_CONTROLLER_BUTTON_START:
+-            *input = RECOMP_RUNTIME_UI_INPUT_TOGGLE;
+-            return true;
+         case SDL_CONTROLLER_BUTTON_BACK:
+         case SDL_CONTROLLER_BUTTON_B:
+             *input = RECOMP_RUNTIME_UI_INPUT_BACK;
+@@ -1368,9 +1291,19 @@ const uint32_t* runtime_menu_overlay(RecompRuntimeUi* ui,
+     return surface.data();
+ }
+ 
++enum class SkyPostFilter : uint8_t {
++    None = 0,
++    LcdGrid = 1,
++    CrtScanline = 2,
++};
++
+ struct FrontendPresentation {
+     bool separate = false;
+     bool gl_top = false;
++    bool single_screen = false;
++    bool bottom_main = false;
++    bool show_inset = false;
++    SkyPostFilter post_filter = SkyPostFilter::None;
+     SDL_Window* windows[2]{};
+     SDL_Renderer* renderers[2]{};
+     SDL_Texture* textures[2]{};
+@@ -1610,6 +1543,14 @@ bool set_texture_scale_nearest(SDL_Texture* texture) {
+ #endif
+ }
+ 
++bool set_texture_scale_linear(SDL_Texture* texture) {
++#if defined(NDS_HAVE_SDL3)
++    return SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
++#else
++    return SDL_SetTextureScaleMode(texture, SDL_ScaleModeLinear) == 0;
++#endif
++}
++
+ void render_texture(SDL_Renderer* renderer, SDL_Texture* texture,
+                     const SDL_Rect* destination) {
+ #if defined(NDS_HAVE_SDL3)
+@@ -1948,6 +1889,36 @@ bool create_presentation(const NdsFrontendOptions& options,
+     return true;
+ }
+ 
++void draw_post_filter(SDL_Renderer* renderer, const SDL_Rect& destination,
++                      SkyPostFilter filter) {
++    if (filter == SkyPostFilter::None || destination.w <= 0 ||
++        destination.h <= 0) {
++        return;
++    }
++    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
++    if (filter == SkyPostFilter::CrtScanline) {
++        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 72);
++        for (int y = destination.y; y < destination.y + destination.h; y += 2) {
++            render_line(renderer, destination.x, y,
++                        destination.x + destination.w - 1, y);
++        }
++    } else if (filter == SkyPostFilter::LcdGrid) {
++        const int step_x = std::max(1, destination.w / kScreenWidth);
++        const int step_y = std::max(1, destination.h / kScreenHeight);
++        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 28);
++        for (int x = destination.x; x < destination.x + destination.w;
++             x += step_x) {
++            render_line(renderer, x, destination.y,
++                        x, destination.y + destination.h - 1);
++        }
++        for (int y = destination.y; y < destination.y + destination.h;
++             y += step_y) {
++            render_line(renderer, destination.x, y,
++                        destination.x + destination.w - 1, y);
++        }
++    }
++}
++
+ void render_screen(FrontendPresentation& presentation, int screen,
+                    const SDL_Rect& destination) {
+     SDL_Renderer* renderer = presentation.renderers[screen];
+@@ -1961,6 +1932,123 @@ void render_screen(FrontendPresentation& presentation, int screen,
+         source = presentation.sample_targets[screen];
+     }
+     render_texture(renderer, source, &destination);
++    draw_post_filter(renderer, destination, presentation.post_filter);
++}
++
++void apply_sky_shader_filter(FrontendPresentation& presentation,
++                             skyrecomp::shaders::ShaderFilterPreset filter) {
++    bool linear = true;
++    presentation.post_filter = SkyPostFilter::None;
++    switch (filter) {
++        case skyrecomp::shaders::ShaderFilterPreset::Nearest:
++        case skyrecomp::shaders::ShaderFilterPreset::Pixellate:
++            linear = false;
++            break;
++        case skyrecomp::shaders::ShaderFilterPreset::NdsLcdSubpixelGrid:
++            presentation.post_filter = SkyPostFilter::LcdGrid;
++            break;
++        case skyrecomp::shaders::ShaderFilterPreset::CrtScanline:
++            presentation.post_filter = SkyPostFilter::CrtScanline;
++            break;
++        case skyrecomp::shaders::ShaderFilterPreset::SharpBilinear:
++        default:
++            break;
++    }
++    for (int screen = 0; screen < 2; ++screen) {
++        if (presentation.textures[screen]) {
++            (linear ? set_texture_scale_linear : set_texture_scale_nearest)(
++                presentation.textures[screen]);
++        }
++        if (presentation.sample_targets[screen]) {
++            (linear ? set_texture_scale_linear : set_texture_scale_nearest)(
++                presentation.sample_targets[screen]);
++        }
++    }
++}
++
++bool resize_top_screen_texture(
++    FrontendPresentation& presentation, int width,
++    skyrecomp::shaders::ShaderFilterPreset filter) {
++    if (width <= 0 || presentation.renderers[0] == nullptr) return false;
++    SDL_Texture* new_texture = SDL_CreateTexture(
++        presentation.renderers[0], SDL_PIXELFORMAT_ARGB8888,
++        SDL_TEXTUREACCESS_STREAMING, width, kScreenHeight);
++    if (new_texture == nullptr) return false;
++    SDL_Texture* new_sample = nullptr;
++    if (presentation.sample_scale > 1) {
++        new_sample = SDL_CreateTexture(
++            presentation.renderers[0], SDL_PIXELFORMAT_ARGB8888,
++            SDL_TEXTUREACCESS_TARGET, width * presentation.sample_scale,
++            kScreenHeight * presentation.sample_scale);
++        if (new_sample == nullptr) {
++            SDL_DestroyTexture(new_texture);
++            return false;
++        }
++    }
++    if (presentation.textures[0] != nullptr) {
++        SDL_DestroyTexture(presentation.textures[0]);
++    }
++    if (presentation.sample_targets[0] != nullptr) {
++        SDL_DestroyTexture(presentation.sample_targets[0]);
++    }
++    presentation.textures[0] = new_texture;
++    presentation.sample_targets[0] = new_sample;
++    presentation.screen_widths[0] = width;
++    apply_sky_shader_filter(presentation, filter);
++    return true;
++}
++
++void apply_single_screen_presentation(FrontendPresentation& presentation,
++                                      bool single_screen) {
++    if (presentation.separate) {
++        if (!presentation.windows[1]) return;
++        if (single_screen)
++            SDL_HideWindow(presentation.windows[1]);
++        else
++            SDL_ShowWindow(presentation.windows[1]);
++        return;
++    }
++    if (!presentation.windows[0] || !presentation.renderers[0]) return;
++    const auto window_flags = SDL_GetWindowFlags(presentation.windows[0]);
++    const bool fullscreen = (window_flags & SDL_WINDOW_FULLSCREEN) != 0;
++    int window_w = 0;
++    int window_h = 0;
++    SDL_GetWindowSize(presentation.windows[0], &window_w, &window_h);
++    const int canvas_w = presentation.canvas_width;
++    const int stacked_h = kScreenHeight * 2;
++    const int logical_h = single_screen ? kScreenHeight : stacked_h;
++    if (!fullscreen && window_w > 0 && window_h > 0) {
++        const int scale = std::max(1, window_w / std::max(1, canvas_w));
++        SDL_SetWindowSize(presentation.windows[0], canvas_w * scale,
++                          logical_h * scale);
++    }
++    set_render_logical_size(presentation.renderers[0], canvas_w, logical_h);
++}
++
++SDL_Rect single_screen_inset_rect(
++    const FrontendPresentation& presentation) {
++    constexpr int kInsetWidth = 144;
++    constexpr int kMargin = 8;
++    const int main_width = presentation.bottom_main
++        ? presentation.screen_widths[1]
++        : presentation.screen_widths[0];
++    const int source_width = presentation.bottom_main
++        ? presentation.screen_widths[0]
++        : presentation.screen_widths[1];
++    const int inset_height = kInsetWidth * kScreenHeight /
++                             std::max(1, source_width);
++    return {main_width + kMargin, kMargin, kInsetWidth, inset_height};
++}
++
++SDL_Rect single_screen_bottom_rect(
++    const FrontendPresentation& presentation) {
++    if (presentation.bottom_main) {
++        return {0, 0, presentation.screen_widths[1], kScreenHeight};
++    }
++    if (presentation.show_inset) {
++        return single_screen_inset_rect(presentation);
++    }
++    return {0, 0, 0, 0};
+ }
+ 
+ struct PresentationTicks {
+@@ -2154,20 +2242,38 @@ PresentationTicks present_screens(FrontendPresentation& presentation,
+         start = SDL_GetPerformanceCounter();
+         SDL_SetRenderDrawColor(renderer, 20, 20, 20, 255);
+         SDL_RenderClear(renderer);
+-        const SDL_Rect top_rect{
+-            (presentation.canvas_width -
+-             presentation.screen_widths[0]) / 2,
+-            0, presentation.screen_widths[0], kScreenHeight};
+-        const SDL_Rect bottom_rect{
+-            (presentation.canvas_width -
+-             presentation.screen_widths[1]) / 2,
+-            kScreenHeight, presentation.screen_widths[1], kScreenHeight};
+-        render_screen(presentation, 0, top_rect);
+-        render_screen(presentation, 1, bottom_rect);
+-        if (virtual_stylus_visible)
+-            draw_virtual_stylus(renderer, bottom_rect,
+-                                virtual_stylus_x, virtual_stylus_y);
+-        draw_savestate_notice(renderer, bottom_rect, savestate_notice);
++        if (presentation.single_screen) {
++            const int main_screen = presentation.bottom_main ? 1 : 0;
++            const int main_width = presentation.bottom_main
++                ? presentation.screen_widths[1]
++                : presentation.screen_widths[0];
++            const SDL_Rect main_rect{0, 0, main_width, kScreenHeight};
++            render_screen(presentation, main_screen, main_rect);
++            if (presentation.show_inset) {
++                const int inset_screen = presentation.bottom_main ? 0 : 1;
++                const SDL_Rect inset =
++                    single_screen_inset_rect(presentation);
++                SDL_SetRenderDrawColor(renderer, 20, 20, 20, 255);
++                fill_rect(renderer, inset);
++                render_screen(presentation, inset_screen, inset);
++            }
++            draw_savestate_notice(renderer, main_rect, savestate_notice);
++        } else {
++            const SDL_Rect top_rect{
++                (presentation.canvas_width -
++                 presentation.screen_widths[0]) / 2,
++                0, presentation.screen_widths[0], kScreenHeight};
++            const SDL_Rect bottom_rect{
++                (presentation.canvas_width -
++                 presentation.screen_widths[1]) / 2,
++                kScreenHeight, presentation.screen_widths[1], kScreenHeight};
++            render_screen(presentation, 0, top_rect);
++            render_screen(presentation, 1, bottom_rect);
++            if (virtual_stylus_visible)
++                draw_virtual_stylus(renderer, bottom_rect,
++                                    virtual_stylus_x, virtual_stylus_y);
++            draw_savestate_notice(renderer, bottom_rect, savestate_notice);
++        }
+         ticks.draw += SDL_GetPerformanceCounter() - start;
+         start = SDL_GetPerformanceCounter();
+         SDL_RenderPresent(renderer);
+@@ -2198,8 +2304,74 @@ PresentationTicks present_screens(FrontendPresentation& presentation,
+ 
+ } // namespace
+ 
++
++// Reads the persisted Sky aspect ratio before presentation creation. The
++// in-game menu writes this file immediately; the wider renderer width is
++// selected at launch so the GPU2D adaptive path can allocate the right
++// framebuffers and textures up front.
++uint16_t sky_saved_aspect_width(const std::string& path) {
++    int aspect = 2; // SkySettingsState defaults to 16:9.
++    if (!path.empty()) {
++        std::ifstream in(path);
++        std::string line;
++        while (std::getline(in, line)) {
++            const size_t eq = line.find('=');
++            if (eq == std::string::npos) continue;
++            std::string key = line.substr(0, eq);
++            const size_t first = key.find_first_not_of(" \t\r");
++            const size_t last = key.find_last_not_of(" \t\r");
++            if (first == std::string::npos) continue;
++            key = key.substr(first, last - first + 1);
++            if (key == "aspect_ratio") {
++                aspect = std::clamp(std::atoi(line.c_str() + eq + 1), 0, 3);
++                break;
++            }
++        }
++    }
++    static constexpr uint16_t kWidths[4] = {256, 308, 342, 448};
++    return kWidths[aspect];
++}
++
+ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+     NdsFrontendOptions options = initial_options;
++    // Title-owned adaptive widescreen is enabled only for the two verified
++    // PMD Sky revisions. Config-level `adaptive_capability` would require a
++    // single exact game.sha1, which would reject the other region.
++    const std::string& rom_sha1 = !options.savestate_rom_sha1.empty()
++        ? options.savestate_rom_sha1 : options.expected_rom_sha1;
++    const bool pmd_sky_rom =
++        rom_sha1 == "5fa96ca8d8dd6405d6cd2bad73ed68bc73a9d152" ||
++        rom_sha1 == "c838a5adf1ed32d2da8454976e5b1a1aa189c139";
++    if (pmd_sky_rom) {
++        options.adaptive_supported = NDS_ADAPTIVE_TOP;
++        const uint16_t saved_width =
++            sky_saved_aspect_width(options.runtime_settings_path);
++        if (saved_width > 256) {
++            options.adaptive_screens = NDS_ADAPTIVE_TOP;
++            options.adaptive_max_width[0] = saved_width;
++        } else {
++            options.adaptive_screens = NDS_ADAPTIVE_NONE;
++        }
++        options.adaptive_hud_anchor = true;
++        nds_gpu2d_set_adaptive_hud_anchor(true,
++                                          options.adaptive_hud_center_width);
++    }
++    if (options.adaptive_screens & NDS_ADAPTIVE_TOP) {
++        const uint16_t requested_width =
++            std::max<uint16_t>(options.adaptive_max_width[0], 256);
++        if (!nds_gpu3d_set_output_width(requested_width)) {
++            std::fprintf(stderr,
++                         "[sdl] adaptive width %u unavailable; using native "
++                         "256px instead\n",
++                         static_cast<unsigned>(requested_width));
++            options.adaptive_screens = NDS_ADAPTIVE_NONE;
++            options.adaptive_max_width[0] = 256;
++            options.adaptive_max_width[1] = 256;
++        } else {
++            std::fprintf(stderr, "[sdl] Sky widescreen width: %u\n",
++                         static_cast<unsigned>(requested_width));
++        }
++    }
+     SDL_SetMainReady();
+     // SDL_INIT_TIMER matters on Windows: it raises the OS timer resolution
+     // to 1 ms (SDL_HINT_TIMER_RESOLUTION default). Without it SDL_Delay(1)
+@@ -2235,8 +2407,27 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+         ? 0 : (presentation.canvas_width - presentation.screen_widths[0]) / 2;
+     const NdsLogicalRect stacked_top_screen{
+         top_content_left, 0, presentation.screen_widths[0], kScreenHeight};
+-    const NdsLogicalRect stacked_bottom_touch{
+-        bottom_content_left, kScreenHeight, kScreenWidth, kScreenHeight};
++    auto bottom_touch_rect = [&]() -> NdsLogicalRect {
++        if (presentation.single_screen) {
++            const SDL_Rect bottom = single_screen_bottom_rect(presentation);
++            return {bottom.x, bottom.y, bottom.w, bottom.h};
++        }
++        return {bottom_content_left, kScreenHeight, kScreenWidth,
++                kScreenHeight};
++    };
++    auto host_touch = [&](float x, float y, bool down) {
++        if (presentation.single_screen) {
++            const SDL_Rect bottom = single_screen_bottom_rect(presentation);
++            if (bottom.w <= 0 || bottom.h <= 0) {
++                if (down) nds_set_touch(0, 0, false);
++                return;
++            }
++            set_touch_from_rect(x, y, down, bottom);
++        } else {
++            set_touch_from_mouse(x, y, down, options.screen_layout,
++                                 bottom_logical_width);
++        }
++    };
+     std::fprintf(stderr,
+         "[sdl] layout=%s fullscreen=%s adaptive=%s supersampling=%ux aa=%ux "
+         "internal=%ux\n",
+@@ -2419,7 +2610,7 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+ 
+     std::fprintf(stderr,
+         "[sdl] controls: gamepad=Player 1 | bottom mouse=touch | "
+-        "Esc=settings%s\n",
++        "F1/Guide/Select+Start=settings | Esc=close/quit%s\n",
+         options.tab_turbo ? " | hold Tab=turbo" : "");
+     std::fputs("[sdl] keyboard:", stderr);
+     for (size_t row = 0; row < options.keyboard_bindings.size(); ++row)
+@@ -2508,6 +2699,11 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+     SDL_JoystickID controller_id = controller
+         ? sdl_controller_id(controller)
+         : -1;
++    bool pad_select_held = false;
++    bool pad_start_held = false;
++    bool prev_guide_chord_held = false;
++    bool controller_axis_capture_armed = true;
++    bool controller_capture_was_active = false;
+     uint16_t keyboard_pressed = 0;
+     uint16_t controller_pressed = 0;
+     uint16_t mouse_pressed = 0;
+@@ -2525,37 +2721,75 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+     publish_keys();
+     nds_set_touch(0, 0, false);
+     bool running = true;
+-    RuntimeMenuState runtime_menu_state{&options, &running, false};
+-    static const RecompRuntimeUiItem runtime_menu_items[] = {
+-        {kRuntimeMouseSensitivityKey, "Input", "Mouse sensitivity",
+-         "Prime Controls relative aim speed.",
+-         RECOMP_RUNTIME_UI_INT, 10, 400, 1, nullptr, 0, nullptr},
+-        {kRuntimeResumeKey, "System", "Resume game",
+-         "Close settings and return to the game.",
+-         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+-        {kRuntimeQuitKey, "System", "Quit",
+-         "Close the runner.",
+-         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+-    };
+-    RecompRuntimeUiConfig runtime_menu_config{};
+-    runtime_menu_config.title = "Metroid Prime Hunters";
+-    runtime_menu_config.subtitle = "Runtime Settings";
+-    runtime_menu_config.items = runtime_menu_items;
+-    runtime_menu_config.item_count =
+-        sizeof(runtime_menu_items) / sizeof(runtime_menu_items[0]);
+-    runtime_menu_config.callbacks.context = &runtime_menu_state;
+-    runtime_menu_config.callbacks.get_value = runtime_menu_get_value;
+-    runtime_menu_config.callbacks.set_value = runtime_menu_set_value;
+-    runtime_menu_config.callbacks.run_action = runtime_menu_run_action;
+-    runtime_menu_config.callbacks.is_enabled = runtime_menu_is_enabled;
+-    runtime_menu_config.callbacks.save = runtime_menu_save;
+-    runtime_menu_config.theme = "nds";
+-    runtime_menu_config.accept_label = "A / Enter";
+-    runtime_menu_config.back_label = "B / Backspace";
+-    RecompRuntimeUi* runtime_ui =
+-        recomp_runtime_ui_create(&runtime_menu_config);
++    skyrecomp::ui::SkySettingsState initial_settings;
++    initial_settings.controller_bindings = options.gamepad_bindings;
++    initial_settings.keyboard_bindings = options.keyboard_bindings;
++    if (options.custom_gamepad_bindings) {
++        initial_settings.controller_preset =
++            skyrecomp::ui::ControllerRemapPreset::Custom;
++    }
++    skyrecomp::ui::SkySettingsOverlay settings_overlay(initial_settings);
++    std::filesystem::path settings_path;
++    if (!options.runtime_settings_path.empty()) {
++        settings_path = options.runtime_settings_path;
++        if (settings_overlay.LoadFromFile(settings_path)) {
++            std::fprintf(stderr, "[sdl] loaded settings from %s\n",
++                         settings_path.string().c_str());
++        }
++    }
++    settings_overlay.BindRuntimeConsumers({
++        .on_audio_settings_changed =
++            [&audio_queue](int volume, bool muted) {
++                audio_queue.volume_percent.store(
++                    muted ? 0 : std::clamp(volume, 0, 100),
++                    std::memory_order_relaxed);
++            },
++        .on_controller_bindings_changed =
++            [&options](const skyrecomp::ui::BindingArray& bindings) {
++                options.gamepad_bindings = bindings;
++                options.custom_gamepad_bindings = true;
++            },
++        .on_keyboard_bindings_changed =
++            [&options](const skyrecomp::ui::BindingArray& bindings) {
++                options.keyboard_bindings = bindings;
++            },
++        .config_file_path = settings_path,
++    });
++    apply_sky_shader_filter(
++        presentation, settings_overlay.GetState().shader_filter);
++    auto applied_shader_filter = settings_overlay.GetState().shader_filter;
++    auto applied_aspect_ratio = settings_overlay.GetState().aspect_ratio;
++    auto applied_hud_layout = settings_overlay.GetState().hud_layout;
++    presentation.single_screen =
++        applied_hud_layout == skyrecomp::gpu2d::HudLayoutMode::SingleScreenModern;
++    if (presentation.single_screen) {
++        apply_single_screen_presentation(presentation, true);
++    }
++    skyrecomp::pmdsky::Region hud_region = skyrecomp::pmdsky::Region::NA;
++    const std::string& hud_rom_sha1 = !options.savestate_rom_sha1.empty()
++        ? options.savestate_rom_sha1 : options.expected_rom_sha1;
++    if (hud_rom_sha1 == "c838a5adf1ed32d2da8454976e5b1a1aa189c139") {
++        hud_region = skyrecomp::pmdsky::Region::EU;
++    }
++    skyrecomp::shaders::WeatherShaderPipeline weather_pipeline(
++        hud_region, skyrecomp::shaders::ShaderFilterPreset::Nearest, true);
++    if (!presentation.gl_top) {
++        const int sky_refresh_hz = window_refresh_hz(presentation.windows[0]);
++        if (sky_refresh_hz >= interpolation_min_refresh_hz) {
++            interpolation_refresh_hz = sky_refresh_hz;
++            interpolation_active =
++                settings_overlay.GetState().refresh_rate !=
++                skyrecomp::camera::RefreshRateMode::Locked_60Hz;
++        }
++    }
++    std::fprintf(stderr,
++                 "[sdl] frame interpolation: display=%dHz active=%s min=%dHz\n",
++                 interpolation_refresh_hz,
++                 interpolation_active ? "yes" : "no",
++                 interpolation_min_refresh_hz);
++    RecompRuntimeUi* runtime_ui = settings_overlay.Handle();
+     if (!runtime_ui) {
+-        std::fprintf(stderr, "[sdl] runtime menu unavailable\n");
++        std::fprintf(stderr, "[sdl] settings overlay unavailable\n");
+     }
+     bool compute_failed = false;
+     bool mouse_down = false;
+@@ -2847,7 +3081,10 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+     uint64_t shown_frames = 0;
+     uint64_t synthetic_presents = 0;
+     FrameBlendCache blend_cache{};
++    std::vector<uint32_t> present_overlay_surface;
+     uint64_t fps_frames = 0;
++    uint64_t fps_synthetic_start = 0;
++    double fps_current = 0.0;
+     uint64_t fps_start = SDL_GetPerformanceCounter();
+     const uint64_t frequency = SDL_GetPerformanceFrequency();
+     const uint64_t soak_frames = environment_u64("NDS_FRONTEND_MAX_FRAMES");
+@@ -2903,10 +3140,6 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+         publish_keys();
+     };
+     auto finish_runtime_menu_input = [&](bool was_open) {
+-        if (runtime_menu_state.close_requested) {
+-            runtime_menu_state.close_requested = false;
+-            if (runtime_ui) recomp_runtime_ui_close(runtime_ui);
+-        }
+         if (!was_open && runtime_menu_open())
+             clear_gameplay_input_for_runtime_menu();
+     };
+@@ -3306,14 +3539,30 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+                              (int)event.key.repeat);
+             }
+             if (event.type == SDL_KEYDOWN || event.type == SDL_KEYUP) {
+-                RecompRuntimeUiInput menu_input{};
+                 const SDL_Scancode scancode = sdl_event_scancode(event);
++                const bool key_down = event.type == SDL_KEYDOWN;
+                 const bool was_open = runtime_menu_open();
++                if (settings_overlay.IsCapturingBinding()) {
++                    if (key_down && !event.key.repeat)
++                        settings_overlay.CaptureKeyboardBinding(
++                            static_cast<int>(scancode));
++                    finish_runtime_menu_input(was_open);
++                    continue;
++                }
++                // F1 opens the Milestone 3 settings overlay directly. Shift+F1
++                // keeps its existing savestate-slot shortcut.
++                if (key_down && !event.key.repeat &&
++                    scancode == SDL_SCANCODE_F1 && !sdl_event_shift(event)) {
++                    settings_overlay.SetVisible(!settings_overlay.IsVisible());
++                    finish_runtime_menu_input(was_open);
++                    continue;
++                }
++                RecompRuntimeUiInput menu_input{};
+                 const bool known = runtime_menu_key_input(
+                     scancode, &menu_input);
+                 if (known && runtime_ui &&
+                     recomp_runtime_ui_handle_input(
+-                        runtime_ui, menu_input, event.type == SDL_KEYDOWN,
++                        runtime_ui, menu_input, key_down,
+                         event.key.repeat)) {
+                     finish_runtime_menu_input(was_open);
+                     continue;
+@@ -3380,11 +3629,10 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+                         // before the restored machine executes a round.
+                         publish_keys();
+                         if (mouse_down) {
+-                            set_touch_from_mouse(
++                            host_touch(
+                                 static_cast<float>(last_touch_event_x),
+                                 static_cast<float>(last_touch_event_y),
+-                                true, options.screen_layout,
+-                                bottom_logical_width);
++                                true);
+                         } else {
+                             nds_set_touch(0, 0, false);
+                         }
+@@ -3445,6 +3693,9 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+                 controller = nullptr;
+                 controller_id = -1;
+                 controller_pressed = 0;
++                pad_select_held = false;
++                pad_start_held = false;
++                prev_guide_chord_held = false;
+                 // Pad-held Prime actions must not survive the device; the
+                 // keyboard/mouse can re-press theirs on the next event.
+                 clear_mph_prime_controls();
+@@ -3453,15 +3704,43 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+             }
+             if (event.type == SDL_CONTROLLERBUTTONDOWN ||
+                 event.type == SDL_CONTROLLERBUTTONUP) {
+-                RecompRuntimeUiInput menu_input{};
+-                const bool was_open = runtime_menu_open();
+                 const auto button = static_cast<SDL_GameControllerButton>(
+                     sdl_controller_button(event));
+-                if (runtime_menu_controller_input(button, &menu_input) &&
++                const bool button_down =
++                    event.type == SDL_CONTROLLERBUTTONDOWN;
++                const bool was_open = runtime_menu_open();
++                if (settings_overlay.IsCapturingBinding()) {
++                    if (button_down)
++                        settings_overlay.CaptureControllerBinding(
++                            static_cast<int>(button) + 1);
++                    finish_runtime_menu_input(was_open);
++                    continue;
++                }
++                if (button == SDL_CONTROLLER_BUTTON_BACK)
++                    pad_select_held = button_down;
++                else if (button == SDL_CONTROLLER_BUTTON_START)
++                    pad_start_held = button_down;
++
++                const bool chord_now = pad_select_held && pad_start_held;
++                const bool guide_pressed =
++                    button_down && button == SDL_CONTROLLER_BUTTON_GUIDE;
++                // Guide and the Select+Start chord toggle the same settings
++                // overlay as F1. The chord is edge-triggered so holding both
++                // buttons cannot flicker the menu.
++                if (guide_pressed || (chord_now && !prev_guide_chord_held)) {
++                    settings_overlay.SetVisible(!settings_overlay.IsVisible());
++                    prev_guide_chord_held = chord_now;
++                    finish_runtime_menu_input(was_open);
++                    continue;
++                }
++                prev_guide_chord_held = chord_now;
++
++                RecompRuntimeUiInput menu_input{};
++                if (!chord_now &&
++                    runtime_menu_controller_input(button, &menu_input) &&
+                     runtime_ui &&
+                     recomp_runtime_ui_handle_input(
+-                        runtime_ui, menu_input,
+-                        event.type == SDL_CONTROLLERBUTTONDOWN, false)) {
++                        runtime_ui, menu_input, button_down, false)) {
+                     finish_runtime_menu_input(was_open);
+                     continue;
+                 }
+@@ -3525,7 +3804,7 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+                     ? nds_route_stacked_relative_mouse_button(
+                         options.relative_mouse_touch,
+                         relative_mouse.captured(), stacked_top_screen,
+-                        stacked_bottom_touch, event.button.x, event.button.y)
++                        bottom_touch_rect(), event.button.x, event.button.y)
+                     : NdsStackedRelativeMouseRoute::None;
+             bool virtual_stylus_mouse_consumed = false;
+             if (event.type == SDL_MOUSEBUTTONDOWN &&
+@@ -3617,9 +3896,7 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+                 last_touch_event_y = event.button.y;
+                 touch_release_pending = false;
+                 touch_frames_held = 0;
+-                set_touch_from_mouse(event.button.x, event.button.y, true,
+-                                     options.screen_layout,
+-                                     bottom_logical_width);
++                host_touch(event.button.x, event.button.y, true);
+             }
+             if (!virtual_stylus_mouse_consumed &&
+                 event.type == SDL_MOUSEBUTTONUP &&
+@@ -3633,15 +3910,11 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+                 if (touch_frames_held < 2)
+                     touch_release_pending = true;
+                 else
+-                    set_touch_from_mouse(event.button.x, event.button.y, false,
+-                                         options.screen_layout,
+-                                         bottom_logical_width);
++                    host_touch(event.button.x, event.button.y, false);
+             }
+             if (event.type == SDL_MOUSEMOTION && mouse_down &&
+                 event.motion.windowID == presentation.window_ids[1])
+-                set_touch_from_mouse(event.motion.x, event.motion.y, true,
+-                                     options.screen_layout,
+-                                     bottom_logical_width);
++                host_touch(event.motion.x, event.motion.y, true);
+             if (event.type == SDL_MOUSEMOTION &&
+                 virtual_stylus_active() &&
+                 (event.motion.windowID == presentation.window_ids[0] ||
+@@ -3693,6 +3966,85 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+                     nds_set_touch(0, 0, false);
+             }
+         }
++        const auto& sky_state = settings_overlay.GetState();
++        if (sky_state.shader_filter != applied_shader_filter) {
++            apply_sky_shader_filter(presentation, sky_state.shader_filter);
++            applied_shader_filter = sky_state.shader_filter;
++            std::fprintf(stderr, "[sdl] shader filter changed\n");
++        }
++        if (sky_state.aspect_ratio != applied_aspect_ratio) {
++            applied_aspect_ratio = sky_state.aspect_ratio;
++            if (!presentation.single_screen) {
++                std::fprintf(stderr,
++                             "[sdl] aspect ratio saved; switch to Hybrid or "
++                             "restart to apply the new widescreen width\n");
++            } else {
++                static constexpr uint16_t kAspectWidths[4] = {
++                    256, 308, 342, 448};
++                const int aspect_index = std::clamp<int>(
++                    static_cast<int>(sky_state.aspect_ratio), 0, 3);
++                const uint16_t new_width = kAspectWidths[aspect_index];
++                const uint16_t old_width = presentation.screen_widths[0];
++                if (new_width == old_width) {
++                    // No-op; keep the current renderer width.
++                } else if (!nds_gpu3d_set_output_width(new_width)) {
++                    std::fprintf(stderr,
++                                 "[sdl] aspect ratio: width %u is "
++                                 "unavailable\n",
++                                 static_cast<unsigned>(new_width));
++                } else {
++                    const uint8_t old_screens = options.adaptive_screens;
++                    const uint16_t old_max_width =
++                        options.adaptive_max_width[0];
++                    if (new_width > 256) {
++                        options.adaptive_screens = NDS_ADAPTIVE_TOP;
++                        options.adaptive_max_width[0] = new_width;
++                    } else {
++                        options.adaptive_screens = NDS_ADAPTIVE_NONE;
++                        options.adaptive_max_width[0] = 256;
++                    }
++                    if (!resize_top_screen_texture(
++                            presentation, new_width,
++                            sky_state.shader_filter)) {
++                        options.adaptive_screens = old_screens;
++                        options.adaptive_max_width[0] = old_max_width;
++                        (void)nds_gpu3d_set_output_width(old_width);
++                        std::fprintf(stderr,
++                                     "[sdl] aspect ratio: texture resize "
++                                     "failed; keeping %upx\n",
++                                     static_cast<unsigned>(old_width));
++                    } else {
++                        std::fprintf(stderr,
++                                     "[sdl] aspect ratio applied live: %upx\n",
++                                     static_cast<unsigned>(new_width));
++                    }
++                }
++            }
++        }
++        if (sky_state.hud_layout != applied_hud_layout) {
++            applied_hud_layout = sky_state.hud_layout;
++            presentation.single_screen =
++                applied_hud_layout ==
++                skyrecomp::gpu2d::HudLayoutMode::SingleScreenModern;
++            presentation.bottom_main = false;
++            presentation.show_inset = false;
++            presentation.canvas_width = presentation.screen_widths[0];
++            apply_single_screen_presentation(presentation,
++                                             presentation.single_screen);
++            std::fprintf(stderr, "[sdl] HUD layout changed\n");
++        }
++        const bool want_interpolation =
++            sky_state.refresh_rate !=
++            skyrecomp::camera::RefreshRateMode::Locked_60Hz;
++        if (want_interpolation != interpolation_active &&
++            interpolation_refresh_hz >= interpolation_min_refresh_hz &&
++            !presentation.gl_top) {
++            interpolation_active = want_interpolation;
++            blend_cache.valid = false;
++            std::fprintf(stderr, "[sdl] refresh interpolation %s (%dHz)\n",
++                         interpolation_active ? "enabled" : "disabled",
++                         interpolation_refresh_hz);
++        }
+         if (focus_release_pending) {
+             if (!any_presentation_window_focused()) {
+                 release_relative_mouse();
+@@ -3989,6 +4341,39 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+                     nds_set_touch(128, 96, true);
+             }
+         }
++        if (settings_overlay.IsCapturingControllerBinding() && controller) {
++            if (!controller_capture_was_active) {
++                controller_axis_capture_armed = false;
++                controller_capture_was_active = true;
++            }
++            if (!controller_axis_capture_armed) {
++                controller_axis_capture_armed = true;
++                for (int axis_index = 0; axis_index < 6; ++axis_index) {
++                    const auto axis = static_cast<decltype(SDL_CONTROLLER_AXIS_LEFTX)>(axis_index);
++                    const int value = SDL_GameControllerGetAxis(controller, axis);
++                    const bool neutral = axis_index >= 4 ? value <= 8000
++                        : (value >= -12000 && value <= 12000);
++                    if (!neutral) controller_axis_capture_armed = false;
++                }
++            }
++            if (controller_axis_capture_armed) {
++                for (int axis_index = 0; axis_index < 6 &&
++                     settings_overlay.IsCapturingControllerBinding(); ++axis_index) {
++                    const auto axis = static_cast<decltype(SDL_CONTROLLER_AXIS_LEFTX)>(axis_index);
++                    const int value = SDL_GameControllerGetAxis(controller, axis);
++                    if (axis_index >= 4) {
++                        if (value > 16000)
++                            settings_overlay.CaptureControllerBinding(100 + axis_index * 2);
++                    } else if (value > 18000 || value < -18000) {
++                        settings_overlay.CaptureControllerBinding(
++                            100 + axis_index * 2 + (value < 0 ? 1 : 0));
++                    }
++                }
++            }
++        } else {
++            controller_capture_was_active = false;
++            controller_axis_capture_armed = true;
++        }
+         if (options.custom_gamepad_bindings) {
+             // Button events handle digital bindings; poll signed axes here.
+             // Each row has one source, so clearing an axis row cannot release
+@@ -4164,6 +4549,153 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+             phase_adaptive_ticks+=SDL_GetPerformanceCounter()-adaptive_start;
+             observe_top_black_bands(native_top,shown_frames);
+         }
++        // Single-screen modern layout: draw the dungeon HP/belly/floor and
++        // minimap HUD over the top screen. The bottom screen remains a small
++        // touchable inset, so menus and pointer input stay reachable in one
++        // window instead of a stacked dual-screen layout.
++        const auto& frame_sky_state = settings_overlay.GetState();
++        const bool single_screen_frame =
++            presentation.single_screen && !presentation.gl_top;
++        const bool weather_bloom_frame =
++            frame_sky_state.weather_ambient_bloom;
++        const bool fps_meter_frame = frame_sky_state.show_fps_meter;
++        if ((single_screen_frame || weather_bloom_frame || fps_meter_frame) &&
++            top_pixels != nullptr && top_width > 0) {
++            BusRegion mainram{};
++            const bool have_mainram =
++                bus_get_region("mainram", &mainram) && mainram.ptr != nullptr &&
++                mainram.len != 0;
++            const skyrecomp::GuestMemoryView mem(
++                have_mainram ? mainram.ptr : nullptr,
++                have_mainram ? mainram.len : 0);
++            const size_t count = static_cast<size_t>(top_width) *
++                                 static_cast<size_t>(kScreenHeight);
++            present_overlay_surface.assign(top_pixels, top_pixels + count);
++            bool surface_changed = false;
++
++            if (weather_bloom_frame && mem.valid()) {
++                const auto weather =
++                    weather_pipeline.ReadWeatherStateFromGuest(mem);
++                if (weather.in_dungeon) {
++                    weather_pipeline.SetWeatherBloomEnabled(true);
++                    weather_pipeline.SetFilterPreset(
++                        skyrecomp::shaders::ShaderFilterPreset::Nearest);
++                    weather_pipeline.ApplyPostProcessArgb8888(
++                        std::span<uint32_t>(present_overlay_surface.data(),
++                                            count),
++                        top_width, kScreenHeight, weather);
++                    surface_changed = true;
++                }
++            }
++
++            if (fps_meter_frame) {
++                skyrecomp::ui::RemasterHud::RenderFpsMeter(
++                    std::span<uint32_t>(present_overlay_surface.data(), count),
++                    top_width, kScreenHeight, fps_current);
++                surface_changed = true;
++            }
++
++            if (single_screen_frame) {
++                presentation.bottom_main = false;
++                presentation.show_inset = false;
++                if (mem.valid()) {
++                    const auto ui_flags =
++                        skyrecomp::ui::ReadGuestUiFlags(mem, hud_region);
++                    const bool actors_present =
++                        ui_flags.ground_characters_present;
++                    const bool menu_view = ui_flags.top_screen_menu_open ||
++                                           ui_flags.team_menu_or_grid;
++                    // Chapter title cards are rendered directly to the bottom
++                    // framebuffer, without a guest window. Detect that state by
++                    // a nearly black top screen and visible bottom-screen pixels.
++                    int sampled_pixels = 0;
++                    int dark_top_pixels = 0;
++                    int visible_bottom_pixels = 0;
++                    if (top_pixels != nullptr && bottom_pixels != nullptr) {
++                        const int sample_width =
++                            std::min<int>(top_width, bottom_width);
++                        for (int y = 0; y < kScreenHeight; y += 8) {
++                            for (int x = 0; x < sample_width; x += 8) {
++                                const uint32_t top_rgb =
++                                    top_pixels[y * top_width + x] & 0x00FFFFFFu;
++                                const uint32_t bottom_rgb =
++                                    bottom_pixels[y * bottom_width + x] & 0x00FFFFFFu;
++                                const uint32_t top_r = (top_rgb >> 16) & 0xFFu;
++                                const uint32_t top_g = (top_rgb >> 8) & 0xFFu;
++                                const uint32_t top_b = top_rgb & 0xFFu;
++                                const uint32_t bottom_r = (bottom_rgb >> 16) & 0xFFu;
++                                const uint32_t bottom_g = (bottom_rgb >> 8) & 0xFFu;
++                                const uint32_t bottom_b = bottom_rgb & 0xFFu;
++                                if (top_r <= 12u && top_g <= 12u && top_b <= 12u)
++                                    ++dark_top_pixels;
++                                if (bottom_r > 24u || bottom_g > 24u ||
++                                    bottom_b > 24u)
++                                    ++visible_bottom_pixels;
++                                ++sampled_pixels;
++                            }
++                        }
++                    }
++                    const bool chapter_card =
++                        sampled_pixels > 0 &&
++                        dark_top_pixels * 100 >= sampled_pixels * 98 &&
++                        visible_bottom_pixels >= 4;
++                    const bool bottom_content =
++                        ui_flags.bottom_screen_window_open || chapter_card ||
++                        actors_present;
++                    static uint64_t bottom_focus_until = 0;
++                    const uint64_t now_ms = SDL_GetTicks();
++                    if (bottom_content) bottom_focus_until = now_ms + 10000;
++                    const bool keep_bottom_main = now_ms < bottom_focus_until;
++                    presentation.bottom_main = menu_view || keep_bottom_main;
++                    presentation.show_inset = true;
++                    static bool last_menu_view = false;
++                    static bool last_bottom_content = false;
++                    static bool last_chapter_card = false;
++                    static bool last_actors_present = false;
++                    static bool last_keep_bottom_main = false;
++                    static bool logged_layout = false;
++                    if (!logged_layout || menu_view != last_menu_view ||
++                        bottom_content != last_bottom_content ||
++                        chapter_card != last_chapter_card ||
++                        actors_present != last_actors_present ||
++                        keep_bottom_main != last_keep_bottom_main) {
++                        logged_layout = true;
++                        last_menu_view = menu_view;
++                        last_bottom_content = bottom_content;
++                        last_chapter_card = chapter_card;
++                        last_actors_present = actors_present;
++                        last_keep_bottom_main = keep_bottom_main;
++                        std::fprintf(
++                            stderr,
++                            "[ui] layout: guest_menu=%d bottom_window=%d chapter_card=%d characters=%d focus_hold=%d bottom_main=%d inset=1\n",
++                            menu_view ? 1 : 0, ui_flags.bottom_screen_window_open ? 1 : 0,
++                            chapter_card ? 1 : 0, actors_present ? 1 : 0,
++                            keep_bottom_main ? 1 : 0, presentation.bottom_main ? 1 : 0);
++                    }
++                }
++            }
++
++            if (surface_changed) {
++                top_pixels = present_overlay_surface.data();
++            }
++        }
++        if (presentation.single_screen) {
++            const bool host_menu = recomp_runtime_ui_is_open(runtime_ui);
++            if (host_menu) {
++                presentation.bottom_main = false;
++                presentation.show_inset = false;
++            }
++            const int main_w = presentation.bottom_main
++                ? presentation.screen_widths[1]
++                : presentation.screen_widths[0];
++            const int layout_w = presentation.show_inset
++                ? main_w + 160
++                : main_w;
++            if (layout_w != presentation.canvas_width) {
++                presentation.canvas_width = layout_w;
++                apply_single_screen_presentation(presentation, true);
++            }
++        }
+         // At most ONE synthetic frame, presented ahead of the real one, so
+         // the visible order stays real(N-1), blend(N-1,N), real(N). No
+         // scheduler round, no input sampling, no audio production happens
+@@ -4451,9 +4983,15 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+         if (counter - fps_start >= frequency) {
+             const double seconds = static_cast<double>(counter - fps_start) /
+                                    static_cast<double>(frequency);
+-            const double fps = static_cast<double>(fps_frames) / seconds;
+-            const std::string fps_text =
+-                std::to_string(fps).substr(0, 4) + " FPS";
++            const uint64_t synthetic_delta =
++                synthetic_presents - fps_synthetic_start;
++            const double fps =
++                static_cast<double>(fps_frames + synthetic_delta) / seconds;
++            fps_current = fps;
++            char fps_buffer[32]{};
++            std::snprintf(fps_buffer, sizeof(fps_buffer), "%.1f FPS", fps);
++            std::string fps_text = fps_buffer;
++            if (synthetic_delta > 0) fps_text += " (interp)";
+             const std::string governor_text =
+                 perf_governor.apply_failed
+                     ? " - Gov disabled (apply failed, S" +
+@@ -4478,6 +5016,7 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+                                    bottom_title.c_str());
+             }
+             fps_frames = 0;
++            fps_synthetic_start = synthetic_presents;
+             fps_start = counter;
+         }
+ 
+@@ -4529,10 +5068,8 @@ int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+     nds_compute_host_stop();
+ #endif
+     if (controller) SDL_GameControllerClose(controller);
+-    if (runtime_ui) {
+-        recomp_runtime_ui_destroy(runtime_ui);
+-        runtime_ui = nullptr;
+-    }
++    // The SkySettingsOverlay owns `runtime_ui` and destroys it when this
++    // function returns.
+     destroy_presentation(presentation);
+     SDL_Quit();
+     std::fprintf(stderr, "[sdl] closed after %llu presented frames\n",

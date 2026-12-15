@@ -1,0 +1,31 @@
+{
+ "desc": "FIRST_HOUR fix 10 (port/include/port/boot_fail.h), 4 of 4: the start after boot_fail_no_device (no crash report): boot_fail.txt is kept as boot_fail_last.txt and the launcher's offer 'Paper Cut could not start' (every system, not only Android) offers Turn on Safe graphics; pressed (TTYD_BOOT_FAIL_OFFER_PRESS), it is held for the run and saved in settings.txt",
+ "groups": ["gpu", "platform", "recovery"],
+ "versions": ["us"],
+ "library": ["us"],
+ "user_from": "boot_fail_no_device",
+ "disc": false,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_BOOT_FAIL_OFFER_PRESS": "safe",
+  "TTYD_LAUNCHER_SHOT": "2:boot_fail_offer",
+  "TTYD_LAUNCHER_STILL": 1
+ },
+ "expect_shots": ["boot_fail_offer"],
+ "log_must": [
+  "^\\[boot-fail\\] the last start ended before its first frame: Safe graphics is offered",
+  "^\\[flight\\] offer shown \\(the last start ended before its first frame\\): Safe graphics off",
+  "^\\[boot-fail\\] offer: Safe graphics on",
+  "^\\[gfx\\] safe graphics for the run: "
+ ],
+ "log_must_not": [
+  "\\[recovery\\] shown"
+ ],
+ "file_must": {
+  "user/boot_fail_last.txt": ["^Paper Cut could not start \\(nodevice"],
+  "user/settings.txt": ["safe_graphics=1"]
+ },
+ "exit": "any",
+ "timeout": 60,
+ "new": true
+}

@@ -1,0 +1,55 @@
+{
+ "desc": "Audio oracle, Nostalgic Tunes with Sticker Star's soundtrack (the tester's linked game, read in place): the badge worn in Rogueport's plaza ($TTYD_NOSTALGIC=wear,off:900): the disc's own plaza theme, none of the soundtrack's files; taken off 900 field frames later: the soundtrack's file at once, once, never over itself",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_scene",
+  "aoracle_nostalgic",
+  "aoracle_ss"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_NOSTALGIC": "wear,off:900",
+  "TTYD_LABS": "ss_link",
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "ss_music": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 1500",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[nostalgic\\] worn: the disc's music plays",
+  "^\\[nostalgic\\] taken off: the soundtrack chosen plays"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 900,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "other_sounds": true,
+  "restart_ok": true,
+  "nostalgic": true
+ }
+}

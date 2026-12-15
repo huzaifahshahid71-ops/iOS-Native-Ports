@@ -1,0 +1,92 @@
+{
+ "desc": "Gameplay matrix, off: Enhancements > Battle > Tattle without a turn turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Mario's Tactics offering a free Tattle",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Helpers/Battle/Tattle without a turn"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "free_tattle": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "shot 03_menu",
+  "press_until_holds left battle cursor=tactics 300",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot 04_menu",
+  "shot clip_end",
+  "wait 60",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] free_tattle off: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Tattle without a turn (off)",
+  "shows": "Start menu > Settings > Enhancements > Battle > Tattle without a turn turned off -> Mario's Tactics offering a free Tattle"
+ },
+ "log_must_not": [
+  "(?s)\\[shot\\] wrote [^\\n]*__02_set\\.png$.*^\\[rule\\] free_tattle on: "
+ ],
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^free_tattle=1$"
+  ]
+ }
+}

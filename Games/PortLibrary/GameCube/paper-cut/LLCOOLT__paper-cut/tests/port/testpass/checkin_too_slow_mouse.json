@@ -1,0 +1,46 @@
+{
+ "desc": "The check-in by the mouse at 4:3: Too slow (the middle key) clicked turns on the faster text and battles; the second card's Undo (its right key) clicked puts them back",
+ "groups": [
+  "checkin"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_CHECKIN": "300"
+ },
+ "input": [
+  "dev wait 240",
+  "dev until control 1800",
+  "dev wait 460",
+  "shot card",
+  "dev click 0.5 0.565",
+  "dev wait 200",
+  "shot done",
+  "dev click 0.69 0.565",
+  "dev wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "card",
+  "done"
+ ],
+ "log_must": [
+  "^\\[checkin\\] answer 1$",
+  "^\\[checkin\\] text_speed: 0 -> 1$",
+  "^\\[checkin\\] undone",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,60 @@
+{
+ "desc": "Playtest2 (cliffordlonghead 11-24, Cudge's first strike softlocked): Cudge in its host's place (partner 6) strikes hei_04's Koopa Troopa from the field; the battle opens with Cudge's own attack on the struck foe and plays to its end, back to the field. Before: Cudge, Fleep and Thudley's strikes were never taken (Mario's keys off: the touch check skipped), Cudge's swing held Mario for good, and a move-script first strike (Cudge, Slim, Dottie, Fleep) found no target",
+ "groups": [
+  "pixl_v2",
+  "pixl_firststrike"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_PARTY": "6,1,2,3,4,5,7",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_6": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "where npcs",
+  "goto -215 0 -52",
+  "wait 2",
+  "stick -60 0 2",
+  "shot f0_before",
+  "press x",
+  "wait 30",
+  "wait_seq 4 900",
+  "wait 60",
+  "shot f1_battle",
+  "wait_battle 3000",
+  "wait_seq 2 1500",
+  "wait 30",
+  "shot f2_field",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Cudge: smashed foe ",
+  "^\\[pixl\\] Cudge: first strike: \\S+ on unit \\d+$"
+ ],
+ "expect_shots": [
+  "f2_field"
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK",
+  "^\\[pixl\\] Cudge: no battle came",
+  "not given to the game"
+ ],
+ "timeout": 360
+}

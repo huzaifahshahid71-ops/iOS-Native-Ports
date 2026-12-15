@@ -1,0 +1,74 @@
+{
+ "desc": "Sticker Star Things, the mouse alone: turned on with a click on its row (Games and mods, Your games; $TTYD_PAUSE_ROW), tagged Experimental, the menu closed by right clicks; then the Thing collector waits in Star Haven (on by default, so settings.txt has no line for it: the click is checked by its log line)",
+ "groups": [
+  "ss_things",
+  "ss_things_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "390",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_SSTH_TEST": "1",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Sticker Star Things"
+ },
+ "settings": {
+  "ss_things": 0,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "shot row_before",
+  "dev click row:Sticker_Star_Things",
+  "dev wait 120",
+  "shot row_after",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 600",
+  "shot collector",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] set Sticker Star Things: .*\\(1\\)$",
+  "^\\[ssthings\\] the collector waits in Star Haven",
+  "^\\[input\\] end$",
+  "^\\[flows\\] ok: menu closed"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 600,
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

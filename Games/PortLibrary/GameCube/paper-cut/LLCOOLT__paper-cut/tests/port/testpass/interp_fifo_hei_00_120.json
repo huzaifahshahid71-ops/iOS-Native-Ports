@@ -1,0 +1,46 @@
+{
+ "desc": "#118: the footsteps' wheat puffs in Petal Meadows (hei_00) at 120 Hz: an in-between frame puts back the poses it changed only once Aurora's FIFO thread has drawn from them all ($TTYD_INTERP_FIFO_CHECK)",
+ "groups": [
+  "interp",
+  "interp_check",
+  "gh118",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_FRAMERATE": 120,
+  "TTYD_INTERP_FIFO_CHECK": 1,
+  "TTYD_WINDOW_SIZE": "640x480"
+ },
+ "input": [
+  "wait 200",
+  "stick -127 0 60",
+  "stick 0 127 60",
+  "stick 0 -127 60",
+  "stick 127 0 60",
+  "stick -127 0 60",
+  "stick 0 127 60",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^[[]warp[]] frame [0-9]+: to hei_00$",
+  "^[[]input[]] end$",
+  "^[[]interp-fifo[]] check on, waiting for Aurora$",
+  "^[[]interp-fifo[]] [0-9]+ frames put back [(][0-9]+ pose buffers, [1-9][0-9]* new poses[)]: 0 with Aurora still drawing"
+ ],
+ "log_must_not": [
+  "[*][*][*] crash",
+  "OSPanic",
+  "[[]drawonce[]] FAIL",
+  "^[[]interp-fifo[]] .* FAIL$"
+ ],
+ "timeout": 500
+}

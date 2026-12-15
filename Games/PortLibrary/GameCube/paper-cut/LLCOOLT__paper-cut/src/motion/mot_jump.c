@@ -1,0 +1,646 @@
+// Mario's jump, fall and landing motions: jump data tables and mot_jump, mot_fall, mot_land and mot_upstairs.
+#include "port_hook.h"
+#include "version.h"
+// Mario's jump, fall and landing motions.
+#if VERSION >= VERSION_US
+#include "mario/mariost.h"
+#include <string.h>
+#endif
+#include "dolphin/types.h"
+#include "driver/hitdrv.h"
+#include "mario/mario.h"
+#include "mario/mario_cam.h"
+#include "mario/mario_motion.h"
+#include "mot/mot_slit.h"
+#include "pmario_sound.h"
+#include <string.h>
+#include "driver/mobjdrv.h"
+#include "system.h"
+#include "mario/mario_sbr.h"
+#include "mot/mot_stay.h"
+#include "koopa.h"
+#include "mot/mot_jabara.h"
+#include "koopa_motion.h"
+#include "mario/mario_hit.h"
+#include "mot/mot_jump.h"
+#ifdef PORT_MODS
+#include "port/hooks/src_motion_mot_jump.h"
+#endif
+#ifdef TARGET_PC
+void portPm64SwimJump(void); /* port/include/port/pm64.h */
+void portLuigiJumpStart(void); /* port/include/port/luigi.h */
+#include "port/gameplay.h" /* gPortRunSpeed */
+#include "port/gameplus.h" /* portWalkBoost */
+#endif
+
+/**
+ * Jump curves (speed, acceleration, jerk, snap): Mario's launch off a blue jump stand (mot_jumpStand), with its
+ * fall and easing values; then the jump off a red switch, rising then falling (marioSetJumpPara).
+ */
+static f32 marioJumpStandData[] = {1.52f, -0.188f, 2.925f, -0.847f, -0.1f, -0.4f, 0.024f, -0.004f, 0.125f, 0.7f};
+f32 marioJumpSwData[] = {2.5f, -0.1f, 0.02f, -0.01f, -0.08f, -0.4f, 0.0f, -0.002f};
+
+/** Switches to the rising jump pose M_J_1B, only for plain Mario (not Bowser, and not while carrying Bobbery). */
+static inline void chgPoseB(MarioWork* mario) {
+    if (!(mario->flags & MARIO_FLAG_IS_CARRYING_BOBBERY) && mario->characterId == 0) {
+        marioChgPose("M_J_1B");
+    }
+}
+/** Switches to the falling jump pose M_J_1C, only for plain Mario (not Bowser, and not while carrying Bobbery). */
+static inline void chgPoseC(MarioWork* mario) {
+    if (!(mario->flags & MARIO_FLAG_IS_CARRYING_BOBBERY) && mario->characterId == 0) {
+        marioChgPose("M_J_1C");
+    }
+}
+
+/**
+ * Common take-off for every jump: sets the jumping flag, clears the air timers, remembers the floor jumped from,
+ * detaches from riding objects, loads the jump parameters and the take-off position.
+ * The US and later releases also record the run speed at take-off for the Spring Jump check in mot_fall.
+ */
+void PORT_HOOKABLE(marioPreJump)(void) {
+    MarioWork* mario = marioGetPtr();
+    mario->flags &= ~MARIO_FLAG_IS_FALLING;
+    mario->flags |= MARIO_FLAG_IS_JUMPING;
+    mario->airTimer = 0;
+    mario->jumpPeakAirTime = 0;
+    mario->hitobjJumpFrom = mario->hitobjStandOn;
+    clear_hitobj_ride();
+    marioSetJumpPara();
+#ifdef TARGET_PC
+    portLuigiJumpStart(); /* Luigi's higher jump (luigi_jump_pc.c) */
+    portPm64SwimJump(); /* off Sushie's back: high enough to reach the shore (pm64_field_pc.c) */
+    /* Sprint and the run speed setting speed Mario on the ground only: a jump leaves at no more than the game's own
+       run speed, so a sprinting jump clears no gap the rooms keep for a partner (Yoshi's flutter, a plane panel) */
+    if (portWalkBoost() * gPortRunSpeed > 1.0f && mario->baseSpeed > mario->baseDashSpeed * mario->playerGravity) {
+        mario->baseSpeed = mario->baseDashSpeed * mario->playerGravity;
+    }
+#endif
+    mario->lastGroundPos = mario->position;
+#if VERSION >= VERSION_US
+    *&mario->jumpStartSpeed = mario->baseSpeed;
+#endif
+}
+
+/** Height the current jump-stand launch will reach (mario->mot.jump.standHeight). */
+f32 PORT_HOOKABLE(marioGetJumpHeight)(void) {
+    MarioWork* mario = marioGetPtr();
+    return mario->mot.jump.standHeight;
+}
+
+/**
+ * Launch off a blue jump stand (springboard mobj) up to mario->mot.jump.standHeight,
+ * set by marioChgJumpStandMotion: a 3-frame squat,
+ * a rise with marioJumpStandData's curve until 70% of the height, an ease-out to the peak, then a fall.
+ * Leaves paper mode unless the paper button is held.
+ */
+void PORT_HOOKABLE(mot_jumpStand)(void) {
+    MarioWork* mario = marioGetPtr();
+    f32 prev;
+    if (mario->trigFlags & MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION) {
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION;
+        mario->baseSpeed = 0.0f;
+        marioPreJump();
+        mario->mot.jump.dist = 0.0f;
+        mario->currSubMotionId = 0;
+        mario->multiTimer = 0;
+    }
+    switch (mario->currSubMotionId) {
+        case 0:
+            if (++mario->multiTimer >= 3) {
+                mario->currSubMotionId = 4;
+                mario->jumpVelocityY = marioJumpStandData[0];
+                mario->jumpAccelerationY = marioJumpStandData[1];
+                mario->jumpJerkY = marioJumpStandData[2];
+                mario->jumpSnapY = marioJumpStandData[3];
+                chgPoseB(mario);
+            }
+            break;
+        case 4:
+            prev = mario->jumpVelocityY;
+            marioMakeJumpPara();
+            if (prev >= mario->jumpVelocityY) {
+                mario->currSubMotionId = 6;
+            }
+            mario->position.y += mario->jumpVelocityY;
+            mario->mot.jump.dist += mario->jumpVelocityY;
+            break;
+        case 6:
+            mario->position.y += mario->jumpVelocityY;
+            mario->mot.jump.dist += mario->jumpVelocityY;
+            if (mario->mot.jump.dist >= mario->mot.jump.standHeight * marioJumpStandData[9]) {
+                mario->currSubMotionId = 8;
+            }
+            if (mario->jumpVelocityY <= 0.0f) {
+                mario->currSubMotionId = 8;
+            }
+            break;
+        case 8:
+            mario->jumpVelocityY += (-1.0f - mario->jumpVelocityY) * marioJumpStandData[8];
+            mario->position.y += mario->jumpVelocityY;
+            mario->mot.jump.dist += mario->jumpVelocityY;
+            if (mario->jumpVelocityY <= 0.0f) {
+                mario->currSubMotionId = 10;
+                chgPoseC(mario);
+                marioSetPeakYpos();
+                mario->jumpVelocityY = marioJumpStandData[4];
+                mario->jumpAccelerationY = marioJumpStandData[5];
+                mario->jumpJerkY = marioJumpStandData[6];
+                mario->jumpSnapY = marioJumpStandData[7];
+                mario->flags &= ~MARIO_FLAG_IS_JUMPING;
+                mario->flags |= MARIO_FLAG_IS_FALLING;
+                mario->currSubMotionId = 20;
+            }
+            break;
+        case 10:
+            marioMakeJumpPara();
+            if (mario->jumpVelocityY <= 0.0f) {
+                chgPoseC(mario);
+                marioSetPeakYpos();
+                mario->jumpVelocityY = marioJumpStandData[4];
+                mario->jumpAccelerationY = marioJumpStandData[5];
+                mario->jumpJerkY = marioJumpStandData[6];
+                mario->jumpSnapY = marioJumpStandData[7];
+                mario->flags &= ~MARIO_FLAG_IS_JUMPING;
+                mario->flags |= MARIO_FLAG_IS_FALLING;
+                mario->currSubMotionId = 20;
+            }
+            mario->position.y += mario->jumpVelocityY;
+            break;
+        case 20:
+            if (--mario->multiTimer <= 0) {
+                mario->baseSpeed = 0.0f;
+                mario->currSubMotionId = 30;
+            }
+            break;
+    }
+    mario->airTimer++;
+    if (marioSlitButton() != 2) {
+        marioSlitForceCancel();
+    }
+}
+
+/**
+ * Bounce off a switch after stepping or spin-jumping on it (set by the switch mobjs in evt_mobj.c):
+ * jumps off with the marioJumpSwData curve, nudging Mario off the switch's centre
+ * so he does not land back on it.
+ */
+void PORT_HOOKABLE(mot_jumpSw)(void) {
+    MarioWork* mario = marioGetPtr();
+    void* mobj;
+    f32 dir;
+    f32 x, z;
+    f32 s, c;
+    if (mario->trigFlags & MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION) {
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION;
+        marioResetCamFollowRate();
+        mario->flags |= MARIO_FLAG_STOP_AIR_MOVEMENT;
+        camFollowYOff();
+        marioPreJump();
+        chgPoseB(mario);
+        if (mario->hitobjJumpFrom != NULL) {
+            if (hitGetAttr(mario->hitobjJumpFrom) & HIT_ATTR_MOBJ) {
+                mobj = mobjHitObjPtrToPtr(mario->hitobjJumpFrom);
+                mario->mot.jump.standSpeed = ((MapObjectEntry*)mobj)->position.x;
+                mario->mot.jump.standHeight = ((MapObjectEntry*)mobj)->position.z;
+                {
+                    Vec v;
+                    Vec t = {0.0f, 0.0f, 0.0f};
+                    f32 out;
+                    t.x = ((MapObjectEntry*)mobj)->position.x;
+                    t.y = 0.5f * mario->wPlayerCollisionBox.y + ((MapObjectEntry*)mobj)->position.y;
+                    t.z = ((MapObjectEntry*)mobj)->position.z;
+                    v = t;
+                    if (marioChkFront(&out, &v, mario->directionView, 5.0f * mario->wPlayerCollisionBox.x) != NULL && out >= 0.0f &&
+                        out <= 0.5f * mario->wPlayerCollisionBox.x + 30.0f) {
+                        mario->moveDirection = mario->directionView = revise360(180.0f + mario->directionView);
+                    }
+                }
+                {
+                    sincosf(&s, &c, mario->directionView);
+                    x = 30.0f * s + ((MapObjectEntry*)mobj)->position.x;
+                    z = 30.0f * c + ((MapObjectEntry*)mobj)->position.z;
+                    mario->multiTimer = 20;
+                    mario->baseSpeed = distABf(mario->position.x, mario->position.z, x, z) / (f32)(s32)mario->multiTimer;
+                }
+            }
+        } else {
+            dir = revise360(180.0f + mario->directionView);
+            sincosf(&s, &c, dir);
+            x = 30.0f * s + mario->position.x;
+            z = 30.0f * c + mario->position.z;
+            mario->directionView = dir;
+            mario->moveDirection = dir;
+            mario->multiTimer = 20;
+            mario->baseSpeed = distABf(mario->position.x, mario->position.z, x, z) / (f32)(s32)mario->multiTimer;
+        }
+        mario->currSubMotionId = 0;
+    }
+    switch ((s32)mario->currSubMotionId) {
+        case 0:
+            mario->multiTimer = (s32)mario->multiTimer - 1;
+            marioMakeJumpPara();
+            if (mario->jumpVelocityY <= 0.0f) {
+                chgPoseC(mario);
+                marioSetPeakYpos();
+                mario->jumpVelocityY = marioJumpSwData[4];
+                mario->jumpAccelerationY = marioJumpSwData[5];
+                mario->jumpJerkY = marioJumpSwData[6];
+                mario->jumpSnapY = marioJumpSwData[7];
+                mario->flags &= ~MARIO_FLAG_IS_JUMPING;
+                mario->flags |= MARIO_FLAG_IS_FALLING;
+                mario->currSubMotionId = 10;
+            }
+            mario->position.y += mario->jumpVelocityY;
+            break;
+        case 10:
+            if (--mario->multiTimer <= 0) {
+                mario->baseSpeed = 0.0f;
+                mario->currSubMotionId = 20;
+            }
+            break;
+    }
+    mario->airTimer++;
+}
+
+/**
+ * Bounce off an enemy after stomping it in the field, like mot_jumpSw but from the hit object:
+ * entered from marioChgMotJump2 (npcdrv's first-strike jump hits)
+ * and from koopa_hit when Bowser lands on an enemy; Bowser runs kpa_jumpNpc instead.
+ */
+void PORT_HOOKABLE(mot_jumpNpc)(void) {
+    MarioWork* mario = marioGetPtr();
+    f32 s, c;
+    void* mobj;
+    f32 dir;
+    f32 x, z;
+    if (mario->characterId == 2) {
+        kpa_jumpNpc();
+        return;
+    }
+    if (mario->trigFlags & MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION) {
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION;
+        marioResetCamFollowRate();
+        if (mario->characterId != 2) {
+            mario->flags |= MARIO_FLAG_STOP_AIR_MOVEMENT;
+        }
+        camFollowYOff();
+        marioPreJump();
+        if (mario->characterId == 2) {
+            mario->jumpVelocityY = 2.6f;
+            mario->jumpAccelerationY = -0.06f;
+            mario->jumpJerkY = -0.01f;
+            mario->jumpSnapY = -0.002f;
+        } else {
+            mario->jumpVelocityY = 1.0f;
+            mario->jumpAccelerationY = -0.04f;
+            mario->jumpJerkY = -0.01f;
+            mario->jumpSnapY = -0.02f;
+        }
+        chgPoseB(mario);
+        if (mario->hitobjJumpFrom != NULL) {
+            if (hitGetAttr(mario->hitobjJumpFrom) & HIT_ATTR_MOBJ) {
+                mobj = mobjHitObjPtrToPtr(mario->hitobjJumpFrom);
+                mario->mot.jump.standSpeed = ((MapObjectEntry*)mobj)->position.x;
+                mario->mot.jump.standHeight = ((MapObjectEntry*)mobj)->position.z;
+                {
+                    Vec v;
+                    Vec t = {0.0f, 0.0f, 0.0f};
+                    Vec out;
+                    t.x = ((MapObjectEntry*)mobj)->position.x;
+                    t.y = 0.5f * mario->wPlayerCollisionBox.y + ((MapObjectEntry*)mobj)->position.y;
+                    t.z = ((MapObjectEntry*)mobj)->position.z;
+                    v = t;
+                    if (marioChkFront(&out.x, &v, mario->directionView, 5.0f * mario->wPlayerCollisionBox.x) != NULL && out.x >= 0.0f &&
+                        out.x <= 0.5f * mario->wPlayerCollisionBox.x + 30.0f) {
+                        mario->moveDirection = mario->directionView = revise360(180.0f + mario->directionView);
+                    }
+
+                    sincosf(&out.z, &out.y, mario->directionView);
+                    x = 30.0f * out.z + ((MapObjectEntry*)mobj)->position.x;
+                    z = 30.0f * out.y + ((MapObjectEntry*)mobj)->position.z;
+                    mario->multiTimer = 20;
+                    mario->baseSpeed = distABf(mario->position.x, mario->position.z, x, z) / (f32)(s32)mario->multiTimer;
+                }
+            }
+        } else {
+            revise360(180.0f + mario->directionView);
+            dir = mario->directionView;
+            sincosf(&s, &c, dir);
+            x = 30.0f * s + mario->position.x;
+            z = 30.0f * c + mario->position.z;
+            mario->directionView = dir;
+            mario->moveDirection = dir;
+            mario->multiTimer = 20;
+            mario->baseSpeed = distABf(mario->position.x, mario->position.z, x, z) / (f32)(s32)mario->multiTimer;
+        }
+        mario->currSubMotionId = 0;
+    }
+    switch ((s32)mario->currSubMotionId) {
+        case 0:
+            mario->multiTimer = (s32)mario->multiTimer - 1;
+            marioMakeJumpPara();
+            if (mario->jumpVelocityY <= 0.0f) {
+                chgPoseC(mario);
+                marioSetPeakYpos();
+                mario->jumpVelocityY = -0.03f;
+                mario->jumpAccelerationY = -0.02f;
+                mario->jumpJerkY = 0.04f;
+                mario->jumpSnapY = 0.0f;
+                mario->flags &= ~MARIO_FLAG_IS_JUMPING;
+                mario->flags |= MARIO_FLAG_IS_FALLING;
+                mario->currSubMotionId = 20;
+            }
+            mario->position.y += mario->jumpVelocityY;
+            break;
+        case 20:
+            if (--mario->multiTimer <= 0) {
+                mario->baseSpeed = 0.0f;
+                mario->currSubMotionId = 30;
+            }
+            break;
+    }
+    mario->airTimer++;
+}
+
+/** Plays one of Mario's five jump voice clips (0x9D-0xA1) at random, 20% each. */
+static inline void jumpSfx(MarioWork* mario) {
+    s32 r = irand(10000);
+    s32 id;
+    if (r < 2000) {
+        id = 0x9D;
+    } else if (r < 4000) {
+        id = 0x9E;
+    } else if (r < 6000) {
+        id = 0x9F;
+    } else if (r < 8000) {
+        id = 0xA0;
+    } else {
+        id = 0xA1;
+    }
+    psndSFXOn_3D(SFX_NAME_WORD(id), &mario->position);
+}
+
+#if VERSION >= VERSION_US
+/**
+ * Turns camera y-follow back on when the mot_jumpNpc bounce ends on gon_10 (Hooktail Castle),
+ * where it would otherwise stay off. US and later only.
+ */
+void N_mot_jumpNpc_post(void) {
+    MarioWork* mario = marioGetPtr();
+    if (!strcmp(gp->currentMapName, "gon_10") && (mario->dispFlags & MARIO_DISP_FLAG_CAM_FOLLOW_Y_OFF)) {
+        camFollowYOn();
+    }
+}
+#endif
+/**
+ * Normal A-button jump (also MARIO_MOTION_JUMP_2 and the script-driven JUMP_3):
+ * jump voice and sound, rising pose, stops camera y-follow (JUMP_3 turns it on from the US release),
+ * and records where the fall starts. The arc itself is run by the shared jump code in mario_motion.c.
+ * Bowser runs kpa_jump.
+ */
+void PORT_HOOKABLE(mot_jump)(void) {
+    MarioWork* mario = marioGetPtr();
+    if (mario->characterId == 2) {
+        kpa_jump();
+        return;
+    }
+    if (mario->trigFlags & MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION) {
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION;
+        marioResetCamFollowRate();
+        mario->flags |= MARIO_FLAG_HAS_INPUT_JUMP;
+        mario->multiTimer = 2;
+        mario->currSubMotionId = 0;
+        marioPreJump();
+#if VERSION <= VERSION_DEMO_JP
+        if (mario->currMotionId != MARIO_MOTION_JUMP_3) {
+            camFollowYOff();
+        }
+#else
+        if (mario->currMotionId == MARIO_MOTION_JUMP_3) {
+            camFollowYOn();
+        } else {
+            camFollowYOff();
+        }
+#endif
+        chgPoseB(mario);
+        if (mario->currMotionId != MARIO_MOTION_JUMP_3) {
+            jumpSfx(mario);
+        }
+        psndSFXOn_3D((char*)0x14D, &mario->position);
+        if (mario->airTimer == 0) {
+            mario->fallStartPos = mario->position;
+        }
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_SET_JUMP_PARAMS;
+    }
+    switch ((s32)mario->currSubMotionId) {
+        case 0:
+            if (--mario->multiTimer <= 0) {
+                chgPoseB(mario);
+                mario->currSubMotionId = 10;
+            }
+            break;
+    }
+    mario->airTimer++;
+}
+
+/** Small jump: the same set-up as mot_jump for the lower jump arc (MARIO_MOTION_JUMP_SMALL). */
+void PORT_HOOKABLE(mot_jumpSmall)(void) {
+    MarioWork* mario = marioGetPtr();
+    if (mario->characterId == 2) {
+        kpa_jump();
+        return;
+    }
+    if (mario->trigFlags & MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION) {
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION;
+        marioResetCamFollowRate();
+        mario->flags |= MARIO_FLAG_HAS_INPUT_JUMP;
+        mario->multiTimer = 2;
+        mario->currSubMotionId = 0;
+        marioPreJump();
+        if (mario->currMotionId != MARIO_MOTION_JUMP_3) {
+            camFollowYOff();
+        }
+        chgPoseB(mario);
+        if (mario->currMotionId != MARIO_MOTION_JUMP_3) {
+            jumpSfx(mario);
+        }
+        psndSFXOn_3D((char*)0x14D, &mario->position);
+        if (mario->airTimer == 0) {
+            mario->fallStartPos = mario->position;
+        }
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_SET_JUMP_PARAMS;
+    }
+    switch ((s32)mario->currSubMotionId) {
+        case 0:
+            if (--mario->multiTimer <= 0) {
+                chgPoseB(mario);
+                mario->currSubMotionId = 10;
+            }
+            break;
+    }
+    mario->airTimer++;
+}
+
+/**
+ * Steps Mario up onto a ledge to mario->stepUpY over 3 frames, then returns to the paper,
+ * sideways or normal motion he was in.
+ */
+void PORT_HOOKABLE(mot_upstairs)(void) {
+    MarioWork* mario = marioGetPtr();
+    if (mario->trigFlags & MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION) {
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION;
+        mario->flags |= MARIO_FLAG_IS_STEPPING;
+        mario->flags |= MARIO_FLAG_STOP_AIR_MOVEMENT;
+        marioClearJumpPara();
+        mario->multiTimer = 3;
+        mario->jumpVelocityY = (mario->stepUpY - mario->position.y) / (f32)(s32)mario->multiTimer;
+        mario->currSubMotionId = 0;
+    }
+    switch ((s32)mario->currSubMotionId) {
+        case 0:
+            mario->position.y = mario->position.y + mario->jumpVelocityY;
+            if (--mario->multiTimer <= 0) {
+                mario->flags &= ~MARIO_FLAG_STOP_AIR_MOVEMENT;
+                mario->flags &= ~MARIO_FLAG_USE_FORCE_DIRECTION;
+                mario->flags &= ~MARIO_FLAG_IS_STEPPING;
+                if (mario->flags & MARIO_FLAG_PAPER_MODE) {
+                    motSlitContinue();
+                } else if (mario->dispFlags & MARIO_DISP_FLAG_SLIT) {
+#if VERSION <= VERSION_DEMO_JP
+                    motSlitContinue2();
+#else
+                    marioChgMot2(MARIO_MOTION_SLIT);
+#endif
+                } else {
+                    marioChgMotAuto();
+                }
+            }
+            break;
+    }
+}
+
+/**
+ * Falling off a ledge or after a jump peak: falling pose (not for FALL_2, which also stops air steering),
+ * camera y-follow back on once below the take-off height,
+ * and faster camera follow near the bottom of the screen.
+ * From the US release it also arms the mid-air Spring Jump input
+ * when Mario fell from standing with the Ultra Boots. Bowser runs kpa_fall.
+ */
+void PORT_HOOKABLE(mot_fall)(void) {
+    MarioWork* mario = marioGetPtr();
+    if (mario->characterId == 2) {
+        kpa_fall();
+        return;
+    }
+    if (mario->trigFlags & MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION) {
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION;
+        mario->flags &= ~MARIO_FLAG_IS_JUMPING;
+        mario->flags |= MARIO_FLAG_IS_FALLING;
+#if VERSION >= VERSION_US
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_JABARA_MOVE_CHK;
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_START_JABARA_SPIN;
+#endif
+        if (mario->soundId[2] != (u32)-1) {
+            psndSFXOff(mario->soundId[2]);
+            mario->soundId[2] = -1;
+        }
+        marioResetCamFollowRate();
+        mario->currSubMotionId = 0;
+        if (mario->currMotionId != MARIO_MOTION_FALL_2) {
+            if (mario->characterId == 2) {
+                kpaChgPose("KPA_J_1B", "KPA2_J_1B");
+            } else if (!(mario->flags & MARIO_FLAG_IS_CARRYING_BOBBERY) && mario->characterId == 0) {
+                marioChgPose("M_J_1C");
+            }
+        } else {
+            mario->flags |= MARIO_FLAG_STOP_AIR_MOVEMENT;
+        }
+        if (mario->airTimer == 0) {
+            mario->fallStartPos = mario->position;
+        }
+    }
+    switch ((s32)mario->currSubMotionId) {
+        case 0:
+            if (mario->position.y <= mario->lastGroundPos.y) {
+                if (!marioBgmodeChk()) {
+                    camFollowYOn();
+                }
+                mario->currSubMotionId = 10;
+            }
+            break;
+    }
+    mario->airTimer++;
+#if VERSION >= VERSION_US
+    mario->trigFlags &= ~MARIO_TRIG_FLAG_JABARA_CHK;
+    if (marioPriCheckJabara() && mario->jumpStartSpeed == 0.0f && mario->jumpPeakAirTime != 0 && mario->jumpPeakAirTime < mario->airTimer) {
+        if (mario->airTimer < 0x12) {
+            if (mario->controlStickSensitivity) {
+                mario->trigFlags |= MARIO_TRIG_FLAG_JABARA_MOVE_CHK;
+            }
+        } else {
+            mario->trigFlags |= MARIO_TRIG_FLAG_JABARA_CHK;
+            if (!(mario->trigFlags & MARIO_TRIG_FLAG_JABARA_MOVE_CHK) && mario->controlStickSensitivity) {
+                mario->trigFlags |= MARIO_TRIG_FLAG_START_JABARA_SPIN;
+            }
+        }
+    }
+#endif
+    if (mario->screenY >= 0x1AE) {
+        f32 r = marioGetCamFollowRate();
+        r += 0.1f;
+        if (r >= 0.8f) {
+            r = 0.8f;
+        }
+        marioSetCamFollowRate(r);
+    }
+}
+
+/** Stops the looping sound in mario->soundId[2] when the fall motion ends. */
+void PORT_HOOKABLE(mot_fall_post)(void) {
+    MarioWork* mario = marioGetPtr();
+    if (mario->soundId[2] != (u32)-1) {
+        psndSFXOff(mario->soundId[2]);
+        mario->soundId[2] = -1;
+    }
+}
+
+/**
+ * Landing: clears the jump state and the looping sound,
+ * then goes to the stay motion at once or after mario->multiTimer frames.
+ */
+void PORT_HOOKABLE(mot_land)(void) {
+    MarioWork* mario = marioGetPtr();
+    if (mario->trigFlags & MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION) {
+        mario->trigFlags &= ~MARIO_TRIG_FLAG_IS_STARTING_NEW_MOTION;
+        mario->flags &= ~(MARIO_FLAG_IS_JUMPING | MARIO_FLAG_IS_FALLING | MARIO_FLAG_IS_STEPPING | MARIO_FLAG_HAS_INPUT_JUMP);
+        mario->airTimer = 0;
+        mario->jumpPeakAirTime = 0;
+        mario->currSubMotionId = 0;
+        mario->baseSpeed = 0.0f;
+        marioResetCamFollowRate();
+        if (mario->soundId[2] != (u32)-1) {
+            psndSFXOff(mario->soundId[2]);
+            mario->soundId[2] = -1;
+        }
+    }
+    switch ((s32)mario->currSubMotionId) {
+        case 0:
+            marioChgMot(MARIO_MOTION_STAY);
+            break;
+        case 1:
+            if (--mario->multiTimer <= 0) {
+                marioChgMot(MARIO_MOTION_STAY);
+            }
+            break;
+        case 10:
+            if (--mario->multiTimer <= 0) {
+                marioChgMot(MARIO_MOTION_STAY);
+            }
+            break;
+    }
+}
+
+#ifdef PORT_MODS
+#include "port/hooks/src_motion_mot_jump.inc"
+#endif

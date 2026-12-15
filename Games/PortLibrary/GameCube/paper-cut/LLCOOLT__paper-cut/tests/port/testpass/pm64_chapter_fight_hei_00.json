@@ -1,0 +1,60 @@
+{
+ "desc": "A Paper Mario 64 boss fought in its own chapter: Jr. Troopa in Petal Meadows after the story, walked up to and talked to, an ordinary battle on its NPC on Petal Meadows' own stage (the auto battler wins); beaten, it leaves a Shine Sprite (the notice) and is gone from Petal Meadows and from Rogueport",
+ "groups": [
+  "pm64",
+  "pm64_story",
+  "pm64_chapter"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_bosses": 1
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 120,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "input": [
+  "wait 240",
+  "goto -120 25 20",
+  "wait 30",
+  "shot before",
+  "walk_to -120 -60 600",
+  "wait 20",
+  "press a",
+  "wait_seq 2 20000",
+  "wait 600",
+  "shot after",
+  "where npcs",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "after"
+ ],
+ "log_must": [
+  "\\[pm64\\] story boss: Jr\\. Troopa waits in hei_00",
+  "\\[pm64\\] story boss: Jr\\. Troopa met \\(talk\\) in hei_00: an ordinary battle on its NPC",
+  "\\[pm64\\] story boss: Jr\\. Troopa won",
+  "\\[pm64\\] story boss: Jr\\. Troopa beaten in its chapter \\(hei_00\\): a Shine Sprite"
+ ],
+ "log_must_not": [
+  "no fight set",
+  "\\[pm64\\] host model shown",
+  "boss 0 beaten[\\s\\S]*Jr\\. Troopa waits"
+ ],
+ "new": true,
+ "timeout": 2400
+}

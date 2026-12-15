@@ -1,0 +1,79 @@
+{
+ "desc": "Choice by the pointer, by its text: the Rogueport inn's choice (I'll stay. | No, thanks.) clicked by its rows' text: choice:no_thanks, choice:I'll_stay, choice:No,_thanks move the cursor, then choice:NO_THANKS on it chooses (any case, punctuation optional)",
+ "groups": [
+  "choice_ptr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_PARTY": "1",
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "dev wait 90",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev ifnot choice then click 0.5 0.3",
+  "dev wait 30",
+  "dev expect choice open",
+  "dev wait 20",
+  "shot choice",
+  "dev click choice:no_thanks",
+  "dev wait 30",
+  "dev click choice:I'll_stay",
+  "dev wait 30",
+  "dev click choice:No,_thanks",
+  "dev wait 30",
+  "dev click choice:NO_THANKS",
+  "dev wait 40",
+  "dev expect choice closed",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "choice"
+ ],
+ "log_must": [
+  "^\\[flows\\] click choice:no_thanks: at ",
+  "^\\[menu\\] choice: tap on row 1 \\(selected: 0\\)$",
+  "^\\[menu\\] choice: tap on row 0 \\(selected: 1\\)$",
+  "^\\[menu\\] choice: tap on row 1 \\(selected: 1\\), chosen$",
+  "^\\[flows\\] ok: choice closed"
+ ],
+ "log_must_not": [
+  "STUCK"
+ ]
+}

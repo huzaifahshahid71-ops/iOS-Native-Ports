@@ -1,0 +1,63 @@
+{
+ "desc": "Remake characters boss size (hooktail: gon_04 battle 20, c_gonbaba), rooms Off, 16:9: the battle menu and after Mario's Jump, Remake characters On; the size line's drawn height within 0.6-1.6x the GameCube model's (remake_3d.cpp size log, tools/port/remake_size_check.py). Pair: _gc",
+ "groups": [
+  "remake_boss_size"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "widescreen": 1,
+  "remake_look": 2,
+  "remake_menus": 1,
+  "remake_rooms": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "battle 20",
+  "until battle menu mario 2400",
+  "wait 60",
+  "shot menu",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 120",
+  "shot attack",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "menu",
+  "attack"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] size c_gonbaba: k [0-9.]+ \\((shared|fit)\\), remake height [0-9.]+, drawn [0-9.]+ GameCube units, GameCube height [0-9.]+, ratio [0-9.]+ ok$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "^\\[remake3d\\] size (c_gonbaba): .* FAR$"
+ ],
+ "timeout": 600
+}

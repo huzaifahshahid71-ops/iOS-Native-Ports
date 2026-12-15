@@ -1,0 +1,27 @@
+#ifndef MXSEMAPHORE_H
+#define MXSEMAPHORE_H
+
+#include "mxtypes.h"
+
+#include <SDL3/SDL_mutex.h>
+
+// VTABLE: LEGO1 0x100dccf0
+// VTABLE: BETA10 0x101c28ac
+// SIZE 0x08
+class MxSemaphore {
+public:
+	MxSemaphore();
+
+	~MxSemaphore();
+
+	virtual MxResult Init(MxU32 p_initialCount, MxU32 p_maxCount);
+
+	void Acquire();
+	void TryAcquire();
+	void Release();
+
+private:
+	SDL_Semaphore* m_semaphore;
+};
+
+#endif // MXSEMAPHORE_H

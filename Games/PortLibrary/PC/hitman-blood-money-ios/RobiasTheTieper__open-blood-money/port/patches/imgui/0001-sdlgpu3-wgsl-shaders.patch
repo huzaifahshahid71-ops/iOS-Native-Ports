@@ -1,0 +1,38 @@
+--- a/backends/imgui_impl_sdlgpu3.cpp
++++ b/backends/imgui_impl_sdlgpu3.cpp
+@@ -470,6 +470,35 @@
+         fragment_shader_info.code = dxbc_fragment;
+         fragment_shader_info.code_size = sizeof(dxbc_fragment);
+     }
++#ifdef __EMSCRIPTEN__
++    else if (strcmp(driver, "webgpu") == 0)
++    {
++        static const char wgsl_vertex[] =
++            "struct UBO { uScale: vec2<f32>, uTranslate: vec2<f32> };\n"
++            "@group(1) @binding(0) var<uniform> ubo: UBO;\n"
++            "struct Out { @builtin(position) position: vec4<f32>, @location(0) color: vec4<f32>, @location(1) uv: vec2<f32> };\n"
++            "@vertex fn main(@location(0) aPos: vec2<f32>, @location(1) aUV: vec2<f32>, @location(2) aColor: vec4<f32>) -> Out {\n"
++            "    var o: Out;\n"
++            "    o.position = vec4<f32>(aPos * ubo.uScale + ubo.uTranslate, 0.0, 1.0);\n"
++            "    o.position.y = -o.position.y;\n"
++            "    o.color = aColor;\n"
++            "    o.uv = aUV;\n"
++            "    return o;\n"
++            "}\n";
++        static const char wgsl_fragment[] =
++            "@group(2) @binding(0) var sTexture: texture_2d<f32>;\n"
++            "@group(2) @binding(1) var sTextureSampler: sampler;\n"
++            "@fragment fn main(@location(0) color: vec4<f32>, @location(1) uv: vec2<f32>) -> @location(0) vec4<f32> {\n"
++            "    return color * textureSample(sTexture, sTextureSampler, uv);\n"
++            "}\n";
++        vertex_shader_info.format = SDL_GPU_SHADERFORMAT_WGSL;
++        vertex_shader_info.code = (const Uint8*)wgsl_vertex;
++        vertex_shader_info.code_size = sizeof(wgsl_vertex) - 1;
++        fragment_shader_info.format = SDL_GPU_SHADERFORMAT_WGSL;
++        fragment_shader_info.code = (const Uint8*)wgsl_fragment;
++        fragment_shader_info.code_size = sizeof(wgsl_fragment) - 1;
++    }
++#endif
+ #ifdef __APPLE__
+     else
+     {

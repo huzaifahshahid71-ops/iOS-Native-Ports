@@ -1,0 +1,58 @@
+{
+ "desc": "Remake look on a Rogueport battle (gor battle $TTYD_BATTLE_SETUP, default 2 = gor_00_01 on stg_00_0, the remake's gor stg0: the yellow-brick town with its stairs, rocks and arch painted behind): the backdrop keeps its detail, not washed to yellow-white with glow (an iPhone); still at the command menu",
+ "groups": [
+  "remake_stage_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_BATTLE_SETUP": "2",
+  "TTYD_MAP": "gor_00",
+  "TTYD_STORY": "405"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot field",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 2400",
+  "wait 60",
+  "shot battle_stage",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "battle_stage"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] stage: \\S+ as the remake's ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 500
+}

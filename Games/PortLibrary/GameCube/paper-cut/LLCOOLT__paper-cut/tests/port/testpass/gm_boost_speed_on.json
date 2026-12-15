@@ -1,0 +1,83 @@
+{
+ "desc": "Gameplay matrix, on: Enhancements > Field > Boost speed turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the boost a step faster: 154% (off: back to 150%)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_WALK_BOOST_HELD": "1",
+  "TTYD_PAUSE_ROW": "Helpers/Travel and maps/Boost speed"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "walk_boost": 1,
+  "walk_boost_speed": 150
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "hold right 60",
+  "where",
+  "shot 03_walked",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] walk_boost on: the boost held: 154% speed"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Boost speed (on)",
+  "shows": "Start menu > Settings > Enhancements > Field > Boost speed turned on -> the boost a step faster: 154% (off: back to 150%)"
+ },
+ "log_must_not": [
+  "^\\[rule\\] walk_boost on: the boost held: 150% speed"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^walk_boost_speed=154$"
+  ]
+ }
+}

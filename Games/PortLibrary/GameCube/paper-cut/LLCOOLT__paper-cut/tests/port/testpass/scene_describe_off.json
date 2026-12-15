@@ -1,0 +1,36 @@
+{
+ "desc": "Scene descriptions off (the default), Read text aloud on: the same room and step as scene_describe_on, no description",
+ "groups": [
+  "scene_describe"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "tik_05",
+  "TTYD_STORY": "379",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SPEECH_LOG": "speech_log.txt"
+ },
+ "settings": {
+  "tts": 1,
+  "scene_describe": 0,
+  "background_input": 1
+ },
+ "input": [
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[scene\\] said",
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 300
+}

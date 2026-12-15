@@ -1,0 +1,30 @@
+{
+ "desc": "The game's own rumble reaches the backend (TTYD_RUMBLE_LOG): TTYD_RUMBLE_TEST makes the game's padRumbleOn/Off/HardOff(0) calls at frame 300 on the title, and makeKey sends rumble, stop and hard stop on port 0 to PADControlMotor; desktop has no controller in a test, so the route is logged as no motor",
+ "groups": [
+  "settings",
+  "rumble"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_RUMBLE_LOG": 1,
+  "TTYD_RUMBLE_TEST": 300
+ },
+ "input": [
+  "wait 480",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[rumble\\] test frame 300: padRumbleOn\\(0\\)$",
+  "^\\[rumble\\] port 0: no motor \\(no controller\\)$",
+  "^\\[rumble\\] port 0: rumble$",
+  "^\\[rumble\\] port 0: stop$",
+  "^\\[rumble\\] port 0: hard stop$"
+ ],
+ "log_must_not": [
+  "^\\[rumble\\] port 0: stop \\(Rumble is off"
+ ],
+ "new": true
+}

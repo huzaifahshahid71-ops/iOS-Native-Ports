@@ -1,0 +1,46 @@
+{
+ "desc": "Difficulty scaling, Easy (HP 75%, attack 50%): a TTYD foe, the reference: Petal Meadows' Paragoombas (2 HP, attack 1; their dive 3). Its max HP as it enters ([battle] unit) and its hits on Mario ([story] damage, god mode's log of the hit before it takes it away; no guards, no items), to compare across the difficulties and with TTYD's own foes (foescale_ttyd_*)",
+ "groups": [
+  "foescale"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 25,
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_GOD": 1,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_BATTLE_UNIT_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": "0",
+  "TTYD_AUTO_BATTLE_ITEMS": "-1",
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "difficulty": 1
+ },
+ "input": [
+  "wait 160",
+  "battle 9",
+  "until battle menu 1800",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[battle\\] unit .+: \\d+ HP \\(its kind's \\d+\\)",
+  "^\\[story\\] damage: unit \\d+ hits unit \\d+ \\(kind 222, HP \\d+\\): [1-9]"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\bassert"
+ ],
+ "timeout": 400
+}

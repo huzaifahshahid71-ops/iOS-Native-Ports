@@ -1,0 +1,54 @@
+{
+ "desc": "The AUTO touch button (Settings > Controls > Auto actions button on; #89): on a phone in Rogueport (gor_01) with attacks on Wider windows and guards off, a tap on AUTO turns both to Automatic with a notice (the button lit), a tap again puts back what they were. Stills of each",
+ "groups": [
+  "ac_auto"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "build": "touch",
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "ac_attack_assist": 1,
+  "ac_guard_assist": 0,
+  "touch_ac_auto_button": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "timeout": 200,
+ "input": [
+  "wait 60",
+  "expect control 120",
+  "dev hold touch auto 4",
+  "wait 20",
+  "shot on",
+  "wait 60",
+  "dev hold touch auto 4",
+  "wait 20",
+  "shot off",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "on",
+  "off"
+ ],
+ "log_must": [
+  "\\[touch\\] auto button: on",
+  "\\[touch\\] auto button: off",
+  "^\\[ac auto\\] Automatic action commands: on$",
+  "^\\[ac auto\\] Automatic action commands: off$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ]
+}

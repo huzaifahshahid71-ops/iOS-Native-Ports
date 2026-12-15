@@ -1,0 +1,75 @@
+{
+ "desc": "Labs B, pm64_paper_look alone (TTYD_LABS=pm64_paper_look): GitHub #58, TTYD look on: Bombette in battle (tik_01, three Spinias): the paper cut-out on the battle stage, her move list and first move",
+ "groups": [
+  "labs_b",
+  "labs_b_pm64_paper_look",
+  "labs_b_carry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 1
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_WHEEL_TEST": "11,60",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "pm64_paper_look"
+ },
+ "input": [
+  "wait 160",
+  "until still 600 # the Partner wheel's pick (TTYD_WHEEL_TEST 11): Bombette's swap-in played out before the field shot",
+  "wait 20",
+  "wait 20",
+  "shot field",
+  "battle 25        # tik_20's three Spinias, given to the nearest NPC (tik_01's Spiky Goomba; tik_15 has no field enemy)",
+  "wait 300",
+  "shot start",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 200",
+  "shot partner_turn",
+  "press a",
+  "wait 40",
+  "shot moves",
+  "press a",
+  "wait 40",
+  "shot target",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 10",
+  "press a",
+  "wait 10",
+  "press a",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot hit",
+  "wait 60",
+  "shot after",
+  "wait 200",
+  "shot later",
+  "end"
+ ],
+ "expect_shots": [
+  "start",
+  "moves",
+  "hit"
+ ],
+ "log_must": [
+  "\\[pm64\\] Bombette in 3's place",
+  "\\[pm64\\] TTYD look: \\S+ drawn as a TTYD model"
+ ],
+ "log_must_not": [],
+ "new": true,
+ "timeout": 200,
+ "start": "tik_01@dokan_2.s405.p3-1-2-4-5-6-7"
+}

@@ -1,0 +1,185 @@
+{
+ "desc": "Wardrobe colours online, the host plays as Bowser (Bowser's shell blue); the guest, whose own pick is Mario and whose own choice for Bowser's shell is green, plays Goombella (purple hair). Both screens: Bowser's shell blue (the host's), never green; Goombella's hair purple, never the host's pink",
+ "groups": [
+  "online",
+  "colour_sync",
+  "cosmetics"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "settings": {
+     "playable_luigi": 3,
+     "cosmetic_bowser_shell": 6,
+     "cosmetic_partner": 9,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer coop 6000",
+     "wait_peer look=2,1 9000",
+     "wait 100",
+     "stick -127 0 40",
+     "wait 300",
+     "setting cosmetic_bobbery_body 3",
+     "wait 30",
+     "wait_peer look=2,2 9000",
+     "wait 200",
+     "shot first",
+     "setting cosmetic_bobbery_fuse 3",
+     "wait 30",
+     "wait_peer look=2,3 9000",
+     "wait 60"
+    ],
+    "log_must": [
+     "look: this player's colours said \\(\\d+\\)",
+     "^\\[cosmetics\\] others: player 2's look heard: \\d+ colours"
+    ],
+    "hue_check": {
+     "first": [
+      {
+       "what": "Bowser's shell blue (the host's)",
+       "box": [
+        0.44,
+        0.519,
+        0.657,
+        0.7
+       ],
+       "hue": [
+        215,
+        245
+       ],
+       "min": 0.0274
+      },
+      {
+       "what": "Goombella's hair purple (the guest's)",
+       "box": [
+        0.709,
+        0.609,
+        0.847,
+        0.731
+       ],
+       "hue": [
+        262,
+        300
+       ],
+       "min": 0.0391
+      },
+      {
+       "what": "Goombella's hair not pink (the host's own choice)",
+       "box": [
+        0.709,
+        0.609,
+        0.847,
+        0.731
+       ],
+       "hue": [
+        310,
+        345
+       ],
+       "max": 0.003
+      }
+     ]
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "settings": {
+     "cosmetic_bowser_shell": 2,
+     "cosmetic_partner": 4,
+     "cosmetic_cap": 2,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer look=1,1 9000",
+     "wait 100",
+     "stick 127 0 40",
+     "wait 300",
+     "setting cosmetic_bobbery_body 3",
+     "wait 30",
+     "wait_peer look=1,2 9000",
+     "wait 200",
+     "shot first",
+     "setting cosmetic_bobbery_fuse 3",
+     "wait 30",
+     "wait_peer look=1,3 9000",
+     "wait 60"
+    ],
+    "log_must": [
+     "look: this player's colours said \\(\\d+\\)",
+     "^\\[cosmetics\\] others: player 1's look heard: \\d+ colours"
+    ],
+    "hue_check": {
+     "first": [
+      {
+       "what": "Bowser's shell blue (the host's)",
+       "box": [
+        0.111,
+        0.519,
+        0.361,
+        0.698
+       ],
+       "hue": [
+        215,
+        245
+       ],
+       "min": 0.0243
+      },
+      {
+       "what": "Goombella's hair purple (the guest's)",
+       "box": [
+        0.415,
+        0.609,
+        0.519,
+        0.733
+       ],
+       "hue": [
+        262,
+        300
+       ],
+       "min": 0.0465
+      },
+      {
+       "what": "Goombella's hair not pink (the host's own choice)",
+       "box": [
+        0.415,
+        0.609,
+        0.519,
+        0.733
+       ],
+       "hue": [
+        310,
+        345
+       ],
+       "max": 0.003
+      }
+     ]
+    }
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 600,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

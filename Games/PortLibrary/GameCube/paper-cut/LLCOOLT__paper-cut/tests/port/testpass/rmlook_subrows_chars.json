@@ -1,0 +1,81 @@
+{
+ "desc": "Remake characters's pieces always shown: Remake characters On (not Custom), its row in Start > Settings > Graphics, A opens its panel and every piece's switch is there (still panel_on); Down to the first piece and Right turns it off, which turns the row to Custom (still panel_custom, the log's 'characters custom')",
+ "groups": [
+  "remake_split",
+  "remake_subrows"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Graphics/Remake look and HD/Remake characters"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 1,
+  "remake_rooms": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "press a",
+  "wait 40",
+  "shot panel_on",
+  "press down",
+  "wait 20",
+  "shot panel_down",
+  "press right",
+  "wait 40",
+  "shot panel_custom",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "press_until_control b 900",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "panel_on",
+  "panel_down",
+  "panel_custom"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Graphics/Remake look and HD/Remake characters': the cursor on it",
+  "^\\[remake look\\] characters custom$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '[^']*': not found",
+  "\\*\\*\\* crash",
+  "texture_replacement: (failed to load|could not)"
+ ],
+ "timeout": 420
+}

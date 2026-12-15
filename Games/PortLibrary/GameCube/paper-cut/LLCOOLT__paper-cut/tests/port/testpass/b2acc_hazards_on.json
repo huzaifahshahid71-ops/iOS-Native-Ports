@@ -1,0 +1,46 @@
+{
+ "desc": "High-contrast hazards (idea ballot 2), Hazard outlines on: a Palace of Shadow hall (las_02) with its Bullet Bills flying: each is found by its kind (the NPC's model, never a list of rooms) and ringed in bright pink, drawn in the 3D pass with the depth test on; Mario walks a little and the rings follow the Bills. Collision that hurts (spikes, harmful liquid attributes) is shaded too where a room has it. Stills: the rings",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "hazard_outline"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "las_02",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "settings": {
+  "hazard_outline": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "shot marks",
+  "hold right 40",
+  "wait 60",
+  "shot marks_moved",
+  "end"
+ ],
+ "expect_shots": [
+  "marks",
+  "marks_moved"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[hazards\\] \\d+ triangles, \\d+ edges, [1-9]\\d* projectiles, \\d+ spots \\(map las_02\\)",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ]
+}

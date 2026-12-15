@@ -1,0 +1,52 @@
+{
+ "desc": "Practice > Replays' list and Play (replays_page_record's 'Page test' and a damaged file beside it): both listed, the damaged one refused with the page's reason, a row not there refused, 'Page test' picked and played: the game starts again into its playback, which plays to its end in step",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_RESTART_WAIT": 1,
+  "TTYD_REPLAY_EXIT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": [
+  "wait 200",
+  "practice replay list",
+  "practice replay pick 1",
+  "practice replay play",
+  "wait 30",
+  "practice replay pick 9",
+  "practice replay pick 0",
+  "practice replay play",
+  "wait 6000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[replay\\] page: 2 replays$",
+  "^\\[replay\\] page 0: Page test \\(.+\\) playable",
+  "^\\[replay\\] page 1: damaged\\.pcreplay \\(\\?\\) refused: This file isn't a replay, or isn't whole\\.",
+  "^\\[input\\] practice replay: This file isn't a replay, or isn't whole\\.",
+  "^\\[input\\] practice replay: No such replay in the list\\.",
+  "^\\[replay\\] page: picked 0, Page test$",
+  "^\\[restart\\] .* \\(replay\\)",
+  "^\\[replay\\] test: done",
+  "^\\[restart\\] the program started ended \\(0\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "didn't begin",
+  "out of step"
+ ],
+ "timeout": 300,
+ "new": true,
+ "user_from": "practice_look_replays_page_record",
+ "user_files": [
+  "tests/port/testpass/files/replays/damaged.pcreplay>replays/damaged.pcreplay"
+ ]
+}

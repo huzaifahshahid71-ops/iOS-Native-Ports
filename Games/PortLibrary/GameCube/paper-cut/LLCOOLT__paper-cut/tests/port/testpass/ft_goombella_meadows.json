@@ -1,0 +1,49 @@
+{
+ "desc": "Goombella's Meadow Tattles trial started by $TTYD_FIELD_TRIAL_TEST: the five Tattle Log entries cleared for it, the warp to hei_01, the clock waiting",
+ "groups": [
+  "side_jobs",
+  "field_trials"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_FIELD_TRIAL_TEST": "goombella_meadows",
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "300",
+  "TTYD_PARTY": "1,2,3"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "field_trials": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 600",
+  "shot trial_start",
+  "end"
+ ],
+ "log_must": [
+  "^\\[trials\\] goombella_meadows: start$",
+  "^\\[trials\\] goombella_meadows: warp to hei_01, 5 targets$",
+  "^\\[trials\\] goombella_meadows: ready$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "font: no glyph for",
+  "^\\[input\\] FAIL",
+  "^\\[trials\\] test not started"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "trial_start"
+ ]
+}

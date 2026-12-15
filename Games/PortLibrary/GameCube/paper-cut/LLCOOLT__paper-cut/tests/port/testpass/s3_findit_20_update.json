@@ -1,0 +1,73 @@
+{
+ "desc": "Find-it task 20 (check for an update), NOW = 5 choices, as before 0.6.0: 1 the Start menu, 2 its gear tab (the Settings home), 3 General on the home, 4 R turns the strip to Updates and help (one page choice, however many turns), 5 the row New version (A). The GameCube menu look, 16:9 (1280x720). Stills: the home, the page, what the row opened",
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot home",
+  "dev hover row:General",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press r",
+  "wait 30",
+  "press r",
+  "wait 30",
+  "wait 10",
+  "shot page",
+  "dev hover row:New_version",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot done",
+  "end"
+ ],
+ "expect_shots": [
+  "home",
+  "page",
+  "done"
+ ],
+ "log_must": [
+  "^\\[s3\\] home: shown \\([0-9]+ buttons\\)$",
+  "^\\[s3\\] home: General opened \\(by pad\\)$",
+  "^\\[pause\\] sub-tab Updates\\ and\\ help \\(by pad\\)",
+  "^\\[pause\\] panel New version: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "on another sub-tab or in a panel, turned to it",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 420,
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "new": true
+}

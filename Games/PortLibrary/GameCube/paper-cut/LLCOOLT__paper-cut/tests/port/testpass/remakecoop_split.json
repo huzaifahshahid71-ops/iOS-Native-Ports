@@ -1,0 +1,60 @@
+{
+ "desc": "Remake look with split screen (Multiplayer > Split screen, 16:9, gor_01 as split_screen_on): player 2 walks the partner far left, the picture splits; each view's see-through-wall fade follows its own player (portRemake3dViewAt), the regions taken once a frame; stills splitting and split",
+ "groups": [
+  "remake_look",
+  "remake_modes",
+  "split_screen"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_P2_PRESS": "left+full@320+260",
+  "TTYD_SPLIT_STATS": 1
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "widescreen": 1,
+  "split_screen": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 420",
+  "shot splitting",
+  "wait 300",
+  "shot split",
+  "end"
+ ],
+ "expect_shots": [
+  "splitting",
+  "split"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] light gor_01: state",
+  "^\\[split\\] the screen splits: side by side",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "^\\[drawonce\\] FAIL"
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,75 @@
+{
+ "desc": "Map editor (Experimental), a small room built by a controller alone ($TTYD_MAPEDIT_TEST=pad): things placed, picked, moved, turned, taken away, undone and redone, test play and back, saved to the mod, closed and opened again with its things loaded back",
+ "groups": [
+  "mapedit",
+  "labs",
+  "mapedit_build"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAPEDIT_TEST": "pad",
+  "TTYD_EXIT_FRAMES": 1400
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "wait 330",
+  "shot clip_end",
+  "wait 200",
+  "end"
+ ],
+ "expect_shots": [
+  "pad_01_open",
+  "pad_02_built",
+  "pad_03_test",
+  "pad_04_panel",
+  "pad_05_room",
+  "pad_06_reopened"
+ ],
+ "log_must": [
+  "\\[mapeditor\\] opened in gor_01 \\(a mod\\)",
+  "\\[mapedit test\\] opened: on 1, test 0, room gor_01",
+  "\\[mapedit test\\] pad saved: [1-9]\\d* bytes, the store has [1-9]",
+  "\\[mapedit test\\] opened again \\(its things loaded back\\): on 1, test 0, room gor_01, things [1-9]",
+  "\\[mapedit test\\] closed at the end: on 0",
+  "\\[mapedit test\\] +Y, A \\(a Save Block at the cross\\): .*things 1, palette save_block, picked save_block",
+  "\\[mapedit test\\] +Y, LB\\+Right, Right, R3, L3 .*picked save_block at .* turned 60",
+  "\\[mapedit test\\] +A, LB \\(a Heart Block; the Save Block picked\\): .*things 2, palette heart_block, picked save_block",
+  "\\[mapedit test\\] +LB\\+RB \\(moved to the cross\\): .*things 2,",
+  "\\[mapedit test\\] +X \\(taken away\\): .*things 1,",
+  "\\[mapedit test\\] +LB\\+B \\(back\\): .*things 2,",
+  "\\[mapedit test\\] +Back \\(test play\\): on 1, test 1",
+  "\\[mapedit test\\] +Back \\(editing again\\): on 1, test 0",
+  "\\[mapedit test\\] +device 1, .*folded 0",
+  "\\[mapedit test\\] +B \\(closed\\): on 0",
+  "\\[playbill\\] \\+\\d+ tickets \\(editor, goal room\\)"
+ ],
+ "log_must_not": [
+  "\\[mapedit test\\] .*(CLIMBED|SAME)",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 300,
+ "ui_shots": true,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Map editor",
+  "shows": "a small room built by a controller: placed, moved, undone, test play and back, saved"
+ },
+ "start": "gor_01.s405"
+}

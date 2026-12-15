@@ -1,0 +1,79 @@
+{
+ "desc": "Badge loadout codes (ballot 2 #38), a bad code: Badge loadouts and Loadout codes on; the loadouts page from the Badges tab's Loadouts button, down to Load code (Loadout 1 empty: no question), A opens the text page with a code that holds an item that is no badge ($TTYD_LOADOUT_CODE); Start (Done): refused with \"That isn't a badge loadout code. Nothing changed.\", back on the page, Loadout 1 still empty; B back. Shots: the code typed, the refusal",
+ "groups": [
+  "badges",
+  "menus",
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "badge_loadouts": 1,
+  "loadout_codes": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_BADGES": "0xF0,0xF7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LOADOUT_CODE": "PCBDG1:A0JhZAAgMCs",
+  "TTYD_EXIT_FRAMES": 1800
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 15",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "shot load_row",
+  "press a",
+  "wait 30",
+  "shot code_typed",
+  "press start",
+  "wait 40",
+  "shot refused",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "load_row",
+  "code_typed",
+  "refused"
+ ],
+ "log_must": [
+  "\\[loadout code\\] loadout 1: code refused"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "put from a code"
+ ],
+ "timeout": 240
+}

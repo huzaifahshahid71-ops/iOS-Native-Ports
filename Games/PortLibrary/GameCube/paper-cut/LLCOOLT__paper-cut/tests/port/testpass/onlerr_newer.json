@@ -1,0 +1,59 @@
+{
+ "desc": "the friend's Paper Cut is newer (the guest on protocol 2): 'Your friend has a newer Paper Cut.' and 'Update yours, then join again.', with Check for updates, Copy diagnostics and Back (no Try again: it changes nothing); Aurora, captured",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all",
+  "TTYD_MIX_BACKENDS": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 23900"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_EXIT_FRAMES": 24000
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "aurora",
+    "input": [
+     "wait 1500"
+    ],
+    "shots": [
+     1100,
+     1500
+    ],
+    "env": {
+     "TTYD_ONLINE_PROTOCOL": "2",
+     "TTYD_EXIT_FRAMES": 1600
+    },
+    "log_must": [
+     "fail: shown newer \\(join\\): Your friend has a newer Paper Cut\\. \\| Update yours, then join again\\."
+    ],
+    "log_must_not": [
+     "join: chose \"Try again\""
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

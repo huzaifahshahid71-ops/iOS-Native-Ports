@@ -1,0 +1,60 @@
+{
+ "desc": "Remake rooms, a revealed part shows: gon_04's right paper bridge (tuuro_02, hidden until the blue switch), before and after the switch unfolds it; the remake's bridge must draw where Mario then walks (playtest report 11-24: revealed floors invisible, collision there)",
+ "groups": [
+  "remake_rooms",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gon_04,e_bero_3",
+  "TTYD_STORY": "47",
+  "TTYD_PARTY": "2",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "walk_to 550 -60 200",
+  "walk_to 450 -100 300",
+  "wait 20",
+  "shot before",
+  "walk_to 400 -100 120",
+  "press_until_control a 3000",
+  "wait 30",
+  "shot after",
+  "walk_to 250 -100 300",
+  "wait 20",
+  "shot on_bridge",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "after",
+  "on_bridge"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "(?s)walk_to 250 -100 300.*walk_to: reached \\(2[4-6]\\d -9\\d\\)"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "no bone \\S+ to follow tuuro_02"
+ ],
+ "timeout": 600
+}

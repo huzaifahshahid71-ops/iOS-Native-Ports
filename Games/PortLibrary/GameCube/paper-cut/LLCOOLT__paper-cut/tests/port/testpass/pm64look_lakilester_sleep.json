@@ -1,0 +1,59 @@
+{
+ "desc": "TTYD look ($TTYD_PM64_POSES): Lakilester as his community-made TTYD model asleep in battle (tik_01, three Spinias, put to sleep by partner_sleep): his N_* rows drawn as PB_SLEEP",
+ "groups": [
+  "pm64",
+  "pm64_integration",
+  "pm64poses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_POSES": "1",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "tik_01",
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_WHEEL_TEST": "15,60"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait 160",
+  "battle 25",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "partner_sleep 3",
+  "wait 30",
+  "shot asleep_00",
+  "wait 30",
+  "shot asleep_30",
+  "wait 30",
+  "shot asleep_60",
+  "end"
+ ],
+ "expect_shots": [
+  "asleep_00",
+  "asleep_60"
+ ],
+ "log_must": [
+  "\\[pm64\\] Lakilester in 5's place",
+  "\\[input\\] partner_sleep 3: the partner is asleep",
+  "\\[pm64\\] TTYD look: Lakilester plays PB_SLEEP \\(battle\\)"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[pm64\\] models: .*fails its check",
+  "\\[pm64\\] faces: "
+ ],
+ "timeout": 600,
+ "new": true
+}

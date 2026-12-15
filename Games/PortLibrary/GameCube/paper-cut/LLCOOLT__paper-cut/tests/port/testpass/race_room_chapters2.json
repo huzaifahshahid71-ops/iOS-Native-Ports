@@ -1,0 +1,88 @@
+{
+ "desc": "Race room on the stand-in relay, two runners each in their own file (the full run's segment 5 checkpoint, the prologue, story 19), the race started once both are in: the story moved on in each game (tests/port/input/race_room_chapters.txt: chapter 1, chapter 2, the end) is read as the runner's splits (a chapter's, kind 1 with its number; the finish, kind 2), and each board ends with both runners finished, four splits each",
+ "groups": [
+  "racerooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_RACE_EXIT_WHEN": "2:4",
+  "TTYD_RACE_PACE": 10,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "input": "tests/port/input/race_room_chapters.txt",
+    "env": {
+     "TTYD_RACE_HOST": "CHAP-TST2",
+     "TTYD_RACE_GO_WHEN": 2
+    },
+    "log_must": [
+     "^\\[race\\] the race starts",
+     "^\\[race\\] split 1 at \\d+: kind 1, 1$",
+     "^\\[race\\] split 2 at \\d+: kind 1, 2$",
+     "^\\[race\\] split 4 at \\d+: kind 2, 0$",
+     "^\\[race\\] runner 'Test Guest' split 4 at \\d+ \\(kind 2, 0\\)",
+     "^\\[race\\] board: 2 runners, racing:(?=.*'Test Host' \\(me\\) chapter 8, 4 splits, last 2/0)(?=.*'Test Guest' chapter 8, 4 splits, last 2/0)",
+     "^\\[race\\] test: done"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "input": "tests/port/input/race_room_chapters.txt",
+    "env": {
+     "TTYD_RACE_JOIN": "CHAP-TST2",
+     "TTYD_RACE_AT": 60
+    },
+    "log_must": [
+     "^\\[race\\] the race starts",
+     "^\\[race\\] split 1 at \\d+: kind 1, 1$",
+     "^\\[race\\] split 4 at \\d+: kind 2, 0$",
+     "^\\[race\\] board: 2 runners, racing:(?=.*'Test Host' chapter 8, 4 splits, last 2/0)(?=.*'Test Guest' \\(me\\) chapter 8, 4 splits, last 2/0)",
+     "^\\[race\\] test: done"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "log_must_not": [
+  "turned away by the host",
+  "\\[race\\] test: couldn't"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 300
+}

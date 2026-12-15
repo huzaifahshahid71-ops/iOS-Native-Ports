@@ -1,0 +1,264 @@
+// android/app/build.gradle: the app. libmain.so is the repository's CMake
+// target ico_pc (../../CMakeLists.txt, with the android-arm64 preset's cache
+// variables); libSDL3.so and SDL's Java glue are tools/fetch_android.sh's
+// build of the pinned SDL release (tools/toolchain/deps/sdl3/android-arm64).
+//
+//   ./gradlew --no-daemon assembleDebug [-PicoLabel=<label>] [-PicoRcTools=true]
+//
+// versionName: -PicoLabel, else `git describe --always --dirty --abbrev=10`;
+// versionCode: `git rev-list --count HEAD`. assets/VERSION.txt (the three
+// lines of tools/package_linux.sh's) and assets/NOTICES.txt
+// (tools/gen_notices.py --platform android) are generated at build time.
+// The release build is unsigned (tools signs it).
+// -PicoRcTools=true: a release candidate's tooling (docs/BUILDING.md,
+// "Release candidate tools"): the native -DICO_RC_TOOLS=ON,
+// BuildConfig.RC_TOOLS and the report FileProvider enabled. Off by default;
+// tools/package_android.sh passes it for a label ending in -rc<N> alone, and
+// this file refuses it with any other -PicoLabel.
+// -PicoDiag179=true: issue 179's test build (docs/port/ANDROID_DIAGNOSTICS.md,
+// "The test build for one report"), the native -DICO_DIAG179=ON: only with
+// -PicoRcTools=true (refused otherwise); tools/package_android.sh passes it for
+// ICO_PKG_VARIANT=diag179 alone.
+import org.gradle.process.ExecOperations
+
+import javax.inject.Inject
+
+plugins {
+    id 'com.android.application'
+}
+
+def repoRoot = rootProject.file('..').canonicalFile
+
+// tools/toolchain/android.env (tools/fetch_android.sh): KEY="value" lines
+def envFile = new File(repoRoot, 'tools/toolchain/android.env')
+if (!envFile.isFile()) {
+    throw new GradleException("android: no ${envFile} (run tools/fetch_android.sh)")
+}
+def icoEnv = [:]
+envFile.eachLine { line ->
+    def m = line =~ /^([A-Z0-9_]+)="?([^"]*)"?$/
+    if (m.matches()) {
+        icoEnv[m.group(1)] = m.group(2)
+    }
+}
+def sdl3Dir = icoEnv['ICO_SDL3_ANDROID']
+if (!sdl3Dir || !new File(sdl3Dir, 'jniLibs/arm64-v8a/libSDL3.so').isFile()) {
+    throw new GradleException("android: no SDL3 for Android at ${sdl3Dir} (run tools/fetch_android.sh)")
+}
+
+def gitOut = { List<String> args ->
+    try {
+        def p = (['git', '-C', repoRoot.path] + args).execute()
+        def out = p.text.trim()
+        p.waitFor()
+        return p.exitValue() == 0 && out ? out : null
+    } catch (IOException ignored) {
+        return null
+    }
+}
+def icoLabel = (project.findProperty('icoLabel') ?: gitOut(['describe', '--always', '--dirty', '--abbrev=10']) ?: 'unknown').toString()
+// The native build's ICO_VERSION_LABEL (the log and the Options menu): only
+// a label given with -PicoLabel; "" otherwise, a development build (and CMake
+// shows only a label that parses as a version, so CI's "ci" shows nothing)
+def icoNativeLabel = (project.findProperty('icoLabel') ?: '').toString()
+def icoCommit = gitOut(['rev-parse', 'HEAD']) ?: 'unknown'
+def icoVersionCode = (gitOut(['rev-list', '--count', 'HEAD']) ?: '1') as Integer
+def nativeJobs = (project.findProperty('icoNativeJobs') ?: '2').toString()
+// the rc-only tooling: never with a release label (CMakeLists.txt refuses it
+// too; the package scripts check the built program for the row's text)
+def icoRcTools = (project.findProperty('icoRcTools') ?: 'false').toString() == 'true'
+if (icoRcTools && icoNativeLabel && !(icoNativeLabel ==~ /.*-rc[0-9]+/)) {
+    throw new GradleException("android: -PicoRcTools=true with the label ${icoNativeLabel}, which is not a release candidate's (-rc<N>)")
+}
+// issue 179's test build: an rc variant alone
+def icoDiag179 = (project.findProperty('icoDiag179') ?: 'false').toString() == 'true'
+if (icoDiag179 && !icoRcTools) {
+    throw new GradleException("android: -PicoDiag179=true needs -PicoRcTools=true (an rc's variant)")
+}
+// the owner's dry-run variant of it (the loss steps): with icoDiag179 alone
+def icoDiag179Dry = (project.findProperty('icoDiag179Dry') ?: 'false').toString() == 'true'
+if (icoDiag179Dry && !icoDiag179) {
+    throw new GradleException("android: -PicoDiag179Dry=true needs -PicoDiag179=true")
+}
+
+// assets/VERSION.txt and assets/NOTICES.txt
+abstract class IcoAssetsTask extends DefaultTask {
+    @Input abstract Property<String> getLabel()
+    @Input abstract Property<String> getCommit()
+    @Input abstract Property<String> getPython()
+    @Input abstract Property<String> getRepoRoot()
+    @OutputDirectory abstract DirectoryProperty getOutputDir()
+    @Inject abstract ExecOperations getExecOps()
+
+    @TaskAction
+    void generate() {
+        def out = outputDir.get().asFile
+        out.mkdirs()
+        def date = new java.text.SimpleDateFormat('yyyy-MM-dd').format(new Date())
+        new File(out, 'VERSION.txt').text = "ico-pc ${label.get()}\nbuilt ${date}\ncommit ${commit.get()}\n"
+        // the legacy tables (port/platform/state_legacy.h): every release's;
+        // a release candidate's only into a release candidate's APK
+        def legacy = new File(repoRoot.get(), 'port/state_legacy')
+        def legacyOut = new File(out, 'state_legacy')
+        legacyOut.deleteDir()
+        if (new File(legacy, 'index.txt').isFile()) {
+            // a release candidate: the label ends in -rc and its number, the one
+            // rule tools/package_android.sh's apkcheck uses ([[ =~ -rc[0-9]+$ ]])
+            def rcApk = label.get() ==~ /.*-rc[0-9]+/
+            def kept = []
+            new File(legacy, 'index.txt').eachLine { line ->
+                def t = line.trim().split(/\s+/)
+                if (line.startsWith('#') || t.size() != 4) {
+                    return
+                }
+                if (t[1] == 'rc' && !rcApk) {
+                    return
+                }
+                kept << line
+                def dir = new File(legacyOut, t[2])
+                dir.mkdirs()
+                new File(legacy, t[2]).eachFile { f ->
+                    java.nio.file.Files.copy(f.toPath(), new File(dir, f.name).toPath())
+                }
+            }
+            legacyOut.mkdirs()
+            new File(legacyOut, 'index.txt').text = kept.collect { it + '\n' }.join('')
+        }
+        execOps.exec {
+            commandLine python.get(), "${repoRoot.get()}/tools/gen_notices.py", '--platform', 'android',
+                    '--root', repoRoot.get(), '--out', new File(out, 'NOTICES.txt').path
+        }
+    }
+}
+def venvPython = new File(repoRoot, '.venv/bin/python')
+def icoAssets = tasks.register('icoAssets', IcoAssetsTask) { t ->
+    t.label.set(icoLabel)
+    t.commit.set(icoCommit)
+    t.python.set(venvPython.canExecute() ? venvPython.path : 'python3')
+    t.repoRoot.set(repoRoot.path)
+    t.outputDir.set(layout.buildDirectory.dir('generated/icoAssets'))
+    // the date and the licence files under tools/toolchain are not inputs
+    t.outputs.upToDateWhen { false }
+}
+
+android {
+    namespace = 'com.defnf.icopc'
+    compileSdk = 35
+    ndkVersion = icoEnv['ICO_ANDROID_NDK_VERSION'] ?: '28.2.13676358'
+
+    defaultConfig {
+        applicationId = 'com.defnf.icopc'
+        minSdk = 26
+        targetSdk = 35
+        versionCode = icoVersionCode
+        versionName = icoLabel
+        // the rc-only tooling (IcoActivity.shareReport, AndroidManifest.xml's provider)
+        buildConfigField 'boolean', 'RC_TOOLS', icoRcTools ? 'true' : 'false'
+        manifestPlaceholders = [icoRcTools: icoRcTools ? 'true' : 'false']
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+        externalNativeBuild {
+            cmake {
+                // the android-arm64 preset's (CMakePresets.json; the same
+                // ICO_* values, tools/check_android_build.py); the native
+                // code is built optimised in both variants. Vulkan and
+                // OpenGL ES (a manual Graphics API choice), no desktop OpenGL
+                arguments "-DCMAKE_TOOLCHAIN_FILE=${repoRoot}/cmake/toolchains/android-arm64.cmake",
+                        '-DCMAKE_BUILD_TYPE=RelWithDebInfo',
+                        '-DANDROID_STL=c++_static',
+                        '-DICO_HEADLESS=OFF',
+                        '-DICO_LINK_EXE=ON',
+                        "-DICO_VERSION_LABEL=${icoNativeLabel}",
+                        "-DICO_RC_TOOLS=${icoRcTools ? 'ON' : 'OFF'}",
+                        "-DICO_DIAG179=${icoDiag179 ? 'ON' : 'OFF'}",
+                        "-DICO_DIAG179_DRYLOSS=${icoDiag179Dry ? 'ON' : 'OFF'}",
+                        '-DICO_RHI_D3D12=OFF',
+                        '-DICO_RHI_D3D11=OFF',
+                        '-DICO_SHADERS_DXIL=OFF',
+                        '-DICO_RHI_OPENGL=OFF',
+                        '-DICO_SHADERS_GLSL=OFF',
+                        '-DICO_RHI_OPENGL_ES=ON',
+                        '-DICO_SHADERS_GLSL_ES=ON',
+                        "-DCMAKE_JOB_POOLS=compile=${nativeJobs};link=1",
+                        '-DCMAKE_JOB_POOL_COMPILE=compile',
+                        '-DCMAKE_JOB_POOL_LINK=link'
+                // libmain.so and libadrenotools' hook libraries, which load
+                // the player's graphics driver (CMakeLists.txt; docs/port/PLATFORM.md)
+                targets 'ico_pc', 'main_hook', 'hook_impl', 'file_redirect_hook'
+                abiFilters 'arm64-v8a'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file('../../CMakeLists.txt')
+            // tools/toolchain/android-cmake (local.properties cmake.dir)
+            version = icoEnv['ICO_ANDROID_CMAKE_VERSION']
+        }
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += "${sdl3Dir}/java"
+            jniLibs.srcDirs += "${sdl3Dir}/jniLibs"
+            // issue 179's test build's self-restart (DiagRestart.java): its
+            // folder in that variant alone, so no other build's dex changes
+            if (icoDiag179) {
+                java.srcDirs += 'src/diag179/java'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            signingConfig = null
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true // BuildConfig.RC_TOOLS
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            // unpacked into the app's library folder at install
+            // (extractNativeLibs true): libadrenotools loads its hook
+            // libraries from that folder (nativeLibraryDir) into a linker
+            // namespace of its own, which cannot read them inside the APK
+            // (adrenotools/driver.h)
+            useLegacyPackaging = true
+        }
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}
+
+// Jetpack WindowManager: where a foldable's fold or hinge is and how far it
+// is bent, for the touch controls' layout (IcoActivity). window-java is its
+// callback form for Java code. androidx.core is already one of its runtime
+// libraries; it is named here at the same version because the listener
+// type (androidx.core.util.Consumer) is needed to compile IcoActivity.
+// window 1.4.0 needs compileSdk 34 or later (its AAR metadata). The
+// libraries' licences: tools/notices/manifest.json, docs/THIRD_PARTY.md.
+dependencies {
+    implementation 'androidx.window:window:1.4.0'
+    implementation 'androidx.window:window-java:1.4.0'
+    implementation 'androidx.core:core:1.8.0'
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(icoAssets) { it.outputDir }
+    }
+}

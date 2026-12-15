@@ -1,0 +1,75 @@
+{
+ "desc": "Multiplayer settings... from the Start menu's Multiplayer page: Settings > Multiplayer opens on the page (its own rows, in the Multiplayer tab's colour), a setting there changes with right, and B comes back to the Multiplayer page's list (not the tabs, not the field); B twice more closes the menu",
+ "groups": [
+  "mponline",
+  "dead"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press start",
+  "wait 45",
+  "press_until_tab left online 600",
+  "wait 30",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "dev ifnot orow at Multiplayer_settings... then key down 4",
+  "dev wait 15",
+  "dev ifnot orow at Multiplayer_settings... then key down 4",
+  "dev wait 15",
+  "dev ifnot orow at Multiplayer_settings... then key down 4",
+  "dev wait 15",
+  "dev ifnot orow at Multiplayer_settings... then key down 4",
+  "dev wait 15",
+  "dev ifnot orow at Multiplayer_settings... then key down 4",
+  "dev wait 15",
+  "dev ifnot orow at Multiplayer_settings... then key down 4",
+  "dev wait 15",
+  "dev ifnot orow at Multiplayer_settings... then key down 4",
+  "dev wait 15",
+  "dev ifnot orow at Multiplayer_settings... then key down 4",
+  "dev wait 15",
+  "dev ifnot orow at Multiplayer_settings... then key down 4",
+  "dev wait 15",
+  "dev expect orow at Multiplayer_settings...",
+  "shot 20_mp_settings_row",
+  "press a",
+  "wait 45",
+  "shot 21_mp_settings_open",
+  "press b",
+  "wait 40",
+  "shot 22_back_on_mp_page",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[online\\] Multiplayer settings opened from the Multiplayer page",
+  "^\\[online\\] page: multiplayer settings\\n(?:.*\\n)*?\\[online\\] page: front"
+ ],
+ "expect_shots": [
+  "21_mp_settings_open",
+  "22_back_on_mp_page"
+ ]
+}

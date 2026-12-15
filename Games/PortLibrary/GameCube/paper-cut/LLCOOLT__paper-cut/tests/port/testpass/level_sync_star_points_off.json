@@ -1,0 +1,41 @@
+{
+ "desc": "#113: Level sync off, Mario at level 20 against chapter 1's Goombas (level 7): the game's own over-levelled pay, 1 Star Point for the battle",
+ "groups": [
+  "level_sync",
+  "gh113",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "level_sync": 0,
+  "exp_multiplier": 0
+ },
+ "input": [
+  "level 20",
+  "wait 160",
+  "battle",
+  "wait 3600",
+  "end"
+ ],
+ "log_must": [
+  "\\[battle\\] star points won: 1 \\(Mario level 20\\)"
+ ],
+ "log_must_not": [
+  "^\\[level_sync\\] ",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 300
+}

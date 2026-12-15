@@ -1,0 +1,91 @@
+{
+ "desc": "Remake 2D art OFF: Petal Meadows (hei_01), battle 0: Mario's Items list opened by hand (8 items: the list scrolls), shot as it opens (the finger sliding in), open, and moved down (scroll arrows); backed out, then won",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_AUTO_BATTLE_HOLD": "900",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "give 0x8A",
+  "give 0x8B",
+  "give 0x8C",
+  "give 0x8D",
+  "give 0x8E",
+  "give 0x8F",
+  "give 0x9A",
+  "give 0x9B",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "wait 60",
+  "press_until_holds left battle cursor=item 300",
+  "wait 10",
+  "shot battle_ring_items",
+  "press a",
+  "wait 4",
+  "shot battle_list_in",
+  "wait 60",
+  "shot battle_list",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 30",
+  "shot battle_list_scrolled",
+  "press b",
+  "wait 60",
+  "shot battle_list_back",
+  "wait_battle 3000",
+  "foe_hp 1",
+  "wait_seq 2 30000",
+  "end"
+ ],
+ "expect_shots": [
+  "battle_ring_items",
+  "battle_list_in",
+  "battle_list",
+  "battle_list_scrolled"
+ ],
+ "timeout": 900,
+ "groups": [
+  "remake_2d",
+  "remake_2d_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "log_must": [],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "\\[remake icons\\] set registered",
+  "\\[remake ui\\] set registered"
+ ]
+}

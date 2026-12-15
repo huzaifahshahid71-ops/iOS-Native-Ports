@@ -1,0 +1,87 @@
+{
+ "desc": "Owner showcase (12-11): Torque's field ability in the open: in Petal Meadows (hei_01) Luigi on the hedge top faces the Star Piece and X sends Torque's shell out to take it and bring it back, nothing in front of him (gon_04's railing hid the shell); a 1280x720 clip with sound",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LUIGI_JOINED": 8,
+  "TTYD_LUIGI_WORN": "3",
+  "TTYD_PARTY": "2,1"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 400 60 -447",
+  "wait 30",
+  "until still 300",
+  "hold right 4",
+  "wait 20",
+  "where",
+  "shot clip_start",
+  "wait 30",
+  "shot torque_before",
+  "press x",
+  "wait 25",
+  "shot torque_out",
+  "wait 45",
+  "shot torque_back",
+  "wait 240",
+  "shot torque_after",
+  "where flag GSWF_HEI01_STAR_PIECE",
+  "wait 30",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Torque in partner slot 2$",
+  "\\[input\\] where flag GSWF_HEI01_STAR_PIECE \\(\\d+\\) = 1",
+  "where: map 'hei_01', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "\\[tex\\] draw skipped",
+  "pose name not found",
+  "walk_to \\S+: not reached",
+  "\\[host_jobs\\] X prompt over Mario"
+ ],
+ "expect_shots": [
+  "torque_before",
+  "torque_out",
+  "torque_back",
+  "torque_after"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Torque's field ability, the shell out for a Star Piece"
+ },
+ "start": "hei_01.s25.p2-1"
+}

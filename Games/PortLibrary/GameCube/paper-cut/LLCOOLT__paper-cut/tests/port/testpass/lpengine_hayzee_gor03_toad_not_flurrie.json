@@ -1,0 +1,53 @@
+{
+ "desc": "Who is really out: Rogueport's west side (gor_03, story 130), Hayzee in Flurrie's place, playing as Luigi. The Toad woman B's talk (kinopiko_b_talk) asks who's out to pick her line for Flurrie (gor_03_073_01, she gushes over her) or anyone else (gor_03_073): through evt_mario_get_party_talk it answers Hayzee's member id (32), so she says the ordinary line, not Flurrie's; Luigi in control after",
+ "groups": [
+  "luigi_partners",
+  "lpengine"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "130",
+  "TTYD_PARTY": "5,1,2",
+  "TTYD_LUIGI_JOINED": 16,
+  "TTYD_LUIGI_WORN": "4"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "walk_to npc sjis:834c836d837383498f978261 900",
+  "wait 20",
+  "press a",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 30",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Hayzee in partner slot 5$",
+  "^\\[host_jobs\\] who's out \\(a script's identity check\\): Hayzee, not Flurrie: 32$",
+  "where: map 'gor_03', .*control 1, .*partner 5 "
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\bassert",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached"
+ ],
+ "timeout": 300,
+ "backend": "headless"
+}

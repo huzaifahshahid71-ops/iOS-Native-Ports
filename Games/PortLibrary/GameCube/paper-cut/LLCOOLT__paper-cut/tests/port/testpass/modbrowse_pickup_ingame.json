@@ -1,0 +1,86 @@
+{
+ "desc": "In the game, the Downloads pickup (a fake Downloads folder with one synthetic mod zip whose page was opened with Get): the notice at the top in the game's own window, then Start menu > Settings > Mods: A goes to its rows on the right page, the row Install Shine Sprite Hats first, A installs a copy",
+ "groups": [
+  "modbrowse",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_TEXT_FIT": "{out}/fit.txt"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "one"
+   ],
+   "dest": "fake_downloads"
+  },
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "opened"
+   ],
+   "dest": "mods_browse_opened.txt"
+  }
+ ],
+ "input": [
+  "wait 90",
+  "shot notice",
+  "wait 1500",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot row_00",
+  "press a",
+  "wait 120",
+  "shot row_after",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "notice",
+  "row_00",
+  "row_after"
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered Shine_Sprite_Hats_v1\\.zip: Shine Sprite Hats \\(a mod\\), opened with Get \\[\\d+\\]$",
+  "^\\[pickup\\] notice: Shine Sprite Hats$",
+  "^\\[pickup\\] install Shine Sprite Hats$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "file_must": {
+  "user/mods/Shine_Sprite_Hats_v1.zip": [],
+  "user/fake_downloads/Shine_Sprite_Hats_v1.zip": []
+ },
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true
+}

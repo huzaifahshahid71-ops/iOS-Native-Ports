@@ -1,0 +1,89 @@
+{
+ "desc": "SPM Pixl party (lab spm_pixl_party) by a controller: Carrie's gate 0 in hei_01 (a ? block hit from her back over the water): the room and the Pixl in her/his partner's place by env/settings (setup); the ability by pad X (and the stick/A where the ability needs it), the gate solved and its reward given (logged: the gate's own lines, 'gate 0 solved', 'gate 0 reward'); stills before, during and of the reward. Based on pixlv2_carrie_gate_0",
+ "groups": [
+  "cov_060",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 140,
+  "TTYD_LABS": "spm_link,spm_pixl_party,pixl_v2",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_4": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev wait 20",
+  "goto 60 0 -90",
+  "dev wait 40",
+  "shot clip_start",
+  "shot gate_before",
+  "dev pad 1 x 10",
+  "dev wait 60",
+  "dev pad 1 left 26",
+  "shot over_water",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot gate_hit",
+  "dev wait 60",
+  "shot reward",
+  "dev wait 30",
+  "shot reward_given",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "gate_before",
+  "over_water",
+  "gate_hit",
+  "reward",
+  "reward_given"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Carrie: over water, unhurt \\(\\S+ in hei_01\\)",
+  "^\\[pixl\\] Carrie: gate solved by a jump from her at ",
+  "^\\[pixl\\] Carrie: gate 0 solved$",
+  "^\\[pixl\\] Carrie: gate 0 reward -?\\d+$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "reward refused"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 9000,
+  "window": "640x480",
+  "feature": "SPM Pixl party: a Pixl's own gate and its reward",
+  "shows": "Carrie's ability by pad -> a ? block hit from her back over the water -> the reward"
+ }
+}

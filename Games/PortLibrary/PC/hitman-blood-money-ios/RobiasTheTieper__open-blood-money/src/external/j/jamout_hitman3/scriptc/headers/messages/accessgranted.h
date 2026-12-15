@@ -1,0 +1,9 @@
+#ifndef OPENBLOOD_INCLUDE_EXTERNAL_J_JAMOUT_HITMAN3_SCRIPTC_HEADERS_MESSAGES_ACCESSGRANTED_H
+#define OPENBLOOD_INCLUDE_EXTERNAL_J_JAMOUT_HITMAN3_SCRIPTC_HEADERS_MESSAGES_ACCESSGRANTED_H
+
+struct zmsg_accessgranted {
+    REF raccessgrantedtarget;
+    unsigned char bperfectcloth;
+};
+
+#endif

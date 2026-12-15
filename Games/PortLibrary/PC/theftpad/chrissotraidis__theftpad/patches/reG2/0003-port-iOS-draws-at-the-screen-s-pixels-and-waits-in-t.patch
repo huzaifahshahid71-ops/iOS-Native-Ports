@@ -1,0 +1,184 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Chris Sotraidis <56282582+chrissotraidis@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 09:13:47 -0600
+Subject: [PATCH 3/6] port: iOS draws at the screen's pixels and waits in the
+ background through an event watch
+
+The game resolution comes from the window's size in pixels, as on the web: SDL's
+display modes on iOS are in points, which drew a half or a third of the
+screen's resolution and, on iPhones, at a narrower shape than the screen.
+
+SDL delivers the app's lifecycle events only to event watchers, inside UIKit's
+callbacks: a watch notes the app leaving and regaining the foreground, and the
+message loop waits without drawing before it next reads events.
+---
+ port/compat/src/ios_host.cpp      | 58 ++++++++++++++++++-------------
+ port/compat/src/port_platform.hpp |  2 +-
+ port/compat/src/video_port.cpp    |  7 ++--
+ port/compat/src/window.cpp        |  8 ++---
+ 4 files changed, 42 insertions(+), 33 deletions(-)
+
+diff --git a/port/compat/src/ios_host.cpp b/port/compat/src/ios_host.cpp
+index ca3bde77f..335d1801e 100644
+--- a/port/compat/src/ios_host.cpp
++++ b/port/compat/src/ios_host.cpp
+@@ -2,13 +2,32 @@
+ #include "../ios_host.h"
+ #include "port_platform.hpp"
+ #include "../../src/pause_menu.hpp"
+-#include <vector>
+ 
+ bool port_Driving();
+ 
+ namespace
+ {
+ Reg2HostCallbacks sCallbacks;
++bool sInBackground;
++
++// SDL sends the app's lifecycle events only to event watchers, from inside UIKit's callbacks (SDL_SendAppEvent).
++bool SDLCALL WatchLifecycle(void*, SDL_Event* pEvent)
++{
++    switch (pEvent->type)
++    {
++        case SDL_EVENT_WILL_ENTER_BACKGROUND:
++        case SDL_EVENT_DID_ENTER_BACKGROUND:
++            sInBackground = true;
++            break;
++        case SDL_EVENT_WILL_ENTER_FOREGROUND:
++        case SDL_EVENT_DID_ENTER_FOREGROUND:
++            sInBackground = false;
++            break;
++        default:
++            break;
++    }
++    return true;
++}
+ } // namespace
+ 
+ extern "C" void reg2_SetHostCallbacks(const Reg2HostCallbacks* pCallbacks)
+@@ -35,6 +54,7 @@ extern "C" int reg2_GameState(void)
+ 
+ void port_IosWindowCreated(SDL_Window* pWindow)
+ {
++    SDL_AddEventWatch(WatchLifecycle, NULL);
+     if (sCallbacks.windowCreated)
+     {
+         sCallbacks.windowCreated(pWindow);
+@@ -61,38 +81,26 @@ float port_IosSafeAreaFraction()
+     return largest;
+ }
+ 
+-// iOS ends an app that draws with OpenGL ES in the background. From WILL_ENTER_BACKGROUND until DID_ENTER_FOREGROUND
+-// the game waits here; the window lost its focus before, which paused the sound. The other events that come meanwhile
+-// (a controller disconnected) are queued again for the game.
+-void port_IosWaitForForeground()
++// iOS ends an app that draws with OpenGL ES in the background. From the app leaving the foreground (Control Center, the
++// app switcher, the home screen) until it is back, the game waits here before it next reads its events, after it has
++// handled the window losing its focus (its pause and silence). Only the run loop runs: the events that come meanwhile
++// (a controller disconnected) stay queued for the game.
++void port_IosWaitWhileInBackground()
+ {
++    if (!sInBackground)
++    {
++        return;
++    }
+     typedef void (*FinishFn)(void);
+     if (FinishFn finish = reinterpret_cast<FinishFn>(SDL_GL_GetProcAddress("glFinish")))
+     {
+         finish();
+     }
+     SDL_Log("iOS: in the background");
+-    std::vector<SDL_Event> later;
+-    SDL_Event e;
+-    while (SDL_WaitEvent(&e))
+-    {
+-        if (e.type == SDL_EVENT_DID_ENTER_FOREGROUND)
+-        {
+-            break;
+-        }
+-        if (e.type == SDL_EVENT_WILL_ENTER_FOREGROUND || e.type == SDL_EVENT_DID_ENTER_BACKGROUND)
+-        {
+-            continue;
+-        }
+-        later.push_back(e);
+-        if (e.type == SDL_EVENT_TERMINATING)
+-        {
+-            break;
+-        }
+-    }
+-    for (SDL_Event& queued : later)
++    while (sInBackground)
+     {
+-        SDL_PushEvent(&queued);
++        SDL_PumpEvents();
++        SDL_Delay(50);
+     }
+     SDL_Log("iOS: in the foreground");
+ }
+diff --git a/port/compat/src/port_platform.hpp b/port/compat/src/port_platform.hpp
+index 41b0ea5af..7dda7596f 100644
+--- a/port/compat/src/port_platform.hpp
++++ b/port/compat/src/port_platform.hpp
+@@ -36,7 +36,7 @@ SDL_Window* port_MainSDLWindow();
+ #if defined(GTA2_PORT_IOS)
+ // compat/src/ios_host.cpp
+ void port_IosWindowCreated(SDL_Window* pWindow);
+-void port_IosWaitForForeground();
++void port_IosWaitWhileInBackground();
+ // The largest of the window's safe-area insets, as a fraction of its width or height (the HUD's minimum margin).
+ float port_IosSafeAreaFraction();
+ #endif
+diff --git a/port/compat/src/video_port.cpp b/port/compat/src/video_port.cpp
+index 78150d409..93490573e 100644
+--- a/port/compat/src/video_port.cpp
++++ b/port/compat/src/video_port.cpp
+@@ -383,18 +383,21 @@ void port_UpdateGameResolution()
+ {
+     int w;
+     int h;
+-#if defined(__EMSCRIPTEN__)
+-    // The page's canvas is the screen, full screen or not; the browser's screen size says nothing about it.
++#if defined(__EMSCRIPTEN__) || defined(GTA2_PORT_IOS)
++    // The page's canvas is the screen, full screen or not; the browser's screen size says nothing about it. On iOS
++    // the window is the screen, and SDL's display modes are in points, a half or a third of its pixels.
+     int canvasW = 0;
+     int canvasH = 0;
+     SDL_Window* pWindow = port_MainSDLWindow();
+     if (pWindow && SDL_GetWindowSizeInPixels(pWindow, &canvasW, &canvasH) && canvasW > 0 && canvasH > 0)
+     {
+         GameSize(canvasW, canvasH, &w, &h);
++#if defined(__EMSCRIPTEN__)
+         if (w != (int)ScreenGet("full_width", 0) || h != (int)ScreenGet("full_height", 0))
+         {
+             port_WebCanvasResized();
+         }
++#endif
+         ScreenSet("full_width", w);
+         ScreenSet("full_height", h);
+         ScreenSet("window_width", w);
+diff --git a/port/compat/src/window.cpp b/port/compat/src/window.cpp
+index ae5132005..df7418c2a 100644
+--- a/port/compat/src/window.cpp
++++ b/port/compat/src/window.cpp
+@@ -106,11 +106,6 @@ void Translate(const SDL_Event& e)
+                 Post(h, WM_SYSKEYDOWN, VK_RETURN, 1 << 29);
+             }
+             break;
+-#if defined(GTA2_PORT_IOS)
+-        case SDL_EVENT_WILL_ENTER_BACKGROUND:
+-            port_IosWaitForForeground();
+-            break;
+-#endif
+         default:
+             break;
+     }
+@@ -249,6 +244,9 @@ BOOL WINAPI PeekMessageA(MSG* pMsg, HWND, UINT, UINT, UINT flags)
+ {
+     if (Queue().empty())
+     {
++#if defined(GTA2_PORT_IOS)
++        port_IosWaitWhileInBackground();
++#endif
+         port_InjectTestInput(port_FrameCount());
+         SDL_Event e;
+         while (SDL_PollEvent(&e))

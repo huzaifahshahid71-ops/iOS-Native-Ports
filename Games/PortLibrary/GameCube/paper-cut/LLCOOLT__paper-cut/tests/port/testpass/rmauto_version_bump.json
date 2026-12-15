@@ -1,0 +1,64 @@
+{
+ "desc": "Remake art prepares itself after a table version bump: the user folder holds sets an older Paper Cut made (textures/_remake/icons-t9 and ui-t58, older table versions than this build's): the game starts and plays with the game's own art, this build's sets are made by themselves while it runs (no Prepare), arrive in one quiet frame, and the older versions' folders are removed",
+ "groups": [
+  "rmauto"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_EXIT_FRAMES": 40000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 30",
+  "shot gc_hud",
+  "until remake art 30000",
+  "wait 60",
+  "shot remake_hud",
+  "end"
+ ],
+ "expect_shots": [
+  "gc_hud",
+  "remake_hud"
+ ],
+ "log_must": [
+  "^\\[remake art\\] icons: made by itself \\(while the game runs\\)",
+  "^\\[remake art\\] windows: made by itself \\(while the game runs\\)",
+  "^\\[remake icons\\] making \\d+ icons .*while the game runs\\)$",
+  "^\\[remake ui\\] making \\d+ rows .*while the game runs\\)$",
+  "^\\[remake icons\\] [1-9]\\d* made, \\d+ not in the remake's set, \\d+ not on this disc, 0 failed$",
+  "^\\[remake ui\\] [1-9]\\d* pieces made, \\d+ rows not in the remake, \\d+ not on this disc, 0 failed$",
+  "^\\[remake art\\] notice shown: Getting the remake's art ready: \\d+%",
+  "^\\[remake art\\] registered at a quiet frame: icons on, windows on$",
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake icons\\] an older version's set removed: icons-t9$",
+  "^\\[remake ui\\] an older version's set removed: ui-t58$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "(?s)registered at a quiet frame.*registered at a quiet frame",
+  "(?s)\\[remake icons\\] set registered: [^\\n]*items\\n.*\\[remake icons\\] set registered: [^\\n]*items\\n",
+  "\\] Prepare\\b",
+  "STUCK",
+  "OSPanic"
+ ],
+ "timeout": 1200,
+ "user_files": [
+  "tests/port/testpass/files/rmauto_old/"
+ ]
+}

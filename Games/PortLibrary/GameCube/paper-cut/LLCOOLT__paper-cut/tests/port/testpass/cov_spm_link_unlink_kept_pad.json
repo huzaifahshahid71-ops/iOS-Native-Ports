@@ -1,0 +1,91 @@
+{
+ "desc": "Lab spm_link, Unlink remembered across a restart: the user folder of cov_spm_link_relaunch_unlink_pad (unlinked from the form) started again: no Super Paper Mario music plays, and the form by a controller (Start, Settings, A on Link Super Paper Mario: TTYD_PAUSE_ROW setup, A) shows it not linked, the found folder offered again. Still of the form",
+ "groups": [
+  "cov_060",
+  "lab_spm_link"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Link Super Paper Mario",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SPM_FIND_IN": "{out}/user"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "start": "gor_01.s405",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot 01_form_not_linked",
+  "dev pad 1 b 4",
+  "dev wait 30",
+  "dev pad 1 b 4",
+  "dev wait 30",
+  "dev ifnot nomenu then pad 1 start 4",
+  "dev wait 30",
+  "dev until nomenu 300",
+  "dev wait 30",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "01_form_not_linked"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Link Super Paper Mario': (the cursor on it|found on the [^']+ page)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "TTYD_SPM_SOURCE",
+  "Super Paper Mario: bgm_",
+  "^\\[spm\\] linked"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 5000,
+  "window": "640x480",
+  "feature": "Lab spm_link",
+  "shows": "after Unlink and a restart: not linked, no Super Paper Mario music"
+ },
+ "timeout": 600,
+ "user_from": "cov_spm_link_relaunch_unlink_pad"
+}

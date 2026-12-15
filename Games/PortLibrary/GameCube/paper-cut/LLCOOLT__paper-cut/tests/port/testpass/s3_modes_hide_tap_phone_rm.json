@@ -1,0 +1,97 @@
+{
+ "desc": "Hide this mode by a finger on each row: in tou_01, where the raid's poster stands (its only mode: Raid boss). Modes, Party, Raid boss: its page; Hide this mode: 'Hidden. Turn it back on in Modes > Shown.' and the strip again, Raid boss gone from Party; the menu closed: the poster is taken away. Then Modes, Shown, Modes shown, Raid boss turned back on: the poster is placed again (the remake's menu look, a phone held sideways, the touch build)",
+ "groups": [
+  "s3",
+  "s3_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_MAP": "tou_01,a_door_mon",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "shot host_there",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 6 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "dev finger row:Raid boss",
+  "wait 30",
+  "dev finger row:(cursor)",
+  "wait 50",
+  "shot page",
+  "dev finger row:Hide this mode",
+  "wait 30",
+  "dev finger row:Hide this mode",
+  "wait 40",
+  "shot hidden",
+  "press_until_control b 1500",
+  "wait 90",
+  "shot host_gone",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 6 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot party_without",
+  "dev finger row:sub:Shown",
+  "wait 40",
+  "shot shown",
+  "dev finger row:Modes shown",
+  "wait 30",
+  "dev finger row:(cursor)",
+  "wait 50",
+  "dev finger row:Raid boss",
+  "wait 30",
+  "dev finger row:Raid boss",
+  "wait 40",
+  "shot back_on",
+  "press_until_control b 1500",
+  "wait 90",
+  "shot host_back",
+  "end"
+ ],
+ "expect_shots": [
+  "host_there",
+  "page",
+  "hidden",
+  "host_gone",
+  "party_without",
+  "shown",
+  "back_on",
+  "host_back"
+ ],
+ "log_must": [
+  "(?s)\\[world\\] pc_we_raid in tou_01: the game's own host, its offer on.*\\[s3\\] modes: page Raid\\ boss.*\\[s3\\] modes: hide raid\\n.*\\[world\\] pc_we_raid in tou_01: the game's own host, its offer off.*\\[s3\\] modes: show raid\\n.*\\[world\\] pc_we_raid in tou_01: the game's own host, its offer on",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[world\\] .*not placed"
+ ],
+ "timeout": 900
+}

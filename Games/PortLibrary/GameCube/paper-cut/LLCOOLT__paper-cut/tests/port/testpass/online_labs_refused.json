@@ -1,0 +1,48 @@
+{
+ "desc": "Online supports co-op; each player's own game is a Lab, off by default: a host asking for it ($TTYD_SYNC_PICK=-1) without the Lab is refused (logged), and the two games play the adventure together instead; a guest asking to watch without its Lab joins to play",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "none",
+  "TTYD_EXIT_FRAMES": 1600
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "wait_peer coop1 1200",
+     "wait 300"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "labs: online_own off: the host's pick refused"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 60",
+     "wait_peer here 1200",
+     "wait 300"
+    ],
+    "env": {
+     "TTYD_SYNC_WATCH": 1
+    },
+    "log_must": [
+     "labs: online_watch off: joining to watch refused"
+    ]
+   }
+  ]
+ },
+ "timeout": 300
+}

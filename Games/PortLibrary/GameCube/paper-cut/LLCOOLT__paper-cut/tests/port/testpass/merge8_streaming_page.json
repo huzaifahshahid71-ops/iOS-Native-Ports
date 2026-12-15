@@ -1,0 +1,35 @@
+{
+ "desc": "The full settings page on Streaming (settings merge 8): Cooldown and Allow the harmful ones drawn inside the Chat panel",
+ "groups": [
+  "settings_merges",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Tools/Streaming",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "shot page",
+  "end"
+ ],
+ "expect_shots": [
+  "page"
+ ],
+ "log_must": [
+  "\\[settings\\] Tools on the (launcher|game)'s page: \\d+ rows",
+  "\\[settings\\] Tools rows: .*\\| Chat \\|"
+ ],
+ "log_must_not": [],
+ "timeout": 150,
+ "new": true,
+ "start": "gor_01.s21",
+ "ui_shots": true
+}

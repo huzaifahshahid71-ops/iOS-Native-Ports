@@ -1,0 +1,106 @@
+{
+ "desc": "Race room (Lab ghost_races, on by the house Labs) on the stand-in relay, recorded on the host: two runners, each in their own game in Rogueport's plaza (\"link\": false), the host's room, the guest joining by its code, the race started once both are in; the host's screen shows the race strip (each runner's chapter and last split, top left) while each runner makes two test splits on its own race clock, then the Start menu's Settings tab, Multiplayer, See the race board (TTYD_PAUSE_ROW) opens the board with both runners and their splits. Checked: the host is in the room as its host, the race starts in both games, the guest's second split reaches the host's board, and the host's board ends with both runners at 2 splits",
+ "groups": [
+  "racerooms",
+  "online",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_RACE_TEST_SPLIT": "300,600",
+  "TTYD_RACE_PACE": 16
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "backend": "offscreen",
+    "env": {
+     "TTYD_RACE_HOST": "CPRS-TST5",
+     "TTYD_RACE_GO_WHEN": 2,
+     "TTYD_PAUSE_ROW": "Modes/Runs/See the race board",
+     "TTYD_EXIT_FRAMES": 4000
+    },
+    "input": [
+     "until still 2400",
+     "wait 20",
+     "shot clip_start",
+     "wait 900",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 60",
+     "press a",
+     "wait 240",
+     "shot clip_end",
+     "wait 30",
+     "end"
+    ],
+    "log_must": [
+     "^\\[race\\] in the room CPRS-TST5 as its host",
+     "^\\[race\\] place 1: 'Test Guest' is in the race room",
+     "^\\[race\\] the race starts",
+     "^\\[race\\] split 2 at \\d+: kind 4",
+     "^\\[race\\] runner 'Test Guest' split 2 at",
+     "^\\[race\\] board: 2 runners, racing:(?=.*'Test Host' \\(me\\) chapter -?\\d+, 2 splits)(?=.*'Test Guest' chapter -?\\d+, 2 splits)",
+     "^\\[input\\] end$"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "env": {
+     "TTYD_RACE_JOIN": "CPRS-TST5",
+     "TTYD_RACE_AT": 60,
+     "TTYD_EXIT_FRAMES": 6000
+    },
+    "log_must": [
+     "^\\[race\\] in the room CPRS-TST5 as the guest",
+     "^\\[race\\] the race starts",
+     "^\\[race\\] split 2 at \\d+: kind 4"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 2400,
+  "step": 3,
+  "feature": "Race room: the splits board",
+  "shows": "racing with the strip of splits -> the Start menu's race board"
+ },
+ "log_must_not": [
+  "turned away by the host",
+  "\\[race\\] test: couldn't"
+ ],
+ "timeout": 400,
+ "new": true
+}

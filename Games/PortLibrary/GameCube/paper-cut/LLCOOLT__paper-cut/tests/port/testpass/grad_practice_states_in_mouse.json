@@ -1,0 +1,88 @@
+{
+ "desc": "Named practice states (Lab practice_states alone) by the mouse alone (right click: Start and back): the Start menu's Settings tab on Practice states, A opens the full settings page on that section (its folder and name fields, Save here). The run ends on the page; saving and loading are the controller's and keyboard's scenarios'. Way in (0.6.0): the Practice tab is the full settings page's, never in the Start menu's Settings tab, so a controller and the mouse go Start > Settings > Full settings page..., the keyboard F1, touch the three-bar button; the page opens on Practice with the row in focus (TTYD_SETTINGS_TAB, TTYD_SETTINGS_FOCUS) and the device's own press sets it ([settings] set).",
+ "groups": [
+  "labs_grad",
+  "grad_practice_states",
+  "tools",
+  "saves",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PAUSE_ROW": "Full settings page",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_LABS": "practice_states",
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_FOCUS": "Named states",
+  "TTYD_SETTINGS_TABS_LOG": 1
+ },
+ "timeout": 300,
+ "ui_shots": true,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "dev until control 1800",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev click tab:settings",
+  "wait 40",
+  "dev click tab:settings",
+  "wait 60",
+  "dev click row:Full_settings_page",
+  "wait 90",
+  "shot page_empty",
+  "dev click srow:Close",
+  "dev wait 40",
+  "dev ifnot page closed then click srow:Close",
+  "dev wait 40",
+  "dev expect page closed",
+  "dev ifnot nomenu then click 0.5 0.62 right",
+  "dev wait 25",
+  "dev ifnot nomenu then click 0.5 0.62 right",
+  "dev wait 25",
+  "dev ifnot nomenu then click 0.5 0.62 right",
+  "dev wait 25",
+  "dev ifnot nomenu then click 0.5 0.62 right",
+  "dev wait 25",
+  "dev until nomenu 300",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page_empty"
+ ],
+ "log_must": [
+  "^\\[settings\\] focus: Named states$",
+  "\\[pause\\] row 'Full settings page': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Named practice states",
+  "shows": "the page from the Start menu"
+ },
+ "start": "gor_01@s_bero.s405"
+}

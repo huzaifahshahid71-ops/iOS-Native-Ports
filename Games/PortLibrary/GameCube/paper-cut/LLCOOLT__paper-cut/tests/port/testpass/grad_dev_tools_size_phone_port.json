@@ -1,0 +1,84 @@
+{
+ "desc": "Room developer view (Lab dev_tools alone) by the touch controls alone (phone build): the Start menu's Settings tab on Developer view, A turns it On, the menu shut: Rogueport's plaza drawn with its collision, triggers, loading zones and hitboxes; the Start menu again on Developer tools (the second opening's row), A opens the full settings page on it and its Noclip button is pressed ($TTYD_SETTINGS_PRESS devview_noclip, as a click), the page and the menu shut; Mario flies up (A held) and forward through the plaza's walls (the stick), then noclip off and he lands. Shots: the row, the view, the page's Developer tools, Mario in the air past a wall, landed. By this device the run ends on the page (its Close button not clicked by a scripted place); the flight is the controller's and keyboard's scenarios'. Window 540x1170 (phone, touch). Way in (0.6.0): the Practice tab is the full settings page's, never in the Start menu's Settings tab, so a controller and the mouse go Start > Settings > Full settings page..., the keyboard F1, touch the three-bar button; the page opens on Practice with the row in focus (TTYD_SETTINGS_TAB, TTYD_SETTINGS_FOCUS) and the device's own press sets it ([settings] set).",
+ "groups": [
+  "labs_grad",
+  "grad_dev_tools",
+  "tools",
+  "gfx",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "dev_view": 0,
+  "dev_view_parts": 15,
+  "window_w": 540,
+  "window_h": 1170,
+  "widescreen": 0
+ },
+ "env": {
+  "TTYD_PAUSE_ROW": "Full settings page",
+  "TTYD_SETTINGS_PRESS": "devview_noclip:60",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "dev_tools",
+  "TTYD_TOUCH_DEVICE": "1170x2532@460,0,141,0,102",
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_FOCUS": "Developer view",
+  "TTYD_SETTINGS_TABS_LOG": 1
+ },
+ "timeout": 300,
+ "ui_shots": true,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "dev touch menu 4",
+  "wait 90",
+  "dev finger srow:Developer_view",
+  "wait 30",
+  "wait 30",
+  "shot row_view_on",
+  "dev finger srow:Close",
+  "wait 40",
+  "dev until nomenu 300",
+  "wait 30",
+  "shot view",
+  "where",
+  "dev touch menu 4",
+  "wait 90",
+  "shot page_devtools",
+  "dev finger srow:Close",
+  "wait 40",
+  "dev until nomenu 300",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "row_view_on",
+  "view",
+  "page_devtools"
+ ],
+ "log_must": [
+  "^\\[settings\\] focus: Developer view$",
+  "^\\[settings\\] set Developer view: 1$",
+  "\\[devview\\] view on \\(parts 15\\)",
+  "\\[devview\\] noclip on",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Room developer view",
+  "shows": "Developer view On from the Start menu; noclip from its page; a flight"
+ },
+ "build": "touch",
+ "start": "gor_01@s_bero.s405"
+}

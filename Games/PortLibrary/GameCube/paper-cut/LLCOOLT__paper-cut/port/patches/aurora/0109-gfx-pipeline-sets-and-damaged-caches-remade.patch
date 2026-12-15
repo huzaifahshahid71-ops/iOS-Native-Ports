@@ -1,0 +1,1045 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:00:00 -0500
+Subject: [PATCH] gfx: pipeline sets warmed ahead, damaged caches remade on any failed read or write
+
+A damaged pipeline_cache.db whose open check passed failed every later
+write ("Failed to upsert pipeline cache row: database disk image is
+malformed"): the statement's reset and the transaction's rollback had
+cleared the handle's error code by the time the failure was handled, so
+the damage wasn't seen and the cache stayed broken, every pipeline built
+again on every run. Each read and write now notes its own code; a
+SQLITE_CORRUPT or SQLITE_NOTADB anywhere (open, seed, load, prune, a
+write, a commit) moves the file aside as pipeline_cache.db.corrupt-
+<date-time>, makes a new one in the same run (three times at most) and
+writes the failed batch again, said in one line. Dawn's dawn_cache.db
+alike, on a failed load or store. $AURORA_TEST_CACHE_DAMAGE=1 fails the
+run's first pipeline write as on a damaged file (tests).
+
+AuroraPipelineSetBegin(name) records the pipelines draws ask for under a
+name (a room) in the cache database's pipeline_sets table (configuration
+hashes and render target formats; a bundled seed's merged too) and
+queues the ones recorded before for the compile threads at once;
+AuroraPipelineSetWait(ms) waits for them. A pipeline queued by a draw or
+a set starts as used at that frame, so a budget doesn't let it go the
+moment it's built.
+---
+diff --git a/include/dolphin/gx/GXAurora.h b/include/dolphin/gx/GXAurora.h
+index 87cf675..239df6a 100644
+--- a/include/dolphin/gx/GXAurora.h
++++ b/include/dolphin/gx/GXAurora.h
+@@ -296,6 +296,15 @@ void AuroraSetPipelineBudget(u32 budget, u32 idleFrames);
+ void AuroraTrimPipelines(void);
+ /** The pipelines built and kept now. */
+ u32 AuroraLivePipelines(void);
++/**
++ * A pipeline set: the pipelines draws ask for from now on are recorded under NAME (a room) and kept in the pipeline
++ * cache database (its pipeline_sets table: configuration hashes and render target formats), and the ones recorded
++ * under it before (this run, an earlier one, or a bundled seed's) are queued for the compile threads at once, ahead
++ * of the warmup. NULL or "": no set (nothing recorded). Returns the pipelines asked for.
++ */
++u32 AuroraPipelineSetBegin(const char* name);
++/** Waits up to MS for the pipelines the last AuroraPipelineSetBegin asked for to be built; returns the ones still not. */
++u32 AuroraPipelineSetWait(u32 ms);
+ 
+ /**
+  * Room for at least this many bytes of vertices and indices in each frame from the next one on (the frame's buffers
+diff --git a/lib/dolphin/gx/GXAurora.cpp b/lib/dolphin/gx/GXAurora.cpp
+index 4781e23..b28e433 100644
+--- a/lib/dolphin/gx/GXAurora.cpp
++++ b/lib/dolphin/gx/GXAurora.cpp
+@@ -76,6 +76,10 @@ void AuroraTrimPipelines(void) { aurora::gfx::trim_pipelines(); }
+ 
+ u32 AuroraLivePipelines(void) { return static_cast<u32>(aurora::gfx::live_pipelines()); }
+ 
++u32 AuroraPipelineSetBegin(const char* name) { return aurora::gfx::pipeline_set_begin(name); }
++
++u32 AuroraPipelineSetWait(u32 ms) { return aurora::gfx::pipeline_set_wait(ms); }
++
+ void AuroraReserveFrameBuffers(u32 vertexBytes, u32 indexBytes) {
+   aurora::gfx::detail::reserve_frame_buffers(vertexBytes, indexBytes);
+ }
+diff --git a/lib/gfx/pipeline_cache.cpp b/lib/gfx/pipeline_cache.cpp
+index da85f10..dd4a72d 100644
+--- a/lib/gfx/pipeline_cache.cpp
++++ b/lib/gfx/pipeline_cache.cpp
+@@ -49,6 +49,7 @@ struct PendingPipeline {
+   PipelineRef hash;
+   NewPipelineCallback create;
+   uint64_t layout = 0; // (its render target layout's key: LivePipeline)
++  uint32_t lastUse = 0; // (a draw's or a set's ask: the frame it asked, so a budget doesn't let it go the moment it's built)
+ };
+ 
+ // a built pipeline, the render target layout it was built for (0: none, never let go) and the frame a draw last
+@@ -71,6 +72,20 @@ struct PipelineCacheWrite {
+   uint32_t configVersion;
+   ByteBuffer config;
+   uint32_t firstFrameUsed = UINT32_MAX;
++  // a pipeline set's row (AuroraPipelineSetBegin): the set's name and the layout as words (set_layout_words), the
++  // configuration by its hash (the row of pipeline_cache with it)
++  std::string setName;
++  std::vector<uint32_t> setLayout;
++};
++
++// A pipeline set (AuroraPipelineSetBegin): the pipelines draws asked for while a name (a room) was the set, kept in
++// the cache database's pipeline_sets table (and a bundled seed's: hashes and render target formats, no game data),
++// so the next time that name begins they are queued for the compile threads at once, behind the room's load and
++// fade, not built on the frames after it as each draw first asks
++struct SetEntry {
++  ShaderType type;
++  HashType config;
++  std::vector<uint32_t> layout;
+ };
+ 
+ using SavedPipelineConfig = std::variant<gx::PipelineConfig, clear::PipelineConfig
+@@ -125,10 +140,23 @@ constexpr int PipelineCacheBusyMs = 5000;
+ static sqlite3* g_pipelineCacheDb = nullptr;
+ static sqlite3_stmt* g_pipelineCacheLoadStmt = nullptr;
+ static sqlite3_stmt* g_pipelineCacheUpsertStmt = nullptr;
++static sqlite3_stmt* g_pipelineSetUpsertStmt = nullptr;
++static std::mutex g_setMutex;
++static std::atomic_bool g_setRecording = false;
++static std::string g_setName;
++static absl::flat_hash_map<std::string, std::vector<SetEntry>> g_sets;
++static absl::flat_hash_set<PipelineRef> g_setSeen;
++static std::vector<PipelineRef> g_setWarm; // (the pipelines the set's begin asked for: AuroraPipelineSetWait)
++constexpr size_t MaxSetEntries = 8192;
+ static bool g_pipelineCacheBroken = false;
++// a read or write that failed on a damaged file (sqlite::damaged): its code and what it was, for the one line said when
++// the file is moved aside and a new one made (pipeline_cache_abort, pipeline_cache_remake)
++static int g_pipelineCacheFailRc = SQLITE_OK;
++static const char* g_pipelineCacheFailWhat = "";
++static std::string g_pipelineCacheMovedTo;
+ // a damaged database moved aside and a new one made this run already (once a run: a disk that keeps failing
+ // leaves the cache off, as before)
+-static bool g_pipelineCacheRemade = false;
++static int g_pipelineCacheRemade = 0; // (new databases made this run: pipeline_cache_remake)
+ static std::thread g_pipelineCacheWriterThread;
+ static std::condition_variable g_pipelineCacheWriterCv;
+ static std::mutex g_pipelineCacheWriterMutex;
+@@ -509,8 +537,12 @@ static void notify_pipeline_ready(bool queued, uint32_t pipelineCount) {
+ 
+ // true: a configuration not known before (in neither the seed nor the cache, nor drawn yet)
+ template <typename Config>
+-static bool remember_pipeline_config(ShaderType type, const Config& config, uint32_t firstFrameUsed, bool persist) {
++static bool remember_pipeline_config(ShaderType type, const Config& config, uint32_t firstFrameUsed, bool persist,
++                                     HashType* keyOut = nullptr) {
+   const auto cacheKey = xxh3_hash(config, static_cast<HashType>(type));
++  if (keyOut != nullptr) {
++    *keyOut = cacheKey;
++  }
+   bool changed = false;
+   bool isNew = false;
+   {
+@@ -582,6 +614,7 @@ static PipelineRef find_pipeline_impl(PipelineRef runtimeKey, uint64_t layoutKey
+           .hash = runtimeKey,
+           .create = std::move(cb),
+           .layout = layoutKey,
++          .lastUse = priority != PipelinePriority::Background ? now : 0u,
+       };
+       switch (priority) {
+       case PipelinePriority::Background:
+@@ -664,10 +697,14 @@ static bool pipeline_cache_abort(bool damaged = false) {
+   g_pipelineCacheBroken = true;
+   // A damaged file (SQLITE_CORRUPT, SQLITE_NOTADB, or a failed quick_check: damaged) would fail the same way at
+   // every start and every write: it is moved aside once closed, and a new one made (pipeline_cache_remake).
++  // (the handle's code, or the one the failure noted: the statement's reset and the transaction's rollback since then
++  // cleared the handle's, so a write found damaged mid-run ("Failed to upsert pipeline cache row: database disk image
++  // is malformed", one tester's PC) wasn't seen as damage and every later write failed on the same file)
+   int code = g_pipelineCacheDb != nullptr ? sqlite3_extended_errcode(g_pipelineCacheDb) & 0xff : SQLITE_OK;
+-  if (damaged) {
++  if (damaged || sqlite::damaged(g_pipelineCacheFailRc)) {
+     code = SQLITE_CORRUPT;
+   }
++  g_pipelineCacheFailRc = SQLITE_OK;
+   if (g_pipelineCacheLoadStmt != nullptr) {
+     sqlite3_finalize(g_pipelineCacheLoadStmt);
+     g_pipelineCacheLoadStmt = nullptr;
+@@ -676,20 +713,28 @@ static bool pipeline_cache_abort(bool damaged = false) {
+     sqlite3_finalize(g_pipelineCacheUpsertStmt);
+     g_pipelineCacheUpsertStmt = nullptr;
+   }
++  if (g_pipelineSetUpsertStmt != nullptr) {
++    sqlite3_finalize(g_pipelineSetUpsertStmt);
++    g_pipelineSetUpsertStmt = nullptr;
++  }
+   if (g_pipelineCacheDb != nullptr) {
+     sqlite3_close(g_pipelineCacheDb);
+     g_pipelineCacheDb = nullptr;
+   }
+   if (code == SQLITE_CORRUPT || code == SQLITE_NOTADB) {
+     const auto dir = io::fs_path_from_string(g_config.cachePath);
+-    for (const char* name : {"pipeline_cache.db", "pipeline_cache.db-wal", "pipeline_cache.db-shm"}) {
++    g_pipelineCacheMovedTo = sqlite::corrupt_name("pipeline_cache.db");
++    for (const char* suffix : {"", "-wal", "-shm"}) {
+       std::error_code ec;
+-      const auto from = dir / name;
+-      const auto to = dir / (std::string(name) + ".corrupt");
++      const auto from = dir / (std::string("pipeline_cache.db") + suffix);
++      const auto to = dir / (g_pipelineCacheMovedTo + suffix);
+       std::filesystem::remove(to, ec);
+       std::filesystem::rename(from, to, ec);
++      if (ec && *suffix == '\0') {
++        // (it couldn't be moved, held open elsewhere: removed, so the new one isn't made over the damaged pages)
++        std::filesystem::remove(from, ec);
++      }
+     }
+-    Log.warn("Pipeline cache database is damaged: moved aside");
+     return true;
+   }
+   return false;
+@@ -698,23 +743,43 @@ static bool pipeline_cache_abort(bool damaged = false) {
+ static bool prepare_pipeline_cache_db();
+ 
+ // After a damaged database was moved aside: a new one at once, seeded from the bundled seed as a first start's,
+-// instead of no cache (every write failing, or none) until the next start. Once a run.
++// instead of no cache (every write failing, or none) until the next start. One line in the log says it all (what
++// failed, where the file went). Three times a run at most (a disk that damages each new file: the cache off).
+ static bool pipeline_cache_remake() {
+-  if (g_pipelineCacheRemade) {
++  const std::string what = g_pipelineCacheFailWhat;
++  const std::string movedTo = g_pipelineCacheMovedTo;
++  g_pipelineCacheFailWhat = "";
++  if (g_pipelineCacheRemade >= 3) {
++    Log.warn("Pipeline cache database is damaged ({}): moved aside as {}; the cache is off until the next start",
++             what.empty() ? "found at open" : what, movedTo);
+     return false;
+   }
+-  g_pipelineCacheRemade = true;
++  g_pipelineCacheRemade++;
+   g_pipelineCacheBroken = false;
+   if (!prepare_pipeline_cache_db()) {
+-    Log.warn("Pipeline cache: a new database couldn't be made; the cache is off until the next start");
++    Log.warn("Pipeline cache database is damaged ({}): moved aside as {}; a new one couldn't be made, the cache is "
++             "off until the next start",
++             what.empty() ? "found at open" : what, movedTo);
+     return false;
+   }
+-  Log.info("Pipeline cache: a new database made in place of the damaged one");
++  Log.warn("Pipeline cache database is damaged ({}): moved aside as {}, a new one made",
++           what.empty() ? "found at open" : what, movedTo);
+   return true;
+ }
+ 
+-static bool write_pipeline_cache_record(const PipelineCacheWrite& write);
++// a failed read or write: noted (no line of its own) when the file is damaged, said as before otherwise
++static void pipeline_cache_failed(const char* what, int rc) {
++  if (sqlite::damaged(rc)) {
++    g_pipelineCacheFailRc = rc;
++    g_pipelineCacheFailWhat = what;
++    return;
++  }
++  Log.error("{}: {}", what, g_pipelineCacheDb != nullptr ? sqlite3_errmsg(g_pipelineCacheDb) : "no database");
++}
+ 
++static bool write_pipeline_cache_record(const PipelineCacheWrite& write);
++static bool write_pipeline_set_record(const PipelineCacheWrite& write);
++static sqlite3* open_pipeline_cache_seed_db(const std::string& path);
+ static std::string pipeline_cache_seed_path() {
+   if (g_config.resourcesPath == nullptr || g_config.resourcesPath[0] == '\0') {
+     return InitialPipelineCacheName;
+@@ -762,6 +827,64 @@ static sqlite3* open_pipeline_cache_seed_db(const std::string& path) {
+   return seedDb;
+ }
+ 
++// a bundled seed's pipeline sets (its pipeline_sets table, when it has one: room names, configuration hashes and
++// render target formats) merged into the cache's, as its configurations are
++static void seed_pipeline_sets(const std::string& seedPath) {
++  if (g_pipelineCacheBroken || g_pipelineSetUpsertStmt == nullptr) {
++    return;
++  }
++  sqlite3* seedDb = open_pipeline_cache_seed_db(seedPath);
++  if (seedDb == nullptr) {
++    return;
++  }
++  sqlite3_stmt* stmt = nullptr;
++  if (sqlite3_prepare_v3(seedDb, "SELECT name, type, hash, layout FROM pipeline_sets", -1, 0, &stmt, nullptr) !=
++      SQLITE_OK) {
++    sqlite3_close(seedDb); // (a seed without sets)
++    return;
++  }
++  size_t rows = 0;
++  bool failed = false;
++  {
++    sqlite::Transaction tx(g_pipelineCacheDb, Log, true);
++    if (tx) {
++      while (sqlite3_step(stmt) == SQLITE_ROW) {
++        const auto* name = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
++        const auto* blob = static_cast<const uint32_t*>(sqlite3_column_blob(stmt, 3));
++        const int bytes = sqlite3_column_bytes(stmt, 3);
++        if (name == nullptr || blob == nullptr || bytes < 12 || bytes % 4 != 0) {
++          continue;
++        }
++        PipelineCacheWrite w{.type = static_cast<ShaderType>(sqlite3_column_int(stmt, 1)),
++                             .hash = static_cast<PipelineRef>(sqlite3_column_int64(stmt, 2)),
++                             .configVersion = 0,
++                             .config = {},
++                             .setName = name,
++                             .setLayout = std::vector<uint32_t>(blob, blob + bytes / 4)};
++        if (!write_pipeline_set_record(w)) {
++          failed = true;
++          break;
++        }
++        ++rows;
++      }
++      if (!failed) {
++        tx.commit();
++      }
++    }
++  }
++  sqlite3_finalize(stmt);
++  sqlite3_close(seedDb);
++  if (failed) {
++    if (pipeline_cache_abort()) {
++      pipeline_cache_remake();
++    }
++    return;
++  }
++  if (rows != 0) {
++    Log.info("Seeded pipeline sets from '{}' ({} rows)", seedPath, rows);
++  }
++}
++
+ static void seed_pipeline_cache() {
+   if (g_pipelineCacheBroken || g_pipelineCacheDb == nullptr || g_pipelineCacheUpsertStmt == nullptr) {
+     return;
+@@ -804,9 +927,11 @@ static void seed_pipeline_cache() {
+   {
+     sqlite::Transaction tx(g_pipelineCacheDb, Log, true);
+     if (!tx) {
+-      Log.error("Failed to begin pipeline cache seed transaction");
++      pipeline_cache_failed("Failed to begin pipeline cache seed transaction", tx.rc());
+       closeSeed();
+-      pipeline_cache_abort();
++      if (pipeline_cache_abort()) {
++        pipeline_cache_remake();
++      }
+       return;
+     }
+ 
+@@ -857,13 +982,17 @@ static void seed_pipeline_cache() {
+   closeSeed();
+ 
+   if (writeFailed) {
+-    pipeline_cache_abort();
++    // (a damaged file: moved aside and a new one made, seeded in its turn; the remake's own seeding is that one)
++    if (pipeline_cache_abort()) {
++      pipeline_cache_remake();
++    }
+     return;
+   }
+ 
+   if (!readFailed) {
+     Log.info("Seeded pipeline cache from '{}' ({} rows merged, {} rows skipped)", seedPath, mergedRows, skippedRows);
+   }
++  seed_pipeline_sets(seedPath);
+ }
+ 
+ static bool prepare_pipeline_cache_db() {
+@@ -908,8 +1037,7 @@ static bool prepare_pipeline_cache_db() {
+       return false;
+     }
+     if (ret != SQLITE_OK || !healthy) {
+-      Log.warn("Pipeline cache database fails its check: {}",
+-               ret != SQLITE_OK ? sqlite3_errmsg(g_pipelineCacheDb) : "not ok");
++      g_pipelineCacheFailWhat = "its check at open";
+       return pipeline_cache_abort(true) && pipeline_cache_remake();
+     }
+   }
+@@ -997,6 +1125,26 @@ INSERT INTO aurora_schema VALUES ({});)",
+     return pipeline_cache_abort() && pipeline_cache_remake();
+   }
+ 
++  // the pipeline sets (AuroraPipelineSetBegin): a table of their own beside the schema's (a database without it, an
++  // older one, gets it here; one that can't make it keeps the cache, without sets)
++  ret = sqlite::exec_waiting(g_pipelineCacheDb,
++                             "CREATE TABLE IF NOT EXISTS pipeline_sets (name TEXT NOT NULL, type INTEGER NOT NULL, "
++                             "hash INTEGER NOT NULL, layout BLOB NOT NULL, PRIMARY KEY (name, type, hash, layout)) "
++                             "WITHOUT ROWID");
++  if (ret == SQLITE_OK) {
++    ret = sqlite3_prepare_v3(g_pipelineCacheDb,
++                             "INSERT OR IGNORE INTO pipeline_sets (name, type, hash, layout) VALUES (?, ?, ?, ?)", -1,
++                             SQLITE_PREPARE_PERSISTENT, &g_pipelineSetUpsertStmt, nullptr);
++  }
++  if (ret != SQLITE_OK) {
++    if (sqlite::damaged(ret)) {
++      g_pipelineCacheFailWhat = "making its pipeline set table";
++      return pipeline_cache_abort(true) && pipeline_cache_remake();
++    }
++    Log.warn("Pipeline sets off: {}", sqlite3_errmsg(g_pipelineCacheDb));
++    g_pipelineSetUpsertStmt = nullptr;
++  }
++
+   seed_pipeline_cache();
+   if (g_pipelineCacheBroken) {
+     return false;
+@@ -1014,8 +1162,10 @@ static void prune_old_pipeline_cache_versions() {
+                                        underlying(ShaderType::Clear), clear::ClearPipelineConfigVersion);
+   auto ret = sqlite::exec(g_pipelineCacheDb, clearDelete.c_str());
+   if (ret != SQLITE_OK) {
+-    Log.error("Failed to prune clear pipeline cache rows: {}", sqlite3_errmsg(g_pipelineCacheDb));
+-    pipeline_cache_abort();
++    pipeline_cache_failed("Failed to prune clear pipeline cache rows", ret);
++    if (pipeline_cache_abort()) {
++      pipeline_cache_remake();
++    }
+     return;
+   }
+ 
+@@ -1023,8 +1173,10 @@ static void prune_old_pipeline_cache_versions() {
+                                     underlying(ShaderType::GX), gx::GXPipelineConfigVersion);
+   ret = sqlite::exec(g_pipelineCacheDb, gxDelete.c_str());
+   if (ret != SQLITE_OK) {
+-    Log.error("Failed to prune GX pipeline cache rows: {}", sqlite3_errmsg(g_pipelineCacheDb));
+-    pipeline_cache_abort();
++    pipeline_cache_failed("Failed to prune GX pipeline cache rows", ret);
++    if (pipeline_cache_abort()) {
++      pipeline_cache_remake();
++    }
+     return;
+   }
+ 
+@@ -1033,8 +1185,10 @@ static void prune_old_pipeline_cache_versions() {
+                                      underlying(ShaderType::Rml), rmlui::RmlPipelineConfigVersion);
+   ret = sqlite::exec(g_pipelineCacheDb, rmlDelete.c_str());
+   if (ret != SQLITE_OK) {
+-    Log.error("Failed to prune RmlUi pipeline cache rows: {}", sqlite3_errmsg(g_pipelineCacheDb));
+-    pipeline_cache_abort();
++    pipeline_cache_failed("Failed to prune RmlUi pipeline cache rows", ret);
++    if (pipeline_cache_abort()) {
++      pipeline_cache_remake();
++    }
+   }
+ #endif
+ }
+@@ -1081,7 +1235,7 @@ static bool write_pipeline_cache_record(const PipelineCacheWrite& write) {
+ 
+   ret = sqlite3_step(g_pipelineCacheUpsertStmt);
+   if (ret != SQLITE_DONE) {
+-    Log.error("Failed to upsert pipeline cache row: {}", sqlite3_errmsg(g_pipelineCacheDb));
++    pipeline_cache_failed("Failed to upsert pipeline cache row", sqlite3_extended_errcode(g_pipelineCacheDb));
+     return fail();
+   }
+ 
+@@ -1090,6 +1244,24 @@ static bool write_pipeline_cache_record(const PipelineCacheWrite& write) {
+   return true;
+ }
+ 
++static bool write_pipeline_set_record(const PipelineCacheWrite& write) {
++  if (g_pipelineSetUpsertStmt == nullptr) {
++    return true; // (sets off: nothing to write)
++  }
++  sqlite3_bind_text(g_pipelineSetUpsertStmt, 1, write.setName.c_str(), -1, SQLITE_TRANSIENT);
++  sqlite3_bind_int(g_pipelineSetUpsertStmt, 2, underlying(write.type));
++  sqlite3_bind_int64(g_pipelineSetUpsertStmt, 3, static_cast<sqlite3_int64>(write.hash));
++  sqlite3_bind_blob64(g_pipelineSetUpsertStmt, 4, write.setLayout.data(), write.setLayout.size() * sizeof(uint32_t),
++                      SQLITE_TRANSIENT);
++  const auto ret = sqlite3_step(g_pipelineSetUpsertStmt);
++  if (ret != SQLITE_DONE) {
++    pipeline_cache_failed("Failed to write a pipeline set row", sqlite3_extended_errcode(g_pipelineCacheDb));
++  }
++  sqlite3_reset(g_pipelineSetUpsertStmt);
++  sqlite3_clear_bindings(g_pipelineSetUpsertStmt);
++  return ret == SQLITE_DONE;
++}
++
+ #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+ // One thread (the browser): the writes queued are written at the frame's end.
+ #define AURORA_PIPELINE_CACHE_INLINE 1
+@@ -1119,31 +1291,52 @@ static void pipeline_cache_writer() {
+     }
+ 
+     bool writeFailed = false;
+-    {
+-      sqlite::Transaction tx(g_pipelineCacheDb, Log, true);
+-      if (!tx) {
+-        Log.error("Failed to begin pipeline cache write transaction");
+-        writeFailed = true;
+-      } else {
+-        for (const auto& write : batch) {
+-          if (!write_pipeline_cache_record(write)) {
++    for (int attempt = 0; attempt < 2; ++attempt) {
++      writeFailed = false;
++      {
++        sqlite::Transaction tx(g_pipelineCacheDb, Log, true);
++        if (!tx) {
++          pipeline_cache_failed("Failed to begin pipeline cache write transaction", tx.rc());
++          writeFailed = true;
++        } else {
++          // $AURORA_TEST_CACHE_DAMAGE=1 (tests): the run's first batch written fails as on a damaged file, once
++          static bool testDamage = [] {
++            const char* e = SDL_getenv("AURORA_TEST_CACHE_DAMAGE");
++            return e != nullptr && SDL_strcmp(e, "1") == 0;
++          }();
++          if (testDamage) {
++            testDamage = false;
++            pipeline_cache_failed("Failed to upsert pipeline cache row (AURORA_TEST_CACHE_DAMAGE)", SQLITE_CORRUPT);
+             writeFailed = true;
+-            break;
+           }
+-        }
++          for (const auto& write : batch) {
++            if (writeFailed) {
++              break;
++            }
++            if (!(write.setName.empty() ? write_pipeline_cache_record(write) : write_pipeline_set_record(write))) {
++              writeFailed = true;
++              break;
++            }
++          }
+ 
+-        if (!writeFailed) {
+-          tx.commit();
++          if (!writeFailed) {
++            tx.commit();
++            if (tx) { // (the commit failed: the file damaged under it, or the disk full)
++              pipeline_cache_failed("Failed to commit pipeline cache writes", tx.rc());
++              writeFailed = true;
++            }
++          }
+         }
+       }
++      // a damaged file (a write's SQLITE_CORRUPT, found only now: its open check passed): moved aside and a new one
++      // made in the same run, the batch written again into it. Else (the disk full, another failure) the cache is
++      // off until the next start, as before
++      if (!writeFailed || !(pipeline_cache_abort() && pipeline_cache_remake())) {
++        break;
++      }
+     }
+ 
+     if (writeFailed) {
+-      // a damaged file: a new one, and the writes go on into it (the failed batch's pipelines are written
+-      // again when next used)
+-      if (pipeline_cache_abort() && pipeline_cache_remake()) {
+-        continue;
+-      }
+       return;
+     }
+   }
+@@ -1177,8 +1370,9 @@ static void pipeline_worker() {
+     const auto pipelineCount = result.pipeline_count();
+     {
+       std::lock_guard lock{g_pipelineMutex};
+-      // (a draw that asked for it while it was queued marked its layout used; the pipeline itself starts unused)
+-      g_pipelines.try_emplace(pending.hash, std::move(result), pending.layout, 0u);
++      // (a draw that asked for it while it was queued marked its layout used; the pipeline starts as last used when
++      // a draw or a set asked for it, the warmup's unused)
++      g_pipelines.try_emplace(pending.hash, std::move(result), pending.layout, pending.lastUse);
+       g_pendingPipelines.erase(pending.hash);
+     }
+     if (!g_hasPipelineThread) {
+@@ -1227,8 +1421,10 @@ static size_t load_pipeline_cache_entries(ShaderType type, uint32_t configVersio
+   }
+ 
+   if (ret != SQLITE_DONE) {
+-    Log.error("Failed to read pipeline cache rows: {}", sqlite3_errmsg(g_pipelineCacheDb));
+-    pipeline_cache_abort();
++    pipeline_cache_failed("Failed to read pipeline cache rows", sqlite3_extended_errcode(g_pipelineCacheDb));
++    if (pipeline_cache_abort()) {
++      pipeline_cache_remake(); // (the seed's rows are in it: read on the next type's load, or the next start)
++    }
+     return acceptedRows; // the statement is gone (sqlite3_clear_bindings doesn't take a null statement)
+   }
+ 
+@@ -1237,6 +1433,52 @@ static size_t load_pipeline_cache_entries(ShaderType type, uint32_t configVersio
+   return acceptedRows;
+ }
+ 
++// the pipeline sets' rows (pipeline_sets), every name's, into g_sets; a set's own begin then queues its pipelines
++static void load_pipeline_sets() {
++  if (g_pipelineCacheBroken || g_pipelineCacheDb == nullptr || g_pipelineSetUpsertStmt == nullptr) {
++    return;
++  }
++  sqlite3_stmt* stmt = nullptr;
++  if (sqlite3_prepare_v3(g_pipelineCacheDb, "SELECT name, type, hash, layout FROM pipeline_sets", -1, 0, &stmt,
++                         nullptr) != SQLITE_OK) {
++    return;
++  }
++  size_t rows = 0;
++  int ret;
++  {
++    std::lock_guard lock{g_setMutex};
++    while ((ret = sqlite3_step(stmt)) == SQLITE_ROW) {
++      const auto* name = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
++      const auto* blob = static_cast<const uint32_t*>(sqlite3_column_blob(stmt, 3));
++      const int bytes = sqlite3_column_bytes(stmt, 3);
++      if (name == nullptr || blob == nullptr || bytes < 12 || bytes % 4 != 0) {
++        continue;
++      }
++      auto& v = g_sets[name];
++      if (v.size() >= MaxSetEntries) {
++        continue;
++      }
++      v.push_back(SetEntry{static_cast<ShaderType>(sqlite3_column_int(stmt, 1)),
++                           static_cast<HashType>(sqlite3_column_int64(stmt, 2)),
++                           std::vector<uint32_t>(blob, blob + bytes / 4)});
++      ++rows;
++    }
++  }
++  if (ret != SQLITE_DONE) {
++    pipeline_cache_failed("Failed to read pipeline set rows", sqlite3_extended_errcode(g_pipelineCacheDb));
++  }
++  sqlite3_finalize(stmt);
++  if (ret != SQLITE_DONE) {
++    if (pipeline_cache_abort()) {
++      pipeline_cache_remake();
++    }
++    return;
++  }
++  if (rows != 0) {
++    Log.info("Pipeline sets: {} rows in {} sets", rows, g_sets.size());
++  }
++}
++
+ static size_t load_pipeline_cache() {
+   if (!prepare_pipeline_cache_db()) {
+     return 0;
+@@ -1253,6 +1495,7 @@ static size_t load_pipeline_cache() {
+   acceptedRows +=
+       load_pipeline_cache_entries<clear::PipelineConfig>(ShaderType::Clear, clear::ClearPipelineConfigVersion);
+   acceptedRows += load_pipeline_cache_entries<gx::PipelineConfig>(ShaderType::GX, gx::GXPipelineConfigVersion);
++  load_pipeline_sets();
+   return acceptedRows;
+ }
+ 
+@@ -1282,18 +1525,163 @@ static void stop_pipeline_cache_writer() {
+   g_pipelineCacheWriteQueue.clear();
+ }
+ 
++// a render target layout as the set rows keep it: the attachment count, each one's semantic and format, the depth
++// format and the samples (the key is made again from them: finalize_render_target_layout)
++static std::vector<uint32_t> set_layout_words(const RenderTargetLayout& layout) {
++  std::vector<uint32_t> w;
++  w.reserve(3 + 2 * layout.colorAttachmentCount);
++  w.push_back(layout.colorAttachmentCount);
++  for (uint32_t i = 0; i < layout.colorAttachmentCount && i < MaxColorAttachments; ++i) {
++    w.push_back(static_cast<uint32_t>(layout.colorAttachments[i].semantic));
++    w.push_back(static_cast<uint32_t>(layout.colorAttachments[i].format));
++  }
++  w.push_back(static_cast<uint32_t>(layout.depthStencilFormat));
++  w.push_back(layout.sampleCount);
++  return w;
++}
++
++static bool set_layout_from_words(const std::vector<uint32_t>& w, RenderTargetLayout& layout) {
++  if (w.empty() || w[0] > MaxColorAttachments || w.size() != 3 + 2 * size_t(w[0])) {
++    return false;
++  }
++  layout = RenderTargetLayout{};
++  layout.colorAttachmentCount = w[0];
++  for (uint32_t i = 0; i < w[0]; ++i) {
++    layout.colorAttachments[i].semantic = static_cast<ColorAttachmentSemantic>(w[1 + 2 * i]);
++    layout.colorAttachments[i].format = static_cast<wgpu::TextureFormat>(w[2 + 2 * i]);
++  }
++  layout.depthStencilFormat = static_cast<wgpu::TextureFormat>(w[1 + 2 * size_t(w[0])]);
++  layout.sampleCount = w[2 + 2 * size_t(w[0])];
++  detail::finalize_render_target_layout(layout);
++  return true;
++}
++
++// a draw's pipeline, new to the set being recorded: added to it and written
++static void set_record(ShaderType type, HashType config, const RenderTargetLayout& layout, PipelineRef ref) {
++  if (!g_setRecording.load(std::memory_order_relaxed)) {
++    return;
++  }
++  PipelineCacheWrite write{.type = type, .hash = static_cast<PipelineRef>(config), .configVersion = 0, .config = {}};
++  {
++    std::lock_guard lock{g_setMutex};
++    if (g_setName.empty() || g_setSeen.size() >= MaxSetEntries || !g_setSeen.insert(ref).second) {
++      return;
++    }
++    auto& v = g_sets[g_setName];
++    if (v.size() >= MaxSetEntries) {
++      return;
++    }
++    v.push_back(SetEntry{type, config, set_layout_words(layout)});
++    write.setName = g_setName;
++    write.setLayout = v.back().layout;
++  }
++  enqueue_pipeline_cache_write(std::move(write));
++}
++
+ PipelineRef find_pipeline(const clear::PipelineConfig& config, const RenderTargetLayout& layout, bool blocking) {
+-  const bool isNew = remember_pipeline_config(ShaderType::Clear, config, current_frame(), true);
+-  return resolve_pipeline(ShaderType::Clear, config, layout,
+-                          blocking ? PipelinePriority::Blocking : PipelinePriority::Normal,
+-                          isNew ? OnDemand::NewConfig : OnDemand::NewLayout);
++  HashType key = 0;
++  const bool isNew = remember_pipeline_config(ShaderType::Clear, config, current_frame(), true, &key);
++  const PipelineRef ref = resolve_pipeline(ShaderType::Clear, config, layout,
++                                           blocking ? PipelinePriority::Blocking : PipelinePriority::Normal,
++                                           isNew ? OnDemand::NewConfig : OnDemand::NewLayout);
++  set_record(ShaderType::Clear, key, layout, ref);
++  return ref;
+ }
+ 
+ PipelineRef find_pipeline(const gx::PipelineConfig& config, const RenderTargetLayout& layout, bool blocking) {
+-  const bool isNew = remember_pipeline_config(ShaderType::GX, config, current_frame(), true);
+-  return resolve_pipeline(ShaderType::GX, config, layout,
+-                          blocking ? PipelinePriority::Blocking : PipelinePriority::Normal,
+-                          isNew ? OnDemand::NewConfig : OnDemand::NewLayout);
++  HashType key = 0;
++  const bool isNew = remember_pipeline_config(ShaderType::GX, config, current_frame(), true, &key);
++  const PipelineRef ref = resolve_pipeline(ShaderType::GX, config, layout,
++                                           blocking ? PipelinePriority::Blocking : PipelinePriority::Normal,
++                                           isNew ? OnDemand::NewConfig : OnDemand::NewLayout);
++  set_record(ShaderType::GX, key, layout, ref);
++  return ref;
++}
++
++uint32_t pipeline_set_begin(const char* name) {
++  std::vector<SetEntry> warm;
++  {
++    std::lock_guard lock{g_setMutex};
++    g_setName = name != nullptr ? name : "";
++    g_setSeen.clear();
++    g_setWarm.clear();
++    if (!g_setName.empty()) {
++      if (const auto it = g_sets.find(g_setName); it != g_sets.end()) {
++        warm = it->second;
++      }
++    }
++  }
++  g_setRecording.store(name != nullptr && name[0] != '\0', std::memory_order_relaxed);
++  std::vector<PipelineRef> asked;
++  asked.reserve(warm.size());
++  size_t unknown = 0;
++  for (const SetEntry& e : warm) {
++    RenderTargetLayout layout;
++    if (!set_layout_from_words(e.layout, layout)) {
++      continue;
++    }
++    std::optional<SavedPipelineConfig> config;
++    {
++      std::lock_guard lock{g_pipelineMutex};
++      if (const auto it = g_knownPipelines.find(e.config); it != g_knownPipelines.end() && it->second.type == e.type) {
++        config = it->second.config;
++      }
++    }
++    if (!config) {
++      ++unknown; // (a configuration the cache no longer has: an older version's)
++      continue;
++    }
++    // (queued for the compile threads ahead of the warmup's: the set's draws come on the room's first frames)
++    const PipelineRef ref = std::visit(
++        [&](const auto& c) -> PipelineRef {
++          using C = std::decay_t<decltype(c)>;
++          if constexpr (std::is_same_v<C, gx::PipelineConfig> || std::is_same_v<C, clear::PipelineConfig>) {
++            return resolve_pipeline(e.type, c, layout, PipelinePriority::Normal);
++          } else {
++            return PipelineRef{};
++          }
++        },
++        *config);
++    if (ref != PipelineRef{}) {
++      asked.push_back(ref);
++    }
++  }
++  {
++    std::lock_guard lock{g_setMutex};
++    for (const PipelineRef r : asked) {
++      g_setSeen.insert(r);
++    }
++    g_setWarm = std::move(asked);
++  }
++  if (!warm.empty()) {
++    Log.info("Pipeline set {}: {} pipelines asked for ahead of its draws ({} configurations not in the cache)",
++             name != nullptr ? name : "", warm.size() - unknown, unknown);
++  }
++  return static_cast<uint32_t>(warm.size() - unknown);
++}
++
++uint32_t pipeline_set_wait(uint32_t ms) {
++  std::vector<PipelineRef> keys;
++  {
++    std::lock_guard lock{g_setMutex};
++    keys = g_setWarm;
++  }
++  if (keys.empty()) {
++    return 0;
++  }
++  std::unique_lock lock{g_pipelineMutex};
++  auto missing = [&] {
++    size_t n = 0;
++    for (const PipelineRef k : keys) {
++      n += g_pipelines.contains(k) ? 0 : 1;
++    }
++    return n;
++  };
++  if (g_hasPipelineThread) {
++    g_pipelineReadyCv.wait_for(lock, std::chrono::milliseconds(ms),
++                               [&] { return missing() == 0 || g_pipelineThreadEnd; });
++  }
++  return static_cast<uint32_t>(missing());
+ }
+ 
+ #ifdef AURORA_ENABLE_RMLUI
+@@ -1406,6 +1794,14 @@ void shutdown_pipeline_cache() {
+   g_gpuCachePrunePending = false;
+   g_pipelines.clear();
+   g_knownPipelines.clear();
++  {
++    std::lock_guard lock{g_setMutex};
++    g_sets.clear();
++    g_setSeen.clear();
++    g_setWarm.clear();
++    g_setName.clear();
++  }
++  g_setRecording = false;
+   g_layoutLastUse.clear();
+   g_offscreenLayoutKey = 0;
+   g_pipelineLayoutKey.reset();
+diff --git a/lib/gfx/pipeline_cache.hpp b/lib/gfx/pipeline_cache.hpp
+index 35adf36..f3ea5ae 100644
+--- a/lib/gfx/pipeline_cache.hpp
++++ b/lib/gfx/pipeline_cache.hpp
+@@ -40,6 +40,9 @@ void rebuild_pipeline_cache();
+ void set_pipeline_budget(size_t budget, uint32_t idleFrames);
+ void trim_pipelines();
+ size_t live_pipelines();
++// AuroraPipelineSetBegin, AuroraPipelineSetWait
++uint32_t pipeline_set_begin(const char* name);
++uint32_t pipeline_set_wait(uint32_t ms);
+ 
+ PipelineRef find_pipeline(const gx::PipelineConfig& config, const RenderTargetLayout& layout, bool blocking = false);
+ PipelineRef find_pipeline(const clear::PipelineConfig& config, const RenderTargetLayout& layout, bool blocking = false);
+diff --git a/lib/sqlite_utils.hpp b/lib/sqlite_utils.hpp
+index 4cce515..5c75f9c 100644
+--- a/lib/sqlite_utils.hpp
++++ b/lib/sqlite_utils.hpp
+@@ -5,6 +5,8 @@
+ #include <sqlite3.h>
+ 
+ #include <chrono>
++#include <ctime>
++#include <string>
+ #include <thread>
+ 
+ namespace aurora::sqlite {
+@@ -44,6 +46,7 @@ public:
+     const auto type = immediate ? "BEGIN IMMEDIATE" : "BEGIN";
+     const auto ret = sqlite3_exec(m_db, type, nullptr, nullptr, nullptr);
+     if (ret != SQLITE_OK) {
++      m_rc = ret;
+       m_log.error("Failed to start transaction: {}", sqlite3_errmsg(m_db));
+       return;
+     }
+@@ -73,6 +76,7 @@ public:
+ 
+     const auto ret = sqlite3_exec(m_db, "COMMIT", nullptr, nullptr, nullptr);
+     if (ret != SQLITE_OK) {
++      m_rc = ret;
+       m_log.error("Failed to commit transaction: {}", sqlite3_errmsg(m_db));
+       return;
+     }
+@@ -81,11 +85,33 @@ public:
+   }
+ 
+   explicit operator bool() const { return m_active; }
++  // the code its begin or commit failed with (SQLITE_OK: neither failed)
++  int rc() const { return m_rc; }
+ 
+ private:
+   sqlite3* m_db = nullptr;
+   Module& m_log;
+   bool m_active = false;
++  int m_rc = SQLITE_OK;
+ };
+ 
++// a code that says the file itself is damaged (a full disk or a crash mid-write: "database disk image is malformed"),
++// or not a database at all: it fails the same way on every later read or write, so it is moved aside, not kept
++inline bool damaged(int rc) { return (rc & 0xff) == SQLITE_CORRUPT || (rc & 0xff) == SQLITE_NOTADB; }
++
++// the name a damaged file is moved aside to: <name>.corrupt-<YYYYMMDD-HHMMSS> (local time), so a second one in a
++// later run doesn't replace the first a player might send in
++inline std::string corrupt_name(const std::string& name) {
++  const std::time_t t = std::time(nullptr);
++  std::tm tm{};
++#ifdef _WIN32
++  localtime_s(&tm, &t);
++#else
++  localtime_r(&t, &tm);
++#endif
++  char stamp[32];
++  std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &tm);
++  return name + ".corrupt-" + stamp;
++}
++
+ } // namespace aurora::sqlite
+diff --git a/lib/webgpu/gpu_cache.cpp b/lib/webgpu/gpu_cache.cpp
+index 7e1ce40..450c71d 100644
+--- a/lib/webgpu/gpu_cache.cpp
++++ b/lib/webgpu/gpu_cache.cpp
+@@ -60,18 +60,51 @@ static bool cache_damaged() {
+   return code == SQLITE_CORRUPT || code == SQLITE_NOTADB;
+ }
+ 
+-static void cache_move_aside() {
++static std::string cache_move_aside() {
+   const auto file = cache_path();
++  const std::string movedTo = sqlite::corrupt_name("dawn_cache.db");
+   for (const char* suffix : {"", "-wal", "-shm"}) {
+     std::error_code ec;
+     auto from = file;
+     from += suffix;
+-    auto to = from;
+-    to += ".corrupt";
++    auto to = file.parent_path() / (movedTo + suffix);
+     std::filesystem::remove(to, ec);
+     std::filesystem::rename(from, to, ec);
++    if (ec && *suffix == '\0') {
++      std::filesystem::remove(from, ec); // (held open elsewhere: removed, not reopened as it is)
++    }
+   }
+-  Log.warn("Dawn cache database is damaged: moved aside");
++  return movedTo;
++}
++
++static bool cache_init_core();
++static int cache_remade = 0;
++
++// A read or write that failed on a damaged file ("database disk image is malformed": its open passed, the damage
++// was in the pages it reached): closed, moved aside and a new one made in the same run, said in one line, so the
++// player isn't left building every pipeline again on every run. Three times a run at most. Under cache_mutex.
++static bool cache_damaged_now(const char* what, int rc) {
++  if (!sqlite::damaged(rc)) {
++    return false;
++  }
++  init_abort();
++  const std::string movedTo = cache_move_aside();
++  if (cache_remade >= 3) {
++    Log.warn("Dawn cache database is damaged ({}): moved aside as {}; the cache is off until the next start", what,
++             movedTo);
++    return true;
++  }
++  cache_remade++;
++  cache_broken = false;
++  if (!cache_init_core()) {
++    init_abort();
++    Log.warn("Dawn cache database is damaged ({}): moved aside as {}; a new one couldn't be made, the cache is off "
++             "until the next start",
++             what, movedTo);
++    return true;
++  }
++  Log.warn("Dawn cache database is damaged ({}): moved aside as {}, a new one made", what, movedTo);
++  return true;
+ }
+ 
+ static int check(int ret) {
+@@ -243,19 +276,13 @@ static bool cache_init() {
+ 
+   if (!cache_init_core()) {
+     const bool damaged = cache_damaged();
+-    Log.error("SQLite DB init failed");
+-    init_abort();
+     if (!damaged) {
+-      return false;
+-    }
+-    cache_move_aside();
+-    cache_broken = false;
+-    if (!cache_init_core()) {
+-      Log.error("SQLite DB init failed again in a new file; the Dawn cache is off until the next start");
++      Log.error("SQLite DB init failed");
+       init_abort();
+       return false;
+     }
+-    Log.info("Dawn cache: a new database made in place of the damaged one");
++    cache_damaged_now("found at open", SQLITE_CORRUPT);
++    return db != nullptr;
+   }
+ 
+   Log.debug("SQLite cache init succeeded");
+@@ -263,6 +290,11 @@ static bool cache_init() {
+   return true;
+ }
+ 
++static size_t load_from_cache_locked(void const* key, size_t keySize, void* value, size_t valueSize, int& failRc,
++                                     const char*& failWhat);
++static void store_to_cache_locked(void const* key, size_t keySize, void const* value, size_t valueSize, int& failRc,
++                                  const char*& failWhat);
++
+ size_t load_from_cache(void const* key, size_t keySize, void* value, size_t valueSize, void*) {
+   std::lock_guard lock(cache_mutex);
+ 
+@@ -270,9 +302,22 @@ size_t load_from_cache(void const* key, size_t keySize, void* value, size_t valu
+     return 0;
+   }
+ 
++  int failRc = SQLITE_OK;
++  const char* failWhat = "";
++  const size_t found = load_from_cache_locked(key, keySize, value, valueSize, failRc, failWhat);
++  if (failRc != SQLITE_OK && !cache_damaged_now(failWhat, failRc)) {
++    Log.error("{}: {}", failWhat, db != nullptr ? sqlite3_errmsg(db) : "no database");
++  }
++  return found;
++}
++
++// load_from_cache's read, its transaction ended before a damaged file is closed (failRc: the code a failure had)
++static size_t load_from_cache_locked(void const* key, size_t keySize, void* value, size_t valueSize, int& failRc,
++                                     const char*& failWhat) {
+   sqlite::Transaction tx(db, Log);
+   if (!tx) {
+-    Log.error("Failed to open load transaction");
++    failRc = tx.rc();
++    failWhat = "Failed to open load transaction";
+     return 0;
+   }
+ 
+@@ -322,7 +367,9 @@ size_t load_from_cache(void const* key, size_t keySize, void* value, size_t valu
+     // Miss
+     foundSize = 0;
+   } else {
+-    Log.error("Looking up cache key failed: {}", sqlite3_errmsg(db));
++    failRc = sqlite3_extended_errcode(db);
++    failWhat = "Looking up cache key failed";
++    sqlite3_reset(load_stmt); // (not left mid-step: the next load's bind would fail on it)
+     return 0;
+   }
+ 
+@@ -342,9 +389,20 @@ void store_to_cache(void const* key, size_t keySize, void const* value, size_t v
+     return;
+   }
+ 
++  int failRc = SQLITE_OK;
++  const char* failWhat = "";
++  store_to_cache_locked(key, keySize, value, valueSize, failRc, failWhat);
++  if (failRc != SQLITE_OK && !cache_damaged_now(failWhat, failRc)) {
++    Log.error("{}: {}", failWhat, db != nullptr ? sqlite3_errmsg(db) : "no database");
++  }
++}
++
++static void store_to_cache_locked(void const* key, size_t keySize, void const* value, size_t valueSize, int& failRc,
++                                  const char*& failWhat) {
+   sqlite::Transaction tx(db, Log, true);
+   if (!tx) {
+-    Log.error("Failed to open store transaction");
++    failRc = tx.rc();
++    failWhat = "Failed to open store transaction";
+     return;
+   }
+ 
+@@ -384,8 +442,10 @@ void store_to_cache(void const* key, size_t keySize, void const* value, size_t v
+ 
+   const auto ret = sqlite3_step(store_stmt);
+   if (ret != SQLITE_DONE) {
+-    // Error or something
+-    Log.error("Failed to insert row: {}", sqlite3_errmsg(db));
++    failRc = sqlite3_extended_errcode(db);
++    failWhat = "Failed to insert row";
++    sqlite3_reset(store_stmt);
++    sqlite3_bind_null(store_stmt, 2);
+     return;
+   }
+ 
+@@ -394,6 +454,11 @@ void store_to_cache(void const* key, size_t keySize, void const* value, size_t v
+   check(sqlite3_bind_null(store_stmt, 4));
+ 
+   tx.commit();
++  if (tx) {
++    failRc = tx.rc();
++    failWhat = "Failed to commit a row";
++    return;
++  }
+   cache_keys_used.push_back(keyHash);
+ }
+ 

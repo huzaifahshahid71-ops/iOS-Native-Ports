@@ -1,0 +1,65 @@
+{
+ "desc": "The Party tab's Sticker Star page (linked Sticker Star {ssgame}), GameCube look at 16:9: under Ask Kersti's three rows, one line with her button's picture says how to ask her in the field (Press [the game's Y's picture] to ask); a still of the page.",
+ "groups": [
+  "s3",
+  "s3_partytab",
+  "sticker_star",
+  "ss_kersti"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_LABS": "ss_link,ss_kersti"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "pm64_partners": 0,
+  "pixls": 0,
+  "ss_kersti": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "press r",
+  "wait 60",
+  "shot ss_howto",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "ss_howto"
+ ],
+ "log_must": [
+  "^\\[member\\] Party tab: page Sticker Star \\(pad\\)$",
+  "^\\[kersti\\] the Party tab: her model",
+  "^\\[kersti\\] the Party tab: how to ask: with her button$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 500
+}

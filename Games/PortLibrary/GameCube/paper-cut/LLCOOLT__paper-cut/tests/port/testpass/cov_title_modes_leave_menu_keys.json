@@ -1,0 +1,101 @@
+{
+ "desc": "Lab title_modes, a title-started mode left by the player, by the keyboard alone (16:9): the title's Modes button (right, Space): the hub over the title on Battles > Start a run (TTYD_PAUSE_ROW); Space, Space: the roguelike run from the hidden hold room; its tour map, Space: floor 1's battle; Start in the battle: its Leave asked, Start: the run left (the mode's own leave, no test leave); back to the title, on the Modes list. Nothing saved.",
+ "groups": [
+  "cov_060",
+  "lab_title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_TITLE_MENU": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Modes/Runs/Start a run",
+  "TTYD_MODERUN": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE_HOLD": "120",
+  "TTYD_LABS": "title_modes,rogue"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "rogue_seed": 4242
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "dev wait 420",
+  "shot clip_start",
+  "dev key start 4",
+  "dev wait 40",
+  "dev key right 4",
+  "dev wait 20",
+  "shot 00_modes_button",
+  "dev key a 4",
+  "dev wait 150",
+  "shot 01_hub",
+  "dev key a 4",
+  "dev wait 14",
+  "dev key a 4",
+  "dev wait 14",
+  "dev mash key b nomenu 600",
+  "dev until pick 30000",
+  "dev wait 40",
+  "shot 02_run",
+  "dev key a 4",
+  "dev wait 20",
+  "dev until battle 6000",
+  "wait_command mario 4000",
+  "wait 20",
+  "shot 03_floor1",
+  "dev key start 4",
+  "dev wait 30",
+  "shot 04_leave_confirm",
+  "dev key start 4",
+  "dev wait 30",
+  "wait_seq 1 6000",
+  "dev wait 400",
+  "shot 05_list",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "00_modes_button",
+  "01_hub",
+  "02_run",
+  "03_floor1",
+  "04_leave_confirm",
+  "05_list"
+ ],
+ "log_must": [
+  "\\[title\\] Modes: Roguelike on",
+  "\\[modes\\] leave asked in a battle: ",
+  "\\[rogue\\] run over: left on floor 1",
+  "\\[title\\] Modes: back to the title",
+  "\\[title\\] Modes: back on the list",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[moderun\\] leave asked"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Modes from the title: left by the player",
+  "shows": "a roguelike run started from the title's Modes, left from its battle, back on the title's list",
+  "frames": 12000,
+  "window": "640x480",
+  "max_mb": 10
+ }
+}

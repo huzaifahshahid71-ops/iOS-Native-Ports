@@ -1,0 +1,38 @@
+{
+ "desc": "upgrade, going back: the 0.5.1 build on the folder this release wrote (upgrade_060_files: its settings, file 1 saved again by it): the file select, file 1 loads at Rogueport's plaza; the settings as 0.5.1 reads them (settings_dump.txt) for upgrade_check",
+ "groups": [
+  "upgrade"
+ ],
+ "versions": [
+  "us"
+ ],
+ "tree": "ref051",
+ "user_from": "upgrade_060_slot4",
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "shot l1_files",
+  "press a",
+  "wait 300",
+  "shot l1_list",
+  "press_until_map a gor_01 3000",
+  "wait 300",
+  "shot l2_loaded",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "l1_files",
+  "l1_list",
+  "l2_loaded"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'gor_01', Mario at"
+ ],
+ "timeout": 300
+}

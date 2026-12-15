@@ -1,0 +1,50 @@
+{
+ "desc": "Several Troubles at once (port/troubles_more.h): three held, each in a room of its own (#8 Petalburg, the one taken, its progress live: two working flags and a byte of 3; #2 the plaza Goomba's, its box delivered, stashed; #11 the west side's, a flag and a byte of 2, stashed). The plaza Goomba of #2 is talked to: #2 is made the one taken (#8's progress put aside), he pays, #2 is solved and leaves the list; #8 and #11 stay held, their progress exactly as it was (#11 moved up a place with it)",
+ "groups": [
+  "ballot2",
+  "b2_troubles"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_GSW": "1420:8,1469:3,1688:8,1689:8,1690:2,1691:11",
+  "TTYD_GSWF": "5374,5405,5407,5766,5833,5848",
+  "TTYD_STORY_KICK": "talk:rel_gor__kuribo3_talk",
+  "TTYD_STORY_KICK_AFTER": "200"
+ },
+ "settings": {
+  "background_input": 1,
+  "troubles_more": 1
+ },
+ "timeout": 400,
+ "input": [
+  "wait 600",
+  "shot paid",
+  "wait 900",
+  "end"
+ ],
+ "expect_shots": [
+  "paid"
+ ],
+ "log_must": [
+  "^\\[troubles\\] #2 is (the one taken now \\(was #8\\)|the event's \\(the one taken: #8\\))$",
+  "^\\[troubles\\] #2 leaves the list: solved$",
+  "^\\[troubles\\] #8 kept: flags 00005, bytes 3 0 0 0 0 0$",
+  "^\\[troubles\\] #11 kept: flags 00008, bytes 2 0 0 0 0 0$",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "OSPanic",
+  "#8 leaves the list",
+  "#11 leaves the list"
+ ]
+}

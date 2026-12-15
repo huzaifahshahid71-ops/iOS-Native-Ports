@@ -1,0 +1,40 @@
+{
+ "desc": "GitHub #127: Brothers mode, player 2 walks Luigi into Petal Meadows' Goombas jumping all the way (Mario stands still): Luigi coming down on a Goomba is his first strike, and in the battle Luigi (not Mario) does the jump's first strike, his controller on its action command. Shots: the opening strike and after",
+ "groups": [
+  "brothers",
+  "coop",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_SET_second_player": "1",
+  "TTYD_SET_brothers_mode": "1",
+  "TTYD_P2_PRESS": "right+a+mash9@200+500,left+a+mash9@700+300,right+a+mash9@1000+500,left+a+mash9@1500+300"
+ },
+ "input": [
+  "wait_seq 4 1900",
+  "wait 60",
+  "shot strike",
+  "wait 200",
+  "shot after",
+  "end"
+ ],
+ "shots_partial": true,
+ "log_must": [
+  "^\\[brothers\\] Luigi's jump lands on '[^']*': his first strike",
+  "^\\[brothers\\] Luigi strikes first: his jump \\(first strike 1, unit \\d+\\)"
+ ],
+ "log_must_not": [
+  "^\\[brothers\\] first strike \\d+: the game's own striker",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

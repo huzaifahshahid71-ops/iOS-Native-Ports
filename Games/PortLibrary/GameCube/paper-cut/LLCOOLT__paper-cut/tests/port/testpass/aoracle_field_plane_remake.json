@@ -1,0 +1,79 @@
+{
+ "desc": "Audio oracle, Plane Mode from the sewers' panel (tik_04, as cosmetic_paper_plane): folded, taking off, gliding and dipping, the remake's sound effects on, music and ambience at 0; every effect the game logs heard, none lost or far off against the GameCube run (aoracle_field_plane_gc), and the held loops (SFX_MARIO_AIRPLANE2) held as long: the sweep after playtest 4's silent Yoshi flutter",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_sfx",
+  "aoracle_remake",
+  "remake_sfx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "tik_04",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_DUMP": "{out}"
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_music": 1,
+  "remake_sfx_on": 1
+ },
+ "input": [
+  "wait 60",
+  "give 0x4",
+  "goto a_hikou",
+  "wait 30",
+  "press y",
+  "wait 8",
+  "wait 8",
+  "wait 8",
+  "wait 6",
+  "wait 30",
+  "wait 30",
+  "stick 0 -60 30",
+  "wait 60",
+  "wait 30",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: ",
+  "(?<! 0 )can't be read"
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "sfx": true,
+  "sfx_baseline": "aoracle_field_plane_gc",
+  "sfx_hold": [
+   "^SFX_MARIO_AIRPLANE2$"
+  ],
+  "sfx_level_except": [
+   "SFX_MARIO_JUMP1"
+  ],
+  "sfx_ignore": "^SFX_FLD_NPC_"
+ }
+}

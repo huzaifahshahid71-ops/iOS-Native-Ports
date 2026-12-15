@@ -1,0 +1,61 @@
+{
+ "desc": "Practise a boss's attack (ballot 2 #44): the dojo started with A boss's attack, Hooktail, her Fire breath (TTYD_DOJO=0,0,1,1,1,3,0; her Fire breath and Bite seeded as seen in guard_notes.txt): her own fight on her stage (gon_11), she never falls and makes only Fire breath, turn after turn while the computer plays Mario's side; the battle's transitions played through. Stills: the fight, her attack",
+ "groups": [
+  "b2w2bat",
+  "dojo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_files": [
+  "tests/port/guard_notes/hooktail.txt>guard_notes.txt"
+ ],
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "guard_notes": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_ASSIST": "0",
+  "TTYD_DOJO": "0,0,1,1,1,3,0",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait_seq 4 3000",
+  "wait 240",
+  "shot fight",
+  "wait 900",
+  "shot attack",
+  "wait 900",
+  "shot later",
+  "end"
+ ],
+ "expect_shots": [
+  "fight",
+  "attack"
+ ],
+ "log_must": [
+  "\\[dojo\\] boss fight: Hooktail \\(gon 20\\), the move Fire breath",
+  "^\\[dojo\\] practising Fire breath$",
+  "^\\[dojo\\] boss attack: Fire breath$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[dojo\\] TTYD_DOJO: ",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

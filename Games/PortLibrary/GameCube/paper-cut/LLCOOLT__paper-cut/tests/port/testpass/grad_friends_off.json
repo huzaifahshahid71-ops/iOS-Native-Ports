@@ -1,0 +1,93 @@
+{
+ "desc": "Friends and letters with every Lab off (TTYD_LABS=none): two games linked in a relay room play together as before; the host opens Start > Multiplayer with the cursor asked for 'Friends...': the row isn't there (front pictured). Nobody is remembered, no letters address is heard, the host's test letter (TTYD_LETTER_SEND) and the guest's box checks never run",
+ "groups": [
+  "labs_grad",
+  "grad_friends"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LABS": "none"
+ },
+ "timeout": 320,
+ "online": {
+  "link": "relay",
+  "check": {
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Friends...",
+     "TTYD_LETTER_SEND": "900:12:0"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "wait 80",
+     "shot friends_row_absent",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "wait 900"
+    ],
+    "expect_shots": [
+     "friends_row_absent"
+    ],
+    "log_must": [
+     "^\\[online\\] page: front"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Friends",
+     "^\\[friends\\]",
+     "^\\[letters\\]",
+     "^\\[online\\] a letter to friend",
+     "\\[flows\\] FAIL"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_LETTERS_CHECK_AT": "900,1200,1500"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer !here 900000"
+    ],
+    "exit": "any",
+    "log_must_not": [
+     "^\\[friends\\]",
+     "^\\[letters\\]"
+    ]
+   }
+  ]
+ },
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

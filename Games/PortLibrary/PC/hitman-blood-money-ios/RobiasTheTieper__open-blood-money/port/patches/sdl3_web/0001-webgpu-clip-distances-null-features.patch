@@ -1,0 +1,13 @@
+--- a/src/gpu/webgpu/SDL_gpu_webgpu.c
++++ b/src/gpu/webgpu/SDL_gpu_webgpu.c
+@@ -1630,7 +1630,9 @@
+             SDL_assert_release(!"WebGPU device does not support required ClipDistances feature!");
+         }
+ 
+-        features[numFeatures++] = WGPUFeatureName_ClipDistances;
++        if (features) {
++            features[numFeatures++] = WGPUFeatureName_ClipDistances;
++        }
+     }
+ 
+     for (int i = 0; i < SDL_arraysize(WEBGPU_INTERNAL_RequiredFeatures); i++) {

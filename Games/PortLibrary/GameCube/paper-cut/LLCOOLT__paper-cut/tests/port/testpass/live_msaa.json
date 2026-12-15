@@ -1,0 +1,51 @@
+{
+ "desc": "Anti-aliasing turned on and off while playing (once a next-start setting): Rogueport's plaza drawn before, 60 frames with 4x MSAA (a capture read back with it too, Aurora 0100) and after, the scene's targets made again each time (Aurora 0094)",
+ "groups": [
+  "settings",
+  "live_settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "msaa": 0
+ },
+ "input": [
+  "press_until_control b 600",
+  "wait 60",
+  "shot off",
+  "wait 2",
+  "setting msaa 1",
+  "wait 60",
+  "shot on",
+  "wait 2",
+  "setting msaa 0",
+  "wait 20",
+  "shot off2",
+  "wait 2",
+  "end"
+ ],
+ "expect_shots": [
+  "off",
+  "on",
+  "off2"
+ ],
+ "log_must": [
+  "\\[display\\] anti-aliasing 4x",
+  "MSAA 1x -> 4x",
+  "\\[display\\] anti-aliasing off",
+  "MSAA 4x -> 1x"
+ ],
+ "log_must_not": [
+  "(?i)validation error",
+  "(?i)device lost",
+  "(?i)assert",
+  "\\[shot\\] readback refused"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,55 @@
+{
+ "desc": "The controller on the second screen (Lab second_screen_controls) off, every other Lab on, the second screen there (TTYD_COMPANION_WINDOW): Start in the field opens the game's own Start menu on the top screen (captured) instead of handing controller 1 to the second screen's menu, and B closes it; the second screen's menu stays up beside it (captured, its on-screen buttons shown). Checked: the second screen's window opened and the script ran to its end, with no hand-over of the controller in the log (companion_controls_pad's lines)",
+ "groups": [
+  "menus",
+  "companion",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "menu",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "all,-pm64_integration,-second_screen_controls"
+ },
+ "input": [
+  "wait 100",
+  "join 2",
+  "wait 250",
+  "companion shot c00_field",
+  "wait 150",
+  "press start",
+  "until menu 600",
+  "wait 30",
+  "shot g01_own_menu",
+  "press b",
+  "wait 150",
+  "shot g02_back",
+  "companion down 0.5 0.5",
+  "wait 4",
+  "companion up 0.5 0.5",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "c00_field",
+  "g01_own_menu",
+  "g02_back"
+ ],
+ "log_must": [
+  "^\\[companion\\] window open \\(\\d+x\\d+\\)",
+  "^\\[input\\] companion down: not in touch mode",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[companion\\] the controller on the second screen's menu",
+  "\\[companion\\] the controller back to the game"
+ ],
+ "timeout": 300,
+ "new": true,
+ "start": "gor_01.s405"
+}

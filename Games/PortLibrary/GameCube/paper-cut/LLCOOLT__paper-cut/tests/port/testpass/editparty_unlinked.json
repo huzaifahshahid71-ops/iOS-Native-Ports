@@ -1,0 +1,47 @@
+{
+ "desc": "Tools > Edit the file > Party with no other game linked: no tab strip, the TTYD partners alone as before (each game's tab only while it is linked). Goombella and Koops in the party: Koops' HP set through the page's own call, the pouch's record holds it. Still of the section",
+ "groups": [
+  "practice",
+  "editparty",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 2500,
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_SETTINGS_TAB": "Tools/Edit the file",
+  "TTYD_SETTINGS_FOCUS": "Party"
+ },
+ "input": [
+  "wait 400",
+  "practice member 2 hp 4",
+  "practice member 2 show",
+  "practice partytab pm64",
+  "wait 30",
+  "shot party",
+  "end"
+ ],
+ "expect_shots": [
+  "party"
+ ],
+ "log_must": [
+  "^\\[practice\\] party tabs: TTYD \\(no strip: no other game linked\\)$",
+  "^\\[input\\] practice member 2 show: joined 1, HP 4/\\d+, rank \\d, worn 1; place 2 pouch HP 4/\\d+, rank \\d$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[practice\\] party tabs: .*PM64",
+  "^\\[practice\\] party tabs: .*SPM",
+  "^\\[practice\\] party tab: "
+ ],
+ "timeout": 240,
+ "ui_shots": true
+}

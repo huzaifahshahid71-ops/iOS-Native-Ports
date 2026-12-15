@@ -1,0 +1,37 @@
+{
+ "desc": "Ghost races with their Lab (ghost_races) off, every other Lab on: the settings page open on Modes lists Leaderboards (not a Lab) but no Ghost races row (TTYD_SETTINGS_TABS_LOG), and no ghost race runs",
+ "groups": [
+  "ghostrace",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Modes",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LABS": "all,-pm64_integration,-ghost_races"
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "shot modes_rows",
+  "end"
+ ],
+ "expect_shots": [
+  "modes_rows"
+ ],
+ "log_must": [
+  "\\[settings\\] Modes rows: .*\\| Leaderboards \\|"
+ ],
+ "log_must_not": [
+  "\\[settings\\] Modes rows: .*\\| Ghost races \\|",
+  "^\\[ghost\\] racing "
+ ],
+ "timeout": 150,
+ "new": true,
+ "start": "gor_01.s21"
+}

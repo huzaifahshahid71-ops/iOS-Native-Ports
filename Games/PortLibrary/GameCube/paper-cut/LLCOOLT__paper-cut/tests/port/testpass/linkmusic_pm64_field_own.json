@@ -1,0 +1,69 @@
+{
+ "desc": "Your music for a linked game's songs (#suggestions 12-09): Paper Mario 64's soundtrack on with the tester's ROM, a stand-in FLAC made at test time named PM64_TOAD_TOWN with LOOPSTART/LOOPLENGTH tags in the music folder: Rogueport's plaza plays the file in place of PM64's Toad Town, at the tags' loop, never the ROM's song. The audio oracle checks the mix is the file, at its loop and level",
+ "groups": [
+  "audio",
+  "pm64",
+  "linked_music_files",
+  "audio_oracle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "pm64_music": 1,
+  "custom_music": 1,
+  "music_shuffle": 0
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_music_flac.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/PM64_TOAD_TOWN.flac"
+  }
+ ],
+ "input": [
+  "press_until_control b 900",
+  "wait 1500",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "^\\[music\\] BGM_STG0_GOR1: your PM64_TOAD_TOWN\\.flac in place of Paper Mario 64's Toad Town \\(48000 Hz, its loop 168000 to 1008000\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] music: Paper Mario 64: Toad Town",
+  "can't be read",
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "other_sounds": true
+ }
+}

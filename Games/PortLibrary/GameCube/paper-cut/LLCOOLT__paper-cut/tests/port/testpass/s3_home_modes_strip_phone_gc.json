@@ -1,0 +1,94 @@
+{
+ "desc": "The Modes page's strip from a host in the world (inputs as cov_world_use_bingo: pc_we_bill in gor_01, Bingo picked; the host asks portMenu3OpenModes, the Modes tab is entered and portPauseSettingsModesAt puts its page), a phone held sideways (touch build): the Start menu opens on its Modes tab, the strip on Party with the cursor on Bingo (still strip_party), then ZR turns the strip through Battles, Runs, Story, Daily and Shown (stills strip_battles, strip_shown), and B goes back to the tab row (no Settings home under it)",
+ "groups": [
+  "s3",
+  "s3_home",
+  "s3_home_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_dungeon_master": "1",
+  "TTYD_SET_mode_on_leaderboards": "1",
+  "TTYD_SET_mode_on_pit_coop": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1
+ },
+ "build": "touch",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "walk_to npc ロテン２ 900",
+  "wait 40",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "dev pad 1 down 4",
+  "dev wait 24",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until menu 900",
+  "dev wait 40",
+  "shot strip_party",
+  "press r",
+  "wait 40",
+  "shot strip_battles",
+  "press r",
+  "wait 40",
+  "press r",
+  "wait 40",
+  "press r",
+  "wait 40",
+  "press r",
+  "wait 40",
+  "shot strip_shown",
+  "press b",
+  "wait 40",
+  "shot tabs",
+  "end"
+ ],
+ "expect_shots": [
+  "strip_party",
+  "strip_battles",
+  "strip_shown",
+  "tabs"
+ ],
+ "log_must": [
+  "^.world. pc_we_bill: Bingo, the Start menu next",
+  "^.s3. modes tab: its page is the Modes strip$",
+  "^.s3. modes page: Party, Bingo$",
+  "^.pause. sub-tab Battles .by pad.",
+  "^.pause. sub-tab Runs .by pad.",
+  "^.pause. sub-tab Story .by pad.",
+  "^.pause. sub-tab Daily .by pad.",
+  "^.pause. sub-tab Shown .by pad.",
+  "^.s3. modes tab: back to the tab row$",
+  "^.input. end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "^.world. the Start menu: ",
+  "^.s3. modes page: .*not found"
+ ],
+ "timeout": 600
+}

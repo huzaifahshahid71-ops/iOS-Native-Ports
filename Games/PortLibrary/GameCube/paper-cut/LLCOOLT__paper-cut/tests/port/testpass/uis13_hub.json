@@ -1,0 +1,94 @@
+{
+ "desc": "UI style sweep (uis13): hub lobbies (online_hub_clip's link): both games walk into Rogueport's hub (TTYD_HUB_JOIN), the guest emotes (TTYD_HUB_EMOTE_AT) and says a phrase (TTYD_HUB_SAY_AT); on the host's screen the guest's name tag, emote balloon and phrase balloon, stills every 40 frames, at 16:9",
+ "groups": [
+  "ui_style",
+  "online",
+  "hub"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_HOST_ROOM": null,
+     "TTYD_HUB_JOIN": "gor"
+    },
+    "input": [
+     "until still 1600",
+     "wait 20",
+     "shot u01_hub",
+     "wait 40",
+     "shot u02_hub",
+     "wait 40",
+     "shot u03_hub",
+     "wait 40",
+     "shot u04_hub",
+     "wait 40",
+     "shot u05_hub",
+     "wait 40",
+     "shot u06_hub",
+     "wait 40",
+     "shot u07_hub",
+     "wait 40",
+     "shot u08_hub",
+     "wait 40",
+     "shot u09_hub",
+     "wait 40",
+     "shot u10_hub",
+     "wait 40",
+     "shot u11_hub",
+     "wait 40",
+     "shot u12_hub",
+     "wait 40",
+     "shot u13_hub",
+     "wait 40",
+     "wait 200"
+    ],
+    "settings": {
+     "widescreen": 1,
+     "window_w": 1280,
+     "window_h": 720
+    },
+    "expect_shots": [
+     "u01_hub"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "headless",
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null,
+     "TTYD_HUB_JOIN": "gor",
+     "TTYD_HUB_EMOTE_AT": "550:0",
+     "TTYD_HUB_SAY_AT": "750:0:0"
+    },
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "hold right 40",
+     "wait 1100"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 360,
+ "ui_shots": true
+}

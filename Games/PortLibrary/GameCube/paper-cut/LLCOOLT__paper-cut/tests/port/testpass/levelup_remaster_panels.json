@@ -1,0 +1,89 @@
+{
+ "desc": "Playtest report (level-up with the Remaster effects on): a won fight's level-up with the Remaster group's ambient occlusion (Strong), rim light, area colours and Soft bloom on, and the remake's music: the HP, FP and BP blocks are drawn solid (none of the stage shows through them), the remake's level-up jingle plays to its end and the field's music comes back after the battle. Shots: the blocks, the pick, the field after",
+ "groups": [
+  "levelup_fix",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_LVUP_OFF": "1",
+  "TTYD_MUSIC_LOG": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "remake_music": 1,
+  "remaster_ssao": 2,
+  "remaster_rim": 1,
+  "remaster_grading": 1,
+  "bloom": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "starpoints 99",
+  "battle 0",
+  "wait_seq 4 1500",
+  "dev until lvend 30000",
+  "shot clip_start",
+  "dev wait 60",
+  "dev mash key right lvup 900",
+  "dev wait 30",
+  "shot blocks",
+  "dev wait 40",
+  "shot blocks2",
+  "dev key a 4",
+  "dev wait 120",
+  "shot picked",
+  "wait_seq 2 6000",
+  "wait 240",
+  "shot field",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "blocks",
+  "blocks2",
+  "picked",
+  "field"
+ ],
+ "log_must": [
+  "^\\[remaster\\] ambient occlusion 2, ",
+  "^\\[music\\] BGM_BATTLE_WIN3: Remake: #h007208bd91711c0b",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 640,
+  "audio": true,
+  "feature": "Level-up with Remaster effects and the remake's music",
+  "shows": "the level-up blocks drawn solid, the remake's jingle to its end, the field music back"
+ }
+}

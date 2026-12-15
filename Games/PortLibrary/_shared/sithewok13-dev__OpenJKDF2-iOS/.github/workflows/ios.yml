@@ -1,0 +1,384 @@
+# Builds OpenJKDF2 for iOS (arm64 device) and packages an UNSIGNED .ipa.
+#
+# The .app inside carries only an ad-hoc signature (upstream's default, see
+# cmake_modules/target_ios_all.cmake). Players sign and install it with a
+# sideloading tool. No game data is bundled -- they copy their own JKDF2 files
+# into the app's Documents/jk1 folder with the Files app (docs/ios/README.md).
+#
+# Every run also makes the Mysteries of the Sith app (OpenMoTS):
+# packaging/ios/make_mots_app.sh turns a copy of the .app into a second app with
+# its own name (OpenMoTS), icon and bundle ID, so it installs next to Jedi
+# Knight with a Documents folder of its own (MotS data goes in Documents/mots).
+#
+# Where the two .ipa files go (Jedi Knight and OpenMoTS, both every time):
+#   - a branch (pushed, or run by hand with "release" empty): the "ios-latest"
+#     prerelease (newest build)
+#   - a v* tag (v0.1, ...; a manual run with release=<tag>, or a pushed tag): a
+#     release for that tag (both apps since v0.4; v0.3 and older had Jedi
+#     Knight only), with docs/ios/RELEASE_NOTES.md as its text, marked as the
+#     latest release. A tag with a '-' in it (v0.2-beta1) becomes a prerelease
+#     and isn't marked latest.
+#     The run stops before building if the notes have no "### What's in <tag>"
+#     heading line, so a release can't go out with missing or stale notes.
+#     After publishing, it adds the release to the AltStore / SideStore source
+#     (packaging/ios/altstore-source.json) and commits that to the default
+#     branch. If that part fails, the release is still out: add it by hand.
+#
+# ANGLE (GLES on Metal) is not built by OpenJKDF2's CMake, so this workflow
+# builds it with depot_tools and caches the result. The first run takes a long
+# time; later runs restore ANGLE from the cache in seconds. To force a rebuild
+# (new ANGLE revision or new gn args), change ANGLE_REV or bump ANGLE_CACHE_VERSION.
+
+name: iOS IPA
+
+on:
+  push:
+    # Every branch, as before. (Listing tags alone would stop the workflow
+    # running for branch pushes at all, so branches are listed too; '**' is
+    # GitHub's default of matching every branch name, slashes included.)
+    # Except experiment branches (exp/...): the later '!' pattern takes them
+    # out again, so pushing one never touches ios-latest. They have a workflow
+    # of their own that only keeps its results as run artifacts
+    # (ios-gns-exp.yml).
+    branches:
+      - '**'
+      - '!exp/**'
+    # Release tags. GitHub doesn't evaluate path filters for tag pushes, so a
+    # tag always builds, even one on a commit that only changed docs. Other
+    # tags (such as ios-latest) don't start a run.
+    tags:
+      - 'v*'
+    # Branch pushes that only change Markdown or docs/ still don't build, nor
+    # ones that only change the AltStore / SideStore source (a release run
+    # commits it; the apps don't include it).
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'packaging/ios/altstore-source.json'
+  workflow_dispatch:
+    inputs:
+      release:
+        description: >-
+          Publish this build as a release with this tag (for example v0.1), created
+          at the commit being built. Leave empty to update ios-latest as usual.
+        required: false
+        default: ''
+      release_name:
+        description: >-
+          Optional, with release: a name for the release title, shown in quotes
+          after the tag (Yun gives: OpenJKDF2 for iOS v0.9-beta2 "Yun"). Leave
+          empty for the plain title. Only the title changes, not the tag.
+        required: false
+        default: ''
+
+concurrency:
+  # One run at a time per branch or tag. A new push to a branch cancels that
+  # branch's older run. A release (a pushed v* tag, or a manual run with
+  # release=<tag>) has a group of its own, so a push to the branch doesn't
+  # cancel it, and it is never cancelled halfway (run again, the new run waits
+  # for the old one).
+  group: ${{ inputs.release != '' && format('ios-release-{0}', inputs.release) || format('ios-{0}', github.ref) }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && inputs.release == '' }}
+
+env:
+  # The release this run publishes: the pushed v* tag, or the tag a manual run
+  # was asked to create (inputs.release); empty for ordinary branch builds.
+  RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release }}
+  # ANGLE branch chromium/8060 (Sept 15 2026), from the github.com/google/angle mirror.
+  ANGLE_REV: 4b7308a36376199c095ccb0ab69b773daa8b9fbe
+  ANGLE_CACHE_VERSION: v1
+  # Must match between ANGLE and OpenJKDF2: dyld refuses to load a framework
+  # whose minimum iOS version is newer than the phone's.
+  IOS_DEPLOYMENT_TARGET: '18.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 330
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          # The build only runs local git commands and fetches public repos, so
+          # don't leave the write token in .git/config for third-party build
+          # code (depot_tools, gclient DEPS) to read. The release steps get the
+          # token from their own input.
+          persist-credentials: false
+
+      # The build stamp: this run's number and today's date (UTC), written into
+      # both apps' Info.plist (SWBuildNumber, SWBuildDate; shown under MENU's
+      # tray as "build 80 · Nov 9") and the first line of the release text
+      # ("Build 80 · 2026-11-09"), which the owner's builds page reads.
+      - name: Build stamp
+        run: |
+          echo "SW_BUILD_NUMBER=${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "SW_BUILD_DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+
+      # Before the long build: a release tag needs release notes written for it.
+      - name: Check release notes are for this tag
+        if: env.RELEASE_TAG != ''
+        run: |
+          if ! grep -qxF "### What's in ${RELEASE_TAG}" docs/ios/RELEASE_NOTES.md; then
+            echo "::error file=docs/ios/RELEASE_NOTES.md::No \"### What's in ${RELEASE_TAG}\" heading line. Update the release notes for ${RELEASE_TAG}, commit them, and tag that commit."
+            exit 1
+          fi
+
+      - name: Select newest Xcode
+        run: |
+          set -e
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -iv beta | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Restore ANGLE from cache
+        id: angle-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: angle-prebuilt
+          key: angle-ios-arm64-${{ env.ANGLE_REV }}-ios${{ env.IOS_DEPLOYMENT_TARGET }}-${{ env.ANGLE_CACHE_VERSION }}
+
+      - name: Free disk space for ANGLE checkout
+        if: steps.angle-cache.outputs.cache-hit != 'true'
+        run: |
+          df -h /
+          sudo rm -rf ~/Library/Android /usr/local/share/dotnet ~/.dotnet /usr/local/lib/node_modules || true
+          df -h /
+
+      - name: Build ANGLE (cache miss only)
+        if: steps.angle-cache.outputs.cache-hit != 'true'
+        run: |
+          set -ex
+          git clone --depth 1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$RUNNER_TEMP/depot_tools"
+          export PATH="$RUNNER_TEMP/depot_tools:$PATH"
+
+          mkdir -p "$RUNNER_TEMP/angle" && cd "$RUNNER_TEMP/angle"
+          git init -q
+          git fetch --depth 1 https://github.com/google/angle "$ANGLE_REV"
+          git checkout -q FETCH_HEAD
+
+          # Unmanaged solution rooted at this checkout (what scripts/bootstrap.py
+          # writes), plus: iOS target, and no Dawn/WebGPU deps (not needed, large).
+          cat > .gclient <<'EOF'
+          solutions = [
+            {
+              "name": ".",
+              "url": "https://chromium.googlesource.com/angle/angle.git",
+              "deps_file": "DEPS",
+              "managed": False,
+              "custom_deps": {},
+              "custom_vars": {
+                "checkout_angle_dawn_deps": False,
+              },
+            },
+          ]
+          target_os = ["ios"]
+          EOF
+
+          gclient sync --no-history --shallow -j8
+          df -h /
+
+          gn gen out/ios --args="
+            is_debug=false
+            is_component_build=false
+            symbol_level=0
+            target_os=\"ios\"
+            target_cpu=\"arm64\"
+            target_environment=\"device\"
+            ios_deployment_target=\"$IOS_DEPLOYMENT_TARGET\"
+            ios_enable_code_signing=false
+            angle_enable_vulkan=false
+            angle_enable_swiftshader=false
+            angle_enable_wgpu=false
+            angle_build_tests=false
+          "
+          autoninja -C out/ios libEGL libGLESv2
+
+          # Keep only what cmake_modules/build_angle.cmake needs:
+          #   include/  +  out/ios/lib{EGL,GLESv2}.framework
+          DEST="$GITHUB_WORKSPACE/angle-prebuilt"
+          mkdir -p "$DEST/out/ios"
+          cp -R include "$DEST/include"
+          cp -R out/ios/libEGL.framework out/ios/libGLESv2.framework "$DEST/out/ios/"
+          ls -la "$DEST/out/ios"/*.framework
+
+      - name: Save ANGLE to cache
+        # Saved right away so a later failure in the OpenJKDF2 build doesn't
+        # throw away the (slow) ANGLE build.
+        if: steps.angle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: angle-prebuilt
+          key: ${{ steps.angle-cache.outputs.cache-primary-key }}
+
+      - name: Show ANGLE framework info
+        run: |
+          for f in libEGL libGLESv2; do
+            file "angle-prebuilt/out/ios/$f.framework/$f"
+            otool -l "angle-prebuilt/out/ios/$f.framework/$f" | grep -A4 LC_BUILD_VERSION | grep -E 'platform|minos' || true
+          done
+
+      - name: Build OpenJKDF2 for iOS (arm64 device)
+        run: |
+          set -e
+          export ANGLE_ROOT="$GITHUB_WORKSPACE/angle-prebuilt"
+          # A new build number (CFBundleVersion) for every run, so AltStore and
+          # SideStore can tell releases apart (cmake_modules/target_ios_all.cmake)
+          export IOS_BUNDLE_VERSION="${{ github.run_number }}"
+          # The release tag (empty for other builds), which the version
+          # readout under MENU's tray shows (cmake_modules/target_ios_all.cmake)
+          export IOS_RELEASE_TAG="$RELEASE_TAG"
+          # (SW_BUILD_NUMBER and SW_BUILD_DATE, from the build stamp step, go
+          # into Info.plist the same way)
+          ./build_ios.sh
+          test -d OpenJKDF2-iOS.app
+
+      - name: Package unsigned IPA
+        run: |
+          set -e
+          rm -rf Payload OpenJKDF2-iOS-unsigned.ipa
+          mkdir Payload
+          cp -R OpenJKDF2-iOS.app Payload/
+          zip -qry OpenJKDF2-iOS-unsigned.ipa Payload
+          ls -la OpenJKDF2-iOS-unsigned.ipa
+          plutil -p Payload/OpenJKDF2-iOS.app/Info.plist | grep -E 'CFBundleIdentifier|CFBundleExecutable|MinimumOSVersion|CFBundleVersion|SWBuild'
+          test "$(plutil -extract SWBuildNumber raw -o - Payload/OpenJKDF2-iOS.app/Info.plist)" = "$SW_BUILD_NUMBER"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenJKDF2-iOS-unsigned-ipa
+          path: OpenJKDF2-iOS-unsigned.ipa
+          if-no-files-found: error
+
+      # Added: the Mysteries of the Sith app, made from the .app just built (same
+      # binary; its own name, icon and bundle ID, and OpenJKDF2Game = mots in its
+      # Info.plist, which starts the engine as -motsCompat does). Every run: it
+      # goes to ios-latest and, since v0.4, to v* releases, next to Jedi Knight.
+      - name: Package Mysteries of the Sith IPA
+        run: |
+          set -e
+          sh packaging/ios/make_mots_app.sh OpenJKDF2-iOS.app OpenJKDF2-MotS-iOS.app
+          # Its own Payload folder, so the Jedi Knight one is left as it is
+          rm -rf mots-ipa OpenJKDF2-MotS-iOS-unsigned.ipa
+          mkdir -p mots-ipa/Payload
+          cp -R OpenJKDF2-MotS-iOS.app mots-ipa/Payload/
+          (cd mots-ipa && zip -qry ../OpenJKDF2-MotS-iOS-unsigned.ipa Payload)
+          ls -la OpenJKDF2-MotS-iOS-unsigned.ipa
+          plutil -p mots-ipa/Payload/OpenJKDF2-MotS-iOS.app/Info.plist | grep -E 'CFBundleIdentifier|CFBundleDisplayName|CFBundleExecutable|MinimumOSVersion|OpenJKDF2Game|SWBuild'
+          test "$(plutil -extract SWBuildDate raw -o - mots-ipa/Payload/OpenJKDF2-MotS-iOS.app/Info.plist)" = "$SW_BUILD_DATE"
+          codesign -dv mots-ipa/Payload/OpenJKDF2-MotS-iOS.app 2>&1 | grep -E '^(Identifier|Signature)='
+
+      - name: Upload Mysteries of the Sith IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenJKDF2-MotS-iOS-unsigned-ipa
+          path: OpenJKDF2-MotS-iOS-unsigned.ipa
+          if-no-files-found: error
+
+      # Added: a stable direct link to the newest .ipa (no zip, works from Safari),
+      # and to the MotS one next to it. Branches only (pushed or run by hand): a
+      # release tag gets its own release (next step) and leaves this one alone.
+      # (never from an experiment branch, exp/..., even run by hand: those keep run artifacts only)
+      - name: Publish to "ios-latest" release
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/heads/exp/') && env.RELEASE_TAG == '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-latest
+          name: iOS latest build
+          prerelease: true
+          make_latest: false
+          body: |
+            Build ${{ env.SW_BUILD_NUMBER }} · ${{ env.SW_BUILD_DATE }}
+            Development build of OpenJKDF2 for iOS, rebuilt on every push (run ${{ github.run_number }}, commit ${{ github.sha }}). It can be broken; the latest stable release is at ${{ github.server_url }}/${{ github.repository }}/releases/latest
+            Two apps, both unsigned: sign and install them with a sideloading tool. They install side by side, each with its own folder in the Files app (with a free Apple ID, each one counts toward its limit of 3 sideloaded apps).
+            - **OpenJKDF2-iOS-unsigned.ipa**: Jedi Knight (the OpenJKDF2 app). Game data goes in Files > On My iPhone > OpenJKDF2 > jk1. Setup guide: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/docs/ios/README.md
+            - **OpenJKDF2-MotS-iOS-unsigned.ipa**: Mysteries of the Sith (the OpenMoTS app). Newer and less tested than Jedi Knight, but it has run on an iPhone. Its game data goes in Files > On My iPhone > OpenMoTS > mots: copy the Episode, Resource and MUSIC folders of your Mysteries of the Sith install into it. Setup: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/docs/ios/README.md#mysteries-of-the-sith
+          files: |
+            OpenJKDF2-iOS-unsigned.ipa
+            OpenJKDF2-MotS-iOS-unsigned.ipa
+          fail_on_unmatched_files: true
+
+      # Added: a release tag (v0.1, ...) becomes a release, shown as the
+      # repository's latest, with the release notes from the tagged commit and
+      # both .ipa files attached (Jedi Knight and OpenMoTS; v0.3 and older had
+      # Jedi Knight only). Running the workflow again on the tag (re-run, or
+      # "Run workflow" with the tag selected) updates it. A tag with a '-' in
+      # it is a test or beta build: a prerelease, never marked latest.
+      # The release text: the build stamp line, then the release notes.
+      - name: Release text with the build stamp
+        if: ${{ env.RELEASE_TAG != '' && !startsWith(github.ref, 'refs/heads/exp/') }}
+        run: |
+          { printf 'Build %s · %s\n\n' "$SW_BUILD_NUMBER" "$SW_BUILD_DATE"; cat docs/ios/RELEASE_NOTES.md; } > "$RUNNER_TEMP/release-body.md"
+
+      - name: Publish release for the tag
+        if: ${{ env.RELEASE_TAG != '' && !startsWith(github.ref, 'refs/heads/exp/') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          # A manual run creates the tag at the commit it built
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          # (a manual run's release_name, if given, in quotes after the tag;
+          # a pushed tag always gets the plain title)
+          name: >-
+            ${{ github.event_name == 'workflow_dispatch' && inputs.release_name != '' && format('OpenJKDF2 for iOS {0} "{1}"', env.RELEASE_TAG, inputs.release_name) || format('OpenJKDF2 for iOS {0}', env.RELEASE_TAG) }}
+          body_path: ${{ runner.temp }}/release-body.md
+          prerelease: ${{ contains(env.RELEASE_TAG, '-') }}
+          make_latest: ${{ !contains(env.RELEASE_TAG, '-') }}
+          files: |
+            OpenJKDF2-iOS-unsigned.ipa
+            OpenJKDF2-MotS-iOS-unsigned.ipa
+          fail_on_unmatched_files: true
+
+      # Added: the AltStore / SideStore source (packaging/ios/altstore-source.json)
+      # gets the release just published: a new entry for each app, with the
+      # size, SHA-256, date, download link and a summary of the notes
+      # (packaging/ios/update_altstore_source.py), committed to the default
+      # branch. It's a commit by GITHUB_TOKEN marked [skip ci], and the file is
+      # in paths-ignore, so it starts no build. continue-on-error: if anything
+      # here fails, the release (already out) still counts as a success.
+      - name: Add the release to the AltStore / SideStore source
+        if: ${{ env.RELEASE_TAG != '' && !startsWith(github.ref, 'refs/heads/exp/') }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          trap 'echo "::warning::The AltStore / SideStore source was not updated for ${RELEASE_TAG}. The release itself is published; add it to packaging/ios/altstore-source.json by hand."' ERR
+          SRC="$RUNNER_TEMP/altstore-source"
+          rm -rf "$SRC"
+          git clone --quiet --depth 1 --branch "$SOURCE_BRANCH" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$SRC"
+          git -C "$SRC" config user.name "github-actions[bot]"
+          git -C "$SRC" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            # The script and the notes come from the commit just built; the
+            # source file from the newest default branch
+            python3 -I packaging/ios/update_altstore_source.py \
+              --source "$SRC/packaging/ios/altstore-source.json" \
+              --tag "$RELEASE_TAG" --notes docs/ios/RELEASE_NOTES.md \
+              --ipa OpenJKDF2-iOS-unsigned.ipa --ipa OpenJKDF2-MotS-iOS-unsigned.ipa
+            if git -C "$SRC" diff --quiet; then
+              echo "The source already has ${RELEASE_TAG}"
+              break
+            fi
+            git -C "$SRC" commit --quiet -am "iOS: add ${RELEASE_TAG} to the AltStore / SideStore source [skip ci]"
+            if git -C "$SRC" push --quiet origin "HEAD:${SOURCE_BRANCH}"; then
+              echo "Added ${RELEASE_TAG} to the source on ${SOURCE_BRANCH}"
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              false # gives up (the warning above)
+            fi
+            # Someone pushed in between: start again from the new branch head
+            git -C "$SRC" fetch --quiet --depth 1 origin "$SOURCE_BRANCH"
+            git -C "$SRC" reset --quiet --hard FETCH_HEAD
+          done
+          rm -rf "$SRC"

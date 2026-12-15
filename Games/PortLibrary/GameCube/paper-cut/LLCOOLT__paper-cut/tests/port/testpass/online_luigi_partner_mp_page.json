@@ -1,0 +1,141 @@
+{
+ "desc": "#online-help 12-04 (just Mario and Luigi online, Luigi in the partner's place didn't take): the host opens Start > Multiplayer and steps the page's Brothers mode row Off > Beside Mario > Partner's place (A twice; TTYD_ONLINE_ROW puts the cursor on it); the guest's game takes the host's choice as the session's rule, and its own Brothers mode row says only the host can change it; the host's Goombella walks unseen (no partner ghost drawn on the guest's screen), then a shared battle where Luigi stands in the partner's place in both games",
+ "groups": [
+  "online",
+  "together",
+  "brothers",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 8400
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Brothers mode"
+    },
+    "settings": {
+     "brothers_mode": 0,
+     "brothers_luigi_partner": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 900",
+     "press_until_menu start 600",
+     "wait 50",
+     "press_until_tab right online 600",
+     "wait 40",
+     "press a",
+     "wait 60",
+     "press a",
+     "wait 30",
+     "press a",
+     "wait 30",
+     "shot mp_partners_place",
+     "press_until_control b 1500",
+     "wait 900",
+     "shot host_field",
+     "battle 4",
+     "until battle menu 2400",
+     "wait 20",
+     "shot host_battle",
+     "wait 4500"
+    ],
+    "expect_shots": [
+     "mp_partners_place",
+     "host_field",
+     "host_battle"
+    ],
+    "log_must": [
+     "\\[online\\] test: the cursor on 'Brothers mode'",
+     "\\[online\\] Brothers mode on, Luigi beside Mario from the Multiplayer page",
+     "\\[online\\] Brothers mode on, Luigi in the partner's place from the Multiplayer page",
+     "\\[brothers\\] partner \\d walks unseen: Luigi is in its place \\(online",
+     "\\[brothers\\] Luigi fights in the partner's place"
+    ],
+    "log_must_not": [
+     "OSPanic",
+     "\\bassert"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_ONLINE_ROW": "Brothers mode"
+    },
+    "settings": {
+     "brothers_mode": 0,
+     "brothers_luigi_partner": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 40",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 90",
+     "press a",
+     "wait 30",
+     "shot guest_refused",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 1400",
+     "shot guest_field",
+     "wait_peer battle 9000",
+     "wait 600",
+     "shot guest_battle",
+     "wait 4000"
+    ],
+    "expect_shots": [
+     "guest_refused",
+     "guest_field",
+     "guest_battle"
+    ],
+    "log_must": [
+     "\\[online\\] Brothers mode: the host's, refused on a guest's Multiplayer page",
+     "settings: the session's field rules are the host's here \\(\\d+\\):.*brothers_luigi_partner=1",
+     "settings: the session's field rules are the host's here(?s:.*)ghost: player 1 at .* partner -/- at",
+     "\\[brothers\\] Luigi fights in the partner's place"
+    ],
+    "log_must_not": [
+     "OSPanic",
+     "\\bassert"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true
+  }
+ },
+ "timeout": 600
+}

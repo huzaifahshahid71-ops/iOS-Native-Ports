@@ -1,0 +1,44 @@
+{
+ "desc": "Remake sound effects, from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR): an auto-played battle in Petal Meadows (hei_01, battle 0); the action commands' ratings and Mario's sounds the remake has play as its own, the rest as the game's, each logged (audio.wav holds the mix)",
+ "groups": [
+  "remake_sfx",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_REMAKE_SFX_COVERAGE": "1"
+ },
+ "input": [
+  "wait 120",
+  "battle 0",
+  "wait_seq 4 2500",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] SFX_\\S+ -> #h[0-9a-f]{16}",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive",
+  "^\\[remake sfx\\] SFX_(BTL_JUMP_CONTINUE\\d+|BTL_JUMP_TUGITUGI1|PARTY_BATTLE_JUMP1) -> ",
+  "^\\[remake sfx\\] SFX_VOICE_MARIO_BATTLE_JUMP1 -> #h321b41d3e85610e2"
+ ],
+ "timeout": 300
+}

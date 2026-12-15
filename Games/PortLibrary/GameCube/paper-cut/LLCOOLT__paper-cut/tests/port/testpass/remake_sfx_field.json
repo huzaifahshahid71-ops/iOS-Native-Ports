@@ -1,0 +1,47 @@
+{
+ "desc": "Remake sound effects in the field, from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only): Mario walks both ways across Rogueport's plaza (gor_01) and jumps; his steps play the remake's footsteps (SFX_MARIO_MOVE1L/R -> the remake's stone steps), the room's ambience parts its loops (SFX_AMB_* -> the remake's room loops); every sound is logged, the remake's or the game's, with the coverage count of the whole table (audio.wav holds the mix)",
+ "groups": [
+  "remake_sfx",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_COVERAGE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "25",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 160",
+  "hold right 90",
+  "wait 20",
+  "hold left 90",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] coverage: [1-9]\\d* of [1-9]\\d* sounds play the remake's",
+  "^\\[remake sfx\\] SFX_MARIO_MOVE1[LR] -> (#h19609b50ae2c2110|#h19609e50ae2c2629)",
+  "^\\[remake sfx\\] SFX_MARIO_JUMP1 -> #hfc96eb8fa2bc9624",
+  "^\\[remake sfx\\] SFX_AMB_\\S+ -> #h[0-9a-f]{16}",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,67 @@
+{
+ "desc": "Mods > Mods (the page's tick boxes and Move up/down: practice mod), two text mods that replace the same line (Goombella's first in Petal Meadows' first battle): order test A (first, winning) turned off with its tick box: B's line shows instead; mods.txt written in the new order, the list in the log, the battle's line read from the message log",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 24,
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_MESSAGE_LOG_PRINT": "1"
+ },
+ "input": [
+  "wait 60",
+  "practice mods",
+  "practice mod off dev.ttyd.order-a",
+  "wait 10",
+  "practice warp hei_01",
+  "wait 240",
+  "battle 0",
+  "wait 300",
+  "shot clip_start",
+  "shot line",
+  "wait 200",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "dither": "none",
+  "feature": "Mods: the mod list (off)",
+  "shows": "the list changed -> the next room -> the battle's line"
+ },
+ "expect_shots": [
+  "line"
+ ],
+ "log_must": [
+  "^\\[mods\\] page: 2 mods$",
+  "\\[message log\\] .*order test B",
+  "^\\[mods\\] page 0: dev\\.ttyd\\.order-a off",
+  "^\\[mods\\] page 1: dev\\.ttyd\\.order-b on",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "(?s)^\\[mods\\] page 0: dev\\.ttyd\\.order-a off.*^\\[message log\\] [^\\n]*order test A",
+  "\\[message log\\] .*One more thing, Mario"
+ ],
+ "timeout": 300,
+ "new": true,
+ "user_files": [
+  "tests/port/testpass/files/modorder/mods"
+ ],
+ "file_must": {
+  "user/mods/mods.txt": [
+   "^-dev\\.ttyd\\.order-a\\ndev\\.ttyd\\.order-b$"
+  ]
+ }
+}

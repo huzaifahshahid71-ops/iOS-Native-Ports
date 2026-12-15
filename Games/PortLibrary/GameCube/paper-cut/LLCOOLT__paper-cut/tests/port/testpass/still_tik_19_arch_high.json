@@ -1,0 +1,49 @@
+{
+ "desc": "Still: Rogueport Underground (tik_19, the chest room with the arch in front: a forward/base cut-out card, blend trans, apply_sun_shading) with the remake on at High: the arch draws as pale stone with its brick edges, deferred lit once, not a black silhouette (lit by GX and then again by the light pass with the wall's light); $TTYD_REMAKE_FWDCARD=0 TTYD_REMAKE_FWDUNMARK=0 show the old black arch (99% of the beam near-black)",
+ "groups": [
+  "remake_flicker"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tik_19",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "960x540",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_QUALITY": "high"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait_map tik_19 900",
+  "wait 180",
+  "shot arch",
+  "wait 30",
+  "end"
+ ],
+ "flat_max": 0.08,
+ "hue_check": {
+  "arch": [
+   {"what": "near-black pixels on the arch's beam", "box": [0.74, 0.46, 1.0, 0.54],
+    "hue": [0, 360], "sat": 0.0, "light": [0.0, 0.12], "max": 0.75}
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "shots_unchecked": true
+}

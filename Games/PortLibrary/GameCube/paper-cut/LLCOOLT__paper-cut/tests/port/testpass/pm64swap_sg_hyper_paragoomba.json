@@ -1,0 +1,66 @@
+{
+ "desc": "PM64 enemies that replace TTYD's (the streamer report, 12-13: a PM64 flyer hammered on the floor, guards timed by the host and not by what is drawn): Hyper Paragoomba in place of TTYD's kind 67, battle maker: three of kind 67 on gra's stage 0, every enemy armed as its PM64 cousin ($TTYD_PM64_SWAP_ALL). Its reach and touch are PM64's (flies: no hammer, no shell; a jump on it is safe), the target cursor on its drawn body, and each of its attacks met with a Superguard pressed the frame after its drawn body first touches Mario or the partner (TTYD_P1_PRESS b@pm64~0, a player pressing on the visible contact): judged a Superguard (result 5); attacks with no drawn contact before the hit logged, not pressed. The auto-battler plays Mario (no assist), the foes at 99 HP",
+ "groups": [
+  "pm64",
+  "pm64swap",
+  "pm64swap_sg"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_PM64_SWAP_ALL": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_FOE_HP": 99,
+  "TTYD_P1_PRESS": "b@pm64~0",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_BATTLE_CODE": "PCBATTLE1:bj1QTTY0IEh5cGVyIFBhcmFnb29tYmE7YT0xMztzPTA7Zj02Nyw2Nyw2Nzt0PTM7cD0xO2I9O2k9O2c9MDttPTg7eD0wO3c9MA"
+ },
+ "settings": {
+  "battle_speed": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 4 2400",
+  "wait_command mario 3000",
+  "shot start",
+  "wait 5000",
+  "end"
+ ],
+ "expect_shots": [
+  "start"
+ ],
+ "log_must": [
+  "\\[pm64\\] swap test: [1-9]",
+  "\\[pm64\\] enemy: Hyper\\ Paragoomba for kind 67: fly 1",
+  "\\[pm64\\] reach: Hyper\\ Paragoomba \\(kind \\d+\\) fly 1 at y -?\\d+: jump yes, hammer no, shell no, cursor y -?\\d+ \\(drawn -?\\d+\\.\\.-?\\d+\\): cursor on its body",
+  "\\[pm64\\] touch: Hyper\\ Paragoomba: counters 0x[0-9a-f]+: a jump on it is safe",
+  "\\[pm64\\] guard: (Hyper Paragoomba|Hyper Goomba) \\(.*\\) on (Mario|the partner): hit -?\\d+ frames after the contact, window read \\d+ back, .*B at contact\\+0\\b.*: result 5"
+ ],
+ "log_must_not": [
+  "FAIL",
+  "CURSOR OFF ITS BODY",
+  "frames after the contact, .*: result [0-4]\\b",
+  "LATE a press",
+  "EARLY the hit",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[battle maker\\] test code refused"
+ ],
+ "timeout": 600,
+ "repeat_ok": [
+  "^\\[pm64\\] anim: "
+ ]
+}

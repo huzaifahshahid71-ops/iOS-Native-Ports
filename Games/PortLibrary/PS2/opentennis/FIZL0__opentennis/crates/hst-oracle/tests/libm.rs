@@ -1,0 +1,140 @@
+//! The game's libm against `hst_sim::libm`, through the oracle. Needs `fixtures/iso/` (skips without it).
+
+use hst_oracle::{Ee, F, HstEe, addr, known};
+use hst_sim::libm;
+
+/// xorshift: deterministic inputs without a dependency.
+fn rng(seed: &mut u64) -> u32 {
+    *seed ^= *seed << 13;
+    *seed ^= *seed >> 7;
+    *seed ^= *seed << 17;
+    (*seed >> 32) as u32
+}
+
+/// Half the draws are any finite bit pattern, half land in [-8, 8] where the game's callers live.
+fn input(seed: &mut u64) -> f32 {
+    let b = rng(seed);
+    if b & 1 == 0 {
+        let f = f32::from_bits(rng(seed));
+        if f.is_finite() { f } else { 0.5 }
+    } else {
+        (rng(seed) as f32 / u32::MAX as f32 - 0.5) * 16.0
+    }
+}
+
+fn check(name: &str, n: usize, args: impl Fn(&mut u64) -> Vec<f32>, port: impl Fn(&[f32]) -> f32) {
+    let Some(mut ee) = Ee::game() else { return };
+    let (at, mut seed, mut k) = (addr(name), 0x9e37_79b9_7f4a_7c15u64, known(name));
+    for _ in 0..n {
+        let a = args(&mut seed);
+        let game = || {
+            ee.call(at, &[], &a, 100_000);
+            F(ee.f0())
+        };
+        k.check(F(port(&a)), game, || format!("{name}{a:?}"));
+    }
+    k.finish();
+}
+
+#[test]
+fn atan2f() {
+    check("atan2f", 20_000, |s| vec![input(s), input(s)], |a| libm::atan2f(a[0], a[1]));
+}
+
+#[test]
+fn atanf() {
+    check("atanf", 20_000, |s| vec![input(s)], |a| libm::atanf(a[0]));
+}
+
+/// The port covers x > 0 and moderate y (the game raises speeds to 1.1).
+#[test]
+fn powf() {
+    check("powf", 20_000, |s| vec![input(s).abs().clamp(1e-6, 1e6), input(s).clamp(-4.0, 4.0)], |a| libm::powf(a[0], a[1]));
+}
+
+/// Any argument: past 2^7·π/2 ≈ 201 (nearly half the bit patterns) the reduction is `__kernel_rem_pio2f`, which
+/// reads only the bits, so an Inf/NaN pattern is a number to it. Draws: a quarter any 32 bits, a quarter any finite
+/// pattern, a quarter [-8, 8], a quarter up to ±2^24 where the reduction cancels most.
+fn trig(seed: &mut u64) -> f32 {
+    match rng(seed) & 3 {
+        0 => f32::from_bits(rng(seed)),
+        1 => Some(f32::from_bits(rng(seed))).filter(|f| f.is_finite()).unwrap_or(0.5),
+        2 => (rng(seed) as f32 / u32::MAX as f32 - 0.5) * 16.0,
+        _ => (rng(seed) as f32 / u32::MAX as f32 - 0.5) * 33554432.0,
+    }
+}
+
+#[test]
+fn sinf() {
+    check("sinf", 20_000, |s| vec![trig(s)], |a| libm::sinf(a[0]));
+}
+
+#[test]
+fn cosf() {
+    check("cosf", 20_000, |s| vec![trig(s)], |a| libm::cosf(a[0]));
+}
+
+#[test]
+fn tanf() {
+    check("tanf", 20_000, |s| vec![trig(s)], |a| libm::tanf(a[0]));
+}
+
+/// Inside [-1, 1] (outside it the port answers the host's NaN; the EE has none).
+#[test]
+fn acosf() {
+    let arg = |s: &mut u64| {
+        let x = input(s);
+        vec![if x.abs() <= 1.0 { x } else { x / 8.0 % 1.0 }]
+    };
+    check("acosf", 20_000, arg, |a| libm::acosf(a[0]));
+}
+
+/// Inside [-1, 1] and just past ±1 (where the game answers the largest float), plus every input within 300k ulps
+/// of 1/√2, where this build's π/4 high part (an ulp low) shows.
+#[test]
+fn asinf() {
+    let arg = |s: &mut u64| {
+        let x = input(s);
+        vec![match rng(s) & 3 {
+            0 => x / 8.0 % 1.0,
+            1 => f32::from_bits(0x3f80_0000 + rng(s) % 64 - 32).copysign(x),
+            2 => f32::from_bits(0x3f35_04f3 + rng(s) % 600_000 - 300_000).copysign(x),
+            _ => x,
+        }]
+    };
+    check("asinf", 20_000, arg, |a| libm::asinf(a[0]));
+}
+
+/// The ball's rest check asks whether the game's `asinf` of the surface's upward component passes π/4
+/// (`ball::gentle`, where an ulp of `asinf` decides; the game's first passes it at 0x3f3504f5): every input
+/// within 300k ulps of that, then 20k draws (any finite pattern, [-8, 8], [-1, 1], just inside and past ±1),
+/// give the game's answer. Past ±1 the game's `asinf` answers the largest float.
+#[test]
+fn rest_slope() {
+    use hst_sim::ball::gentle;
+    let Some(mut ee) = Ee::game() else { return };
+    let (at, q) = (addr("asinf"), std::f32::consts::FRAC_PI_4);
+    let mut game = |x: f32| {
+        ee.call(at, &[], &[x], 100_000);
+        ee.f0() > q
+    };
+    let mut k = known("rest_slope");
+    let mut one = |x: f32| {
+        k.check(gentle(x), || game(x), || format!("{x:e}"));
+    };
+    let t = 0x3f35_04f5u32;
+    (t - 300_000..t + 300_000).map(f32::from_bits).for_each(&mut one);
+    let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+    for _ in 0..20_000 {
+        let x = input(&mut seed);
+        let x = match rng(&mut seed) & 3 {
+            0 => x,
+            1 => x / 8.0 % 1.0,
+            2 => f32::from_bits(0x3f80_0000 + rng(&mut seed) % 64 - 32).copysign(x),
+            _ => -x / 8.0 % 1.0,
+        };
+        one(x);
+    }
+    drop(one);
+    k.finish();
+}

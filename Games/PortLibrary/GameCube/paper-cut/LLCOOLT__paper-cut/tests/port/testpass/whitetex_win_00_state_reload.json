@@ -1,0 +1,45 @@
+{
+ "desc": "White textures after a reload (coincraze255, Discord #19): a save state in Boggly Woods, walked off, loaded again; the ground and the path's edge as before",
+ "groups": [
+  "whitetex",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_STORY": 405
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot before",
+  "state save 1",
+  "wait 30",
+  "hold right 400",
+  "wait 60",
+  "where",
+  "shot away",
+  "state load 1",
+  "wait 60",
+  "where",
+  "shot loaded",
+  "wait 120",
+  "shot loaded_later",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "away",
+  "loaded",
+  "loaded_later"
+ ],
+ "log_must": [
+  "^\\[savestate\\] Saved state 1 ",
+  "^\\[savestate\\] Loaded state 1 "
+ ],
+ "timeout": 300,
+ "new": true
+}

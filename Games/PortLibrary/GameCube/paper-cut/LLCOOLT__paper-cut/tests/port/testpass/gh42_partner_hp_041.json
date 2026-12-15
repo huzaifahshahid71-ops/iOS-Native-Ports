@@ -1,0 +1,43 @@
+{
+ "desc": "GitHub #42 on 0.4.1 (the reference checkout): the battle's Change Partner list with seven partners, Goombella out. 0.4.1 drew each row's HP from the GameCube's 32-bit row layout (0x18 bytes, HP at 0x14) over the PC's 64-bit rows, so the numbers are other bytes of the rows (0/0, 1/0, pointer halves), not the partners' HP. A capture of the bug, for the report; 0.5.0 runs gh42_partner_hp",
+ "groups": [
+  "gh42"
+ ],
+ "versions": [
+  "us"
+ ],
+ "tree": "ref041",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "widescreen": 0
+ },
+ "input": [
+  "wait 160",
+  "battle 25",
+  "until battle menu 1800",
+  "wait 20",
+  "shot ring",
+  "press_until_holds left battle cursor=tactics 300",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot list",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 20",
+  "end"
+ ],
+ "expect_shots": [
+  "list"
+ ],
+ "timeout": 200
+}

@@ -1,0 +1,104 @@
+{
+ "desc": "\"Previously on...\" (Lab recap) from its real entry in the Journal: chapter 3 (story 150) in Rogueport with Goombella, Koops, Flurrie and Yoshi (hatched at story 137); Start, the Journal tab, its Recap entry (the last: up from the top), A; the Start menu closes and the recap opens over the field: its three pages (the chapter and the story so far, what's next, the party) turned on and one back, then closed; the field takes the controls back with the stick still held. Variant ja: Japanese (JP disc, its own font), 16:9, a controller",
+ "groups": [
+  "grad_e",
+  "grad_recap",
+  "grad_e_ja"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "recap",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "menu_language": 6
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log up recap 300",
+  "wait 30",
+  "shot journal_recap_row",
+  "press a",
+  "wait_page 300",
+  "wait 40",
+  "press y",
+  "wait 40",
+  "press a",
+  "wait 150",
+  "shot recap_page1",
+  "press a",
+  "wait 40",
+  "shot recap_page2",
+  "press a",
+  "wait 40",
+  "shot recap_page3",
+  "press left",
+  "wait 40",
+  "press b",
+  "wait 60",
+  "shot recap_closed",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "journal_recap_row",
+  "recap_page1",
+  "recap_page2",
+  "recap_page3",
+  "recap_closed",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[recap\\] asked for from the Journal",
+  "^\\[recap\\] built: story 150, chapter 3, map gor_01",
+  "^\\[recap\\] shown \\(from the Journal\\)",
+  "^\\[recap\\] page 3",
+  "^\\[recap\\] closed \\(skipped, on page 2\\)",
+  "^\\[flows\\] ok: menu open",
+  "^\\[s3\\] journal: progress: Recap page$",
+  "^\\[s3\\] journal: progress: Recap asked$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ],
+  "tr_miss.txt": [
+   "^\\w+\t\\w+\t(Previously on\\.\\.\\.|The story so far|What's next|Your party|\\{A\\} Next|\\{B\\} Skip)$"
+  ]
+ },
+ "start": "gor_01.s150.p1-2-5-4"
+}

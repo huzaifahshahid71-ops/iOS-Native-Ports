@@ -1,0 +1,38 @@
+{
+ "desc": "Mods > Browse's Gameplay mods list (port/assets/gameplay_mods.txt): the launcher's Mods tab opened on Browse (TTYD_MODS_VIEW=browse, TTYD_MODS_BROWSE_LIST=gameplay), its 14 mods listed with their makers, releases and what works in Paper Cut; Open page asks the system to open the first one's project page (offscreen: logged, never opened; no browser and nothing downloaded)",
+ "groups": [
+  "codemods",
+  "modbrowse"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_MODS_VIEW": "browse",
+  "TTYD_MODS_BROWSE_LIST": "gameplay",
+  "TTYD_UI_CLICK": "gpage0",
+  "TTYD_LAUNCHER_SHOT": "4:gameplay_mods"
+ },
+ "log_must": [
+  "^\\[modbrowse\\] gameplay mods: 14 shown, the first Hero Mode$",
+  "^\\[modbrowse\\] gameplay mod 0: Hero Mode by Reed \\(us, partly\\)$",
+  "^\\[modbrowse\\] gameplay mod 13: Koopie Koo over Koops by Acht05 \\(any, works\\)$",
+  "^\\[ui\\] click gpage0",
+  "^\\[modbrowse\\] open page Hero Mode: https://github\\.com/Reeds-github/Hero-Mode$",
+  "^\\[offscreen\\] open https://github\\.com/Reeds-github/Hero-Mode: not shown$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 90,
+ "exit": "any",
+ "disc": false
+}

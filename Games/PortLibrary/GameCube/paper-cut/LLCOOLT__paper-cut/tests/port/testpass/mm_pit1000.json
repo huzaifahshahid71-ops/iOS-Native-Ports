@@ -1,0 +1,78 @@
+{
+ "desc": "Modes matrix: Pit of 1000 (a run, floors 1-3, then left) started from the Start menu's Modes hub (Battles > Start today's run), played to its end; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Pit of 1000/Start a run",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PIT1000_LEAVE_ON": "4",
+  "TTYD_PIT1000_EXIT": "300",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_seq 4 4000",
+  "until battle menu 2400",
+  "wait 20",
+  "shot 02_floor1",
+  "wait 1500",
+  "shot clip_end",
+  "wait 60000",
+  "wait 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[pit1000\\] run from gor_01",
+  "\\[pit1000\\] floor 3: battle over",
+  "\\[moderun\\] Pit of 1000 started"
+ ],
+ "timeout": 800,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Pit of 1000 (a run, floors 1-3, then left)",
+  "shows": "Start menu > Modes > Battles > Start today's run -> its end"
+ }
+}

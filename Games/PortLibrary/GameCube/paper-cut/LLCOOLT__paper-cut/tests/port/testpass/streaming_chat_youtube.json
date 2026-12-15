@@ -1,0 +1,64 @@
+{
+ "desc": "Streaming mode's chat from YouTube (the Chat from other sites Lab), the YouTube Data API v3's answers recorded (TTYD_CROWD_FAKE: no network) through the real reading code, the stream typed as its own address: videos.list names the live chat, liveChatMessages.list's first answer's old message not heard, later answers read from the last page token, in the battle !rock refused, a new member's event passed over, !gift taken, a Super Chat's !star held back by the cooldown, reads every 15 s (the quota's pace, not the answer's 5 s); the API key never in the log",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 6,
+  "lab_chat_platforms": 1,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500
+ },
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_CROWD_FAKE": "{repo}/tests/port/chat/youtube.txt",
+  "TTYD_CROWD_CHANNEL": "https://www.youtube.com/live/PCtestVid01?si=papercut",
+  "TTYD_CROWD_YOUTUBE_KEY": "PAPERCUTFAKEYTKEY0001"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 10000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[crowd\\] chat from youtube \\(a recording\\)",
+  "^\\[crowd\\] status: Looking for the YouTube live stream of PCtestVid01\\.\\.\\.$",
+  "^\\[crowd\\] youtube: reading the chat every 15 s$",
+  "^\\[crowd\\] status: Reading the YouTube chat of PaperCutTest\\.$",
+  "^\\[crowd\\] heard !gift from YouTubeViewer \\(cooldown 5 s, harmful 0\\)",
+  "^\\[crowd\\] command 0\\b",
+  "^\\[crowd\\] !rock refused: the harmful ones aren't allowed",
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\] heard !rock",
+  "^\\[crowd\\] heard !star",
+  "^\\[crowd\\] heard \\S+ from [Cc]hatter",
+  "^\\[crowd\\] heard \\S+ from NewMember",
+  "^\\[crowd\\] heard !gift from EarlyViewer",
+  "^\\[crowd\\] status: Not connected",
+  "^\\[crowd\\] youtube: \\S+ failed",
+  "PAPERCUTFAKEYTKEY0001",
+  "key=",
+  "googleapis"
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01.s70"
+}

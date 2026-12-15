@@ -1,0 +1,46 @@
+{
+ "desc": "Mod browser in use, the real partner skin installed by modrows_real_francesca at the next start: Goombella's model files read from the mod (third-party mod from https://gamebanana.com/mods/500637; the next start of modrows_real_francesca's user folder; skipped with it when the file isn't in {testmods})",
+ "groups": [
+  "modrows_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "modrows_real_francesca",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_TRACE": "1"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/copy_test_mod.py",
+   "args": [
+    "{testmods}/fransesca_over_goombella.zip"
+   ],
+   "dest": "unused_copy"
+  }
+ ],
+ "input": [
+  "wait 300",
+  "shot mod_next",
+  "practice mods",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[trace\\] mod file overlay/a/",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL"
+ ],
+ "expect_shots": [
+  "mod_next"
+ ],
+ "timeout": 600,
+ "new": true
+}

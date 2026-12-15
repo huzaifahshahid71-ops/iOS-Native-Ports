@@ -1,0 +1,87 @@
+{
+ "desc": "Lab title_modes, the mouse (4:3): the Modes button and the rows by clicks: TTYD_LABS=title_modes only. The title screen: Start, the Modes button (right), A: the Modes hub over the title; Battles > Boss refights' Fight, A twice: the refight from the hold room, won (the auto-battler, god mode); back to the title's Modes list; B: the title's buttons",
+ "groups": [
+  "labs_a",
+  "labs_a_input"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_TITLE_MENU": "1",
+  "TTYD_LABS": "title_modes",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Modes/Battles/Fight",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "shot clip_start",
+  "dev key start 4",
+  "dev wait 40",
+  "tap 0.415 0.875",
+  "dev wait 20",
+  "tap 0.415 0.875",
+  "dev wait 150",
+  "shot 02_hub",
+  "dev click row:Fight",
+  "dev wait 30",
+  "dev click row:Fight",
+  "dev wait 30",
+  "wait_seq 4 4000",
+  "wait 400",
+  "shot 03_refight",
+  "wait_seq 2 30000",
+  "wait 600",
+  "shot 04_list",
+  "shot clip_end",
+  "back",
+  "dev wait 60",
+  "back",
+  "dev wait 60",
+  "shot 05_modes_page",
+  "back",
+  "dev wait 60",
+  "dev wait 30",
+  "shot 06_buttons",
+  "dev wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "02_hub",
+  "03_refight",
+  "04_list",
+  "05_modes_page",
+  "06_buttons"
+ ],
+ "log_must": [
+  "(?s)^\\[title\\] chosen: Modes \\(of 4 buttons\\).*^\\[title\\] Modes: the hub over the title.*^\\[title\\] Modes: Boss refights picked: into it from the hold room.*^\\[title\\] Modes: Boss refights on.*^\\[modes\\] refight won at step.*^\\[title\\] Modes: back to the title.*^\\[title\\] Modes: back on the list.*^\\[title\\] Modes: the hub closed: back to the title's buttons"
+ ],
+ "log_must_not": [
+  "the hold room shown",
+  "hidden too long",
+  "didn't start",
+  "Mario never free",
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "STUCK",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 600
+}

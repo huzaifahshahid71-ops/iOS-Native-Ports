@@ -1,0 +1,77 @@
+{
+ "desc": "The partner wheel's games (keyboard): held open (TTYD_WHEEL_TEST, Barry pointed at), it shows the TTYD partners; X: the Paper Mario 64 partners (from the linked ROM); X: the Pixls (their icons from the linked disc), each set its own faces; let go: Barry in Koops's place and Koops out. X never reaches the field (no partner move)",
+ "groups": [
+  "pixl_cycle",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "27,600,0",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 4500
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "spm_pixl_on_1": 0,
+  "spm_pixl_on_2": 0,
+  "background_input": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "wait 160",
+  "shot clip_start",
+  "wait 30",
+  "shot set_ttyd",
+  "dev key x 4",
+  "dev wait 40",
+  "shot set_pm64",
+  "dev key x 4",
+  "dev wait 40",
+  "shot set_pixls",
+  "dev wait 600",
+  "wait 120",
+  "shot after",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "set_ttyd",
+  "set_pm64",
+  "set_pixls",
+  "after"
+ ],
+ "log_must": [
+  "^\\[wheel\\] test: set 0, ",
+  "^\\[wheel\\] set 1 shown",
+  "^\\[wheel\\] set 2 shown",
+  "^\\[pixl\\] wheel: Barry in partner 2's place",
+  "^\\[input\\] where: .*partner 2 "
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "^\\[pixl\\] .*: (barrier|shell|job)"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3000,
+  "window": "640x480",
+  "feature": "Pixls: the partner wheel's games",
+  "shows": "X: TTYD -> PM64 -> Pixls, Barry picked"
+ }
+}

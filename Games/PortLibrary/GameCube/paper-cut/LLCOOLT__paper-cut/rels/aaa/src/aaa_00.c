@@ -1,0 +1,1026 @@
+// aaa_00 (マリオの家, Mario Bros.' house): the prologue, where Parakarry (パレッタ) delivers Peach's letter with the
+// treasure map before the title logo fades in, and the house scenes of the epilogue.
+#include "battle/battle_unit.h"
+#include "evt/evt_cmd.h"
+#include "driver/animdrv.h"
+#ifdef TARGET_PC
+#include "port/remake_movie.h"
+#endif
+
+#include "driver/camdrv.h"
+#include "win/win_main.h"
+#include "dolphin/gx.h"
+#include "manager/filemgr.h"
+#include "memory.h"
+#include "system.h"
+#include "string.h"
+#include "driver/dispdrv.h"
+#include "evt/evt_door.h"
+#include "evt/evt_bero.h"
+#include "evt/evt_sub.h"
+#include "evt/evt_npc.h"
+#include "data_tables.h"
+#ifdef TARGET_PC /* declarations the GameCube code calls implicitly */
+#include "manager/evtmgr_cmd.h"
+#endif
+#include "manager/evtmgr_cmd.h"
+#include "evt/evt_bg.h"
+#include "evt/evt_cam.h"
+#include "evt/evt_eff.h"
+#include "evt/evt_fade.h"
+#ifdef TARGET_PC
+#include "port/gameplus.h"
+#include "port/special_places.h"
+#include "driver/casedrv.h"
+#include "evt/evt_case.h"
+#include "evt/evt_pouch.h"
+#include "mario/mario.h"
+#include "wide_x.h"
+#include "sdk/texPalette.h"
+#endif
+#include "evt/evt_item.h"
+#include "evt/evt_map.h"
+#include "evt/evt_mario.h"
+#include "evt/evt_msg.h"
+#include "evt/evt_party.h"
+#include "evt/evt_seq.h"
+#include "evt/evt_snd.h"
+#include "aaa.h"
+#include "version.h"
+#include "evt/evt_story.h"
+#include "driver/mapdrv.h"
+
+// The title logo (mariost.tpl) that fades in over the house at the end of the prologue (mapdraw).
+typedef struct AaaWork {
+    FileEntry* tpl; // 0x0
+    s32 alpha;      // 0x4
+} AaaWork;
+
+static AaaWork* wp;
+
+static USER_FUNC(mapdraw);
+static void draw(CameraId camera, void* param);
+
+static NpcSetupInfo npcEnt[3];
+static const char* ie_npc[2];
+static DoorParam door_1;
+extern EvtWord evt_prologue2[];
+static TreeAccess ki_data[2];
+static KusaAccess kusa_data[11];
+static BeroEntry bero_entry_data[2];
+
+/** The two actors of the house: Parakarry, who delivers the letter in the prologue, and Luigi. */
+static NpcSetupInfo npcEnt[] = {
+    {
+        "パレッタ", // name
+        NPC_FLAG_NO_WALL_HIT | NPC_FLAG_MOVE_ANIM | NPC_FLAG_TALK_ANIM, // flags
+        0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, // reactionFlags..returnEvent
+        NULL, 0, // blowEvent..territoryType
+        {0}, // territoryBase
+        {0}, // territoryLoiter
+        0.0f, 0.0f, 0.0f, 0.0f, 0, // searchRange..battleInfoId
+    },
+    {
+        "ルイージ", // name
+        NPC_FLAG_NO_WALL_HIT | NPC_FLAG_MOVE_ANIM | NPC_FLAG_TALK_ANIM, // flags
+        0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, // reactionFlags..returnEvent
+        NULL, 0, // blowEvent..territoryType
+        {0}, // territoryBase
+        {0}, // territoryLoiter
+        0.0f, 0.0f, 0.0f, 0.0f, 0, // searchRange..battleInfoId
+    },
+    {0},
+};
+
+/**
+ * Door-swing callback for the house door: scales the animation value in LW(0) by -0.5546875 then -1.0
+ * and applies it as the S_ie_door map object's X rotation.
+ */
+static EVT_BEGIN(evt_door)
+    MULTIPLY_FLOAT(LW(0), FLOAT(-0.5546875f))
+    MULTIPLY_FLOAT(LW(0), FLOAT(-1.0f))
+    CALL(evt_mapobj_rotate, 1, STRING("S_ie_door"), 0, LW(0), 0)
+    RETURN
+EVT_END()
+
+/** Alternate door-swing callback: scales LW(0) by -0.5 and applies it as the S_ie_door map object's Z rotation. */
+static EVT_BEGIN(evt_door2)
+    MULTIPLY_FLOAT(LW(0), FLOAT(-0.5f))
+    CALL(evt_mapobj_rotate, 1, STRING("S_ie_door"), 0, 0, LW(0))
+    RETURN
+EVT_END()
+
+/**
+ * Wall-swing callback for the house door: rotates the S_ie_kaiten2
+ * and S_ie_kaiten1 map objects about X in opposite directions (0.75 and -0.75 times LW(0)),
+ * so the wall parts turn aside as the door opens.
+ */
+static EVT_BEGIN(evt_wall)
+    MULTIPLY_FLOAT(LW(0), FLOAT(0.75f))
+    CALL(evt_mapobj_rotate, 1, STRING("S_ie_kaiten2"), LW(0), 0, 0)
+    MULTIPLY_FLOAT(LW(0), FLOAT(-1.0f))
+    CALL(evt_mapobj_rotate, 1, STRING("S_ie_kaiten1"), LW(0), 0, 0)
+    RETURN
+EVT_END()
+
+/** Actors that stay in view during the house door scenes: Luigi. */
+static const char* ie_npc[] = {
+    "ルイージ",
+    NULL,
+};
+
+/**
+ * Door 1 open callback: dips the BGM and ambience to 50
+ * and low-pass filters the ambience (the muffled indoor/outdoor change).
+ */
+static EVT_BEGIN(door_1_open)
+    CALL(evt_snd_bgmoff, PSND_FADE_DIP_TO(50))
+    CALL(evt_snd_envoff, PSND_FADE_DIP_TO(50))
+    CALL(evt_snd_env_lpf, 0, 800)
+    RETURN
+EVT_END()
+
+/** Door 1 close callback: resumes the BGM and ambience from the dip and removes the ambience low-pass filter. */
+static EVT_BEGIN(door_1_close)
+    CALL(evt_snd_bgmon, PSND_FADE_RESUME | PSND_FADE_UNDIP, 0)
+    CALL(evt_snd_envon, PSND_FADE_RESUME | PSND_FADE_UNDIP, 0)
+    CALL(evt_snd_env_lpf, 0, 0)
+    RETURN
+EVT_END()
+
+/**
+ * The front door of Mario's house, with the outside and inside map objects it swaps and the open and close
+ * sound handlers.
+ */
+static DoorParam door_1 = {
+    0, // flags
+    3, // type
+    4, // se
+    "S_ie_door", // mapobj
+    "A_ie_door", // hitIn
+    "A_ie_door_u", // hitOut
+    "S_ie_soto", // outside
+    "A_ie_soto", // outsideHit
+    "S_naka", // inside
+    "A_naka1", // insideHit
+    evt_door, // evtIn
+    NULL, // evtOut
+    evt_wall, // evtWall
+    ie_npc, // npcs
+    NULL, NULL, // mobjs..items
+    door_1_open, // evtOpen
+    door_1_close, // evtClose
+};
+
+/**
+ * Opening of the prologue in Mario's house: starts the house BGM and ambience, letterboxes the screen,
+ * hides Luigi and Parakarry for now, places Mario and the camera and runs a 4-second camera interpolation,
+ * then waits for GF(0), which the title-picture draw callback raises once the picture is fully faded in.
+ * Afterwards it fades out the music, sets the story progress to STORY_STG0_02_MARIOS_HOUSE
+ * and changes map to muj_20 with the "prologue" entrance.
+ */
+static EVT_BEGIN(evt_prologue)
+#ifdef TARGET_PC
+    /* Start in Rogueport (port/include/port/gameplus.h): a new file started there skips the whole opening; what
+       it leaves is put in place, and Mario walks into the plaza from the harbour, Goombella along */
+    CALL(portEvtQuickStart, 0, LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_seq_wait, 2)
+        CALL(evt_mario_key_onoff, 0)
+        CALL(portEvtQuickStart, 1, LW(0))
+        CALL(evt_fade_set_mapchange_type, 1, FADE_PAGE_FLIP_Z1, 0, FADE_PAGE_FLIP_A1, 0)
+        CALL(evt_bero_mapchange, STRING("gor_01"), STRING("s_bero"))
+        RETURN
+    END_IF
+    /* Skip repeated scenes (port/include/port/gameplus.h): once the prologue was seen on this device, a new
+       file starts on the boat (what evt_prologue2 does at its end) */
+    CALL(portEvtSceneSkip, PORT_SCENE_PROLOGUE, LW(0))
+    IF_INT_EQUAL(LW(0), 1)
+        CALL(evt_seq_wait, 2) /* (a map change before the room's field has started never runs) */
+        CALL(evt_mario_key_onoff, 0)
+        CALL(evt_fade_set_mapchange_type, 1, FADE_PAGE_FLIP_Z1, 0, FADE_PAGE_FLIP_A1, 0)
+        SET_VALUE(GSW(GSW_STORY_PROGRESS), STORY_STG0_02_MARIOS_HOUSE)
+        CALL(evt_bero_mapchange, STRING("muj_20"), STRING("prologue"))
+        RETURN
+    END_IF
+#endif
+    // The house music fades in and the screen is letterboxed; Luigi and Parakarry are hidden for now.
+    BEGIN_INLINE_EVENT
+        WAIT_MS(1500)
+        CALL(evt_snd_bgmon, PSND_FADE_OUT, STRING("BGM_EVT_MARIO_HOUSE1"))
+    END_INLINE_EVENT
+    CALL(evt_snd_envon, PSND_FADE_RESTART | PSND_FADE_IN, STRING("ENV_OPN_AAA1"))
+    CALL(evt_snd_bgm_scope, 0, 1)
+    CALL(evt_cam_letter_box_onoff, 1, 1)
+    CALL(evt_cam_letter_box_camid, 6)
+    CALL(evt_npc_status_onoff, 1, STRING("ルイージ"), 2)
+    CALL(evt_npc_status_onoff, 1, STRING("パレッタ"), 2)
+    CALL(evt_party_stop, 0)
+    CALL(evt_mario_key_onoff, 0)
+    CALL(evt_mario_set_pos, -150, 30, -330)
+    CALL(evt_party_set_pos, 0, -150, 30, -330)
+    CALL(evt_cam3d_evt_set, 145, 122, 884, 145, 108, -180, 0, 11)
+    CALL(evt_seq_wait, 2)
+    CALL(evt_mario_set_pos, -150, 30, -330)
+    CALL(evt_party_set_pos, 0, -150, 30, -330)
+    BEGIN_INLINE_EVENT
+        // The camera pulls back slowly while the two trees outside slide apart like curtains.
+        CALL(evt_sub_intpl_msec_init, 11, 0, 1500, 4000)
+        LOOP(0)
+            CALL(evt_sub_intpl_msec_get_value)
+            DIVIDE_FLOAT(LW(0), FLOAT(10.0f))
+            CALL(evt_mapobj_trans, 1, STRING("sai_ki2"), LW(0), 0, 0)
+            MULTIPLY_FLOAT(LW(0), FLOAT(-1.0f))
+            CALL(evt_mapobj_trans, 1, STRING("sai_ki1"), LW(0), 0, 0)
+            WAIT_FRAMES(1)
+            IF_INT_EQUAL(LW(1), 0)
+                BREAK_LOOP
+            END_IF
+        END_LOOP
+    END_INLINE_EVENT
+    CALL(evt_cam3d_evt_set, 145, 122, 717, 145, 108, -180, 5000, 11)
+    WAIT_MS(4000)
+    CALL(evt_npc_set_position, STRING("パレッタ"), 500, 500, 0)
+#if VERSION >= VERSION_JP
+    SET_VALUE(GF(1), 0)
+    BEGIN_INLINE_EVENT
+        WAIT_MS(3000)
+        LOOP(14)
+            CALL(evt_npc_get_position, STRING("パレッタ"), LW(0), LW(1), LW(2))
+            CALL(evt_snd_sfxon_3d, STRING("SFX_EVT_OPN_PARETTA_MOVE1"), LW(0), LW(1), -100, 0)
+            WAIT_MS(200)
+        END_LOOP
+        LOOP(0)
+            CALL(evt_npc_get_position, STRING("パレッタ"), LW(0), LW(1), LW(2))
+            CALL(evt_snd_sfxon_3d, STRING("SFX_EVT_OPN_PARETTA_MOVE1"), LW(0), LW(1), -100, 0)
+            WAIT_MS(400)
+            IF_INT_EQUAL(GF(1), 1)
+                BREAK_LOOP
+            END_IF
+        END_LOOP
+        LOOP(17)
+            CALL(evt_npc_get_position, STRING("パレッタ"), LW(0), LW(1), LW(2))
+            CALL(evt_snd_sfxon_3d, STRING("SFX_EVT_OPN_PARETTA_MOVE1"), LW(0), LW(1), -100, 0)
+            WAIT_MS(200)
+        END_LOOP
+    END_INLINE_EVENT
+#endif
+    // Parakarry glides in to the mailbox, with a wing-beat sound at intervals until he lands.
+    CALL(evt_npc_glide_position, STRING("パレッタ"), 210, 25, -30, 0, FLOAT(80.0f), FLOAT(-30.0f), 11, 0)
+    // The mailbox shakes as she drops the mail in.
+    CALL(evt_npc_reverse_ry, STRING("パレッタ"))
+    WAIT_MS(500)
+    CALL(evt_mapobj_get_position, STRING("S_posuto"), LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_EVT_POST_SHAKE1"), LW(0), LW(1), LW(2), 0)
+    LOOP(3)
+        CALL(evt_mapobj_trans, 1, STRING("S_posuto"), 2, 0, 0)
+        WAIT_FRAMES(2)
+        CALL(evt_mapobj_trans, 1, STRING("S_posuto"), 0, 0, 0)
+        WAIT_FRAMES(2)
+    END_LOOP
+    CALL(evt_npc_reverse_ry, STRING("パレッタ"))
+    WAIT_MS(500)
+    // Parakarry calls out "Mail call!" and flies off.
+    CALL(evt_msg_print, 0, STRING("pro_00"), 0, STRING("パレッタ"))
+#if VERSION >= VERSION_JP
+    SET_VALUE(GF(1), 1)
+#endif
+    CALL(evt_npc_glide_position, STRING("パレッタ"), 0, 300, -100, 0, FLOAT(80.0f), FLOAT(-30.0f), 11, 0)
+    // Luigi opens the front door and walks out to the mailbox.
+    CALL(evt_npc_set_position, STRING("ルイージ"), 20, 30, -150)
+    CALL(evt_npc_set_ry, STRING("ルイージ"), 90)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("S_naka"), MAPOBJ_FLAG_HIDE)
+    CALL(evt_mapobj_get_position, STRING("S_ie_door"), LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_DOOR_OPEN1"), LW(0), LW(1), LW(2), 0)
+    CALL(evt_sub_intpl_msec_init, 11, 0, 180, 500)
+    LOOP(0)
+        CALL(evt_sub_intpl_msec_get_value)
+        CALL_CHILD(evt_door)
+        IF_INT_EQUAL(LW(1), 0)
+            BREAK_LOOP
+        END_IF
+    END_LOOP
+    CALL(evt_npc_move_position, STRING("ルイージ"), 63, -110, 0, FLOAT(80.0f), 1)
+    CALL(evt_mapobj_get_position, STRING("S_ie_door"), LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_DOOR_SHUT1"), LW(0), LW(1), LW(2), 0)
+    BEGIN_INLINE_EVENT
+        // The door shuts behind him as he hops along and reaches the mailbox.
+        CALL(evt_sub_intpl_msec_init, 11, 180, 0, 500)
+        LOOP(0)
+            CALL(evt_sub_intpl_msec_get_value)
+            CALL_CHILD(evt_door)
+            IF_INT_EQUAL(LW(1), 0)
+                BREAK_LOOP
+            END_IF
+        END_LOOP
+    END_INLINE_EVENT
+    CALL(evt_npc_flag_onoff, 1, STRING("ルイージ"), NPC_FLAG_JUMPING | NPC_FLAG_LAND_ON_FLOOR)
+    CALL(evt_npc_move_position, STRING("ルイージ"), 195, 0, 0, FLOAT(80.0f), 1)
+    CALL(evt_npc_move_position, STRING("ルイージ"), 225, -75, 0, FLOAT(80.0f), 1)
+    WAIT_MS(500)
+    CALL(evt_mapobj_get_position, STRING("S_posuto"), LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_EVT_POST_SHAKE1"), LW(0), LW(1), LW(2), 0)
+    LOOP(3)
+        CALL(evt_mapobj_trans, 1, STRING("S_posuto"), 2, 0, 0)
+        WAIT_FRAMES(2)
+        CALL(evt_mapobj_trans, 1, STRING("S_posuto"), 0, 0, 0)
+        WAIT_FRAMES(2)
+    END_LOOP
+    WAIT_MS(340)
+    // Luigi takes the letter from the mailbox and goes back inside.
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_5"))
+    WAIT_MS(500)
+    CALL(evt_npc_flag_onoff, 0, STRING("ルイージ"), NPC_FLAG_MOVE_ANIM)
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_11"))
+    CALL(evt_npc_move_position, STRING("ルイージ"), 195, 0, 0, FLOAT(80.0f), 1)
+    CALL(evt_npc_move_position, STRING("ルイージ"), 63, -110, 0, FLOAT(80.0f), 1)
+    CALL(evt_npc_flag_onoff, 0, STRING("ルイージ"), NPC_FLAG_JUMPING | NPC_FLAG_LAND_ON_FLOOR)
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_5"))
+    CALL(evt_mapobj_get_position, STRING("S_ie_door"), LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_DOOR_OPEN1"), LW(0), LW(1), LW(2), 0)
+    CALL(evt_sub_intpl_msec_init, 11, 0, 180, 500)
+    LOOP(0)
+        CALL(evt_sub_intpl_msec_get_value)
+        CALL_CHILD(evt_door)
+        IF_INT_EQUAL(LW(1), 0)
+            BREAK_LOOP
+        END_IF
+    END_LOOP
+    BEGIN_INLINE_EVENT
+        CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_6"))
+        CALL(evt_npc_move_position, STRING("ルイージ"), 25, -155, 0, FLOAT(80.0f), 1)
+        CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_5"))
+    END_INLINE_EVENT
+    WAIT_MS(500)
+    // The camera cuts to the inside of the house; the outside is hidden.
+    CALL(evt_cam3d_evt_set, -345, 154, 96, -32, 75, -217, 0, 11)
+    WAIT_FRAMES(1)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("S_aaa_00"), MAPOBJ_FLAG_HIDE)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("S_naka"), MAPOBJ_FLAG_HIDE)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("S_ie_door"), MAPOBJ_FLAG_HIDE)
+    CALL(evt_bg_set_color, 0, 0, 0, 255)
+    WAIT_FRAMES(1)
+    CALL(evt_snd_bgmoff, PSND_FADE_DIP_TO(50))
+    CALL(evt_snd_envoff, PSND_FADE_DIP_TO(50))
+    CALL(evt_snd_env_lpf, 0, 800)
+    CALL(evt_mapobj_get_position, STRING("S_ie_door"), LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_DOOR_SHUT1"), LW(0), LW(1), LW(2), 0)
+    BEGIN_INLINE_EVENT
+        CALL(evt_sub_intpl_msec_init, 11, 180, 0, 500)
+        LOOP(0)
+            CALL(evt_sub_intpl_msec_get_value)
+            CALL_CHILD(evt_door)
+            IF_INT_EQUAL(LW(1), 0)
+                BREAK_LOOP
+            END_IF
+        END_LOOP
+    END_INLINE_EVENT
+    WAIT_MS(500)
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_5"))
+    CALL(evt_npc_set_autotalkpose, STRING("ルイージ"), STRING("L_5"), STRING("L_7"))
+    // Luigi shouts that a letter from Princess Peach has arrived.
+    CALL(evt_msg_print, 0, STRING("pro_01"), 0, STRING("ルイージ"))
+    CALL(evt_cam3d_evt_set, -376, 154, 65, -63, 75, -247, 2000, 11)
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_6"))
+    CALL(evt_npc_move_position, STRING("ルイージ"), 23, -156, 0, FLOAT(80.0f), 1)
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_5"))
+    BEGIN_INLINE_EVENT
+        // Mario is placed in the house and Luigi walks over to him.
+        CALL(evt_mario_set_pos, -155, 30, -320)
+        CALL(evt_mario_mov_pos2, -125, -290, FLOAT(80.0f))
+        CALL(evt_mario_mov_pos2, -85, -310, FLOAT(80.0f))
+        CALL(evt_mario_adjust_dir)
+    END_INLINE_EVENT
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_6"))
+    CALL(evt_npc_move_position, STRING("ルイージ"), -52, -275, 0, FLOAT(80.0f), 1)
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_5"))
+    WAIT_MS(500)
+    // Luigi offers to read the letter aloud.
+    CALL(evt_msg_print, 0, STRING("pro_02"), 0, STRING("ルイージ"))
+    WAIT_MS(300)
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_8"))
+    CALL(evt_npc_set_autotalkpose, STRING("ルイージ"), STRING("L_8"), STRING("L_9"))
+    // Luigi starts to read, and the scene ends with a white fade to the map gor_10.
+    CALL(evt_msg_print, 0, STRING("pro_03"), 0, STRING("ルイージ"))
+    WAIT_MS(300)
+    CALL(evt_cam_letter_box_camid, 10)
+    CALL(evt_fade_set_mapchange_type, 1, FADE_OUT_WHITE, 800, FADE_IN_WHITE, 800)
+    CALL(evt_bero_mapchange, STRING("gor_10"), 0)
+    RETURN
+EVT_END()
+
+/**
+ * Map draw callback for the prologue picture: draws the mariost.tpl texture fullscreen on the 2D camera,
+ * faded in with wp->alpha, then restores the viewport, projection and camera.
+ */
+static void draw(CameraId camera, void* param) {
+    CameraEntry saved;
+    f32 viewport[6];
+    f32 projection[7];
+    CameraEntry* cam;
+
+    GXGetViewportv(viewport);
+    GXGetProjectionv(projection);
+    cam = camGetPtr(CAMERA_2D);
+    GXSetProjection(camGetPtr(CAMERA_2D)->projection, cam->projType);
+    saved = *camGetCurPtr();
+    cam = camGetPtr(CAMERA_2D);
+    *camGetCurPtr() = *cam;
+    winTexInit(*(TEXPalette**)wp->tpl->data);
+    winTexSet(3, (Vec){0.0f, 0.0f, 0.0f}, (Vec){1.0f, 1.0f, 1.0f}, (GXColor){0xFF, 0xFF, 0xFF, wp->alpha});
+#ifdef TARGET_PC
+    {
+        /* Widescreen: the map fills the 4:3 frame as it fades in; past its sides the room, darkened as it
+         * fades in, so the widened frame is the map held up in a dim room rather than the map beside a lit
+         * one (include/wide_x.h). Nothing with the game's 4:3 frame. */
+        GXTexObj obj;
+        f32 hw, e;
+        s32 side;
+        TEXGetGXTexObjFromPalette(*(TEXPalette**)wp->tpl->data, &obj, 3);
+        hw = GXGetTexObjWidth(&obj) / 2.0f - 2.0f;
+        e = WIDE_X(304.0f) + 2.0f;
+        if (e > 306.5f && wp->alpha > 0) {
+            GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+            GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
+            GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
+            GXSetNumChans(1);
+            GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+            GXSetChanMatColor(GX_COLOR0A0, (GXColor){0, 0, 0, (u8)(wp->alpha * 200 / 255)});
+            GXSetNumTexGens(0);
+            GXSetNumTevStages(1);
+            GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+            GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+            GXLoadPosMtxImm(camGetPtr(CAMERA_2D)->view, 0);
+            GXSetCurrentMtx(0);
+            GXSetCullMode(GX_CULL_NONE);
+            GXClearVtxDesc();
+            GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+            GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+            for (side = -1; side <= 1; side += 2) {
+                GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+                GXPosition3f32(side * hw, 240.0f, 0.0f);
+                GXPosition3f32(side * e, 240.0f, 0.0f);
+                GXPosition3f32(side * e, -240.0f, 0.0f);
+                GXPosition3f32(side * hw, -240.0f, 0.0f);
+                GXEnd();
+            }
+        }
+    }
+#endif
+    *camGetCurPtr() = saved;
+    GXSetViewport(viewport[0], viewport[1], viewport[2], viewport[3], viewport[4], viewport[5]);
+    GXSetProjectionv(projection);
+}
+
+/**
+ * Prologue part 2 (entered from the map with the bero name "prologue2"):
+ * Luigi shows Mario the Magical Map, the mariost.tpl picture (Guess: the story book illustration) fades in over
+ * the scene, and the game moves on to muj_20 with the story at STORY_STG0_02_MARIOS_HOUSE.
+ */
+EVT_BEGIN(evt_prologue2)
+    // Back in the house after the letter has been read: Mario and Luigi are placed on a black background.
+    CALL(evt_snd_envoff, PSND_FADE_OUT | PSND_CH(1))
+    CALL(evt_snd_envon, PSND_FADE_RESUME | PSND_FADE_IN, 0)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("S_aaa_00"), MAPOBJ_FLAG_HIDE)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("S_naka"), MAPOBJ_FLAG_HIDE)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("S_ie_door"), MAPOBJ_FLAG_HIDE)
+    CALL(evt_bg_set_color, 0, 0, 0, 255)
+    CALL(evt_mario_key_onoff, 0)
+    CALL(evt_mario_set_pos, -85, 30, -310)
+    CALL(evt_mario_set_dir, 90, 0, 0)
+#if VERSION <= VERSION_JP
+    CALL(evt_mario_adjust_dir)
+#endif
+    CALL(evt_party_stop, 0)
+    CALL(evt_npc_flag_onoff, 0, STRING("ルイージ"), NPC_FLAG_MOVE_ANIM)
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("L_8"))
+    CALL(evt_npc_set_autotalkpose, STRING("ルイージ"), STRING("L_8"), STRING("L_9"))
+    CALL(evt_npc_set_position, STRING("ルイージ"), -52, 30, -275)
+    CALL(evt_npc_set_ry, STRING("ルイージ"), 270)
+    CALL(evt_npc_flag_onoff, 1, STRING("ルイージ"), NPC_FLAG_INSTANT_TURN)
+    CALL(evt_cam3d_evt_set, -376, 154, 65, -63, 75, -247, 0, 11)
+    CALL(evt_seq_wait, 2)
+#if VERSION >= VERSION_US
+    CALL(evt_mario_set_dir, 90, 0, 0)
+#endif
+    CALL(evt_fade_end_wait)
+    CALL(evt_cam_letter_box_camid, 8)
+    // Luigi notices an old map was in the envelope with the letter.
+    CALL(evt_msg_print, 0, STRING("pro_05"), 0, STRING("ルイージ"))
+    WAIT_MS(300)
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("I_1"))
+    CALL(evt_npc_get_position, STRING("ルイージ"), LW(0), LW(1), LW(2))
+    ADD(LW(0), -25)
+    ADD(LW(1), 15)
+    ADD(LW(2), -3)
+    // Luigi holds up the map for a moment.
+    CALL(evt_item_entry, STRING("map"), ITEM_MAGICAL_MAP_LARGE, LW(0), LW(1), LW(2), ITEM_ENTRY_FIXED_NO_TOUCH, -1, 0)
+    CALL(evt_item_set_scale, STRING("map"), FLOAT(0.5498047f))
+    WAIT_MS(1000)
+    CALL(evt_item_delete, STRING("map"))
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("S_1"))
+    CALL(evt_mario_set_pose, STRING("M_L_3"))
+    WAIT_MS(1500)
+    // The title picture fades in; the script waits until it is fully shown.
+    SET_VALUE(GF(0), 0)
+    BEGIN_INLINE_EVENT
+        CALL(mapdraw)
+    END_INLINE_EVENT
+    LOOP(0)
+        IF_INT_EQUAL(GF(0), 1)
+            BREAK_LOOP
+        END_IF
+        WAIT_FRAMES(1)
+    END_LOOP
+    WAIT_MS(1000)
+    // The music fades out, the story progress is set, and the game moves on to muj_20.
+    CALL(evt_snd_bgmoff_f, PSND_FADE_OUT, 2000)
+    CALL(evt_snd_envoff, PSND_FADE_OUT)
+    CALL(evt_fade_set_mapchange_type, 1, FADE_PAGE_FLIP_Z1, 0, FADE_PAGE_FLIP_A1, 0)
+#ifdef TARGET_PC
+    CALL(portEvtSceneSeen, PORT_SCENE_PROLOGUE)
+#endif
+    SET_VALUE(GSW(GSW_STORY_PROGRESS), STORY_STG0_02_MARIOS_HOUSE)
+    CALL(evt_bero_mapchange, STRING("muj_20"), STRING("prologue"))
+    RETURN
+EVT_END()
+
+/**
+ * Epilogue scene, first part: Mario stands in the house with Luigi, opens the door,
+ * reads a mail from Peach (the mail-received jingle and vibration), the dialogue ep_31 to ep_35 plays,
+ * Mario jumps and Luigi follows, then the map changes to gor_02.
+ */
+static EVT_BEGIN(epilogue_evt)
+    // The ending ambience starts; Mario and Luigi are placed in the house.
+    CALL(evt_snd_bgmoff, PSND_FADE_OUT)
+    CALL(evt_snd_envon, PSND_FADE_RESTART | PSND_FADE_IN, STRING("ENV_END_AAA1"))
+    CALL(evt_mario_key_onoff, 0)
+    CALL(evt_mario_set_pos, -126, 40, -224)
+    CALL(evt_mario_set_dir, 90, 0, 0)
+    CALL(evt_mario_adjust_dir)
+    CALL(evt_npc_set_position, STRING("ルイージ"), -44, 40, -163)
+    CALL(evt_npc_set_ry, STRING("ルイージ"), 270)
+    CALL(evt_seq_wait, 2)
+    CALL(evt_map_set_blend, 0, 0, 0, 0, 255)
+    CALL(evt_mario_set_pose, STRING("M_S_5"))
+    CALL(evt_npc_set_anim, STRING("ルイージ"), STRING("S_2"))
+    WAIT_MS(3000)
+    // Luigi hears about Mario's trip, then the screen fades and the front door opens.
+    CALL(evt_msg_print, 0, STRING("ep_31"), 0, 0)
+    WAIT_MS(500)
+    CALL(evt_fade_entry, FADE_OUT_BLACK, 1, 0, 0, 0)
+    WAIT_FRAMES(1)
+    SET_VALUE(LW(0), PTR(&door_1))
+    CALL_CHILD(evt_door_open_quick)
+    CALL(evt_cam3d_evt_set, -360, 154, 80, -46, 81, -232, 0, 11)
+    CALL(evt_fade_in, 1000)
+    CALL(evt_snd_envoff, PSND_FADE_DIP_TO(50))
+    CALL(evt_snd_env_lpf, 0, 800)
+    WAIT_MS(500)
+    CALL(evt_npc_set_autotalkpose, STRING("ルイージ"), STRING("S_2"), STRING("T_2"))
+    // Luigi says Peach is safe and asks if Mario is ready for a new adventure.
+    CALL(evt_msg_print, 0, STRING("ep_32"), 0, STRING("ルイージ"))
+    CALL(evt_mario_get_pos, 0, LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_VOICE_MARIO_HAND_UP1_2"), LW(0), LW(1), LW(2), 0)
+    CALL(evt_mario_set_pose, STRING("M_N_11"))
+    WAIT_MS(500)
+    CALL(evt_msg_print, 0, STRING("ep_33"), 0, STRING("ルイージ"))
+    WAIT_MS(1000)
+    CALL(evt_mario_get_pos, 0, LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_VOICE_MARIO_FIND1_2"), LW(0), LW(1), LW(2), 0)
+    // A mail arrives: the mail jingle plays and the controller rumbles until A is pressed.
+    CALL(evt_mario_balloon_bikkuri)
+    CALL(evt_snd_bgmoff, PSND_FADE_HOLD)
+    CALL(evt_snd_bgmon, PSND_CH(1), STRING("BGM_FF_MAIL_RECEPTION3"))
+    SPAWN_EVENT_GET_ID(PTR(evt_sub_mail_vibration), LW(10))
+    WAIT_MS(500)
+    LOOP(0)
+        CALL(evt_key_get_buttontrg, 0, LW(0))
+        IF_INT_EQUAL(LW(0), 256)
+            BREAK_LOOP
+        END_IF
+        WAIT_FRAMES(1)
+    END_LOOP
+    CALL(evt_mario_balloon_off)
+    CALL(evt_snd_bgmoff, PSND_FADE_OUT | PSND_CH(1))
+    CALL(evt_snd_bgmon, PSND_FADE_RESUME | PSND_FADE_IN, 0)
+    CALL(evt_mario_get_pos, 0, LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_MAIL_RECEPTION1"), LW(0), LW(1), LW(2), 0)
+    DELETE_EVENT(LW(10))
+    WAIT_FRAMES(1)
+    CALL(evt_sub_rumble_onoff, 1, 0)
+    // Luigi asks about the "newfangled mail gadget" and Mario jumps for joy.
+    CALL(evt_msg_print, 0, STRING("ep_34"), 0, STRING("ルイージ"))
+    CALL(evt_mario_get_pos, 0, LW(0), LW(1), LW(2))
+#if VERSION >= VERSION_US
+    CALL(evt_mario_set_dir, 90, 0, 0)
+#endif
+    CALL(evt_snd_sfxon_3d, STRING("SFX_VOICE_MARIO_FLD_JUMP3"), LW(0), LW(1), LW(2), 0)
+    CALL(evt_mario_jump_pos, -128, 30, -196, 400, 1, 20)
+    CALL(evt_snd_sfxon_3d, STRING("SFX_MARIO_LANDING3"), LW(0), LW(1), LW(2), 0)
+#if VERSION >= VERSION_US
+    CALL(evt_mario_set_dir, 90, 0, 0)
+#endif
+    CALL(evt_cam3d_evt_set, -307, 117, 9, -58, 58, -244, 1200, 11)
+    CALL(evt_npc_flag_onoff, 1, STRING("ルイージ"), NPC_FLAG_INTANGIBLE)
+    CALL(evt_npc_jump_position_nohit, STRING("ルイージ"), -68, 30, -149, 400, 20)
+    CALL(evt_npc_move_position, STRING("ルイージ"), -107, -166, 800, 0, 0)
+    CALL(evt_mario_set_pose, STRING("M_N_9"))
+    WAIT_MS(500)
+    CALL(evt_mario_get_pos, 0, LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_MAIL_RECEPTION2"), LW(0), LW(1), LW(2), 0)
+    CALL(evt_mario_set_pose, STRING("M_N_10"))
+    WAIT_MS(500)
+    // Goombella's mail is read, the sound fades and the map changes to gor_02.
+    CALL(evt_msg_print, 0, STRING("ep_35"), 0, 0)
+    CALL(evt_snd_bgmoff_f, PSND_FADE_OUT, 3000)
+    CALL(evt_snd_envoff_f, PSND_FADE_OUT, 3000)
+    CALL(evt_fade_set_mapchange_type, 1, FADE_OUT_BLACK, 900, FADE_IN_BLACK, 900)
+    CALL(evt_bero_mapchange, STRING("gor_02"), STRING(""))
+    RETURN
+EVT_END()
+
+/**
+ * Spawns the epilogue's Peach and Toadsworth (キノじい) NPCs,
+ * parked below the floor at (0, -1000, 0) facing 270 degrees, with wall hits off and blending flags set,
+ * ready for epilogue_evt2 to move them in.
+ */
+static EVT_BEGIN(epilogue_npc_entry)
+    CALL(evt_npc_entry, STRING("ピーチ姫"), STRING("c_peach"))
+    CALL(evt_npc_set_tribe, STRING("ピーチ姫"), STRING("ピーチ姫（普通）"))
+    CALL(evt_npc_set_position, STRING("ピーチ姫"), 0, -1000, 0)
+    CALL(evt_npc_set_ry, STRING("ピーチ姫"), 270)
+    CALL(evt_npc_flag_onoff, 1, STRING("ピーチ姫"), NPC_FLAG_NO_WALL_HIT | NPC_FLAG_MOVE_ANIM | NPC_FLAG_TALK_ANIM | NPC_FLAG_INTANGIBLE)
+    CALL(evt_map_blend_set_flag, 1, STRING("ピーチ姫"), ANIM_MATERIAL_FLAG_NO_BLEND)
+    CALL(evt_map_blend_set_flag, 1, STRING("ピーチ姫"), ANIM_MATERIAL_FLAG_NO_BLEND2)
+    CALL(evt_npc_entry, STRING("キノじい"), STRING("c_kino_ji"))
+    CALL(evt_npc_set_tribe, STRING("キノじい"), STRING("キノじい"))
+    CALL(evt_npc_set_position, STRING("キノじい"), 0, -1000, 0)
+    CALL(evt_npc_set_ry, STRING("キノじい"), 270)
+    CALL(evt_npc_flag_onoff, 1, STRING("キノじい"), NPC_FLAG_NO_WALL_HIT | NPC_FLAG_MOVE_ANIM | NPC_FLAG_TALK_ANIM | NPC_FLAG_INTANGIBLE)
+    CALL(evt_map_blend_set_flag, 1, STRING("キノじい"), ANIM_MATERIAL_FLAG_NO_BLEND)
+    CALL(evt_map_blend_set_flag, 1, STRING("キノじい"), ANIM_MATERIAL_FLAG_NO_BLEND2)
+    RETURN
+EVT_END()
+
+/**
+ * Epilogue scene, second part (entered as "epilogue2"):
+ * Mario and Luigi are in the house, Toadsworth and Peach come in through the front door
+ * and talk (ep_47 to ep_54), then walk away; the ending BGM starts, a spotlight fades out on Mario,
+ * the story progress is set to STORY_STG9_00_EPILOGUE and the map changes to end_00.
+ */
+static EVT_BEGIN(epilogue_evt2)
+    // Later in the epilogue: Mario and Luigi are placed in the house and the front door is opened.
+    CALL(evt_snd_envon, PSND_FADE_RESTART | PSND_FADE_IN, STRING("ENV_END_AAA1"))
+    CALL(evt_snd_envoff, PSND_FADE_DIP_TO(50))
+    CALL(evt_snd_env_lpf, 0, 800)
+    CALL(evt_mario_key_onoff, 0)
+    CALL(evt_mario_set_pos, -128, 30, -196)
+    CALL(evt_mario_set_dir, 90, 0, 0)
+    CALL(evt_mario_adjust_dir)
+    CALL(evt_npc_set_position, STRING("ルイージ"), -107, 30, -166)
+    CALL(evt_npc_set_ry, STRING("ルイージ"), 270)
+    CALL(evt_npc_flag_onoff, 1, STRING("ルイージ"), NPC_FLAG_INSTANT_TURN)
+    CALL(evt_seq_wait, 2)
+    CALL(evt_mario_set_pose, STRING("M_N_10"))
+    SET_VALUE(LW(0), PTR(&door_1))
+    CALL_CHILD(evt_door_open_quick)
+    CALL(evt_cam3d_evt_set, -307, 117, 9, -58, 58, -244, 0, 11)
+    WAIT_FRAMES(1)
+    CALL(evt_fade_end_wait)
+    WAIT_MS(500)
+    CALL(evt_npc_flag_onoff, 0, STRING("ルイージ"), NPC_FLAG_INSTANT_TURN)
+    // The end of Goombella's mail is read and the house music starts.
+    CALL(evt_msg_print, 0, STRING("ep_47"), 0, 0)
+    CALL(evt_snd_bgmon, PSND_FADE_OUT, STRING("BGM_EVT_MARIO_HOUSE2"))
+    CALL(evt_snd_bgm_scope, 0, 1)
+    CALL(evt_cam3d_evt_set, -375, 154, 66, -62, 81, -248, 800, 11)
+    WAIT_MS(800)
+    CALL(evt_mario_set_pose, STRING("M_S_1"))
+#if VERSION >= VERSION_US
+    CALL(evt_mario_set_dir, 90, 0, 0)
+#endif
+    WAIT_MS(1000)
+    // Luigi says everyone sounds like they are doing great.
+    CALL(evt_msg_print, 0, STRING("ep_48"), 0, STRING("ルイージ"))
+    CALL(evt_mario_get_pos, 0, LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_VOICE_MARIO_NOD1_4"), LW(0), LW(1), LW(2), 0)
+    CALL(evt_mario_set_pose, STRING("M_N_2"))
+    WAIT_MS(200)
+    CALL(evt_mario_set_pose, STRING("M_S_1"))
+    CALL(evt_mapobj_get_position, STRING("S_ie_door"), LW(0), LW(1), LW(2))
+    ADD(LW(1), 40)
+    // Someone knocks at the door twice and Luigi goes to look.
+    CALL(evt_snd_sfxon_3d, STRING("SFX_EVT_EPILOGUE_KINOJII_KNOCK1"), LW(0), LW(1), LW(2), 0)
+    WAIT_FRAMES(20)
+    CALL(evt_snd_sfxon_3d, STRING("SFX_EVT_EPILOGUE_KINOJII_KNOCK1"), LW(0), LW(1), LW(2), 0)
+    WAIT_MS(1000)
+    CALL(evt_eff_fukidashi, 1, STRING(""), STRING("ルイージ"), 0, 0, 0, 0, 0, 0, 0, 36)
+    WAIT_MS(800)
+    CALL(evt_npc_set_ry, STRING("ルイージ"), 90)
+    WAIT_FRAMES(1)
+    CALL(evt_npc_wait_pera, STRING("ルイージ"))
+    // Luigi wonders who is there and Toadsworth and Peach appear.
+    CALL(evt_msg_print, 0, STRING("ep_49"), 0, STRING("ルイージ"))
+    CALL(evt_npc_set_position, STRING("キノじい"), 60, 30, -110)
+    CALL(evt_npc_set_position, STRING("ピーチ姫"), 78, 30, -89)
+    CALL(evt_cam3d_evt_set, -345, 154, 96, -31, 81, -217, 600, 11)
+    WAIT_MS(900)
+    CALL(evt_msg_print, 0, STRING("ep_50"), 0, STRING("キノじい"))
+    SET_VALUE(LW(0), PTR(&door_1))
+    SPAWN_EVENT(door_open_se)
+    CALL(evt_sub_intpl_msec_init, 5, 0, 180, 500)
+    LOOP(0)
+        CALL(evt_sub_intpl_msec_get_value)
+        CALL_CHILD(evt_door)
+        IF_INT_EQUAL(LW(1), 0)
+            BREAK_LOOP
+        END_IF
+    END_LOOP
+    CALL(evt_npc_move_position, STRING("キノじい"), 10, -205, 0, 60, 0)
+    CALL(evt_npc_move_position, STRING("ピーチ姫"), 10, -160, 0, 60, 0)
+    // They greet Mario and Luigi and Toadsworth explains the visit.
+    CALL(evt_msg_print, 0, STRING("ep_51"), 0, STRING("ピーチ姫"))
+    WAIT_MS(500)
+    CALL(evt_msg_print, 0, STRING("ep_52"), 0, STRING("キノじい"))
+    CALL(evt_cam3d_evt_set, -259, 137, 44, -15, 76, -200, 800, 11)
+    WAIT_MS(800)
+    CALL(evt_npc_set_autotalkpose, STRING("ピーチ姫"), STRING("P_S_5"), STRING("P_T_5"))
+    // Peach shows the treasure map Toadsworth found and invites Mario to go hunting for treasure.
+    CALL(evt_msg_print, 0, STRING("ep_53"), 0, STRING("ピーチ姫"))
+    CALL(evt_npc_set_anim, STRING("ピーチ姫"), STRING("P_S_7"))
+    CALL(evt_cam3d_evt_set, -406, 179, 126, -47, 90, -232, 800, 11)
+    WAIT_MS(800)
+    CALL(evt_npc_set_autotalkpose, STRING("ピーチ姫"), STRING("P_S_7"), STRING("P_T_13"))
+    CALL(evt_msg_print, 0, STRING("ep_54"), 0, STRING("ピーチ姫"))
+    CALL(evt_mario_get_pos, 0, LW(0), LW(1), LW(2))
+    // Mario is startled and Luigi keeps turning back and forth in surprise.
+    CALL(evt_snd_sfxon_3d, STRING("SFX_VOICE_MARIO_SURPRISED2"), LW(0), LW(1), LW(2), 0)
+    CALL(evt_mario_set_pose, STRING("M_N_5B"))
+    WAIT_MS(550)
+    BEGIN_INLINE_EVENT
+        LOOP(0)
+            CALL(evt_npc_reverse_ry, STRING("ルイージ"))
+            WAIT_FRAMES(1)
+            CALL(evt_npc_wait_pera, STRING("ルイージ"))
+            WAIT_MS(300)
+        END_LOOP
+    END_INLINE_EVENT
+    CALL(evt_mario_set_pose, STRING("M_I_G"))
+    WAIT_MS(200)
+    CALL(evt_npc_set_ry, STRING("ピーチ姫"), 90)
+    WAIT_FRAMES(1)
+    CALL(evt_npc_wait_pera, STRING("ピーチ姫"))
+    SET_VALUE(GF(0), 1)
+    BEGIN_INLINE_EVENT
+        WAIT_MS(300)
+        CALL(evt_npc_set_ry, STRING("キノじい"), 90)
+        WAIT_FRAMES(1)
+        CALL(evt_npc_wait_pera, STRING("キノじい"))
+        CALL(evt_npc_move_position, STRING("キノじい"), 20, -145, 0, 80, 0)
+        CALL(evt_npc_move_position, STRING("キノじい"), 78, -89, 0, 80, 0)
+        CALL(evt_npc_set_position, STRING("キノじい"), 0, -1000, 0)
+        SET_VALUE(GF(0), 0)
+    END_INLINE_EVENT
+    CALL(evt_npc_move_position, STRING("ピーチ姫"), 20, -145, 0, 60, 0)
+    CALL(evt_npc_move_position, STRING("ピーチ姫"), 78, -89, 0, 60, 0)
+    CALL(evt_npc_set_position, STRING("ピーチ姫"), 0, -1000, 0)
+    WAIT_WHILE(GF(0))
+    // Peach and Toadsworth walk away and leave the house.
+    CALL(evt_snd_bgmon, PSND_FADE_OUT, STRING("BGM_ENDING4"))
+    CALL(evt_cam3d_evt_set, -260, 90, -62, -68, 42, -253, 800, 11)
+    WAIT_MS(800)
+    CALL(evt_mario_set_pose, STRING("M_I_N"))
+    WAIT_MS(1000)
+    CALL(evt_mario_get_pos, 0, LW(0), LW(1), LW(2))
+    ADD(LW(1), 30)
+    // A spotlight closes in on Mario; the story progress is set to the epilogue and the ending starts at
+    // end_00.
+    CALL(evt_fade_set_spot_pos, LW(0), LW(1), LW(2))
+    CALL(evt_fade_entry, FADE_OUT_SPOT, 3000, 0, 0, 0)
+    CALL(evt_fade_end_wait)
+#ifdef TARGET_PC
+    // Paper Cut: with the remake's look on, its ending movie plays here, as in the remake: the story's last
+    // picture and the book closing on it (port/remake_movie.h). The spotlight's black (the fade layer, over the
+    // movie's) is lifted while the movie covers the room with its own; its last picture is held while the
+    // screen fades to black over it, as the remake's does.
+    CALL(evt_port_movie_start, STRING("ending"), PORT_MOVIE_HOLD, LW(10))
+    IF_INT_EQUAL(LW(10), 1)
+        CALL(evt_fade_entry, FADE_IN_BLACK, 1, 0, 0, 0)
+        CALL(evt_port_movie_wait)
+        CALL(evt_fade_entry, FADE_OUT_BLACK, 500, 0, 0, 0)
+        CALL(evt_fade_end_wait)
+        CALL(evt_port_movie_stop)
+    END_IF
+#endif
+    WAIT_MS(3000)
+    SET_VALUE(GSW(GSW_STORY_PROGRESS), STORY_STG9_00_EPILOGUE)
+    CALL(evt_fade_set_mapchange_type, 1, FADE_OUT_BLACK, 1, FADE_IN_BLACK, 300)
+    CALL(evt_bero_mapchange, STRING("end_00"), STRING(""))
+    RETURN
+EVT_END()
+
+/** The tree outside the house that can be shaken, ending with a terminator entry. */
+static TreeAccess ki_data[] = {
+    {6, "A_ki_1", "S_ki_1", "S_ha_1", 0, NULL},
+    {7, NULL, NULL, NULL, 0, NULL},
+};
+
+/** The ten grass patches around the house that can be cut, ending with a terminator entry. */
+static KusaAccess kusa_data[] = {
+    {0, "A_kusa_01", "S_kusa_01", NULL},
+    {0, "A_kusa_02", "S_kusa_02", NULL},
+    {0, "A_kusa_03", "S_kusa_03", NULL},
+    {0, "A_kusa_04", "S_kusa_04", NULL},
+    {0, "A_kusa_05", "S_kusa_05", NULL},
+    {0, "A_kusa_06", "S_kusa_06", NULL},
+    {0, "A_kusa_07", "S_kusa_07", NULL},
+    {0, "A_kusa_08", "S_kusa_08", NULL},
+    {0, "A_kusa_09", "S_kusa_09", NULL},
+    {0, "A_kusa_10", "S_kusa_10", NULL},
+    {4, NULL, NULL, NULL},
+};
+
+/** Exit of this room: the pipe named dokan_1. */
+static BeroEntry bero_entry_data[] = {
+    {
+        "dokan_1", // hitName
+        2, // type
+        0, // sfxId
+        BERO_DIR_DOWN, // directionId
+        BERO_POS_AUTO, // centerPosition
+        0, 0, // centerPositionY..centerPositionZ
+        -1, // length
+        NULL, // enterEvent
+        6, // caseType
+        NULL, 0, // exitEvent..nextMapName
+        "dokan_1", // nextBeroName
+        1, // enterAnimeType
+        1, // exitAnimeType
+        0, 0, // enterAnimeArg..exitAnimeArg
+    },
+    {0},
+};
+
+#ifdef TARGET_PC
+/* Paper Cut, Mario's top bunk (GitHub #81, port/include/port/special_places.h): on a Special places visit, {A} at
+   the bunk bed asks; a yes plays an inn's rest (evt_kinopio.c's): Mario jumps up onto the top bunk (the middle of
+   its mattress, y 98-105 over x -150..-110, z -400..-360 in the collision), with the inn's jump flags, lies
+   flat, the sleep tune and a spotlight close in, HP, FP and the partners are restored in the dark, and he wakes on
+   his feet before the bed, in the inside camera's view */
+static EVT_BEGIN(aaa_00_top_bunk)
+    CALL(evt_mario_key_onoff, 0)
+    CALL(portEvtBunkText, 0, LW(12))
+    CALL(evt_msg_print, MSG_PRINT_DIRECT, LW(12), 0, 0)
+    CALL(portEvtBunkText, 1, LW(12))
+    CALL(evt_msg_select, MSG_PRINT_DIRECT, LW(12))
+    CALL(evt_msg_continue)
+    IF_INT_NOT_EQUAL(LW(0), 0)
+        CALL(evt_mario_key_onoff, 1)
+        RETURN
+    END_IF
+    /* the partners step away first, as an inn's (evt_kinopio.c): one close behind followed Mario's jump and stood
+       on the top bunk beside him (grad_e_bunk_en's lying still); back at his side once he is up */
+    CALL(evt_mario_get_party, LW(13))
+    CALL(evt_mario_get_exparty, LW(14))
+    CALL(evt_mario_goodbye_party, 1)
+    CALL(evt_mario_goodbye_party, 0)
+    CALL(evt_mario_get_pos, 0, LW(0), LW(1), LW(2))
+    CALL(evt_snd_sfxon_3d, STRING("SFX_VOICE_MARIO_FLD_JUMP2"), LW(0), LW(1), LW(2), 0)
+    CALL(evt_mario_flag_onoff, 1, 1792)
+    CALL(evt_mario_jump_pos, -135, 103, -380, FLOAT(400.0f), 0, -1000)
+    CALL(evt_mario_set_pos, -135, 103, -380)
+    WAIT_MS(200)
+    CALL(evt_mario_dispflag_onoff, 1, MARIO_DISP_FLAG_NO_SHADOW)
+    BEGIN_INLINE_EVENT_GET_ID(LW(10))
+        /* (an inn's bedDeg, -30, as 330: the room's own camera, no inn shot; a raised camera only shows the
+           ceiling's beams over the bunk) */
+        CALL(portEvtBunkLie, FLOAT(330.0f))
+    END_INLINE_EVENT
+    CALL(evt_snd_sfxon_3d, STRING("SFX_OFF_MARIO_SLEEP1"), -135, 103, -380, 0)
+    CALL(evt_snd_bgmoff, PSND_FADE_HOLD)
+    CALL(evt_snd_bgmon, PSND_CH(1), STRING("BGM_FF_GO_SLEEPING1"))
+    CALL(evt_fade_entry, FADE_OUT_SPOT, 3000, 0, 0, 0)
+    CALL(evt_fade_set_spot_pos, -135, 103, -380)
+    CALL(evt_fade_end_wait)
+    CALL(evt_fade_entry, FADE_OUT_BLACK_2D, 0, 0, 0, 0)
+    CALL(evt_fade_end_wait)
+    CALL(evt_pouch_mario_recovery)
+    CALL(evt_pouch_all_party_recovery)
+    WAIT_MS(2000)
+    DELETE_EVENT(LW(10))
+    CALL(portEvtBunkLie, FLOAT(-1.0f))
+    CALL(evt_mario_dispflag_onoff, 0, MARIO_DISP_FLAG_NO_SHADOW)
+    CALL(evt_mario_set_pos, -165, 30, -318)
+    CALL(evt_mario_set_dir, 270, 0, 0)
+    IF_INT_NOT_EQUAL(LW(13), 0)
+        CALL(evt_mario_set_party_pos, 0, LW(13), -135, 30, -300)
+    END_IF
+    IF_INT_NOT_EQUAL(LW(14), 0)
+        CALL(evt_mario_set_party_pos, 1, LW(14), -140, 30, -280)
+    END_IF
+    CALL(evt_mario_flag_onoff, 0, 1792)
+    CALL(evt_snd_bgmoff, PSND_FADE_OUT | PSND_CH(1))
+    CALL(evt_snd_bgmon, PSND_FADE_RESUME | PSND_FADE_IN, 0)
+    CALL(evt_fade_entry, FADE_IN_BLACK_2D, 1000, 0, 0, 0)
+    CALL(evt_fade_end_wait)
+    CALL(evt_mario_key_onoff, 1)
+    RETURN
+EVT_END()
+#endif
+
+/**
+ * Init script for Mario's house: sets up the exits, NPCs and door,
+ * then starts the prologue (entered as "prologue" or "prologue2") or, after the final battle,
+ * the epilogue with Luigi (epilogue_evt, or epilogue_evt2 when entered as "epilogue2").
+ * Also registers the tree and grass access data.
+ */
+EVT_BEGIN(aaa_00_init_evt)
+#ifdef TARGET_PC
+    /* Special places (port/include/port/special_places.h): on a visit the yard's pipe leads back */
+    CALL(portEvtSpecialPipe, PTR(bero_entry_data))
+#endif
+    SET_VALUE(LW(0), PTR(bero_entry_data))
+    CALL(evt_bero_get_info)
+    CALL_CHILD(evt_bero_info_run)
+    CALL(evt_npc_setup, PTR(npcEnt))
+#ifdef TARGET_PC
+    /* a visit: the house as it is between the story's scenes, the brothers' music, Parakarry and Luigi off */
+    CALL(portEvtSpecialVisit, LW(1))
+    IF_INT_EQUAL(LW(1), 1)
+        CALL(evt_npc_set_position, STRING("パレッタ"), 0, -1000, 0)
+        CALL(evt_npc_set_position, STRING("ルイージ"), 0, -1000, 0)
+        CALL(evt_npc_flag_onoff, 1, STRING("パレッタ"), NPC_FLAG_INTANGIBLE)
+        CALL(evt_npc_flag_onoff, 1, STRING("ルイージ"), NPC_FLAG_INTANGIBLE)
+        CALL(evt_snd_bgmon, PSND_FADE_OUT, STRING("BGM_EVT_MARIO_HOUSE1"))
+        CALL(evt_snd_envon, PSND_FADE_RESTART | PSND_FADE_IN, STRING("ENV_OPN_AAA1"))
+        /* the top bunk (GitHub #81): {A} at the bunk bed's front (its ladder side, A_y_bed021) */
+        CALL(portEvtBunkOn, LW(2))
+        IF_INT_EQUAL(LW(2), 1)
+            CALL(evt_run_case_evt, CASE_COND_FRONT_A, 1, STRING("A_y_bed021"), 0, PTR(aaa_00_top_bunk), 0)
+        END_IF
+        /* the two trees the prologue's camera looks through (its "curtains", sai_ki1/2 at z ~370-450) stand
+           where the field camera goes as Mario walks up to the porch: off, so the walk isn't seen through leaves */
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("sai_ki1"), MAPOBJ_FLAG_HIDE)
+        CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 1, STRING("sai_ki2"), MAPOBJ_FLAG_HIDE)
+    END_IF
+#endif
+    SET_VALUE(LW(0), PTR(&door_1))
+    CALL_CHILD(evt_door_entry)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("sai_ki1"), MAPOBJ_FLAG_BBOX_CULL)
+    CALL(evt_mapobj_flag_onoff, MAPOBJ_GROUP, 0, STRING("sai_ki2"), MAPOBJ_FLAG_BBOX_CULL)
+    CALL(evt_bero_get_entername, LW(0))
+    IF_STR_EQUAL(LW(0), STRING("prologue"))
+        SPAWN_EVENT(evt_prologue)
+        WAIT_FRAMES(1)
+        RETURN
+    END_IF
+    IF_STR_EQUAL(LW(0), STRING("prologue2"))
+        SPAWN_EVENT(evt_prologue2)
+        WAIT_FRAMES(1)
+        RETURN
+    END_IF
+    IF_INT_EQUAL(GSW(GSW_STORY_PROGRESS), STORY_STG8_END_AFTER_THE_BATTLE)
+        CALL(evt_mario_kill_party, 0)
+        CALL(evt_bero_get_entername, LW(0))
+        IF_STR_EQUAL(LW(0), STRING("epilogue2"))
+            CALL_CHILD(epilogue_npc_entry)
+            SPAWN_EVENT(epilogue_evt2)
+        ELSE
+            SPAWN_EVENT(epilogue_evt)
+        END_IF
+    END_IF
+    SET_VALUE(LW(0), PTR(ki_data))
+    CALL_CHILD(evt_sub_tree_access_entry)
+    SET_VALUE(LW(0), PTR(kusa_data))
+    CALL_CHILD(evt_sub_kusa_access_entry)
+    RETURN
+EVT_END()
+
+/**
+ * Script helper for the prologue picture: on the first call allocates the AaaWork and loads mariost.tpl,
+ * then raises the picture's alpha by 2 per frame while drawing it; sets GF(0) to 1 once fully opaque.
+ * Blocks while running.
+ */
+static USER_FUNC(mapdraw) {
+    if (isFirstCall) {
+        wp = _mapAlloc(sizeof(AaaWork));
+        memset(wp, 0, sizeof(AaaWork));
+        wp->tpl = fileAllocf(4, "%s/mariost.tpl", getMarioStDvdRoot());
+        wp->alpha = 0;
+    }
+    wp->alpha += 2;
+    if (wp->alpha > 255) {
+        wp->alpha = 255;
+        evtSetValue(event, GF(0), 1);
+    }
+    dispEntry(CAMERA_3D, 1000.0f, 7, draw, wp);
+    return EVT_RETURN_BLOCK;
+}
+
+/** Frees the mariost.tpl texture loaded by mapdraw, if any (called from _epilog). */
+void mapdelete(void) {
+    if (wp != NULL && wp->tpl != NULL) {
+        fileFree(wp->tpl);
+    }
+}

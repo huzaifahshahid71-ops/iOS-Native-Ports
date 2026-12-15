@@ -1,0 +1,54 @@
+{
+ "desc": "Paper Mario 64 partners: Sushie's X where a player would try it: Rogueport's harbour (gor_00, in from the north): Goombella out, Mario at the quay's edge, the partner wheel held open pointing at Sushie and X pressed: Sushie comes out and her move is used, hopping him onto her back",
+ "groups": [
+  "pm64",
+  "pm64_field",
+  "pm64_sushie_edges"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,6,2,3,4,5,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "14,400",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_MAP": "gor_00,n_bero"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "partner_wheel": 1,
+  "wheel_abilities": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 50 20 215",
+  "wait 120",
+  "where edge",
+  "shot edge",
+  "press x",
+  "wait 90",
+  "where boarded",
+  "shot boarded",
+  "end"
+ ],
+ "expect_shots": [
+  "edge",
+  "boarded"
+ ],
+ "log_must": [
+  "\\[pm64\\] Sushie in 6's place",
+  "\\[wheel\\] partner 14 chosen for their ability",
+  "\\[pm64\\] Sushie: Mario hops onto her back from",
+  "\\[pm64\\] Sushie: swimming"
+ ],
+ "log_must_not": [
+  "wheel ability: partner \\d+ not ready in time",
+  "wheel ability: partner \\d+ didn't take it"
+ ],
+ "timeout": 240
+}

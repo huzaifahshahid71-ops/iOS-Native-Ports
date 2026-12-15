@@ -1,0 +1,48 @@
+{
+ "desc": "Review clip with sound: the remake's soundtrack from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR), an ordinary Palace of Shadow battle (las_01, battle 18): the chapter 1 battle theme after its intro, and its Think layer while the battle menu waits (docs/REMAKE_MUSIC.md)",
+ "groups": [
+  "remake_music",
+  "review_remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "remake_music": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 60",
+  "shot clip_start",
+  "battle 18",
+  "wait 720",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "audio": true,
+  "gif": false,
+  "feature": "Remake music: a battle and its Think layer",
+  "shows": "the battle's entry and intro -> the chapter 1 battle theme -> the menu up: its Think layer"
+ },
+ "log_must": [
+  "^\\[music\\] BGM_ZAKO_BATTLE1: Remake: #h5509776e6b2dc627",
+  "^\\[audio\\] wav from frame \\d+",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "can't be played"
+ ],
+ "timeout": 600,
+ "start": "las_01.s0.p1-2"
+}

@@ -1,0 +1,640 @@
+#start map=aji_13,w_bero story=369 party=3,1,2,4,5,6 level=22 hp=50 fp=45 coins=240 maxsp=700 stars=127 items=ITEM_STRANGE_SACK,ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR,ITEM_GOLD_STAR,ITEM_RUBY_STAR,ITEM_SAPPHIRE_STAR,ITEM_GARNET_STAR,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_LIFE_SHROOM,ITEM_LIFE_SHROOM,ITEM_JAMMIN_JELLY,ITEM_JAMMIN_JELLY,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_ULTRA_SHROOM,ITEM_LIFE_SHROOM,ITEM_LIFE_SHROOM,ITEM_HONEY_SYRUP,ITEM_HONEY_SYRUP,ITEM_HONEY_SYRUP flags=@rogueport_open,@ch2_sewers_cleared,@ch2_great_tree_done rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE,ITEM_DEFEND_PLUS,ITEM_HP_PLUS,ITEM_POWER_PLUS,ITEM_QUAKE_HAMMER,ITEM_POWER_SMASH,ITEM_DAMAGE_DODGE,ITEM_FP_PLUS
+#end story=372 map=aji_14
+#env TTYD_GOD_POWER=2
+#env_hands TTYD_HANDS_HEAL=30 TTYD_HANDS_GUARD=1
+# Full run, segment 84a: the conveyor room (aji_13, 369 -> 372). Passes chained from 84's real end (r22); the
+# `where` lines place the next round if a start changes. The room, from the disc's collision
+# (tools/port/mapdump.py):
+# - The wall pCube192 (x -100, z -150..150, 410 high) splits it. West half: the front strip (z 50..150) Mario comes
+#   in by (w_bero, x -700); the blue switch bcv_sw (-150 0 100) in a pocket at its east end behind a 10-thick,
+#   50-high wall (polySurface1052, x -205..-195); the lane (z -50..40) behind the fence (paper slit A_slit, strips
+#   x -590..-580, -570..-560 ... 10 wide every 20), the belt A_bel (x -600..-240, top 5), the ghost wall A_teresa
+#   (x -345, y 5..69), the step (x -240..-200, top 20), the lift A_ugoku_2 (x -190..-110, z -40..40, top 200 <-> 50,
+#   2.8 s each way: from the step's 20 Mario's jump reaches its 50); behind them the cage (x -250..-100,
+#   z -150..-50, top 200; open west below y 130; dokan_c inside, top 75) and the platform A_ugoku_1 (y 200, x -340..
+#   -260 <-> -490..-410, 3 s) to the box (x -600..-510, top 200) with dokan_1 (top 230) to the background.
+# - East half: the Card Key (-50 100 100) on the block x -100..50 (top 100); the block x 200..300 (top 200) with
+#   dokan_3 (top 230, from the background's dokan_8); platforms A_ugoku_3 (x 210..290 <-> 310..390) and A_ugoku_4
+#   (510..590 <-> 410..490), both y 200, z 60..140, 1.5 s; the switch sw (650 200 100) on the block x 600..700
+#   under the plane panel A_hikou1 (top 325, z 50..150); the stairs A_kaidan (x 300..600, z -50..50, 225..450:
+#   shown at 371) up to the door floor (x 610..690, z -140..40, top 450), the Card Key slot A_kagi1 (x 638..665,
+#   z -59, case FRONT_A) and e_bero (x 700) to aji_14; dokan_d (100 -100, top 30) back to dokan_c.
+# The plan: Bobbery lifted (X held) and set down over the 50-high wall (released: thrown 38 ahead and up ~20 from
+# over Mario's head, party_bomhei.c case 20), his blast within the switch's reach (mobjdrv.c: Bobbery's blast hits a
+# map object within its radius + 28) (370: the belt runs); through the slit in Paper Mode, the belt east past
+# A_teresa (to be seen), the step, the lift up, the cage top, A_ugoku_1 west, the box, dokan_1 to the background,
+# east on its platforms and gears to dokan_8 -> dokan_3 on the east block; A_ugoku_3, A_ugoku_4, the switch (371);
+# the stairs to the door floor, off its south edge onto the tower top (325), the plane panel, a glide west onto the
+# Card Key's block (key 32); down, dokan_d -> dokan_c, the west half's way round again to the stairs and the slot
+# (372); e_bero: aji_14, saved the moment it comes up (Magnus's scene runs again from the save: 85 starts there).
+wait_seq 2 3000
+press_until_control a 3000
+where
+where hits
+where mobjs
+party 3                          # Bobbery out
+wait 40
+# --- the Elite Wizzerd (npc 0) roaming the front strip: fought first (round 1: it caught Mario mid-throw)
+where npcs
+fight 20000
+press_until_control cdown 3000
+party 3                          # Bobbery out again (the hands' battle can leave another partner out: Koops)
+wait 40
+where
+# --- 370: the blue switch, Bobbery over the wall
+walk_to -260 100 600
+walk_to -220 100 200             # against the wall (x -205): round 1 from -232 he met its face at y ~16
+stick 127 0 4                    # facing east
+wait 10
+where
+hold x 30                        # Bobbery lifted, then set down east over the wall: his fuse burns down by the switch
+wait 8
+where
+wait 8
+where
+wait 8
+where
+wait 30
+where
+wait 60
+where npcs
+press_until_story cdown 370 900
+press_until_control cdown 900
+where
+# --- the lane: Paper Mode through the slit
+walk_to -545 80 600              # in line with a slit strip (x -550..-540)
+# (walk_to stops within 10 of its point: from the east it can stop short of the strip, the paper slip then pushing
+# the fence between strips: online rel1210f/os1210b stopped at -537 85, Mario never through. A few steps west then.
+# Not at -538, where the single-player chain stops: from there the steps put him through cleanly but onto the floor
+# route, and the lifts, the pipe at 175 -450 and the barrier then go wrong: story 372 never came, 0.7.0 story070)
+unless mario x<-537; stick -100 0 6
+stick 0 127 20                   # against the fence (north)
+wait 30
+hold r 40                        # paper
+stick 0 127 120 r                # through it
+where
+walk_to -545 0 200
+where
+# --- east on the belt (it pushes +x) past A_teresa (x -345, z -50..40, 5..69 high: a closed box, solid; round 3
+# stood against it 900 frames). A walkthrough's way: Paper Mode on the belt, held against the foreground wall (the
+# fence, z 40..50): sideways and pressed to z 40 Mario is past A_teresa's north end, and the belt (0.6 a frame,
+# aji_13.c mario_chk, Mario's floor A_bel) carries him east along the fence. East of the slits (they end at x -400).
+walk_to -400 0 400
+where
+# base5: A_teresa (x -346..-344, y 5..69, z -50..40, a closed box; nothing reads its attr 0x2) stops Mario on the belt
+# at -349 whatever he does (his jump peaks ~37 over the belt, Yoshi's flutter ~8: base12). The Boo's wall is passed
+# as a Boo would: under Vivian's Veil. Hidden (party_vivian.c vivian_use, status 2) Mario's walls are off
+# (MARIO_FLAG_WALLS_DISABLED) and vivian_use itself adds his floorMove, which the belt sets to 0.6 east while he
+# stands on A_bel (aji_13.c mario_chk): it carries him through A_teresa. Up again once past it (x > -330).
+# base13: swap_to 6 took 284 frames (a swap a second through the party), the belt meanwhile carrying him against
+# A_teresa (-357), and it ended with control 0, so the X right after it was lost (no Veil: he stood at -357 with
+# control 1, never hidden). Now Vivian first, then the walk back west against the belt, X once he has control.
+swap_to 6 600                     # Vivian (the quick swap)
+walk_to -420 0 300                # on the belt, west of A_teresa (against the belt's 0.6)
+where
+press x                           # the Veil: sinking, then hidden (~50 frames), the belt carrying him east
+wait 60
+where
+wait 60
+where
+wait 60
+where
+wait 30
+where
+press x                           # up again, east of A_teresa
+press_until_control a 300
+where
+swap_to 3 600                     # Bobbery back out
+where
+walk_to -225 0 300               # onto the step (top 20)
+walk_to -212 0 60                # by its east edge (x -200; the lift starts at -190)
+where
+where hits A_ugoku
+# base14: waiting for the lift's foot, then walk_to, bumped its side: walk_to jumps only after 20 frames stuck, and
+# the lift sits at its foot only 300 ms (18 frames). So jump as it comes down: from up top (centre 348) to centre
+# 210 (its top ~62, ~5 frames from its foot): the jump peaks (57) over it as it stops at 50, and lands on it.
+wait_hit A_ugoku_2 y >= 340      # up top (group centre = platform top + 148)
+wait_hit A_ugoku_2 y <= 210      # on its way down, top ~62
+jump_to -160 0                   # onto it
+where
+wait_y 190 400                   # ridden up to 200
+walk_to -175 -100 200            # the cage's top (200)
+walk_to -245 -100 200
+where
+wait_hit A_ugoku_1 x >= -305     # A_ugoku_1 at its east end, beside the cage
+walk_to -300 -100 100
+wait_hit A_ugoku_1 x <= -445     # ridden west, beside the box
+stick -127 0 2
+stick -127 0 16 a                # over the 20 gap onto the box (top 200)
+wait 20
+walk_to -540 -100 200            # east of dokan_1 (-572 -100, top 230: 30 over the box); a walk_to straight at it
+stick -127 0 2                   # stalls against its side (chk115: hopping at -573 -127): a jump west onto it
+stick -127 0 14 a
+wait 20
+walk_to -572 -100 60             # dokan_1
+where
+hold down 30                     # down the pipe: the background (dokan_6, -525 246 -450)
+wait 60
+press_until_control cdown 600
+where
+where hits A_ugoku_h
+where hits A_zenmai
+# --- the background: east to dokan_8 (175 231 -450). Static floors at z -450 (mapdump --at): h_4's top (320) has
+# nothing in reach east (h_5 at 320 is 220 away; writer's probes from up there all fell to the floor, y 0, where
+# nothing climbs out). From h_4's FOOT (220) instead: gear zenmai1's top (~221..227, x -230..-150), down onto
+# zenmai2's (~150..164, x -130..-60; its east edge 121 at -45), h_5 (x -40..-10) at its foot (120: hit centre ~115)
+# rising 0.83 a frame, off its east edge at ~155 onto step 1060 (x 0..55, 155), a jump over 55..85 to 1062 (85..125,
+# 155), the steps 130 (180) and 160 (205) up to 1063 (dokan_8 on it, top 231: a jump onto it, as at dokan_1).
+walk_to -455 -450 200            # east end of the ledge (y 220)
+walk_to -452 -450 60
+wait_hit A_ugoku_h_3 x <= -420   # A_ugoku_h_3 (y 220) at its west end (writer: walking on lost the race: a jump)
+stick 127 0 2
+stick 127 0 10 a
+wait 20
+walk_to -425 -450 30
+# 12-13: zenmai1 turns a full turn in 360 frames, h_3 and h_4 come round every 400 (40 degrees later each time):
+# the slope the run-jump lands on depends on its turn, which the time the run reached here decided (the online
+# row, 1165 frames later, slid off it). Taken on the cycle it is turned right: at h_3's moment, r2 (its turn over
+# a half turn) 92..152 jumped well (jumps at 112, 152, 352), 172 and 12 slid off (jumps at 192, 32).
+wait_hit A_ugoku_h_3 x >= -330 and A_zenmai1 r2 >= 86 and A_zenmai1 r2 <= 160   # ridden east
+where
+wait_hit A_ugoku_h_4 y <= 218    # A_ugoku_h_4 (x -290..-260) at its foot
+stick 127 0 2
+stick 127 0 14 a
+wait 20                          # (r19: after 6 he was still in the air at -299 245 and fell to the floor)
+where
+# r21: a jump east from h_4 at its foot (-282 222) came down at -239, on zenmai1's steep side (its hit: box
+# -244..-124 111..230, centre -184 170), and slid off to the floor. Its top (~230, x ~-200..-170) is the place to
+# land: from h_4's top (320) a jump has the air time to get there, and jump_to steers him onto the point.
+wait_y 315 400                   # ridden up to h_4's top (320)
+# r22: the cogs carry whatever stands on them (zenmai1's whole face west ~1 a frame, zenmai2's east); Mario
+# walks at ~1.1 on them (no dash), so walking only just beats them. A run-jump off h_4's top lands on zenmai1's
+# west slope (-229 213); a jump_to steers him up onto its top (-181 230); a hop east lands on its east slope
+# (-139 201) and a second hop from there clears its edge (-124) onto zenmai2's top (-96 164). On zenmai2, stick
+# west 5 frames in every 10 holds him at ~-67 155 for as long as needed: held there until h_5 comes down.
+stick 127 0 8                    # (no walk_to to h_4's east end: it stalls 20 frames, and the hops' timing is from here)
+stick 127 0 40 a                 # a run-jump east: zenmai1's west slope
+stick 127 0 8
+jump_to -95 -450 45              # steered up onto its top
+where
+stick 127 0 6
+stick 127 0 30 a                 # a hop east: its east slope
+stick 127 0 4
+stick 127 0 14 a                 # a second hop: zenmai2's top
+where
+# (12-13: the first 6 always (he lands on zenmai2 in them), then held only until h_5 is down, up to 60 more, 600
+# frames: a full h_5 cycle is 480. A fixed 26 ran out with h_5 still up when the run came here later; the wait
+# after them let the cog carry him off its edge)
+stick -127 0 5
+wait 5
+stick -127 0 5
+wait 5
+stick -127 0 5
+wait 5
+stick -127 0 5
+wait 5
+stick -127 0 5
+wait 5
+stick -127 0 5
+wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+where
+where hits A_ugoku_h_5
+wait_hit A_ugoku_h_5 y <= 165    # h_5 (x -40..-10; hit centre ~ its top - 5) on its way down
+jump_to -25 -450 60              # onto it
+where
+jump_to 25 -450 60               # off east onto 1060 (x 0..55, 155)
+where
+walk_to 40 -450 60               # r22: from 10 the jump came down on 1060's east edge (55), from 30 short of 1062
+stick 127 0 18                   # (it stops at 30): on to ~50, by 1060's east edge
+stick 127 0 14 a                 # over 55..85 onto 1062 (x 85..125, 155)
+wait 30
+where
+walk_to 150 -450 200             # up the steps (180, 205): walk_to jumps them
+where
+jump_to 175 -450 60              # onto dokan_8 (top 231, 26 over 1063)
+walk_to 175 -450 30
+where
+hold down 30                     # dokan_8: the east block (dokan_3, 250 230 -100)
+wait 60
+press_until_control cdown 600
+where
+# --- 371: the platforms to the switch
+walk_to 250 40 200               # the block's south edge (top 200)
+wait_hit A_ugoku_3 x <= 252      # A_ugoku_3 at its west end, beside the block
+walk_to 280 100 60               # r22: by its east edge (290): from its middle the jump fell in the 20 gap (403)
+wait_hit A_ugoku_3 x >= 348      # ridden east; A_ugoku_4 at its west end too (both 1.5 s)
+stick 127 0 2
+stick 127 0 14 a                 # over the 20 gap onto A_ugoku_4
+wait 20
+where
+wait_hit A_ugoku_4 x >= 548      # ridden east, beside the switch's block
+stick 127 0 45                   # r22: off A_ugoku_4 onto the block, up against the switch (626; walk_to from a
+press b                          # moving platform stalls): the hammer, facing east, presses it (a jump onto it
+wait 40                          # fell short or went over)
+wait 20
+press_until_story cdown 371 900
+press_until_control cdown 900
+where
+# --- the stairs to the door floor, the tower top, the plane panel
+walk_to 610 100 100
+wait_hit A_ugoku_4 x <= 452          # r22: a fresh arrival at its east end (x >= 548 alone passed as it left: the
+wait_hit A_ugoku_4 x >= 548          # walk west fell to the floor at 549)
+walk_to 520 100 60               # by its west edge (410 at the west end), so the jump west reaches A_ugoku_3
+wait_hit A_ugoku_4 x <= 452
+stick -127 0 10                  # r22: to its west edge first (from ~435 the jump came down on A_ugoku_3's edge, 395,
+stick -127 0 14 a                # and slid off): back onto A_ugoku_3
+wait 20
+where
+wait_hit A_ugoku_3 x <= 252
+where
+walk_to 250 20 100               # the block
+walk_to 290 0 100
+# The Z-Yux (npc 1) can hover at the stairs' foot here (Aurora: 307 30 -9 at frame 12539; headless: far off). One
+# 600-frame walk_to up met it mid-climb on Aurora (a fight, then the climb lost: Mario on the floor under the stairs);
+# a fight started on a step keeps him there on both backends (probed with `battle`). Jumped onto the first step and
+# climbed in 40-frame walks (a jump each, walk_to jumps after 20 frames stuck) it passes clear on Aurora.
+jump_to 318 0 60                 # the first step (225)
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 40
+walk_to 590 0 600                # up the stairs (25-high steps: walk_to jumps them)
+walk_to 650 0 200                # the door floor (450)
+where
+walk_to 650 60 100               # off its south edge: down onto the tower top (325)
+walk_to 650 100 100              # the plane panel (A_hikou1)
+stick -127 0 4                   # facing west
+wait 20
+where
+press y                          # Plane Mode: a glide west
+wait 60
+hold right 30                    # r22: nose up is the stick BACK (east, flying west; as 77e's glide): five
+wait 30
+hold right 30                    # pulses carry him over the Card Key's block (-50 113 at the fifth)
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+wait 30
+press_until_control cdown 600
+where
+walk_to item key 300             # the Card Key (32)
+press_until_control cdown 900
+where have 32
+# --- back round: dokan_d to the cage, the lane, the lift, the background, the stairs
+walk_to 80 100 200               # off the block east
+walk_to 65 -100 400               # r22: a walk_to onto dokan_d (top 30) stalls at its side (68 -95): a jump onto it
+stick 127 0 2
+stick 127 0 14 a
+wait 20
+walk_to 100 -100 60               # dokan_d (top 30)
+where
+hold down 30                     # dokan_c in the cage (west half)
+wait 60
+press_until_control cdown 600
+where
+walk_to -230 -100 200            # out of the cage's open west side
+walk_to -300 -100 200
+walk_to -300 0 200
+walk_to -225 0 300               # the step
+walk_to -212 0 60
+wait_hit A_ugoku_2 y >= 340
+wait_hit A_ugoku_2 y <= 210
+jump_to -160 0
+wait_y 190 400
+walk_to -175 -100 200
+walk_to -245 -100 200
+wait_hit A_ugoku_1 x >= -305
+walk_to -300 -100 100
+wait_hit A_ugoku_1 x <= -445
+stick -127 0 2
+stick -127 0 16 a
+wait 20
+walk_to -540 -100 200
+stick -127 0 2
+stick -127 0 14 a
+wait 20
+walk_to -572 -100 60
+hold down 30
+wait 60
+press_until_control cdown 600
+walk_to -455 -450 200
+walk_to -452 -450 60
+wait_hit A_ugoku_h_3 x <= -420
+stick 127 0 2
+stick 127 0 10 a
+wait 20
+walk_to -425 -450 30
+wait_hit A_ugoku_h_3 x >= -330 and A_zenmai1 r2 >= 86 and A_zenmai1 r2 <= 160
+wait_hit A_ugoku_h_4 y <= 218
+stick 127 0 2
+stick 127 0 14 a
+wait 20
+wait_y 315 400
+stick 127 0 8
+stick 127 0 40 a
+stick 127 0 8
+jump_to -95 -450 45
+stick 127 0 6
+stick 127 0 30 a
+stick 127 0 4
+stick 127 0 14 a
+where
+stick -127 0 5
+wait 5
+stick -127 0 5
+wait 5
+stick -127 0 5
+wait 5
+stick -127 0 5
+wait 5
+stick -127 0 5
+wait 5
+stick -127 0 5
+wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+unless hit A_ugoku_h_5 y<166; stick -127 0 5
+unless hit A_ugoku_h_5 y<166; wait 5
+where
+where hits A_ugoku_h_5
+wait_hit A_ugoku_h_5 y <= 165
+jump_to -25 -450 60
+jump_to 25 -450 60
+walk_to 40 -450 60
+stick 127 0 18
+stick 127 0 14 a
+wait 30
+walk_to 150 -450 200
+jump_to 175 -450 60
+walk_to 175 -450 30
+hold down 30
+wait 60
+press_until_control cdown 600
+walk_to 290 0 100
+walk_to 590 0 600                # the stairs
+walk_to 650 -30 200              # in front of the slot (A_kagi1, z -59)
+stick 0 127 6                    # facing it (north)
+wait 10
+where
+press a                          # the Card Key in (372)
+press_until_story cdown 372 900
+press_until_control cdown 900
+where
+walk_to e_bero 600               # aji_14: Magnus von Grapple 2.0's room
+wait_map aji_14 600
+wait_seq 2 600
+where
+save
+end

@@ -1,0 +1,56 @@
+[package]
+name = "shin-input"
+version = "0.8.1"
+edition = "2024"
+license = "MPL-2.0"
+
+[dependencies]
+tracing = { workspace = true }
+
+enum-map = { workspace = true }
+petitset = "0.2.1"
+winit = { workspace = true }
+glam = { workspace = true }
+indexmap = { workspace = true }
+
+# Desktop controllers through SDL3's gamepad subsystem (src/sdl.rs), built from source and linked statically: only
+# the joystick side of SDL, no window, audio or video
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+sdl3-sys = { version = "0.7.4", default-features = false, features = [
+    "build-from-source-static",
+    # Linux: no X11 or Wayland wanted, SDL makes no windows here
+    "sdl-unix-console-build",
+    "no-sdl-audio",
+    "no-sdl-video",
+    "no-sdl-gpu",
+    "no-sdl-render",
+    "no-sdl-camera",
+    "no-sdl-dialog",
+    "no-sdl-tray",
+    "no-sdl-power",
+] }
+
+# Android controllers' names and makers, from Android's InputDevice (src/android.rs)
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+
+# iOS controllers, from Apple's GameController (src/ios.rs)
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+objc2-game-controller = "0.3"
+
+[dev-dependencies]
+shin-primitives = { path = "../shin-primitives" }
+shin-render = { path = "../shin-render" }
+shin-window = { path = "../shin-window" }
+shin-tasks = { path = "../shin-tasks" }
+
+tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
+spin_sleep_util = "0.1.1"
+anyhow = { workspace = true }
+
+wgpu = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,71 @@
+{
+ "desc": "PM64 dojo (US, 16:9): Star Haven reached from the plaza's test warp with a Paper Mario 64 ROM linked; Chan, Lee and The Master stand in its front-west corner, drawn as their PM64 sprites; Things to try hears of it; talked to, The Master welcomes Mario and offers Chan's fight, answered Not now",
+ "groups": [
+  "pm64",
+  "pm64_dojo"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_dojo": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration,pm64_dojo",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PM64_HAVEN_TEST": 1,
+  "TTYD_GSW": "2026:1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 90,
+  "TTYD_AUTO_CHOICE": "pc_pm64dj_rows:1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1"
+ },
+ "input": [
+  "wait_map tik_hv 1800",
+  "until still 900",
+  "wait 60",
+  "walk_to -124 110 900",
+  "wait 20",
+  "shot dojo",
+  "stick -100 0 4",
+  "wait 10",
+  "press a",
+  "wait 50",
+  "shot welcome",
+  "wait 600",
+  "shot after",
+  "where npcs",
+  "end"
+ ],
+ "expect_shots": [
+  "dojo",
+  "welcome",
+  "after"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] dojo: Chan waits in tik_hv at -300 -?\\d+ 110 \\(next fight: Chan\\)",
+  "\\[pm64\\] dojo: Lee waits in tik_hv at -225 -?\\d+ 110",
+  "\\[pm64\\] dojo: The Master waits in tik_hv at -150 -?\\d+ 110",
+  "\\[pm64\\] dojo: offered Chan \\(after the welcome\\)",
+  "\\[discover\\].*pm64_dojo",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] dojo: .*fight starts",
+  "\\[pm64\\] dojo: no floor",
+  "host model shown: .*pc_pm64_dj",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

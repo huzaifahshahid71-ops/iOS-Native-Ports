@@ -1,0 +1,114 @@
+{
+ "desc": "Coverage 0.6.0, remaster: the preset Off chosen from the menu by pad (Graphics > Remaster, the cursor put on the row: TTYD_PAUSE_ROW, setup). Rogueport (gor_01, story 405), every part off at the start: right sets Remaster (the passes come on: their log line all 1), then left sets Off; the menu closed, the field is drawn with no pass (no [remaster] parts line after Off: the game prints none for all-off, so the absence is asserted) and settings.txt keeps no part on. Shots: Remaster, Off, field",
+ "groups": [
+  "cov_060",
+  "lab_remaster"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "start": "gor_01.s405",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_PAUSE_ROW": "Graphics/Remaster and light/Remaster"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remaster_preset": 0,
+  "remaster_shadows": 0,
+  "remaster_ssao": 0,
+  "remaster_dof": 0,
+  "remaster_grading": 0,
+  "remaster_rim": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "dev wait 40",
+  "dev until menu 120",
+  "dev wait 30",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev pad 1 a 4",
+  "dev wait 90",
+  "dev pad 1 right 4",
+  "dev wait 40",
+  "shot remaster",
+  "dev pad 1 left 4",
+  "dev wait 40",
+  "shot off",
+  "dev mash pad 1 cancel nomenu 600",
+  "dev wait 30",
+  "dev until control 600",
+  "dev wait 60",
+  "shot field",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "remaster",
+  "off",
+  "field"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Graphics/Remaster and light/Remaster': the cursor on it",
+  "\\[pause\\] set Remaster: .*\\(1\\)$",
+  "^\\[remaster\\] ambient occlusion 1, depth of field 1, area colours 1, rim light 1$",
+  "\\[pause\\] set Remaster: Off \\(0\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[pause\\] row '.*': not found",
+  "remaster: the device refused",
+  "set Remaster: Off \\(0\\)[\\s\\S]*\\[remaster\\] ambient occlusion"
+ ],
+ "timeout": 260,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Remaster: Off",
+  "shows": "the Remaster preset turned on, then Off from the same row, the field drawn without it"
+ },
+ "file_must": {
+  "user/settings.txt": []
+ },
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^remaster_(shadows|ssao|dof|grading|rim)\\s*=\\s*[12]\\s*$"
+  ]
+ }
+}

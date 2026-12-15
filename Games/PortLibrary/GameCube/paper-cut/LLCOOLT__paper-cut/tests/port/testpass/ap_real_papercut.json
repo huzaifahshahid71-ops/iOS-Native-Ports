@@ -1,0 +1,62 @@
+{
+ "desc": "Archipelago built in against a REAL server (Archipelago 0.6.8's MultiServer.py with the TTYD apworld 0.14.1: the ap-rig folder, tools/port/ap_real_server.py, seed ttyd_smoke: Mario's TTYD slot and Checker's ChecksFinder slot): Paper Cut's own Archipelago world (tools/archipelago/papercut, packed as an .apworld) against a REAL Archipelago 0.6.8 server, seed pc_smoke (slot Cut, Paper Cut; slot Checker, ChecksFinder): the client's TTYD connect is refused by the real server (InvalidGame) and it connects again as Paper Cut; the slot's starting items (Mode: Boss rush, two Mushrooms, a Fire Flower) are given, and the prologue's achievement is sent as a check",
+ "groups": [
+  "ap_real",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "needs_ap_rig": [
+  "pc_smoke"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "pc_smoke",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "300"
+   ],
+   "dest": "ap_server.log"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Cut",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_STORY": "25"
+ },
+ "input": "tests/port/input/ap_real_papercut.txt",
+ "log_must": [
+  "archipelago: connected as Cut",
+  "archipelago: Paper Cut's own world: goal 0",
+  "archipelago: Paper Cut: gave Mode: Boss rush",
+  "archipelago: Paper Cut: gave Mushroom",
+  "archipelago: Paper Cut: gave Fire Flower",
+  "archipelago: Paper Cut: checked A Paper Adventure",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "archipelago: Paper Cut: checked Castle Crasher"
+ ],
+ "file_must": {
+  "user/ap_server.log": [
+   "Notice \\(all\\): Cut \\(Team #1\\) playing Paper Cut has joined",
+   "\\(Team #1\\) Cut sent .* \\(A Paper Adventure\\)"
+  ]
+ },
+ "timeout": 300
+}

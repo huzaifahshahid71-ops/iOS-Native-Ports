@@ -1,0 +1,53 @@
+{
+ "desc": "Paper Mario 64 bosses in their own chapters: after the story, Petalburg (chapter 1) has the Koopa Bros. waiting (Petal Meadows by the pipe has no spot for them: its raised meadow is walled off, its low one too small) (pm64_boss_places Both, the default); the placement check ([pm64] placement, TTYD_PM64_PLACEMENT=14): its ground leaves every way through the room open, no entrance or NPC beside it, not in the floor or over nothing (shot boss: Mario beside the boss, the boss, the floor under its feet and the nearest way in frame)",
+ "groups": [
+  "pm64",
+  "pm64_story",
+  "pm64_chapter",
+  "pm64_placement"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_bosses": 1
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PM64_PLACEMENT": 14,
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_EXIT_FRAMES": 2500
+ },
+ "input": [
+  "wait 600",
+  "shot room",
+  "goto 340 10 280",
+  "wait 30",
+  "until still 300",
+  "hold right 3",
+  "wait 20",
+  "shot boss",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "room",
+  "boss"
+ ],
+ "log_must": [
+  "\\[pm64\\] story boss: Koopa Bros\\. waits in nok_00",
+  "\\[pm64\\] placement: Koopa Bros\\. in nok_00"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] placement problem",
+  "\\[pm64\\] host model shown",
+  "no floor at"
+ ],
+ "new": true,
+ "timeout": 300
+}

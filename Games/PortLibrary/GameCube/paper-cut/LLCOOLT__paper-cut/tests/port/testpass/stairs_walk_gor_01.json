@@ -1,0 +1,88 @@
+{
+ "desc": "Remake rooms, the stairs fit (REMAKE_ROOMS_SPEC 10, R19), walked: Rogueport: Podley's bar stairs up to the inn (gor_01). Mario stood on each stair point; the feet probe's 'seen' (the feet as drawn over the drawn tread) must stay within the fit's limits (float 6, sink 1) on the stairs' GameCube parts. GameCube collision stays the only collision; the treads are moved (drawn only) and the feet read the drawn surface exactly under them. Made by tools/port/gen_stairs_walk_rows.py",
+ "groups": [
+  "stairs_fit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 10600,
+  "TTYD_WINDOW_SIZE": "640x360",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": "1",
+  "TTYD_REMAKE_FEETLOG": "1",
+  "TTYD_REMAKE_FEETLOG_EVERY": "6",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "walk_to A_ie_03_f1_doa01 stop 1500",
+  "hold up 8",
+  "press a",
+  "wait 240",
+  "walk_to 160 -190 300",
+  "walk_to 60 -195 300",
+  "wait 20",
+  "walk_to 60 -200 80",
+  "wait 9",
+  "walk_to 60 -208 80",
+  "wait 9",
+  "walk_to 60 -216 80",
+  "wait 9",
+  "walk_to 60 -224 80",
+  "wait 9",
+  "walk_to 60 -232 80",
+  "wait 9",
+  "walk_to 60 -240 80",
+  "wait 9",
+  "walk_to 60 -248 80",
+  "wait 9",
+  "walk_to 60 -256 80",
+  "wait 9",
+  "walk_to 60 -264 80",
+  "wait 9",
+  "walk_to 60 -272 80",
+  "wait 9",
+  "walk_to 60 -280 80",
+  "wait 9",
+  "walk_to 60 -288 80",
+  "wait 9",
+  "walk_to 60 -296 80",
+  "wait 9",
+  "walk_to 60 -304 80",
+  "wait 9",
+  "walk_to 60 -312 80",
+  "wait 9",
+  "wait 20",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] feet at .*; gc hit (A_ie_03_kai_\\w+);.*; seen -?\\d+\\.\\d",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remake3d\\] feet at (?!0\\.0 \\S+ 0\\.0:).*; gc hit (A_ie_03_kai_\\w+);.*; seen -?\\d+\\.\\d over",
+  "\\*\\*\\* crash",
+  "OSPanic"
+ ],
+ "timeout": 900
+}

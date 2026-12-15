@@ -1,0 +1,118 @@
+{
+ "desc": "Mod browser in use, one Dolphin texture file (the FP bar's tex1_ name from the dump, a magenta picture of our own): offered by the Downloads pickup, installed by keys into the textures folder; drawn at once",
+ "groups": [
+  "modbrowse",
+  "modrows",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "texture",
+    "tex1_168x32_74d66d42680fcdc4_14"
+   ],
+   "dest": "fake_downloads"
+  }
+ ],
+ "input": [
+  "wait 1500",
+  "shot before",
+  "wait 300",
+  "shot notice",
+  "wait 1200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot offer_row",
+  "press a",
+  "wait 30",
+  "until mods idle 6000",
+  "wait 60",
+  "shot installed_row",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "wait 1500",
+  "shot tex_on",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered tex1_168x32_74d66d42680fcdc4_14\\.png: tex1_168x32_74d66d42680fcdc4_14\\.png \\(a texture\\) \\[\\d+\\]$",
+  "^\\[pickup\\] install tex1_168x32_74d66d42680fcdc4_14\\.png$",
+  "^\\[mods\\] install done: tex1_168x32_74d66d42680fcdc4_14\\.png is in the textures folder",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[lua\\].*[Ee]rror"
+ ],
+ "timeout": 600,
+ "new": true,
+ "expect_shots": [
+  "before",
+  "notice",
+  "offer_row",
+  "installed_row",
+  "tex_on"
+ ],
+ "hue_check": {
+  "before": [
+   {
+    "hue": [
+     294,
+     306
+    ],
+    "sat": 0.8,
+    "light": [
+     0.35,
+     0.65
+    ],
+    "what": "magenta before the install",
+    "max": 0.002
+   }
+  ],
+  "tex_on": [
+   {
+    "hue": [
+     294,
+     306
+    ],
+    "sat": 0.8,
+    "light": [
+     0.35,
+     0.65
+    ],
+    "what": "the FP bar drawn magenta",
+    "min": 0.004
+   }
+  ]
+ }
+}

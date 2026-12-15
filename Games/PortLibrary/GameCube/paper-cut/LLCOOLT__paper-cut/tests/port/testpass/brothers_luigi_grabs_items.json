@@ -1,0 +1,57 @@
+{
+ "desc": "Other players' characters grab items (GitHub #128): Brothers mode, player 2 walks Luigi into a coin and then a Mushroom lying on the ground in hei_00 (each dropped 40 units to his right with drop_by_p2, Mario walks in from the east entrance and on west to x 300, so Luigi trails on his right and Mario is out of reach; offscreen: headless has no Brothers mode hooks). Luigi picks both up as Mario would: the coin at once (coins 0 to 1), the Mushroom through the game's own get, its box over Luigi, closed by player 2's A; Goombella, whom nobody plays, picks up nothing",
+ "groups": [
+  "brothers",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "hei_00,e_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3200,
+  "TTYD_SET_brothers_mode": "1",
+  "TTYD_SET_second_player": "1"
+ },
+ "input": [
+  "press_until_control b 900",
+  "pad 2 none 2",
+  "walk_to 300 0 400",
+  "wait 60",
+  "coins 0",
+  "where have 148",
+  "drop_by_p2 0x79",
+  "wait 10",
+  "pad 2 right 40",
+  "wait 90",
+  "where",
+  "drop_by_p2 0x94",
+  "wait 10",
+  "pad 2 right 40",
+  "wait 100",
+  "pad 2 a 2",
+  "wait 240",
+  "where",
+  "where have 148",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[input\\] drop_by_p2 0x79 at",
+  "\\[item\\] player 2's character picks up item 0x79",
+  "\\[item\\] player 2's character picks up item 0x94",
+  "\\[input\\] where have 148 = 0",
+  "\\[input\\] where: map 'hei_00', .*coins 1,",
+  "\\[input\\] where have 148 = 1",
+  "\\[input\\] where: map 'hei_00', .*control 1, coins 1,"
+ ],
+ "log_must_not": [
+  "player 2 has no character",
+  "player [34]'s character picks up"
+ ]
+}

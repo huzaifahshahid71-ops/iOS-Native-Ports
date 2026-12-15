@@ -1,0 +1,84 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 25,
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "spm_link,spm_pixl_party"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_2": 2,
+  "background_input": 1
+ },
+ "timeout": 600,
+ "desc": "Labs B, spm_pixl_party: Barry's barrier by the mouse's side button (the partner's ability), the Party tab clicked open with Barry in Koops' place, by the mouse alone, played with only its Lab on",
+ "groups": [
+  "labs_b",
+  "labs_b_spm_pixl_party",
+  "labs_b_parity"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "dev click 0.5 0.5 x1",
+  "dev wait 8",
+  "shot barrier",
+  "dev wait 120",
+  "shot after",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 20",
+  "dev click tab:1",
+  "dev wait 40",
+  "dev click tab:1",
+  "dev wait 40",
+  "shot party",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "barrier",
+  "after",
+  "party"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Barry: guard up at ",
+  "^\\[pixl\\] Barry: guard down",
+  "^\\[spm\\] Pixl \\S+: in the Party menu in partner 2's place",
+  "^\\[flows\\] ok: menu closed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for",
+  "^\\[flows\\] FAIL"
+ ],
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

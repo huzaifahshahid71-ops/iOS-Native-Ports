@@ -1,0 +1,77 @@
+{
+ "desc": "Find-it task 8 (bigger text), NOW = 6 choices, the Settings route (no shortcut where it is met): 1 the Start menu, 2 its gear tab (the Settings home), 3 Accessibility on the home, 4 its first page, Seeing, is the one chosen on the strip: down takes it, 5 the row Text size (the hand put on it), 6 right changes it. The same key in settings.txt. The GameCube menu look, 16:9 (1280x720). Stills: the home, the page, the row changed",
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "large_text": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot home",
+  "dev hover row:Accessibility",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press down",
+  "wait 20",
+  "shot page",
+  "dev hover row:Text size",
+  "wait 20",
+  "press right",
+  "wait 30",
+  "shot changed",
+  "end"
+ ],
+ "expect_shots": [
+  "home",
+  "page",
+  "changed"
+ ],
+ "log_must": [
+  "^\\[s3\\] home: shown \\([0-9]+ buttons\\)$",
+  "^\\[s3\\] home: Accessibility opened \\(by pad\\)$",
+  "^\\[pause\\] the strip chosen first \\(Seeing\\)$",
+  "^\\[pause\\] set Text size: .*\\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "on another sub-tab or in a panel, turned to it",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for",
+  "font: no glyph for"
+ ],
+ "timeout": 420,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^large_text=1$"
+  ]
+ },
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "new": true
+}

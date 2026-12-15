@@ -1,0 +1,45 @@
+{
+ "desc": "upgrade, 0.5.1 side: the full run's 40_glitzville checkpoint loaded as file 3 and saved there by 0.5.1 (input save: as a Save Block does)",
+ "groups": [
+  "upgrade"
+ ],
+ "versions": [
+  "us"
+ ],
+ "tree": "ref051",
+ "user_from": "upgrade_051_make_3",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "40_glitzville"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_LOAD_SAVE_SLOT": "2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "save",
+  "wait 60",
+  "shot saved",
+  "end"
+ ],
+ "expect_shots": [
+  "saved"
+ ],
+ "log_must": [
+  "\\[warp\\] save start\\.gci",
+  "^\\[input\\] where: map '\\w+', Mario at"
+ ],
+ "timeout": 300
+}

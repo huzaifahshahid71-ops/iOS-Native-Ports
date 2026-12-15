@@ -1,0 +1,41 @@
+{
+ "desc": "Who's speaking, Names and colours: the Rogueport inn's Toad talks (the input script's talk across her counter, the innkeeper named by his Shift-JIS bytes as the inn rows do; the story kick never fired, Mario's control never counted long enough); her balloon carries a name tag, her kind's name in a colour of its own. Still: the balloon with its tag ($TTYD_SPEAKER_SHOT: ten frames into the first tagged balloon)",
+ "groups": [
+  "battle_aids",
+  "aid_who_speaks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SPEAKER_SHOT": "1"
+ },
+ "settings": {
+  "who_speaks": 2,
+  "background_input": 1
+ },
+ "input": [
+  "wait 200",
+  "talk sjis:8f68935888f5 900",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[speaker\\] .+ \\(.+\\)$",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "balloon"
+ ]
+}

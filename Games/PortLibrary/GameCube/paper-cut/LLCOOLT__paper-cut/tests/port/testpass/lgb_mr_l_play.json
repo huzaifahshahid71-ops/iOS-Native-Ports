@@ -1,0 +1,82 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_WARDROBE_ROW": "Looks",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "mr_l"
+ },
+ "settings": {
+  "playable_luigi": 1
+ },
+ "timeout": 500,
+ "desc": "Labs B, mr_l: Mr. L among Luigi's Wardrobe looks, played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_mr_l",
+  "labs_b_play",
+  "menus"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 50",
+  "shot looks_row",
+  "press right",
+  "wait 25",
+  "press right",
+  "wait 25",
+  "press right",
+  "wait 25",
+  "press right",
+  "wait 25",
+  "press right",
+  "wait 25",
+  "shot mr_l",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "stick 0 -127 30",
+  "wait 30",
+  "shot field",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "looks_row",
+  "mr_l",
+  "field"
+ ],
+ "log_must": [
+  "^\\[cosmetics\\] look Mr\\. L: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Lab mr_l",
+  "shows": "its row turned on, then the feature played"
+ },
+ "start": "gor_01.s405"
+}

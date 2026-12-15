@@ -1,0 +1,88 @@
+{
+ "desc": "G5 on a phone: the Start menu's Your games, the tester's remake folder picked: the remake's rows with Remake rules (its count of changes on: needs nothing) and HD textures (only this game's disc); A on Remake rules goes to the Remake page, the cursor on Play it like the remake",
+ "groups": [
+  "settings_p2b",
+  "settings_p2b_g5",
+  "your_games",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Remake rules",
+  "TTYD_REMAKE_PICK": "{remakedir}",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WATCHDOG": 300,
+  "TTYD_SPM_FIND_IN": "yourgames_nowhere",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "menu_language": 1,
+  "lab_hd_textures": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "wait 20",
+  "shot g5_rules",
+  "press down",
+  "wait 6",
+  "press down",
+  "wait 6",
+  "press down",
+  "wait 6",
+  "press down",
+  "wait 6",
+  "press down",
+  "wait 6",
+  "press down",
+  "wait 6",
+  "press down",
+  "wait 20",
+  "shot g5_hd",
+  "press up",
+  "wait 6",
+  "press up",
+  "wait 6",
+  "press up",
+  "wait 6",
+  "press up",
+  "wait 6",
+  "press up",
+  "wait 6",
+  "press up",
+  "wait 6",
+  "press up",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot g5_there",
+  "end"
+ ],
+ "expect_shots": [
+  "g5_rules",
+  "g5_hd",
+  "g5_there"
+ ],
+ "log_must": [
+  "^\\[pause\\] search: to Remake rules on Remake"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "\\[pause_row\\] no match"
+ ],
+ "timeout": 300
+}

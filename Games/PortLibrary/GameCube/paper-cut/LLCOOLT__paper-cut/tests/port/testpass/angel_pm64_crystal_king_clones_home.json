@@ -1,0 +1,39 @@
+{
+ "desc": "Player report (Discord #support, 0.6.0 EU Android: the PM64 Crystal King in places he should not be): hit while his clones stood, the King stayed in the clone place he had traded into; his next clones came out around it, one off the stage, and he ended up stuck off to the side. The boss rush at the Crystal King, every move in turn, the computer playing: each time a hit takes his clones away he goes back to his own place",
+ "groups": [
+  "player_reports",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_MODE_STEP": 24,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 45000,
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 400,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PM64_FORCE": "Crystal King:*,Crystal Bit:*"
+ },
+ "settings": {
+  "pm64_bosses": 1
+ },
+ "input": "tests/port/input/pm64_bossfx_sweep.txt",
+ "log_must": [
+  "^\\[pm64\\] boss: Crystal King's clones gone: from "
+ ],
+ "log_must_not": [
+  "companion \\d+ left away from home",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "^\\[bossfx\\] .*FAIL"
+ ],
+ "timeout": 2700
+}

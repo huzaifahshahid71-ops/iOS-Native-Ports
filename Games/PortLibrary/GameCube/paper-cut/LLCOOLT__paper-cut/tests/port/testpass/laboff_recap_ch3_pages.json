@@ -1,0 +1,60 @@
+{
+ "desc": "The Lab recap OFF (every other Lab on): recap_ch3_pages played again with it switched off: no \"Previously on...\" after days away. The ON run: \"Previously on...\" (port/include/port/story_recap.h) on a chapter 3 save (42_egg's checkpoint, Glitzville) loaded as four days away: its three pages (the chapter and the story so far, what's next, the party) turned with A, the last A closing it",
+ "groups": [
+  "labs_off",
+  "lab_recap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "42_egg"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_LABS": "all,-recap",
+  "TTYD_RECAP_AGE_DAYS": "4",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "shot clip_start",
+  "wait 360",
+  "shot recap_ch3_page1",
+  "press a",
+  "wait 30",
+  "shot recap_ch3_page2",
+  "press a",
+  "wait 30",
+  "shot recap_ch3_page3",
+  "press a",
+  "wait 60",
+  "shot recap_ch3_closed",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 240,
+ "settings": {
+  "recap_on": 1
+ },
+ "expect_shots": [
+  "clip_start",
+  "recap_ch3_page1",
+  "recap_ch3_page2",
+  "recap_ch3_page3",
+  "recap_ch3_closed",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[recap\\] shown"
+ ]
+}

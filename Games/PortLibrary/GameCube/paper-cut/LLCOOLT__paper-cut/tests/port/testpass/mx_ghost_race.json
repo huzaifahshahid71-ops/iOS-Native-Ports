@@ -1,0 +1,65 @@
+{
+ "desc": "Modes extra: ghost_race_race again with a review clip (run ghost_race_record in the same run first: its route is this one's ghost) (from ghost_race_race.json)",
+ "groups": [
+  "modes_extra"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "ghost_race_watch",
+ "env": {
+  "TTYD_GHOST_RACE": "{repo}/local-docs/testpass/{run}/ghost_race_record/{version}/route.replay",
+  "TTYD_GHOST_RACE_EXIT": "4800"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "shot clip_start",
+  "press_until_control a 3000",
+  "walk_to A_ie_02_doa02 stop 600",
+  "hold down 8",
+  "press a",
+  "press_until_choice a 3000",
+  "press down",
+  "wait 6",
+  "press a",
+  "press_until_choice a 600",
+  "press down",
+  "wait 6",
+  "press a",
+  "press_until_story a 20 6000",
+  "press_until_control a 6000",
+  "walk_to -250 200 900",
+  "walk_to -250 345 600",
+  "walk_to -232 340 300",
+  "hold a+right 6",
+  "stick 100 26 14",
+  "wait 20",
+  "walk_to -190 329 120",
+  "hold down 30",
+  "press_until_map a tik_01 900",
+  "press_until_control a 3000",
+  "walk_to -330 0 300",
+  "shot clip_end",
+  "wait 6000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ghost\\] racing '.*': \\d+ samples",
+  "^\\[ghost\\] split \\d+: tik_01, [-+]0\\.\\d+ s against the ghost",
+  "^\\[ghost\\] test: done"
+ ],
+ "log_must_not": [
+  "has no ghost to race"
+ ],
+ "timeout": 300,
+ "new": true,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Ghost races",
+  "shows": "a recorded route raced against its ghost: the race box, the split in the sewers",
+  "to": "@clip_end"
+ }
+}

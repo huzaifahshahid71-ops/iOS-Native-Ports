@@ -1,0 +1,77 @@
+{
+ "desc": "a guest's settings.txt keeps the player's own values through and after a session on the host's rules (owner's Android test 12-11: the host's remake_quality went to the guest's file). The host has coin_multiplier 3; the guest's file says 1 and this run holds it at 2 ($TTYD_SET_, a for-this-run value as the memory guard's or a device cap's). The guest plays on 3 meanwhile, a local change mid-session (speedrun_timer) makes it write, then it leaves: its file has coin_multiplier=1 (never 3, never the run's 2) and the speedrun_timer change. Aurora guest (headless writes no settings.txt) with a headless host ($TTYD_MIX_BACKENDS: else refused as a mix), which stays till the guest has left.",
+ "groups": [
+  "online",
+  "settings",
+  "joinmatch"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2200,
+  "TTYD_MIX_BACKENDS": "1"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here 20000",
+     "wait_peer !here 8000",
+     "wait 60"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 30000
+    },
+    "settings": {
+     "coin_multiplier": 3
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait 700",
+     "setting speedrun_timer 1",
+     "wait 400",
+     "online leave",
+     "wait 400"
+    ],
+    "env": {
+     "TTYD_SET_coin_multiplier": "2"
+    },
+    "settings": {
+     "coin_multiplier": 1,
+     "speedrun_timer": 0
+    },
+    "log_must": [
+     "settings: the session's field rules are the host's here \\(\\d+\\):.* coin_multiplier=3",
+     "\\[settings\\] (changed since the last write: )?settings\\.txt written",
+     "settings: this game's own \\d+ field rules back \\(left the session\\)"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false,
+   "names": false
+  }
+ },
+ "file_must": {
+  "guest/user/settings.txt": [
+   "^coin_multiplier=1$",
+   "^speedrun_timer=1$"
+  ]
+ },
+ "file_must_not": {
+  "guest/user/settings.txt": [
+   "^coin_multiplier=[23]$"
+  ]
+ },
+ "timeout": 300
+}

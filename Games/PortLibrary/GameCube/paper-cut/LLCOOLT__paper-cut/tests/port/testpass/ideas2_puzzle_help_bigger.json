@@ -1,0 +1,57 @@
+{
+ "desc": "Puzzle help (ballot 2 #18), the bigger hint: the Great Tree's four-panel room (mri_09) after five tries ($TTYD_PUZZLE_TRIES 5): Goombella offers the bigger hint, Not now first (she says to ask with the Partner hint key), then the key (H) asks at once: the bigger hint gives each panel's hits from where it stands now",
+ "groups": [
+  "ideas2",
+  "ideas2_b2w2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "mri_09",
+  "TTYD_STORY": "103",
+  "TTYD_PARTY": "1",
+  "TTYD_PUZZLE_TRIES": "5",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "background_input": 1,
+  "puzzle_help": 1
+ },
+ "input": [
+  "wait 120",
+  "shot clip_start",
+  "wait_choice 1800",
+  "wait 20",
+  "shot 01_offer2",
+  "press down",
+  "wait 12",
+  "press a",
+  "wait 60",
+  "shot 02_later",
+  "press_until_control a 1500",
+  "wait 60",
+  "key H 4",
+  "wait 90",
+  "press_until_control a 1500",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_offer2"
+ ],
+ "log_must": [
+  "^\\[puzzle-help\\] puzzle 1: offer 2$",
+  "^\\[puzzle-help\\] puzzle 1, offer 2: not now$",
+  "^\\[puzzle-help\\] puzzle 1: asked, stage 2$",
+  "^\\[puzzle-help\\] bigger hint: .*[0-9]",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 420
+}

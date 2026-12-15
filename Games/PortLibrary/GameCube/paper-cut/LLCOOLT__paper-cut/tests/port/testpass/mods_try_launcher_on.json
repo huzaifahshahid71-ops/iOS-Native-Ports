@@ -1,0 +1,50 @@
+{
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "backend": "offscreen",
+ "ui_shots": true,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "desc": "Try a mod (Experimental), the launcher's Mods tab: a Lua mod tried (TTYD_MOD_TRY, as Try a mod... picks it) is installed for this session and noted in mods_trial.txt",
+ "groups": [
+  "menus",
+  "mods",
+  "mod_try"
+ ],
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_MOD_TRY": "incoming/ModRows_Lua.ttydmod",
+  "TTYD_LAUNCHER_SHOT": "6:mods_try_on"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "lua_mod"
+   ],
+   "dest": "incoming"
+  }
+ ],
+ "expect_shots": [
+  "mods_try_on"
+ ],
+ "log_must": [
+  "^\\[modtry\\] try .* \\(\\S+\\)$",
+  "^\\[modtry\\] trying \\S+ \\(.+\\): goes at the next start$"
+ ],
+ "log_must_not": [
+  "\\[modtry\\] not tried",
+  "OSPanic"
+ ],
+ "file_must": {
+  "user/mods_trial.txt": [
+   "^\\S+\\t.+\\t\\S+$"
+  ]
+ }
+}

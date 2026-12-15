@@ -1,0 +1,42 @@
+{
+ "desc": "The Downloads watcher at the start with junk archives just downloaded ($TTYD_MODS_DOWNLOADS: .7z files with a real signature and junk after it, a .zip and a .rar of junk): none offered, none ends the game; the game reaches the title",
+ "groups": [
+  "linked_sources"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_PLAY_AT": 4,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/dl"
+ },
+ "settings": {
+  "launcher_skip": 0
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_linked_source.py",
+   "dest": "dl/readme.txt",
+   "args": [
+    "archives"
+   ]
+  }
+ ],
+ "log_must": [
+  "^\\[pickup\\] pack0\\.7z: not offered",
+  "^\\[launcher\\] TTYD_LAUNCHER_PLAY_AT: Play",
+  "^\\[link guard\\] the title reached"
+ ],
+ "log_must_not": [
+  "^\\*\\*\\* crash",
+  "OSPanic",
+  "STUCK",
+  "\\[crash\\] the last run's report",
+  "^\\[pickup\\] offered pack"
+ ],
+ "timeout": 150
+}

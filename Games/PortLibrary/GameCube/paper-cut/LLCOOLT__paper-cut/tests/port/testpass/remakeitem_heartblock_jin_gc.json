@@ -1,0 +1,62 @@
+{
+ "desc": "The heart block's price balloon in the GameCube look (the twin of remakeitem_heartblock_jin): jin_04, story 200, the same stills",
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_LABS": "remake_icons,remake_models,remake_maps",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x960",
+  "TTYD_MAP": "jin_04",
+  "TTYD_STORY": "200",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait 60",
+  "shot room_spawn",
+  "walk_to 0 0",
+  "wait 45",
+  "shot room_center",
+  "shot balloon_00",
+  "wait 20",
+  "shot balloon_01",
+  "wait 20",
+  "shot balloon_02",
+  "wait 20",
+  "end"
+ ],
+ "expect_shots": [
+  "room_spawn",
+  "room_center",
+  "balloon_00",
+  "balloon_01",
+  "balloon_02"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "missing: item/#h[0-9a-f]{16}"
+ ]
+}

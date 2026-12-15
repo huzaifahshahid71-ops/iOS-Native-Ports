@@ -1,0 +1,60 @@
+{
+ "desc": "Badge totals (#31) by the mouse alone: a right click opens the Start menu, clicks on the Badges tab open its page, the help on All Badges sums the worn badges; a right click backs out. Shots: the page",
+ "groups": [
+  "b2qol",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "badge_totals": 1,
+  "balanced_badges": 0,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BADGES": "0x10C,0x10C,0x116,0x112",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "shot clip_start",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:3",
+  "dev wait 60",
+  "dev click tab:3",
+  "dev wait 40",
+  "shot page",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page"
+ ],
+ "log_must": [
+  "^\\[badge totals\\] All Badges: Mario: Defense \\+1, Max HP \\+5,? Mario in Danger \\(5 HP or less\\):,? Attack \\+4$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

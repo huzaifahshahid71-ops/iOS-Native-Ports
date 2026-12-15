@@ -1,0 +1,89 @@
+{
+ "desc": "Pixls v2: Dottie's gate 5 in muj_00, at its place (a tiny pipe on the beach by the water's edge, 1100 35 -560): a still of it from beside, then Mario walked up in front of it, Dottie's ability by X, and left into it: solved where it stands, its reward given",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_dottie"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "muj_00",
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_7": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 1145 55 -500",
+  "wait 60",
+  "until still 300",
+  "goto 1145 55 -500",
+  "wait 90",
+  "shot gate",
+  "where vantage",
+  "goto 1150 55 -560",
+  "wait 120",
+  "until still 300",
+  "where before",
+  "shot clip_start",
+  "press x",
+  "wait 150",
+  "shot ability",
+  "hold left 45",
+  "wait 10",
+  "shot through",
+  "wait 40",
+  "shot reward",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Dottie: gate 5 \\(\\S+ kind \\d+\\) placed at 1100 35 -560$",
+  "^\\[pixl\\] Dottie: Mario is tiny$",
+  "^\\[pixl\\] Dottie: into a tiny door$",
+  "^\\[pixl\\] Dottie: gate 5 solved$",
+  "^\\[pixl\\] Dottie: gate 5 reward -?\\d+$",
+  "where: map 'muj_00', .*control 1"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "drawn-model change",
+  "reward refused",
+  "not placed: no place",
+  "test picture"
+ ],
+ "timeout": 420,
+ "expect_shots": [
+  "gate",
+  "ability",
+  "through",
+  "reward"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "640x480",
+  "feature": "Pixl Dottie gate 5 (muj_00)",
+  "shows": "Dottie's gate at its place, solved by the ability"
+ }
+}

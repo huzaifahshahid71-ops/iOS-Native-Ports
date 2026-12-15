@@ -1,0 +1,74 @@
+{
+ "desc": "Mods made for Dolphin with options and loose files: a zip whose main tree and an option folder beside it (Pack/Main/, Pack/Mario Fix/) sit a few folders deep with a readme around installs as two mods, the option off and named in mods.txt before the main one; ticking it (the page's tick box) puts its file over the main tree's at once; a loose aaa_00.txt dropped alone goes where the disc has it (msg/US); then Remove (synthetic files from tools/port/make_disctree_mods.py, no game data)",
+ "groups": [
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_disctree_mods.py",
+   "dest": "incoming"
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod recognise incoming/opts.zip",
+  "practice mod recognise incoming/aaa_00.txt",
+  "practice mod drop incoming/opts.zip",
+  "practice mod drop incoming/aaa_00.txt",
+  "wait 240",
+  "practice mod settle",
+  "practice mod read /a/zz_main.bin",
+  "practice mod read /msg/US/zz_main.txt",
+  "practice mod read /msg/US/aaa_00.txt",
+  "practice mod read /msg/US/aji_00.txt",
+  "practice mod on local.disc.opts.mario-fix",
+  "practice mod read /a/zz_main.bin",
+  "practice mod remove local.disc.opts.mario-fix",
+  "practice mod remove local.disc.opts",
+  "practice mod remove local.disc.aaa-00",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] recognise incoming/opts\\.zip: yes kind 7 name \"opts\" id \"local\\.disc\\.opts\"",
+  "^\\[mods\\] recognise incoming/aaa_00\\.txt: yes kind 7 name \"aaa_00\" id \"local\\.disc\\.aaa-00\"",
+  "^\\[mods\\] install done: Installed opts \\(Mario Fix\\)\\. An option of opts, off: turn it on in the list to use it\\.",
+  "^\\[mods\\] install done: Installed opts\\. Installed as a disc-file mod \\(3 files\\)\\..* Options beside it, in the list and off: 1\\.",
+  "^\\[mods\\] install done: Installed aaa_00\\. Installed as a disc-file mod \\(1 files\\)\\.",
+  "^\\[mods\\] page \\d+: local\\.disc\\.opts\\.mario-fix off$",
+  "^\\[mods\\] page \\d+: local\\.disc\\.opts on$",
+  "^\\[mods\\] page \\d+: local\\.disc\\.aaa-00 on$",
+  "^\\[mods\\] read /a/zz_main\\.bin: \\d+ bytes: synthetic a/ file of the main tree",
+  "^\\[mods\\] read /msg/US/zz_main\\.txt: \\d+ bytes: synthetic msg/US file of the main tree",
+  "^\\[mods\\] read /msg/US/aaa_00\\.txt: \\d+ bytes: synthetic loose file over msg/US/aaa_00\\.txt",
+  "^\\[mods\\] read /msg/US/aji_00\\.txt: \\d+ bytes: synthetic text over msg/US/aji_00\\.txt",
+  "^\\[mods\\] page \\d+: local\\.disc\\.opts\\.mario-fix on$",
+  "^\\[mods\\] read /a/zz_main\\.bin: \\d+ bytes: synthetic a/ file of the option, over the main tree's",
+  "^\\[input\\] practice mod remove local\\.disc\\.aaa-00: done$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used"
+ ],
+ "file_must": {
+  "user/mods_old/opts/overlay/a/zz_main.bin": [],
+  "user/mods_old/opts (Mario Fix)/overlay/a/zz_main.bin": [],
+  "user/mods_old/aaa_00/overlay/msg/US/aaa_00.txt": []
+ },
+ "file_must_not": {
+  "user/mods_old/opts/overlay/readme.txt": [""],
+  "user/mods_old/opts/overlay/a/zz_fix.bin": [""]
+ },
+ "timeout": 240,
+ "new": true
+}

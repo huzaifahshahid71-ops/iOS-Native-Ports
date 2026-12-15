@@ -1,0 +1,41 @@
+{
+ "desc": "A settings.txt from before the one Paper Mario 64 partners choice (no pm64_partners_060 mark) with the partners on, joining with their partner, and Partners around the world off: once, they come around the world too (the choice's every value has them), and the row reads Join with their partner",
+ "groups": [
+  "pm64_merges"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "settings": {
+  "pm64_partners_060": 0,
+  "pm64_partners": 1,
+  "pm64_join": 0,
+  "pm64_npcs": 0,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pm64\\] partners from the settings before them: Join with their partner, around the world$",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "(?m)^extra\\tpm64_npcs\\t1\\t",
+   "(?m)^extra\\tpm64_partners_060\\t1\\t"
+  ]
+ },
+ "timeout": 240
+}

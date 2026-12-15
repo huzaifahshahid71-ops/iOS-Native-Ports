@@ -1,0 +1,38 @@
+{
+ "desc": "Add a game with the tester's own remake folder (portYourGamesAdd: known by its contents, then its own link's code); the stage says how it went",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "2:{remakedir}",
+  "TTYD_PM64_ASK_ANSWER": "no",
+  "TTYD_LAUNCHER_SHOT": "5:addgame_remake_real"
+ },
+ "expect_shots": [
+  "addgame_remake_real"
+ ],
+ "log_must": [
+  "^\\[add a game\\] .*: the remake's folder$",
+  "^\\[add a game\\] said: Found the remake's files\\. Linked\\.$"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] disc picture"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

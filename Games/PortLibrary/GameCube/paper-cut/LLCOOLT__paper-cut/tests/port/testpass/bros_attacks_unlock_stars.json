@@ -1,0 +1,46 @@
+{
+ "desc": "Bros. Attacks through the story (the default) with the Crystal Stars ($TTYD_SP: every Star Power learned): Ember Fan (3 Crystal Stars) is in the Bros. list now, and the auto battle asked for it ($TTYD_AUTO_BROS=ember) plays it to its end (the other half of bros_attacks_unlock_story, where no Crystal Star leaves it out)",
+ "groups": [
+  "brothers",
+  "bros_attacks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_BADGES": "0x118,0x118",
+  "TTYD_SP": "800",
+  "TTYD_AUTO_BROS": "ember"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 0,
+  "bros_attacks": 1,
+  "ac_attack_assist": 0
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "wait_seq 2 5500",
+  "end"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi in the battle",
+  "^\\[bros\\] ember \\((Mario|Luigi)'s turn, one player\\)",
+  "^\\[bros\\] ember ends: \\d+ of [1-9] beats good"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 480
+}

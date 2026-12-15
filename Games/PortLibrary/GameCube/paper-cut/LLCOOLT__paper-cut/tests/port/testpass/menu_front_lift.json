@@ -1,0 +1,81 @@
+{
+ "desc": "Start menu Settings front page and Modes hub: the cursor's button stands only as high as the rows leave room for, so it never covers the name of the button above (the judge: Photo mode half covered by the button under it). Front page with the cursor on Full settings page (under Photo mode) and on Language (the left column's last); the Modes tab's page (the Modes hub's place in the Start menu since the regroup) with the cursor on its second button; again at Large text 4 (the text-scale work makes rows taller: the lift may grow, never into the row above)",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "large_text": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "dev hover row:Full_settings_page",
+  "wait 20",
+  "shot front_full_settings",
+  "wait 10",
+  "dev hover row:General",
+  "wait 20",
+  "shot front_language",
+  "wait 10",
+  "press b",
+  "wait 40",
+  "dev click tab:modes",
+  "wait 40",
+  "dev click tab:modes",
+  "wait 60",
+  "press down",
+  "wait 20",
+  "shot hub_second",
+  "wait 10",
+  "press b",
+  "wait 40",
+  "dev click tab:settings",
+  "wait 40",
+  "dev click tab:settings",
+  "wait 60",
+  "setting large_text 4",
+  "wait 60",
+  "dev hover row:Full_settings_page",
+  "wait 20",
+  "shot large_front_full_settings",
+  "wait 10",
+  "dev hover row:General",
+  "wait 20",
+  "shot large_front_language",
+  "wait 10",
+  "where windows",
+  "end"
+ ],
+ "expect_shots": [
+  "front_full_settings",
+  "front_language",
+  "hub_second",
+  "large_front_full_settings",
+  "large_front_language"
+ ],
+ "timeout": 400,
+ "groups": [
+  "menu_mouse"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ]
+}

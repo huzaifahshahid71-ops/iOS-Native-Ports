@@ -1,0 +1,64 @@
+{
+ "desc": "Adventure setup step 2, the gate: two files with different heroes and randomizer seeds load back and forth with no setting touched. The card: file 1 Luigi with seed S5FILEA, file 2 Peach with seed S5FILEB (tools/port/s5_card.py); the player's own randomizer is S5FILEB and the hero Mario. File 1 from the file select: its run is not this start's, so the game starts again for it (TTYD_RESTART_WAIT: this program waits), the second program plays S5FILEA and loads file 1 by itself (Luigi); back to the title, file 2 from the file select (tests/port/input/s5_file2.txt by TTYD_RESTART_SET): the game starts again for S5FILEB and a third program loads file 2 by itself (Peach). The player's randomizer.json stays as it was",
+ "groups": [
+  "saves",
+  "settings3"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/s5_card.py",
+   "args": [
+    "02_frankly",
+    "--file",
+    "id=00000000a5a50001|char=luigi|s.playable_luigi=1|run.rando=PC1-000000F-S5FILEA|run.ap=-",
+    "--file",
+    "id=00000000a5a50002|char=peach|s.playable_luigi=2|run.rando=PC1-000000F-S5FILEB|run.ap=-"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "user_files": [
+  "tests/port/testpass/files/s5/randomizer_b.json>randomizer.json"
+ ],
+ "settings": {
+  "settings_per_file": 1,
+  "playable_luigi": 0
+ },
+ "env": {
+  "TTYD_RESTART_WAIT": 1,
+  "TTYD_RESTART_SET": "TTYD_INPUT={repo}/tests/port/input/s5_file2.txt",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "press_until_seq a 2 3000",
+  "wait 3000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[s5\\] file 1 plays in its own run \\(randomizer PC1-000000F-S5FILEA, seed file -\\), this start's is PC1-000000F-S5FILEB",
+  "^\\[restart\\] .* \\(for a save file\\)",
+  "^\\[s5\\] this start is file 1's \\(randomizer PC1-000000F-S5FILEA, seed file -\\)",
+  "^\\[s5\\] file 1 loaded: hero 1,",
+  "^\\[s5\\] file 1: its run is this start's \\(randomizer PC1-000000F-S5FILEA",
+  "^\\[s5\\] file 2 plays in its own run \\(randomizer PC1-000000F-S5FILEB, seed file -\\), this start's is PC1-000000F-S5FILEA",
+  "^\\[s5\\] this start is file 2's \\(randomizer PC1-000000F-S5FILEB",
+  "^\\[s5\\] file 2 loaded: hero 2,",
+  "^\\[s5\\] file 2: its run is this start's \\(randomizer PC1-000000F-S5FILEB"
+ ],
+ "file_must": {
+  "user/randomizer.json": [
+   "\"seed\": *\"S5FILEB\""
+  ],
+  "user/settings.txt": [
+   "(?m)^playable_luigi=2$"
+  ]
+ },
+ "timeout": 600
+}

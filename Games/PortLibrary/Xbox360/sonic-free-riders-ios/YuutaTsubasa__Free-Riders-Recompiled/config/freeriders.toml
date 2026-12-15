@@ -1,0 +1,453 @@
+# Source: default.xex SHA-256 3d58636bec9b92948f7dbe423c0aa96753349ba014194c4e62d2f809c14643a7.
+# Addresses found in this game's decoded .text; never copied from another game.
+[main]
+file_path = "../private/game/default.xex"
+out_directory_path = "../generated/ppc"
+switch_table_file_path = "../out/switches.toml"
+
+skip_lr = false
+skip_msr = false
+ctr_as_local = false
+xer_as_local = false
+reserved_as_local = false
+cr_as_local = false
+non_argument_as_local = false
+non_volatile_as_local = false
+
+restgprlr_14_address = 0x82A56080
+savegprlr_14_address = 0x82A56030
+restfpr_14_address = 0x82A5712C
+savefpr_14_address = 0x82A570E0
+restvmx_14_address = 0x82A58848
+savevmx_14_address = 0x82A585B0
+restvmx_64_address = 0x82A588DC
+savevmx_64_address = 0x82A58644
+
+# Words the linear code sweep must step over. Without these, the sweep decodes
+# them as instructions and splits .pdata functions into fragments.
+# - 0x00000000: padding between functions.
+# - 0x82A5C368 / 0x82ACB76C: the two C++ exception handlers stored, with one
+#   handler-data word, immediately before each exception-flagged .pdata
+#   function. Each word occurs in .text exactly as often as .pdata flags its
+#   handler (1557 and 77), so no executable instruction is skipped.
+invalid_instructions = [
+    { data = 0x00000000, size = 4 },
+    { data = 0x82A5C368, size = 8 },
+    { data = 0x82ACB76C, size = 8 },
+]
+
+# setjmp/longjmp and nonstandard switch patterns still require analysis.
+# No speculative function boundaries.
+
+# Functions without .pdata whose extent XenonRecomp misjudges. Each is
+# verified from the disassembly: contiguous code, every internal branch target
+# inside the range, the fragments referenced only from it.
+# - 0x82820BD8..0x82820E34 (then padding): HRESULT-to-code mapping. Its bdzf case chain at
+#   0x82820D58 and many compares branch to 0x82820D74..0x82820E2C, which the
+#   automatic sizing split into separate two-instruction "functions" and left
+#   0x82820DE0 as an unreachable label.
+functions = [
+    { address = 0x82820BD8, size = 0x25C },
+]
+
+# Mid-asm hooks (XenonRecomp's format, as Unleashed Recompiled patches its
+# game): the generated code calls the named function in src/ at the address,
+# with references to the registers listed. Each is verified in the disassembly.
+
+# Job 823B5D40 waits 16 ms (r6) for its helper threads with sub_824D0B10 at
+# 0x823B5E9C and goes on whatever the result; slower helpers overran it and a
+# race start then ran a reset item's callback (R6025). The wait gets
+# SFR_WORK_SHARE_WAIT_MS instead (game_patches.cpp), set before the call...
+[[midasm_hook]]
+name = "WorkShareWaitMidAsmHook"
+address = 0x823B5E98
+registers = ["r6"]
+
+# ...and after it returns (r3 = 0x102 on a timeout), the helpers still inside
+# a job are waited for before the batch is reset.
+[[midasm_hook]]
+name = "WorkShareWaitDoneMidAsmHook"
+address = 0x823B5E9C
+registers = ["r3"]
+after_instruction = true
+
+# Job helpers (game_patches.cpp): a helper's time inside a job, which the
+# work-share wait above and deferred deletion wait for, starts when it takes
+# a job from the queue (82750B30 at 0x823B60F4) and ends when the take fails
+# or it signals done (SetEvent at 0x823B614C).
+[[midasm_hook]]
+name = "HelperQueueTakeMidAsmHook"
+address = 0x823B60F4
+
+[[midasm_hook]]
+name = "HelperQueueTakenMidAsmHook"
+address = 0x823B60F8
+registers = ["r3"]
+
+[[midasm_hook]]
+name = "HelperDoneMidAsmHook"
+address = 0x823B614C
+
+# Worker 824C39C8 signals done (SetEvent at 0x824C3A38) and then suspends
+# itself; its suspension is registered first, so a resume that a phone runs
+# between the two is not lost.
+[[midasm_hook]]
+name = "WorkerDoneMidAsmHook"
+address = 0x824C3A38
+
+# Short race steps (SFR_RACE_STEP_RATE, race_frame_clock_hooks.cpp): each of
+# these truncates the step to a whole number of frames for an integer timer
+# (a jump's arc, 822C09A0: timer -= int(frames), height from timer squared).
+# A step of half a frame truncates to 0 and the timer stops, so a racer in
+# the air never comes down. The hook gives the frames the step completed.
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x822C0A30
+registers = ["f12"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x822C1018
+registers = ["f12"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x822E0634
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x823097FC
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x8230BA1C
+registers = ["f12"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x82316F68
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x8231F800
+registers = ["f9"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x8231F8DC
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x8231FDB0
+registers = ["f8"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x823217F4
+registers = ["f11"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x8232207C
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x8232223C
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x823871BC
+registers = ["f4"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x823AD9A4
+registers = ["f6"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x823FFED4
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x8240E76C
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x8240E888
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x8240F044
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x8223F868
+registers = ["f13"]
+after_instruction = true
+
+# The camera's blend from one view to the next (824B08C0, at the start of a
+# race and around jumps) counts its frames the same way, its step reached
+# through 82211440 rather than the global, so the search for the 19 above
+# missed it. Truncated to 0, the blend never ended: the view stayed between
+# the start camera and the racer's, behind or looking down on him.
+[[midasm_hook]]
+name = "RaceWholeFramesMidAsmHook"
+address = 0x824B0CCC
+registers = ["f0"]
+after_instruction = true
+
+# A racer carried by a course object (state 0, +2376) moves without the step:
+# 822A9F58 multiplies the motion by it only in the other states (822AA298).
+# With mode 0 (+2392) the motion is the racer's own speed per frame, so a short
+# step moved it 2.4 times as far a second at 144 Hz, and Forgotten Tomb's
+# launcher after the falling pillars threw it past the landing (#401).
+[[midasm_hook]]
+name = "RaceCarriedMotionMidAsmHook"
+address = 0x822AA2D0
+registers = ["r1", "r30"]
+
+# Grab poles (822EB1F0, Final Factory's reach-up pole): the pole moves its
+# racer along by a fixed distance each update (+84 added to the position at
+# 822EB3B8, 822EB498, 822EB530). Scaled to the short step.
+[[midasm_hook]]
+name = "RaceShortStepScaleMidAsmHook"
+address = 0x822EB3B8
+registers = ["f13"]
+
+[[midasm_hook]]
+name = "RaceShortStepScaleMidAsmHook"
+address = 0x822EB498
+registers = ["f13"]
+
+[[midasm_hook]]
+name = "RaceShortStepScaleMidAsmHook"
+address = 0x822EB530
+registers = ["f13"]
+
+# 822EBA98 brings the racer to a grab pole: forward by its speed (+1916) and
+# sideways by 0.5 each update. Both scaled to the short step.
+[[midasm_hook]]
+name = "RaceShortStepScaleMidAsmHook"
+address = 0x822EC688
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceShortStepScaleMidAsmHook"
+address = 0x822EC910
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceShortStepMoveMidAsmHook"
+address = 0x822EC664
+registers = ["f13", "f12"]
+
+[[midasm_hook]]
+name = "RaceShortStepMoveMidAsmHook"
+address = 0x822EC678
+registers = ["f13", "f12"]
+
+[[midasm_hook]]
+name = "RaceShortStepMoveMidAsmHook"
+address = 0x822EC8EC
+registers = ["f13", "f12"]
+
+[[midasm_hook]]
+name = "RaceShortStepMoveMidAsmHook"
+address = 0x822EC900
+registers = ["f13", "f12"]
+
+# A path that carries a racer (8231CA00, #410: Metropolis Speedway Expert's
+# launch up the building and the drop after it). Its speed (+232) slows by a
+# fixed amount each update (8231CAD0) and speeds up by speed squared times a
+# constant (8231CB60), and the racer is pulled to the path by at most a fixed
+# distance (8231CCEC): all three scaled to the step. Where the launch starts
+# to crawl (8231CC40, the speed copied into +236), the copy waits a frame, as
+# it did at one frame a step (RaceLaunchSpeedHoldMidAsmHook).
+[[midasm_hook]]
+name = "RaceShortStepScaleMidAsmHook"
+address = 0x8231CAD0
+registers = ["f4"]
+
+[[midasm_hook]]
+name = "RaceShortStepScaleMidAsmHook"
+address = 0x8231CB60
+registers = ["f6"]
+
+[[midasm_hook]]
+name = "RaceShortStepScaleMidAsmHook"
+address = 0x8231CCEC
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceLaunchSpeedHoldMidAsmHook"
+address = 0x8231CC40
+registers = ["f0", "r31"]
+after_instruction = true
+
+# Final Factory Expert's skydive (8239F518, #410) carries its racer down to a
+# point it sets, the racer's height less its fall speed (+100 of the racer's
+# slot), at 8239FC6C. The speed changes by a fixed amount each update: 0.0062
+# towards its target speed (823A0118, 823A012C, 823A01A4) and 0.077 down to its
+# floor while it is held back (8239FB94). None of them were multiplied by the step, so
+# at 144 Hz the racer fell 2.4 times as fast (233 a second, not 97).
+[[midasm_hook]]
+name = "RaceShortStepScaleMidAsmHook"
+address = 0x8239FC6C
+registers = ["f13"]
+
+[[midasm_hook]]
+name = "RaceShortStepSubtractMidAsmHook"
+address = 0x8239FB94
+registers = ["f0", "f14"]
+
+[[midasm_hook]]
+name = "RaceShortStepAddMidAsmHook"
+address = 0x823A0118
+registers = ["f0", "f28"]
+
+[[midasm_hook]]
+name = "RaceShortStepSubtractMidAsmHook"
+address = 0x823A012C
+registers = ["f0", "f28"]
+
+[[midasm_hook]]
+name = "RaceShortStepAddMidAsmHook"
+address = 0x823A01A4
+registers = ["f0", "f28"]
+
+# Rocky Ridge's minecart (8235AA48, #410, #401): its lever turns to the side
+# the rider leans over 20 frames (+364, counted down by the step) at a speed
+# per update (+360), but every update added the whole speed (8235AB48), so a
+# short step turned it 60/N times as far. Each lean the other way overshot more
+# than the last, until the lever hung upside down under the cart. The speed is
+# scaled to the frames this update spent (RaceLeverTurnMidAsmHook).
+[[midasm_hook]]
+name = "RaceLeverTurnMidAsmHook"
+address = 0x8235AB48
+registers = ["f13", "f11"]
+
+# The jump into the minecart (822B8D70) slows its racer every update by
+# speed -= step * decel (822B8E04), with decel set on entry as speed times a
+# constant times the step again (822B8FD8 to 822B9018). A short step slowed
+# the racer by step squared: it flew higher and farther, and boarded 10 units
+# off the cart instead of 3. The entry's step is taken as one frame
+# (RaceStepAsFrameMidAsmHook), as at 60 Hz.
+[[midasm_hook]]
+name = "RaceStepAsFrameMidAsmHook"
+address = 0x822B8FD8
+registers = ["f11"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceStepAsFrameMidAsmHook"
+address = 0x822B8FEC
+registers = ["f9"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceStepAsFrameMidAsmHook"
+address = 0x822B9000
+registers = ["f12"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceStepAsFrameMidAsmHook"
+address = 0x822B9010
+registers = ["f10"]
+after_instruction = true
+
+# Dolphin Resort's water ski (#410). A towing object (8234B160, its racers at
+# +76) carries its racers along the course behind a boat (its +224) and turns
+# each racer to face the boat (82349F78 writes the rope's angle to the racer's
+# yaw, +0x700). Three amounts were written for steps of one frame:
+# - the boat is put a fixed distance ahead of the racer when the tow starts,
+#   step times a constant (8234B3BC): that step is one frame;
+# - the boat then moves step * step * its speed each update (8234F3A4): taken
+#   as one frame (8234F3A0), then scaled to the step once (8234F3A8);
+# - the racer speeds up by a fixed 0.0077 each update (8234B1E8): scaled.
+# At 144 Hz the boat started 21 units ahead instead of 52 and moved at 0.42
+# times the racer's speed, so the racer passed it 1.8 s into the tow. The
+# rope's angle went to 180 degrees: the racer turned round on its skis and the
+# camera swung low round it for the rest of the section.
+[[midasm_hook]]
+name = "RaceStepAsFrameMidAsmHook"
+address = 0x8234B3B8
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceStepAsFrameMidAsmHook"
+address = 0x8234F3A0
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceShortStepScaleMidAsmHook"
+address = 0x8234F3A8
+registers = ["f1"]
+after_instruction = true
+
+[[midasm_hook]]
+name = "RaceShortStepAddMidAsmHook"
+address = 0x8234B1E8
+registers = ["f0", "f12"]
+
+# CPU difficulty Hard (Issue #420, cpu_difficulty.h). 8229F1C0 updates a
+# computer racer's top speed; near player 0 it stores the player's top
+# (player r3, +0x784) minus 30 km/h (following, controller r25 state 1 or 2)
+# or plus 20 km/h (passing, state 3) to the rider's +0x724 at 8229F740. Before
+# that store, f13 is the new top; with Hard in a Free Race (race r5) it becomes
+# the player's top while following and 50 km/h more while passing
+# (CpuNearPlayerTopMidAsmHook).
+[[midasm_hook]]
+name = "CpuNearPlayerTopMidAsmHook"
+address = 0x8229F740
+registers = ["f13", "r3", "r5", "r25"]
+
+# CPU difficulty Hard away from the player (Issue #420, cpu_difficulty.h
+# far_behind_top). 8229F648 is the first instruction of the near-player rule,
+# reached only within its radius (CpuNearPlayerMidAsmHook notes that). At
+# 8229F764 every path of the top-speed update meets before the brake reads the
+# rider's (r23) top; there a riding computer (controller r25) behind player 0
+# (r3) and away from it gets at least the player's top speed plus 20 km/h
+# (CpuFarBehindTopMidAsmHook).
+[[midasm_hook]]
+name = "CpuNearPlayerMidAsmHook"
+address = 0x8229F648
+
+[[midasm_hook]]
+name = "CpuFarBehindTopMidAsmHook"
+address = 0x8229F764
+registers = ["r3", "r23", "r25"]

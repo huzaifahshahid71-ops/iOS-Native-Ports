@@ -1,0 +1,53 @@
+{
+ "desc": "Fight preview: hei_01 (story 70: its Goombas out; hei_00 at 405 keeps its one foe parked under the floor) with the Goomba, Paragoomba and Spiky Goomba kinds in the Tattle Log from the start (set before the first frame: set later they unlocked costumes whose notices outlasted the approach), Mario put by the nearest foe ($TTYD_FIGHT_PREVIEW_TEST): the card over it names its group",
+ "groups": [
+  "battle_notes",
+  "fight_preview"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_FIGHT_PREVIEW_TEST": "1",
+  "TTYD_GSWF": "4475,4476,4477"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "fight_preview": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "wait 20",
+  "shot card",
+  "wait 60",
+  "shot card_later",
+  "end"
+ ],
+ "log_must": [
+  "^\\[fight preview\\] test: Mario put by ",
+  "^\\[fight preview\\] [^:]+: (Goomba|Paragoomba|Spiky Goomba)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "card",
+  "card_later"
+ ]
+}

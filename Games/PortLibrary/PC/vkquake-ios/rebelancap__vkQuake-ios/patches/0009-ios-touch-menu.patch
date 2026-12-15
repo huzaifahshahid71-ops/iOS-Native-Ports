@@ -1,0 +1,83 @@
+diff --git a/Quake/in_sdl3.c b/Quake/in_sdl3.c
+index 1f0310ea..193fb56d 100644
+--- a/Quake/in_sdl3.c
++++ b/Quake/in_sdl3.c
+@@ -28,6 +28,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+ 
+ extern cvar_t in_debugkeys;
+ 
++#ifdef VKQ_IOS
++// Touch-driven menu cursor position (drawable pixels) + pending tap-click, read by
++// menu.c M_UpdateMouse. SDL's touch->mouse synthesis is unreliable on this hardware
++// (SDL_GetMouseState freezes after the first tap), so the menu is fed from finger
++// events instead — see the SDL_EVENT_FINGER_* handling in IN_Commands below.
++float vkq_menu_touch_x = 0.0f, vkq_menu_touch_y = 0.0f;
++int	  vkq_menu_click_pending = 0;
++#endif
++
+ static SDL_JoystickID joy_active_instaceid = 0; // in SDL3, 0 is the invalid joystick ID
+ SDL_Gamepad			 *joy_active_controller = NULL;
+ 
+@@ -225,6 +234,21 @@ void IN_SendKeyEvents (void)
+ 			IN_MouseMotion (event.motion.xrel, event.motion.yrel);
+ 			break;
+ 
++#ifdef VKQ_IOS
++		// Drive the menu cursor from touch directly (SDL's touch->mouse synthesis
++		// freezes here). tfinger.x/y are normalized [0,1] in window space; scale to
++		// drawable pixels for the menu-canvas mapping. Click fires on finger-up, a
++		// couple frames later (menu.c M_UpdateMouse) once the cursor has tracked.
++		case SDL_EVENT_FINGER_DOWN:
++		case SDL_EVENT_FINGER_MOTION:
++		case SDL_EVENT_FINGER_UP:
++			vkq_menu_touch_x = event.tfinger.x * (float)glwidth;
++			vkq_menu_touch_y = event.tfinger.y * (float)glheight;
++			if (event.type == SDL_EVENT_FINGER_UP)
++				vkq_menu_click_pending = 2;
++			break;
++#endif
++
+ 		case SDL_EVENT_GAMEPAD_ADDED:
+ 			if (joy_active_instaceid == 0)
+ 			{
+diff --git a/Quake/menu.c b/Quake/menu.c
+index ae4552d0..43b3f9e9 100644
+--- a/Quake/menu.c
++++ b/Quake/menu.c
+@@ -5455,7 +5455,17 @@ void M_UpdateMouse (void)
+ 		return;
+ 	}
+ 
++#ifdef VKQ_IOS
++	// iOS/visionOS: the menu is driven by TOUCH, not a mouse. SDL's touch->mouse
++	// synthesis is unreliable here — SDL_GetMouseState freezes at the first tap's
++	// position (so every menu tap stuck on the first item, Single Player). Drive the
++	// menu straight from finger events (in_sdl3.c), already in drawable pixels.
++	extern float vkq_menu_touch_x, vkq_menu_touch_y;
++	new_mouse_x = (int)vkq_menu_touch_x;
++	new_mouse_y = (int)vkq_menu_touch_y;
++#else
+ 	IN_GetMousePos (&new_mouse_x, &new_mouse_y);
++#endif
+ 
+ 	m_mouse_moved = !menu_changed && ((m_mouse_x_pixels != new_mouse_x) || (m_mouse_y_pixels != new_mouse_y));
+ 	m_mouse_x_pixels = new_mouse_x;
+@@ -5466,6 +5476,18 @@ void M_UpdateMouse (void)
+ 	m_mouse_y = new_mouse_y;
+ 	M_PixelToMenuCanvasCoord (&m_mouse_x, &m_mouse_y);
+ 
++#ifdef VKQ_IOS
++	// A tap (finger up) sets a 2-frame pending click: the position was applied above
++	// and the menu draw updates the highlighted row this frame, so firing MOUSE1 a
++	// couple frames later lands the click on the row you touched, not a stale one.
++	extern int vkq_menu_click_pending;
++	if (vkq_menu_click_pending > 0 && --vkq_menu_click_pending == 0)
++	{
++		Key_Event (K_MOUSE1, true);
++		Key_Event (K_MOUSE1, false);
++	}
++#endif
++
+ 	if (scrollbar_grab)
+ 	{
+ 		if (keydown[K_MOUSE1] && M_InScrollbar ())

@@ -1,0 +1,166 @@
+{
+ "desc": "GitHub #109: outside Flurrie's house (win_03) the black hedge planes in front of the bushes (S_yuka_kusa, the IA8 picture win_asupa_02b) are drawn solid, hiding the Star Piece on the left and the Volt Shroom on the right. The report showed them see-through (black texels dropped, the white strokes kept). Shots: left, right; hue_check: the hedge band is at least half near-black (0.59 when drawn, 0.42 and 0.24 with the planes hidden); the tan bushes behind drawn and not seen through the hedge band (a black frame passes the first check alone)",
+ "groups": [
+  "gh_issues",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "win_03",
+  "TTYD_STORY": "88",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_map win_03 900",
+  "wait 60",
+  "expect control 3000",
+  "goto -150 0 60",
+  "wait 60",
+  "shot left",
+  "goto 450 0 60",
+  "wait 60",
+  "shot right",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "left",
+  "right"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 300,
+ "hue_check": {
+  "left": [
+   {
+    "what": "hedge right of Mario",
+    "box": [
+     0.55,
+     0.45,
+     1.0,
+     0.58
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.0,
+     0.08
+    ],
+    "min": 0.5
+   },
+   {
+    "what": "the tan bushes behind the hedges drawn (the room drawn at all)",
+    "box": [
+     0.35,
+     0.36,
+     1.0,
+     0.44
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "min": 0.3
+   },
+   {
+    "what": "the bushes not seen through the hedge band (0.05 when drawn)",
+    "box": [
+     0.55,
+     0.45,
+     1.0,
+     0.58
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "max": 0.15
+   }
+  ],
+  "right": [
+   {
+    "what": "hedge left of Mario",
+    "box": [
+     0.0,
+     0.45,
+     0.5,
+     0.58
+    ],
+    "hue": [
+     0,
+     360
+    ],
+    "sat": 0.0,
+    "light": [
+     0.0,
+     0.08
+    ],
+    "min": 0.5
+   },
+   {
+    "what": "the tan bushes behind the hedges drawn (the room drawn at all)",
+    "box": [
+     0.0,
+     0.36,
+     0.6,
+     0.44
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "min": 0.25
+   },
+   {
+    "what": "the bushes not seen through the hedge band (0.05 when drawn)",
+    "box": [
+     0.0,
+     0.45,
+     0.5,
+     0.58
+    ],
+    "hue": [
+     15,
+     60
+    ],
+    "sat": 0.15,
+    "light": [
+     0.15,
+     0.8
+    ],
+    "max": 0.15
+   }
+  ]
+ }
+}

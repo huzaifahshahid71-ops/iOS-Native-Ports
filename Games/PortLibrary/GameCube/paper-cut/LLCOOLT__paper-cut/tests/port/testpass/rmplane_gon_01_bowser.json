@@ -1,0 +1,60 @@
+{
+ "desc": "Remake rooms, the Plane Mode panel (playtest 11-26: the airplane panel was gone in remake rooms): Hooktail Castle's moat (gon_01), the second's panel (hikou1) stays the GameCube's and draws, since the remake places its own panel from its scripts and its room has nothing there; Bowser (Play as, the tester's pick) stands on it (its GameCube collision) and becomes a plane",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_MAP": "gon_01"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "playable_luigi": 3
+ },
+ "input": [
+  "wait 60",
+  "give 0x4",
+  "goto a_hi1",
+  "wait 40",
+  "where",
+  "shot clip_start",
+  "shot on_panel",
+  "press y",
+  "wait 60",
+  "where plane",
+  "shot plane",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "on_panel",
+  "plane"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] keepsweep gon_01: hikou1 stays the GameCube's \\(hand: the Plane Mode panel",
+  "^\\[input\\] frame \\d+: where plane\\s*\n\\[input\\] where: map 'gon_01', Mario at -?\\d+ -?\\d+ -?\\d+, .*motion 24,",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 420
+}

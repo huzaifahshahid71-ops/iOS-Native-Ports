@@ -1,0 +1,59 @@
+{
+ "desc": "Archipelago built in against a REAL server (Archipelago 0.6.8's MultiServer.py with the TTYD apworld 0.14.1: the ap-rig folder, tools/port/ap_real_server.py, seed ttyd_smoke: Mario's TTYD slot and Checker's ChecksFinder slot): the Start menu page's !hint (TTYD_AP_SAY) answered by the real server (hints cost 0 here): the client gets the hint back about the item, once for each place that holds one; the server's own log shows both commands",
+ "groups": [
+  "ap_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "needs_ap_rig": [
+  "ttyd_smoke"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "ttyd_smoke",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "300"
+   ],
+   "dest": "ap_server.log"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AP_SAY": "!hint Castle Key;!hint Progressive Boots"
+ },
+ "input": "tests/port/input/ap_real_wait.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: Mario: !hint Castle Key",
+  "archipelago: hint: \\[Hint\\]: Mario's Castle Key is at .* \\(priority\\)",
+  "archipelago: Mario: !hint Progressive Boots",
+  "archipelago: hint: \\[Hint\\]: Mario's Progressive Boots is at",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "file_must": {
+  "user/ap_server.log": [
+   "Mario: !hint Castle Key",
+   "Notice \\(Team #1\\): \\[Hint\\]: Mario's Castle Key is at"
+  ]
+ },
+ "timeout": 300
+}

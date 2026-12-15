@@ -1,0 +1,50 @@
+{
+ "desc": "Roguelike, a seeded run lost (docs/ROGUELIKE.md): seed 77, 5 floors, Your own rules (the player's custom difficulty: enemies at 300% HP and attack, the challenge rule 'a Guard does nothing' so the test hooks' automatic guards can't take every hit to 0), Mario's max HP 1 for the run (TTYD_ROGUE_TEST's fourth); Retry on Game Over is ON in the settings but off during a run. Floor 1's Pit battle is lost: the Game Over ends the run (lost on floor 1, what ended it named), the history line written, the run file removed, the file's pouch back; no draft is ever up. Exits 300 frames after the run ends (TTYD_ROGUE_EXIT).",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 300,
+  "difficulty_enemy_attack": 300,
+  "challenge_guard": 1,
+  "gameover_retry": 1
+ },
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ROGUE_TEST": "77,5,3,1",
+  "TTYD_ROGUE_PICK": "30",
+  "TTYD_ROGUE_EXIT": "300",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000
+ },
+ "log_must": [
+  "\\[rogue\\] run from gor_01: seed 77, 5 floors, difficulty 3 \\(level 1, HP 1, FP 5, BP 3\\)",
+  "\\[rogue\\] floor 1 of 5: battle",
+  "\\[rogue\\] floor 1: battle \\d+, \\S",
+  "\\[rogue\\] run over: lost on floor 1 of 5, \\d+ ms, level 1, 0 picks, by ",
+  "\\[rogue\\] history: run \\d+ written \\(lost, floor 1 of 5\\)",
+  "\\[rogue\\] the file's pouch back",
+  "\\[rogue\\] test done"
+ ],
+ "log_must_not": [
+  "\\[rogue\\] test start refused",
+  "\\[rogue\\] draft on floor",
+  "\\[rogue\\] picked ",
+  "\\[rogue\\] run over: (won|left)",
+  "\\[rogue\\] floor 2 of 5"
+ ],
+ "timeout": 600
+}

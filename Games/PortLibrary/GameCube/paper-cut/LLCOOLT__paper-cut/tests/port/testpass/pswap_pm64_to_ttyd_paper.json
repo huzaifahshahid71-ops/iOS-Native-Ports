@@ -1,0 +1,69 @@
+{
+ "desc": "Partner switch, Paper Mario 64 to Thousand-Year Door on one place: Goombario put out on the wheel (Goombella goes, he comes), then the Start menu's Party tab, A on Goombella: Goombario goes and Goombella comes in (playtest 1: it only swapped the sprite) TTYD look on.",
+ "groups": [
+  "pswap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_WHEEL_TEST": "9,90"
+ },
+ "input": [
+  "wait 260",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 40",
+  "press a",
+  "wait 30",
+  "press l",
+  "wait 25",
+  "shot menu_ttyd",
+  "press a",
+  "shot clip_start",
+  "wait 200",
+  "shot swapped",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "menu_ttyd",
+  "swapped"
+ ],
+ "log_must": [
+  "^\\[pswap\\] partner 1's look 0 -> 1 while out",
+  "\\[member\\] Party tab: Goombella out \\(engine 1\\)",
+  "^\\[pswap\\] partner 1's look 1 -> 0 while out",
+  "^\\[pswap\\] partner 1 out and in again",
+  "^\\[pswap\\] partner 1: comes back in its new look"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 480,
+  "feature": "Partner switch choreography",
+  "shows": "the partner out going and the picked one coming in"
+ }
+}

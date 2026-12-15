@@ -1,0 +1,506 @@
+---
+name: Release builds
+
+# Ready-to-play builds of NotBlood Chosen (co-op saves, online lobbies, mods menu, ...) for
+# Windows, Linux (x86_64 and arm64), macOS, Android and iPad, published to the release "v<CHOSEN_VERSION>" (e.g. v1.2) of
+# AdrianPol-projects/NotBlood-Chosen, marked as the latest release; notes: package/release/NOTES.md.
+# Every machine in a network game needs the same version (CHOSEN_VERSION in source/blood/src/chosen.h).
+# The iPad build comes from ios.yml in AdrianPol-projects/NotBlood-iOS.
+
+'on':
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'server/**'
+      - 'tools/**'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Platforms to build: android-beta (only the Android APK of the pre-release "v<version>-beta" is replaced); mapeditor (the map editor, tools/mapeditor, as its own pre-release "mapeditor-v<version>"); mapstudio (Blood Map Studio, tools/mapstudio, as its own pre-release "mapstudio-v<version>"); all; beta (all, into the pre-release "v<version>-beta": public, but never "latest"); beta-publish (builds nothing, makes a draft v<version>-beta public); only macos, android or web (then only that download of the release is replaced); android-test (an APK artifact, nothing published); linux-test (the Linux builds as artifacts, nothing published)'
+        type: choice
+        options: [android-beta, mapeditor, mapstudio, all, beta, beta-publish, macos, android, web, android-test, linux-test]
+        default: android-beta
+
+permissions:
+  contents: write
+
+concurrency:
+  # one run per branch and kind: a map editor release doesn't cancel an Android build
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.only || 'push' }}
+  cancel-in-progress: true
+
+env:
+  SDL_VERSION: 2.32.10
+
+jobs:
+  # Linux builds that run on any distribution from about 2022 on: built on Ubuntu 22.04 (glibc 2.35) with SDL2
+  # linked in (it loads X11, Wayland, ALSA, PulseAudio/PipeWire and OpenGL itself when the game starts) and
+  # without the GTK startup window, so nothing but the C library and its basics has to be installed.
+  build-linux:
+    name: Linux ${{ matrix.arch }}
+    if: github.repository == 'AdrianPol-projects/NotBlood-Chosen' && (github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'beta' || inputs.only == 'linux-test')
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            target: linux-x64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            target: linux-arm64
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:22.04
+    steps:
+      - name: Install prerequisites
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get -y install --no-install-recommends build-essential cmake curl ca-certificates git pkg-config \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxinerama-dev libxkbcommon-dev \
+            libwayland-dev wayland-protocols libegl1-mesa-dev libgl1-mesa-dev libgles2-mesa-dev libdrm-dev libgbm-dev \
+            libasound2-dev libpulse-dev libdbus-1-dev libudev-dev
+      - uses: actions/checkout@v4
+      - name: Let git read the checkout (the build puts its revision in the game)
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Build SDL2 (static)
+        run: |
+          curl -fsSL -o sdl.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL2-${SDL_VERSION}.tar.gz"
+          tar xf sdl.tar.gz
+          cmake -S "SDL2-${SDL_VERSION}" -B sdlbuild -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_PREFIX="$PWD/sdl"
+          cmake --build sdlbuild -j$(nproc)
+          cmake --install sdlbuild
+      - name: Build
+        # FLAC and libvpx sonames differ between distributions; Blood needs neither
+        run: make -j$(nproc) blood HAVE_FLAC=0 USE_LIBVPX=0 LTO=0 HAVE_GTK2=0 SDL_STATIC=1 SDLCONFIG="$PWD/sdl/bin/sdl2-config"
+      - name: Check dependencies
+        run: |
+          # libasound (ALSA, for MIDI music) is part of every desktop Linux
+          readelf -d ./notblood | grep NEEDED
+          if readelf -d ./notblood | grep NEEDED | grep -v -E 'lib(c|m|dl|pthread|rt|stdc\+\+|gcc_s|asound)\.so|ld-linux'; then
+            echo "binary depends on a library that may not be installed everywhere"
+            exit 1
+          fi
+          echo "newest glibc symbol it needs:"
+          objdump -T ./notblood | grep -o 'GLIBC_[0-9.]*' | sort -u -V | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notblood-${{ matrix.target }}
+          path: ./notblood
+          if-no-files-found: error
+
+  build-windows:
+    name: Windows x64
+    if: github.repository == 'AdrianPol-projects/NotBlood-Chosen' && (github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'beta')
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: >-
+          msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884
+        with:
+          msystem: mingw64
+          update: true
+          cache: true
+          install: git mingw-w64-x86_64-toolchain make
+      - name: Build
+        run: make -j$(nproc) blood SDLCONFIG= LTO=0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notblood-win64
+          path: ./notblood.exe
+          if-no-files-found: error
+
+  build-macos:
+    name: macOS (Apple Silicon + Intel)
+    if: github.repository == 'AdrianPol-projects/NotBlood-Chosen' && (github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'beta' || inputs.only == 'macos')
+    runs-on: macos-latest  # named images get retired (macos-14, then 15 sat in the queue)
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build SDL2 (universal, static)
+        run: |
+          curl -fsSL -o sdl.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL2-${SDL_VERSION}.tar.gz"
+          tar xf sdl.tar.gz
+          cmake -S "SDL2-${SDL_VERSION}" -B sdlbuild -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF -DCMAKE_INSTALL_PREFIX="$PWD/sdl"
+          cmake --build sdlbuild -j4
+          cmake --install sdlbuild
+          # the makefile asks for --libs; a static SDL needs its frameworks too
+          printf '#!/bin/sh\nif [ "$1" = "--libs" ]; then exec "%s/sdl/bin/sdl2-config" --static-libs; fi\nexec "%s/sdl/bin/sdl2-config" "$@"\n' "$PWD" "$PWD" > sdl2-config-static
+          chmod +x sdl2-config-static
+          ./sdl2-config-static --libs
+      - name: Build (arm64)
+        run: |
+          make -j4 blood ARCH=arm64 SDLCONFIG="$PWD/sdl2-config-static" HAVE_FLAC=0 USE_LIBVPX=0 LTO=0
+          mv notblood notblood-arm64
+          make clean
+      - name: Build (x86_64)
+        run: |
+          make -j4 blood ARCH=x86_64 SDLCONFIG="$PWD/sdl2-config-static" HAVE_FLAC=0 USE_LIBVPX=0 LTO=0
+          mv notblood notblood-x86_64
+      - name: Make the app
+        run: |
+          rm -rf NotBlood.app
+          lipo -create -output notblood-universal notblood-arm64 notblood-x86_64
+          lipo -info notblood-universal
+          cp -R platform/Apple/bundles/NotBlood.app .
+          mkdir -p NotBlood.app/Contents/MacOS
+          cp notblood-universal NotBlood.app/Contents/MacOS/NotBlood
+          cp notblood.pk3 NotBlood.app/Contents/Resources/
+          plist=NotBlood.app/Contents/Info.plist
+          version=$(sed -n 's/#define CHOSEN_VERSION "\(.*\)"/\1/p' source/blood/src/chosen.h)
+          plutil -replace CFBundleIdentifier -string com.adrianpol.notblood-chosen "$plist"
+          plutil -replace CFBundleName -string "NotBlood" "$plist"
+          plutil -replace CFBundleShortVersionString -string "$version" "$plist"
+          plutil -replace CFBundleVersion -string "${{ github.run_number }}" "$plist"
+          plutil -replace LSMinimumSystemVersion -string "11.0" "$plist"
+          plutil -replace NSHighResolutionCapable -bool true "$plist"
+          plutil -lint "$plist"
+          codesign --force --deep -s - NotBlood.app
+          codesign --verify --verbose NotBlood.app
+          ditto -c -k --keepParent NotBlood.app NotBlood.app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notblood-macos
+          path: ./NotBlood.app.zip
+          if-no-files-found: error
+
+  build-android:
+    name: Android
+    if: github.repository == 'AdrianPol-projects/NotBlood-Chosen' && (github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'beta' || startsWith(inputs.only, 'android'))
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.3.11579264" "cmake;3.22.1" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Fetch SDL2 and gl4es
+        run: platform/Android/fetch-deps.sh
+      - name: Build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          NOTBLOOD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          # the same signing key every time, so new versions install over old ones; versionCode above
+          # the bots test builds (1000+)
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export NOTBLOOD_KEYSTORE="$RUNNER_TEMP/release.keystore"
+          fi
+          gradle -p platform/Android assembleRelease --no-daemon \
+            -PversionCode=$((2000 + ${{ github.run_number }})) -Pabis=arm64-v8a,armeabi-v7a,x86_64
+          cp platform/Android/app/build/outputs/apk/release/app-release.apk NotBlood.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs NotBlood.apk | head -3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notblood-android
+          path: ./NotBlood.apk
+          if-no-files-found: error
+      # libmain.so with its symbols, to turn the offsets of a crash report in notblood.log into lines
+      - name: Collect native symbols
+        run: |
+          mkdir symbols
+          for f in $(find platform/Android/app/build/intermediates -path '*merged_native_libs*' -name libmain.so); do
+            abi=$(basename "$(dirname "$f")")
+            mkdir -p "symbols/$abi" && cp "$f" "symbols/$abi/"
+          done
+          ls -lR symbols
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notblood-android-symbols
+          path: ./symbols
+
+  build-ios:
+    name: iPad / iPhone (unsigned IPA)
+    if: github.repository == 'AdrianPol-projects/NotBlood-Chosen' && (github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'beta')
+    runs-on: macos-latest
+    env:
+      GL4ES_COMMIT: ec16bedd8819c475326f4f1a3063772c6d986e06
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch SDL2 and gl4es
+        run: |
+          mkdir -p third_party
+          curl -fsSL -o sdl2.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL2-${SDL_VERSION}.tar.gz"
+          tar xzf sdl2.tar.gz -C third_party
+          curl -fsSL -o gl4es.tar.gz "https://github.com/ptitSeb/gl4es/archive/${GL4ES_COMMIT}.tar.gz"
+          tar xzf gl4es.tar.gz -C third_party
+          for p in platform/iOS/gl4es/*.patch; do
+            patch -d "third_party/gl4es-${GL4ES_COMMIT}" -p1 --forward < "$p"
+          done
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake -S platform/iOS -B build-ios -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DSDL2_SOURCE_DIR="$PWD/third_party/SDL2-${SDL_VERSION}" \
+            -DGL4ES_SOURCE_DIR="$PWD/third_party/gl4es-${GL4ES_COMMIT}" \
+            -DNOTBLOOD_BUILD=${{ github.run_number }}
+          cmake --build build-ios --config Release --target NotBlood -- \
+            -sdk iphoneos -quiet \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tail -40
+      - name: Package IPA
+        run: |
+          APP=$(find build-ios -type d -name NotBlood.app -path '*Release-iphoneos*' | head -n 1)
+          test -n "$APP" || { echo "NotBlood.app not found"; exit 1; }
+          mkdir -p ipa/Payload
+          cp -R "$APP" ipa/Payload/
+          (cd ipa && zip -qry ../NotBlood.ipa Payload)
+          ls -la NotBlood.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notblood-ios
+          path: ./NotBlood.ipa
+          if-no-files-found: error
+
+  # the web version (WebAssembly): the relay server (server/relay.py) installs this zip and serves it at /play
+  build-web:
+    name: Web browsers (WebAssembly)
+    if: github.repository == 'AdrianPol-projects/NotBlood-Chosen' && (github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'beta' || inputs.only == 'web')
+    runs-on: ubuntu-24.04
+    env:
+      EMSDK_VERSION: 4.0.15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ env.EMSDK_VERSION }}
+      - name: Emscripten
+        run: |
+          [ -d ~/emsdk ] || git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install "$EMSDK_VERSION" > /dev/null
+          ~/emsdk/emsdk activate "$EMSDK_VERSION" > /dev/null
+      - name: Build
+        run: EMSDK=~/emsdk bash platform/Web/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notblood-web
+          path: build-web/NotBlood-Chosen-*-web.zip
+          if-no-files-found: error
+
+  # the map editor (tools/mapeditor): one HTML file, tested, in its own release
+  mapeditor:
+    name: Map editor
+    if: github.event_name == 'workflow_dispatch' && inputs.only == 'mapeditor'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: |
+          mkdir -p /tmp/maps
+          node tools/mapeditor/test_mapcore.js /tmp/maps
+          python3 tools/mapeditor/check_structure.py /tmp/maps/*.MAP
+          node tools/mapeditor/test_walk.js
+          node tools/mapeditor/test_gamefiles.js
+          # every Blood test map that comes with NotBlood: read and written back byte for byte, and edited
+          mkdir -p /tmp/bloodmaps && unzip -q -j -o notblood.pk3 'validatedemos/*' -d /tmp/bloodmaps
+          node tools/mapeditor/test_mapfile.js /tmp/bloodmaps/*.MAP /tmp/bloodmaps/*.map
+          node tools/mapeditor/test_mapgeo.js /tmp/bloodmaps/*.MAP /tmp/bloodmaps/*.map
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n "s/.*VERSION = '\(.*\)';/\1/p" tools/mapeditor/mapcore.js)
+          python3 tools/mapeditor/build.py BloodMapMaker.html
+          TAG="mapeditor-v$version"
+          TITLE="Blood Map Maker $version (map editor for NotBlood Chosen)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" BloodMapMaker.html tools/mapeditor/AI_PROMPT.md --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file tools/mapeditor/README.md
+          else
+            gh release create "$TAG" BloodMapMaker.html tools/mapeditor/AI_PROMPT.md --prerelease --latest=false --target "$GITHUB_SHA" --title "$TITLE" --notes-file tools/mapeditor/README.md
+          fi
+
+  # Blood Map Studio (tools/mapstudio): tested, one HTML file and the agent guide, in its own release
+  mapstudio:
+    name: Map Studio
+    if: github.event_name == 'workflow_dispatch' && inputs.only == 'mapstudio'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: |
+          cd tools/mapstudio
+          npm test
+          node ../mapeditor/test_walk.js && node ../mapeditor/test_gamefiles.js && node ../mapeditor/test_mapgeo.js
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n "s/.*const VERSION = '\(.*\)';/\1/p" tools/mapstudio/lib/compile.js)
+          node tools/mapstudio/build.js
+          cp tools/mapstudio/dist/MapStudio.html BloodMapStudio.html
+          TAG="mapstudio-v$version"
+          TITLE="Blood Map Studio $version (maps from descriptions, for people and AI agents)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" BloodMapStudio.html tools/mapstudio/AGENTS.md --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file tools/mapstudio/README.md
+          else
+            gh release create "$TAG" BloodMapStudio.html tools/mapstudio/AGENTS.md --prerelease --latest=false --target "$GITHUB_SHA" --title "$TITLE" --notes-file tools/mapstudio/README.md
+          fi
+
+  # a draft beta from earlier builds made public, without building again
+  beta-publish:
+    name: Make the beta public
+    if: github.event_name == 'workflow_dispatch' && inputs.only == 'beta-publish'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the beta draft as a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/#define CHOSEN_VERSION "\(.*\)"/\1/p' source/blood/src/chosen.h)
+          TAG="v$version-beta"
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/releases" -q ".[] | select(.tag_name == \"$TAG\") | .id" | head -n1)
+          [ -n "$id" ] || { echo "No release $TAG"; exit 1; }
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/$id" -F draft=false -F prerelease=true -f make_latest=false \
+            -q '"\(.html_url) draft=\(.draft) prerelease=\(.prerelease)"'
+
+  publish:
+    name: Publish
+    needs: [build-linux, build-windows, build-macos, build-android, build-ios, build-web]
+    # skipped jobs (a macOS-, Android- or web-only run) are fine, failed ones are not
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && inputs.only != 'android-test' && inputs.only != 'linux-test' && (needs.build-macos.result == 'success' || inputs.only == 'android' || inputs.only == 'android-beta' || inputs.only == 'web') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Package
+        env:
+          ONLY: ${{ (inputs.only == 'beta' && 'all') || (inputs.only == 'android-beta' && 'android') || inputs.only || 'all' }}
+        run: |
+          version=$(sed -n 's/#define CHOSEN_VERSION "\(.*\)"/\1/p' source/blood/src/chosen.h)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          targets="linux-x64 linux-arm64 win64"
+          [ "$ONLY" = all ] || targets=""
+          for target in $targets; do
+            dir="pkg/$target/NotBlood"
+            mkdir -p "$dir/autoload" "$dir/addons" "$dir/mods" "$dir/movie"
+            cp artifacts/notblood-$target/* "$dir/"
+            cp notblood.pk3 "$dir/"
+            cp package/common/*.txt "$dir/"
+            mv "$dir/addons.txt" "$dir/autoload/"
+            cp package/release/README.txt "$dir/README - NotBlood Chosen.txt"
+            cp package/release/BOTS.md "$dir/README - Bots.txt"
+            cp package/release/addons.txt "$dir/addons/Put add-on episodes here.txt"
+            cp package/release/mods.txt "$dir/mods/Put mods here.txt"
+            cp package/release/movie.txt "$dir/movie/Put the movie files here.txt"
+            chmod +x "$dir/notblood" 2>/dev/null || true
+            (cd "pkg/$target" && zip -9 -r "../../NotBlood-Chosen-$version-$target.zip" NotBlood)
+          done
+          if [ "$ONLY" = all ] || [ "$ONLY" = macos ]; then
+            dir=pkg/macos/NotBlood
+            mkdir -p "$dir/addons" "$dir/mods" "$dir/movie"
+            (cd "$dir" && unzip -q ../../../artifacts/notblood-macos/NotBlood.app.zip)
+            cp package/release/README.txt "$dir/README - NotBlood Chosen.txt"
+            cp package/release/BOTS.md "$dir/README - Bots.txt"
+            cp package/release/addons.txt "$dir/addons/Put add-on episodes here.txt"
+            cp package/release/mods.txt "$dir/mods/Put mods here.txt"
+            cp package/release/movie.txt "$dir/movie/Put the movie files here.txt"
+            (cd pkg/macos && zip -9 -r -y "../../NotBlood-Chosen-$version-macos.zip" NotBlood)
+          fi
+          if [ "$ONLY" = all ] || [ "$ONLY" = android ]; then
+            cp artifacts/notblood-android/NotBlood.apk "NotBlood-Chosen-$version-android.apk"
+          fi
+          if [ "$ONLY" = all ]; then
+            cp artifacts/notblood-ios/NotBlood.ipa "NotBlood-Chosen-$version-ios.ipa"
+          fi
+          if [ "$ONLY" = all ] || [ "$ONLY" = web ]; then
+            cp artifacts/notblood-web/NotBlood-Chosen-*-web.zip .
+          fi
+          ls -l NotBlood-Chosen-*
+      - name: Publish to the release of this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ONLY: ${{ inputs.only || 'all' }}
+        run: |
+          # Runs can be queued late; never let an older commit replace a newer build.
+          HEAD_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_REF_NAME}" -q .sha)
+          if [ "$HEAD_SHA" != "$GITHUB_SHA" ]; then
+            echo "Branch head is $HEAD_SHA, this run built $GITHUB_SHA - not publishing."
+            exit 0
+          fi
+          TAG="v$VERSION"
+          if [ "$ONLY" = android-beta ]; then
+            # only the APK of the beta pre-release; the other downloads stay from the last full beta
+            TAG="v$VERSION-beta"
+            file=$(ls NotBlood-Chosen-*-android.apk)
+            gh release view "$TAG" >/dev/null
+            for a in $(gh release view "$TAG" --json assets -q '.assets[].name' | grep -- '-android\.apk$'); do
+              gh release delete-asset "$TAG" "$a" -y
+            done
+            gh release upload "$TAG" "$file" --clobber
+            gh release view "$TAG" --json body -q .body | grep -v '^_The Android download was updated' > notes.md || true
+            echo "_The Android download was updated on its own in build ${{ github.run_number }} (commit ${GITHUB_SHA::7}); the other downloads are older._" >> notes.md
+            gh release edit "$TAG" --notes-file notes.md
+            exit 0
+          fi
+          if [ "$ONLY" = beta ]; then
+            # A public pre-release that is never "latest" (servers keep serving the real release at
+            # /play/, and the Releases page keeps the real one on top). Each beta run replaces its files.
+            TAG="v$VERSION-beta"
+            TITLE="NotBlood Chosen $VERSION beta (build ${{ github.run_number }}, ${GITHUB_SHA::7})"
+            files=$(ls NotBlood-Chosen-*.zip NotBlood-Chosen-*.apk NotBlood-Chosen-*.ipa)
+            beta=$(gh api "repos/${GITHUB_REPOSITORY}/releases" -q ".[] | select(.tag_name == \"$TAG\") | .id" | head -n1)
+            if [ -n "$beta" ]; then
+              for a in $(gh api "repos/${GITHUB_REPOSITORY}/releases/$beta/assets" -q '.[].id'); do
+                gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/$a"
+              done
+              # the tag follows the new build
+              gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true >/dev/null 2>&1 || true
+              gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/$beta" -f name="$TITLE" -f target_commitish="$GITHUB_SHA" \
+                -F draft=false -F prerelease=true -f make_latest=false -F body=@package/release/NOTES.md >/dev/null
+              gh release upload "$TAG" $files --clobber
+            else
+              gh release create "$TAG" $files --prerelease --latest=false --target "$GITHUB_SHA" --title "$TITLE" --notes-file package/release/NOTES.md
+            fi
+            exit 0
+          fi
+          if [ "$ONLY" = macos ] || [ "$ONLY" = android ] || [ "$ONLY" = web ]; then
+            # replace only that platform's download; the others stay as they are
+            case "$ONLY" in
+              macos) pattern='-macos\.zip$'; file=$(ls NotBlood-Chosen-*-macos.zip); name=macOS ;;
+              android) pattern='-android\.apk$'; file=$(ls NotBlood-Chosen-*-android.apk); name=Android ;;
+              web) pattern='-web\.zip$'; file=$(ls NotBlood-Chosen-*-web.zip); name=web ;;
+            esac
+            gh release view "$TAG" >/dev/null
+            for a in $(gh release view "$TAG" --json assets -q '.assets[].name' | grep -- "$pattern"); do
+              gh release delete-asset "$TAG" "$a" -y
+            done
+            gh release upload "$TAG" "$file" --clobber
+            # keep the notes of earlier single-platform updates
+            gh release view "$TAG" --json body -q .body | grep '^_The .* download was updated on its own' | grep -v "^_The $name " > earlier.txt || true
+            { cat package/release/NOTES.md; echo; cat earlier.txt; echo "_The $name download was updated on its own in build ${{ github.run_number }} (commit ${GITHUB_SHA::7}); the other downloads are from the build in the title._"; } > notes.md
+            gh release edit "$TAG" --notes-file notes.md
+            exit 0
+          fi
+          TITLE="NotBlood Chosen $VERSION (build ${{ github.run_number }})"
+          files=$(ls NotBlood-Chosen-*.zip NotBlood-Chosen-*.apk NotBlood-Chosen-*.ipa)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # drop the zips of the previous build, their names carry the version
+            for a in $(gh release view "$TAG" --json assets -q '.assets[].name'); do
+              gh release delete-asset "$TAG" "$a" -y
+            done
+            gh release upload "$TAG" $files --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file package/release/NOTES.md --prerelease=false --latest
+          else
+            gh release create "$TAG" $files --target "$GITHUB_SHA" --latest --title "$TITLE" --notes-file package/release/NOTES.md
+          fi

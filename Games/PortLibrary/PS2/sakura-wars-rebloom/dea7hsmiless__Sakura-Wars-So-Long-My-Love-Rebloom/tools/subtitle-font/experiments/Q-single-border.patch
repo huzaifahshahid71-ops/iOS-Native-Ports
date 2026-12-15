@@ -1,0 +1,149 @@
+--- a/runtime/src/gs/gpu/gs.wgsl
++++ b/runtime/src/gs/gpu/gs.wgsl
+@@ -606,7 +606,6 @@
+     clut: u32,
+     zmax: u32,
+     dec: u32,
+-    pack_level: u32,
+     tf: Fmt,
+     ff: Fmt,
+     zf: Fmt,
+@@ -666,7 +665,6 @@
+     s.clut = data[at + 22u];
+     s.zmax = data[at + 23u];
+     s.dec = data[at + 24u];
+-    s.pack_level = 0u;
+     s.tf = fmt_at(at + 25u);
+     s.ff = fmt_at(at + 30u);
+     s.zf = fmt_at(at + 35u);
+@@ -812,19 +810,12 @@
+     return o.x | (o.y << 8u) | (o.z << 16u) | (o.w << 24u);
+ }
+ 
+-fn wrap_hd(v: i32, size: i32, m: u32, mn: u32, mx: u32, shift: u32) -> u32 {
+-    if (m == 3u) {
+-        return u32(wrap_coord(v, size << shift, m, (mn << shift) | ((1u << shift) - 1u), mx << shift));
+-    }
+-    return u32(wrap_coord(v, size << shift, m, mn << shift, ((mx + 1u) << shift) - 1u));
+-}
+-
+ fn texel_x_hd(s: Setup, xi: i32, hd_shift: u32) -> u32 {
+-    return wrap_hd(xi, 1 << s.tw, mode(s, 24u, 2u), s.minu, s.maxu, hd_shift);
++    return u32(wrap_coord(xi, 1 << (s.tw + hd_shift), mode(s, 24u, 2u), s.minu << hd_shift, ((s.maxu + 1u) << hd_shift) - 1u));
+ }
+ 
+ fn texel_y_hd(s: Setup, yi: i32, hd_shift: u32) -> u32 {
+-    return wrap_hd(yi, 1 << s.th, mode(s, 26u, 2u), s.minv, s.maxv, hd_shift);
++    return u32(wrap_coord(yi, 1 << (s.th + hd_shift), mode(s, 26u, 2u), s.minv << hd_shift, ((s.maxv + 1u) << hd_shift) - 1u));
+ }
+ 
+ fn fetch(s: Setup, xi: i32, yi: i32, k: u32) -> u32 {
+@@ -837,19 +828,6 @@
+         // texture; the bound keeps the index inside the buffer in any case (in place of wgpu's run-time check, PS2_GPU_TRUSTED)
+         let hd_shift = (s.dec >> 28u) & 7u;
+         let dec_base = s.dec & 0x0FFFFFFFu;
+-        if ((s.dec & 0x80000000u) != 0u) {
+-            // [count, {pixels, origin x/y, width/height} ...], then mip pixels.
+-            let level = min(s.pack_level, decoded[dec_base] - 1u);
+-            let mip_record = dec_base + 1u + level * 5u;
+-            let pixels = decoded[mip_record];
+-            let ox = decoded[mip_record + 1u];
+-            let oy = decoded[mip_record + 2u];
+-            let pitch = decoded[mip_record + 3u];
+-            let height = decoded[mip_record + 4u];
+-            let rx = clamp(x, ox, ox + pitch - 1u) - ox;
+-            let ry = clamp(y, oy, oy + height - 1u) - oy;
+-            return decoded[min(pixels + ry * pitch + rx, arrayLength(&decoded) - 1u)];
+-        }
+         return decoded[min(dec_base + (y << (s.tw + hd_shift)) + x, arrayLength(&decoded) - 1u)];
+     }
+     return convert(s, load_texel(addr(s.tf, x, y), k));
+@@ -951,7 +929,7 @@
+             let scale_f = f32(1u << hd_shift);
+             let uhd = uin * scale_f;
+             let vhd = vin * scale_f;
+-            if (!has(s, F_BILINEAR)) {
++            if (!has(s, F_BILINEAR) && !(s.tpsm == 0x14u && s.tbp == 0x34DFu)) {
+                 return fetch_at(s, texel_x_hd(s, i32(floor(uhd)), hd_shift), texel_y_hd(s, i32(floor(vhd)), hd_shift), k);
+             }
+             let u = uhd - 0.5;
+@@ -1017,49 +995,8 @@
+     l.maxu = s.maxu >> n;
+     l.minv = s.minv >> n;
+     l.maxv = s.maxv >> n;
+-    if (s.dec != 0xFFFFFFFFu && (s.dec & 0x80000000u) != 0u) {
+-        l.pack_level = n;
+-    } else {
+-        l.dec = 0xFFFFFFFFu;
+-    }
++    l.dec = 0xFFFFFFFFu;
+     return l;
+-}
+-
+-// Opt-in renderer regression probe. It exercises the actual sampling helpers,
+-// including replacement level selection, rather than a duplicate CPU formula.
+-@compute @workgroup_size(1)
+-fn pack_sampling_test() {
+-    for (var i = 0u; i < 4u; i = i + 1u) {
+-        scratch[i] = wrap_hd(i32(768u + i), 256, 3u, 63u, 192u, 2u);
+-    }
+-    scratch[4] = wrap_hd(-1, 256, 3u, 63u, 192u, 2u);
+-    scratch[5] = wrap_hd(-1, 256, 2u, 64u, 127u, 2u);
+-    var s: Setup;
+-    s.tw = 2u; s.th = 2u;
+-    s.dec = 0x80000000u;
+-    s.pack_level = 0u;
+-    s.mip_at = 0u;
+-    scratch[6] = fetch_at(s, 0u, 0u, 0u);
+-    scratch[7] = fetch_at(level_setup(s, 1u), 0u, 0u, 0u);
+-    s.flags = F_TME | F_BILINEAR;
+-    s.mip = 1u | (1u << 1u) | (5u << 5u) | (8u << 16u);
+-    let pick = mip_pick(s, 1.0);
+-    scratch[8] = pick.level;
+-    scratch[9] = u32(pick.frac * 1000.0);
+-    scratch[10] = blend_levels(sample(s, 0.5, 0.5, 0u),
+-                                sample(level_setup(s, 1u), 0.5, 0.5, 0u), pick.frac);
+-    scratch[11] = select(0u, 1u, mip_levels(s));
+-    s.tw = 0u; s.th = 0u;
+-    s.dec = 0xA0000028u;
+-    s.pack_level = 0u;
+-    s.modes = (3u << 24u) | (3u << 26u);
+-    s.flags = F_TME;
+-    for (var i = 0u; i < 4u; i = i + 1u) {
+-        scratch[12u + i] = sample(s, (f32(i) + 0.5) / 4.0, 0.125, 0u);
+-    }
+-    s.flags = s.flags | F_BILINEAR;
+-    scratch[16] = sample(s, 0.25, 0.125, 0u);
+-    scratch[17] = sample(s, 0.25001, 0.125, 0u);
+ }
+ 
+ fn blend_levels(a: u32, b: u32, f: f32) -> u32 {
+@@ -1313,6 +1250,18 @@
+             } else {
+                 t = blend_levels(t, c, p.frac);
+             }
++        }
++        // Scene-specific prototype: one atlas-derived border on the light glyph draw.
++        if (s.tpsm == 0x14u && s.tbp == 0x34DFu && at.r >= 20.0 && s.dec != 0xFFFFFFFFu) {
++            let inner = t >> 24u;
++            var outer = inner;
++            for (var j = 0u; j < 8u; j = j + 1u) {
++                let theta = f32(j) * 0.78539816339;
++                let neighbor = sample(s, u + cos(theta) * 0.7, v + sin(theta) * 0.7, k);
++                outer = max(outer, neighbor >> 24u);
++            }
++            let value = select(0u, min(255u, (255u * inner) / max(outer, 1u)), outer > 0u);
++            t = value | (value << 8u) | (value << 16u) | (outer << 24u);
+         }
+         let tr = i32(t & 0xFFu);
+         let tg = i32((t >> 8u) & 0xFFu);
+@@ -1718,6 +1667,9 @@
+             at = Attr(c.x, c.y, c.z, c.w, t.x, t.y, t.z, t.w, data[p + 24u]);
+         }
+     }
++    // Scene-specific readability experiment, not a general fix.
++
++    if (s.tpsm == 0x14u && s.tbp == 0x34DFu && at.r < 20.0 && at.g < 20.0 && at.b < 20.0) { return; }
+     plot(s, x, y, k, at);
+ }
+ 

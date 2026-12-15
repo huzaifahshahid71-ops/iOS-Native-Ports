@@ -1,0 +1,50 @@
+{
+ "desc": "Luigi's partners off (luigi_partners 0): lp_gate_screamy_las04_firebars's run with Vivian herself: the sliding bars waited out under her Veil, x 900 reached with no hit; no friend swapped in",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_MAP": "las_04",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "6,1,2,3,4,5,7"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 0
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 215 20 0",
+  "wait 30",
+  "until still 300",
+  "firebar_run 900 0 6000",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "firebar_run: the Veil: up at ",
+  "firebar_run: reached \\(\\S+ \\S+\\) after \\d+ frames, 0 hits",
+  "where: map 'las_04', .*control 1, .*partner 6 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "^\\[luigi_partners\\] \\S+ in partner slot",
+  "^\\[host_jobs\\] ",
+  "firebar_run: hit at ",
+  "firebar_run: the Veil never came"
+ ],
+ "timeout": 400,
+ "backend": "headless"
+}

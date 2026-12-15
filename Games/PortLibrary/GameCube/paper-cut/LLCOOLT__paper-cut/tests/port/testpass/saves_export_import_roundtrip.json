@@ -1,0 +1,30 @@
+{
+ "desc": "Export saves and Import saves on a real card (the full run's 02 checkpoint as file 1): every save written out as each release's .gci and as a .raw card image, and read back the same",
+ "groups": [
+  "saves",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "02_frankly"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_SAVES_ROUNDTRIP": "{out}/roundtrip"
+ },
+ "log_must": [
+  "^\\[saves\\] roundtrip ok",
+  "^\\[saves\\] roundtrip .*\\.gci \\(\\d+ bytes\\)"
+ ],
+ "timeout": 150
+}

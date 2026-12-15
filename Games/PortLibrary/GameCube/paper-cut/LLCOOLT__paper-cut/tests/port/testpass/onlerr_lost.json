@@ -1,0 +1,62 @@
+{
+ "desc": "playing together, the relay goes away for good (--restart 3:300 after the guest is in: cut, then nothing listening): the guest reconnects by itself first ('Connection lost: reconnecting...'), then, the online service gone past its grace (TTYD_SYNC_SERVICE_GRACE=5), 'Connection lost.' and 'Try again to rejoin the room.', with Try again, its own adventure and Title screen",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "online": {
+  "link": "relay",
+  "relay_args": [
+   "--restart",
+   "3:300"
+  ],
+  "relay_go": {
+   "role": "guest",
+   "log": "join: done after"
+  },
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 3900"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_SERVICE_GRACE": 5,
+     "TTYD_SYNC_END_PICK": "back"
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 3900"
+    ],
+    "env": {
+     "TTYD_SYNC_SERVICE_GRACE": 5,
+     "TTYD_SYNC_END_PICK": "title"
+    },
+    "log_must": [
+     "join: done after",
+     "quality: reconnecting",
+     "fail: shown lost \\(end\\): Connection lost\\. \\| Try again to rejoin the room\\.",
+     "end: chose \"Title screen\""
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

@@ -1,0 +1,61 @@
+{
+ "desc": "Adventure in numbers and Scrapbook (0.6.0 Labs, only these two on), German menus: the story past the credits in Rogueport (Back in Rogueport): its picture, then the whole adventure's card, which goes on its own; the Journal's Scrapbook shows the picture and the card. Shots: the card, the Scrapbook",
+ "groups": [
+  "journal",
+  "labs060"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "menu_language": 2
+ },
+ "env": {
+  "TTYD_LABS": "scrapbook,adventure_numbers,-progress_hub",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3200
+ },
+ "input": [
+  "wait 300",
+  "story_played 405",
+  "wait 200",
+  "shot adventure_card",
+  "wait 1300",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log up scrapbook 300",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot scrapbook_de",
+  "end"
+ ],
+ "expect_shots": [
+  "adventure_card",
+  "scrapbook_de"
+ ],
+ "log_must": [
+  "^\\[scrapbook\\] picture file\\d/405_4_0\\.png: Back in Rogueport \\(chapter 9, story 405\\)",
+  "^\\[numbers\\] adventure card: time \\d+:\\d\\d:\\d\\d, ",
+  "^\\[numbers\\] card closed",
+  "^\\[scrapbook\\] journal: 1 leaves \\(1 pictures\\)",
+  "^\\[progress\\] open: \\d+ of \\d+ plaques, \\d+ notes, [1-9]\\d* cards"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[scrapbook\\] cannot"
+ ],
+ "timeout": 260,
+ "start": "gor_01.s404.p1-2-3-4-5-6-7"
+}

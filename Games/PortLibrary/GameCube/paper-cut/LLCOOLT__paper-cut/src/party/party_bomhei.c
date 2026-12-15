@@ -1,0 +1,1363 @@
+// Bobbery (bomhei): partner init, follow and the bomb ability.
+#if defined(TARGET_PC) && !defined(PORT_MODS)
+#define PORT_HEADLESS_HOOKS 1 /* (headless: Paper Cut's own hooks on this file's functions, port/src/headless/hooks_headless.c) */
+#endif
+#include "port_hook.h"
+#include "version.h"
+#ifdef TARGET_PC
+#include "port/host_jobs.h" /* portFieldHostStateMasked: a Luigi friend's own move is not Bobbery's blast */
+#endif
+#include "mot/mot_damage.h"
+#include "driver/casedrv.h"
+#include "dolphin/types.h"
+#include "mario/mario.h"
+#include "mario/mario_party.h"
+#include "mario/mario_sbr.h"
+#include "mario/mariost.h"
+#include "memory.h"
+#include "party.h"
+#include "pc_call.h"
+#include "pmario_sound.h"
+#include "system.h"
+#include "driver/animdrv.h"
+#include "mario/mario_motion.h"
+#include "driver/camdrv.h"
+#include "driver/hitdrv.h"
+#include "driver/mobjdrv.h"
+#include <dolphin/mtx.h>
+#include <string.h>
+#include "party/party_hit.h"
+#include "party/party_move.h"
+#include "eff/eff_sandars.h"
+#include "driver/npcdrv.h"
+#include "evt/evt_cmd.h"
+#include "party/party_bomhei.h"
+#include "evt/evt_cam.h"
+#include <dolphin/pad.h>
+#if defined(PORT_MODS) || defined(PORT_HEADLESS_HOOKS)
+#include "port/hooks/src_party_party_bomhei.h"
+#endif
+
+#if VERSION >= VERSION_JP
+/** Height bob of Bobbery over Mario's head per frame of Mario's carry walk (M_W_7), in quarter units. */
+s32 m_w_7_sync[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 8, 7, 5, 3, 1, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 9, 8, 6, 4, 3, 2, 1, 0, 0, 0, 0, 0};
+#endif
+
+/** Camera shake of 600 ms (camera 4), run when Bobbery's blast hits a bomb rock (isBombRock). */
+EVT_BEGIN(longQuake_evt)
+    CALL(evt_cam_shake, 4, PTR((s32)0xF24A7A8F), PTR((s32)0xF24A7A8F), 600)
+    RETURN
+EVT_END()
+
+/** Shorter 200 ms camera shake, run for every other Bobbery blast. */
+static EVT_BEGIN(quake_evt)
+    CALL(evt_cam_shake, 4, PTR((s32)0xF24A7A8F), PTR((s32)0xF24A7A8F), 200)
+    RETURN
+EVT_END()
+
+#if VERSION <= VERSION_DEMO_JP
+// The demo defines the sync table after the quake scripts.
+s32 m_w_7_sync[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 8, 7, 5, 3, 1, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 9, 8, 6, 4, 3, 2, 1, 0, 0, 0, 0, 0};
+#endif
+
+/**
+ * Whether a hit object is something Bobbery's blast breaks:
+ * a MOBJ_BombRock map object, or a map collision part with a case (casedrv) waiting for CASE_COND_BOBBERY.
+ */
+static inline BOOL isBombRock(HitEntry* hit) {
+    CaseEntry* c;
+    if (hit == NULL) {
+        return FALSE;
+    }
+    if (hitGetAttr(hit) & HIT_ATTR_MOBJ) {
+        if (strcmp(mobjHitObjPtrToPtr(hit)->animName, "MOBJ_BombRock") == 0) {
+            return TRUE;
+        }
+    } else {
+        c = caseCheckHitObj2(hit);
+        if (c != NULL && c->conditionId == CASE_COND_BOBBERY) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+/** Stops Bobbery's two looping sounds. */
+static inline void bomheiStopSfx(PartyEntry* party) {
+    if ((u32)party->work.bomhei.sfxId != 0xFFFFFFFFU) {
+        psndSFXOff(party->work.bomhei.sfxId);
+        party->work.bomhei.sfxId = -1;
+    }
+    if ((u32)party->work.bomhei.sfxId2 != 0xFFFFFFFFU) {
+        psndSFXOff(party->work.bomhei.sfxId2);
+        party->work.bomhei.sfxId2 = -1;
+    }
+}
+
+/** Stops the sounds of a bomb use; the demo also has a third one, liftSfxId. */
+static inline void bomheiStopUseSfx(PartyEntry* party) {
+#if VERSION <= VERSION_DEMO_JP
+    if ((u32)party->work.bomhei.liftSfxId != 0xFFFFFFFFU) {
+        psndSFXOff(party->work.bomhei.liftSfxId);
+        party->work.bomhei.liftSfxId = -1;
+    }
+#endif
+    bomheiStopSfx(party);
+}
+
+#define BOMHEI_CLEAN_FLAGS(p)                 \
+    (p)->flags2 &= ~PARTY_DISP_FLAG_DIR_LOCK; \
+    (p)->flags &= ~PARTY_FLAG_FORCE_FALL;     \
+    (p)->flags &= ~PARTY_FLAG_IS_EVT_USE;     \
+    (p)->flags &= ~PARTY_FLAG_IS_BEING_USED;
+
+#define BOMHEI_FREE(p)                \
+    if ((p)->useStruct != NULL) {     \
+        __memFree(0, (p)->useStruct); \
+        (p)->useStruct = NULL;        \
+    }
+
+/**
+ * Party table bye handler: plays the goodbye sequence when Bobbery leaves the party,
+ * dropping Mario's carry flag and stopping the bomb sounds on the first frame,
+ * then switches to run mode 14 when the sequence ends.
+ */
+void PORT_HOOKABLE(bomhei_bye)(PartyEntry* party) {
+    if (party->trigFlags & PARTY_TRIG_FLAG_CHG_RUN_MODE) {
+        party->trigFlags &= ~PARTY_TRIG_FLAG_CHG_RUN_MODE;
+        partyGoodbyeInit(party);
+        party->playerPtr->flags &= ~(MARIO_FLAG_ACTIVE << 13);
+        bomheiStopUseSfx(party);
+    }
+    if (partyGoodbyeMain(party)) {
+        partyChgRunMode(party, 14);
+    }
+}
+
+/**
+ * Party table init handler: Bobbery is member kind 3, 28 units tall and wide,
+ * starts in idle state 100 with no bomb sounds playing.
+ */
+void PORT_HOOKABLE(bomhei_init)(PartyEntry* party) {
+    party->memberKind = PARTY_MEMBER_BOBBERY;
+    party->moveKind = 0;
+    party->height = 28.0f;
+    party->width = 28.0f;
+    party->work.bomhei.state = 100;
+    party->work.bomhei.liftSfxId = -1;
+    party->work.bomhei.sfxId = -1;
+    party->work.bomhei.sfxId2 = -1;
+}
+
+/**
+ * Bobbery's state for scripts (evt_party.c): 0 when there is no partner or Bobbery is out
+ * but not using his ability, 1 on the frame his bomb explodes (use motion 60),
+ * 2 otherwise (bomb in progress, or another partner is out).
+ */
+u8 PORT_HOOKABLE(bomheiGetStatus)() {
+    u32 partyId = marioGetPartyId();
+    PartyEntry* party = partyGetPtr(partyId);
+    u8 status = 2;
+
+    if (party == NULL || (party->currentMemberId == PARTY_MEMBER_BOBBERY && (party->flags & PARTY_FLAG_IS_BEING_USED) == 0)) {
+        status = 0;
+        return status;
+#ifdef TARGET_PC
+    } else if (portFieldHostStateMasked(party)) {
+        return status; /* 2, in use: a Luigi friend's own move is never Bobbery's blast (1), whatever its motion */
+#endif
+    } else if (party->useMotionId == 60) {
+        status = 1;
+    }
+    return status;
+}
+
+#if VERSION <= VERSION_DEMO_JP
+/** Party table exit handler (demo): drops Mario's carry flag, stops the bomb sounds and frees the use work. */
+void PORT_HOOKABLE(bomhei_exit)(PartyEntry* party) {
+    party->playerPtr->flags &= ~(MARIO_FLAG_ACTIVE << 13);
+    bomheiStopUseSfx(party);
+    BOMHEI_FREE(party);
+}
+
+/**
+ * Cancels a bomb in progress (demo): back to run mode 2 unless in run mode 9,
+ * clears the use flags and frees the use work.
+ * Called before plane, ship and bellows rides and on run-mode changes (party_move.c).
+ * Unlike the release versions it leaves Mario's carry flag and the sounds alone.
+ */
+void PORT_HOOKABLE(bomhei_use_cancel)() {
+    PartyEntry* p = partyGetPtr(marioGetPartyId());
+    if (p != NULL && p->currentMemberId == PARTY_MEMBER_BOBBERY && (p->flags & PARTY_FLAG_IS_BEING_USED)) {
+        if (p->runMode != 9) {
+            partyChgRunMode(p, 2);
+            p->moveMode = 0;
+        }
+        BOMHEI_CLEAN_FLAGS(p);
+        BOMHEI_FREE(p);
+    }
+}
+
+/**
+ * Cancels a bomb only while Mario is carrying Bobbery (demo),
+ * putting Mario back in his standing pose and stopping the sounds.
+ * Called when Mario takes damage (mot_damage.c).
+ */
+void PORT_HOOKABLE(bomhei_use_cancel2)() {
+    PartyEntry* p = partyGetPtr(marioGetPartyId());
+    if (p != NULL && p->currentMemberId == PARTY_MEMBER_BOBBERY && (p->flags & PARTY_FLAG_IS_BEING_USED) && (p->playerPtr->flags & (MARIO_FLAG_ACTIVE << 13))) {
+        p->playerPtr->flags &= ~(MARIO_FLAG_ACTIVE << 13);
+        marioChgPose("M_S_1");
+        if (p->runMode != 9) {
+            partyChgRunMode(p, 2);
+            p->moveMode = 0;
+        }
+        BOMHEI_CLEAN_FLAGS(p);
+        bomheiStopUseSfx(p);
+        BOMHEI_FREE(p);
+    }
+}
+
+/**
+ * Party table post-use handler (demo): drops Mario's carry flag with a standing pose,
+ * stops the sounds and frees the use work.
+ */
+void PORT_HOOKABLE(bomhei_use_post)(PartyEntry* party) {
+    MarioWork* mario = party->playerPtr;
+    if (mario->flags & (MARIO_FLAG_ACTIVE << 13)) {
+        mario->flags &= ~(MARIO_FLAG_ACTIVE << 13);
+        marioChgPose("M_S_1");
+    }
+    bomheiStopUseSfx(party);
+    BOMHEI_FREE(party);
+}
+
+static void bomhei_use_main(PartyEntry* party);
+static void mario_controll(PartyEntry* party);
+static HitEntry* check_front(PartyEntry* party);
+
+/**
+ * Party table use handler (demo), run every frame of the bomb ability:
+ * steps bomhei_use_main, keeps Bobbery on the ground while he walks or blows,
+ * faces him at the skull's tongue on Keelhaul Key's muj_05 (A_dokuro_bero),
+ * and drives Mario's carry poses unless Mario is in a damage motion (state 0x66).
+ */
+void PORT_HOOKABLE(bomhei_use)(PartyEntry* party) {
+    MarioWork* mario;
+
+    bomhei_use_main(party);
+    if ((party->useMotionId >= 30 && party->useMotionId <= 32) ||
+        (party->useMotionId >= 50 && party->useMotionId <= 51) || party->useMotionId == 60) {
+        partyChkGnd(party);
+        if (party->flags & PARTY_FLAG_IS_GROUNDED) {
+            partyChgMot(party, 0);
+            party->velY = 0.0f;
+        }
+        if (strcmp(gp->currentMapName, "muj_05") == 0 && party->hitobjStandOn != NULL &&
+            strcmp(hitGetName(party->hitobjStandOn), "A_dokuro_bero") == 0) {
+            party->targetDir = angleABf(party->position.x, party->position.z, 638.0f, 12.5f);
+            party->moveDir = party->targetDir;
+        }
+    }
+    if (party->flags & PARTY_FLAG_IS_BEING_USED) {
+        mario = party->playerPtr;
+        if (party->work.bomhei.state != 0x66) {
+            if (mario->currMotionId == MARIO_MOTION_DAMAGE || mario->currMotionId == MARIO_MOTION_DAMAGE_TOGE) {
+                party->work.bomhei.state = 0x66;
+            } else {
+                mario_controll(party);
+            }
+        }
+    }
+}
+#else
+/**
+ * Party table exit handler: drops Mario's carry flag and, if Bobbery's bomb is in progress,
+ * cancels it like bomhei_use_cancel.
+ */
+void PORT_HOOKABLE(bomhei_exit)(PartyEntry* party) {
+    PartyEntry* p;
+    party->playerPtr->flags &= ~(MARIO_FLAG_ACTIVE << 13);
+    p = partyGetPtr(marioGetPartyId());
+    if (p != NULL && p->currentMemberId == PARTY_MEMBER_BOBBERY && (p->flags & PARTY_FLAG_IS_BEING_USED)) {
+        p->playerPtr->flags &= ~(MARIO_FLAG_ACTIVE << 13);
+        if (p->runMode != 9) {
+            partyChgRunMode(p, 2);
+            p->moveMode = 0;
+        }
+        BOMHEI_CLEAN_FLAGS(p);
+        bomheiStopSfx(p);
+        BOMHEI_FREE(p);
+    }
+}
+
+/**
+ * Cancels a bomb in progress: drops Mario's carry flag, back to run mode 2 unless in run mode 9,
+ * clears the use flags, stops the fuse sounds and frees the use work.
+ * Called before plane, ship and bellows rides, on run-mode changes (party_move.c) and from bomhei_use.
+ */
+void PORT_HOOKABLE(bomhei_use_cancel)() {
+    PartyEntry* p = partyGetPtr(marioGetPartyId());
+    if (p != NULL && p->currentMemberId == PARTY_MEMBER_BOBBERY && (p->flags & PARTY_FLAG_IS_BEING_USED)) {
+        p->playerPtr->flags &= ~(MARIO_FLAG_ACTIVE << 13);
+        if (p->runMode != 9) {
+            partyChgRunMode(p, 2);
+            p->moveMode = 0;
+        }
+        BOMHEI_CLEAN_FLAGS(p);
+        bomheiStopSfx(p);
+        BOMHEI_FREE(p);
+    }
+}
+
+/**
+ * Cancels a bomb only while Mario is carrying Bobbery, putting Mario back in his standing pose.
+ * Called when Mario takes damage (mot_damage.c).
+ */
+void PORT_HOOKABLE(bomhei_use_cancel2)() {
+    PartyEntry* p = partyGetPtr(marioGetPartyId());
+    if (p != NULL && p->currentMemberId == PARTY_MEMBER_BOBBERY && (p->flags & PARTY_FLAG_IS_BEING_USED) && (p->playerPtr->flags & (MARIO_FLAG_ACTIVE << 13))) {
+        p->playerPtr->flags &= ~(MARIO_FLAG_ACTIVE << 13);
+        marioChgPose("M_S_1");
+        if (p->runMode != 9) {
+            partyChgRunMode(p, 2);
+            p->moveMode = 0;
+        }
+        BOMHEI_CLEAN_FLAGS(p);
+        bomheiStopSfx(p);
+        BOMHEI_FREE(p);
+    }
+}
+
+/**
+ * Party table post-use handler: if Bobbery was already flying off
+ * after his blast (use motion 70-99) puts him at his appear position,
+ * gives Mario a pose matching his motion (walk, run, jump or stand) if he was carrying, clears the use flags,
+ * flags a run-mode change and frees the use work.
+ */
+void PORT_HOOKABLE(bomhei_use_post)(PartyEntry* party) {
+    MarioWork* mario = party->playerPtr;
+    const char* name;
+    if (party->useMotionId >= 70 && party->useMotionId < 100) {
+        partyGetAppearPos(party, &party->position);
+    }
+    if (mario->flags & (MARIO_FLAG_ACTIVE << 13)) {
+        mario->flags &= ~(MARIO_FLAG_ACTIVE << 13);
+        if (mario->currMotionId == MARIO_MOTION_WALK) {
+            name = "M_W_1";
+        } else if (mario->currMotionId == MARIO_MOTION_DASH) {
+            name = "M_R_1";
+        } else if (mario->flags & (MARIO_FLAG_ACTIVE << 16)) {
+            name = "M_J_1B";
+        } else {
+            name = "M_S_1";
+        }
+        marioChgPose(name);
+    }
+    BOMHEI_CLEAN_FLAGS(party);
+    if (party->runMode != 9) {
+        party->moveMode = 0;
+        party->trigFlags |= PARTY_TRIG_FLAG_CHG_RUN_MODE;
+    }
+    party->playerPtr->flags &= ~(MARIO_FLAG_ACTIVE << 13);
+    bomheiStopSfx(party);
+    BOMHEI_FREE(party);
+}
+
+static void bomhei_use_main(PartyEntry* party);
+static void mario_controll(PartyEntry* party);
+static HitEntry* check_front(PartyEntry* party);
+
+/**
+ * Party table use handler, run every frame of the bomb ability:
+ * steps bomhei_use_main, keeps Bobbery on the ground while he walks or blows,
+ * faces him at the skull's tongue on Keelhaul Key's muj_05 (A_dokuro_bero) and drives Mario's carry poses.
+ * Cancels the bomb when Mario stands on a red or blue spring while carrying, loses control, is force- moved,
+ * or turns sideways through a slit while carrying.
+ */
+void PORT_HOOKABLE(bomhei_use)(PartyEntry* party) {
+    MarioWork* mario = party->playerPtr;
+    MapObjectEntry* mobj;
+
+    if (party->flags & PARTY_FLAG_IS_BEING_USED) {
+        bomhei_use_main(party);
+        if ((party->useMotionId >= 30 && party->useMotionId <= 32) ||
+            (party->useMotionId >= 50 && party->useMotionId <= 51) || party->useMotionId == 60) {
+            partyChkGnd(party);
+            if (party->flags & PARTY_FLAG_IS_GROUNDED) {
+                partyChgMot(party, 0);
+                party->velY = 0.0f;
+            }
+            if (strcmp(gp->currentMapName, "muj_05") == 0 && party->hitobjStandOn != NULL &&
+                strcmp(hitGetName(party->hitobjStandOn), "A_dokuro_bero") == 0) {
+                party->targetDir = angleABf(party->position.x, party->position.z, 638.0f, 12.5f);
+                party->moveDir = party->targetDir;
+            }
+        }
+        if (party->work.bomhei.state != 0x66) {
+            if (mario->currMotionId == MARIO_MOTION_DAMAGE || mario->currMotionId == MARIO_MOTION_DAMAGE_TOGE) {
+                party->work.bomhei.state = 0x66;
+                return;
+            }
+            mario_controll(party);
+        }
+        if (party->useMotionId <= 10 && mario->hitobjStandOn != NULL && (hitGetAttr(mario->hitobjStandOn) & HIT_ATTR_MOBJ)) {
+            mobj = mobjHitObjPtrToPtr(mario->hitobjStandOn);
+            if (strcmp(mobj->animName, "MOBJ_RedJumpStand") == 0 ||
+                strcmp(mobj->animName, "MOBJ_RedJumpStand2") == 0 ||
+                strcmp(mobj->animName, "MOBJ_BlueJumpStand") == 0 ||
+                strcmp(mobj->animName, "MOBJ_BlueJumpStand2") == 0) {
+                bomhei_use_cancel();
+                return;
+            }
+        }
+        if (!(party->flags & PARTY_FLAG_IS_EVT_USE) && marioKeyOffChk()) {
+            bomhei_use_cancel();
+        } else if (mario->forceMoveTimer != 0) {
+            bomhei_use_cancel();
+        } else if (party->useMotionId <= 10 && (mario->dispFlags & MARIO_DISP_FLAG_SLIT)) {
+            bomhei_use_cancel();
+        }
+    }
+}
+#endif
+
+// Bits of BomheiWork.flags (cleared when Bobbery is picked up).
+enum BomheiWorkFlag {
+    BOMHEI_FLAG_FUSE_SHORT = 0x2,   // 2.5 s left on the fuse (or splashed): the L_2 / W_2 poses
+    BOMHEI_FLAG_LAND_EXPLODE = 0x4, // Unknown: never set; on landing Bobbery would explode (use motion 50, not 30)
+    BOMHEI_FLAG_SPLASHED = 0x8,     // fell into deep water (marioSetSplash); cleared when he explodes
+};
+
+typedef struct BomheiWork {
+    u32 flags; // 0x0, BomheiWorkFlag bits
+    s32 timer; // 0x4
+} BomheiWork;
+
+typedef void (*MarioSetSplashByValueFn)(s32 kind, Vec pos);
+
+/** Negates a float; nothing in this file calls it. */
+static inline f32 bomheiNeg(f32 x) {
+    return -x;
+}
+
+/** Converts a float to s16; nothing in this file calls it. */
+static inline s16 bomheiToS16(f32 x) {
+    return x;
+}
+
+#define BWORK(p) ((BomheiWork*)(p)->useStruct)
+
+#if VERSION <= VERSION_DEMO_JP
+/**
+ * The demo checks only the first hit object present.
+ * Ends the fuse early when the first of Bobbery's front,
+ * head or floor hits present has attribute 0xC00 (use motion 60, explode)
+ * or his floor has 0x200 (use motion 40, the splash).
+ * 0x200 is the hazard water that sinks Mario (mario_hit.c, MARIO_MOTION_DAMAGE) and 0x800 the spikes
+ * (MARIO_MOTION_DAMAGE_TOGE). Guess: 0x400, the other bit of 0xC00, is a further hazard.
+ */
+static inline void bomheiChkHitAttr(PartyEntry* party) {
+    u32 attr;
+
+    if (party->hitobjFront != NULL) {
+        if (hitGetAttr(party->hitobjFront) & (HIT_ATTR_DAMAGE_LIQUID | HIT_ATTR_SPIKES)) {
+            party->useMotionId = 60;
+        }
+    } else if (party->hitobjHead != NULL) {
+        if (hitGetAttr(party->hitobjHead) & (HIT_ATTR_DAMAGE_LIQUID | HIT_ATTR_SPIKES)) {
+            party->useMotionId = 60;
+        }
+    } else if (party->hitobjStandOn != NULL) {
+        attr = hitGetAttr(party->hitobjStandOn);
+        if (attr & (HIT_ATTR_DAMAGE_LIQUID | HIT_ATTR_SPIKES)) {
+            party->useMotionId = 60;
+        } else if (attr & HIT_ATTR_DEEP_WATER) {
+            party->useMotionId = 40;
+        }
+    }
+}
+#else
+/**
+ * Ends the fuse early when Bobbery's front, head or floor hit has attribute 0xC00 (use motion 60, explode)
+ * or his floor has 0x200 (use motion 40, the splash); returns TRUE if it did.
+ * 0x200 is the hazard water that sinks Mario (mario_hit.c, MARIO_MOTION_DAMAGE) and 0x800 the spikes
+ * (MARIO_MOTION_DAMAGE_TOGE). Guess: 0x400, the other bit of 0xC00, is a further hazard.
+ */
+static inline BOOL bomheiChkHitAttr(PartyEntry* party) {
+    HitEntry* hit;
+    u32 attr;
+
+    hit = party->hitobjFront;
+    if (hit != NULL && (hitGetAttr(hit) & (HIT_ATTR_DAMAGE_LIQUID | HIT_ATTR_SPIKES))) {
+        party->useMotionId = 60;
+        return TRUE;
+    }
+    hit = party->hitobjHead;
+    if (hit != NULL && (hitGetAttr(hit) & (HIT_ATTR_DAMAGE_LIQUID | HIT_ATTR_SPIKES))) {
+        party->useMotionId = 60;
+        return TRUE;
+    }
+    hit = party->hitobjStandOn;
+    if (hit != NULL) {
+        attr = hitGetAttr(hit);
+        if (attr & (HIT_ATTR_DAMAGE_LIQUID | HIT_ATTR_SPIKES)) {
+            party->useMotionId = 60;
+            return TRUE;
+        }
+        if (attr & HIT_ATTR_DEEP_WATER) {
+            party->useMotionId = 40;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+#endif
+
+/**
+ * Holds Bobbery above Mario's head: 36 units up (plus a bob from m_w_7_sync while Mario plays the carry walk
+ * M_W_7), 6 behind along his facing, facing the same way as Mario.
+ */
+static inline void bomheiSetHoldPos(PartyEntry* party) {
+    MarioWork* mario = party->playerPtr;
+    f32 height = 36.0f;
+
+    if (strcmp(mario->animName, "M_W_7") == 0) {
+        height += m_w_7_sync[party->work.bomhei.syncFrame] / 4.0f;
+    }
+    party->position.x = mario->position.x;
+    party->position.y = mario->position.y + height;
+    party->position.z = mario->position.z;
+    movePos(&party->position.x, &party->position.z, -6.0f, toMovedirSimple(mario->displayDirectionTarget));
+    party->position.z += 2.0f;
+    party->displayDirectionTarget = mario->displayDirectionTarget;
+    party->displayDirection = mario->displayDirection;
+}
+
+/**
+ * The bomb ability's motion steps (party->useMotionId).
+ * 0-2: Bobbery hops onto Mario's head; 10: held there with a 3 s fuse while X is held;
+ * 20-22: thrown 38 units ahead on release; 30-32: walks forward slowly (X again cuts the fuse to 0.5 s);
+ * 40-42: lands in water with a splash; 50-51: A_3 last-moment pose for 40 frames,
+ * then check_front picks the hit; 60: the blast (Sanders effect at the partner attack level, camera shake,
+ * field enemy hit); 70-71: flies off the top of the screen; 80-82: 0.8 s later drops back near Mario; 100: done.
+ */
+static void bomhei_use_main(PartyEntry* party) {
+    MarioWork* mario = party->playerPtr;
+    f32 x, z;
+    f32 tmp;
+
+    if (party->trigFlags & PARTY_TRIG_FLAG_CHG_RUN_MODE) {
+        party->trigFlags &= ~PARTY_TRIG_FLAG_CHG_RUN_MODE;
+#if VERSION >= VERSION_JP
+        party->flags &= ~(PARTY_FLAG_IS_JUMPING | PARTY_FLAG_IS_FALLING | PARTY_FLAG_IS_STEPPING);
+        party->flags &= ~(PARTY_FLAG_DISABLE_FRONT_WALL_CHK | PARTY_FLAG_FORCE_FALL);
+        party->flags &= ~PARTY_FLAG_DISABLE_FLOORS;
+#endif
+        party->useStruct = __memAlloc(HEAP_DEFAULT, sizeof(BomheiWork));
+        memset(party->useStruct, 0, sizeof(BomheiWork));
+        party->useMotionId = 0;
+    }
+
+    switch (party->useMotionId) {
+        case 0:
+            party->useMotionId = 1;
+            party->work.bomhei.state = 100;
+            party->work.bomhei.timer = 0;
+            party->moveFrames = 4;
+            BWORK(party)->timer = 0;
+            BWORK(party)->flags = 0;
+            partyChgPose(party, "R_1");
+        case 1:
+            party->moveTarget = mario->position;
+            movePos(&party->moveTarget.x, &party->moveTarget.z, -6.0f, toMovedirSimple(mario->displayDirectionTarget));
+            party->position.x += (party->moveTarget.x - party->position.x) / party->moveFrames;
+            party->position.y += (party->moveTarget.y - party->position.y) / party->moveFrames;
+            party->position.z += (party->moveTarget.z - party->position.z) / party->moveFrames;
+            if (--party->moveFrames > 0) {
+                break;
+            }
+            party->moveFrames = 9;
+            x = mario->position.x;
+            z = mario->position.z;
+            movePos(&x, &z, -6.0f, toMovedirSimple(mario->displayDirectionTarget));
+            party->moveSpeed = distABf(party->position.x, party->position.z, x, z) / 18.0f;
+            party->targetDir = angleABf(party->position.x, party->position.z, x, z);
+            party->moveDir = party->targetDir;
+            party->velY = 7.5f;
+            tmp = 0.8333333f;
+            party->accelY = -tmp;
+            partyChgPose(party, "J_1A");
+            party->useMotionId = 2;
+            party->work.bomhei.state = 10;
+            break;
+        case 2:
+            party->position.y += party->velY;
+            party->velY += party->accelY;
+            if (--party->moveFrames > 0) {
+                break;
+            }
+            party->flags2 |= PARTY_DISP_FLAG_DIR_LOCK;
+            partyChgPose(party, "L_1");
+            BWORK(party)->timer = (s16)sysMsec2Frame(3000);
+            party->useMotionId = 10;
+            party->work.bomhei.state = 20;
+            break;
+        case 10:
+            if (BWORK(party)->flags & BOMHEI_FLAG_FUSE_SHORT) {
+                partyChgPose(party, "L_2");
+            }
+            bomheiSetHoldPos(party);
+            bomheiChkHitAttr(party);
+#if VERSION <= VERSION_DEMO_JP
+            if ((party->flags & PARTY_FLAG_IS_EVT_USE) || !(mario->buttonHold & PAD_BUTTON_X)) {
+#else
+            if ((party->flags & PARTY_FLAG_IS_EVT_USE) ||
+                (mario->hitobjStandOn != NULL && mario->airTimer == 0 && !(mario->buttonHold & PAD_BUTTON_X))) {
+#endif
+                party->useMotionId = 20;
+            }
+            break;
+    }
+
+    switch (party->useMotionId) {
+        case 20:
+#if VERSION <= VERSION_DEMO_JP
+            party->work.bomhei.liftSfxId = psndSFXOn_3D((const char*)0x939, &party->playerPtr->position);
+#else
+            psndSFXOn_3D((const char*)0x939, &party->playerPtr->position);
+#endif
+            party->work.bomhei.state = 30;
+            party->useMotionId = 21;
+            x = party->position.x;
+            z = party->position.z;
+            movePos(&x, &z, 38.0f, toMovedirSimple(mario->displayDirectionTarget));
+            party->moveSpeed = distABf(party->position.x, party->position.z, x, z) / 20.0f;
+            party->targetDir = angleABf(party->position.x, party->position.z, x, z);
+            party->moveDir = party->targetDir;
+            party->velY = 3.5555556f;
+            tmp = 0.35555556f;
+            party->accelY = -tmp;
+            tmp = 10.5f;
+            party->moveFrames = (s16)tmp;
+            party->flags2 &= ~PARTY_DISP_FLAG_DIR_LOCK;
+            party->flags |= PARTY_FLAG_IS_JUMPING;
+            bomheiChkHitAttr(party);
+            break;
+        case 21:
+            partyMoveNoHosei(party);
+            if (--party->moveFrames > 0) {
+                bomheiChkHitAttr(party);
+                break;
+            }
+            party->velY = 0.0f;
+            party->accelY = -0.33333334f;
+            tmp = 10.5f;
+            party->moveFrames = (s16)tmp;
+            party->flags &= ~PARTY_FLAG_IS_JUMPING;
+            if (party->hitobjStandOn != NULL) {
+                party->useMotionId = 30;
+            } else {
+                party->useMotionId = 22;
+            }
+            bomheiChkHitAttr(party);
+            break;
+        case 22:
+            partyMoveNoHosei(party);
+#if VERSION <= VERSION_DEMO_JP
+            if (party->hitobjStandOn != NULL) {
+                party->useMotionId = !(BWORK(party)->flags & BOMHEI_FLAG_LAND_EXPLODE) ? 30 : 50;
+            }
+            bomheiChkHitAttr(party);
+#else
+            if (party->hitobjStandOn != NULL && !bomheiChkHitAttr(party)) {
+                party->useMotionId = !(BWORK(party)->flags & BOMHEI_FLAG_LAND_EXPLODE) ? 30 : 50;
+            }
+#endif
+            break;
+        case 30:
+            party->moveFrames = sysMsec2Frame(200);
+            party->useMotionId = 31;
+        case 31:
+            if (!(party->flags & PARTY_FLAG_IS_EVT_USE) && (gp->buttonNew[0] & PAD_BUTTON_X)) {
+                BWORK(party)->timer = (s16)(sysMsec2Frame(500) + 1);
+                party->useMotionId = 50;
+            }
+            partyChgPose(party, "S_1");
+            if (--party->moveFrames > 0) {
+                bomheiChkHitAttr(party);
+                break;
+            }
+            party->useMotionId = 32;
+        case 32:
+            if (!(party->flags & PARTY_FLAG_IS_EVT_USE) && (gp->buttonNew[0] & PAD_BUTTON_X)) {
+                BWORK(party)->timer = (s16)(sysMsec2Frame(500) + 1);
+            }
+            partyChgPose(party, !(BWORK(party)->flags & BOMHEI_FLAG_FUSE_SHORT) ? "W_1" : "W_2");
+            party->moveSpeed = 0.6f;
+            partyMove(party);
+            if (BWORK(party)->timer <= 0) {
+                party->useMotionId = 50;
+            }
+            bomheiChkHitAttr(party);
+            break;
+    }
+
+#if VERSION <= VERSION_DEMO_JP
+    if (BWORK(party)->timer > 0) {
+        BWORK(party)->timer--;
+        if (BWORK(party)->timer == (s16)sysMsec2Frame(2500)) {
+            BWORK(party)->flags |= BOMHEI_FLAG_FUSE_SHORT;
+            party->work.bomhei.sfxId = psndSFXOn_3D((const char*)0x93C, &party->playerPtr->position);
+#else
+    if (party->useMotionId < 50 && BWORK(party)->timer > 0) {
+        BWORK(party)->timer--;
+        if (BWORK(party)->timer == (s16)sysMsec2Frame(2500)) {
+            BWORK(party)->flags |= BOMHEI_FLAG_FUSE_SHORT;
+            if ((u32)party->work.bomhei.sfxId2 == 0xFFFFFFFFU) {
+                party->work.bomhei.sfxId = psndSFXOn_3D((const char*)0x93C, &party->playerPtr->position);
+            }
+#endif
+        } else if (BWORK(party)->timer == (s16)sysMsec2Frame(500)) {
+            party->useMotionId = 50;
+            if (mario->flags & MARIO_FLAG_IS_CARRYING_BOBBERY) {
+                party->work.bomhei.state = 40;
+            } else {
+                party->useMotionId = 50;
+            }
+        }
+    }
+
+    switch (party->useMotionId) {
+        case 40:
+            if ((u32)party->work.bomhei.sfxId != 0xFFFFFFFFU) {
+                psndSFXOff(party->work.bomhei.sfxId);
+                party->work.bomhei.sfxId = -1;
+            }
+            // FAKE: the Vec goes by value (a pointer to a stack copy, which is what the real `Vec*` receives);
+            // passing &party->position changes the frame of this function and its inlined callers
+            PCCALL(((MarioSetSplashByValueFn)marioSetSplash)(0, party->position), marioSetSplash(0, &party->position));
+            BWORK(party)->flags |= BOMHEI_FLAG_SPLASHED;
+            BWORK(party)->timer = (s16)(sysMsec2Frame(500) + 30);
+            BWORK(party)->flags |= BOMHEI_FLAG_FUSE_SHORT;
+            party->flags |= PARTY_FLAG_FORCE_FALL;
+            party->useMotionId = 41;
+            party->moveFrames = 6;
+            break;
+        case 41:
+            party->position.y += party->velY;
+            party->velY += party->accelY;
+            if (--party->moveFrames <= 0) {
+                party->useMotionId = 42;
+                party->velY = 0.0f;
+                party->accelY = 0.0f;
+            }
+        case 42:
+            tmp = 0.1f * (-1.0f - party->moveSpeed);
+            party->moveSpeed += tmp;
+            if (party->moveSpeed <= 0.0f) {
+                party->moveSpeed = 0.0f;
+            }
+            break;
+    }
+
+    switch (party->useMotionId) {
+        case 50:
+            if ((u32)party->work.bomhei.sfxId != 0xFFFFFFFFU) {
+                psndSFXOff(party->work.bomhei.sfxId);
+                party->work.bomhei.sfxId = -1;
+            }
+#if VERSION <= VERSION_DEMO_JP
+            party->work.bomhei.sfxId2 = psndSFXOn_3D((const char*)0x93D, &party->playerPtr->position);
+#else
+            if ((u32)party->work.bomhei.sfxId2 == 0xFFFFFFFFU) {
+                party->work.bomhei.sfxId2 = psndSFXOn_3D((const char*)0x93D, &party->playerPtr->position);
+            }
+#endif
+            partyChgPose(party, "A_3");
+            party->useMotionId = 51;
+            party->moveFrames = 40;
+        case 51:
+            if (!(mario->flags & MARIO_FLAG_IS_CARRYING_BOBBERY)) {
+                if (party->flags & PARTY_FLAG_IS_GROUNDED) {
+                    party->moveSpeed = 0.0f;
+                }
+                partyMove(party);
+            } else {
+                bomheiSetHoldPos(party);
+            }
+            if (--party->moveFrames > 0) {
+                bomheiChkHitAttr(party);
+                break;
+            }
+            if ((u32)party->work.bomhei.sfxId2 != 0xFFFFFFFFU) {
+                psndSFXOff(party->work.bomhei.sfxId2);
+                party->work.bomhei.sfxId2 = -1;
+            }
+            BWORK(party)->flags &= ~BOMHEI_FLAG_FUSE_SHORT;
+            party->hitobjAction = check_front(party);
+            if (mario->flags & MARIO_FLAG_IS_CARRYING_BOBBERY) {
+                mario->flags &= ~MARIO_FLAG_IS_CARRYING_BOBBERY;
+            }
+            party->flags &= ~PARTY_FLAG_IS_FALLING;
+            BWORK(party)->flags &= ~BOMHEI_FLAG_SPLASHED;
+            party->useMotionId = 60;
+            break;
+    }
+
+    switch (party->useMotionId) {
+        case 60: {
+            EffectEntry* eff;
+            bomheiStopSfx(party);
+#if VERSION >= VERSION_JP
+            psndSFXOn_3D((const char*)0x93B, &party->position);
+#endif
+            BWORK(party)->timer = 0;
+            party->moveSpeed = 0.0f;
+            partyMove(party);
+            if (isBombRock(party->hitobjAction)) {
+                evtEntryType(longQuake_evt, 0, 0, 0);
+            } else {
+                evtEntryType(quake_evt, 0, 0, 0);
+            }
+#if VERSION <= VERSION_DEMO_JP
+            psndSFXOn_3D((const char*)0x93B, &party->position);
+#endif
+            eff = effSandarsEntry(pouchGetPartyAttackLv((PartyId)3), party->position.x,
+                                  party->position.y + party->height, party->position.z, 0.0f);
+            ((EffSandarsWork*)eff->userdata)->camId = party->camId;
+            fbatSandersBombTriggerOn();
+            party->useMotionId = 70;
+            break;
+        }
+        case 70:
+            party->moveSpeed = 0.0f;
+            party->velY = 8.0f;
+            party->accelY = 0.0f;
+            party->moveFrames = 60;
+            party->useMotionId = 71;
+        case 71: {
+            f32 sx, sy, sz;
+            party->position.y += party->velY;
+            marioGetScreenPos(party->position, &sx, &sy, &sz);
+            if (sy <= -300.0f) {
+                party->moveFrames = sysMsec2Frame(800);
+                party->useMotionId = 80;
+            }
+            break;
+        }
+        case 80:
+            if (--party->moveFrames <= 0) {
+                Vec pos;
+#if VERSION <= VERSION_DEMO_JP
+                partyGetReturnPos(&pos);
+#else
+                partyGetAppearPos(party, &pos);
+#endif
+                party->position.x = pos.x;
+                party->position.y = 200.0f + pos.y;
+                party->position.z = pos.z;
+                party->velY = 0.0f;
+                party->accelY = -1.0f;
+                party->moveSpeed = 0.0f;
+                party->flags &= ~PARTY_FLAG_IS_JUMPING;
+                party->flags |= PARTY_FLAG_IS_FALLING;
+                party->flags |= PARTY_FLAG_FORCE_FALL;
+                partyChgPose(party, "J_1B");
+                party->useMotionId = 81;
+            }
+            break;
+        case 81: {
+            HitEntry* hit;
+            f32 limit;
+#if VERSION <= VERSION_DEMO_JP
+            f32 groundY, dropDepth;
+#endif
+            f32 sx, sy, sz;
+            if (37.0f + mario->position.y > party->position.y) {
+                party->flags &= ~PARTY_FLAG_FORCE_FALL;
+            }
+#if VERSION <= VERSION_DEMO_JP
+            hit = _partySearchGround(party, &groundY, &dropDepth, 11.0f, party->velY);
+#else
+            hit = _partySearchGround(party, 11.0f, party->velY);
+#endif
+            limit = mario->screenY - 25.0f;
+            marioGetScreenPos(party->position, &sx, &sy, &sz);
+            if (sy > limit) {
+                party->flags &= ~PARTY_FLAG_FORCE_FALL;
+            } else if (hit != NULL) {
+                party->hitobjStandOn = hit;
+                party->flags &= ~PARTY_FLAG_FORCE_FALL;
+            }
+            partyMove(party);
+            if (party->velY <= -6.0f) {
+                party->accelY = 0.0f;
+                party->velY = -6.0f;
+            }
+            if (!(party->flags & PARTY_FLAG_FORCE_FALL)) {
+                if (party->position.y < -2000.0f) {
+                    party->position = mario->position;
+                    party->position.y += 200.0f;
+                    party->flags &= ~(PARTY_FLAG_IS_JUMPING | PARTY_FLAG_IS_FALLING | PARTY_FLAG_IS_STEPPING);
+                }
+                if (party->hitobjStandOn != NULL && !((hitGetAttr(party->hitobjStandOn) >> 9) & 1)) {
+                    partyChgPose(party, "F_1");
+                    party->useMotionId = 82;
+                    party->moveFrames = 30;
+                    psndSFXOn_3D((const char*)0x93A, &party->position);
+                }
+            }
+            break;
+        }
+        case 82:
+            if (--party->moveFrames <= 0) {
+                party->useMotionId = 100;
+            }
+            partyMove(party);
+            break;
+        case 100:
+            partyChgRunMode(party, 2);
+            party->moveMode = 0;
+            party->flags2 &= ~PARTY_DISP_FLAG_DIR_LOCK;
+            party->flags &= ~PARTY_FLAG_IS_EVT_USE;
+            party->flags &= ~PARTY_FLAG_IS_BEING_USED;
+            BOMHEI_FREE(party);
+            break;
+    }
+}
+
+/**
+ * Returns 0 while Bobbery's bomb is at a stage where marioCheckMenuDisable must keep the menu shut (being
+ * lifted, carried, thrown, the blast, flying off); 1 otherwise or when Bobbery is not in use.
+ */
+s32 PORT_HOOKABLE(mario_bomhei_keychk)() {
+    MarioWork* mario = marioGetPtr();
+    PartyEntry* p = partyGetPtr(marioGetPartyId());
+    u8 m;
+    if (p == NULL)
+        return 1;
+    if (p->currentMemberId != PARTY_MEMBER_BOBBERY)
+        return 1;
+    if ((p->flags & PARTY_FLAG_IS_BEING_USED) == 0)
+        return 1;
+    m = p->work.bomhei.state;
+    if (m == 10 || (m >= 20 && m <= 21) || m == 101 || (m >= 40 && m <= 41) || (m >= 30 && m <= 36))
+        return 0;
+    m = p->useMotionId;
+    if ((m >= 50 && m <= 51) || m == 60 || (m >= 70 && m <= 71))
+        return 0;
+    return 1;
+}
+
+/**
+ * Returns 0 while Bobbery is being lifted or thrown, so marioChkKey ignores Mario's buttons;
+ * 1 otherwise or when Bobbery is not in use.
+ */
+s32 PORT_HOOKABLE(mario_bomhei_keychk2)() {
+    MarioWork* mario = marioGetPtr();
+    PartyEntry* p = partyGetPtr(marioGetPartyId());
+    u8 m;
+    if (p == NULL)
+        return 1;
+    if (p->currentMemberId != PARTY_MEMBER_BOBBERY)
+        return 1;
+    if ((p->flags & PARTY_FLAG_IS_BEING_USED) == 0)
+        return 1;
+    m = p->work.bomhei.state;
+    if (m == 10 || m == 101 || (m >= 30 && m <= 36))
+        return 0;
+    return 1;
+}
+
+/**
+ * Drives Mario's side of the bomb (party->work.bomhei.state):
+ * 10 lift pose, 20-21 carrying (syncs the M_W_7 walk frame with the bob table),
+ * 40-41 a 40-frame stand when the fuse runs out in his hands,
+ * 30-36 the throw pose M_C_1 and its 50+10 frame recovery; 100 is idle.
+ */
+static void mario_controll(PartyEntry* party) {
+    MarioWork* mario = party->playerPtr;
+    s32 cnt;
+
+    switch (party->work.bomhei.state) {
+        case 10:
+            marioAdjustMoveDir();
+            marioChgPose("M_U_2");
+            mario->flags |= MARIO_FLAG_IS_CARRYING_BOBBERY;
+            party->work.bomhei.state = 101;
+            break;
+        case 20:
+            mario->flags |= MARIO_FLAG_IS_CARRYING_BOBBERY;
+            party->work.bomhei.state = 21;
+            break;
+        case 21:
+            if (strcmp(mario->animName, "M_W_7") == 0) {
+                animPoseSetLocalTime(mario->paperAnimGroupId[marioAnimeId()], party->work.bomhei.syncFrame);
+                cnt = party->work.bomhei.syncFrame + 1;
+                party->work.bomhei.syncFrame = cnt;
+                if ((u8)cnt >= 40) {
+                    party->work.bomhei.syncFrame = 0;
+                }
+            } else {
+                party->work.bomhei.syncFrame = 0;
+            }
+            break;
+        case 40:
+            marioChgMot(MARIO_MOTION_STAY);
+            party->work.bomhei.state = 41;
+            party->work.bomhei.timer = 40;
+            break;
+        case 41:
+            if (--party->work.bomhei.timer <= 0) {
+                marioChgMot(MARIO_MOTION_STAY);
+                party->work.bomhei.state = 100;
+            }
+            break;
+        case 30:
+            marioChgMot(MARIO_MOTION_STAY);
+            party->work.bomhei.state = 31;
+            break;
+        case 31:
+            marioChgPose("M_C_1");
+            mario->flags &= ~MARIO_FLAG_IS_CARRYING_BOBBERY;
+            party->work.bomhei.timer = 50;
+            party->work.bomhei.state = 32;
+            break;
+        case 32:
+            if (--party->work.bomhei.timer <= 0) {
+                party->work.bomhei.state = 36;
+                party->work.bomhei.timer = 10;
+            }
+            break;
+        case 36:
+            animPoseSetLocalTime(mario->paperAnimGroupId[marioAnimeId()], party->work.bomhei.timer);
+            if (--party->work.bomhei.timer < 0) {
+                marioChgMot(MARIO_MOTION_STAY);
+                party->work.bomhei.state = 100;
+            }
+            break;
+    }
+}
+
+#if VERSION <= VERSION_DEMO_JP
+/**
+ * The demo probes straight down from the moved point and keeps the point itself.
+ * Whether there is floor without attribute 0xE00 just below the point dist units from pos along angle;
+ * if so moves pos there (the demo keeps the probed height, it does not snap to the floor).
+ */
+static inline BOOL bomheiChkReturnGround(Vec* pos, f32 dist, f32 angle) {
+    f32 x, y, z;
+    f32 hx, hy, hz, d, nx, ny, nz;
+    HitEntry* hit;
+
+    marioGetPtr();
+    x = pos->x;
+    y = pos->y;
+    z = pos->z;
+    movePos(&x, &z, dist, angle);
+    d = 4.0f;
+    hit = hitCheckFilter(NULL, &hx, &hy, &hz, &d, &nx, &ny, &nz, x, 2.0f + y, z, 0.0f, -1.0f, 0.0f);
+    if (hit != NULL && !(hitGetAttr(hit) & (HIT_ATTR_DEEP_WATER | HIT_ATTR_DAMAGE_LIQUID | HIT_ATTR_SPIKES))) {
+        pos->x = x;
+        pos->y = y;
+        pos->z = z;
+        return TRUE;
+    }
+    return FALSE;
+}
+#else
+/**
+ * Whether there is floor without attribute 0xE00 just below the point dist units from pos along angle;
+ * if so moves pos to the floor hit, rounded to 1/1000.
+ */
+static inline BOOL bomheiChkReturnGround(Vec* pos, f32 dist, f32 angle) {
+    HitCheckQuery query;
+    HitEntry* hit;
+    f32 x, z;
+    f32 rf;
+
+    marioGetPtr();
+    x = pos->x;
+    z = pos->z;
+    movePos(&x, &z, dist, angle);
+    query.targetDistance = 4.0f;
+    {
+        Vec start = {0.0f, 0.0f, 0.0f};
+        Vec dir = {0.0f, -1.0f, 0.0f};
+        start.x = x;
+        start.y = 2.0f + pos->y;
+        start.z = z;
+        query.targetPos = start;
+        query.targetDir = dir;
+    }
+    hit = hitCheckVecFilter(&query, NULL);
+    if (hit != NULL && !(hitGetAttr(hit) & (HIT_ATTR_DEEP_WATER | HIT_ATTR_DAMAGE_LIQUID | HIT_ATTR_SPIKES))) {
+        if (query.hitPos.x >= 0.0f) {
+            rf = 0.5f;
+        } else {
+            rf = -0.5f;
+        }
+        pos->x = (s32)((1000.0f * query.hitPos.x) + rf) / 1000.0f;
+        if (query.hitPos.y >= 0.0f) {
+            rf = 0.5f;
+        } else {
+            rf = -0.5f;
+        }
+        pos->y = (s32)((1000.0f * query.hitPos.y) + rf) / 1000.0f;
+        if (query.hitPos.z >= 0.0f) {
+            rf = 0.5f;
+        } else {
+            rf = -0.5f;
+        }
+        pos->z = (s32)((1000.0f * query.hitPos.z) + rf) / 1000.0f;
+        return TRUE;
+    }
+    return FALSE;
+}
+#endif
+
+/**
+ * Where a partner reappears next to Mario after leaving the screen (Bobbery after his blast in the demo,
+ * Koops and the party_motion fall-ins): 6 units along Mario's yaw,
+ * else behind or in front of him at his collision radius,
+ * whichever has no wall and floor that passes bomheiChkReturnGround; else behind him at that radius.
+ */
+void PORT_HOOKABLE(partyGetReturnPos)(Vec* out) {
+    MarioWork* mario = marioGetPtr();
+    f32 x, z, s, c;
+    f32 hx, hy, hz, dist, nx, ny, nz;
+    f32 y;
+    f32 angle;
+    Vec p;
+
+    x = mario->position.x;
+    y = 2.0f + mario->position.y;
+    z = mario->position.z;
+    dist = mario->wPlayerCollisionBox.x;
+    angle = mario->targetYaw;
+    sincosf(&s, &c, angle);
+    if (hitCheckFilter(NULL, &hx, &hy, &hz, &dist, &nx, &ny, &nz, x, y, z, s, 0.0f, c) == NULL) {
+        p = mario->position;
+        if (bomheiChkReturnGround(&p, 6.0f, angle)) {
+            out->x = p.x;
+            out->y = p.y;
+            out->z = p.z;
+            return;
+        }
+    }
+
+    x = mario->position.x;
+    y = 2.0f + mario->position.y;
+    z = mario->position.z;
+    dist = mario->wPlayerCollisionBox.x;
+    angle = revise360(toMovedirSimple(mario->displayDirectionTarget) - 180.0f);
+    sincosf(&s, &c, angle);
+    if (hitCheckFilter(NULL, &hx, &hy, &hz, &dist, &nx, &ny, &nz, x, y, z, s, 0.0f, c) == NULL) {
+        p = mario->position;
+        if (bomheiChkReturnGround(&p, mario->wPlayerCollisionBox.x, angle)) {
+            out->x = p.x;
+            out->y = p.y;
+            out->z = p.z;
+            return;
+        }
+    }
+
+    angle = toMovedirSimple(mario->displayDirectionTarget);
+    sincosf(&s, &c, angle);
+    if (hitCheckFilter(NULL, &hx, &hy, &hz, &dist, &nx, &ny, &nz, x, y, z, s, 0.0f, c) == NULL) {
+        p = mario->position;
+        if (bomheiChkReturnGround(&p, mario->wPlayerCollisionBox.x, angle)) {
+            out->x = p.x;
+            out->y = p.y;
+            out->z = p.z;
+            return;
+        }
+    }
+
+    x = mario->position.x;
+    z = mario->position.z;
+    movePos(&x, &z, mario->wPlayerCollisionBox.x, revise360(180.0f + mario->targetYaw));
+    out->x = x;
+    out->y = mario->position.y;
+    out->z = z;
+}
+
+/**
+ * Picks the hit object Bobbery's blast acts on (party->hitobjAction, read by the case triggers):
+ * a bomb rock within 30 units (50 when the direction is sideways to the camera) in eight directions around his
+ * facing, else the floor below if it is a bomb rock or any floor, else his floor hit.
+ */
+static HitEntry* check_front(PartyEntry* party) {
+    const s32 angles[8] = {0, 45, -45, 90, -90, 135, -135, 180};
+    static const Vec down = {0.0f, -1.0f, 0.0f};
+    HitCheckQuery q;
+    f32 height;
+    HitEntry* hit;
+    HitEntry* found = NULL;
+    HitEntry* last = NULL;
+    f32 movedir;
+    f32 ang;
+    f32 lim;
+    u32 i;
+
+    height = 0.8f * party->height;
+    movedir = partyToMovedir(party, party->displayDirection);
+    for (i = 0; i < 8; i++) {
+        sincosf(&q.targetDir.x, &q.targetDir.z, movedir + (f32)angles[i]);
+        q.targetDir.y = 0.0f;
+        q.targetPos = party->position;
+        q.targetPos.y = q.targetPos.y + height;
+        q.targetDistance = 100.0f;
+        hit = hitCheckVecFilter(&q, NULL);
+        if (hit != NULL) {
+            ang = revise360(movedir + (f32)angles[i] - camGetPtr(CAMERA_3D)->viewYaw);
+            if ((ang >= 60.0f && ang <= 120.0f) || (ang >= 240.0f && ang <= 300.0f)) {
+                lim = 50.0f;
+            } else {
+                lim = 30.0f;
+            }
+            if (q.targetDistance <= lim && isBombRock(hit)) {
+                return hit;
+            }
+            found = NULL;
+        }
+    }
+
+    q.targetPos = party->position;
+    q.targetDir = down;
+    q.targetDistance = 2.0f + height;
+    hit = hitCheckVecFilter(&q, NULL);
+    if (hit != NULL) {
+        if (isBombRock(hit)) {
+            return hit;
+        }
+        last = hit;
+    }
+
+    hit = party->hitobjStandOn;
+    if (hit != NULL && isBombRock(hit)) {
+        return hit;
+    }
+    if (found != NULL) {
+        return found;
+    }
+    if (last != NULL) {
+        return last;
+    }
+    return hit;
+}
+
+#if defined(TARGET_PC) && VERSION > VERSION_DEMO_JP
+/* Players 3 and 4's Bobbery (port/src/common/coop_abilities_pc.c): his blast where he stands, never in Mario's arms.
+ * bomhei_use_main's explosion (use motion 60) on this entry: the sound, the quake (the long one at a bomb rock),
+ * the effect, and what it breaks: check_front's pick (his hitobjAction, as the game's), a bomb rock map object hit
+ * as the blast hits it (mobjdrv.c: MOBJ_HIT_BOMB) or a wall's case fired (casedrv.c: CASE_COND_BOBBERY, which
+ * caseMain starts as its own). Those two read Mario's partner's hitobjAction, never a companion's: so here.
+ * 1 when something gave way.
+ * portBomheiBlastAt is the same for whoever wears Bobbery's slot (port/src/common/host_jobs_pc.c portHostBlast): fx 0
+ * leaves the sound, the effect and the short quake to the caller (the long one still plays at a bomb rock); wide 1
+ * also takes the room's nearest CASE_COND_BOBBERY wall within 90 across and 80 up or down when check_front's 30-50
+ * misses it (a wall whose faces sit just past his reach, as the Pixls' blast takes it: tik_01's bom_kabe_1). */
+int portBomheiBlastAt(PartyEntry* party, int fx, int wide) {
+    EffectEntry* eff;
+    HitEntry* hit;
+    int broke = 0;
+    if (party == NULL) {
+        return 0;
+    }
+    hit = check_front(party);
+    if (wide && !isBombRock(hit)) {
+        f32 best = 90.0f * 90.0f;
+        int i;
+        for (i = 0; i < 64; i++) {
+            CaseEntry* c = caseIdToPtr(i);
+            HitEntry* h;
+            Vec p;
+            f32 dx, dy, dz, d;
+            if (c == NULL || c->conditionId != CASE_COND_BOBBERY || c->hitObjName[0] == '\0' ||
+                (h = hitNameToPtr(c->hitObjName)) == NULL) {
+                continue;
+            }
+            hitObjGetPos(c->hitObjName, &p);
+            dx = p.x - party->position.x;
+            dy = p.y - party->position.y;
+            dz = p.z - party->position.z;
+            d = dx * dx + dz * dz;
+            if (d <= best && dy <= 80.0f && dy >= -80.0f) {
+                best = d;
+                hit = h;
+            }
+        }
+    }
+    party->hitobjAction = hit;
+    if (fx) {
+        psndSFXOn_3D((const char*)0x93B, &party->position);
+    }
+    if (isBombRock(hit)) {
+        evtEntryType(longQuake_evt, 0, 0, 0);
+    } else if (fx) {
+        evtEntryType(quake_evt, 0, 0, 0);
+    }
+    if (fx) {
+        eff = effSandarsEntry(pouchGetPartyAttackLv((PartyId)3), party->position.x, party->position.y + party->height,
+                              party->position.z, 0.0f);
+        if (eff != NULL) {
+            ((EffSandarsWork*)eff->userdata)->camId = party->camId;
+        }
+    }
+    if (isBombRock(hit)) {
+        if (hitGetAttr(hit) & HIT_ATTR_MOBJ) {
+            MapObjectEntry* m = mobjHitObjPtrToPtr(hit);
+            if (m != NULL && (m->flags & MOBJ_HIT_BOMB) && !(m->flags & (MOBJ_FLAG_HIT | MOBJ_FLAG_NO_HIT))) {
+                m->hitFlag = MOBJ_HIT_BOMB;
+                m->flags |= MOBJ_FLAG_HIT;
+                broke = 1;
+            }
+        } else {
+            CaseEntry* c = caseCheckHitObj2(hit);
+            if (c != NULL) {
+                c->flags |= CASE_ENTRY_FLAG_TRIGGERED;
+                broke = 1;
+            }
+        }
+    }
+    return broke;
+}
+
+int portBomheiExplodeAt(PartyEntry* party) {
+    return portBomheiBlastAt(party, 1, 0);
+}
+
+/* Luigi's partners (port/include/port/superluigi.h): a bomb rock within reach of x, y, z, in sixteen directions at
+   Bobbery's blast height, or underfoot (Jerry in Bobbery's slot then does Bobbery's own blast) */
+int portBomheiRockNear(float x, float y, float z, float reach) {
+    static const Vec down = {0.0f, -1.0f, 0.0f};
+    HitCheckQuery q;
+    HitEntry* hit;
+    int i;
+    for (i = 0; i < 16; i++) {
+        sincosf(&q.targetDir.x, &q.targetDir.z, 22.5f * (f32)i);
+        q.targetDir.y = 0.0f;
+        q.targetPos.x = x;
+        q.targetPos.y = y + 20.0f;
+        q.targetPos.z = z;
+        q.targetDistance = reach;
+        hit = hitCheckVecFilter(&q, NULL);
+        if (hit != NULL && isBombRock(hit)) {
+            return 1;
+        }
+    }
+    q.targetPos.x = x;
+    q.targetPos.y = y + 20.0f;
+    q.targetPos.z = z;
+    q.targetDir = down;
+    q.targetDistance = 30.0f;
+    hit = hitCheckVecFilter(&q, NULL);
+    return hit != NULL && isBombRock(hit);
+}
+#endif
+
+#if defined(PORT_MODS) || defined(PORT_HEADLESS_HOOKS)
+#include "port/hooks/src_party_party_bomhei.inc"
+#endif

@@ -1,0 +1,81 @@
+{
+ "desc": "Quick swap right after a battle, Remake characters Off (the GameCube look), Remake menus On, the remake linked and Prepared (remake2d_prepare), the game's music with the remake's sounds, the room scripts read before the fight: Petal Meadows hei_01, a save and a savestate, a battle the computer plays, then the quick swap through every partner and back to Goombella (1, 2, 5, 4, 6, 3, 7, 1). The 11-27 remake characters audit saw the GameCube look stop at the second swap (2 to 5, and 3 to 7) under the audit's full parallel pass. Twin row: qswap_after_battle_rc",
+ "groups": [
+  "quick_swap",
+  "quick_swap_after_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_MAP": "hei_01"
+ },
+ "settings": {
+  "quick_swap": 1,
+  "remake_levels_060": 1,
+  "remake_menus": 1,
+  "remake_rooms": 0,
+  "remake_look": 0,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_map hei_01 900",
+  "press_until_control b 900",
+  "until still 600",
+  "wait 30",
+  "party 1",
+  "wait 30",
+  "shot t0",
+  "save",
+  "wait 30",
+  "state save 1",
+  "wait 1500",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 120",
+  "shot btl_in",
+  "wait_seq 2 6000",
+  "until control 1800",
+  "wait 40",
+  "shot btl_out",
+  "swap_to 2 600",
+  "wait 30",
+  "shot swap2",
+  "swap_to 3 600",
+  "wait 30",
+  "shot swap3",
+  "swap_to 7 600",
+  "wait 30",
+  "swap_to 1 600",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[battle\\] star points won",
+  "\\[gameplus\\] quick-swap: partner 1 to 2",
+  "\\[gameplus\\] quick-swap: partner 2 to 5",
+  "\\[gameplus\\] quick-swap: partner 6 to 3",
+  "\\[gameplus\\] quick-swap: partner 3 to 7",
+  "\\[gameplus\\] quick-swap: partner 7 to 1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\bassert"
+ ],
+ "timeout": 420,
+ "user_from": "remake2d_prepare"
+}

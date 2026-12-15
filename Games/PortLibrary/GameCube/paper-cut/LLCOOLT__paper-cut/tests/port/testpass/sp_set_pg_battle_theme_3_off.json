@@ -1,0 +1,71 @@
+{
+ "desc": "Presentation matrix, off: Audio > Battle music: Glitzville's row opened and left alone; the battle as it was, no change logged",
+ "groups": [
+  "presentation_matrix",
+  "sp_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tou_03",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 120000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_PAUSE_ROW": "Audio/Soundtrack/Battle music: Glitzville",
+  "TTYD_STORY": "143",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot v0_row",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "press_until_control b 1500",
+  "wait 20",
+  "battle 1",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot v0_fx",
+  "wait_seq 2 30000",
+  "wait 90",
+  "press_until_control a 3000",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "v0_row",
+  "v0_fx"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Audio/Soundtrack/Battle music: Glitzville': the cursor on it",
+  "\\[music\\] battle music: BGM_ZAKO_BATTLE1"
+ ],
+ "log_must_not": [
+  "\\[pause\\] set Battle music: Glitzville: ",
+  "\\[music\\] battle theme in "
+ ],
+ "timeout": 600
+}

@@ -1,0 +1,36 @@
+{
+ "desc": "Playtest 11-23, 2 of 2: after flight_record_clean's clean exit, Skip the launcher on, the offer allowed ($TTYD_FLIGHT_OFFER=1, as on Android): no notice, the launcher skipped as asked (no false notice after a normal exit)",
+ "groups": [
+  "platform",
+  "gfx",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "library": [
+  "us"
+ ],
+ "library_last": true,
+ "user_from": "flight_record_clean",
+ "disc": false,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_FLIGHT_OFFER": 1,
+  "TTYD_EXIT_FRAMES": 300
+ },
+ "settings": {
+  "launcher_skip": 1
+ },
+ "log_must": [
+  "^\\[flight\\] the last run ended cleanly",
+  "^\\[launcher\\] skipped \\(Skip the launcher\\)"
+ ],
+ "log_must_not": [
+  "^\\[flight\\] offer shown",
+  "^\\[flight\\] the last run stopped"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "new": true
+}

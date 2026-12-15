@@ -1,0 +1,43 @@
+{
+ "desc": "Mod sets off (every Experimental feature off: TTYD_LABS=none): no panel, and the test hooks keep nothing",
+ "groups": [
+  "mods",
+  "mod_sets"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "none",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Mods",
+  "TTYD_SETTINGS_FOCUS": "Mods",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_MOD_SET_SAVE": "Test set"
+ },
+ "settings": {},
+ "input": [
+  "until still 1200",
+  "wait 900",
+  "shot off_page",
+  "end"
+ ],
+ "expect_shots": [
+  "off_page_ui"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[modsets\\]"
+ ],
+ "timeout": 240,
+ "file_must_not": {
+  "user/mod_sets.txt": [
+   ""
+  ]
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "desc": "Playtest crash (RTX 3050, Vulkan): a new file's opening skipped (Skip any scene, START held) at 1080p with the picture at 1440 lines, with screen-space effects taking pass snapshots (SSAO, depth of field, RT lighting), on a 4 GB card (AURORA_VRAM_CAP_MB=4096; AURORA_FAKE_TARGET_OOM=1 makes the first set of 2560x1440 targets fail as that card's did). The targets step down to the screen's size instead of the abort, the pass snapshots are reused rather than made again each frame, and the game plays on through the skip",
+ "groups": [
+  "gfx",
+  "bugs",
+  "gpu_robust"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "aaa_00,prologue",
+  "TTYD_STORY": "0",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_CONTROL_WATCH": "120",
+  "AURORA_VRAM_CAP_MB": "4096",
+  "AURORA_DEVICE_LOCAL_MB": "4096",
+  "AURORA_FAKE_TARGET_OOM": "1"
+ },
+ "settings": {
+  "window_w": 1920,
+  "window_h": 1080,
+  "resolution": 3,
+  "widescreen": 1,
+  "skip_any_scene": 1,
+  "remaster_ssao": 2,
+  "remaster_dof": 2,
+  "rt_lighting": 2
+ },
+ "input": [
+  "wait 60",
+  "hold start 60",
+  "wait 600",
+  "hold start 60",
+  "wait 600",
+  "hold start 60",
+  "wait 1500",
+  "where",
+  "shot after_skip",
+  "end"
+ ],
+ "expect_shots": [
+  "after_skip"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "Out of video memory for 2560x1440 render targets \\(AURORA_FAKE_TARGET_OOM\\): 1920x1080 for the rest of the run",
+  "\\[sceneskip\\] skipping from map",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "FATAL",
+  "(?i)device lost",
+  "WebGPU error \\d+: (?!.*after running out)"
+ ]
+}

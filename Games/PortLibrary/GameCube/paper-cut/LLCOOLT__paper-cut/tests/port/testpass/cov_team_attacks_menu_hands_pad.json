@@ -1,0 +1,87 @@
+{
+ "desc": "Lab team_attacks by a controller, a duo move picked by hand: Petal Meadows with Goombella (save hei_01.s70.x0ac069), Duo moves Always (setting) and the Lab on; a battle with the Goomba (battle 0), Mario's ring: A on Jump opens his Jump list, down to Twin Bonk at its end, its help says its job (pierces Defense), A picks it, A on the target; both halves' cues pressed on time (TTYD_P1_PRESS: A for Mario, B for Goombella); the job attached and Goombella's half lands with power. Stills of the Jump list, Twin Bonk's help with the job, the target and the move",
+ "groups": [
+  "cov_060",
+  "lab_team_attacks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_FOE_HP": 20,
+  "TTYD_P1_PRESS": "a@ac,b@acb",
+  "TTYD_LABS": "team_attacks",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "duo_moves": 2,
+  "ac_attack_assist": 0,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "start": "hei_01.s70.x0ac069",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "battle 0",
+  "wait_seq 4 1200",
+  "dev until battle menu mario 1500",
+  "dev wait 30",
+  "shot clip_start",
+  "shot 01_ring",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "shot 02_jump_list",
+  "dev pad 1 down 4",
+  "dev wait 20",
+  "shot 03_twin_bonk_help",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "shot 04_target",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot 05_duo",
+  "wait_duo 1 3000",
+  "wait 30",
+  "shot 06_after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_ring",
+  "02_jump_list",
+  "03_twin_bonk_help",
+  "04_target",
+  "05_duo",
+  "06_after"
+ ],
+ "log_must": [
+  "^\\[duo\\] role twin_bonk: 0x[0-9a-f]+",
+  "^\\[duo\\] twin_bonk \\(Mario's turn",
+  "^\\[duo\\] half 1 hits: power [1-9]",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "\\[battle\\] command error"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Lab team_attacks",
+  "shows": "Twin Bonk picked from Mario's Jump list by hand, its job in the help, then played"
+ },
+ "timeout": 500
+}

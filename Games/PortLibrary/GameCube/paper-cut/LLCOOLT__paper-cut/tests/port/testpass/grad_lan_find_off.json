@@ -1,0 +1,132 @@
+{
+ "desc": "Rooms on your network with every Lab off (TTYD_LABS=none) and Show my room on this network left on in settings.txt (online_lan_show 1): the host's Start > Settings > Multiplayer has no such row (asked for, not found; pictured) and says nothing on the network; the guest's Online... page has no On this network part (pictured) and hears nothing: it stays alone",
+ "groups": [
+  "labs_grad",
+  "grad_lan_find"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LABS": "none",
+  "TTYD_LAN_PORT": "{port}"
+ },
+ "settings": {
+  "online_lan_show": 1
+ },
+ "timeout": 320,
+ "online": {
+  "link": "address",
+  "check": {
+   "linked": false,
+   "names": false,
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_PAUSE_ROW": "Multiplayer/Online/Show my room on this network"
+    },
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "wait 30",
+     "shot row_absent",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "wait 1500"
+    ],
+    "expect_shots": [
+     "row_absent"
+    ],
+    "log_must": [
+     "\\[pause\\] row 'Multiplayer/Online/Show my room on this network': not found"
+    ],
+    "log_must_not": [
+     "\\[lan\\]",
+     "\\[pause\\] set Show my room",
+     "\\[flows\\] FAIL"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "link": false,
+    "env": {
+     "TTYD_ONLINE_ROW": "Online..."
+    },
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 600",
+     "shot invite_no_lan",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "invite_no_lan"
+    ],
+    "log_must": [
+     "^\\[online\\] page: invite"
+    ],
+    "log_must_not": [
+     "\\[lan\\]",
+     "joining a room found on this network",
+     "\\[flows\\] FAIL"
+    ]
+   }
+  ]
+ },
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

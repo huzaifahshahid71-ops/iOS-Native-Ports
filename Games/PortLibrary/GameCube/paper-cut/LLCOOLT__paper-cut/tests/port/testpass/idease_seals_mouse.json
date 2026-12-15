@@ -1,0 +1,65 @@
+{
+ "desc": "Challenge seals, input parity (the mouse alone): chapter 1's end under One-hit KO seals it; a right click opens the Start menu, right clicks close it",
+ "groups": [
+  "idease",
+  "idease_seals"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "challenge_seals",
+  "TTYD_SEALS_HELD": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "challenge_ohko": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "story_played 70",
+  "wait 120",
+  "shot seal_notice",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev expect menu open",
+  "dev wait 40",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "seal_notice",
+  "clip_end"
+ ],
+ "start": "gor_01.s66.p1-2",
+ "log_must": [
+  "^\\[seals\\] tests: held 1 from the chapter's start$",
+  "^\\[seals\\] chapter 1 sealed: rules 1$",
+  "^\\[seals\\] notice: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

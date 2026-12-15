@@ -1,0 +1,73 @@
+{
+ "desc": "Launcher in German, Mods > Browse: search \"paper\" (an author's name, any case) in Partner, by name: Goombella Recolor (US) then Koops Jacket (PAL: For EU); every new text translated (tr_miss)",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_MODS_VIEW": "browse",
+  "TTYD_MODBROWSE_API": "{out}/user/modbrowse/listing.json",
+  "TTYD_MODBROWSE_SEARCH": "paper",
+  "TTYD_MODBROWSE_CATEGORY": "Partner",
+  "TTYD_MODBROWSE_SORT": "4",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt",
+  "TTYD_LAUNCHER_SHOT": "4:modbrowse_filter_de"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "listing"
+   ],
+   "dest": "modbrowse"
+  }
+ ],
+ "log_must": [
+  "^\\[modbrowse\\] showing 2 of 6 \\(search \"paper\", category \"Partner\", sort Name\\): first Goombella Recolor \\(US\\)$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod"
+ ],
+ "exit": "any",
+ "timeout": 90,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_filter_de"
+ ],
+ "settings": {
+  "menu_language": 2
+ },
+ "file_must_not": {
+  "tr_miss.txt": [
+   "GameBanana",
+   "Downloads",
+   "Browse",
+   "categor",
+   "Most ",
+   "Newest",
+   "Last updated",
+   "Updated %s",
+   "For %s",
+   "likes?$",
+   "mods$",
+   "^Get$",
+   "^%d-%d of %d$",
+   "^Page$"
+  ]
+ }
+}

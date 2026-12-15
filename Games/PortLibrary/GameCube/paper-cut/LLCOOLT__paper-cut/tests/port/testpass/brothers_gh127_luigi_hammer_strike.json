@@ -1,0 +1,41 @@
+{
+ "desc": "GitHub #127: Brothers mode, Petal Meadows (hei_04): the Koopa Troopa pinned 40 to Luigi's right (out of touching reach, inside his hammer's), player 2 faces Luigi right and swings: Luigi's hammer on it is his first strike, and in the battle Luigi (not Mario) does the hammer's first strike. Shots: the opening strike and after",
+ "groups": [
+  "brothers",
+  "coop",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_SET_second_player": "1",
+  "TTYD_SET_brothers_mode": "1",
+  "TTYD_P2_PRESS": "right@152+2,b@170+2,b@210+2,b@250+2"
+ },
+ "input": [
+  "wait 150",
+  "where npcs",
+  "npc_pin 1 -366 0 -11",
+  "wait_seq 4 600",
+  "wait 400",
+  "shot strike",
+  "wait 200",
+  "shot after",
+  "end"
+ ],
+ "shots_partial": true,
+ "log_must": [
+  "^\\[brothers\\] Luigi's hammer hits '[^']*'",
+  "^\\[brothers\\] Luigi strikes first: his hammer \\(first strike 4, unit \\d+\\)"
+ ],
+ "log_must_not": [
+  "^\\[brothers\\] first strike \\d+: the game's own striker",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

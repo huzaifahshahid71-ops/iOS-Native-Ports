@@ -1,0 +1,119 @@
+# Paper Cut's online relay (docs/ONLINE_RELAY.md): `npx wrangler deploy` from
+# this folder, on a free Cloudflare account. The free plan's Durable Objects
+# are the SQLite-backed kind (new_sqlite_classes).
+name = "papercut-relay"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+# the room list (0.4.0): one Durable Object for every room's listing and count; since 0.5.1 also the
+# relay's day (GET /budget) and its health counts (GET /health): no new binding or migration
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Lobby"]
+
+# paper notes and leaderboards (0.4.0): a Durable Object per area's notes and
+# per leaderboard (docs/PAPER_NOTES.md, docs/LEADERBOARDS.md)
+[[durable_objects.bindings]]
+name = "NOTES"
+class_name = "Notes"
+
+[[durable_objects.bindings]]
+name = "BOARDS"
+class_name = "Board"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Notes", "Board"]
+
+# bingo rooms (0.4.0): one Durable Object per lockout room
+[[durable_objects.bindings]]
+name = "BINGO"
+class_name = "Bingo"
+
+[[migrations]]
+tag = "bingo-v1"
+new_sqlite_classes = ["Bingo"]
+
+# the daily seed's results boards (0.4.0): one Durable Object per day
+[[durable_objects.bindings]]
+name = "DAILY"
+class_name = "Daily"
+
+[[migrations]]
+tag = "daily-v1"
+new_sqlite_classes = ["Daily"]
+
+# the raid boss's weekly boards (0.4.0): one Durable Object per week
+[[durable_objects.bindings]]
+name = "RAID"
+class_name = "Raid"
+
+[[migrations]]
+tag = "raid-v1"
+new_sqlite_classes = ["Raid"]
+
+# 0.5.1's per-address limits (src/index.js, overLimit): without these bindings the Worker counts in
+# its own memory (best effort). If the account's plan offers the rate limiting binding, uncomment
+# these: the counts are then Cloudflare's, per location, and much harder to get around.
+# [[ratelimits]]
+# name = "ROOM_LIMIT"
+# namespace_id = "1001"
+# simple = { limit = 30, period = 60 }
+#
+# [[ratelimits]]
+# name = "HTTP_LIMIT"
+# namespace_id = "1002"
+# simple = { limit = 120, period = 60 }
+
+# hub lobbies (0.6.0): one Durable Object per place, shard and hub protocol (src/index.js, the Hub class).
+# RELAY_HUB_DAY_REQUESTS (a [vars] entry) caps the hubs' share of the day; without it, 30% of the day's limit.
+[[durable_objects.bindings]]
+name = "HUBS"
+class_name = "Hub"
+
+[[migrations]]
+tag = "hub-v1"
+new_sqlite_classes = ["Hub"]
+
+# letters from friends (0.6.0): one Durable Object per letters box, named by its address's hash (src/index.js,
+# the Mail class). Without this binding /mail answers 404 and the games say letters aren't on the relay.
+[[durable_objects.bindings]]
+name = "MAIL"
+class_name = "Mail"
+
+[[migrations]]
+tag = "mail-v1"
+new_sqlite_classes = ["Mail"]
+
+# paper echoes (0.6.0): one Durable Object per area's echoes (src/index.js, the Echoes class;
+# docs/PAPER_ECHOES.md). Without this binding /echoes answers 404 and the games show no echoes.
+[[durable_objects.bindings]]
+name = "ECHOES"
+class_name = "Echoes"
+
+[[migrations]]
+tag = "echoes-v1"
+new_sqlite_classes = ["Echoes"]
+
+# the weekend goal (the next release): one Durable Object per week (src/index.js, the Goal class). Without this
+# binding /goal answers 404 and the games say the weekend goal isn't on the relay.
+[[durable_objects.bindings]]
+name = "GOALS"
+class_name = "Goal"
+
+[[migrations]]
+tag = "goal-v1"
+new_sqlite_classes = ["Goal"]

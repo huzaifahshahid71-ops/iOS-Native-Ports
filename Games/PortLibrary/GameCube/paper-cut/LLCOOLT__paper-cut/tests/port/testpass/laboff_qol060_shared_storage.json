@@ -1,0 +1,38 @@
+{
+ "desc": "The Lab shared_storage OFF (every other Lab on): qol060_shared_storage played again with it switched off: the file keeps its own storage, no shared box written. The ON run: Shared storage (0.6.0) on: the file played joins the shared storage as the game starts in the field (its stored items in, none put aside), and the box file is written",
+ "groups": [
+  "labs_off",
+  "lab_shared_storage"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "shared_storage": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 600,
+  "TTYD_LABS": "all,-shared_storage"
+ },
+ "input": [
+  "until still 1600",
+  "wait 20",
+  "shot clip_start",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 150,
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[sharedstorage\\] file \\d joined"
+ ]
+}

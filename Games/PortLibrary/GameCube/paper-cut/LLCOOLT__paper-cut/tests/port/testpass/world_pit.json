@@ -1,0 +1,73 @@
+{
+ "desc": "Modes in the world: the Pit's attendant Toad (tik_06): Pit of 1000, Start; Mario walks to the Pit's pipe and the run starts",
+ "groups": [
+  "world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_06",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all,-pm64_integration"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto -175 0 -110",
+  "wait 30",
+  "hold up 4",
+  "wait 40",
+  "press a",
+  "wait 150",
+  "shot talk",
+  "press a",
+  "wait 160",
+  "wait 30",
+  "shot choice",
+  "press a",
+  "wait 160",
+  "shot question",
+  "press a",
+  "wait 60",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "wait 600",
+  "shot started",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "question",
+  "started"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_pit in tik_06: placed at",
+  "\\[world\\] pc_we_pit: talk",
+  "\\[world\\] pc_we_pit: Pit of 1000 \\(answer 0\\) to start",
+  "\\[world\\] pc_we_pit: Mario led to",
+  "\\[world\\] pc_we_pit: the mode started",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

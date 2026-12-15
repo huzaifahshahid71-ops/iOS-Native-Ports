@@ -1,0 +1,86 @@
+{
+ "desc": "Gameplay matrix, off: Enhancements > Battle > Coins from battles turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then a battle's coins doubled (a field fight, walked into: a beaten enemy's coins drop on the field battle's own path (npcdrv.c); a battle N started by a script is a scripted fight, which drops none (fin060b: never traced))",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Difficulty and battle rules/Coins from battles"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "coin_multiplier": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press left",
+  "wait 12",
+  "press left",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "fight 3000",
+  "wait 120",
+  "where",
+  "shot 03_after",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[rule\\] coin_multiplier off: a battle's coins (\\d+) -> \\1$"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Coins from battles (off)",
+  "shows": "Start menu > Settings > Enhancements > Battle > Coins from battles turned off -> a battle's coins doubled"
+ },
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^coin_multiplier=2$"
+  ]
+ }
+}

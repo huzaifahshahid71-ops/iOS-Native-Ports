@@ -1,0 +1,64 @@
+{
+ "desc": "Mario alone by touch (a phone's screen): Start tapped, the Party tab, then a tap on the plate reading Go Alone: Goombella rests",
+ "groups": [
+  "alone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "remake_menus": 0
+ },
+ "input": [
+  "until still 1320",
+  "wait 20",
+  "dev touch start 4",
+  "dev wait 30",
+  "dev ifnot menu then touch start 4",
+  "dev wait 30",
+  "dev ifnot menu then touch start 4",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 60",
+  "dev finger tab:1",
+  "dev wait 30",
+  "dev finger tab:1",
+  "dev wait 40",
+  "shot plate_go_alone",
+  "dev finger hint:swap",
+  "dev wait 200",
+  "shot alone",
+  "end"
+ ],
+ "expect_shots": [
+  "plate_go_alone",
+  "alone"
+ ],
+ "log_must": [
+  "^\\[alone\\] Party tab: Goombella rests \\(A\\)",
+  "^\\[alone\\] Mario goes alone: the partner rests \\(partner 1\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\*\\*\\* crash",
+  "font: no glyph for"
+ ],
+ "timeout": 300,
+ "build": "touch"
+}

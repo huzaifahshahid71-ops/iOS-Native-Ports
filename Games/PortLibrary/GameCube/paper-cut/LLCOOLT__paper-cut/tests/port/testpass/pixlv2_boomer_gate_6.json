@@ -1,0 +1,72 @@
+{
+ "desc": "Pixls v2: Boomer's own gate 6 (tou_01, SPM's MOBJ_damar_block at 0 30 -365, placement guess: judge where it stands): Mario beside it, Boomer set down and left to the fuse; the block crumbles (A_1) and gives its reward. Shots: the block before, the blast, after.",
+ "groups": [
+  "pixl_v2",
+  "pixl_v2_boomer"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "tou_01",
+  "TTYD_PARTY": "3,1,2,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_3": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "wait 20",
+  "hold right 6",
+  "wait 20",
+  "shot before",
+  "shot clip_start",
+  "press x",
+  "wait 230",
+  "shot blast",
+  "wait 90",
+  "shot after",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Boomer: set at ",
+  "^\\[pixl\\] Boomer: detonated \\(fuse\\) at ",
+  "^\\[pixl\\] Boomer: blast: \\d+ host reactions, 1 gates",
+  "where: map 'tou_01', .*control 1, .*partner 3 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixl v2 Boomer gate 6",
+  "shows": "gate 6"
+ },
+ "clean_frame": true,
+ "start": "tou_01.s405.p3-1-2-4-5-6-7.atm50_m365"
+}

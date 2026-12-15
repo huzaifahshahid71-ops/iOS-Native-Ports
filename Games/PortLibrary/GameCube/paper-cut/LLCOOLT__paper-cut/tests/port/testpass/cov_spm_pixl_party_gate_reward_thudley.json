@@ -1,0 +1,81 @@
+{
+ "desc": "SPM Pixl party (lab spm_pixl_party) by a controller: Thudley's gate 2 in gor_01 (a thud switch pounded): the room and the Pixl in her/his partner's place by env/settings, Mario walked onto the switch (setup); the ability by pad X (and the stick/A where the ability needs it), the gate solved and its reward given (logged: the gate's own lines, 'gate 2 solved', 'gate 2 reward'); stills before, during and of the reward. Based on pixlv2_thudley_gate_2",
+ "groups": [
+  "cov_060",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3,2,1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "spm_pixl_on_3": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev wait 20",
+  "where before",
+  "dev wait 20",
+  "goto 150 0 150",
+  "dev wait 20",
+  "dev pad 1 right 4",
+  "dev wait 10",
+  "shot clip_start",
+  "dev pad 1 x 4",
+  "dev wait 60",
+  "dev wait 30",
+  "shot reward",
+  "where after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "reward"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Thudley: up over .* \\(a gate\\)$",
+  "^\\[pixl\\] Thudley: gate pounded \\(1\\)$",
+  "^\\[pixl\\] Thudley: gate 2 solved$",
+  "^\\[pixl\\] Thudley: gate 2 reward -?\\d+$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "walk_to \\S+: not reached",
+  "reward refused",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$"
+ ],
+ "timeout": 360,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 9000,
+  "window": "640x480",
+  "feature": "SPM Pixl party: a Pixl's own gate and its reward",
+  "shows": "Thudley's ability by pad -> a thud switch pounded -> the reward"
+ }
+}

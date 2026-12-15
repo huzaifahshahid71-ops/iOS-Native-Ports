@@ -1,0 +1,58 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_translations"
+ ],
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "240"
+ },
+ "settings": {
+  "background_input": 1,
+  "mode_on_cards": 0
+ },
+ "timeout": 420,
+ "user_from": "grad_translations",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "talk キノじい 2  # (2: its own A presses page the message away by 40) his own (the disc's) line: he stands up on the plaza's ledge (310 154 -190), walk_to never reached him",
+  "dev until message typed 300",
+  "wait 10",
+  "shot window",
+  "press_until_control b 900",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "^\\[translation\\] Paper Cut test \\(capitals\\) \\(papercut-test\\): 1 files over the disc, slot -, menus -$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK"
+ ],
+ "expect_shots": [
+  "window"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "General/Language/Translation",
+  "shows": "the next start, the choice in effect"
+ },
+ "desc": "Experimental graduation, play, the next start (translations): a translation made at test time from the tester's own disc (tests/port/translation_gen.py: the old Toad's line in capitals) chosen in Language > Translation; from the next start its files lie over the disc and the old Toad speaks in capitals",
+ "start": "gor_01.s405"
+}

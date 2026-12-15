@@ -1,0 +1,65 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "coop_badges",
+  "TTYD_PAUSE_ROW": "Helpers/Partners and badges/Co-op players' own badges"
+ },
+ "settings": {
+  "coop_own_badges": 0
+ },
+ "timeout": 500,
+ "desc": "Labs B, coop_badges off by its own row: the Settings tab on Co-op players' own badges set Off (the still on it), the room plays as before",
+ "groups": [
+  "labs_b",
+  "labs_b_coop_badges",
+  "labs_b_off"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "pad 2 start",
+  "wait 50",
+  "shot p2_card",
+  "pad 2 b",
+  "wait 30",
+  "pad 2 b",
+  "wait 40",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "p2_card"
+ ],
+ "log_must": [
+  "\\[playermenu\\] player 2: opened their menu",
+  "\\[pause\\] row 'Helpers/Partners and badges/Co\\-op players' own badges': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "badge set changed",
+  "\\[pause\\] set Co\\-op players' own badges: "
+ ],
+ "transition_exempt": "an OFF pass: the room as before, the Lab's own run plays it through",
+ "start": "gor_01.s21.p1-2"
+}

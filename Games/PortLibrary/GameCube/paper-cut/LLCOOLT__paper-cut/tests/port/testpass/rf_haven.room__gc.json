@@ -1,0 +1,55 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from pm64int_haven: The Lab pm64_integration: Star Haven, the room of our own (a plaza on clouds, the dais and the great star) where the PM64 partners wait: the first visit's arrival scene in the game's message window (two presses of A a message: it closes, Mario walks on), then the partners met waiting, Rowf and the boss board",
+ "groups": [
+  "remake_feat",
+  "remake_feat_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_badges": 1,
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration,remake_maps",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_PM64_HAVEN_TEST": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "input": "tests/port/input/pm64_haven.txt",
+ "expect_shots": [
+  "arrive_0",
+  "arrive_1",
+  "arrive_2",
+  "room",
+  "room_west"
+ ],
+ "log_must": [
+  "\\[pm64\\] haven: 8 partners waiting",
+  "\\[pm64\\] haven: the arrival scene",
+  "\\[pm64\\] haven: the arrival scene is over"
+ ],
+ "log_must_not": [
+  "pose name not found: 'KNP_"
+ ],
+ "new": true,
+ "timeout": 300,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

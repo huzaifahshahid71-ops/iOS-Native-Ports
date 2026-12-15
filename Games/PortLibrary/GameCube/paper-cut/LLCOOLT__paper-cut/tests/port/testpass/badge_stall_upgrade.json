@@ -1,0 +1,37 @@
+{
+ "desc": "A settings.txt from before the badge folder's stall lost its switch (no badge_stall_060 mark) whose switch was off (its default then): once, the stall stays off, as Badge presets' The badge folder's stall row Off (settings merge 12)",
+ "groups": [
+  "badges_merge"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "settings": {
+  "badge_stall_060": 0,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[badges\\] from the settings before the stall's switch went: the stall off$",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "(?m)^extra\\tbadge_stall_on\\t0\\t",
+   "(?m)^extra\\tbadge_stall_060\\t1\\t"
+  ]
+ },
+ "timeout": 240
+}

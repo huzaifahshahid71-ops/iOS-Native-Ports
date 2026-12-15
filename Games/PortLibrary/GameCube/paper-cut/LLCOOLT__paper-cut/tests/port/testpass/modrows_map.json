@@ -1,0 +1,172 @@
+{
+ "desc": "Mod browser in use, a map mod in a .zip (our own: a new room gor_99 made of gor_01's files with a script and a message of its own, as examples/mods/hello-room; and maps/gor_01.json, a map edit: a light and a Save Block): offered by the Downloads pickup, installed by keys; gor_01 entered again has the edit's Save Block and light, the new room runs its script and says its message; turned off, gor_01 has neither",
+ "groups": [
+  "modbrowse",
+  "modrows",
+  "mods",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "map",
+    "{repo}"
+   ],
+   "dest": "fake_downloads"
+  }
+ ],
+ "input": [
+  "wait 60",
+  "shot before",
+  "wait 300",
+  "shot notice",
+  "wait 1200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot offer_row",
+  "press a",
+  "wait 30",
+  "until mods idle 6000",
+  "wait 60",
+  "shot installed_row",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "practice warp gor_00",
+  "wait 240",
+  "practice warp gor_01",
+  "wait 300",
+  "shot map_on",
+  "practice warp gor_99",
+  "wait 400",
+  "shot new_room",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press down",
+  "wait 20",
+  "shot off_row",
+  "press a",
+  "wait 60",
+  "shot off_done",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "practice mods",
+  "wait 10",
+  "wait 30",
+  "practice warp gor_01",
+  "wait 300",
+  "shot map_off",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered ModRows_Map\\.zip: Mod rows map \\(a mod\\) \\[\\d+\\]$",
+  "^\\[pickup\\] install Mod rows map$",
+  "^\\[mods\\] install done: Installed Mod rows map 1\\.0\\.",
+  "(?s)\\[pickup\\] install Mod rows map\\n.*\\[map edits\\] gor_01: save_block.*\\[evt\\] hello-room: entered gor_99.*\\[trace\\] mod message hello_room.*\\[mods\\] page \\d+: test\\.modrows\\.map off",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[lua\\].*[Ee]rror",
+  "(?s)\\[mods\\] page \\d+: test\\.modrows\\.map off\\n.*\\[map edits\\] gor_01: save_block"
+ ],
+ "timeout": 600,
+ "new": true,
+ "expect_shots": [
+  "before",
+  "notice",
+  "offer_row",
+  "installed_row",
+  "map_on",
+  "new_room",
+  "map_off"
+ ],
+ "hue_check": {
+  "before": [
+   {
+    "what": "the room's own colours (no red light)",
+    "hue": [
+     345,
+     15
+    ],
+    "sat": 0.5,
+    "light": [
+     0.1,
+     0.8
+    ],
+    "max": 0.15
+   }
+  ],
+  "map_on": [
+   {
+    "what": "the map edit's deep red light over the room",
+    "hue": [
+     345,
+     15
+    ],
+    "sat": 0.5,
+    "light": [
+     0.1,
+     0.8
+    ],
+    "min": 0.4
+   }
+  ],
+  "map_off": [
+   {
+    "what": "the room's own colours again",
+    "hue": [
+     345,
+     15
+    ],
+    "sat": 0.5,
+    "light": [
+     0.1,
+     0.8
+    ],
+    "max": 0.15
+   }
+  ]
+ }
+}

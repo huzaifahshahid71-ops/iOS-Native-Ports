@@ -1,0 +1,44 @@
+{
+ "desc": "Labs B, badge_builder alone (TTYD_LABS=badge_builder): The badge builder's rules, through TTYD_BADGE_BUILD's steps in Rogueport (no menus): refused, two of one badge, Simplifier with Unsimplifier (they undo each other), an unused badge, too few coins, too few Star Pieces; then made, paid in coins (Power Jump + Charge, 2 BP, 20 coins) and in Star Pieces (Multibounce + Shrink Stomp, 1 Star Piece), Spike Shield + Simplifier at 3 BP (4, a quarter off, never under Spike Shield's own 3); worn, three combined badges, the fourth refused (at most 3); one split back; Spike Shield worn plain, so the combined one carrying it is refused (an effect that works once); the builder turned off splits every combined badge back",
+ "groups": [
+  "labs_b",
+  "labs_b_badge_builder",
+  "labs_b_carry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "badge_builder": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BADGE_BUILD": "$:5:0:40,c:0xF0:0xF0,c:0x144:0x145,c:0x14B:0xF0,c:0xF0:0x100,p:0xF0:0x100,$:999:20:40,c:0xF0:0x100,p:0xF1:0xF4,c:0xF5:0xF6,c:0xF7:0xF9,c:0x11C:0x144,w:0,w:1,w:2,w:3,s:2,W:0x11C,w:4,o",
+  "TTYD_EXIT_FRAMES": 400,
+  "TTYD_LABS": "badge_builder"
+ },
+ "input": [
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "\\[badgebuild\\] refused 0xf0 \\+ 0xf0: two of one badge",
+  "\\[badgebuild\\] refused 0x144 \\+ 0x145: they undo each other",
+  "\\[badgebuild\\] refused 0x14b \\+ 0xf0: not one of the game's badges",
+  "\\[badgebuild\\] refused 0xf0 \\+ 0x100: 20 coins needed, 5 held",
+  "\\[badgebuild\\] refused 0xf0 \\+ 0x100: 1 Star Pieces needed, 0 held",
+  "\\[badgebuild\\] combined 0xf0 \\(1 BP\\) \\+ 0x100 \\(1 BP\\): slot 0, item 0x1d0, 2 BP, paid 20 coins",
+  "\\[badgebuild\\] combined 0xf1 .*: slot 1, item 0x1d1, 2 BP, paid 1 Star Pieces",
+  "\\[badgebuild\\] combined 0x11c \\(3 BP\\) \\+ 0x144 \\(\\d BP\\): slot 4, item 0x1d4, 3 BP",
+  "\\[badgebuild\\] TTYD_BADGE_BUILD w 0x1d2: worn",
+  "\\[badgebuild\\] TTYD_BADGE_BUILD w 0x1d3: not worn \\(combined badges worn at most\\)",
+  "\\[badgebuild\\] split 0x1d2 \\(slot 2\\) back into 0xf5 \\+ 0xf6 \\(the builder\\)",
+  "\\[badgebuild\\] TTYD_BADGE_BUILD W 0x11c: worn",
+  "\\[badgebuild\\] TTYD_BADGE_BUILD w 0x1d4: not worn \\(an effect that works once, twice\\)",
+  "\\[badgebuild\\] split 0x1d0 \\(slot 0\\) back into 0xf0 \\+ 0x100 \\(the builder turned off\\)",
+  "\\[badgebuild\\] split 0x1d4 \\(slot 4\\) back into 0x11c \\+ 0x144 \\(the builder turned off\\)"
+ ],
+ "timeout": 120,
+ "start": "gor_01.s405.xa07b9e"
+}

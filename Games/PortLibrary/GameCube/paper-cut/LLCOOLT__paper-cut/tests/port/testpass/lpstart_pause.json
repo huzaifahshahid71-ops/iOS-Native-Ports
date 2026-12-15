@@ -1,0 +1,66 @@
+{
+ "desc": "The Start menu's Settings, Adventure > Style and hero with Luigi's partners on: its row opens a panel holding Luigi's partners from the start; A opens it, down to the from-the-start row, right turns it on.",
+ "groups": [
+  "menus",
+  "luigi_partners"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "luigi_partners": 1,
+  "luigi_met_all": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_PAUSE_ROW": "Adventure/Style and hero/Luigi's partners"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "shot row",
+  "press a",
+  "wait 60",
+  "shot panel",
+  "press down",
+  "wait 20",
+  "press right",
+  "wait 40",
+  "shot met_all_on",
+  "end"
+ ],
+ "ui_shots": true,
+ "expect_shots": [
+  "row",
+  "panel",
+  "met_all_on"
+ ],
+ "log_must": [
+  "\\[pause\\] row .Adventure/Style and hero/Luigi.s partners.: the cursor on it",
+  "\\[pause\\] set Luigi's partners from the start: .*\\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 300,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^luigi_met_all=1$"
+  ]
+ }
+}

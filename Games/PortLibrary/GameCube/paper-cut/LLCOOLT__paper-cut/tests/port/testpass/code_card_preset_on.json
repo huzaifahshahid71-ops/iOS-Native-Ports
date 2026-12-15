@@ -1,0 +1,40 @@
+{
+ "desc": "Setup codes as pictures (Experimental): Setup codes' Show as a picture pressed (TTYD_SETTINGS_PRESS, as a controller's A): the card's window opens on this setup's code and the card is written as a PNG (TTYD_CODE_CARD_TEST)",
+ "groups": [
+  "general",
+  "presets",
+  "code_pictures"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_SEARCH": "setup codes",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_SETTINGS_PRESS": "codecard_show",
+  "TTYD_CODE_CARD_TEST": "{out}/user/code_card.png"
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "shot code_card_window",
+  "end"
+ ],
+ "expect_shots": [
+  "code_card_window_ui"
+ ],
+ "log_must": [
+  "^\\[codecard\\] preset: shown \\(\\d+ letters\\)$",
+  "^\\[codecard\\] preset: \\d+x\\d+ modules, \\d+ bytes written to .*code_card\\.png$",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "user/code_card.png": []
+ },
+ "timeout": 120
+}

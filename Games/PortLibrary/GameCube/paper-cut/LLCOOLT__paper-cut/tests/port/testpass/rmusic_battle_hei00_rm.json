@@ -1,0 +1,11 @@
+{
+ "desc": "remake-music: a battle's music from its first frame (the remake's _Intro sting, then the battle theme from its start) and its loudness against the GameCube's: Petal Meadows battle 4 (story 405), soundtrack the remake's, nobody acts for 25 s, the whole mix written to a WAV (pair: rmusic_battle_hei00_gc / _rm), headless",
+ "groups": ["rmusic_vol"],
+ "versions": ["us"],
+ "backend": "headless",
+ "settings": {"remake_music": 1},
+ "env": {"TTYD_MAP": "hei_00", "TTYD_STORY": "405", "TTYD_PARTY": "1", "TTYD_LABS": "remake_music,remake_maps", "TTYD_REMAKE_MUSIC_DIR": "{remakedir}", "TTYD_MUSIC_LOG": "1", "TTYD_AUDIO_WAV": "{out}/mix.wav", "TTYD_EXIT_FRAMES": "3200"},
+ "timeout": 400,
+ "input": ["wait 60", "battle 4", "wait_seq 4", "wait 1500", "end"],
+ "log_must": ["^\\[input\\] end$"]
+}

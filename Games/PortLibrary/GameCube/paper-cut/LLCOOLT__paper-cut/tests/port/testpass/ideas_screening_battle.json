@@ -1,0 +1,66 @@
+{
+ "desc": "The screening room (screening_room) on: a scene that leads into a battle (TTYD_SCREENING_TEST=ch1_hooktail, Hooktail waking in gon_11) plays by A to the battle's curtain, no fight; Mario comes home to gor_01 with the controls and the file back",
+ "groups": [
+  "next_modes",
+  "screening_room"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "screening_room",
+  "TTYD_SCREENING_TEST": "ch1_hooktail",
+  "TTYD_EXIT_FRAMES": 14000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "shot clip_start",
+  "wait 430",
+  "shot scene",
+  "press_until_control a 8000",
+  "wait 600",
+  "shot home",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "scene",
+  "home"
+ ],
+ "log_must": [
+  "^\\[screening\\] asked: ch1_hooktail",
+  "^\\[screening\\] ch1_hooktail: row \\d+",
+  "^\\[screening\\] ch1_hooktail: a battle starts: the curtain, home to gor_01",
+  "^\\[screening\\] left early: the controls and the picture's shape back",
+  "^\\[screening\\] back in gor_01",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[screening\\] refused",
+  "font: no glyph for",
+  "\\[screening\\] ch1_hooktail: its start"
+ ],
+ "timeout": 1000,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Screening room",
+  "shows": "The screening room (screening_room) on: Hooktail wakes, and the scene ends at the battle's curtain with Mario home"
+ }
+}

@@ -1,0 +1,11 @@
+# A Pomf.tv channel's chat as its chat WebSocket sends it to the site's guests (written from the
+# message types the site's own chat page reads, no real channel): the viewer list, a notice, then
+# viewers' messages once a battle is on (the text is HTML: an emote's image, escaped letters).
+# Read by port/settings/features/crowd_chat.cpp with $TTYD_CROWD_FAKE (the format is described there).
+ws {"type":"viewerlist","viewerlist":[{"name":"Guest_ab12CD34"},{"name":"PomfViewer"}]}
+ws {"type":"motd","sticky":"Welcome to the stream"}
+ws not json at all
+ws @battle {"type":"message","from":{"name":"Chatter"},"message":"hello &amp; welcome <img class=\"emote\" src=\"/img/emotes/chen.png\" alt=\":chen:\">","timestamp":1763035200,"msgid":"m1","avatar":"","global":0}
+ws @wait=300 {"type":"message","from":{"name":"RockFan"},"message":"<span class=\"greentext\">!rock</span>","timestamp":1763035201,"msgid":"m2","avatar":"","global":0}
+ws @wait=300 {"type":"message","from":{"name":"PomfViewer"},"message":"!gift","timestamp":1763035202,"msgid":"m3","avatar":"","global":0}
+ws @wait=300 {"type":"message-emote","from":{"name":"StarFan"},"message":"!star","timestamp":1763035203,"msgid":"m4","avatar":"","global":0}

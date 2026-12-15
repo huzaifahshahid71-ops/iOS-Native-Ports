@@ -1,0 +1,45 @@
+{
+ "desc": "Duo moves off (duo_moves 0) with every partner at Ultra rank and FP to spare, couch co-op with Yoshi: the auto battler told to take any duo move (TTYD_AUTO_DUO=1) takes none, the Ultra-rank ones included: no duo entry in the lists, no [duo] line",
+ "groups": [
+  "coop",
+  "duo",
+  "duo_ultra"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "duo_moves": 0,
+  "second_player": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_PARTY": "4",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_DUO": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait 60",
+  "give 148",
+  "rank 2",
+  "maxfp 30",
+  "battle 4",
+  "wait_seq 4 1200",
+  "wait_seq 2 5000",
+  "end"
+ ],
+ "log_must": [
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[duo\\]"
+ ],
+ "timeout": 400,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

@@ -1,0 +1,83 @@
+{
+ "desc": "Find-it task 4 (play as Luigi), NOW = 4 choices: 1 the Start menu, 2 the Mario tab, 3 its Play as key (the hand walked down onto it), 4 Luigi in the list: playable_luigi 1 in settings.txt, the Settings row's own key. The GameCube look, 16:9 (1280x720); inputs as s3_gametabs_mario_gc. Stills: the key, the list, Luigi picked",
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 0 600",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "press up",
+  "wait 10",
+  "press right",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "shot mario_key",
+  "press a",
+  "wait 30",
+  "shot mario_list",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot mario_luigi",
+  "end"
+ ],
+ "expect_shots": [
+  "mario_key",
+  "mario_list",
+  "mario_luigi"
+ ],
+ "log_must": [
+  "^\\[s3\\] mario tab: play as list opened$",
+  "^\\[s3\\] mario tab: play as -> Luigi \\(playable_luigi=1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game",
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^playable_luigi=1$"
+  ]
+ }
+}

@@ -1,0 +1,49 @@
+{
+ "desc": "Remake sound effects: the common ones are heard (the jump and hit follow-up to liarsden's 11-23 Doopliss clip). In Rogueport's square (gor_01) with the music and ambience at 0, each of Mario's jumps and landings (field and battle), his jump voice, the stomp, Mario's and an enemy's damage, Doopliss's, the hammer's swing and hit, the guard, Nice, the menu cursor and its OK, and the audience's Stylish point plays once, 90 frames apart, from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only); headless; every one is logged as the remake's or, with no counterpart (the stomp, the Stylish point), the game's, none comes out QUIETER than the game's, and audio.wav holds them in order, about 3 s apart (a run with --env TTYD_REMAKE_SFX=0 --set remake_sfx_on=0 is the game's own to compare)",
+ "groups": [
+  "remake_sfx",
+  "audio",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_REMAKE_SFX_PLAY": "+200,SFX_MARIO_JUMP1,SFX_MARIO_LANDING1,SFX_MARIO_BATTLE_JUMP1,SFX_MARIO_JUMP_LANDING1,SFX_VOICE_MARIO_BATTLE_JUMP1,SFX_MARIO_STAMP1,SFX_MARIO_DAMAGE1,SFX_BTL_FLD_ENEMY_DAMAGED1,SFX_BOSS_RNPL_DAMAGED1,SFX_MARIO_HAMMER_SWING1,SFX_MARIO_HAMMER_DON1,SFX_MARIO_GUARD1,SFX_SYSTEM_NICE1,SFX_CURSOR_MOVE1,SFX_CURSOR_OK1,SFX__BTL_SYS_AP_UP1",
+  "TTYD_EXIT_FRAMES": 1900
+ },
+ "settings": {
+  "remake_sfx_on": 1,
+  "music_volume": 0,
+  "ambience_volume": 0
+ },
+ "log_must": [
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] test plays SFX_MARIO_JUMP1$",
+  "^\\[remake sfx\\] test plays SFX__BTL_SYS_AP_UP1$",
+  "^\\[remake sfx\\] SFX_MARIO_JUMP1 -> #h[0-9a-f]{16}",
+  "^\\[remake sfx\\] SFX_MARIO_BATTLE_JUMP1 -> #h[0-9a-f]{16}",
+  "^\\[remake sfx\\] SFX_MARIO_JUMP_LANDING1 -> #h[0-9a-f]{16}",
+  "^\\[remake sfx\\] SFX_MARIO_DAMAGE1 -> #h[0-9a-f]{16}",
+  "^\\[remake sfx\\] SFX_BTL_FLD_ENEMY_DAMAGED1 -> #h[0-9a-f]{16}",
+  "^\\[remake sfx\\] SFX_BOSS_RNPL_DAMAGED1 -> #h[0-9a-f]{16}",
+  "^\\[remake sfx\\] SFX_MARIO_HAMMER_DON1 -> #h[0-9a-f]{16}",
+  "^\\[remake sfx\\] SFX_MARIO_STAMP1: the game's",
+  "^\\[remake sfx\\] SFX__BTL_SYS_AP_UP1: the game's"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive",
+  "QUIETER"
+ ],
+ "timeout": 300
+}

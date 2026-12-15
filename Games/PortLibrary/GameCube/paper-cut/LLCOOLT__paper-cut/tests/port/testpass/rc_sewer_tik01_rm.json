@@ -1,0 +1,49 @@
+{
+ "desc": "Remake cameras: Rogueport Sewers (tik_01), Mario walked to both ends of the floor: the pivot is kept inside the curve's clamp outline, so the camera stops before the room's front cover instead of running past it into black",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_MAP": "tik_01",
+  "TTYD_CAM_FRAMELOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "hold left 240",
+  "wait 60",
+  "shot west",
+  "hold right 420",
+  "wait 60",
+  "shot east",
+  "end"
+ ],
+ "expect_shots": [
+  "west",
+  "east"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake-cam\\] tik_01: on curve #hee4cee7770b45eb4"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "new": true
+}

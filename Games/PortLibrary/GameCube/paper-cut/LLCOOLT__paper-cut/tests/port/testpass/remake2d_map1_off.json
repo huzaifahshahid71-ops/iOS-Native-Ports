@@ -1,0 +1,61 @@
+{
+ "desc": "Remake 2D art OFF: The Journal's world map (nok_00, story 33): chapter 1, no Crystal Star yet: the sepia map; the map as it opens, then the cursor on gor, tik, hei, nok (off: the GameCube's map and dots; on: the remake's map and discs)",
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "33",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "press_until_menu start 600",
+  "press_until_tab right 4 600",
+  "press_until_journal_map a 600",
+  "wait_journal_map - 600",
+  "shot map_open",
+  "wait_journal_map gor 600",
+  "shot map_gor",
+  "wait_journal_map tik 600",
+  "shot map_tik",
+  "wait_journal_map hei 600",
+  "shot map_hei",
+  "wait_journal_map nok 600",
+  "shot map_nok",
+  "where windows",
+  "end"
+ ],
+ "expect_shots": [
+  "map_open",
+  "map_gor",
+  "map_tik",
+  "map_hei",
+  "map_nok"
+ ],
+ "groups": [
+  "remake_2d",
+  "remake_2d_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "log_must": [],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "\\[remake icons\\] set registered",
+  "\\[remake ui\\] set registered",
+  "\\[remake ui\\] world map: "
+ ],
+ "timeout": 600
+}

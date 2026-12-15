@@ -1,0 +1,47 @@
+{
+ "desc": "Paper Mario 64 bosses' move sweep (General Guy, Shy Squad, Stilt Guy, Shy Stack): every move of every unit of the fight played in turn, each held up until all of its moves have been (TTYD_PM64_FORCE \"<name>:*\"), three stills of each from the engine at its wind-up, release and hit (pm64sheet_<unit>_m<N>_*); tools/port/boss_sheet.py auto makes the contact sheets",
+ "groups": [
+  "pm64",
+  "pm64_bosses",
+  "pm64_bossfx_sweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 420,
+  "TTYD_MODE_TEST": "rush:2",
+  "TTYD_MODE_STEP": 21,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 45000,
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_TURNS": 400,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PM64_FORCE": "General Guy:*,Shy Squad:*,Stilt Guy:*,Shy Stack:*"
+ },
+ "settings": {
+  "pm64_bosses": 1
+ },
+ "input": "tests/port/input/pm64_bossfx_sweep.txt",
+ "expect_shots": [
+  "fx_start"
+ ],
+ "log_must": [
+  "\\[pm64\\] sweep: General Guy plays move 1 ",
+  "\\[pm64\\] sheet: General Guy move 1 c_hit"
+ ],
+ "log_must_not": [
+  "companion \\d+ left away from home",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "BELOW THE FLOOR",
+  "FAIL a flyer",
+  "CURSOR OFF ITS BODY",
+  "NOT SEEN"
+ ],
+ "new": true,
+ "timeout": 2700
+}

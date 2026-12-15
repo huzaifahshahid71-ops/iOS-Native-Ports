@@ -1,0 +1,45 @@
+{
+ "desc": "Vivian's lines as in the remake with no remake linked (GitHub #99): the setting saved on, but no Link the remake folder: the Start menu's Settings tab, Graphics > Remake look and HD has no such row (shown only with a remake linked; shot), and no text is set: the disc's lines stay",
+ "groups": [
+  "remake_look",
+  "labs_grad",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "remake_vivian_lines": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Graphics/Remake look and HD/Vivian's lines as in the remake",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot vivian_row_hidden",
+  "press start",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "vivian_row_hidden"
+ ],
+ "log_must": [
+  "^\\[pause\\] row 'Graphics/Remake look and HD/Vivian's lines as in the remake': not found$"
+ ],
+ "log_must_not": [
+  "\\[vivian\\] \\d+ texts from the remake",
+  "\\[pause_row\\] no match for .*\\(a category, page or group in the path\\)"
+ ],
+ "timeout": 180
+}

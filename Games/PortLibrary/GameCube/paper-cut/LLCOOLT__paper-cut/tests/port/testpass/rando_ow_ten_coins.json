@@ -1,0 +1,38 @@
+{
+ "desc": "Open world, the apworld's \"10 Coins\": a coin picked up at a place whose seed holds it gives ten. The test's placement puts it at Petal Meadows' bush coin (GSWF 1802); a coin kept by that flag, dropped at Mario's feet on Rogueport's west side (gor_02), gives 10 (0 to 10), then a plain coin gives 1 (10 to 11)",
+ "groups": ["rando", "release"],
+ "versions": ["us"],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_02",
+  "TTYD_STORY": "21",
+  "TTYD_OPEN_SEED": "S6HNW23CN3",
+  "TTYD_OPEN_PLACE": "1802=77772000",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait 200",
+  "coins 0",
+  "wait 10",
+  "where before",
+  "drop 0x79 1802",
+  "wait 120",
+  "where ten",
+  "drop 0x79",
+  "wait 120",
+  "where one",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] file stamped: seed 'S6HNW23CN3'",
+  "open world: test: flag 1802's place holds 10 Coins",
+  "\\[input\\] drop 0x79 at Mario, flag 1802",
+  "\\[open\\] a coin worth 10 \\(the apworld's 10 Coins\\)",
+  "\\[input\\] where: map 'gor_02'.*coins 10,",
+  "\\[input\\] where: map 'gor_02'.*coins 11,",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": ["\\*\\*\\* crash", "\\[input\\] FAIL"],
+ "timeout": 180
+}

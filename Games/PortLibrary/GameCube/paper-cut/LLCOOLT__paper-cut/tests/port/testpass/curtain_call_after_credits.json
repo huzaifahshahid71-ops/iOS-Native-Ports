@@ -1,0 +1,47 @@
+{
+ "desc": "After the credits (TTYD_CURTAIN_TEST=credits: what the end script's call starts, from Rogueport): the curtain call (skipped part way with B), then Your TTYD Wrapped at the end of the story (its numbers logged, the card on the picture), closed with A, then the title",
+ "groups": [
+  "postgame",
+  "t_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_CURTAIN_TEST": "credits",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SET_lab_curtain_call": "1"
+ },
+ "input": [
+  "wait_seq 4 1500",
+  "wait 900",
+  "press b",
+  "wait 400",
+  "shot wrapped_end",
+  "press a",
+  "wait_seq 1 2000",
+  "wait 240",
+  "shot title_after",
+  "end"
+ ],
+ "expect_shots": [
+  "wrapped_end",
+  "title_after"
+ ],
+ "log_must": [
+  "^\\[curtain\\] start \\(after the credits, a test\\)",
+  "^\\[curtain\\] (done|skipped)",
+  "^\\[wrapped\\] card: time \\d+:\\d\\d, battles won \\d+",
+  "^\\[wrapped\\] closed"
+ ],
+ "log_must_not": [
+  "\\[curtain\\] no stage",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

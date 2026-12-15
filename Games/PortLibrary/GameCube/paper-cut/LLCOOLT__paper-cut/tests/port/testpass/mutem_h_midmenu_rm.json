@@ -1,0 +1,85 @@
+{
+ "desc": "Mute Mario: the swap scene, then midmenu, then Mario's moves (remake sounds)",
+ "groups": [
+  "mutemario",
+  "audio",
+  "audio_oracle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "jin_04",
+  "TTYD_STORY": "200",
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX_LOG": "1"
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "background_input": 1,
+  "skip_any_scene": 0,
+  "remake_sfx_on": 1,
+  "remake_music": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 200",
+  "press start",
+  "wait 60",
+  "press b",
+  "press_until_control b 6000",
+  "wait 60",
+  "press a",
+  "wait 70",
+  "press a",
+  "wait 70",
+  "press b",
+  "wait 70",
+  "press b",
+  "wait 70",
+  "hold right 60",
+  "wait 40",
+  "hold left 60",
+  "wait 40",
+  "press a",
+  "wait 70",
+  "press b",
+  "wait 90",
+  "where sfx",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 900,
+ "audio_oracle": {
+  "music": false,
+  "sfx": true,
+  "sfx_ignore": "^SFX_FLD_NPC_|^SFX_MESSAGE|^SFX_STG4_LANPEL_M_MOVE|^SFX_WINDOW_",
+  "sfx_expect": [
+   "^SFX_MARIO_HAMMER_FURU1$",
+   "^SFX_MARIO_MOVE1",
+   "^SFX_VOICE_MARIO_FLD_JUMP"
+  ],
+  "sfx_level_except": [
+   "SFX_MARIO_JUMP1"
+  ],
+  "sfx_baseline": "mutem_swap_gc"
+ }
+}

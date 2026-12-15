@@ -1,0 +1,43 @@
+{
+ "desc": "Smarter enemies on: Hooktail (gon_04, battle 20), auto-battler and god mode: her scripted opening (the fire breath, then the stomp), her begging when her HP runs out and her fall all run as ever, and only her free picks after the opening are reweighed (smart picks); the fight is won",
+ "groups": [
+  "smart_foes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 16000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD_POWER": "2",
+  "TTYD_FOES_LOG": "1"
+ },
+ "settings": {
+  "smart_foes": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 20",
+  "wait_seq 4 1200",
+  "wait_seq 2 12000",
+  "wait 200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[foes\\] btl_un_gonbaba: smart pick [01] \\((strong|hit both)\\)",
+  "^\\[recap\\] battle won: "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 480
+}

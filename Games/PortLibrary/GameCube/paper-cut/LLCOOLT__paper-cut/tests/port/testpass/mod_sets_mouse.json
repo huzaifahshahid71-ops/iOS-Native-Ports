@@ -1,0 +1,64 @@
+{
+ "desc": "Mod sets by the mouse alone: a set kept (TTYD_MOD_SET_SAVE: kept, it is the one picked), then on the full settings page the Mod sets panel opened and Use clicked",
+ "groups": [
+  "mods",
+  "mod_sets"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0
+ },
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_PAUSE_ROW": "Full settings page",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SETTINGS_TAB": "Mods",
+  "TTYD_SETTINGS_FOCUS": "Mod sets",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_MOD_SET_SAVE": "Test set"
+ },
+ "timeout": 300,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "dev until control 1800",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev click tab:settings",
+  "wait 40",
+  "dev click tab:settings",
+  "wait 60",
+  "dev click row:Full_settings_page",
+  "wait 90",
+  "dev click srow:Mod_sets",
+  "wait 40",
+  "dev click srow:Mod_sets/Use",
+  "wait 40",
+  "shot after_click",
+  "end"
+ ],
+ "expect_shots": [
+  "after_click"
+ ],
+ "log_must": [
+  "^\\[modsets\\] kept 'Test set'",
+  "^\\[modsets\\] use 'Test set': \\d+ changed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "start": "hei_01.s25"
+}

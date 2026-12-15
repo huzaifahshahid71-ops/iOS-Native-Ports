@@ -1,0 +1,49 @@
+{
+ "desc": "Remake look, Glitzville's blimp landing (tou_00) as on a phone: one blimp. The remake's airship record is hard-claimed there (kClaimTou00) and the GameCube's flies; the follow step leaves it alone",
+ "groups": [
+  "remake_blimp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "tou_00",
+  "TTYD_STORY": "140",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "868x400",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_PHONE": "1"
+ },
+ "settings": {
+  "skip_scenes": 0,
+  "skip_any_scene": 0,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "remake_look": 2,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 180",
+  "shot blimp",
+  "wait 120",
+  "shot blimp2",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "blimp",
+  "blimp2"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "partmatch tou_00: the remake's \\S+ follows"
+ ],
+ "timeout": 400,
+ "shots_unchecked": true
+}

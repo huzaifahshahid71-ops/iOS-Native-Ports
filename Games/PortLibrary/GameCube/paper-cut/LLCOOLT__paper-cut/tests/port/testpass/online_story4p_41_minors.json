@@ -1,0 +1,244 @@
+{
+ "desc": "Online story playthrough, chapter 3: the host plays the full run's 41_minors with 3 guests who joined at its start and follow; every room, house door, scene and battle of the host's is checked on each guest's game (tools/port/online_follow.py), on the real relay's code here (wrangler dev) through the shipped client path",
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_LABS": "none",
+  "TTYD_SYNC_DIRECT": "off",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_STORY_WATCH": 300,
+  "TTYD_GOD_POWER": "2",
+  "TTYD_GLITZ_RULE": "none",
+  "TTYD_ONLINE_FOLLOW": 1
+ },
+ "timeout": 1500,
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop3 12000",
+     "wait 120",
+     "press_until_control a 3000",
+     "walk_to -70 -132 600",
+     "hold up 4",
+     "press a",
+     "press_until_control a 6000",
+     "wait 300",
+     "press_until_control a 3000",
+     "walk_to npc 1 900",
+     "press a",
+     "press_until_seq a 4 6000",
+     "press_until_seq a 2 9000",
+     "press_until_control a 6000",
+     "where gsw GSW_TOU_PLAYER_RANK",
+     "walk_to -70 -132 600",
+     "hold up 4",
+     "press a",
+     "press_until_control a 6000",
+     "wait 300",
+     "press_until_control a 3000",
+     "walk_to npc 1 900",
+     "press a",
+     "press_until_seq a 4 6000",
+     "press_until_seq a 2 9000",
+     "press_until_control a 6000",
+     "where gsw GSW_TOU_PLAYER_RANK",
+     "walk_to -70 -132 600",
+     "hold up 4",
+     "press a",
+     "press_until_control a 6000",
+     "wait 300",
+     "press_until_control a 3000",
+     "walk_to npc 1 900",
+     "press a",
+     "press_until_seq a 4 6000",
+     "press_until_seq a 2 9000",
+     "press_until_control a 6000",
+     "where gsw GSW_TOU_PLAYER_RANK",
+     "walk_to -70 -132 600",
+     "hold up 4",
+     "press a",
+     "press_until_control a 6000",
+     "wait 300",
+     "press_until_control a 3000",
+     "walk_to npc 1 900",
+     "press a",
+     "press_until_seq a 4 6000",
+     "press_until_seq a 2 9000",
+     "press_until_control a 6000",
+     "where gsw GSW_TOU_PLAYER_RANK",
+     "walk_to -70 -132 600",
+     "hold up 4",
+     "press a",
+     "press_until_control a 6000",
+     "wait 300",
+     "press_until_control a 3000",
+     "walk_to npc 1 900",
+     "press a",
+     "press_until_seq a 4 6000",
+     "press_until_seq a 2 9000",
+     "press_until_control a 6000",
+     "where gsw GSW_TOU_PLAYER_RANK",
+     "walk_to n_bero stop 600",
+     "hold up 4",
+     "press_until_map a tou_04 600",
+     "press_until_control a 3000",
+     "walk_to e_bero stop 1200",
+     "hold up 4",
+     "press_until_map a tou_02 600",
+     "press_until_control a 3000",
+     "where",
+     "walk_to -575 -130 300",
+     "walk_to -505 0 300",
+     "walk_to 0 150 900",
+     "walk_to s_bero stop 300",
+     "hold down 4",
+     "press_until_map a tou_01 600",
+     "press_until_story a 135 3000",
+     "press_until_control a 3000",
+     "where",
+     "where npcs",
+     "save",
+     "wait_peer here3 60000",
+     "wait 300",
+     "wait_seq 2 30000",
+     "press_until_control a 30000",
+     "where coop 900",
+     "wait_seq 2 30000",
+     "wait 300",
+     "press_until_control b 3000",
+     "online last_pause",
+     "press start",
+     "wait 400",
+     "wait 240",
+     "wait_peer here3 60000",
+     "wait 1200",
+     "press b",
+     "press_until_control b 600",
+     "wait 120",
+     "wait_peer here3 60000",
+     "wait_peer !last_seen 60000",
+     "wait 600",
+     "end"
+    ],
+    "log_must": [
+     "^\\[input\\] save: slot \\d+, map 'tou_01'.*, story 135\\b"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   },
+   {
+    "role": "guest",
+    "env": {
+     "TTYD_SYNC_END_PICK": "own",
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 12000",
+     "wait_peer map=tou_01 60000",
+     "wait_peer paused_last 60000",
+     "wait 120",
+     "where coop 2400",
+     "wait_peer !paused 60000",
+     "wait_peer host 60000",
+     "wait_peer !paused 60000",
+     "wait 300",
+     "end"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   },
+   {
+    "role": "guest2",
+    "env": {
+     "TTYD_SYNC_END_PICK": "own",
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 12000",
+     "wait_peer map=tou_01 60000",
+     "wait_peer paused_last 60000",
+     "wait 120",
+     "where coop 2400",
+     "wait_peer !paused 60000",
+     "wait_peer host 60000",
+     "wait_peer !paused 60000",
+     "wait 300",
+     "end"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   },
+   {
+    "role": "guest3",
+    "env": {
+     "TTYD_SYNC_END_PICK": "own",
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 12000",
+     "wait_peer map=tou_01 60000",
+     "wait_peer paused_last 60000",
+     "wait 120",
+     "where coop 2400",
+     "wait_peer !paused 60000",
+     "wait_peer host 60000",
+     "wait_peer !paused 60000",
+     "wait 300",
+     "end"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   }
+  ],
+  "link": "local",
+  "check": {
+   "linked": true,
+   "drift": true,
+   "names": true,
+   "progress": false,
+   "same_where": true,
+   "battle_ended": false,
+   "follow": true
+  },
+  "seed": 1036104823,
+  "pace": 240
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "41_minors"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "groups": [
+  "online_story"
+ ]
+}

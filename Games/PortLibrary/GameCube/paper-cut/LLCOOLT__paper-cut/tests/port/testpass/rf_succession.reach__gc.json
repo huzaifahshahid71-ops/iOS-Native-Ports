@@ -1,0 +1,130 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from online_succession: succession: the host's game ends without a word in a relay room playing together (its connection closed, no Leave); after 15 s player 2 hosts the room on from its own game with the host's session and ticket, its world carried on from its mirror at the old host's revision, and player 3 follows it as ",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "succession,remake_maps",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "give 148",
+     "coins 150",
+     "wait 1800",
+     "shot reach",
+     "end"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 2400,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "log_must": [
+     "succession: player 2 told who comes after this host: players 2 3 0"
+    ],
+    "checked": false,
+    "exit": "any",
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 9000"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 9200,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "log_must": [
+     "succession: after the host: players 2 3 0 \\(this game player 2\\)",
+     "succession: the host's place is empty: this game takes the room",
+     "world: this game hosts the world from its mirror",
+     "handoff: the room's save loaded and the room hosted with the host's session .*: on",
+     "world: player 3 (holds rev \\d+: in step|back at rev \\d+: the \\d+ deltas after it)"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "WORLD MISMATCH"
+    ],
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait 9000"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 9200,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "log_must": [
+     "co-op: the host's game is back after"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "WORLD MISMATCH"
+    ],
+    "settings": {
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "backend": "offscreen"
+   }
+  ],
+  "check": {
+   "names": false,
+   "drift": true
+  }
+ },
+ "timeout": 420,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "new": true,
+ "expect_shots": []
+}

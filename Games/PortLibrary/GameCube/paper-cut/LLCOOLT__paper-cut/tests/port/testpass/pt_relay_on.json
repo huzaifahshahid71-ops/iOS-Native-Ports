@@ -1,0 +1,47 @@
+{
+ "desc": "Relay playthrough on: chapter 1 over, on the way to chapter 2 (story 70), this device named Relay Tester; a battle won. The record's first part starts (chapter 2, the name) and the fight is its best",
+ "groups": [
+  "play_together",
+  "pt_relay"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "relay_play": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SYNC_NAME": "Relay Tester"
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_seq 2 7000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[relay\\] part 1: chapter 2, Relay Tester$",
+  "^\\[relay\\] chapter 2's best fight for Relay Tester: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600
+}

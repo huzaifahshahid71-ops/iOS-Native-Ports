@@ -1,0 +1,74 @@
+{
+ "desc": "Playing together over a slow relay (1.5 s each way), the guest and then the host change the same story word (GSW 1830, unused: 1600, the 0.5.1 test's, is a Wrapped count's now) about at once: the guest's 2 first, the host's 1 a moment later, crossing it (the guest's once the host's world has reached it over the slow link: a change before that goes out as its own progress, which the host refuses). The host's world is the only one (protocol 6): the guest's game undoes its own 2 the same frame (logged) and never sends it, the host takes no progress from the guest, and the host's 1 comes as a world delta, so both end on 1 with no world mismatch or drift (0.5.1 before: the words were merged both ways and a crossing left the guest apart, s51-011's LSW(1) at nok_01)",
+ "groups": [
+  "online",
+  "together",
+  "world"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "online": {
+  "link": "relay",
+  "relay_args": [
+   "--net",
+   "lat:1500-1600"
+  ],
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop1 6000",
+     "wait_peer room1 6000",
+     "wait 1000",
+     "gsw 1830 1",
+     "wait 4000",
+     "where gsw 1830"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "log_must": [
+     "world: the whole world at rev \\d+ to (player 2|every player)",
+     "\\[input\\] where gsw \\S+ \\(1830\\) = 1\\b"
+    ],
+    "log_must_not": [
+     "merge: GSW\\(1830\\)",
+     "progress \\(type \\d+\\) not taken",
+     "DRIFT"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer room1 6000",
+     "wait 900",
+     "gsw 1830 2",
+     "wait 4000",
+     "where gsw 1830"
+    ],
+    "log_must": [
+     "world: the host's whole world taken at rev \\d+",
+     "world: this game's own change to GSW 1830 undone: the host's world",
+     "\\[input\\] where gsw \\S+ \\(1830\\) = 1\\b"
+    ],
+    "log_must_not": [
+     "merge: GSW\\(1830\\)",
+     "WORLD MISMATCH",
+     "DRIFT"
+    ]
+   }
+  ]
+ },
+ "timeout": 400
+}

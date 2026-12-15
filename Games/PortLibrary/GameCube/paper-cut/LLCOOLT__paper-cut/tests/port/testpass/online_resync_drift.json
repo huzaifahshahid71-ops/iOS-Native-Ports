@@ -1,0 +1,63 @@
+{
+ "desc": "Auto resync, an injected drift: two games playing together in Rogueport's plaza; at frame 1500 the guest's mirror of the host's world is put off (its coins, as a lost delta would: TTYD_SYNC_DRIFT_AT 1500:stuck) and the host's next whole world is dropped there, so the small heal doesn't take. With no input, the mirror's own check finds the mismatch, the heal doesn't hold within 5 seconds, and the guest asks for a full resync by itself (logged only, nothing on screen); the host's whole world is taken and both games end with the same progress",
+ "groups": [
+  "online",
+  "together",
+  "resync"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "online": {
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop1 4000",
+     "wait 2800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "log_must": [
+     "co-op: player 2's auto resync: the whole of it sent again"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 4000",
+     "wait 2800"
+    ],
+    "env": {
+     "TTYD_SYNC_DRIFT_AT": "1500:stuck"
+    },
+    "log_must": [
+     "test: this guest's mirror of the host's world put off",
+     "WORLD MISMATCH rev \\d+: the mirror's hash [0-9a-f]+, the host's [0-9a-f]+ \\(its own check\\)",
+     "test: the host's whole world dropped here",
+     "auto resync: world drift not healed",
+     "(?s)auto resync: world drift not healed.*world: the host's whole world taken at rev"
+    ],
+    "log_must_not": [
+     "\\[coop\\] Catching up",
+     "auto resync: .*\n(?s:.*)auto resync: world drift not healed"
+    ]
+   }
+  ],
+  "check": {
+   "progress": true,
+   "drift": false
+  }
+ },
+ "new": true,
+ "timeout": 360
+}

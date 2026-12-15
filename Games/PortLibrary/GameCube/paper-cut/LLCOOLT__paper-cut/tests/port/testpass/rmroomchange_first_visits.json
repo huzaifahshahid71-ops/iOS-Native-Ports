@@ -1,0 +1,58 @@
+{
+ "desc": "Remake rooms, FIRST visits from a fresh cache (the bundled seed only, TTYD_CACHE_DIR in the row's own folder), at the phone's caps: start in Rogueport Square (gor_01), warp to its west side (gor_03) and to the station (gor_04), each room new to this cache. The seed's pipeline sets (pipeline_cache.py merge, from the remake_pipesets sweep: configuration hashes and render target formats, no game data) have each room's pipelines built behind its load. Logged, not gated yet: the first visits' room change lines (pipelines a draw built on demand, in the black and in the fade's shown frames), against which a seed is judged (12-01 without a seed: 118 + 76 at the boot room, 100 + 68 at gor_03, 71 + 46 at gor_04; the sweep's seed took the boot room's to 0 and left the others as they were). No surface drawn without its maps or mesh (the G-buffer's texcheck: a pop or a swap on screen)",
+ "groups": [
+  "remake_roomchange"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_WINDOW_SIZE": "640x360",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TEXPACK": "0",
+  "TTYD_REMAKE_PERF": "1",
+  "TTYD_CACHE_DIR": "{out}/cache"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 240",
+  "practice warp gor_03",
+  "wait_map gor_03 1800",
+  "press_until_control b 900",
+  "wait 300",
+  "practice warp gor_04",
+  "wait_map gor_04 1800",
+  "press_until_control b 900",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remakeperf\\] room change - -> gor_01: transition .* \\| fade in shown .* \\| after the fade 240 frames ",
+  "^\\[remakeperf\\] room change gor_01 -> gor_03: transition .* \\| after the fade 240 frames .* \\| shown: pipelines on demand ",
+  "^\\[remakeperf\\] room change gor_03 -> gor_04: transition .* \\| after the fade 240 frames .* \\| shown: pipelines on demand "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[practice\\] warp refused",
+  "\\[rmdeferred\\] texcheck: "
+ ],
+ "timeout": 900,
+ "shots_unchecked": true
+}

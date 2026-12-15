@@ -1,0 +1,68 @@
+{
+ "desc": "Achievements: Champ (chapter3) earned by the story itself: the full run's segment 50_twilight_town played from its checkpoint (file 1 as real play left it), Aurora off screen: the achievement's line as the story reaches it, its toast, and a clip of the toast over the scene it comes up in; the segment's own end checks too",
+ "groups": [
+  "gameplay_matrix",
+  "gm_achv",
+  "gm_achv_play"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "50_twilight_town"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "50_twilight_town"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_AUTO_CHOICE": "pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_ACHIEVEMENT_SHOTS": 1
+ },
+ "input": "tests/port/full_run/50_twilight_town.txt",
+ "log_must": [
+  "^\\[achievement\\] Champ$",
+  "^\\[achievement\\] toast shown: Champ$",
+  "^\\[burst\\] \\S*achv_chapter3_end: until frame",
+  "^\\[input\\] save: slot \\d+, map 'usu_01'.*, story 184\\b",
+  "^\\[input\\] end"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 3600,
+ "new": true,
+ "settings": {
+  "achievements": 1
+ },
+ "log_must_not": [
+  "^\\[achievement\\] Champ \\(already done\\)$"
+ ],
+ "clip": {
+  "from": "@achv_chapter3",
+  "to": "@achv_chapter3_end",
+  "step": 4,
+  "frames": 2400,
+  "window": "640x480",
+  "feature": "Achievement toast: Champ (real play)",
+  "shows": "Champ earned as the story reaches it (the full run's 50_twilight_town): its toast"
+ }
+}

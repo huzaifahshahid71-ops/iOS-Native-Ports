@@ -1,0 +1,121 @@
+{
+ "desc": "Trophy shelf (Lab trophy_shelf alone), played as a player reaches it: six achievements earned (TTYD_TROPHY_SHELF_SEED: the file's own left out), Start, the Journal, its map, X for the Special places, Mario's house (the first); in the yard up the porch steps (in front of them first, clear of the rail) to the front door and A (the door opens, Mario walks in); up to the shelf's third trophy and facing it: the game's own \"!\"; A reads it (what it's for, when it was earned) in the game's message window, read to its end; then the controls back. Variant es: Spanish (EU disc), 21:9, the mouse on its screens (clicks, right click), the menus by the arrow keys",
+ "groups": [
+  "grad_e",
+  "grad_trophy_shelf",
+  "grad_e_es"
+ ],
+ "versions": [
+  "us",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_TROPHY_SHELF_SEED": "credits:2026-10-02,pit_cleared:2026-10-20,bossrush_won:2026-11-01,tower_top:2026-11-05,gold_medal:2026-11-09,versus_won:2026-11-11",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_LABS": "trophy_shelf",
+  "TTYD_LANGUAGE": "es",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1680,
+  "window_h": 720,
+  "widescreen": 1,
+  "menu_language": 4,
+  "fast_travel": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "rclick",
+  "wait 60",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 40",
+  "dev expect menu open",
+  "key Right 4",
+  "wait 20",
+  "key Right 4",
+  "wait 20",
+  "key Right 4",
+  "wait 20",
+  "key Right 4",
+  "wait 20",
+  "key Space 4",
+  "wait 40",
+  "key Space 4",
+  "wait 120",
+  "key R 4",
+  "wait 60",
+  "shot special_places",
+  "key Space 4",
+  "wait_map aaa_00 600",
+  "expect control 300",
+  "where",
+  "shot yard",
+  "walk_to 165 -15 300",
+  "walk_to 95 -85 300",
+  "where",
+  "walk_to A_ie_door stop 300",
+  "key Space 4",
+  "wait 180",
+  "where",
+  "shot inside",
+  "walk_to 22 -204 150",
+  "hold up 40",
+  "wait 40",
+  "where",
+  "shot shelf_prompt",
+  "key Space 4",
+  "wait 60",
+  "shot shelf_message",
+  "key Space 4",
+  "wait 40",
+  "shot shelf_message2",
+  "key Space 4",
+  "wait 40",
+  "key Space 4",
+  "wait 40",
+  "key Space 4",
+  "wait 60",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "special_places",
+  "yard",
+  "inside",
+  "shelf_prompt",
+  "shelf_message",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[special\\] trip: Mario's house \\(aaa_00 dokan_1\\)",
+  "^\\[trophy-shelf\\] 7 trophies:",
+  "^\\[trophy-shelf\\] inside the house: 7 trophies out",
+  "^\\[trophy-shelf\\] prompt: column \\d",
+  "^\\[trophy-shelf\\] examine column \\d",
+  "^\\[flows\\] ok: menu open"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ],
+  "tr_miss.txt": [
+   "^\\w+\t\\w+\t(Earned on %s\\.|Achievements: %d of %d earned on this file\\.)$"
+  ]
+ },
+ "start": "gor_01.s405"
+}

@@ -1,0 +1,66 @@
+{
+ "desc": "Graduation, OFF: 'Turn order' left at Off (battle_order 0, its default; the row is the one switch once the feature graduates), the row looked at where it is in the Start menu's Settings (Accessibility > Ways to play), then the same battle the play row fights (Petal Meadows' Goombas, battle 4): no list at the top right, no tags over the fighters, nothing logged. Shots: the row at Off, the battle menu with nothing over it",
+ "groups": [
+  "labs_grad",
+  "grad_a",
+  "lab_turn_order",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_BATTLE_ORDER_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4800,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Accessibility/Ways to play/Turn order"
+ },
+ "settings": {
+  "battle_order": 0,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_off",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_command mario 1800",
+  "wait 30",
+  "shot order_none",
+  "end"
+ ],
+ "expect_shots": [
+  "row_off",
+  "order_none"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Accessibility/Ways to play/Turn order': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[battle order\\]",
+  "\\[pause\\] set Turn order",
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 300,
+ "start": "hei_00.s405"
+}

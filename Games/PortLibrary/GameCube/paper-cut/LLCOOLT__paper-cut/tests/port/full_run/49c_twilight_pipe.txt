@@ -1,0 +1,261 @@
+#start map=tou_01 story=172 party=1,2,5,4 level=10 hp=25 fp=20 coins=100 maxsp=400 stars=15 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR,ITEM_GOLD_STAR,ITEM_THUNDER_RAGE,ITEM_THUNDER_RAGE,ITEM_THUNDER_RAGE,ITEM_THUNDER_BOLT,ITEM_THUNDER_BOLT,ITEM_THUNDER_BOLT,ITEM_SUPER_SHROOM,ITEM_HONEY_SYRUP flags=@rogueport_open,@ch2_sewers_cleared,GSWF_TIK04_SWITCH_PRESSED
+#end story=176 map=tik_08
+#env TTYD_GOD_POWER=2 TTYD_AUTO_CHOICE=stg3_tou_00_yn:0
+# Full run, segment 49c: back to Rogueport and on to chapter 4's pipe (172 -> 176). Glitzville's plaza (tou_01):
+# the blimp man (飛空船, 100 0 430): yes, the ticket; the flight (tou_00), Rogueport's station (gor_04). South
+# (s_bero) into the west side (gor_03), past z -300: Peach's mail (173). East to the plaza (gor_01) and gor_02:
+# Frankly's pipe and 59e's way through the sewers to the Thousand-Year Door (tik_05): the pedestal, the Gold Star
+# (174), Frankly's reading (gor_02, 175: the next star is past the pipe to Twilight Town). The way there (the
+# randomizer's notes: Paper Mode into the west sewers, Yoshi over their gap): gor_02 -> gor_01 -> gor_03, the grate
+# in the gutter (x 0, z 0..50) in Paper Mode drops Mario onto tik_07's east walkway (100 100 0); Yoshi (swap_to 4)
+# flutters west over the 94 gap (x 37..-57) to the west walkway; its north door: tik_08. The pipe (dokan 30 30 50,
+# top 30) pushes him back (oshimodo: GSWF_TIK08_TWILIGHT_PIPE_REACHED). Back up: tik_07's side pipe dokan_4 (x
+# 410, on the floor below) to gor_03's pipe, the plaza, gor_02: Darkly (クラガリさん) writes the names (176). Then
+# the way down again to tik_08 (nothing sets 177: at 176 tik_08's pipe already goes to chapter 4's card; 50 starts
+# here).
+wait_seq 2 3000
+press_until_control a 3000
+where
+where npcs
+walk_to npc 飛空船 1200          # the blimp man
+press a                          # back to Rogueport? yes (stg3_tou_00_yn: 0); the ticket
+press_until_map a gor_04 9000    # the flight (tou_00), the station
+press_until_control a 6000
+where
+# Off the gondola (evt_hikousen_return leaves Mario on the pier, z -355..-345, y 40..45, east of the gondola's
+# A_noriba x 338..362: A on it is the ride back, CASE_COND_STAND_ON_A, so no walk_to across it, which jumps when
+# stuck). The pier's way down is its pipe A_dokan_h00 (x 515..545, top 62) to dokan_1 (470 130) by the platform.
+walk_to 495 -352 300             # east along the pier
+wait 10
+stick 127 0 8 a                  # a jump east onto the pipe (17 up)
+wait 30
+walk_to 530 -352 60              # its middle
+wait 10
+where
+hold down 30                     # down: out of dokan_1 (455..486, z 116..144, top 30)
+wait 30
+press_until_control a 3000
+where
+walk_to 470 175 300              # off it south, round the barrier's south end (A_tousenbo x 336, z 105..155)
+walk_to 300 180 600
+walk_to 150 190 600
+walk_to s_bero 1200              # south: the west side (gor_03)
+press_until_map a gor_03 900
+press_until_control a 3000
+walk_to 0 -250 900               # south past z -300: Peach's mail (173)
+press_until_story a 173 3000
+press_until_control a 3000
+where
+walk_to e_bero 1800              # the plaza (gor_01)
+press_until_map a gor_01 900
+press_until_control a 3000
+walk_to 0 50 900
+walk_to e_bero 1800              # gor_02
+press_until_map a gor_02 900
+press_until_control a 3000
+where
+walk_to -250 200 900             # to the gap where the fence was (x -300..-200)
+walk_to -250 345 600             # through it, south of Frankly's
+walk_to -232 340 300
+hold a+right 6                   # jump east onto the pipe (-190 329; 30 high)
+stick 100 26 14
+wait 20
+where
+walk_to -190 329 120
+hold down 30                     # down the pipe: tik_01
+press_until_map a tik_01 900
+press_until_control a 3000
+where
+walk_to 0 0 900                  # the pit, then 03's way: its east ramp
+walk_to 20 0 600
+walk_to 60 0 300                 # the east floor (y 75)
+walk_to 210 -20 600              # east, to the gap in the railing (x 200..220)
+walk_to 210 -90 300              # through it, onto the north walkway
+walk_to 15 -100 600              # west along it, to its end
+wait_hit a_ugo_yuka_1 x >= -45   # the moving platform (x -160..-42, top y 75) come alongside
+walk_to -45 -100 60              # onto it
+wait_hit a_ugo_yuka_1 x <= -158  # ridden west, beside the walkway below the pipe
+walk_to -240 -100 300            # off it, onto the walkway below the pipe to tik_15
+walk_to -250 -100 120            # close to the pipe (dokan_1, -280 -100, top at y 105)
+stick -100 0 10 a                # jump west onto it (30 up, 30 across)
+stick -100 0 4
+wait 15
+walk_to -280 -100 120            # its middle
+where
+hold down 30                     # down the pipe
+press_until_map a tik_15 900
+press_until_control a 3000
+where
+walk_to 0 -110 900               # east along the high walkway (y 125)
+walk_to 300 -110 900
+walk_to 300 40 600               # down the ramp at its east end, to the floor
+walk_to -370 30 900              # west along the floor
+walk_to -330 -20 200             # east of the big block (block00, -370 -25; it is back on every visit)
+hold left 4                      # facing it
+wait 10
+press b                          # the hammer: it breaks
+wait 40
+walk_to -395 -40 300             # in, under the walkway, before the pipe (dokan_1, -395 -100, top at y 30)
+walk_to -395 -55 120             # close to it
+stick 0 100 12 a                 # a jump north onto it
+stick 0 0 4
+wait 15
+walk_to -395 -100 60             # its middle
+where
+hold down 30                     # down the pipe
+press_until_map a tik_04 900
+press_until_control a 3000
+where
+# The paper stairs are there only with GSWF_TIK04_SWITCH_PRESSED (1335, segment 04); with it 0 they are the flat
+# fake a_dai_nise and every walk below stops at its face (z ~60). Its switch can't be pressed here: its event sets
+# the story back to 14. A chain whose saves lack 1335 (recorded from 40's stale gen start) fails here.
+where flag GSWF_TIK04_SWITCH_PRESSED
+walk_to -200 0 600               # tik_04: down to the floor
+walk_to 540 70 900               # east to the foot of the stairs
+walk_to 540 35 200
+walk_to 390 34 300               # up them
+walk_to 381 -11 200
+walk_to 415 -40 200
+walk_to 300 -74 300              # the top (y 250)
+walk_to 248 -74 300
+walk_to 240 0 300
+walk_to 75 0 300                 # the plane panel (75 250 0)
+wait 20
+press y                          # Plane Mode
+wait 60
+hold right 30                    # five nose-up pulses carry the glide to the west ledge
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+hold right 30
+wait 30
+wait 90
+where
+walk_to w_bero 600               # tik_05
+press_until_map a tik_05 600
+press_until_control a 3000
+where
+walk_to a_dai stop 1800          # the pedestal: the Gold Star (174), then Frankly's (gor_02)
+press_until_story a 174 9000
+press_until_map a gor_02 9000
+press_until_story a 175 9000     # his reading (175)
+press_until_control a 9000
+where
+walk_to A_ie_02_doa02 stop 600   # Frankly's door, from inside
+hold down 8
+press a
+press_until_control a 3000 fresh
+walk_to w_bero 1200              # the plaza (gor_01)
+press_until_map a gor_01 900
+press_until_control a 3000
+walk_to 0 50 900
+walk_to w_bero 1800              # the west side (gor_03)
+press_until_map a gor_03 900
+press_until_control a 3000
+where
+walk_to 0 25 600                 # onto the grate in the gutter (x -20..20, z 0..50; the hole s_bero under it)
+hold r 40                        # Paper Mode: through the grate (gor_03_down_evt), down into the sewers
+hold r 60
+press_until_map a tik_07 900     # tik_07_down_evt: dropped in at (100 300 0), onto the east walkway (y 100)
+press_until_control a 3000
+where
+swap_to 4                        # Yoshi
+wait 30
+walk_to 75 0 300                 # the walkway's west end is x ~37; the west one's east end ~-57 (the gap, y 0 below)
+press x                          # Yoshi: ride
+wait 60
+where
+stick -127 0 12                  # west, a run-up to the edge (ch3c3: 8 frames took 84 -> 57, and seven pulls from
+where                            # there carried 107, falling at -50, short of the west walkway's -57; now ~43)
+stick -127 0 10 a                # A while still on the walkway: the flutter, west over the gap (~94)
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a                # an eighth: the west walkway runs on well past -57
+wait 30
+where                            # on the west walkway (y 100)?
+press b                          # off Yoshi
+wait 60
+walk_to -200 -120 900            # west along it, past the stone (mobj_blk01, -300 100 -50)
+walk_to n_bero 900               # its north door (x -280..-230): tik_08
+press_until_map a tik_08 900
+press_until_control a 3000
+where
+walk_to 30 20 300                # south of the pipe (dokan, 30 30 50, top 30)
+stick 0 -127 10 a                # a jump south onto it
+stick 0 -127 4
+wait 15
+walk_to 30 50 60
+hold down 30                     # down: pushed back out (oshimodo_event_sub)
+press_until_control a 6000
+where flag GSWF_TIK08_TWILIGHT_PIPE_REACHED
+walk_to s_bero 900               # back to tik_07 (its north door, the west walkway)
+press_until_map a tik_07 900
+press_until_control a 3000
+walk_to -150 20 600
+walk_to -150 90 300              # south off the walkway to the floor (y 0)
+walk_to 380 80 1500              # east along it
+walk_to dokan_4 600              # the side pipe (x 410, z 54..86): up to gor_03
+press_until_map a gor_03 900
+press_until_control a 3000
+where
+walk_to e_bero 1800              # the plaza (gor_01)
+press_until_map a gor_01 900
+press_until_control a 3000
+walk_to 0 50 900
+walk_to e_bero 1800              # gor_02
+press_until_map a gor_02 900
+press_until_control a 3000
+where
+where npcs
+walk_to npc クラガリさん 1800     # Darkly
+press_until_story a 176 6000     # the names written (kuragarisan_write_name, 176)
+press_until_control a 6000
+where
+walk_to w_bero 1200              # the plaza (gor_01)
+press_until_map a gor_01 900
+press_until_control a 3000
+walk_to 0 50 900
+walk_to w_bero 1800              # the west side (gor_03)
+press_until_map a gor_03 900
+press_until_control a 3000
+walk_to 0 25 600                 # onto the grate in the gutter (x -20..20, z 0..50; the hole s_bero under it)
+hold r 40                        # Paper Mode: through the grate (gor_03_down_evt), down into the sewers
+hold r 60
+press_until_map a tik_07 900     # tik_07_down_evt: dropped in at (100 300 0), onto the east walkway (y 100)
+press_until_control a 3000
+where
+swap_to 4                        # Yoshi
+wait 30
+walk_to 75 0 300                 # the walkway's west end is x ~37; the west one's east end ~-57 (the gap, y 0 below)
+press x                          # Yoshi: ride
+wait 60
+where
+stick -127 0 12                  # west, a run-up to the edge (ch3c3: 8 frames took 84 -> 57, and seven pulls from
+where                            # there carried 107, falling at -50, short of the west walkway's -57; now ~43)
+stick -127 0 10 a                # A while still on the walkway: the flutter, west over the gap (~94)
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a
+stick -127 0 10 a                # an eighth: the west walkway runs on well past -57
+wait 30
+where                            # on the west walkway (y 100)?
+press b                          # off Yoshi
+wait 60
+walk_to -200 -120 900            # west along it, past the stone (mobj_blk01, -300 100 -50)
+walk_to n_bero 900               # its north door (x -280..-230): tik_08
+press_until_map a tik_08 900
+press_until_control a 3000
+where
+save
+end

@@ -1,0 +1,66 @@
+{
+ "desc": "Team attacks at a person's pace: Bros. Attacks: Leapfrog Stomp, one player by a controller; each timed press at least 12 frames after its cue and 3 late, a mash at 5 a second each button; Faster action commands off (the default), so every beat is good",
+ "groups": [
+  "brothers",
+  "bros_attacks",
+  "team_attacks",
+  "human_pace"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_BADGES": "0x118,0x118",
+  "TTYD_AUTO_BROS": "leapfrog",
+  "TTYD_FOE_HP": 20,
+  "TTYD_P1_PRESS": "a@ac~3^12,b@ac~3^12",
+  "TTYD_PAD_TYPE": "1:gc"
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1,
+  "bros_attacks": 2,
+  "ac_attack_assist": 0,
+  "ac_fast_timing": 0
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "shot clip_start",
+  "wait_command any 1500",
+  "wait 150",
+  "wait_bros 1 3000",
+  "wait 4",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 4800,
+  "step": 3,
+  "feature": "Bros. Attacks at a person's pace: Leapfrog Stomp",
+  "shows": "the Bros. list -> Leapfrog Stomp: a real leapfrog: the one behind springs off his crouched brother's back onto the enemy, bounces back crouched and is the next springboard, faster each beat; hit-stop and squash on each stomp, the camera following, a punch-in on the fifth, the shared victory hop; squash and stretch, the cue over each brother, Nice..Excellent"
+ },
+ "log_must": [
+  "^\\[bros\\] leapfrog \\((Mario|Luigi)'s turn, one player\\)",
+  "^\\[bros\\] leapfrog ends: ([1-9]) of \\1 beats good",
+  "^\\[input\\] frame \\d+: controller \\d pressed (1[2-9]|[2-9]\\d) frames after its cue"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "^\\[bros\\] beat \\d+: \\w+ \\w+ 0$"
+ ],
+ "timeout": 600
+}

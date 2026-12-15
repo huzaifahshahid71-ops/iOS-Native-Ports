@@ -1,0 +1,90 @@
+{
+ "desc": "Partner relay (players 3 and 4 in battle): three games playing together share a battle. The partner's turns go round players 2 and 3, one battle turn each, by the battle's turn count (the same in every game, no message): turn 1 player 2's, turn 2 player 3's. Player 3 is told the rule at the start, then each turn whose it is, or that theirs is next",
+ "groups": [
+  "online",
+  "together"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SYNC_BATTLE_LOG": 1
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_GOD": "",
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer coop2 6000",
+     "wait_peer here2 6000",
+     "wait 600",
+     "battle 4",
+     "wait_seq 4 3000",
+     "wait_seq 2 30000",
+     "wait 200",
+     "where"
+    ],
+    "log_must": [
+     "battle \\d+: all 3 games load the battle",
+     "partner relay: turn 1, the partner is character 2's, next character 3's",
+     "partner relay: turn 2, the partner is character 3's, next character 2's"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer battle 9000",
+     "wait_peer field2 30000",
+     "wait 200",
+     "where"
+    ],
+    "log_must": [
+     "partner relay: this player \\(character 2\\) takes the partner's turns in rotation: told",
+     "^\\[coop\\] Your turn with the partner\\."
+    ]
+   },
+   {
+    "role": "guest2",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer battle 9000",
+     "wait_peer field2 30000",
+     "wait 200",
+     "where"
+    ],
+    "log_must": [
+     "partner relay: this player \\(character 3\\) takes the partner's turns in rotation: told",
+     "^\\[coop\\] Partner relay: the partner's turns go round the players, one turn each\\. Between yours, cheer and throw from the crowd\\.",
+     "^\\[coop\\] .* has the partner this turn\\. Yours is next\\.",
+     "^\\[coop\\] Your turn with the partner\\."
+    ]
+   }
+  ],
+  "check": {
+   "linked": true,
+   "progress": false,
+   "drift": false,
+   "battle_ended": true
+  }
+ },
+ "log_must_not": [
+  "the battle didn't start here",
+  "the start never came",
+  "OSPanic",
+  "assert"
+ ],
+ "timeout": 600,
+ "new": true
+}

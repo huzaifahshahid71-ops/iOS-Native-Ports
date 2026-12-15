@@ -1,0 +1,72 @@
+{
+ "desc": "PM64 everything on, Level sync Always with Mario at level 30: Petal Meadows' (PM64 story) enemies brought up to him, Goombario out (wheel), a battle the computer plays",
+ "groups": [
+  "pm64x"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_WHEEL_TEST": "9,60",
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1,
+  "pm64_field": 0,
+  "pm64_enemies": 1,
+  "pm64_story_enemies": 2,
+  "pm64_bosses": 1,
+  "pm64_boss_music": 1,
+  "pm64_music": 1,
+  "pm64_badges": 1,
+  "pm64_recipes": 1,
+  "pm64_star_spirits": 1,
+  "pm64_sfx": 1,
+  "pm64_sfx_general": 1,
+  "level_sync": 2
+ },
+ "input": [
+  "level 30",
+  "wait 160",
+  "shot field",
+  "battle",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle",
+  "wait 500",
+  "shot battle_partner",
+  "wait 900",
+  "shot battle_later",
+  "wait 1400",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] Goombario in 1's place",
+  "\\[level_sync\\] enemy level \\d+ to 30",
+  "\\[input\\] battle with "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "DRIFT"
+ ],
+ "timeout": 300
+}

@@ -1,0 +1,51 @@
+{
+ "desc": "Input parity, the mouse in the field : in Petal Meadows with Koops out, a left click on Koops is his ability (the game's X): his shell flies out and comes back; a left click on the ground away from him is still a co-op ping (pings on), and the click on Koops never pings",
+ "groups": [
+  "input_parity",
+  "mouse_partner"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 4200
+ },
+ "settings": {
+  "background_input": 1,
+  "coop_pings": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot before",
+  "dev click partner:out",
+  "dev wait 25",
+  "shot shell_out",
+  "dev wait 120",
+  "shot shell_back",
+  "dev click 0.15 0.85",
+  "dev wait 30",
+  "where after",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "shell_out",
+  "shell_back"
+ ],
+ "log_must": [
+  "^\\[menu\\] a click on the partner in the field: its ability \\(X\\)$",
+  "^\\[ping\\] player 1 sent a ping at -?\\d+, -?\\d+ \\(a click or tap\\)$",
+  "where: map 'hei_01', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "(?s)a click on the partner in the field: its ability.*\\[ping\\] player 1 sent a ping.*\\[shot\\] wrote [^\\n]*__shell_out\\.png"
+ ],
+ "timeout": 270
+}

@@ -1,0 +1,107 @@
+{
+ "desc": "Lab curtain_call, the keyboard alone: Your TTYD Wrapped from the Journal's Stats book (the Records). TTYD_LABS=curtain_call (progress_hub off, so Stats is the Journal tab's own entry), story 405, a seeded file. Start, the Journal tab (tab 4), A, down to Stats (press_until_log: reaching the row), A: the Stats book; X (a real key press, no TTYD_CURTAIN_TEST): the menu closes and the Wrapped card shows over the field with the file's numbers; A puts it away",
+ "groups": [
+  "cov_060",
+  "lab_curtain_call"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_LABS": "curtain_call",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_STATS_SEED": "play_frames=8208000,battles_won=412,superguards=187,coins=9640,game_overs=3,partner1=520,partner2=210,partner3=380,partner4=160,partner5=140,partner6=90,partner7=75,badge242=96,boss3=4,boss19=2",
+  "TTYD_SET_lab_progress_hub": "0"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "dev wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "dev key start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=4 then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=4 then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=4 then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=4 then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=4 then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=4 then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=4 then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=4 then key right 4",
+  "dev wait 16",
+  "dev expect tab=4",
+  "dev key a 4",
+  "wait_tab journal",
+  "press_until_log down stats",
+  "wait 20",
+  "shot 01_stats_row",
+  "dev key a 4",
+  "wait_page",
+  "dev wait 30",
+  "dev key x 4",
+  "dev wait 30",
+  "dev key a 4",
+  "dev wait 40",
+  "wait 30",
+  "shot 02_stats_book",
+  "dev key x 4",
+  "dev wait 30",
+  "dev until menu closed 300",
+  "dev wait 120",
+  "shot 03_wrapped",
+  "dev key a 4",
+  "dev wait 60",
+  "shot 04_field",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_stats_row",
+  "02_stats_book",
+  "03_wrapped",
+  "04_field"
+ ],
+ "log_must": [
+  "^\\[wrapped\\] card: time ",
+  "^\\[wrapped\\] closed",
+  "^\\[progress\\] numbers: the Records book$"
+ ],
+ "log_must_not": [
+  "\\[wrapped\\] test refused",
+  "\\[flows\\] (FAIL|STUCK)",
+  "OSPanic"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 3000,
+  "window": "640x480",
+  "feature": "Your TTYD Wrapped from the Journal (Lab curtain_call)",
+  "shows": "Start > Journal > Stats: the Records book, X: the Wrapped card, A: closed"
+ }
+}

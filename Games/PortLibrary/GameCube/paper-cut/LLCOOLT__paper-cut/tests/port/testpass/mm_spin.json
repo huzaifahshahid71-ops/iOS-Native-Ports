@@ -1,0 +1,101 @@
+{
+ "desc": "Modes matrix: Spinning paper started from the Start menu's Modes hub (Just for fun > Spinning paper), played to its end; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_PAUSE_ROW": "Extras/Just for fun/Spinning paper",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press right",
+  "wait 30",
+  "shot 02_on",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "press_until_control a 3000",
+  "hold right 30",
+  "hold a+right 30",
+  "wait 80",
+  "hold a 30",
+  "wait 80",
+  "shot 02b_field",
+  "press_until_control a 3000",
+  "hold a 20",
+  "wait 30",
+  "battle",
+  "wait_seq 4 1200",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 03_battle",
+  "wait_seq 2 12000",
+  "wait 120",
+  "press_until_control a 3000",
+  "hold left 60",
+  "hold a 10",
+  "wait 40",
+  "shot 04_field",
+  "shot clip_end",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[input\\] battle with "
+ ],
+ "timeout": 600,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^fun_spin=1$"
+  ]
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Spinning paper",
+  "shows": "Start menu > Modes > Just for fun > Spinning paper -> the switch on, a Petal Meadows fight, the field after"
+ }
+}

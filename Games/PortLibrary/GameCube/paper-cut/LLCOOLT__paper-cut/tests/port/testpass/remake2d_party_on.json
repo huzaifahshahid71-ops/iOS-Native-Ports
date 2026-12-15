@@ -1,0 +1,93 @@
+{
+ "desc": "Remake 2D art ON, 16:9 1080p, Rogueport late in the story (every partner, ranks up): the Start menu's Party page in the remake's own layout (ui/menu/MainMenu_Party read at run time: the stage with its backdrop and spotlight, the chosen partner on it and the arrows, the name bar, HP and rank marks, the swap plate, the moves window); right to the next partner, then the moves list opened (the hand on its rows)",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_EXIT_FRAMES": 3000,
+  "AURORA_TEXTURE_TRACE": "1",
+  "TTYD_SP": "800"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "press_until_menu start 600",
+  "wait 60",
+  "press right",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot party_page",
+  "press right",
+  "wait 40",
+  "shot party_next",
+  "press x",
+  "wait 30",
+  "shot party_moves",
+  "press down",
+  "wait 20",
+  "shot party_moves2",
+  "end"
+ ],
+ "expect_shots": [
+  "party_page",
+  "party_moves"
+ ],
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "widescreen": 1,
+  "window_w": 1920,
+  "window_h": 1080,
+  "wide_hud": 1
+ },
+ "log_must": [
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake icons\\] set registered: .*hud$",
+  "^\\[remake icons\\] set registered: .*battle$",
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake ui\\] tabs: row -840\\.\\.840",
+  "^\\[remake layout\\] ui/menu/MainMenu_Party\\.bfres\\.zst: read"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600,
+ "hue_check": {
+  "party_page": [
+   {
+    "what": "the Party sheet's pink across the middle",
+    "box": [
+     0.3,
+     0.45,
+     0.7,
+     0.7
+    ],
+    "hue": [
+     310,
+     350
+    ],
+    "sat": 0.2,
+    "light": [
+     0.5,
+     0.95
+    ],
+    "min": 0.2
+   }
+  ]
+ }
+}

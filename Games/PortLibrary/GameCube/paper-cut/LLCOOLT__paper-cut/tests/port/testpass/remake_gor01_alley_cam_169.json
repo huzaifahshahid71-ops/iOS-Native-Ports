@@ -1,0 +1,73 @@
+{
+ "desc": "Remake look, Rogueport Square (gor_01) at 16:9: Mario walks from the gallows through the arch into the back alley and back out to the street (with the view flipped, up on the stick walks him back). With the GameCube road on its back curve (C_oku) the remake road flips to its back set, so the camera swings round behind the alley as the GameCube's does; on the street again it flips back (an iPhone report: the camera did not shift)",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MUSIC_LOG": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "background_input": 1,
+  "aspect_ratio": 2,
+  "remake_look": 1,
+  "remake_rooms": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 120",
+  "shot a0_street",
+  "hold up 25",
+  "shot a1",
+  "hold up 25",
+  "shot a2",
+  "hold up 25",
+  "shot a3",
+  "hold up 25",
+  "shot a4",
+  "hold up 25",
+  "shot a5",
+  "hold up 25",
+  "shot a6",
+  "wait 60",
+  "shot a7_alley",
+  "hold up 120",
+  "wait 60",
+  "shot a8_back",
+  "end"
+ ],
+ "expect_shots": [
+  "a0_street",
+  "a1",
+  "a2",
+  "a3",
+  "a4",
+  "a5",
+  "a6",
+  "a7_alley",
+  "a8_back"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake-cam\\] gor_01: back set \\(the GameCube road on C_oku\\)",
+  "^\\[remake-cam\\] gor_01: front set \\(the GameCube road on C_mae"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600
+}

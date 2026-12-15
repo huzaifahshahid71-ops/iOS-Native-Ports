@@ -1,0 +1,41 @@
+{
+ "groups": [
+  "coop",
+  "p34",
+  "p34_units"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "second_player": 1
+ },
+ "desc": "Four fighters (T11): player 3 walks Koops (their companion) and strikes an enemy first with B: Koops fighting as their own unit opens the battle with his shell (his first strike, not Mario's hammer's), and every other ally's entry runs",
+ "backend": "offscreen",
+ "env": {
+  "TTYD_PAD2": 1,
+  "TTYD_SET_four_fighters": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_P3_PRESS": "r@260,right+full@560+6,b@600,b@620,b@640",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ENEMY_TO_P3": "590:24"
+ },
+ "input": [
+  "join 1",
+  "join 2",
+  "wait 3600",
+  "end"
+ ],
+ "log_must": [
+  "\\[coop\\] player 3's companion struck '.*' first: a battle, their first strike",
+  "^\\[extras\\] P3's Koops in the battle",
+  "^\\[extras\\] P3's Koops strikes first \\(the field strike was theirs\\)"
+ ],
+ "timeout": 300
+}

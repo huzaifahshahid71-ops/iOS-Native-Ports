@@ -1,0 +1,55 @@
+{
+ "desc": "Luigi's partners as members, their own HP (look_hp's GSWF LOOK_HP_LUIGI bytes): Bobbery joined and Jerry (member 30) joined on Bobbery's engine, the setting on. Bobbery set to 4 HP; Jerry put on and set to 2 HP; Bobbery put back: his 4 HP is the pouch's again and Jerry's 2 HP is kept apart (put away in his own record); Jerry put on again: 2 HP, Bobbery's 4 kept",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_members",
+  "lookhp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "3",
+  "TTYD_GSW": "2020:4",
+  "TTYD_GSWF": "7242",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "settings": {
+  "luigi_partners": 1,
+  "shared_partner_hp": 0
+ },
+ "input": [
+  "wait 300",
+  "practice member 3 hp 4",
+  "wait 10",
+  "practice member 30 wear",
+  "wait 20",
+  "practice member 30 hp 2",
+  "wait 10",
+  "practice member 3 wear",
+  "wait 20",
+  "practice member 3 show",
+  "practice member 30 show",
+  "practice member 30 wear",
+  "wait 20",
+  "practice member 30 show",
+  "practice member 3 show",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] practice member 30 wear: joined 1, HP \\d+/\\d+, rank \\d, worn 1",
+  "^\\[input\\] practice member 3 wear: joined 1, HP 4/\\d+, rank \\d, worn 1; place 3 pouch HP 4/",
+  "^\\[input\\] practice member 30 show: joined 1, HP 2/\\d+, rank \\d, worn 0; place 3 pouch HP 4/",
+  "^\\[input\\] practice member 30 wear: joined 1, HP 2/\\d+, rank \\d, worn 1; place 3 pouch HP 2/",
+  "^\\[input\\] practice member 3 show: joined 1, HP 4/\\d+, rank \\d, worn 0; place 3 pouch HP 2/",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 180
+}

@@ -1,0 +1,108 @@
+{
+ "desc": "Streamer mode (the Lab streamer alone on, Streamer mode on in settings.txt: the switch is grad_streamer_play's) in a room on the local stand-in relay, the keyboard: the host opens Start > Multiplayer, where the room's code is dots and Copy invite link stands in sight (TTYD_ONLINE_ROW: the cursor put on it); A copies the invite link (the page says Copied; shot copied).",
+ "groups": [
+  "cov_060",
+  "lab_streamer",
+  "online"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_LABS": "streamer"
+ },
+ "online": {
+  "link": "relay",
+  "check": {
+   "progress": false,
+   "names": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "settings": {
+     "streamer_mode": 1
+    },
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ONLINE_ROW": "Copy invite link"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "dev key start 4",
+     "wait 60",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key right 4",
+     "wait 20",
+     "dev key a 4",
+     "wait 40",
+     "shot front_dots",
+     "dev key a 4",
+     "wait 40",
+     "shot copied",
+     "dev key b 4",
+     "wait 20",
+     "dev key b 4",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 60",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "front_dots",
+     "copied"
+    ],
+    "log_must": [
+     "^\\[online\\] streamer mode: a code or address shown as [-#. :]+$",
+     "^\\[online\\] test: the cursor on 'Copy invite link'"
+    ],
+    "log_must_not": [
+     "\\[flows\\] FAIL"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer !here 900000"
+    ],
+    "env": {
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_EXIT_FRAMES": 900000
+    },
+    "exit": "any",
+    "settings": {
+     "streamer_mode": 1
+    }
+   }
+  ]
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 1200,
+  "step": 3,
+  "feature": "Streamer mode",
+  "shows": "Multiplayer page with the code -> Online... -> Streamer mode On: the code dots, Copy invite link in sight"
+ },
+ "timeout": 360,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

@@ -1,0 +1,71 @@
+{
+ "desc": "Archipelago built in against a REAL server (Archipelago 0.6.8's MultiServer.py with the TTYD apworld 0.14.1: the ap-rig folder, tools/port/ap_real_server.py, seed ttyd_smoke: Mario's TTYD slot and Checker's ChecksFinder slot): DeathLink in from a real peer: Checker (a ChecksFinder slot, ap_real_peer.py) sends a DeathLink bounce once Mario is connected; the real server forwards it to Mario (tag DeathLink, from the slot's death_link option), who goes through the game's own Game Over once free in the field, and that Game Over isn't sent back",
+ "groups": [
+  "ap_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "needs_ap_rig": [
+  "ttyd_smoke"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "ttyd_smoke",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "300"
+   ],
+   "dest": "ap_server.log"
+  }
+ ],
+ "mid_gen": [
+  {
+   "script": "tools/port/ap_real_peer.py",
+   "args": [
+    "--slot",
+    "Checker",
+    "--game",
+    "ChecksFinder",
+    "--port",
+    "{aport}",
+    "--wait",
+    "2",
+    "--do",
+    "deathlink"
+   ],
+   "dest": "ap_peer.jsonl",
+   "when": "archipelago: Mario \\(Team #1\\) has changed tags from \\['AP'\\] to \\['AP', 'DeathLink'\\]"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": "tests/port/input/ap_real_peer.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: DeathLink from Checker: Checker fell",
+  "archipelago: DeathLink in: Mario's HP to 0",
+  "archipelago: DeathLink taken: Game Over",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "archipelago: DeathLink sent"
+ ],
+ "timeout": 300
+}

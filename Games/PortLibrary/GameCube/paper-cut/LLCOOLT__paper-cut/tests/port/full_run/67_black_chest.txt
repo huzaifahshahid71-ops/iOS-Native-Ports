@@ -1,0 +1,209 @@
+#start map=dou_05 story=245 party=3,1,2,5,4,6 level=13 hp=30 fp=25 coins=150 maxsp=500 sp=500 stars=31 items=ITEM_SUPER_BOOTS,ITEM_SUPER_HAMMER,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE flags=@rogueport_open,@ch2_sewers_cleared
+#end story=247 map=dou_07
+#env TTYD_GOD_POWER=4 TTYD_AUTO_CHOICE=stg1_gon_majin4_16:1
+# Full run, segment 67: the Grotto's far side, the black chest and Boat Mode. dou_05's east door (open since the
+# Grotto Key, 245) to dou_06 and down to dou_10: its spike slab (A_yari, polySurface281 x -660..-175) thrusts over
+# the walkway (out 150 ms, held 1 s, back 500 ms, held 1 s: 159 frames); its bottom is at 70 but for two pillars
+# (x -398..-363, -548..-513): rolled under in Tube Mode (from -150 -110), past each pillar while it is back
+# (z <= -246) after a thrust, out west by w_bero_2: dou_09. dou_09 east to west: the barrels (350/255/160: land,
+# then from centre-22 a jump), the ship (a jump from x 12), mod_03, the planks (a Lava Bubble and an Ember), mod_04,
+# a jump onto mod_02 (55); Bobbery out, X held at (-560 0) facing west: the wall blown (GSWF_DOU09_BOMB_WALL_BLOWN),
+# w_bero: dou_13 (Bill Blasters) west to dou_08, north to dou_07: the black chest talks, an Ember appears (246);
+# beaten, it drops the Black Key; the chest given it (its list's only item): Boat Mode (247).
+wait_seq 2 3000
+press_until_control a 3000
+where
+walk_to e_bero 1200              # dou_06
+press_until_map a dou_06 600
+press_until_control a 3000
+where
+where hits
+walk_to s_bero 1500              # dou_10
+press_until_map a dou_10 600
+press_until_control a 3000
+where
+where hits A_yari
+walk_to -150 -70 900             # the walkway's east end, short of the slab, at z -45 (the walkway is z -160..-20)
+where
+hold r 20                        # Tube Mode (R held, the stick round)
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r                  # two more turns (a held stick step adds no rub step since 7e2a9642b)
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+wait 90                          # (the fold into the tube takes the control a while)
+where
+where hits
+walk_to -255 -70 150             # rolled west under the slab's east part (its bottom is at 70), well short of the
+wait 50                          # first pillar (-398..-363): the tube coasts ~40 on after the stick is let go
+where                            # (round 12: "braked" at -300 it rolled on into the pillar at -353, the slab out)
+# The slab's box (round 12's triangles): z -175..-20 out (centre -97), -324..-169 back (centre -246); the pillars
+# reach down to 50 over its whole depth. At z -70 a pillar is clear of the tube from 11 frames into the retract
+# (centre < -150) until 6 frames into the next thrust: ~85 frames. (z -40 was too near the walkway's south edge:
+# round 14's stick circle into Tube Mode rolled him into the water.)
+wait_hit A_yari z >= -100        # out
+wait_hit A_yari z <= -150        # the retract under way: the pillars are behind z -73
+walk_to -430 -70 120             # past the first pillar; it coasts on to ~-470, between the two (-408 .. -503)
+wait 50
+where
+wait_hit A_yari z >= -100
+wait_hit A_yari z <= -150
+walk_to -610 -70 120             # past the second (-548..-513)
+where
+walk_to w_bero_2 600             # on west and north (w_bero_2: x -750, z -130..-65): dou_09
+wait_map dou_09 900
+press_until_control a 3000
+press b                          # out of the tube
+wait 30
+press_until_control a 600        # (unrolled: round 15's first walk began while he still had no control)
+where
+where hits
+# dou_09 (the disc's hit data and round 15's boxes): in at e_bero_2 (570 50 -100) on the east land mod_01 (50: x
+# 450..600, z -150..40, and a tongue z -30..30 out to x 410); the barrels (cylinders along z) at 350, 255, 160
+# (boxes 324..376, 229..281, 134..186; tops 32, bobbing); the ship's deck 15..95 (28); mod_03 -205..-25 (25); water
+# -245..-205; the broken bridge's planks -285..-245 (10..24); mod_04 -480..-290 (25); mod_02 from -490 west (55).
+# A running jump carries 77 on the flat (69c's stones).
+# From a standstill he picks speed up slowly and a jump falls short (round 16: 63 from a barrel he had waited on,
+# into the water): run_jump keeps the stick held through all four jumps.
+walk_to 480 0 600                # onto the tongue's line
+where
+run_jump 425 338 243 148         # off the tongue, the barrels at 350, 255, 160, onto the ship's deck
+where
+walk_to 85 0 300                 # (back east on the deck for a run-up)
+run_jump 28                      # off its west end onto mod_03
+where
+where npcs
+walk_to -150 0 900               # mod_03's west end (the Lava Bubble and the Ember on the way: battles)
+press_until_control a 20000
+walk_to -150 0 600
+press_until_control a 20000
+walk_to -150 0 600
+where
+run_jump -193                    # over the bridge's gap (-245..-205) onto its planks
+where
+walk_to -330 0 600               # mod_04
+press_until_control a 20000
+walk_to -470 0 900               # its west end, before mod_02 (55)
+press_until_control a 20000
+walk_to -470 0 300
+stick -127 0 20 a
+wait 30
+where
+party 3                          # Bobbery out
+wait 40
+walk_to -560 0 300
+hold left 4                      # facing the wall
+hold x 30                        # he lights his fuse and walks: the wall blown
+wait 240
+where flag GSWF_DOU09_BOMB_WALL_BLOWN
+press_until_control a 3000
+walk_to w_bero 1200              # dou_13 (Bill Blasters)
+press_until_map a dou_13 600
+press_until_control a 3000
+where
+where hits
+walk_to w_bero 3000              # west (fights on the way)
+press_until_control a 20000
+on_map dou_13 walk_to w_bero 3000
+press_until_map a dou_08 600
+press_until_control a 3000
+where
+where hits
+# dou_08 (round 18's hits): in on the east land (55: x 265..600). West of it water, then a 15 platform from x 200
+# (the boat panel Ship_Change_01, 100..200) to -100, a plank south-west (-100 20 to -200 90), mod_01 (z 100) and the
+# plank A_hsi_ita014 (x -270..-220) north through the door n_bero (z 42). Down: a running jump off the land's edge
+# (40 down, 65 across). Back up is 67a's: by boat to the other panel.
+walk_to 300 0 900
+run_jump 272                     # off the land onto the panel's platform
+where
+walk_to -80 20 900
+press_until_control a 20000
+walk_to -130 50 300              # the plank south-west
+walk_to -190 85 300
+walk_to -250 95 300              # mod_01, at the foot of the plank north
+where
+walk_to n_bero 900               # dou_07
+press_until_control a 20000
+on_map dou_08 walk_to n_bero 900
+press_until_map a dou_07 600
+press_until_control a 3000
+where
+where npcs
+walk_to -33 92 600               # the black chest (mobj_box00, -33 -18 56) from the south: z grows southwards, and
+stick 0 127 10                   # round 19 stood north of it at z 20, facing away. North, against its front
+wait 10
+press a
+press_until_story a 246 6000     # it talks; an Ember appears (246)
+press_until_control a 3000
+fight 3000                       # the Ember: the Black Key falls (100 -6 -37)
+press_until_control a 6000
+wait 180                         # the key comes a second after the Ember's end and falls from 150 up (round 20 went
+where items                      # for it at once: "picked up (gone)", none held)
+walk_to item item_key 900
+press_until_control a 3000
+where have 36
+walk_to -33 92 600               # the chest again: the key from its list
+stick 0 127 10
+wait 10
+press a
+wait 60
+press_until_control a 6000       # the key from the list (A), the chest opens, the genie's curse and his lesson
+wait 30                          # (evt_lect_dou.c ship_majin_lecture): Mario is walked onto the Boat Panel at
+press_until_control a 6000       # -200 and only Y is live until he is a boat (motion 25)
+where
+wait 20
+press y
+wait 90                          # the boat is sailed east and back by the scene; then Y again, back to Mario
+press_until_control a 6000
+where
+wait 20
+press y
+wait 30
+press_until_story a 247 6000     # "again?" answered no (stg1_gon_majin4_16:1; 0 repeats the lesson): Boat Mode (247)
+press_until_control a 6000
+where
+save
+end

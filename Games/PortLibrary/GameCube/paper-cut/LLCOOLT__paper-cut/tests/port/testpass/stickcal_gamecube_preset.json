@@ -1,0 +1,82 @@
+{
+ "desc": "Stick calibration's GameCube controller preset from its page (Start menu, Settings, Controls, Calibrate sticks..., second row): a controller whose stick reaches 75% walks right and up-right before it, and after it the same pushes are full (127,0 and 90,90) and Mario runs. Shots: the row, the page before and after",
+ "groups": [
+  "stickcal",
+  "controls"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PAUSE_ROW": "Controls/Controllers/Calibrate sticks...",
+  "TTYD_LABS": "stick_cal",
+  "TTYD_STICKCAL_LOG": 1,
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "dev pad 1 attach",
+  "dev wait 60",
+  "dev pad 1 gate=75 2",
+  "dev wait 20",
+  "dev pad 1 right 30",
+  "dev wait 20",
+  "dev pad 1 right+up 30",
+  "dev wait 20",
+  "press start",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "shot row",
+  "press a",
+  "wait 40",
+  "shot page",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot preset_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "dev until nomenu 600",
+  "dev wait 30",
+  "dev pad 1 right 40",
+  "dev wait 20",
+  "dev pad 1 right+up 40",
+  "dev wait 20",
+  "end"
+ ],
+ "log_must": [
+  "^\\[stickcal\\] port 1 stick raw 95,0 -> 95,0 walk$",
+  "^\\[stickcal\\] page: GameCube controller preset$",
+  "^\\[stickcal\\] .*: kept \\(on, source 2,",
+  "^\\[stickcal\\] port 1: .* calibrated \\(source 2\\)$",
+  "^\\[stickcal\\] port 1 stick raw 95,0 -> 127,0 run$",
+  "^\\[stickcal\\] port 1 stick raw 67,67 -> 90,90 run$",
+  "^\\[stickcal\\] Mario runs$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "STUCK"
+ ],
+ "timeout": 240,
+ "expect_shots": [
+  "row",
+  "page",
+  "preset_on"
+ ],
+ "start": "gor_01.s150"
+}

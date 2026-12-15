@@ -1,0 +1,74 @@
+{
+ "desc": "Archipelago, chapters in any order, Palace Skip: with the goal's two Crystal Stars (chapters 6 and 3) the Thousand-Year Door, open (chapter 8 at story 380), leads through chapter 8's title card to the throne room's antechamber (las_28), not the palace's first hall (tools/port/ap_open_check.py)",
+ "groups": [
+  "archipelago",
+  "ap_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "77772070,77772075",
+    "--slot-data",
+    "{\"goal\":1,\"goal_stars\":2,\"palace_stars\":2,\"palace_skip\":1,\"westside\":0,\"remote_items\":0,\"death_link\":0}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "tik_05",
+  "TTYD_OPEN_TRACKS": "6:346,3:172,8:380",
+  "TTYD_OPEN_GOAL": "2"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 400",
+  "where",
+  "walk_to n_bero stop 900",
+  "hold up 90",
+  "press_until_map a las_28 9000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] archipelago file: seed 'APWAYS'",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[ap\\] palace skip: las_00 -> las_28",
+  "\\[input\\] where: map 'las_28'",
+  "archipelago: gave item \\d+ \\(game item 0x[0-9A-F]+\\), 2 of 2"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 480
+}

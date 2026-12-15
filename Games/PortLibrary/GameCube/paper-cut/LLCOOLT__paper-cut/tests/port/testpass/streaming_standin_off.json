@@ -1,0 +1,72 @@
+{
+ "desc": "Streaming off (Chat drives the audience off, its default) with a chat server listening and a channel named: no connection is made, no status, nothing heard in a battle (no trace); the stand-in server's log has no connect",
+ "groups": [
+  "settings",
+  "crowd",
+  "streaming"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38418",
+    "--seconds",
+    "400",
+    "--chat",
+    "rockfan:!rock|giftfan:!gift please|starfan:!star|chatter:hello everyone|cheerfan:!CHEER|bingofan:!bingo|joinfan:!join",
+    "--start",
+    "1",
+    "--gap",
+    "1"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 0,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 0,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38418",
+  "TTYD_CROWD_CHANNEL": "papercuttest",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 8000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[input\\] battle with ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[crowd\\]"
+ ],
+ "file_must_not": {
+  "user/chat_server.jsonl": [
+   "\"event\": \"connect\""
+  ]
+ },
+ "timeout": 600,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

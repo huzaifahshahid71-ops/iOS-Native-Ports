@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120606">
+<title>Blood Map Maker</title>
+<style>
+:root {
+  --bg: #0d0707; --panel: #1a0f0f; --panel2: #241414; --line: #3a2222; --text: #eee2dc; --dim: #a8968f;
+  --accent: #d8402f; --accent2: #f0a24a; --ok: #6fbf73; --warn: #e6b450; --err: #ef5b4b;
+  --grid: #1b1111; --grid2: #2a1818;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+button, select, input { font: inherit; color: inherit; }
+button { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-height: 40px; cursor: pointer; }
+button:active { background: #3a1d1a; }
+button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.small { min-height: 34px; padding: 4px 10px; font-size: 14px; }
+select, input[type=text], input[type=number] { background: #0f0909; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; min-height: 38px; width: 100%; }
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+header { display: flex; gap: 8px; align-items: center; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--panel); border-bottom: 1px solid var(--line); }
+header .title { font-weight: 700; color: var(--accent2); white-space: nowrap; }
+header input { flex: 1; min-width: 0; text-transform: uppercase; }
+#wrap { position: relative; flex: 1; min-height: 0; }
+#wrap > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#hint { position: absolute; left: 10px; right: 10px; top: 8px; pointer-events: none; color: var(--dim); font-size: 13px; text-shadow: 0 1px 2px #000; }
+#badge { position: absolute; right: 10px; top: 8px; }
+#tools { display: flex; gap: 6px; padding: 8px; overflow-x: auto; background: var(--panel); border-top: 1px solid var(--line); }
+#tools button { flex: 0 0 auto; }
+#sheet { background: var(--panel); border-top: 1px solid var(--line); max-height: 46vh; overflow-y: auto; padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); display: none; }
+#sheet.open { display: block; }
+.row { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; align-items: center; margin: 6px 0; }
+.row label { color: var(--dim); font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+h3 { margin: 2px 0 6px; font-size: 16px; color: var(--accent2); }
+.problems div { padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.problems .error { color: var(--err); } .problems .warning { color: var(--warn); }
+#toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: #000d; border: 1px solid var(--line); padding: 8px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; text-align: center; }
+#toast.show { opacity: 1; }
+#menu { position: fixed; right: 8px; top: 56px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: none; flex-direction: column; gap: 6px; z-index: 5; min-width: 220px; }
+#menu.open { display: flex; }
+#help { position: fixed; inset: 0; background: #000c; display: none; z-index: 10; overflow-y: auto; }
+#help.open { display: block; }
+#help .box { max-width: 640px; margin: 20px auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+#help li { margin: 4px 0; }
+small { color: var(--dim); }
+#tiles { position: fixed; inset: 0; z-index: 9; background: #000e; display: none; flex-direction: column; }
+#tiles.open { display: flex; }
+#tiles .bar { display: flex; gap: 6px; align-items: center; padding: 8px; padding-top: max(8px, env(safe-area-inset-top)); }
+#tiles .grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; padding: 8px; align-content: start; }
+#tiles .grid button { padding: 2px; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--dim); }
+#tiles canvas { width: 64px; height: 64px; image-rendering: pixelated; background: #000; }
+.tileprev { position: static; flex: 0 0 auto; width: 40px; height: 40px; image-rendering: pixelated; background: #000; border-radius: 4px; vertical-align: middle; }
+.picrow { display: flex; gap: 6px; align-items: center; }
+.picrow button { flex: 0 0 auto; }
+.v3d-use { position: absolute; right: 16px; display: none; width: 76px; height: 56px; border-radius: 16px; background: #0008; bottom: 176px; }
+#v3d.walking .v3d-use { display: block; }
+.v3d-msg { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); color: #f0a24a; font-weight: 700; font-size: 20px; text-shadow: 0 2px 4px #000; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
+.v3d-msg.show { opacity: 1; }
+#full { position: fixed; inset: 0; z-index: 7; background: var(--bg); display: none; flex-direction: column; }
+#full.open { display: flex; }
+#full header { display: flex; gap: 8px; align-items: center; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--panel); border-bottom: 1px solid var(--line); }
+#full header .title { font-weight: 700; color: var(--accent2); white-space: nowrap; }
+#full header input { flex: 1; min-width: 0; text-transform: uppercase; }
+#full .wrap { position: relative; flex: 1; min-height: 0; }
+#full .wrap > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#full .hint { position: absolute; left: 10px; right: 120px; top: 8px; pointer-events: none; color: var(--dim); font-size: 13px; text-shadow: 0 1px 2px #000; }
+#full .badge { position: absolute; right: 10px; top: 8px; }
+#full .tools { display: flex; gap: 6px; padding: 8px; overflow-x: auto; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+#full .tools button { flex: 0 0 auto; }
+#full .sheet { background: var(--panel); border-top: 1px solid var(--line); max-height: 52vh; overflow-y: auto; padding: 10px 12px; display: none; }
+#full .sheet.open { display: block; }
+#full .menu { position: fixed; right: 8px; top: 56px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: none; flex-direction: column; gap: 6px; z-index: 9; min-width: 230px; }
+#full .menu.open { display: flex; }
+#full details { border-top: 1px solid var(--line); padding: 4px 0; }
+#full summary { color: var(--accent2); padding: 6px 0; cursor: pointer; }
+#full .chk { display: inline-flex; gap: 4px; align-items: center; font-size: 14px; margin-right: 10px; }
+#full .row input[type=checkbox] { width: 22px; height: 22px; justify-self: start; }
+#v3d { position: fixed; inset: 0; z-index: 8; background: #000; display: none; }
+#v3d.open { display: block; }
+#v3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.v3d-top { position: absolute; left: 0; right: 0; top: 0; display: flex; gap: 8px; align-items: center; padding: 8px; padding-top: max(8px, env(safe-area-inset-top)); background: linear-gradient(#000a, #0000); }
+.v3d-info { flex: 1; color: var(--dim); font-size: 14px; }
+.v3d-help { position: absolute; left: 10px; right: 100px; top: 64px; transition: opacity .6s; color: var(--dim); font-size: 13px; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.v3d-stick { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 2px solid #fff4; display: none; pointer-events: none; }
+.v3d-stick.on { display: block; }
+.v3d-knob { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px; border-radius: 50%; background: #fff5; }
+.v3d-jump, .v3d-run { position: absolute; right: 16px; display: none; width: 76px; height: 56px; border-radius: 16px; background: #0008; }
+.v3d-jump { bottom: 110px; } .v3d-run { bottom: 44px; }
+.v3d-help.gone { opacity: 0; }
+#v3d.walking .v3d-jump, #v3d.walking .v3d-run { display: block; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <span class="title">Blood Map Maker</span>
+    <input id="name" type="text" maxlength="8" spellcheck="false" aria-label="Map file name">
+    <button id="menuBtn" class="small" aria-label="Menu">☰</button>
+  </header>
+  <div id="wrap">
+    <canvas id="cv"></canvas>
+    <div id="hint"></div>
+    <button id="badge" class="small">Check</button>
+  </div>
+  <div id="sheet"></div>
+  <div id="tools">
+    <button data-tool="pan">Move</button>
+    <button data-tool="rect">▭ Room</button>
+    <button data-tool="poly">✎ Shape</button>
+    <button data-tool="select">Select</button>
+    <button data-tool="thing">+ Thing</button>
+    <button data-tool="erase">Delete</button>
+    <button id="undoBtn">Undo</button>
+    <button id="fitBtn">Fit</button>
+    <button id="v3dBtn">3D / Walk</button>
+  </div>
+</div>
+<div id="menu">
+  <button id="exportBtn" class="on">Save .MAP for the game</button>
+  <button id="newBtn">New map</button>
+  <button id="saveBtn">Save project (.json)</button>
+  <button id="openBtn">Open project (.json)</button>
+  <button id="fullOpenBtn">Open a .MAP (full editor)…</button>
+  <button id="fullConvBtn">This map in the full editor</button>
+  <button id="fullLastBtn">Full editor (the last map)</button>
+  <button id="artBtn">Blood files for textures…</button>
+  <button id="mapSetBtn">Map settings</button>
+  <label class="row" style="margin:0"><span>Grid</span>
+    <select id="gridSel"><option>64</option><option>128</option><option selected>256</option><option>512</option><option>1024</option></select></label>
+  <button id="helpBtn">Help</button>
+  <input id="fileIn" type="file" accept=".json,application/json" hidden>
+  <input id="artIn" type="file" multiple hidden>
+</div>
+<div id="help"><div class="box">
+  <h3>Blood Map Maker</h3>
+  <p>Makes simple levels for NotBlood Chosen (and other Blood ports that read Blood's .MAP files): rooms, heights, sky, player starts, weapons and items.</p>
+  <ol>
+    <li><b>▭ Room</b>: tap two corners. <b>✎ Shape</b>: tap the corners one by one, then tap the first corner again (or <i>Finish</i>).</li>
+    <li>Draw rooms <b>touching</b> each other to join them: where their edges meet you can walk through. Rooms can't overlap.</li>
+    <li><b>Select</b> a room to set its floor height, ceiling height, textures, light and sky. A small floor difference is a step, a big one needs a jump.</li>
+    <li><b>3D / Walk</b>: look at the map from above, or walk through it from the single player start to try steps, openings and heights (sizes are close to Blood's, not exact).</li>
+    <li><b>Doors, lifts, secrets</b>: select a room and change <i>This is</i>. A door is a thin room between two rooms; a lift raises its floor; a secret room counts as a secret when the player walks in.</li>
+    <li><b>Real textures</b>: ☰ → <i>Blood files for textures</i> and pick TILES000–017.ART and BLOOD.RFF from your game folder. They stay on your device.</li>
+    <li><b>+ Thing</b>: pick what to place (starts, weapons, ammo, health, armor, power-ups, keys, enemies) and tap in a room. Select a start to turn it.</li>
+    <li>A map needs a <b>single player start</b>. Bloodbath uses the <b>bloodbath starts</b> (put 8, one per player); co-op uses one single player start per player.</li>
+    <li>☰ → <b>Save .MAP for the game</b>. Put the file in the game folder (Android: the <i>NotBlood</i> folder of the main storage) and pick it under <i>&lt; USER MAP &gt;</i> when you choose an episode, or MULTIPLAYER → USER MAP. In online games the others get the map from the server by themselves.</li>
+  </ol>
+  <p><small>Textures are tile numbers from Blood's TILES*.ART (the lists show the ones Blood's levels use most). Moving with two fingers works in every tool; pinch to zoom. Your map is kept in this browser while you work; save the project file to keep it for good.</small></p>
+  <div class="btns"><button id="helpClose" class="on">Got it</button></div>
+</div></div>
+<div id="toast"></div>
+<div id="tiles"><div class="bar"><button id="tilePrev" class="small">◀</button><input id="tileGo" type="number" min="0" max="30719" placeholder="Tile number" style="flex:1"><button id="tileNext" class="small">▶</button><button id="tileClose" class="small on">Cancel</button></div><div class="grid" id="tileGrid"></div></div>
+<div id="full"></div>
+<div id="v3d"></div>
+<input id="mapIn" type="file" accept=".map,.MAP" hidden>
+<script src="mapcore.js"></script>
+<script src="mapfile.js"></script>
+<script src="mapgeo.js"></script>
+<script src="blooddata.js"></script>
+<script src="gamefiles.js"></script>
+<script src="view3d.js"></script>
+<script src="fulleditor.js"></script>
+<script>
+(function () {
+  'use strict';
+  const M = window.MapCore;
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const STORE = 'bloodmapmaker.project';
+
+  let prj = M.upgradeProject(load() || M.newProject());
+  let tool = 'rect', grid = 256;
+  let view = { x: 0, y: 0, scale: 0.08 }; // map units -> css px
+  let sel = null; // {kind:'room'|'thing', i}
+  let drawPts = []; // corners of the room being drawn
+  let thingType = 1;
+  let undo = [];
+  let problems = [];
+  let viewer = null;
+
+  function load() { try { const s = localStorage.getItem(STORE); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function store() { try { localStorage.setItem(STORE, JSON.stringify(prj)); } catch (e) {} }
+  function snapshot() { undo.push(JSON.stringify(prj)); if (undo.length > 60) undo.shift(); }
+  function changed() { store(); problems = M.checkProject(prj); updateBadge(); draw(); }
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
+
+  // ---- view ------------------------------------------------------------------------------------
+  function resize() {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  const W = () => cv.getBoundingClientRect().width, H = () => cv.getBoundingClientRect().height;
+  const toScreen = (p) => [(p[0] - view.x) * view.scale + W() / 2, (p[1] - view.y) * view.scale + H() / 2];
+  const toMap = (sx, sy) => [(sx - W() / 2) / view.scale + view.x, (sy - H() / 2) / view.scale + view.y];
+  const snap = (p) => [Math.round(p[0] / grid) * grid, Math.round(p[1] / grid) * grid];
+  function fit() {
+    const pts = []; prj.rooms.forEach((r) => pts.push(...r.pts));
+    if (!pts.length) { view = { x: 2048, y: 2048, scale: Math.min(W(), H()) / 9000 }; draw(); return; }
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (const p of pts) { x1 = Math.min(x1, p[0]); y1 = Math.min(y1, p[1]); x2 = Math.max(x2, p[0]); y2 = Math.max(y2, p[1]); }
+    view.x = (x1 + x2) / 2; view.y = (y1 + y2) / 2;
+    view.scale = Math.min(W() / (x2 - x1 + 2048), H() / (y2 - y1 + 2048));
+    draw();
+  }
+
+  function roomColor(r, alpha) {
+    const h = Math.max(-1, Math.min(1, r.floor / 512));
+    const hue = 20 - h * 40, light = 22 + h * 10;
+    return 'hsla(' + hue + ',55%,' + light + '%,' + alpha + ')';
+  }
+  const THING_MARK = { Starts: '#6fbf73', Weapons: '#f0a24a', Ammo: '#d9c36a', Health: '#ef5b4b', Armor: '#6fa8dc', 'Power-ups': '#c27ba0', Keys: '#ffffff', Enemies: '#d33' };
+
+  function draw() {
+    const w = W(), h = H();
+    ctx.fillStyle = '#0d0707'; ctx.fillRect(0, 0, w, h);
+    // grid
+    let g = grid; while (g * view.scale < 10) g *= 2;
+    const [mx1, my1] = toMap(0, 0), [mx2, my2] = toMap(w, h);
+    ctx.lineWidth = 1;
+    for (let x = Math.floor(mx1 / g) * g; x <= mx2; x += g) {
+      const sx = toScreen([x, 0])[0];
+      ctx.strokeStyle = x % (g * 8) === 0 ? '#2a1818' : '#1b1111';
+      ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+    }
+    for (let y = Math.floor(my1 / g) * g; y <= my2; y += g) {
+      const sy = toScreen([0, y])[1];
+      ctx.strokeStyle = y % (g * 8) === 0 ? '#2a1818' : '#1b1111';
+      ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+    }
+    // rooms
+    const shared = sharedEdges();
+    prj.rooms.forEach((r, i) => {
+      ctx.beginPath();
+      r.pts.forEach((p, k) => { const s = toScreen(p); k ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
+      ctx.closePath();
+      ctx.fillStyle = r.kind === 'door' ? 'hsla(30,60%,30%,.9)' : r.kind === 'lift' ? 'hsla(190,40%,25%,.9)' : r.sky ? 'hsla(210,35%,22%,.85)' : roomColor(r, 0.85);
+      ctx.fill();
+      if (r.kind !== 'room' || r.secret) { // hatching
+        ctx.save(); ctx.clip();
+        ctx.strokeStyle = r.secret ? '#c27ba055' : '#ffffff22'; ctx.lineWidth = 1;
+        for (let k = -h; k < w + h; k += 10) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + h, h); ctx.stroke(); }
+        ctx.restore();
+      }
+      const isSel = sel && sel.kind === 'room' && sel.i === i;
+      ctx.lineWidth = isSel ? 3 : 1.5;
+      ctx.strokeStyle = isSel ? '#f0a24a' : '#c9a49a';
+      ctx.stroke();
+      const c = M.centroidInside(r.pts);
+      if (c && view.scale > 0.03) {
+        const s = toScreen(c);
+        ctx.fillStyle = '#eee2dcb0'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+        const tag = r.kind === 'door' ? ' DOOR' + (r.key ? ' 🔑' : '') : r.kind === 'lift' ? ' LIFT ↑' + r.rise : '';
+        ctx.fillText((i + 1) + tag + (r.secret ? ' secret' : '') + (r.sky ? ' sky' : '') + (r.floor ? ' ▲' + r.floor : ''), s[0], s[1]);
+      }
+    });
+    // openings between rooms
+    ctx.lineWidth = 3; ctx.strokeStyle = '#6fbf73'; ctx.setLineDash([6, 5]);
+    for (const [a, b] of shared) { const s = toScreen(a), t = toScreen(b); ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(t[0], t[1]); ctx.stroke(); }
+    ctx.setLineDash([]);
+    // things
+    const counts = { 1: 0, 2: 0 };
+    prj.things.forEach((t, i) => {
+      const info = M.THING_BY_TYPE[t.type] || { group: '?', name: '?' };
+      const s = toScreen([t.x, t.y]);
+      const isSel = sel && sel.kind === 'thing' && sel.i === i;
+      const r = Math.max(7, Math.min(14, 96 * view.scale));
+      ctx.beginPath(); ctx.arc(s[0], s[1], r, 0, Math.PI * 2);
+      ctx.fillStyle = THING_MARK[info.group] || '#999'; ctx.fill();
+      ctx.lineWidth = isSel ? 3 : 1; ctx.strokeStyle = isSel ? '#fff' : '#000'; ctx.stroke();
+      let label = info.group[0];
+      if (info.start) { counts[t.type]++; label = (t.type === 1 ? 'S' : 'B') + counts[t.type]; }
+      ctx.fillStyle = '#000'; ctx.font = 'bold ' + Math.round(r * 0.95) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, s[0], s[1] + 0.5); ctx.textBaseline = 'alphabetic';
+      if (info.start || info.enemy) {
+        const a = ((t.ang || 0) / 2048) * Math.PI * 2;
+        ctx.strokeStyle = '#6fbf73'; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.moveTo(s[0] + Math.cos(a) * r, s[1] + Math.sin(a) * r); ctx.lineTo(s[0] + Math.cos(a) * r * 2.2, s[1] + Math.sin(a) * r * 2.2); ctx.stroke();
+      }
+    });
+    // what is being drawn
+    if (drawPts.length) {
+      ctx.strokeStyle = '#f0a24a'; ctx.fillStyle = '#f0a24a'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      drawPts.forEach((p, k) => { const s = toScreen(p); k ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
+      if (tool === 'rect' && cursor) { const a = drawPts[0], b = cursor; const pts = [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]], [a[0], a[1]]]; ctx.beginPath(); pts.forEach((p, k) => { const s = toScreen(p); k ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); }
+      else if (cursor) { const s = toScreen(cursor); ctx.lineTo(s[0], s[1]); }
+      ctx.stroke();
+      drawPts.forEach((p) => { const s = toScreen(p); ctx.beginPath(); ctx.arc(s[0], s[1], 5, 0, Math.PI * 2); ctx.fill(); });
+    }
+    hint();
+  }
+
+  function sharedEdges() {
+    // the parts of edges two rooms have in common (what the export joins)
+    try {
+      const m = M.buildMap(prj, false);
+      const out = [];
+      m.walls.forEach((wl, i) => { if (wl.nextwall > i) { const o = m.walls[wl.point2]; out.push([[wl.x, wl.y], [o.x, o.y]]); } });
+      return out;
+    } catch (e) { return []; }
+  }
+
+  function hint() {
+    const t = {
+      pan: 'Drag to move, pinch to zoom.',
+      rect: drawPts.length ? 'Tap the opposite corner.' : 'Tap one corner of the new room.',
+      poly: drawPts.length ? 'Tap the next corner; tap the first one again to finish.' : 'Tap the first corner of the new room.',
+      select: 'Tap a room or a thing to change it.',
+      thing: 'Tap inside a room to put: ' + (M.THING_BY_TYPE[thingType] || {}).name + '.',
+      erase: 'Tap a thing or a room to delete it.',
+    }[tool];
+    $('hint').textContent = t || '';
+  }
+
+  function updateBadge() {
+    const e = problems.filter((p) => p.level === 'error').length, w = problems.length - e;
+    const b = $('badge');
+    b.textContent = e ? e + ' to fix' : w ? 'OK (' + w + ' tip' + (w > 1 ? 's' : '') + ')' : 'Ready ✓';
+    b.style.borderColor = e ? 'var(--err)' : w ? 'var(--warn)' : 'var(--ok)';
+  }
+
+  // ---- panels ----------------------------------------------------------------------------------
+  const sheet = $('sheet');
+  function closeSheet() { sheet.classList.remove('open'); sheet.innerHTML = ''; requestAnimationFrame(resize); }
+  function openSheet(html) { sheet.innerHTML = html; sheet.classList.add('open'); requestAnimationFrame(resize); }
+  function tileOptions(list, cur) {
+    const vals = list.includes(cur) ? list : [cur].concat(list);
+    return vals.map((v) => '<option' + (v === cur ? ' selected' : '') + '>' + v + '</option>').join('') + '<option value="other">other…</option>';
+  }
+
+  // a texture field: a picture of the tile (with the player's Blood files), its number, and a picker
+  function picField(id, label, cur) {
+    return '<div class="row"><label>' + label + '</label><div class="picrow"><canvas class="tileprev" id="' + id + 'Img" width="40" height="40"></canvas>'
+      + '<input id="' + id + '" type="number" min="0" max="30719" value="' + cur + '" style="flex:1"><button id="' + id + 'Pick" class="small">Pick</button></div></div>';
+  }
+  function hookPic(id, obj, f, list, after) {
+    const show = () => drawTile($(id + 'Img'), obj[f]);
+    show();
+    const set = (v) => {
+      v = parseInt(v, 10);
+      if (!(v >= 0 && v < 30720)) { toast('Tile numbers go from 0 to 30719'); $(id).value = obj[f]; return; }
+      snapshot(); obj[f] = v; $(id).value = v; show(); changed(); if (after) after();
+    };
+    $(id).addEventListener('change', (e) => set(e.target.value));
+    $(id + 'Pick').onclick = () => openTiles(obj[f], list, set);
+  }
+  function drawTile(cv, n) {
+    if (!cv) return;
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, cv.width, cv.height);
+    const img = window.GameFiles && window.GameFiles.tileImage(n, 128);
+    if (!img) { c.fillStyle = '#555'; c.font = '10px system-ui'; c.textAlign = 'center'; c.fillText(n, cv.width / 2, cv.height / 2 + 3); return; }
+    const tmp = document.createElement('canvas'); tmp.width = img.width; tmp.height = img.height; tmp.getContext('2d').putImageData(img, 0, 0);
+    const k = Math.min(cv.width / img.width, cv.height / img.height);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(tmp, (cv.width - img.width * k) / 2, (cv.height - img.height * k) / 2, img.width * k, img.height * k);
+  }
+
+  // the tile picker: Blood's tiles as pictures (or numbers without the files), the common ones first
+  let tilePage = 0, tileSet = null, tileList = [];
+  function openTiles(cur, common, set) {
+    tileSet = set; tileList = common || [];
+    tilePage = common && common.includes(cur) ? -1 : Math.floor(cur / 60);
+    $('tiles').classList.add('open'); fillTiles();
+  }
+  function fillTiles() {
+    const g = $('tileGrid'); g.innerHTML = '';
+    const nums = tilePage < 0 ? tileList : Array.from({ length: 60 }, (_, k) => tilePage * 60 + k).filter((n) => n < 30720);
+    const have = window.GameFiles && window.GameFiles.tileCount() > 0;
+    for (const n of nums) {
+      if (have && tilePage >= 0 && !window.GameFiles.tile(n)) continue;
+      const b = document.createElement('button');
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; b.appendChild(cv);
+      b.appendChild(document.createTextNode(n));
+      b.onclick = () => { $('tiles').classList.remove('open'); tileSet(n); };
+      g.appendChild(b); drawTile(cv, n);
+    }
+    if (!g.children.length) g.innerHTML = '<p style="color:var(--dim)">No tiles here. ' + (have ? 'Try the arrows.' : 'Load your Blood files (☰) to see the pictures.') + '</p>';
+    $('tileGo').placeholder = tilePage < 0 ? 'Common ones; or a number' : 'Tiles ' + tilePage * 60 + '–' + (tilePage * 60 + 59);
+  }
+  $('tilePrev').onclick = () => { tilePage = Math.max(-1, tilePage - 1); fillTiles(); };
+  $('tileNext').onclick = () => { tilePage = Math.min(511, tilePage + 1); fillTiles(); };
+  $('tileGo').onchange = (e) => { const n = parseInt(e.target.value, 10); if (n >= 0 && n < 30720) { tilePage = Math.floor(n / 60); fillTiles(); } };
+  $('tileClose').onclick = () => $('tiles').classList.remove('open');
+
+  function roomPanel(i) {
+    const r = prj.rooms[i];
+    const opt = (v, n, cur) => '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + n + '</option>';
+    const title = r.kind === 'door' ? 'Door ' : r.kind === 'lift' ? 'Lift ' : 'Room ';
+    openSheet('<h3>' + title + (i + 1) + '</h3>'
+      + '<div class="row"><label>This is</label><select id="pKind">' + opt('room', 'a room', r.kind) + opt('door', 'a door (opens up when used)', r.kind) + opt('lift', 'a lift (floor goes up when used)', r.kind) + '</select></div>'
+      + (r.kind === 'room' ? '<div class="row"><label>Secret</label><select id="pSecret">' + opt(0, 'No', +r.secret) + opt(1, 'Yes: walking in finds a secret', +r.secret) + '</select></div>' : '')
+      + '<div class="row"><label>Floor height</label><input id="pFloor" type="number" step="16" value="' + r.floor + '"></div>'
+      + '<div class="row"><label>' + (r.kind === 'door' ? 'Height when open' : 'Room height') + '</label><input id="pHeight" type="number" step="64" min="64" value="' + r.height + '"></div>'
+      + (r.kind === 'lift' ? '<div class="row"><label>Goes up by</label><input id="pRise" type="number" step="32" min="16" value="' + r.rise + '"></div>' : '')
+      + (r.kind !== 'room' ? '<div class="row"><label>Speed</label><select id="pSpeed">' + [[5, 'Fast (½ s)'], [10, 'Normal (1 s)'], [20, 'Slow (2 s)'], [40, 'Very slow (4 s)']].map(([v, n]) => opt(v, n, r.speed)).join('') + '</select></div>'
+        + '<div class="row"><label>Goes back after</label><select id="pWait">' + [[0, 'Never (stays)'], [20, '2 seconds'], [30, '3 seconds'], [50, '5 seconds'], [100, '10 seconds']].map(([v, n]) => opt(v, n, r.wait)).join('') + '</select></div>' : '')
+      + (r.kind === 'door' ? '<div class="row"><label>Needs</label><select id="pKey">' + M.KEY_NAMES.map((n, k) => opt(k, k ? 'the ' + n : 'no key', r.key)).join('') + '</select></div>' + picField('pDoorPic', 'Door texture', r.doorPic) : '')
+      + (r.kind !== 'door' ? '<div class="row"><label>Sky (no ceiling)</label><select id="pSky">' + opt(0, 'No', +r.sky) + opt(1, 'Yes', +r.sky) + '</select></div>' : '')
+      + '<div class="row"><label>Light</label><select id="pLight">' + [[-8, 'Bright'], [0, 'Normal'], [8, 'Dim'], [16, 'Dark'], [24, 'Very dark']].map(([v, n]) => opt(v, n, r.light)).join('') + '</select></div>'
+      + picField('pFloorPic', 'Floor texture', r.floorPic)
+      + (r.sky ? '' : picField('pCeilPic', 'Ceiling texture', r.ceilPic))
+      + picField('pWallPic', 'Wall texture', r.wallPic)
+      + '<div class="btns"><button id="pCopy" class="small">Use for new rooms</button><button id="pDel" class="small">Delete</button><button id="pClose" class="small on">Done</button></div>'
+      + '<p><small>Heights are in map units (a room is usually 1536–2560 high). Up is more. '
+      + (r.kind === 'door' ? 'Draw a door as a thin room between two rooms; players open it by using its face.' : r.kind === 'lift' ? 'Players use it while standing on it, or use its side from below.' : '') + '</small></p>');
+    const num = (id, f, min) => $(id) && $(id).addEventListener('change', (e) => { snapshot(); r[f] = Math.max(min, parseInt(e.target.value, 10) || 0); changed(); });
+    num('pFloor', 'floor', -8192); num('pHeight', 'height', 64); num('pRise', 'rise', 16);
+    const sel2 = (id, f, conv, again) => $(id) && $(id).addEventListener('change', (e) => { snapshot(); r[f] = conv(e.target.value); changed(); if (again) roomPanel(i); });
+    sel2('pKind', 'kind', (v) => v, true);
+    sel2('pSecret', 'secret', (v) => v === '1');
+    sel2('pSky', 'sky', (v) => v === '1', true);
+    sel2('pLight', 'light', (v) => parseInt(v, 10));
+    sel2('pSpeed', 'speed', (v) => parseInt(v, 10));
+    sel2('pWait', 'wait', (v) => parseInt(v, 10));
+    sel2('pKey', 'key', (v) => parseInt(v, 10));
+    if ($('pKind')) $('pKind').addEventListener('change', () => { if (r.kind !== 'room') r.secret = false; if (r.kind === 'door') r.sky = false; store(); });
+    hookPic('pFloorPic', r, 'floorPic', M.COMMON_TILES.floor);
+    if ($('pCeilPic')) hookPic('pCeilPic', r, 'ceilPic', M.COMMON_TILES.ceiling);
+    hookPic('pWallPic', r, 'wallPic', M.COMMON_TILES.wall);
+    if ($('pDoorPic')) hookPic('pDoorPic', r, 'doorPic', M.COMMON_TILES.door);
+    $('pCopy').onclick = () => { roomDefaults = { floor: r.floor, height: r.height, floorPic: r.floorPic, ceilPic: r.ceilPic, wallPic: r.wallPic, sky: r.sky, light: r.light }; toast('New rooms will look like this one'); };
+    $('pDel').onclick = () => { deleteRoom(i); closeSheet(); };
+    $('pClose').onclick = () => { sel = null; closeSheet(); draw(); };
+  }
+
+  function mapPanel() {
+    const opt = (v, n, cur) => '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + n + '</option>';
+    openSheet('<h3>Map settings</h3>'
+      + '<div class="row"><label>Darker with distance</label><select id="mVis">' + [[0, 'No'], [400, 'A little'], [800, 'Normal (like Blood)'], [1600, 'A lot']].map(([v, n]) => opt(v, n, prj.visibility)).join('') + '</select></div>'
+      + picField('mSky', 'Sky texture', prj.skyPic)
+      + '<div class="btns"><button id="mClose" class="small on">Done</button></div>');
+    $('mVis').onchange = (e) => { snapshot(); prj.visibility = parseInt(e.target.value, 10); changed(); };
+    hookPic('mSky', prj, 'skyPic', M.COMMON_TILES.sky);
+    $('mClose').onclick = closeSheet;
+  }
+  let roomDefaults = {};
+
+  function thingPanel(i) {
+    const t = prj.things[i], info = M.THING_BY_TYPE[t.type];
+    openSheet('<h3>' + info.name + '</h3>'
+      + (info.start || info.enemy ? '<div class="row"><label>Facing</label><div class="btns" style="margin:0"><button id="tL" class="small">⟲ Turn</button><button id="tR" class="small">Turn ⟳</button></div></div>' : '')
+      + '<div class="btns"><button id="tDel" class="small">Delete</button><button id="tClose" class="small on">Done</button></div>'
+      + '<p><small>Tap elsewhere in Select to pick something else. To move it, delete it and place it again.</small></p>');
+    if (info.start || info.enemy) {
+      $('tL').onclick = () => { snapshot(); t.ang = ((t.ang || 0) - 256 + 2048) & 2047; changed(); };
+      $('tR').onclick = () => { snapshot(); t.ang = ((t.ang || 0) + 256) & 2047; changed(); };
+    }
+    $('tDel').onclick = () => { snapshot(); prj.things.splice(i, 1); sel = null; closeSheet(); changed(); };
+    $('tClose').onclick = () => { sel = null; closeSheet(); draw(); };
+  }
+
+  function thingChooser() {
+    const groups = {};
+    M.THINGS.forEach((t) => (groups[t.group] = groups[t.group] || []).push(t));
+    let html = '<h3>Place a thing</h3>';
+    for (const g in groups) html += '<div><small>' + g + '</small><div class="chips">' + groups[g].map((t) => '<button class="small' + (t.type === thingType ? ' on' : '') + '" data-type="' + t.type + '">' + t.name + '</button>').join('') + '</div></div>';
+    openSheet(html);
+    sheet.querySelectorAll('[data-type]').forEach((b) => b.onclick = () => { thingType = +b.dataset.type; thingChooser(); hint(); });
+  }
+
+  function polyPanel() {
+    openSheet('<h3>New room</h3><p><small>Tap the corners in order. ' + drawPts.length + ' so far.</small></p><div class="btns"><button id="dFinish" class="on small">Finish</button><button id="dBack" class="small">Remove last corner</button><button id="dCancel" class="small">Cancel</button></div>');
+    $('dFinish').onclick = finishPoly;
+    $('dBack').onclick = () => { drawPts.pop(); polyPanel(); draw(); };
+    $('dCancel').onclick = () => { drawPts = []; closeSheet(); draw(); };
+  }
+
+  function problemsPanel() {
+    problems = M.checkProject(prj);
+    openSheet('<h3>Check</h3><div class="problems">' + (problems.length ? problems.map((p) => '<div class="' + p.level + '">' + (p.level === 'error' ? '✗ ' : '• ') + esc(p.text) + '</div>').join('') : '<div style="color:var(--ok)">Everything looks right. ☰ → Save .MAP for the game.</div>') + '</div><div class="btns"><button id="cClose" class="small on">Close</button></div>');
+    $('cClose').onclick = closeSheet;
+  }
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---- editing ---------------------------------------------------------------------------------
+  function tryAddRoom(pts) {
+    pts = M.cleanPoly(pts);
+    const why = M.roomProblem(pts, prj.rooms, -1);
+    if (why) { toast(why); return false; }
+    snapshot();
+    prj.rooms.push(Object.assign(M.newRoom(pts), roomDefaults));
+    changed();
+    return true;
+  }
+  function finishPoly() {
+    if (drawPts.length < 3) { toast('A room needs at least 3 corners'); return; }
+    if (tryAddRoom(drawPts)) { drawPts = []; closeSheet(); }
+  }
+  function deleteRoom(i) {
+    snapshot();
+    const r = prj.rooms[i];
+    prj.things = prj.things.filter((t) => M.pointInPoly([t.x, t.y], r.pts) <= 0);
+    prj.rooms.splice(i, 1);
+    sel = null; changed();
+  }
+  function thingAt(p) {
+    const r = 20 / view.scale;
+    let best = -1, bd = r * r;
+    prj.things.forEach((t, i) => { const d = (t.x - p[0]) ** 2 + (t.y - p[1]) ** 2; if (d <= bd) { bd = d; best = i; } });
+    return best;
+  }
+
+  // a phone sends a click after the touch: it mustn't land on the panel that the tap just opened
+  let lastTap = 0, lastTapXY = [0, 0];
+  document.addEventListener('click', (e) => {
+    if (Date.now() - lastTap < 450 && Math.hypot(e.clientX - lastTapXY[0], e.clientY - lastTapXY[1]) < 40 && e.target && e.target.id !== 'cv'
+      && e.target.closest && e.target.closest('#sheet')) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  function tap(sx, sy) {
+    lastTap = Date.now(); { const r = document.getElementById('cv').getBoundingClientRect(); lastTapXY = [r.left + sx, r.top + sy]; }
+    const p = toMap(sx, sy), g = snap(p);
+    if (tool === 'rect') {
+      if (!drawPts.length) { drawPts = [g]; cursor = g; }
+      else {
+        const a = drawPts[0];
+        if (a[0] === g[0] || a[1] === g[1]) { toast('Tap a corner that is not on the same line'); return; }
+        tryAddRoom([[a[0], a[1]], [g[0], a[1]], [g[0], g[1]], [a[0], g[1]]]);
+        drawPts = []; cursor = null;
+      }
+    } else if (tool === 'poly') {
+      if (drawPts.length >= 3 && g[0] === drawPts[0][0] && g[1] === drawPts[0][1]) { finishPoly(); }
+      else if (!drawPts.length || g[0] !== drawPts[drawPts.length - 1][0] || g[1] !== drawPts[drawPts.length - 1][1]) { drawPts.push(g); polyPanel(); }
+    } else if (tool === 'thing') {
+      const q = [Math.round(p[0] / 16) * 16, Math.round(p[1] / 16) * 16];
+      if (M.roomAt(q, prj.rooms) < 0) { toast('Put it inside a room'); return; }
+      snapshot();
+      const isStart = thingType === 1 || thingType === 2;
+      if (isStart && prj.things.filter((t) => t.type === thingType).length >= 8) { toast('8 of these is the most a map can use'); undo.pop(); return; }
+      prj.things.push({ type: thingType, x: q[0], y: q[1], ang: 0 });
+      changed();
+    } else if (tool === 'select' || tool === 'erase') {
+      const ti = thingAt(p);
+      if (ti >= 0) {
+        if (tool === 'erase') { snapshot(); prj.things.splice(ti, 1); changed(); }
+        else { sel = { kind: 'thing', i: ti }; thingPanel(ti); }
+      } else {
+        const ri = M.roomAt(p, prj.rooms);
+        if (ri < 0) { sel = null; if (tool === 'select') closeSheet(); }
+        else if (tool === 'erase') deleteRoom(ri);
+        else { sel = { kind: 'room', i: ri }; roomPanel(ri); }
+      }
+    }
+    draw();
+  }
+
+  function setTool(t) {
+    tool = t; drawPts = []; cursor = null; sel = null;
+    document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
+    if (t === 'thing') thingChooser(); else closeSheet();
+    draw();
+  }
+
+  // ---- touch and mouse ---------------------------------------------------------------------------
+  const pointers = new Map();
+  let gesture = null, cursor = null;
+  cv.addEventListener('pointerdown', (e) => {
+    cv.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      gesture = { kind: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, view: { ...view } };
+    } else if (pointers.size === 1) gesture = { kind: tool === 'pan' ? 'pan' : 'tap', moved: false, view: { ...view } };
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = pointers.get(e.pointerId);
+    if (e.pointerType === 'mouse' && drawPts.length) { cursor = snap(toMap(e.offsetX, e.offsetY)); draw(); }
+    if (!p) return;
+    p.x = e.offsetX; p.y = e.offsetY;
+    if (gesture && gesture.kind === 'pinch' && pointers.size >= 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      const v = gesture.view;
+      const scale = Math.max(0.005, Math.min(2, v.scale * d / gesture.d));
+      // keep the map point under the fingers' middle in place
+      const mx = (gesture.cx - W() / 2) / v.scale + v.x, my = (gesture.cy - H() / 2) / v.scale + v.y;
+      view = { scale, x: mx - (cx - W() / 2) / scale, y: my - (cy - H() / 2) / scale };
+      draw();
+    } else if (gesture && pointers.size === 1) {
+      const dx = p.x - p.x0, dy = p.y - p.y0;
+      if (Math.hypot(dx, dy) > 10) gesture.moved = true;
+      if (gesture.kind === 'pan' || (gesture.moved && e.pointerType === 'mouse' && e.buttons & 4)) {
+        view.x = gesture.view.x - dx / view.scale; view.y = gesture.view.y - dy / view.scale; draw();
+      } else if (gesture.moved && tool !== 'pan') {
+        // one finger dragging in a drawing tool also moves the map
+        view.x = gesture.view.x - dx / view.scale; view.y = gesture.view.y - dy / view.scale; draw();
+      }
+    }
+  });
+  function up(e) {
+    const p = pointers.get(e.pointerId);
+    if (p && gesture && gesture.kind === 'tap' && !gesture.moved && pointers.size === 1) tap(p.x, p.y);
+    pointers.delete(e.pointerId);
+    if (!pointers.size) gesture = null;
+    else if (gesture && gesture.kind === 'pinch') gesture = { kind: 'done' };
+  }
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); gesture = null; });
+  cv.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const before = toMap(e.offsetX, e.offsetY);
+    view.scale = Math.max(0.005, Math.min(2, view.scale * Math.exp(-e.deltaY * 0.0015)));
+    const after = toMap(e.offsetX, e.offsetY);
+    view.x += before[0] - after[0]; view.y += before[1] - after[1];
+    draw();
+  }, { passive: false });
+
+  // ---- files -------------------------------------------------------------------------------------
+  function download(name, data, type) {
+    const blob = new Blob([data], { type });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  $('exportBtn').onclick = () => {
+    $('menu').classList.remove('open');
+    let bytes;
+    try { bytes = M.exportMap(prj); } catch (e) { problemsPanel(); toast('Fix the problems first'); return; }
+    const name = M.mapFileName(prj.name);
+    download(name, bytes, 'application/octet-stream');
+    toast(name + ' saved (' + Math.round(bytes.length / 1024) + ' KB). Put it in the game folder.');
+  };
+  $('saveBtn').onclick = () => { $('menu').classList.remove('open'); download(M.mapFileName(prj.name).replace('.MAP', '') + '.json', JSON.stringify(prj, null, 1), 'application/json'); };
+  $('openBtn').onclick = () => { $('fileIn').click(); };
+  $('fileIn').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    $('menu').classList.remove('open');
+    if (!f) return;
+    try {
+      const p = JSON.parse(await f.text());
+      if (!p || !Array.isArray(p.rooms) || !Array.isArray(p.things)) throw new Error();
+      snapshot(); prj = M.upgradeProject(Object.assign(M.newProject(), p)); $('name').value = prj.name; changed(); fit();
+    } catch (err) { toast('That is not a map project file'); }
+  };
+  $('newBtn').onclick = () => {
+    $('menu').classList.remove('open');
+    if (prj.rooms.length && !confirm('Start a new map? (Undo brings this one back)')) return;
+    snapshot(); prj = M.newProject(); $('name').value = prj.name; sel = null; closeSheet(); changed(); fit();
+  };
+  $('gridSel').onchange = (e) => { grid = +e.target.value; draw(); };
+  $('menuBtn').onclick = () => $('menu').classList.toggle('open');
+  $('mapSetBtn').onclick = () => { $('menu').classList.remove('open'); mapPanel(); };
+  $('artBtn').onclick = () => {
+    $('menu').classList.remove('open');
+    const have = window.GameFiles.ready();
+    openSheet('<h3>Blood files for textures</h3><p><small>Pick <b>TILES000.ART</b> to <b>TILES017.ART</b> and <b>BLOOD.RFF</b> from your Blood (NotBlood) folder; on a phone, long-press to select several. '
+      + 'They stay in this browser and are never sent anywhere. Then the tile picker and the 3D view show Blood\'s real textures.</small></p>'
+      + '<p>' + (have ? '✓ ' + window.GameFiles.tileCount() + ' tiles and the palette are loaded.' : 'Not loaded yet.') + '</p>'
+      + '<div class="btns"><button id="aPick" class="on small">Pick files…</button>' + (have ? '<button id="aForget" class="small">Forget them</button>' : '') + '<button id="aClose" class="small">Close</button></div>');
+    $('aPick').onclick = () => $('artIn').click();
+    if ($('aForget')) $('aForget').onclick = async () => { await window.GameFiles.forget(); toast('Forgotten'); closeSheet(); };
+    $('aClose').onclick = closeSheet;
+  };
+  $('artIn').onchange = async (e) => {
+    const files = [...e.target.files]; e.target.value = ''; // (clearing the input empties its list)
+    if (!files || !files.length) return;
+    toast('Reading ' + files.length + ' files…');
+    const rep = await window.GameFiles.load(files);
+    closeSheet();
+    toast(rep.tiles + ' tiles' + (rep.palette ? ' and the palette' : '') + ' loaded' + (rep.problems.length ? '. ' + rep.problems[0] : '') + (!window.GameFiles.palette() ? '. BLOOD.RFF is needed too (for the colours).' : ''));
+    draw();
+  };
+  window.GameFiles.restore();
+  $('helpBtn').onclick = () => { $('menu').classList.remove('open'); $('help').classList.add('open'); };
+  $('helpClose').onclick = () => { $('help').classList.remove('open'); try { localStorage.setItem(STORE + '.help', '1'); } catch (e) {} };
+  $('badge').onclick = problemsPanel;
+  $('undoBtn').onclick = () => { if (!undo.length) { toast('Nothing to undo'); return; } prj = JSON.parse(undo.pop()); $('name').value = prj.name; sel = null; drawPts = []; closeSheet(); changed(); };
+  $('fitBtn').onclick = fit;
+  $('v3dBtn').onclick = () => {
+    if (!prj.rooms.length) { toast('Draw a room first'); return; }
+    try { viewer = window.View3D.open(window.MapFile.parseMap(M.exportMap(prj, true)), $('v3d')); } catch (e) { toast(e.message); }
+  };
+  // the full editor (any Blood map); it uses the tile picker and messages from here
+  window.MapMakerUI = { toast, drawTile, openTiles, onFullClosed: () => { resize(); } };
+  $('fullOpenBtn').onclick = () => { $('menu').classList.remove('open'); $('mapIn').click(); };
+  $('mapIn').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) window.FullEditor.openFile(f); };
+  $('fullConvBtn').onclick = () => {
+    $('menu').classList.remove('open');
+    try { window.FullEditor.open(window.MapFile.parseMap(M.exportMap(prj, true)), prj.name); toast('A copy of this map in the full editor; the simple project stays as it is'); }
+    catch (e) { toast(e.message); }
+  };
+  $('fullLastBtn').onclick = async () => {
+    $('menu').classList.remove('open');
+    const last = await window.FullEditor.restore();
+    if (last) window.FullEditor.open(last.map, last.name);
+    else window.FullEditor.open(window.FullEditor.newMap(), 'MYMAP');
+  };
+  $('name').value = prj.name;
+  $('name').addEventListener('input', (e) => { prj.name = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 8); store(); });
+  $('name').addEventListener('change', (e) => { e.target.value = prj.name || 'MYMAP'; prj.name = e.target.value; store(); });
+  document.querySelectorAll('[data-tool]').forEach((b) => b.onclick = () => setTool(b.dataset.tool));
+  window.addEventListener('resize', resize);
+
+  // for tests and the curious: where a map point is on the screen right now
+  window.MapMaker = { toScreen: (x, y) => { const r = cv.getBoundingClientRect(), s = toScreen([x, y]); return [r.left + s[0], r.top + s[1]]; }, project: () => prj, viewer: () => viewer };
+  resize();
+  setTool('rect');
+  fit();
+  changed();
+  let seen = false; try { seen = !!localStorage.getItem(STORE + '.help'); } catch (e) {}
+  if (!seen) $('help').classList.add('open');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{
+ "desc": "Paper notes and an NPC both in front (TTYD_NOTES_TEST, no relay; Rogueport's harbour): Mario walks right up to an NPC; a note lies between them, nearer than the NPC and faced, so A is the note's: its \"!\" spins over it and none over Mario, A opens it (no talk), B closes it",
+ "groups": [
+  "notes",
+  "online_ui",
+  "notes_input"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "notes_read_a": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "6 0 0 8 5 4",
+  "TTYD_EXIT_FRAMES": 1600,
+  "TTYD_NOTES_TEST_AFTER": "650"
+ },
+ "input": [
+  "wait 300",
+  "goto 490 15 -270",
+  "stick 127 0 2",
+  "wait 400",
+  "where npcs",
+  "shot note_nearer",
+  "press a",
+  "wait 20",
+  "shot opened",
+  "press b",
+  "wait 20",
+  "end"
+ ],
+ "expect_shots": [
+  "note_nearer",
+  "opened"
+ ],
+ "timeout": 260,
+ "log_must": [
+  "^\\[notes\\] test: 1 notes placed in gor_00",
+  "^\\[notes\\] A opens t0 \\(faced\\)$",
+  "^\\[notes\\] drawn: .*sheet t0.*; mark t0|^\\[notes\\] drawn: .*mark t0",
+  "^\\[notes\\] read t0 by A$",
+  "^\\[notes\\] closed t0 \\(B\\)$"
+ ],
+ "log_must_not": [
+  "^\\[notes\\] A by t0 was the game's: motion 14"
+ ],
+ "new": true
+}

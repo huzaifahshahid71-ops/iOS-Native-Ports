@@ -1,0 +1,51 @@
+{
+ "desc": "Native code mod off (modrows_native_off), the next start: its code doesn't start (no service of its own, no counter)",
+ "groups": [
+  "modbrowse",
+  "modrows",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "user_gen": [],
+ "input": [
+  "wait 300",
+  "shot native_off",
+  "practice warp gor_00",
+  "wait 300",
+  "practice mods",
+  "wait 10",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] page \\d+: dev\\.ttyd\\.hello-native off$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[lua\\].*[Ee]rror",
+  "mods: dev\\.ttyd\\.hello-native: code running",
+  "\\[dev\\.ttyd\\.hello-native\\] entered area"
+ ],
+ "timeout": 600,
+ "new": true,
+ "user_from": "modrows_native_off",
+ "ui_shots": true,
+ "expect_shots": [
+  "native_off"
+ ]
+}

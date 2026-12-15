@@ -1,0 +1,1112 @@
+diff --git a/PS2Recomp/ps2xRuntime/include/ps2_host_backend.h b/PS2Recomp/ps2xRuntime/include/ps2_host_backend.h
+index 54910f8..ba14f98 100644
+--- a/PS2Recomp/ps2xRuntime/include/ps2_host_backend.h
++++ b/PS2Recomp/ps2xRuntime/include/ps2_host_backend.h
+@@ -1,3 +1,5 @@
+ #pragma once
+ 
++#if !defined(PS2_IOS)
+ #include "raylib.h"
++#endif
+diff --git a/PS2Recomp/ps2xRuntime/include/runtime/ee_scheduler.h b/PS2Recomp/ps2xRuntime/include/runtime/ee_scheduler.h
+index a2a1277..7be03db 100644
+--- a/PS2Recomp/ps2xRuntime/include/runtime/ee_scheduler.h
++++ b/PS2Recomp/ps2xRuntime/include/runtime/ee_scheduler.h
+@@ -351,6 +351,8 @@ public:
+     void dispatchIrq(bool dmac, uint32_t cause);
+     void setVSyncFlag(uint32_t flagAddress, uint32_t tickAddress);
+     [[nodiscard]] uint64_t currentVSyncTick() const noexcept;
++    [[nodiscard]] uint64_t waitForNextVSyncTick(uint64_t lastTick, std::chrono::milliseconds timeout);
++    static void wakeActiveForPauseChange();
+     uint32_t setGsVSyncCallback(uint32_t callback, uint32_t gp, uint32_t sp);
+ 
+     [[noreturn]] void waitVSync(uint64_t afterTick, int fixedResult = -1, std::function<void(R5900Context &)> completion = {});
+@@ -463,7 +465,9 @@ private:
+     std::deque<GuestInvocation> m_pendingInvocations;
+     uint64_t m_eventSequence = 0;
+     uint64_t m_invocationSequence = 0;
+-    uint64_t m_vsyncTick = 0;
++    std::atomic<uint64_t> m_vsyncTick{0};
++    mutable std::mutex m_vsyncNotifyMutex;
++    std::condition_variable m_vsyncNotifyCv;
+     uint32_t m_vsyncFlagAddress = 0;
+     uint32_t m_vsyncTickAddress = 0;
+     uint32_t m_gsVSyncCallback = 0;
+diff --git a/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_sw_backend.h b/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_sw_backend.h
+index a18b831..a2cbc56 100644
+--- a/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_sw_backend.h
++++ b/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_sw_backend.h
+@@ -9,7 +9,11 @@
+ #include <mutex>
+ #include <vector>
+ 
++#if defined(PS2_IOS)
++class GSSwBackend : public GSRasterBackend, public GSBackendStateAccess
++#else
+ class GSSwBackend final : public GSRasterBackend, public GSBackendStateAccess
++#endif
+ {
+ public:
+     GSSwBackend();
+diff --git a/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_types.h b/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_types.h
+index 114840a..0706844 100644
+--- a/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_types.h
++++ b/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_types.h
+@@ -318,6 +318,7 @@ struct PresentationFrame
+     uint32_t displayFbp = 0;
+     uint32_t sourceFbp = 0;
+     bool usedPreferred = false;
++    bool gpuPresented = false;
+ 
+     explicit operator bool() const
+     {
+diff --git a/PS2Recomp/ps2xRuntime/include/runtime/ps2_vu1_native.h b/PS2Recomp/ps2xRuntime/include/runtime/ps2_vu1_native.h
+index 8ba0262..e8de783 100644
+--- a/PS2Recomp/ps2xRuntime/include/runtime/ps2_vu1_native.h
++++ b/PS2Recomp/ps2xRuntime/include/runtime/ps2_vu1_native.h
+@@ -16,7 +16,11 @@
+ #include <vector>
+ #include <cstdint>
+ #include <cstring>
++#if defined(USE_SSE2NEON)
++#include "sse2neon.h"
++#else
+ #include <immintrin.h>
++#endif
+ #if defined(_M_X64) || defined(__x86_64__)
+ #if defined(_MSC_VER)
+ #include <intrin.h>
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/gs/gpu/gs_hw_backend.cpp b/PS2Recomp/ps2xRuntime/src/lib/gs/gpu/gs_hw_backend.cpp
+index 5a3a38c..26dbd87 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/gs/gpu/gs_hw_backend.cpp
++++ b/PS2Recomp/ps2xRuntime/src/lib/gs/gpu/gs_hw_backend.cpp
+@@ -1039,6 +1039,17 @@ struct GSHwBackend::Impl
+         }
+         if (const char *s = std::getenv("PS2X_GS_HW_SCALE"))
+             scale = std::clamp(static_cast<float>(std::atof(s)), 0.25f, 4.0f);
++#if defined(PS2_IOS)
++        extern uint32_t ps2_ios_internal_scale() asm("_ps2_ios_internal_scale");
++        extern void ps2_ios_set_hires_max_scale(uint32_t) asm("_ps2_ios_set_hires_max_scale");
++        extern void ps2_ios_perf_log(const char *, ...) asm("_ps2_ios_perf_log");
++        constexpr uint32_t maxScale = 3u;
++        const uint32_t selectedScale = std::clamp(ps2_ios_internal_scale(), 1u, maxScale);
++        scale = static_cast<float>(selectedScale);
++        ps2_ios_perf_log("[metal-hw] render targets at %ux (maximum %ux; live switching enabled)\n",
++                         selectedScale, maxScale);
++        ps2_ios_set_hires_max_scale(maxScale);
++#endif
+         std::fprintf(stderr, "[gs-hw] render-target renderer ready, scale %.2f (%s)\n", scale,
+                      reinterpret_cast<const char *>(g.GetString(kRenderer)));
+         std::fprintf(stderr, "[gs-wrap-config] group=%d\n", wrapGroupOn ? 1 : 0); // zzz-303: effective zzz-302 setting
+@@ -1087,6 +1098,36 @@ struct GSHwBackend::Impl
+         g.TexParameteri(kTexture2D, kTextureMagFilter, kNearest);
+     }
+ 
++#if defined(PS2_IOS)
++    void syncIosResolutionScale()
++    {
++        extern uint32_t ps2_ios_internal_scale() asm("_ps2_ios_internal_scale");
++        extern void ps2_ios_perf_log(const char *, ...) asm("_ps2_ios_perf_log");
++        const uint32_t wantScale = std::clamp(ps2_ios_internal_scale(), 1u, 3u);
++        if (static_cast<float>(wantScale) == scale)
++            return;
++        const Api &g = gl();
++        g.Finish();
++        for (RenderTarget &t : targets)
++            destroy(t);
++        targets.clear();
++        if (presentTex)
++        {
++            g.DeleteTextures(1, &presentTex);
++            presentTex = 0u;
++        }
++        if (presentFbo)
++        {
++            g.DeleteFramebuffers(1, &presentFbo);
++            presentFbo = 0u;
++        }
++        presentW = presentH = 0u;
++        clutCache.clear();
++        scale = static_cast<float>(wantScale);
++        ps2_ios_perf_log("[metal-hw] switched internal resolution to %ux live\n", wantScale);
++    }
++#endif
++
+     // ---- render targets -------------------------------------------------------------------------------------------
+     RenderTarget &target(uint32_t fbp, uint32_t fbw)
+     {
+@@ -4055,6 +4096,9 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
+     {
+         if (shared)
+             GSGL::PublishSharedTexture(d.gl(), 0u, 0u, 0u, d.presentCount, 0u, 0u, request.vsyncTick);
++#if defined(PS2_IOS)
++        d.syncIosResolutionScale();
++#endif
+         return frame;
+     }
+     // The host window shows the TV area of the game's own picture: 448 lines from DY 50 (gameplay, menus). The movies set
+@@ -4093,6 +4137,15 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
+             }
+     }
+     const uint32_t outW = static_cast<uint32_t>(std::ceil(w * d.scale)), outH = static_cast<uint32_t>(std::ceil(h * d.scale));
++#if defined(PS2_IOS)
++    if (d.presentW != outW || d.presentH != outH)
++    {
++        extern void ps2_ios_perf_log(const char *, ...) asm("_ps2_ios_perf_log");
++        ps2_ios_perf_log("[metal-hw] scanout size %ux%u; mode=0x%llx display=0x%llx\n",
++                         outW, outH, static_cast<unsigned long long>(request.smode2),
++                         static_cast<unsigned long long>(ok1 ? request.display1 : request.display2));
++    }
++#endif
+     frame.width = outW;
+     frame.height = outH;
+     if (!shared)
+@@ -4238,7 +4291,17 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
+     if (shared)
+     {
+         // GOW-Port: zero-copy presentation: GPU copy into a texture shared with the host window, no pixels returned.
+-        GSGL::PublishSharedTexture(g, d.presentTex, outW, outH, d.presentCount, fbp, fbp, request.vsyncTick);
++        const bool published = GSGL::PublishSharedTexture(g, d.presentTex, outW, outH, d.presentCount, fbp, fbp, request.vsyncTick);
++#if defined(PS2_IOS)
++        d.syncIosResolutionScale();
++        if (published)
++        {
++            frame.gpuPresented = true;
++            return frame;
++        }
++#else
++        (void)published;
++#endif
+         return PresentationFrame{};
+     }
+     g.ReadPixels(0, 0, outW, outH, kRgba, kUnsignedByte, frame.pixels.data());
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/gs/gs_frontend.cpp b/PS2Recomp/ps2xRuntime/src/lib/gs/gs_frontend.cpp
+index cc672a2..f36af68 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/gs/gs_frontend.cpp
++++ b/PS2Recomp/ps2xRuntime/src/lib/gs/gs_frontend.cpp
+@@ -2,6 +2,9 @@
+ #include "runtime/gs/gs_backend.h"
+ // GOW-Port: CPU de referencia por defecto; OpenGL/cola seleccionables.
+ #include "runtime/gs/gs_threaded_backend.h"
++#if defined(PS2_IOS)
++#include "runtime/gs/gs_sw_backend.h"
++#endif
+ #include "runtime/gs/gs_shared_present.h"
+ #include "gs_diag_clock.h"
+ #include "ps2_log.h"
+@@ -14,7 +17,16 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
++#if defined(USE_SSE2NEON)
++#include "sse2neon.h"
++#else
+ #include <immintrin.h>
++#endif
++#if defined(PS2_IOS)
++#include "texture_filter.h"
++extern "C" void ps2_ios_present_gpu_commit(uint32_t width, uint32_t height, float aspect);
++extern "C" void ps2_ios_present_rgba(const uint8_t *rgba, uint32_t width, uint32_t height, uint32_t rowPixels, float aspect);
++#endif
+ #include <iostream>
+ #include <map>
+ #include <sstream>
+@@ -413,7 +425,11 @@ namespace
+ 
+ 
+ GS::GS()
++#if defined(PS2_IOS)
++    : m_backend(std::make_unique<GSSwBackend>())
++#else
+     : m_backend(GSThreadedBackend::MakeDefault())
++#endif
+ {
+     // gow-native-pc (patch 66): primitives of one draw state go to the backend as one run by default; PS2X_GS_RUN=0
+     // restores one backend call per primitive. Read per GS (not a function static, zzz-300): the constructor runs
+@@ -451,11 +467,11 @@ void GS::submitDraw(const GSPrimitiveBatch &batch)
+     }
+     if (m_runValid)
+     {
+-        const uint64_t d0 = m_runDiag ? __rdtsc() : 0u;
++        const uint64_t d0 = m_runDiag ? gsdiag::cycles() : 0u;
+         const bool same = m_runState == batch.state;
+         if (m_runDiag)
+         {
+-            m_runDiagCompareTicks += __rdtsc() - d0;
++            m_runDiagCompareTicks += gsdiag::cycles() - d0;
+             ++m_runDiagCompares;
+         }
+         if (m_runPrims >= kMaxRunPrims || !same)
+@@ -486,11 +502,11 @@ void GS::flushRun()
+     m_runPrims = 0u;
+     if (m_backend && prims != 0u)
+     {
+-        const uint64_t d0 = m_runDiag ? __rdtsc() : 0u;
++        const uint64_t d0 = m_runDiag ? gsdiag::cycles() : 0u;
+         m_backend->SubmitRun(m_runState, m_runVertices.data(), m_runCounts.data(), prims);
+         if (m_runDiag)
+         {
+-            m_runDiagFlushTicks += __rdtsc() - d0;
++            m_runDiagFlushTicks += gsdiag::cycles() - d0;
+             ++m_runDiagFlushes;
+             m_runDiagPrims += prims;
+             // gow-native-pc (patch 66): [gs-run] every 5 s: run coalescing and its cost (compare per primitive,
+@@ -536,7 +552,11 @@ void GS::init(uint8_t *vram, uint32_t vramSize, GSRegisters *privRegs)
+     m_localMemorySize = vramSize;
+     m_privRegs = privRegs;
+     if (!m_backend)
++#if defined(PS2_IOS)
++        m_backend = std::make_unique<GSSwBackend>();
++#else
+         m_backend = GSThreadedBackend::MakeDefault();
++#endif
+     m_backend->Initialize(vram, vramSize);
+     reset();
+ }
+@@ -625,15 +645,11 @@ GSContext &GS::activeContext()
+ 
+ void GS::snapshotVRAM()
+ {
+-    // Presentation/debug snapshots run outside m_stateMutex so the EE can keep
+-    // feeding the GS while a backend performs host-side conversion. Keep the
+-    // selected backend alive and unswappable for the duration of the call.
+-    // gow-native-pc (patch 66): flush the pending run first so the snapshot includes everything parsed so far; the
+-    // state lock covers flushRun only, the conversion stays outside it.
+-    {
+-        std::lock_guard<std::recursive_mutex> runLock(m_stateMutex);
+-        flushRun();
+-    }
++    std::unique_lock<std::recursive_mutex> runLock(m_stateMutex);
++    flushRun();
++#if !defined(PS2_IOS)
++    runLock.unlock();
++#endif
+     std::lock_guard<std::mutex> backendLock(m_backendLifetimeMutex);
+     if (!m_backend)
+         return;
+@@ -984,13 +1000,14 @@ void GS::latchHostPresentationFrame()
+     bool shared = false;
+     // GOW-Port: Present compartido encola y procesa los draws previos en FIFO.
+     // Flush aqui anularia la asincronia; las lecturas y FINISH conservan su barrera.
+-    // gow-native-pc (patch 66): a pending run must be in the FIFO before the present request; flush it under the state
+-    // lock only (never hold it across the whole present) and in the same order the other callers use (state -> lifetime).
++    // The direct iOS Metal backend shares encoder and batch state with draw submission.
++    // Hold the draw-side lock through Present there. Desktop queues its work separately.
+     {
+-        std::lock_guard<std::recursive_mutex> runLock(m_stateMutex);
++        std::unique_lock<std::recursive_mutex> runLock(m_stateMutex);
+         flushRun();
+-    }
+-    {
++#if !defined(PS2_IOS)
++        runLock.unlock();
++#endif
+         std::lock_guard<std::mutex> backendLock(m_backendLifetimeMutex);
+         if (m_backend)
+         {
+@@ -1001,6 +1018,21 @@ void GS::latchHostPresentationFrame()
+                 m_backend->Sync(GSSyncReason::Presentation);
+             }
+             frame = m_backend->Present(request);
++#if defined(PS2_IOS)
++            static bool iosLatchLogged = false;
++            if (!iosLatchLogged)
++            {
++                iosLatchLogged = true;
++                extern void ps2_ios_perf_log(const char *format, ...) asm("_ps2_ios_perf_log");
++                ps2_ios_perf_log("[ios-gs] first latch shared=%d gpu=%d %ux%u px=%zu\n",
++                                 shared ? 1 : 0, frame.gpuPresented ? 1 : 0,
++                                 frame.width, frame.height, frame.pixels.size());
++            }
++            if (frame.gpuPresented && frame.width > 0u && frame.height > 0u)
++                ps2_ios_present_gpu_commit(frame.width, frame.height, 16.0f / 9.0f);
++            else if (frame && !frame.pixels.empty())
++                ps2_ios_present_rgba(frame.pixels.data(), frame.width, frame.height, std::max(frame.width, kHostFrameWidth), 16.0f / 9.0f);
++#endif
+         }
+     }
+ 
+@@ -1104,13 +1136,23 @@ bool GS::copyLatchedHostPresentationFrame(std::vector<uint8_t> &outPixels,
+     request.forceReadback = true;
+     PresentationFrame frame{};
+     {
+-        std::lock_guard<std::recursive_mutex> runLock(m_stateMutex);
++        std::unique_lock<std::recursive_mutex> runLock(m_stateMutex);
+         const_cast<GS *>(this)->flushRun(); // readback of a const path still has to reach the backend
+-    }
+-    {
++#if !defined(PS2_IOS)
++        runLock.unlock();
++#endif
+         std::lock_guard<std::mutex> backendLock(m_backendLifetimeMutex);
+-        if (m_backend && m_backend->UsesSharedPresentation())
++        const bool shared = m_backend && m_backend->UsesSharedPresentation();
++        if (shared)
+             frame = m_backend->Present(request);
++#if defined(PS2_IOS)
++        if (frame.gpuPresented && frame.width > 0u && frame.height > 0u)
++            ps2_ios_present_gpu_commit(frame.width, frame.height, 16.0f / 9.0f);
++        else if (shared && !frame)
++            ps2_ios_present_gpu_commit(0u, 0u, 16.0f / 9.0f);
++        else if (frame && !frame.pixels.empty())
++            ps2_ios_present_rgba(frame.pixels.data(), frame.width, frame.height, std::max(frame.width, kHostFrameWidth), 16.0f / 9.0f);
++#endif
+     }
+     std::lock_guard<std::mutex> lock(m_presentationMutex);
+     if (generation == m_hostPresentationGeneration)
+@@ -1168,9 +1210,9 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes, GifPathId pat
+         ~PacketTimer()
+         {
+             if (active)
+-                runPacketDiagAdd(__rdtsc() - start);
++                runPacketDiagAdd(gsdiag::cycles() - start);
+         }
+-    } packetTimer{m_runDiag, m_runDiag ? __rdtsc() : 0u};
++    } packetTimer{m_runDiag, m_runDiag ? gsdiag::cycles() : 0u};
+     std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
+     if (path == static_cast<GifPathId>(0))
+     {
+@@ -2246,9 +2288,9 @@ void GS::vertexKick(bool drawing)
+         // gow-native-pc (patch 64): GOW_GS_COST=1 splits the per-vertex GFIFO cost (the part that runs on the VU1 worker
+         // thread inside XGKICK) into build / submit / other. Three rdtsc pairs per vertex, ~1 % of the thread.
+         static const bool feDiag = std::getenv("GOW_GS_COST") != nullptr;
+-        const uint64_t fe0 = feDiag ? __rdtsc() : 0u;
++        const uint64_t fe0 = feDiag ? gsdiag::cycles() : 0u;
+         GSPrimitiveBatch batch = buildDrawBatch(needed);
+-        const uint64_t fe1 = feDiag ? __rdtsc() : 0u;
++        const uint64_t fe1 = feDiag ? gsdiag::cycles() : 0u;
+         updatePreferredDisplaySourceForDraw(batch);
+         gowFogDiagDraw(batch); // GOW-Port: PS2X_GS_FOG_DIAG.
+         static const bool fxAny = gowFxNoShadows() || gowFxNoAdditive3d();
+@@ -2264,7 +2306,7 @@ void GS::vertexKick(bool drawing)
+             else
+                 gowFxNoteSkip(fx); // GOW-Port (patch 80): launcher effect switch.
+         }
+-        const uint64_t fe2 = feDiag ? __rdtsc() : 0u;
++        const uint64_t fe2 = feDiag ? gsdiag::cycles() : 0u;
+         if (feDiag)
+             gsFeDiagAdd(fe1 - fe0, fe2 - fe1, fe2 - fe0);
+         recordDrawDebugEventUnlocked(needed);
+@@ -2412,6 +2454,11 @@ GSPrimitiveBatch GS::buildDrawBatch(int vertexCount) const
+     const uint8_t mmag = static_cast<uint8_t>((tex1 >> 5u) & 0x1u);
+     const uint8_t mmin = static_cast<uint8_t>((tex1 >> 6u) & 0x7u);
+     batch.state.linearFilter = mmag != 0u || mmin == 1u || (mmin & 0x4u) != 0u;
++#if defined(PS2_IOS)
++    if (batch.state.prim.tme)
++        batch.state.linearFilter = iosTextureUsesBilinear(ps2_ios_texture_filter(),
++            batch.state.linearFilter, batch.state.prim.type == GS_PRIM_SPRITE);
++#endif
+     if (gowFxNoTextureFilter())
+         batch.state.linearFilter = false; // GOW-Port (patch 80): nearest sampling, launcher "texture filter" switch.
+     return batch;
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/gs/gs_sw_backend.cpp b/PS2Recomp/ps2xRuntime/src/lib/gs/gs_sw_backend.cpp
+index 0ae98ef..e619ac0 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/gs/gs_sw_backend.cpp
++++ b/PS2Recomp/ps2xRuntime/src/lib/gs/gs_sw_backend.cpp
+@@ -21,7 +21,11 @@
+ #include <fstream>
+ #include <iostream>
+ #include <stdexcept>
++#if defined(USE_SSE2NEON)
++#include "sse2neon.h"
++#else
+ #include <xmmintrin.h>
++#endif
+ 
+ using namespace GSInternal;
+ 
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/gs/gs_threaded_backend.cpp b/PS2Recomp/ps2xRuntime/src/lib/gs/gs_threaded_backend.cpp
+index a7e7aef..2077e2c 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/gs/gs_threaded_backend.cpp
++++ b/PS2Recomp/ps2xRuntime/src/lib/gs/gs_threaded_backend.cpp
+@@ -16,7 +16,11 @@
+ #include <cstdlib>
+ #include <cstring>
+ #include <cstdio>
++#if defined(USE_SSE2NEON)
++#include "sse2neon.h"
++#else
+ #include <xmmintrin.h>
++#endif
+ 
+ namespace
+ {
+@@ -246,7 +250,7 @@ void GSThreadedBackend::PublishLocked()
+     if (m_open.empty())
+         return;
+     static const bool pubDiag = std::getenv("GOW_GS_COST") != nullptr; // patch 64
+-    const uint64_t p0 = pubDiag ? __rdtsc() : 0u;
++    const uint64_t p0 = pubDiag ? gsdiag::cycles() : 0u;
+     uint64_t waitTicks = 0u;
+     std::vector<uint8_t> next;
+     {
+@@ -258,7 +262,7 @@ void GSThreadedBackend::PublishLocked()
+                       { return m_stop || m_pending.size() < m_queueChunkLimit; });
+         if (measure) m_capacityWait.add(static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+             GowQueueMetrics::Clock::now() - began).count()), queued);
+-        waitTicks = pubDiag ? __rdtsc() - p0 : 0u;
++        waitTicks = pubDiag ? gsdiag::cycles() - p0 : 0u;
+         m_pending.push_back(std::move(m_open));
+         ++m_published;
+         if (!m_spare.empty())
+@@ -273,7 +277,7 @@ void GSThreadedBackend::PublishLocked()
+     if (m_open.capacity() < kPublishBytes)
+         m_open.reserve(kPublishBytes + 4096u);
+     if (pubDiag)
+-        publishDiagAdd(waitTicks, __rdtsc() - p0);
++        publishDiagAdd(waitTicks, gsdiag::cycles() - p0);
+ }
+ 
+ void GSThreadedBackend::Drain() const
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/PS2Recomp/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 84a9c48..41bd4c2 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/PS2Recomp/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -35,7 +35,7 @@ namespace
+     constexpr uint32_t WEF_OR = 0x01u;
+     constexpr uint32_t WEF_CLEAR = 0x10u;
+     constexpr uint32_t WEF_CLEAR_ALL = 0x20u;
+-    constexpr auto kVBlankPeriod = std::chrono::microseconds(16667);
++    constexpr auto kVBlankPeriod = std::chrono::nanoseconds(16666667);
+     constexpr auto kVBlankDuration = std::chrono::microseconds(500);
+     constexpr uint64_t kAlarmTickMicroseconds = 64u;
+     constexpr uint32_t kDebugPublishDispatchInterval = 4096u;
+@@ -133,7 +133,7 @@ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
+     }
+     m_eventSequence = 0;
+     m_invocationSequence = 0;
+-    m_vsyncTick = 0;
++    m_vsyncTick.store(0u, std::memory_order_release);
+     m_vsyncFlagAddress = 0;
+     m_vsyncTickAddress = 0;
+     m_gsVSyncCallback = 0;
+@@ -161,10 +161,35 @@ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
+     publishSnapshot();
+ }
+ 
++static std::atomic<EeScheduler *> g_activeScheduler{nullptr};
++
++void EeScheduler::wakeActiveForPauseChange()
++{
++    if (EeScheduler *sched = g_activeScheduler.load(std::memory_order_acquire))
++    {
++        sched->m_clock.checkpointPending.store(true, std::memory_order_release);
++        sched->m_eventCv.notify_all();
++        sched->m_vsyncNotifyCv.notify_all();
++    }
++}
++
+ void EeScheduler::run()
+ {
+     ps2_perf::Scope perf(ps2_perf::Bucket::Ee); // GOW-Port: tiempos exclusivos del ejecutor.
+     assertExecutor();
++    struct ActiveGuard
++    {
++        EeScheduler *self;
++        explicit ActiveGuard(EeScheduler *s) : self(s)
++        {
++            g_activeScheduler.store(s, std::memory_order_release);
++        }
++        ~ActiveGuard()
++        {
++            EeScheduler *expected = self;
++            g_activeScheduler.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel);
++        }
++    } activeGuard(this);
+     m_running.store(true, std::memory_order_release);
+ 
+     while (!m_stopRequested.load(std::memory_order_acquire))
+@@ -350,6 +375,10 @@ void EeScheduler::requestStop()
+     m_stopRequested.store(true, std::memory_order_release);
+     m_clock.checkpointPending.store(true, std::memory_order_release);
+     m_eventCv.notify_all();
++    {
++        std::lock_guard lock(m_vsyncNotifyMutex);
++    }
++    m_vsyncNotifyCv.notify_all();
+ }
+ 
+ void EeScheduler::postEvent(EeEvent event)
+@@ -410,7 +439,8 @@ bool EeScheduler::checkpointDueFull(uint32_t cycles) noexcept
+     accountCycles(cycles);
+ 
+     if (m_clock.checkpointPending.load(std::memory_order_acquire) ||
+-        m_stopRequested.load(std::memory_order_acquire))
++        m_stopRequested.load(std::memory_order_acquire) ||
++        gow_menu_live::pauseRequested.load(std::memory_order_relaxed))
+     {
+         return true;
+     }
+@@ -1415,7 +1445,26 @@ void EeScheduler::setVSyncFlag(uint32_t flagAddress, uint32_t tickAddress)
+ 
+ uint64_t EeScheduler::currentVSyncTick() const noexcept
+ {
+-    return m_vsyncTick;
++    return m_vsyncTick.load(std::memory_order_acquire);
++}
++
++uint64_t EeScheduler::waitForNextVSyncTick(uint64_t lastTick, std::chrono::milliseconds timeout)
++{
++    std::unique_lock lock(m_vsyncNotifyMutex);
++    if (gow_menu_live::pauseRequested.load(std::memory_order_acquire))
++    {
++        m_vsyncNotifyCv.wait(lock, [this]() {
++            return m_stopRequested.load(std::memory_order_acquire) ||
++                   !gow_menu_live::pauseRequested.load(std::memory_order_acquire);
++        });
++        return m_vsyncTick.load(std::memory_order_acquire);
++    }
++    m_vsyncNotifyCv.wait_for(lock, timeout, [this, lastTick]() {
++        return m_stopRequested.load(std::memory_order_acquire) ||
++               gow_menu_live::pauseRequested.load(std::memory_order_acquire) ||
++               m_vsyncTick.load(std::memory_order_acquire) != lastTick;
++    });
++    return m_vsyncTick.load(std::memory_order_acquire);
+ }
+ 
+ uint32_t EeScheduler::setGsVSyncCallback(uint32_t callback, uint32_t gp, uint32_t sp)
+@@ -1947,8 +1996,10 @@ void EeScheduler::processDueDeadlines()
+                 ps2_perf::Scope waitPerf(ps2_perf::Bucket::GuestWait);
+                 m_eventCv.wait_until(lock, pacingDeadline, [this]()
+                                      { return !m_events.empty() ||
+-                                              m_stopRequested.load(std::memory_order_acquire); });
+-                if (!m_events.empty() || m_stopRequested.load(std::memory_order_acquire))
++                                              m_stopRequested.load(std::memory_order_acquire) ||
++                                              gow_menu_live::pauseRequested.load(std::memory_order_acquire); });
++                if (!m_events.empty() || m_stopRequested.load(std::memory_order_acquire) ||
++                    gow_menu_live::pauseRequested.load(std::memory_order_acquire))
+                 {
+                     updateNextDeadline();
+                     return;
+@@ -2010,20 +2061,28 @@ void EeScheduler::processDueDeadlines()
+                         windowStart = wall;
+                     }
+                 }
++                const auto nowVSync = std::chrono::steady_clock::now();
++                constexpr auto kMinVBlankGap = std::chrono::nanoseconds(12000000);
++                auto nextVBlankHost = scheduled.hostDeadline + kVBlankPeriod;
++                if (nextVBlankHost < nowVSync + kMinVBlankGap)
++                {
++                    nextVBlankHost = nowVSync + kVBlankPeriod;
++                }
+                 scheduleEvent(scheduled.deadlineCycle + kVBlankDurationCycles,
+                               scheduled.hostDeadline + kVBlankDuration,
+                               EeEvent{EeEventType::VBlankEnd, 0, m_vsyncTick + 1u});
+                 scheduleEvent(scheduled.deadlineCycle + kVBlankPeriodCycles,
+-                              scheduled.hostDeadline + kVBlankPeriod,
++                              nextVBlankHost,
+                               EeEvent{EeEventType::VBlankStart, 0, 0});
+                 // GOW-Port: pacing points on the VBlank grid (cycle and host deadline in lockstep, no-op event). The
+                 // guest clock may not run ahead of the wall clock by more than 1/16 field inside a frame: recompiled
+                 // busy-waits (vid::WaitForDMAComplete polling the GS-done flag) otherwise burn guest cycles ~10x
+                 // faster than real time, the FINISH and the game's frame-clock read land late in guest time and its
+                 // frame step (>= 1 field) ran 3 % fast at 60 fps (docs/performance.md, game speed).
++                const auto paceBase = nextVBlankHost - kVBlankPeriod;
+                 for (uint64_t k = 1; k < kPaceSteps; ++k)
+                     scheduleEvent(scheduled.deadlineCycle + kVBlankPeriodCycles * k / kPaceSteps,
+-                                  scheduled.hostDeadline + kVBlankPeriod * k / kPaceSteps,
++                                  paceBase + kVBlankPeriod * k / kPaceSteps,
+                                   EeEvent{EeEventType::ExternalWake, 0xFFFFFFFFu, ~0ull});
+             }
+             processEvent(scheduled.event);
+@@ -2039,10 +2098,15 @@ void EeScheduler::processEvent(const EeEvent &event)
+         requestStop();
+         break;
+     case EeEventType::VBlankStart:
++    {
+         gowIntegracionVBlank(m_rdram); // GOW-Port: panorámico Hor+ y menú de trucos (gow_integracion.cpp)
+-        ++m_vsyncTick;
+-        m_runtime.memory().gs().vsyncTick.store(m_vsyncTick, std::memory_order_release);
+-        if ((m_vsyncTick & 1u) != 0u)
++        const uint64_t tick = m_vsyncTick.fetch_add(1u, std::memory_order_acq_rel) + 1u;
++        m_runtime.memory().gs().vsyncTick.store(tick, std::memory_order_release);
++        {
++            std::lock_guard lock(m_vsyncNotifyMutex);
++        }
++        m_vsyncNotifyCv.notify_all();
++        if ((tick & 1u) != 0u)
+         {
+             m_runtime.memory().gs().csr.fetch_or(0x2000ull, std::memory_order_acq_rel);
+         }
+@@ -2056,18 +2120,18 @@ void EeScheduler::processEvent(const EeEvent &event)
+             const uint32_t physical = m_vsyncTickAddress & 0x1FFFFFFFu;
+             if (m_rdram && physical <= PS2_RAM_SIZE - sizeof(uint64_t))
+             {
+-                std::memcpy(m_rdram + physical, &m_vsyncTick, sizeof(m_vsyncTick));
++                std::memcpy(m_rdram + physical, &tick, sizeof(tick));
+             }
+         }
+         m_vsyncFlagAddress = 0u;
+         m_vsyncTickAddress = 0u;
+-        completeVSync(m_vsyncTick);
++        completeVSync(tick);
+         if (m_gsVSyncCallback != 0u && m_runtime.hasFunction(m_gsVSyncCallback))
+         {
+             GuestInvocation invocation{};
+             invocation.kind = GuestInvocationKind::GsCallback;
+             invocation.context.pc = m_gsVSyncCallback;
+-            SET_GPR_U32(&invocation.context, 4, static_cast<uint32_t>(m_vsyncTick));
++            SET_GPR_U32(&invocation.context, 4, static_cast<uint32_t>(tick));
+             SET_GPR_U32(&invocation.context, 28, m_gsVSyncCallbackGp);
+             SET_GPR_U32(&invocation.context, 29, m_gsVSyncCallbackSp);
+             SET_GPR_U32(&invocation.context, 31, 0u);
+@@ -2075,6 +2139,7 @@ void EeScheduler::processEvent(const EeEvent &event)
+         }
+         dispatchIrq(false, 2u);
+         break;
++    }
+     case EeEventType::ExternalWake:
+         completeExternalWait(event.id, event.value, KE_OK);
+         break;
+@@ -2180,7 +2245,9 @@ void EeScheduler::waitForEvent()
+     if (m_deadlines.empty() && !hasTimerDeadline)
+     {
+         m_eventCv.wait(lock, [this]()
+-                       { return !m_events.empty() || m_stopRequested.load(std::memory_order_acquire); });
++                       { return !m_events.empty() ||
++                                m_stopRequested.load(std::memory_order_acquire) ||
++                                gow_menu_live::pauseRequested.load(std::memory_order_acquire); });
+         return;
+     }
+ 
+@@ -2212,7 +2279,8 @@ void EeScheduler::waitForEvent()
+ 
+     const bool signaled = m_eventCv.wait_until(lock, hostDeadline, [this]()
+                                                { return !m_events.empty() ||
+-                                                        m_stopRequested.load(std::memory_order_acquire); });
++                                                        m_stopRequested.load(std::memory_order_acquire) ||
++                                                        gow_menu_live::pauseRequested.load(std::memory_order_acquire); });
+     if (!signaled)
+     {
+         const uint64_t elapsed = deadlineCycle > m_clock.eeCycle ? deadlineCycle - m_clock.eeCycle : 0u;
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Pad.cpp b/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Pad.cpp
+index b50a4cf..a168626 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Pad.cpp
++++ b/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Pad.cpp
+@@ -82,6 +82,20 @@ namespace ps2_stubs
+             }
+         }
+ 
++#if defined(PS2_IOS)
++        extern "C" void ps2_ios_read_pad(int port, uint16_t *buttonsOut, uint8_t *lxOut, uint8_t *lyOut,
++                                         uint8_t *rxOut, uint8_t *ryOut, uint8_t pressureOut[12]);
++
++        void applyGamepadState(PadInputState &state)
++        {
++            uint16_t pressed = 0u;
++            uint8_t pressure[12]{};
++            ps2_ios_read_pad(0, &pressed, &state.lx, &state.ly, &state.rx, &state.ry, pressure);
++            state.buttons = static_cast<uint16_t>(state.buttons & ~pressed);
++        }
++
++        void applyKeyboardState(PadInputState &, bool) {}
++#else
+         int findFirstGamepad()
+         {
+             for (int i = 0; i < 4; ++i)
+@@ -191,6 +205,7 @@ namespace ps2_stubs
+                 state.ly = axisToByte(ay);
+             }
+         }
++#endif
+ 
+         void resetPadStateLocked()
+         {
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/ps2_audio.cpp b/PS2Recomp/ps2xRuntime/src/lib/ps2_audio.cpp
+index 6bb6494..7221f4c 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/ps2_audio.cpp
++++ b/PS2Recomp/ps2xRuntime/src/lib/ps2_audio.cpp
+@@ -71,12 +71,14 @@ namespace ps2_vag
+ 
+ struct PS2AudioBackend::Impl
+ {
++#if !defined(PS2_IOS)
+     struct TrackedSound
+     {
+         Sound snd;
+         uint32_t sampleKey;
+     };
+     std::vector<TrackedSound> activeSounds;
++#endif
+ };
+ 
+ PS2AudioBackend::PS2AudioBackend() : m_impl(std::make_unique<Impl>())
+@@ -228,7 +230,7 @@ void PS2AudioBackend::play(uint32_t sampleAddr, float pitch, float volume, uint3
+ 
+ void PS2AudioBackend::pruneFinishedSounds()
+ {
+-#if defined(PLATFORM_VITA)
++#if defined(PLATFORM_VITA) || defined(PS2_IOS)
+     return;
+ #else
+     auto &sounds = m_impl->activeSounds;
+@@ -251,7 +253,7 @@ void PS2AudioBackend::pruneFinishedSounds()
+ void PS2AudioBackend::playDecodedSample(uint32_t sampleKey, DecodedSample &sample, float pitch, float volume,
+                                         bool isBgm)
+ {
+-#if defined(PLATFORM_VITA)
++#if defined(PLATFORM_VITA) || defined(PS2_IOS)
+     (void)sampleKey;
+     (void)sample;
+     (void)pitch;
+@@ -315,7 +317,7 @@ void PS2AudioBackend::stop(uint32_t voiceId)
+ void PS2AudioBackend::stopAll()
+ {
+     std::lock_guard<std::mutex> lock(m_mutex);
+-#if defined(PLATFORM_VITA)
++#if defined(PLATFORM_VITA) || defined(PS2_IOS)
+     return;
+ #else
+     for (auto &t : m_impl->activeSounds)
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/ps2_iop_host.cpp b/PS2Recomp/ps2xRuntime/src/lib/ps2_iop_host.cpp
+index 8d46e03..a373727 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/ps2_iop_host.cpp
++++ b/PS2Recomp/ps2xRuntime/src/lib/ps2_iop_host.cpp
+@@ -1,4 +1,7 @@
+ #include "ps2_iop_host.h"
++#if defined(PS2_IOS)
++extern "C" void ps2_ios_perf_log(const char *format, ...) __attribute__((format(printf, 1, 2)));
++#endif
+ 
+ #include "ps2_runtime.h"
+ #include "ps2_stubs.h"
+@@ -529,4 +532,7 @@ void PS2IopHostAdapter::log(ps2x::iop::LogLevel level, std::string_view message)
+         prefix = "[ps2xIOP:error]";
+     }
+     std::cerr << prefix << ' ' << message << std::endl;
++#if defined(PS2_IOS)
++    ps2_ios_perf_log("%s %.*s\n", prefix, static_cast<int>(message.size()), message.data());
++#endif
+ }
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/ps2_runtime.cpp b/PS2Recomp/ps2xRuntime/src/lib/ps2_runtime.cpp
+index 3ff212b..a4afdf9 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/PS2Recomp/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -3,7 +3,11 @@
+ #include "runtime/gs/gs_stage.h"
+ #include "vu_pcsx2/pcsx2_vu1_bridge.h"
+ static bool gowUsePcsx2Vu1(); // GOW_VU1_PCSX2=1, defined before PS2Runtime::initialize
++#if !defined(PS2_IOS)
+ #include "runtime/gs/gs_host_present.h" // GOW-Port: consumidor privado del host.
++#else
++class GSHostPresentation {};
++#endif
+ #include "ps2_log.h"
+ #include "runtime/ps2_perf.h"
+ #include "ps2_stubs.h"
+@@ -20,7 +24,11 @@ static bool gowUsePcsx2Vu1(); // GOW_VU1_PCSX2=1, defined before PS2Runtime::ini
+ #include "ps2_iop_host.h"
+ #include "ps2x/iop/iop_subsystem.h"
+ 
++#if defined(USE_SSE2NEON)
++#include "sse2neon.h"
++#else
+ #include <xmmintrin.h>
++#endif
+ #include <iostream>
+ #include <stdexcept>
+ #include <fstream>
+@@ -56,7 +64,17 @@ int gowVentanaFps();
+ void gowIntegracionInstalar(PS2Runtime &runtime, const std::string &elfPath);
+ void gowCuadroEntrada();
+ 
+-#if !defined(PLATFORM_VITA)
++#if defined(PS2_IOS)
++#include <pthread.h>
++#include "runtime/gs/gs_backend.h"
++#include "runtime/gs/gs_hw_backend.h"
++std::unique_ptr<GSRasterBackend> MakeMetalGsBackend();
++extern "C" void ps2_ios_start_audio(void (*fillCallback)(int16_t *out, unsigned int frames));
++extern "C" void ps2_ios_stop_audio();
++extern "C" bool ps2_ios_should_close();
++extern "C" void ps2_ios_perf_log(const char *format, ...) __attribute__((format(printf, 1, 2)));
++#endif
++#if !defined(PLATFORM_VITA) && !defined(PS2_IOS)
+ bool ps2AudioOpenNamedDevice(void (*fill)(void *, unsigned int), unsigned int sampleRate); // ps2_audio_device.cpp
+ void ps2AudioCloseNamedDevice();
+ namespace
+@@ -151,6 +169,58 @@ namespace
+         g_spu2StreamActive = false;
+     }
+ }
++#elif defined(PS2_IOS)
++namespace
++{
++    std::atomic<ps2x::iop::IopSubsystem *> g_spu2AudioSource{nullptr};
++    bool g_spu2StreamActive = false;
++    constexpr size_t kSpu2MaxLatencyFrames = 4800u;
++
++    void spu2IosCallback(int16_t *out, unsigned int frames)
++    {
++        if (gow_menu_live::pauseRequested.load(std::memory_order_acquire) ||
++            gow_menu_live::paused.load(std::memory_order_acquire))
++        {
++            std::fill(out, out + static_cast<size_t>(frames) * 2u, int16_t{0});
++            return;
++        }
++        size_t produced = 0u;
++        if (ps2x::iop::IopSubsystem *source = g_spu2AudioSource.load(std::memory_order_acquire))
++            produced = source->drainAudio(out, frames, kSpu2MaxLatencyFrames);
++        g_gowAudioFramesPlayed.fetch_add(frames, std::memory_order_relaxed);
++        g_gowAudioFramesProduced.fetch_add(produced, std::memory_order_relaxed);
++        if (produced < frames)
++            g_gowAudioFramesMissing.fetch_add(frames - produced, std::memory_order_relaxed);
++        gow_menu_live::applyVolume(out, produced * 2u);
++        std::fill(out + produced * 2u, out + static_cast<size_t>(frames) * 2u, int16_t{0});
++    }
++
++    void startSpu2Audio(ps2x::iop::IopSubsystem *source)
++    {
++        gow_menu_live::loadAudio();
++        if (g_spu2StreamActive || source == nullptr)
++            return;
++        g_spu2AudioSource.store(source, std::memory_order_release);
++        ps2_ios_start_audio(spu2IosCallback);
++        g_spu2StreamActive = true;
++    }
++
++    void stopSpu2Audio()
++    {
++        if (!g_spu2StreamActive)
++            return;
++        ps2_ios_stop_audio();
++        g_spu2AudioSource.store(nullptr, std::memory_order_release);
++        g_spu2StreamActive = false;
++    }
++}
++
++extern "C" void ps2_ios_set_paused(bool paused)
++{
++    gow_menu_live::pauseRequested.store(paused, std::memory_order_release);
++    gow_menu_live::mute.store(paused, std::memory_order_release);
++    EeScheduler::wakeActiveForPauseChange();
++}
+ #endif
+ 
+ namespace ps2_stubs
+@@ -503,7 +573,9 @@ namespace
+ }
+ 
+ PS2Runtime::PS2Runtime()
++#if !defined(PS2_IOS)
+     : m_hostPresentation(std::make_unique<GSHostPresentation>())
++#endif
+ {
+     // GOW-Port: main restores gow-native.boot before constructing the runtime. Static initialization is too early.
+     // Keep these flags per instance so constructing another runtime cannot change a running instance's call path.
+@@ -583,7 +655,7 @@ PS2Runtime::~PS2Runtime()
+ #endif
+         m_iopSubsystem.reset();
+         m_iopHost.reset();
+-#if defined(PLATFORM_VITA)
++#if defined(PLATFORM_VITA) || defined(PS2_IOS)
+         m_audioBackend.stopAll();
+         m_audioBackend.setAudioReady(false);
+ #else
+@@ -869,6 +941,21 @@ bool PS2Runtime::initialize(const char *title)
+             return false;
+         }
+ 
++#if defined(PS2_IOS)
++        m_hostWindowOwned = false;
++        if (!syncCoreSubsystems())
++        {
++            std::cerr << "Failed to bind runtime core subsystems" << std::endl;
++            return false;
++        }
++        if (const char *legacy = std::getenv("PS2X_IOS_LEGACY_GS"); legacy && legacy[0] == '1')
++            m_gs.setRasterBackend(MakeMetalGsBackend());
++        else
++            m_gs.setRasterBackend(std::make_unique<GSHwBackend>());
++        m_audioBackend.setAudioReady(true);
++        startSpu2Audio(m_iopSubsystem.get());
++        return true;
++#else
+ #if defined(PLATFORM_VITA)
+         InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title); // raylib vita does not support audio
+ #else
+@@ -903,6 +990,7 @@ bool PS2Runtime::initialize(const char *title)
+         }
+ 
+         return true;
++#endif
+     }
+     catch (const std::exception &e)
+     {
+@@ -919,6 +1007,10 @@ bool PS2Runtime::initialize(const char *title)
+ 
+ void PS2Runtime::shutdownHostGraphics()
+ {
++#if defined(PS2_IOS)
++    m_memory.stopGsWorker();
++    m_hostWindowOwned = false;
++#else
+     if (!m_hostWindowOwned)
+         return;
+     m_memory.stopGsWorker(); // GOW-Port: no GS work after the host context goes away
+@@ -926,6 +1018,7 @@ void PS2Runtime::shutdownHostGraphics()
+     if (IsWindowReady())
+         CloseWindow();
+     m_hostWindowOwned = false;
++#endif
+ }
+ 
+ bool PS2Runtime::loadELF(const std::string &elfPath)
+@@ -2690,8 +2783,8 @@ void PS2Runtime::run()
+ 
+     std::atomic<bool> gameThreadFinished{false};
+ 
+-    std::thread gameThread([&]()
+-                           {
++    auto gameThreadBody = [&]()
++    {
+         ThreadNaming::SetCurrentThreadName("GameThread");
+         // GOW-Port: EE FPU like PCSX2's default (Pcsx2Config.cpp DEFAULT_FPU_FP_CONTROL_REGISTER): round toward
+         // zero, flush-to-zero and denormals-are-zero for all EE float math on this thread (division keeps its own
+@@ -2714,9 +2807,28 @@ void PS2Runtime::run()
+         {
+             std::cerr << "Error during program execution: unknown exception" << std::endl;
+         }
+-        gameThreadFinished.store(true, std::memory_order_release); });
++        gameThreadFinished.store(true, std::memory_order_release);
++    };
++#if defined(PS2_IOS)
++    pthread_t iosGameThread{};
++    bool iosGameThreadCreated = false;
++    {
++        pthread_attr_t attr;
++        pthread_attr_init(&attr);
++        pthread_attr_setstacksize(&attr, 8u * 1024u * 1024u);
++        using BodyFn = decltype(gameThreadBody);
++        auto trampoline = [](void *p) -> void * { (*static_cast<BodyFn *>(p))(); return nullptr; };
++        iosGameThreadCreated = (pthread_create(&iosGameThread, &attr, trampoline, &gameThreadBody) == 0);
++        pthread_attr_destroy(&attr);
++    }
++#else
++    std::thread gameThread(gameThreadBody);
++#endif
+ 
+     uint64_t tick = 0;
++#if defined(PS2_IOS)
++    uint64_t iosLastVsyncTick = UINT64_MAX;
++#endif
+     while (!isStopRequested() && !gameThreadFinished.load(std::memory_order_acquire))
+     {
+         PS2_IF_AGRESSIVE_LOGS({
+@@ -2769,6 +2881,41 @@ void PS2Runtime::run()
+                 }
+             }
+         });
++#if defined(PS2_IOS)
++        const uint64_t vsyncTick = (iosLastVsyncTick == UINT64_MAX)
++                                       ? m_eeScheduler->currentVSyncTick()
++                                       : m_eeScheduler->waitForNextVSyncTick(iosLastVsyncTick, std::chrono::milliseconds(50));
++        if (vsyncTick != iosLastVsyncTick &&
++            !gow_menu_live::pauseRequested.load(std::memory_order_acquire))
++        {
++            iosLastVsyncTick = vsyncTick;
++            m_gs.latchHostPresentationFrame();
++        }
++        if (!gow_menu_live::pauseRequested.load(std::memory_order_acquire) && (++tick % 180u) == 1u)
++        {
++            const uint32_t dbgPc = m_debugPc.load(std::memory_order_relaxed);
++            const uint32_t dbgRa = m_debugRa.load(std::memory_order_relaxed);
++            const auto eeSnap = m_eeScheduler->snapshot();
++            ps2_ios_perf_log("[ios:tick] pc=0x%08x ra=0x%08x vsync=%llu threads=%zu dma=%llu gif=%llu gsw=%llu vif=%llu\n",
++                             dbgPc, dbgRa, static_cast<unsigned long long>(vsyncTick), eeSnap.threads.size(),
++                             static_cast<unsigned long long>(m_memory.dmaStartCount()),
++                             static_cast<unsigned long long>(m_memory.gifCopyCount()),
++                             static_cast<unsigned long long>(m_memory.gsWriteCount()),
++                             static_cast<unsigned long long>(m_memory.vifWriteCount()));
++            for (const auto &t : eeSnap.threads)
++            {
++                ps2_ios_perf_log("[ios:thr] id=%d st=%d wait=%d wid=%u pc=0x%08x ra=0x%08x%s\n",
++                                 t.id, static_cast<int>(t.status), static_cast<int>(t.waitReason),
++                                 t.waitId, t.pc, t.ra, (t.id == eeSnap.runningThreadId ? " *" : ""));
++            }
++        }
++        if (ps2_ios_should_close())
++        {
++            RUNTIME_LOG("[run] iOS close requested, breaking out of loop");
++            requestStop();
++            break;
++        }
++#else
+         gowCuadroEntrada(); // GOW-Port: F11, menú de trucos (F2), fijar objetivo (gow_integracion.cpp)
+         // GOW-Port: el helper real termina el batch antes del próximo Acquire.
+         m_hostPresentation->renderFrame(m_gs, m_eeScheduler->currentVSyncTick(), [this]
+@@ -2791,13 +2938,21 @@ void PS2Runtime::run()
+             requestStop();
+             break;
+         }
++#endif
+     }
+ 
+     requestStop();
++#if defined(PS2_IOS)
++    if (iosGameThreadCreated)
++    {
++        pthread_join(iosGameThread, nullptr);
++    }
++#else
+     if (gameThread.joinable())
+     {
+         gameThread.join();
+     }
++#endif
+ 
+     // main uses _Exit after run, so diagnostic records cannot rely on destructors.
+     const char *audioTrace = std::getenv("GOW_AUDIO_TRACE");
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp b/PS2Recomp/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
+index 2dffd7e..652ab12 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
++++ b/PS2Recomp/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
+@@ -42,6 +42,9 @@ bool captureNativeMissesOnly()
+ // GOW-Port: the float control register for a VU run (x86 MXCSR, ARM64 FPCR), read and written directly. std::fesetround
+ // (MSVC: x87 and SSE control words) and sse2neon's _mm_getcsr / _mm_setcsr (fegetround plus several FPCR reads and
+ // writes) are library calls; run() and runNative switch the mode for each of the ~100k VU1 programs per second.
++#if defined(PS2_IOS)
++extern "C" bool ps2_ios_vu1_interpreter();
++#endif
+ namespace vu_fpmode
+ {
+ #if defined(__aarch64__)
+@@ -2224,8 +2227,13 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
+         bool usedNative = false;
+         for (;;)
+         {
++#if defined(PS2_IOS)
++            if (!ps2_ios_vu1_interpreter() && runNative(ctx))
++                return true;
++#else
+             if (runNative(ctx))
+                 return true;
++#endif
+             if (!m_native || !m_native->enabled)
+                 return usedNative;
+             usedNative = true;
+diff --git a/PS2Recomp/ps2xRuntime/src/lib/vu/ps2_vu1_native.inl b/PS2Recomp/ps2xRuntime/src/lib/vu/ps2_vu1_native.inl
+index b1c0b87..4c5f6fd 100644
+--- a/PS2Recomp/ps2xRuntime/src/lib/vu/ps2_vu1_native.inl
++++ b/PS2Recomp/ps2xRuntime/src/lib/vu/ps2_vu1_native.inl
+@@ -89,8 +89,20 @@ constexpr uint32_t kNativeMaxDepth = 4096u;
+ constexpr uint32_t kNativeMaxDepth = 64u;
+ #endif
+ 
++#if !defined(PS2_IOS)
+ #include "ps2_vu1_jit.inl" // gow-native-pc: background VU1 compiler (GOW_VU1N_JIT)
+ #include "ps2_vu1_x64.inl" // gow-native-pc: in-process x86-64 JIT (GOW_VU1N_X64)
++#else
++namespace vu1jit
++{
++    struct Compiler
++    {
++        static Compiler *get() { return nullptr; }
++        void noteMiss(const uint8_t *, uint64_t, uint64_t &, uint64_t &, uint32_t) {}
++        bool poll(uint32_t &) { return false; }
++    };
++}
++#endif
+ 
+ void vu1nRegisterBlock(uint64_t key, VU1NativeFn fn, uint32_t pairs, const VU1TailDesc *tail, const VU1NativeLanes *lanes)
+ {

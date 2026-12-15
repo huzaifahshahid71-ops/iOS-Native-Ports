@@ -1,0 +1,90 @@
+{
+ "desc": "Mod browser in use, a mod made for Dolphin as an extracted disc's files (GC Rebuilder's root/, a readme beside it; msg/US/hei_01.txt made from the tester's own disc at test time with one line changed, never committed): offered by the Downloads pickup, installed by keys from the Start menu's Mods, the game reads the mod's file (trace) and Goombella's line entering Petal Meadows is the changed one; off, the game's own again",
+ "groups": [
+  "modbrowse",
+  "modrows",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 24,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD_POWER": 10,
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "disctree",
+    "{tree}"
+   ],
+   "dest": "fake_downloads"
+  }
+ ],
+ "input": [
+  "wait 300",
+  "shot notice",
+  "wait 1200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot offer_row",
+  "press a",
+  "wait 30",
+  "until mods idle 6000",
+  "wait 60",
+  "shot installed_row",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "practice warp hei_01",
+  "wait 500",
+  "shot line_on",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pickup\\] watching .*fake_downloads$",
+  "^\\[pickup\\] offered ModRows Disc Text: ModRows Disc Text \\(a mod made for Dolphin\\) \\[\\d+\\]$",
+  "^\\[pickup\\] install ModRows Disc Text$",
+  "^\\[mods\\] install done: Installed ModRows Disc Text\\. Installed as a disc-file mod",
+  "(?s)\\[pickup\\] install ModRows Disc Text\\n.*\\[trace\\] mod file overlay/msg/US/hei_01\\.txt from .*\\[message log\\] [^\\n]*This line comes from the Mod rows disc files\\.",
+  "^\\[mods\\] install done: Installed ModRows Disc Text\\. .*Some of its files .*they show after a restart\\.",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[lua\\].*[Ee]rror"
+ ],
+ "timeout": 600,
+ "new": true,
+ "expect_shots": [
+  "notice",
+  "offer_row",
+  "installed_row",
+  "line_on"
+ ]
+}

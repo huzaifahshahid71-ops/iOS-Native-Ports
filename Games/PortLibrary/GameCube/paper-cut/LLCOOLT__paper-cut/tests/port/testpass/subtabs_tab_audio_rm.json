@@ -1,0 +1,61 @@
+{
+ "desc": "Settings in 13 tabs (the regroup): the Start menu's Settings tab, Audio as 3 pages, ZR through each with a still in the remake's menu look (remake_look 1, the remake's 2D sets made first), 16:9 (1280x720): the review stills",
+ "groups": [
+  "subtabs_b",
+  "subtabs_b_tabs",
+  "subtabs_b_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2600,
+  "TTYD_PAUSE_ROW": "Audio/Volume/Volume",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot s1",
+  "press r",
+  "wait 40",
+  "shot s2",
+  "press r",
+  "wait 40",
+  "shot s3",
+  "end"
+ ],
+ "expect_shots": [
+  "s1",
+  "s2",
+  "s3"
+ ],
+ "log_must": [
+  "^\\[pause\\] row 'Audio/Volume/Volume': the cursor on it$",
+  "^\\[pause\\] sub-tab Output \\(by pad\\)",
+  "^\\[pause\\] sub-tab Soundtrack \\(by pad\\)",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 480,
+ "user_from": "remake2d_prepare"
+}

@@ -1,0 +1,91 @@
+{
+ "desc": "Gameplay matrix, on: Gameplay > Enemies match your level turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then Always: the Goombas raised to Mario's level 30 (off: as the game has them)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Difficulty and battle rules/Enemies match your level"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "level_sync": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "level 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "battle 0",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 03_battle",
+  "wait 600",
+  "shot 04_battle",
+  "shot clip_end",
+  "wait_seq 2 30000",
+  "until still 900",
+  "wait 20",
+  "shot 05_after",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[level_sync\\] enemy level \\d+ to 30"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Enemies match your level (on)",
+  "shows": "Start menu > Settings > Gameplay > Enemies match your level turned on -> Always: the Goombas raised to Mario's level 30 (off: as the game has them)"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^level_sync=2$"
+  ]
+ }
+}

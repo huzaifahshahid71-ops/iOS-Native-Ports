@@ -1,0 +1,66 @@
+{
+ "desc": "The Pixls' spread's carry-over: a settings.txt from before it (mark pixl_spread_060 0) with Cudge picked in Koops' place (spm_pixl_on_2 3) loads with Cudge moved to Vivian's place (spm_pixl_on_6 2) and Koops' back to Thoreau; Vivian out in tik_15, Cudge is the one in the field and his Smash works there",
+ "groups": [
+  "pixl_v2",
+  "pixlspread"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "tik_15",
+  "TTYD_PARTY": "6,2,1,3,4,5,7",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "pixl_spread_060": 0,
+  "spm_pixl_on_2": 3
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "give 10",
+  "wait 20",
+  "hold right 30",
+  "wait 10",
+  "goto -510 0 -25",
+  "wait 20",
+  "hold right 4",
+  "wait 20",
+  "shot smash_before",
+  "shot clip_start",
+  "press x",
+  "wait 20",
+  "shot smash_swing",
+  "wait 40",
+  "shot smash_after",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl party: Cudge moved to partner 6's place, Thoreau back in Koops' \\(a settings file from before the spread\\)$",
+  "^\\[pixl\\] Cudge: swing$",
+  "^\\[pixl\\] Cudge: Smash at ",
+  "^\\[pixl\\] Cudge: smashed a Cudge block"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clean_frame": true
+}

@@ -1,0 +1,164 @@
+{
+ "desc": "Online story playthrough, chapter 2: the host plays the full run's 25_flurrie_request with 1 guest who joined at its start and follow; every room, house door, scene and battle of the host's is checked on each guest's game (tools/port/online_follow.py), on the real relay's code here (wrangler dev) through the shipped client path",
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_LABS": "none",
+  "TTYD_SYNC_DIRECT": "off",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_STORY_WATCH": 300,
+  "TTYD_GOD_POWER": "2",
+  "TTYD_ONLINE_FOLLOW": 1
+ },
+ "timeout": 1500,
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop1 12000",
+     "wait 120",
+     "press_until_control a 3000",
+     "walk_to 300 25 600",
+     "walk_to 256 25 120",
+     "where",
+     "hold r 40",
+     "stick 0 127 90 r",
+     "where",
+     "stick 0 127 20",
+     "where",
+     "walk_to -67 -60 900",
+     "stick 0 127 10 a",
+     "stick 0 127 4",
+     "wait 15",
+     "walk_to -67 -96 60",
+     "hold down 30",
+     "press_until_control a 3000",
+     "where",
+     "stick 127 0 24 a",
+     "wait 10",
+     "where",
+     "stick 127 0 135",
+     "where",
+     "stick 127 0 24 a",
+     "wait 10",
+     "where",
+     "stick 127 0 110",
+     "stick 127 0 20 a",
+     "wait 10",
+     "where",
+     "stick 127 0 150",
+     "press_until_map a win_04 600",
+     "press_until_story a 81 3000",
+     "press_until_control a 3000",
+     "where",
+     "walk_to 160 0 900",
+     "press_until_story a 82 3000",
+     "press_until_control a 3000",
+     "walk_to e_bero stop 600",
+     "hold right 4",
+     "wait 10",
+     "press a",
+     "press_until_story a 83 6000",
+     "press_until_control a 3000",
+     "where",
+     "walk_to w_bero 900",
+     "press_until_story a 84 6000",
+     "press_until_map a win_03 6000",
+     "press_until_control a 3000",
+     "where",
+     "save",
+     "wait_peer here1 60000",
+     "wait 300",
+     "wait_seq 2 30000",
+     "press_until_control a 30000",
+     "where coop 900",
+     "wait_seq 2 30000",
+     "wait 300",
+     "press_until_control b 3000",
+     "online last_pause",
+     "press start",
+     "wait 400",
+     "wait 240",
+     "wait_peer here1 60000",
+     "wait 1200",
+     "press b",
+     "press_until_control b 600",
+     "wait 120",
+     "wait_peer here1 60000",
+     "wait_peer !last_seen 60000",
+     "wait 600",
+     "end"
+    ],
+    "log_must": [
+     "^\\[input\\] save: slot \\d+, map 'win_03'.*, story 84\\b"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   },
+   {
+    "role": "guest",
+    "env": {
+     "TTYD_SYNC_END_PICK": "own",
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 12000",
+     "wait_peer map=win_03 60000",
+     "wait_peer paused_last 60000",
+     "wait 120",
+     "where coop 2400",
+     "wait_peer !paused 60000",
+     "wait_peer host 60000",
+     "wait_peer !paused 60000",
+     "wait 300",
+     "end"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   }
+  ],
+  "link": "local",
+  "check": {
+   "linked": true,
+   "drift": true,
+   "names": true,
+   "progress": false,
+   "same_where": true,
+   "battle_ended": false,
+   "follow": true
+  },
+  "seed": 1007590016,
+  "pace": 240
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "25_flurrie_request"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "groups": [
+  "online_story"
+ ]
+}

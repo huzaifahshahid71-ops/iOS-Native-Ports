@@ -1,0 +1,193 @@
+// Weapon power calculation: how much damage each kind of attack deals from levels, HP and badges.
+#include "port_hook.h"
+#include "battle/battle_weapon_power.h"
+#include "battle/battle.h"
+#include "battle/battle_database_common.h"
+#include "battle/battle_unit.h"
+#ifdef PORT_MODS
+#include "port/hooks/src_battle_battle_weapon_power.h"
+#endif
+#ifdef TARGET_PC
+#include "port/brothers.h"
+/* the copies of a stacking badge an attacker's move counts: Mario's worn ones, or for Brothers mode's Luigi as
+ * the partner one of his own moves (port/brothers.h) */
+#define WEAPON_BADGE_COUNT(attacker, badge) portBrothersWeaponBadge(attacker, badge, pouchEquipCheckBadge(badge))
+#else
+#define WEAPON_BADGE_COUNT(attacker, badge) pouchEquipCheckBadge(badge)
+#endif
+
+/** Default hpDamageFn: a fixed HP damage taken from hpDamageWork[0]. */
+s32 PORT_HOOKABLE(weaponGetPowerDefault)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    return weapon->hpDamageWork[0];
+}
+
+/** Default fpDamageFn: a fixed FP damage taken from fpDamageWork[0]. */
+s32 PORT_HOOKABLE(weaponGetFPPowerDefault)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    return weapon->fpDamageWork[0];
+}
+
+/**
+ * Damage of Mario's jumps: hpDamageWork holds a (failed, succeeded) action-command pair per boot level (Normal,
+ * Super, Ultra Boots), indexed by the action command's success bit; Jumpman adds its equipped count.
+ */
+s32 PORT_HOOKABLE(weaponGetPowerFromMarioJumpLv)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    s32 acSuccess;
+    s32 slot;
+    u32 power;
+
+    acSuccess = (_battleWorkPointer->actionCommands.result >> 1) & 1;
+    slot = acSuccess + 2 * (pouchGetPtr()->jumpLevel - 1);
+    if (slot >= 6) {
+        slot = 5;
+    }
+    power = weapon->hpDamageWork[slot];
+    if (attacker->badgesEquipped.Jumpman) {
+        power += attacker->badgesEquipped.Jumpman;
+    }
+    return power;
+}
+
+/**
+ * Damage of Mario's hammer attacks: hpDamageWork holds a (failed, succeeded) action-command pair per hammer
+ * level, indexed by the action command's success bit; Hammerman adds its equipped count.
+ */
+s32 PORT_HOOKABLE(weaponGetPowerFromMarioHammerLv)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    s32 acSuccess;
+    s32 slot;
+    u32 power;
+
+    acSuccess = (_battleWorkPointer->actionCommands.result >> 1) & 1;
+    slot = acSuccess + 2 * (pouchGetPtr()->hammerLevel - 1);
+    if (slot >= 6) {
+        slot = 5;
+    }
+    power = weapon->hpDamageWork[slot];
+    if (attacker->badgesEquipped.Hammerman) {
+        power += attacker->badgesEquipped.Hammerman;
+    }
+    return power;
+}
+
+/**
+ * Damage of jumps that stack with copies of a badge (Power Jump, Multibounce and the like):
+ * the boot-level damage plus hpDamageWork[7] for every equipped copy of the badge whose item id is in
+ * hpDamageWork[6].
+ */
+s32 PORT_HOOKABLE(weaponGetPowerOverlapJump1)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    u32 jumpPower;
+    u32 perBadge;
+
+    jumpPower = weaponGetPowerFromMarioJumpLv(attacker, weapon, target, part);
+    perBadge = weapon->hpDamageWork[7];
+    return jumpPower + perBadge * WEAPON_BADGE_COUNT(attacker, weapon->hpDamageWork[6]);
+}
+
+/**
+ * Hammer counterpart of weaponGetPowerOverlapJump1:
+ * hammer-level damage plus hpDamageWork[7] per equipped copy of the badge in hpDamageWork[6].
+ */
+s32 PORT_HOOKABLE(weaponGetPowerOverlapHammer1)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    u32 hammerPower;
+    u32 perBadge;
+
+    hammerPower = weaponGetPowerFromMarioHammerLv(attacker, weapon, target, part);
+    perBadge = weapon->hpDamageWork[7];
+    return hammerPower + perBadge * WEAPON_BADGE_COUNT(attacker, weapon->hpDamageWork[6]);
+}
+
+/**
+ * Damage of partner moves: hpDamageWork holds a (failed, succeeded) action-command pair per partner rank
+ * (Normal, Super, Ultra), chosen by the attacker's rank and the action command's success bit.
+ */
+s32 PORT_HOOKABLE(weaponGetPowerFromPartyAttackLv)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    BattleWork* wp = _battleWorkPointer;
+    PartyId partyId;
+    s32 acSuccess;
+    s32 slot;
+
+    partyId = BattleTransPartyId(attacker->currentKind);
+    acSuccess = (wp->actionCommands.result >> 1) & 1;
+    slot = acSuccess + 2 * pouchGetPartyAttackLv(partyId);
+    if (slot >= 6) {
+        slot = 5;
+    }
+    return weapon->hpDamageWork[slot];
+}
+
+/**
+ * Partner-rank damage without an action command: hpDamageWork[rank] (capped at slot 5), with the rank of the
+ * real partner the attacker's kind maps to. Used by the moves of Doopliss's partner copies (the gullible
+ * partner units in jin and Doopliss's partner forms in unit_boss_rampell_las.c).
+ */
+s32 PORT_HOOKABLE(weaponGetPowerFromGulliblePartyAttackLv)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target,
+                                            BattleUnitPart* part) {
+    PartyId partyId;
+    s32 partyAttackLv;
+
+    partyId = BattleTransPartyId(attacker->currentKind);
+    partyAttackLv = pouchGetPartyAttackLv(partyId);
+    if (partyAttackLv >= 6) {
+        partyAttackLv = 5;
+    }
+    return weapon->hpDamageWork[partyAttackLv];
+}
+
+/**
+ * Damage read from the action command's result:
+ * outputParams[hpDamageWork[0]] plus hpDamageWork[1], never below 0.
+ * Used by partner moves whose damage the minigame decides (Flurrie, Koops, Bobbery, Ms. Mowz and others).
+ */
+s32 PORT_HOOKABLE(weaponGetACOutputParam)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    s32 result;
+
+    result = _battleWorkPointer->actionCommands.outputParams[weapon->hpDamageWork[0]] + weapon->hpDamageWork[1];
+    if (result < 0) {
+        result = 0;
+    }
+    return result;
+}
+
+/**
+ * Halves the target's HP, rounding the damage up:
+ * the Poison Shroom reel of the battle Bingo slot (weapon_doku_kinoko).
+ */
+s32 PORT_HOOKABLE(weaponGetPowerHPHalf)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    s32 hp = target->currentHp;
+
+    if ((hp & 1) == 1) {
+        return hp / 2 + 1;
+    }
+    return hp / 2;
+}
+
+/** Halves the target's HP, rounding the damage down: the Poison Shroom item thrown at an enemy. */
+s32 PORT_HOOKABLE(weaponGetPowerHPHalf2)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    return target->currentHp / 2;
+}
+
+/** FP version of weaponGetPowerHPHalf: halves the target's FP, rounding up, for the Bingo slot's Poison Shroom reel. */
+s32 PORT_HOOKABLE(weaponGetFPPowerFPHalf)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    s32 fp = target->currentFp;
+
+    if ((fp & 1) == 1) {
+        return fp / 2 + 1;
+    }
+    return fp / 2;
+}
+
+/**
+ * Damage of Tornado Jump (tatsumaki = tornado):
+ * hpDamageWork[0] plus hpDamageWork[1] per equipped Tornado Jump badge.
+ */
+s32 PORT_HOOKABLE(weaponGetPowerTatsumaki)(BattleUnit* attacker, BattleWeapon* weapon, BattleUnit* target, BattleUnitPart* part) {
+    u32 power;
+
+    BattleGetMarioPtr(_battleWorkPointer);
+    power = weapon->hpDamageWork[0];
+    power += weapon->hpDamageWork[1] * pouchEquipCheckBadge(ITEM_TORNADO_JUMP);
+    return power;
+}
+
+#ifdef PORT_MODS
+#include "port/hooks/src_battle_battle_weapon_power.inc"
+#endif

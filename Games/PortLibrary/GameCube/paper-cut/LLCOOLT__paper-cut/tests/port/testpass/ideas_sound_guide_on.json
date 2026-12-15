@@ -1,0 +1,40 @@
+{
+ "desc": "Find your way by sound (sound_guide) on, with the way on: in Rogueport's plaza the room is looked at (its ways out, people), the way on chosen, and Where am I? read a few seconds in ($TTYD_SOUND_GUIDE_WHERE) with the place, the ways out and the people",
+ "groups": [
+  "next_access",
+  "sound_guide"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SOUND_GUIDE_WHERE": "240",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "settings": {
+  "background_input": 1,
+  "sound_guide": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[soundguide\\] room gor_01: ways [1-9]",
+  "^\\[soundguide\\] area: ",
+  "^\\[soundguide\\] where: .*Ways out: ",
+  "^\\[soundguide\\] way ",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 300
+}

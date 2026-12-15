@@ -1,0 +1,49 @@
+{
+ "desc": "Input parity, the mouse in the field : in Petal Meadows with Koops out, the mouse's side button (X1) is his ability (the game's X): his shell flies out and comes back; no ping, no menu",
+ "groups": [
+  "input_parity",
+  "mouse_partner"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 4200
+ },
+ "settings": {
+  "background_input": 1,
+  "coop_pings": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot before",
+  "dev click 0.5 0.5 x1",
+  "dev wait 25",
+  "shot shell_out",
+  "dev wait 120",
+  "shot shell_back",
+  "where after",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "shell_out",
+  "shell_back"
+ ],
+ "log_must": [
+  "^\\[menu\\] the mouse's side button in the field: the partner's ability \\(X\\)$",
+  "where: map 'hei_01', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "\\[ping\\] player 1 sent a ping",
+  "\\[menu\\] right click in the field: Start"
+ ],
+ "timeout": 270
+}

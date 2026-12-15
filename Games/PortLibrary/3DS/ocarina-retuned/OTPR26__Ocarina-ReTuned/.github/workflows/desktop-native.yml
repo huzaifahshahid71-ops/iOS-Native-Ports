@@ -1,0 +1,203 @@
+name: Desktop native previews
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        default: both
+        options: [both, windows, linux, linux-arm64]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-native-${{ github.ref }}-${{ inputs.platform }}
+  cancel-in-progress: false
+jobs:
+  linux:
+    name: Linux ${{ inputs.platform == 'linux-arm64' && 'ARM64' || 'x86_64' }}
+    if: inputs.platform != 'windows'
+    env:
+      CCACHE_MAXSIZE: 2G
+    runs-on: ${{ inputs.platform == 'linux-arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: coccofresco/TriAevum
+          ref: 17218b0cfdb944645bb5cde5249f313dca7e53ce
+          path: engine
+          persist-credentials: false
+      - uses: actions/cache/restore@v5
+        id: linux_cache
+        with:
+          path: ~/.cache/ccache
+          key: retuned-linux-${{ inputs.platform == 'linux-arm64' && 'arm64' || 'x64' }}-v1-${{ github.sha }}
+          restore-keys: retuned-linux-${{ inputs.platform == 'linux-arm64' && 'arm64' || 'x64' }}-v1-
+      - name: Install build dependencies
+        run: |
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/llvm-archive-keyring.gpg >/dev/null
+          echo 'deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/llvm20.list
+          sudo apt-get update
+          sudo apt-get install -y clang-20 ninja-build ccache g++-14 libvulkan-dev libshaderc-dev libsdl2-dev libglew-dev libzip-dev zipcmp zipmerge ziptool libpng-dev nlohmann-json3-dev libtinyxml2-dev libspdlog-dev libogg-dev libvorbis-dev libopus-dev libopusfile-dev libgl1-mesa-dev patchelf libpipewire-0.3-dev libpipewire-0.3-modules libspa-0.2-modules pipewire-bin
+      - name: Check Linux audio packaging inputs
+        run: |
+          PYTHONPATH=tools/native python3 - <<'PY'
+          from pathlib import Path
+          import sysconfig
+          import tempfile
+          from stage_desktop_host import linux_audio_runtime
+          with tempfile.TemporaryDirectory() as directory:
+              files = linux_audio_runtime(Path(directory), Path('/usr/lib') / sysconfig.get_config_var('MULTIARCH'))
+              print('Verified', len(files), 'PipeWire runtime and configuration files')
+          PY
+      - name: Apply shared port
+        run: |
+          python3 tools/native/apply_desktop_port.py engine
+          python3 tools/reframed/apply_native_port.py engine
+          python3 tools/reframed/apply_renderer_port.py engine
+          python3 tools/native/apply_audio_port.py engine
+          python3 tools/frontend/apply_frontend_port.py engine
+          cmake -S tests/spirv_pack_scope -B build/spirv-scope -DRUNTIME_SOURCE="$GITHUB_WORKSPACE/engine"
+          PYTHONPATH=src python3 -m unittest discover -s tests -v
+          g++-14 -std=c++20 -fsanitize=address,undefined tests/texture_memory.cpp -o texture-memory-test
+          ./texture-memory-test
+      - name: Configure neutral runtime
+        run: |
+          cmake -S engine -B build/runtime -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-20 -DCMAKE_CXX_COMPILER=clang++-20 \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
+            -DCMAKE_C_FLAGS="-ffile-prefix-map=$GITHUB_WORKSPACE=." \
+            -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$GITHUB_WORKSPACE=." \
+            -DOOT3D_WHOLE_AOT_PRODUCT_MODE=ON -DOOT3D_DIRECT_AOT_PLUGIN=ON \
+            -DOOT3D_ENABLE_VULKAN_RENDERER=ON -DTHREE_DS_RECOMP_ENABLE_NRI=ON \
+            -DTHREE_DS_RECOMP_ENABLE_IMMERSE=OFF -DTHREE_DS_RECOMP_ENABLE_NRI_UPSCALER_SDKS=OFF \
+            -DTHREE_DS_RECOMP_ENABLE_DLSS_MODULE=OFF -DTHREE_DS_RECOMP_ENABLE_SSSR=OFF \
+            -DTHREE_DS_RECOMP_ENABLE_CACAO=OFF -DTHREE_DS_RECOMP_OFFER_EXPERIMENTAL_GI=OFF \
+            -DENABLE_SCRIPTING=OFF -DINCLUDE_MPQ_SUPPORT=OFF
+      - name: Build and test neutral runtime
+        run: |
+          cmake --build build/runtime --parallel 3 --target triaevum_public_runtime oot3d_native_pica_frontend_tests oot3d_native_a32_ctr_host_tests oot3d_native_hd_font_runtime_tests oot3d_native_font_coverage_tests
+          build/runtime/oot3d_native_pica_frontend_tests
+          build/runtime/oot3d_native_a32_ctr_host_tests
+          build/runtime/oot3d_native_hd_font_runtime_tests
+          build/runtime/oot3d_native_font_coverage_tests
+          g++-14 -std=c++20 -Ibuild/runtime/_deps/imgui-src tests/settings_navigation.cpp build/runtime/_deps/imgui-src/imgui.cpp build/runtime/_deps/imgui-src/imgui_draw.cpp build/runtime/_deps/imgui-src/imgui_widgets.cpp build/runtime/_deps/imgui-src/imgui_tables.cpp -o settings-navigation-test
+          ./settings-navigation-test
+      - uses: actions/cache/save@v5
+        if: always() && steps.linux_cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.cache/ccache
+          key: retuned-linux-${{ inputs.platform == 'linux-arm64' && 'arm64' || 'x64' }}-v1-${{ github.sha }}
+      - name: Stage neutral preview
+        run: python3 tools/native/stage_desktop_host.py --platform linux --engine engine --build build/runtime --output artifacts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Ocarina-ReTuned-Native-Linux-${{ inputs.platform == 'linux-arm64' && 'ARM64' || 'x86_64' }}-${{ github.sha }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 1
+  windows:
+    name: Windows x64
+    if: inputs.platform == 'windows' || inputs.platform == 'both'
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:
+      VULKAN_SDK: C:\VulkanSDK\1.4.328.1
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\vcpkg-cache,readwrite
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: coccofresco/TriAevum
+          ref: 17218b0cfdb944645bb5cde5249f313dca7e53ce
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: microsoft/vcpkg
+          ref: ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0
+          path: dependencies/vcpkg
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: actions/cache/restore@v5
+        id: vcpkg_cache
+        with:
+          path: vcpkg-cache
+          key: retuned-windows-x64-v1-${{ github.sha }}
+          restore-keys: retuned-windows-x64-v1-
+      - name: Install Vulkan build SDK
+        shell: pwsh
+        run: |
+          $url = 'https://sdk.lunarg.com/sdk/download/1.4.328.1/windows/vulkansdk-windows-X64-1.4.328.1.exe'
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\vulkan-sdk.exe"
+          $signature = Get-AuthenticodeSignature "$env:RUNNER_TEMP\vulkan-sdk.exe"
+          if ($signature.Status -ne 'Valid') { throw 'Invalid Vulkan SDK signature' }
+          $process = Start-Process "$env:RUNNER_TEMP\vulkan-sdk.exe" -ArgumentList '--root', $env:VULKAN_SDK, '--accept-licenses', '--default-answer', '--confirm-command', 'install' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw 'Vulkan SDK installation failed' }
+      - name: Apply shared port
+        shell: pwsh
+        run: |
+          python tools/native/apply_desktop_port.py engine
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/reframed/apply_native_port.py engine
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/reframed/apply_renderer_port.py engine
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/native/apply_audio_port.py engine
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/frontend/apply_frontend_port.py engine
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake -S tests/spirv_pack_scope -B build/spirv-scope -DRUNTIME_SOURCE="$env:GITHUB_WORKSPACE/engine"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Configure neutral runtime
+        shell: pwsh
+        run: |
+          $env:CFLAGS = "/clang:-ffile-prefix-map=$env:GITHUB_WORKSPACE=."
+          $env:CXXFLAGS = $env:CFLAGS
+          cmake -S engine -B build/runtime -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER="C:/Program Files/LLVM/bin/clang-cl.exe" -DCMAKE_CXX_COMPILER="C:/Program Files/LLVM/bin/clang-cl.exe" -DVCPKG_ROOT="$env:GITHUB_WORKSPACE/dependencies/vcpkg" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DVCPKG_TRIPLET=x64-windows-static -DAUTOMATE_VCPKG_UPDATE=OFF -DOOT3D_WHOLE_AOT_PRODUCT_MODE=ON -DOOT3D_DIRECT_AOT_PLUGIN=ON -DOOT3D_ENABLE_VULKAN_RENDERER=ON -DTHREE_DS_RECOMP_ENABLE_NRI=ON -DTHREE_DS_RECOMP_ENABLE_IMMERSE=OFF -DTHREE_DS_RECOMP_ENABLE_NRI_UPSCALER_SDKS=OFF -DTHREE_DS_RECOMP_ENABLE_DLSS_MODULE=OFF -DTHREE_DS_RECOMP_ENABLE_SSSR=OFF -DTHREE_DS_RECOMP_ENABLE_CACAO=OFF -DTHREE_DS_RECOMP_OFFER_EXPERIMENTAL_GI=OFF -DENABLE_SCRIPTING=OFF -DINCLUDE_MPQ_SUPPORT=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify formatting dependency compatibility
+        shell: pwsh
+        run: |
+          python tools/native/fix_windows_fmt.py dependencies/vcpkg/installed/x64-windows-static/include
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & 'C:/Program Files/LLVM/bin/clang-cl.exe' /nologo /std:c++20 /EHsc /MT /Idependencies/vcpkg/installed/x64-windows-static/include tests/fmt_logger_string.cpp /Fefmt-logger-test.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./fmt-logger-test.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify portable filesystem timestamps
+        shell: pwsh
+        run: |
+          & 'C:/Program Files/LLVM/bin/clang-cl.exe' /nologo /std:c++20 /EHsc /MT tools/native/numeric_probe.cpp /Fenumeric-probe.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./numeric-probe.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify native title adapter declarations
+        shell: pwsh
+        run: |
+          python tests/title_plugin_adapter/check.py --engine engine --headers dependencies/vcpkg/installed/x64-windows-static/include
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build and test neutral runtime
+        shell: pwsh
+        run: |
+          cmake --build build/runtime --parallel 3 --target triaevum_public_runtime oot3d_native_pica_frontend_tests oot3d_native_a32_ctr_host_tests oot3d_native_hd_font_runtime_tests oot3d_native_font_coverage_tests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($test in @('oot3d_native_pica_frontend_tests', 'oot3d_native_a32_ctr_host_tests', 'oot3d_native_hd_font_runtime_tests', 'oot3d_native_font_coverage_tests')) {
+            & "build/runtime/$test.exe"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Stage neutral preview
+        shell: pwsh
+        run: python tools/native/stage_desktop_host.py --platform windows --engine engine --build build/runtime --output artifacts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Ocarina-ReTuned-Native-Windows-x64-${{ github.sha }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/cache/save@v5
+        if: always() && steps.vcpkg_cache.outputs.cache-hit != 'true'
+        with:
+          path: vcpkg-cache
+          key: retuned-windows-x64-v1-${{ github.sha }}

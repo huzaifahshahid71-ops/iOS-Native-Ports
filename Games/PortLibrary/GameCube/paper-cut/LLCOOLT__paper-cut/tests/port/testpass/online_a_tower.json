@@ -1,0 +1,52 @@
+{
+ "desc": "Aurora: the host starts the Paper Tower together on its seed; the guest's game starts the same climb",
+ "groups": [
+  "online",
+  "online_aurora"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_STORY": 405,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 2900"
+    ],
+    "env": {
+     "TTYD_SYNC_MENU_AT": "800:tower",
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "together: the tower started here"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 2900"
+    ],
+    "log_must": [
+     "together: the host started 2"
+    ],
+    "backend": "offscreen"
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 420
+}

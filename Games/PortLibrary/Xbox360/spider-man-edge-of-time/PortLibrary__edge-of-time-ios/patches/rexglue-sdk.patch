@@ -1,0 +1,304 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 9b3cdf5..9c3f395 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -167,6 +167,10 @@ elseif(UNIX AND NOT APPLE)
+         set(REX_PLATFORM "linux-${REX_TARGET_PROCESSOR}")
+     endif()
+     add_compile_definitions(REX_PLATFORM_LINUX=1)
++elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    set(REX_PLATFORM "ios-arm64")
++    set(CMAKE_SYSTEM_PROCESSOR arm64)
++    add_compile_definitions(REX_PLATFORM_MAC=1 REX_PLATFORM_IOS=1)
+ elseif(APPLE)
+     if(REX_TARGET_PROCESSOR MATCHES "AMD64|x86_64")
+         set(REX_PLATFORM "mac-amd64")
+@@ -188,7 +192,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rex_pch.cmake)
+ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rex_version.cmake)
+ rex_resolve_version(REXGLUE_FULL_VERSION
+     FLOOR_MAJOR ${PROJECT_VERSION_MAJOR}
+-    FLOOR_MINOR ${PROJECT_VERSION_MINOR})
++    FLOOR_MINOR ${PROJECT_VERSION_MINOR} SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+ 
+ # Strip the -id trailer (if any) for the numeric-only version.
+ string(REGEX REPLACE "-.*$" "" REXGLUE_NUMERIC_VERSION "${REXGLUE_FULL_VERSION}")
+@@ -259,8 +263,14 @@ add_subdirectory(src/audio)
+ add_subdirectory(src/graphics)
+ add_subdirectory(src/system)
+ add_subdirectory(src/kernel)
+-add_subdirectory(src/codegen)
+-add_subdirectory(src/rexglue)
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    # Code generation runs on the macOS build host, not the iPhone.
++    add_executable(rex::rexglue IMPORTED GLOBAL)
++    set_target_properties(rex::rexglue PROPERTIES IMPORTED_LOCATION "${REXGLUE_HOST_EXECUTABLE}")
++else()
++    add_subdirectory(src/codegen)
++    add_subdirectory(src/rexglue)
++endif()
+ 
+ # Add tests subdirectory if tests are enabled
+ if(REXGLUE_BUILD_TESTS)
+diff --git a/cmake/rexglue_helpers.cmake b/cmake/rexglue_helpers.cmake
+index 41e6dce..dfdf722 100644
+--- a/cmake/rexglue_helpers.cmake
++++ b/cmake/rexglue_helpers.cmake
+@@ -12,7 +12,7 @@ function(_rexglue_stage_macos_vulkan_runtime target_name)
+     if(TARGET Vulkan::Loader AND TARGET MoltenVK::MoltenVK)
+         set(_rexglue_vulkan_loader Vulkan::Loader)
+         set(_rexglue_moltenvk MoltenVK::MoltenVK)
+-        set(_rexglue_moltenvk_icd "${REXGLUE_ROOT}/cmake/MoltenVK_icd.json")
++        set(_rexglue_moltenvk_icd "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/MoltenVK_icd.json")
+     elseif(TARGET rex::vulkan-loader AND TARGET rex::moltenvk)
+         set(_rexglue_vulkan_loader rex::vulkan-loader)
+         set(_rexglue_moltenvk rex::moltenvk)
+diff --git a/src/codegen/builders/system.cpp b/src/codegen/builders/system.cpp
+index b2d70f5..89475ec 100644
+--- a/src/codegen/builders/system.cpp
++++ b/src/codegen/builders/system.cpp
+@@ -31,20 +31,26 @@ bool build_attn(BuilderContext& ctx) {
+ }
+ 
+ bool build_sync(BuilderContext& ctx) {
+-  // Memory barrier, x86 has strong ordering so this is a no-op
+-  (void)ctx;
++  // Preserve PowerPC ordering when AOT code is compiled for weakly ordered ARM64.
++  ctx.println("#if defined(__aarch64__) || defined(_M_ARM64)");
++  ctx.println("__atomic_thread_fence(__ATOMIC_SEQ_CST); // EOT_ARM64_PPC_BARRIER");
++  ctx.println("#endif");
+   return true;
+ }
+ 
+ bool build_lwsync(BuilderContext& ctx) {
+-  // Lightweight memory barrier, x86 has strong ordering so this is a no-op
+-  (void)ctx;
++  // Preserve PowerPC ordering when AOT code is compiled for weakly ordered ARM64.
++  ctx.println("#if defined(__aarch64__) || defined(_M_ARM64)");
++  ctx.println("__atomic_thread_fence(__ATOMIC_SEQ_CST); // EOT_ARM64_PPC_BARRIER");
++  ctx.println("#endif");
+   return true;
+ }
+ 
+ bool build_eieio(BuilderContext& ctx) {
+-  // Enforce in-order execution of I/O, x86 has strong ordering so this is a no-op
+-  (void)ctx;
++  // Preserve PowerPC ordering when AOT code is compiled for weakly ordered ARM64.
++  ctx.println("#if defined(__aarch64__) || defined(_M_ARM64)");
++  ctx.println("__atomic_thread_fence(__ATOMIC_SEQ_CST); // EOT_ARM64_PPC_BARRIER");
++  ctx.println("#endif");
+   return true;
+ }
+ 
+diff --git a/src/core/memory_posix.cpp b/src/core/memory_posix.cpp
+index b52bf39..2905cf3 100644
+--- a/src/core/memory_posix.cpp
++++ b/src/core/memory_posix.cpp
+@@ -13,6 +13,8 @@
+ #include <cstddef>
+ #include <cstdio>
+ #include <cstring>
++#include <cstdlib>
++#include <vector>
+ #include <fstream>
+ #include <functional>
+ #include <string>
+@@ -20,8 +22,11 @@
+ #include <fcntl.h>
+ 
+ #if REX_PLATFORM_MAC
++#include <TargetConditionals.h>
+ #include <mach/mach.h>
++#if !TARGET_OS_IPHONE
+ #include <mach/mach_vm.h>
++#endif
+ #include <mach/vm_region.h>
+ #endif  // REX_PLATFORM_MAC
+ 
+@@ -375,24 +380,36 @@ bool Protect(void* base_address, size_t length, PageAccess access, PageAccess* o
+ 
+ bool QueryProtect(void* base_address, size_t& length, PageAccess& access_out) {
+ #if REX_PLATFORM_MAC
+-  mach_vm_address_t address = reinterpret_cast<mach_vm_address_t>(base_address);
+-  mach_vm_size_t region_size = 0;
++#if TARGET_OS_IPHONE
++  using RegionAddress = vm_address_t;
++  using RegionSize = vm_size_t;
++#else
++  using RegionAddress = mach_vm_address_t;
++  using RegionSize = mach_vm_size_t;
++#endif
++  RegionAddress address = reinterpret_cast<RegionAddress>(base_address);
++  RegionSize region_size = 0;
+   vm_region_basic_info_data_64_t info;
+   mach_msg_type_number_t info_count = VM_REGION_BASIC_INFO_COUNT_64;
+   mach_port_t object_name;
+ 
+   kern_return_t kr =
++#if TARGET_OS_IPHONE
++      vm_region_64(mach_task_self(), &address, &region_size, VM_REGION_BASIC_INFO_64,
++                   reinterpret_cast<vm_region_info_t>(&info), &info_count, &object_name);
++#else
+       mach_vm_region(mach_task_self(), &address, &region_size, VM_REGION_BASIC_INFO_64,
+                      reinterpret_cast<vm_region_info_t>(&info), &info_count, &object_name);
++#endif
+   if (kr != KERN_SUCCESS) {
+     return false;
+   }
+-  if (address > reinterpret_cast<mach_vm_address_t>(base_address)) {
++  if (address > reinterpret_cast<RegionAddress>(base_address)) {
+     return false;
+   }
+ 
+   length = static_cast<size_t>((address + region_size) -
+-                               reinterpret_cast<mach_vm_address_t>(base_address));
++                               reinterpret_cast<RegionAddress>(base_address));
+ 
+   if ((info.protection & (VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXECUTE)) ==
+       (VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXECUTE)) {
+@@ -473,6 +490,36 @@ FileMappingHandle CreateFileMappingHandle(const std::filesystem::path& path, siz
+       return kFileMappingHandleInvalid;
+   }
+   oflag |= O_CREAT;
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  // iOS app sandbox: use a private, sparse, temporary file rather than a
++  // system-wide POSIX shared-memory name. Keep all guest alias views backed
++  // by this same descriptor and unlink immediately for automatic cleanup.
++  const char* tmp = std::getenv("TMPDIR");
++  if (!tmp || !*tmp) {
++    REXSYS_ERROR("Guest memory: TMPDIR is missing");
++    return kFileMappingHandleInvalid;
++  }
++  auto name = (std::filesystem::path(tmp) / "rex-guest-XXXXXX").string();
++  std::vector<char> buffer(name.begin(), name.end());
++  buffer.push_back('\0');
++  int fd = mkstemp(buffer.data());
++  if (fd < 0) {
++    REXSYS_ERROR("Guest memory: mkstemp failed: {} ({})", strerror(errno), errno);
++    return kFileMappingHandleInvalid;
++  }
++  if (unlink(buffer.data()) != 0) {
++    REXSYS_ERROR("Guest memory: unlink failed: {} ({})", strerror(errno), errno);
++    close(fd);
++    return kFileMappingHandleInvalid;
++  }
++  if (rex_ftruncate64(fd, static_cast<off_t>(length)) != 0) {
++    REXSYS_ERROR("Guest memory: ftruncate({}) failed: {} ({})", length, strerror(errno), errno);
++    close(fd);
++    return kFileMappingHandleInvalid;
++  }
++  REXSYS_INFO("Guest memory: private sparse backing file ready ({} bytes)", length);
++  return static_cast<FileMappingHandle>(fd);
++#else
+   auto full_path = MakeShmName(path);
+   int ret = shm_open(full_path.c_str(), oflag, 0777);
+   if (ret < 0) {
+@@ -484,12 +531,13 @@ FileMappingHandle CreateFileMappingHandle(const std::filesystem::path& path, siz
+     return kFileMappingHandleInvalid;
+   }
+   return static_cast<FileMappingHandle>(ret);
++#endif  // iOS private backing
+ #endif
+ }
+ 
+ void CloseFileMappingHandle(FileMappingHandle handle, const std::filesystem::path& path) {
+   close(static_cast<int>(handle));
+-#if !REX_PLATFORM_ANDROID
++#if !REX_PLATFORM_ANDROID && !(defined(__APPLE__) && TARGET_OS_IPHONE)
+   auto full_path = MakeShmName(path);
+   shm_unlink(full_path.c_str());
+ #endif
+diff --git a/src/system/gpu_plugin_loader.cpp b/src/system/gpu_plugin_loader.cpp
+index 754fa13..33da0dc 100644
+--- a/src/system/gpu_plugin_loader.cpp
++++ b/src/system/gpu_plugin_loader.cpp
+@@ -1,3 +1,6 @@
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#endif
+ /**
+  * @file        system/gpu_plugin_loader.cpp
+  * @brief       Host-side loader for GPU emulation plugin DLLs
+@@ -56,6 +59,13 @@ std::vector<platform::DynamicLibrary>& LoadedPlugins() {
+ 
+ std::unique_ptr<IGraphicsSystem> LoadGpuPlugin(std::string_view name, std::string_view backend) {
+   auto path = rex::filesystem::GetExecutableFolder() / PluginFileName(name);
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++  const auto framework_name = fmt::format("rexgpu-{}", name);
++  const auto embedded = rex::filesystem::GetExecutableFolder() / "Frameworks" /
++      (framework_name + ".framework") / framework_name;
++  if (std::filesystem::exists(embedded)) path = embedded;
++#endif
++
+   if (!std::filesystem::exists(path)) {
+     REXSYS_ERROR(
+         "GPU plugin '{}' not found at {}. Stage it next to the executable "
+diff --git a/src/system/kernel_state.cpp b/src/system/kernel_state.cpp
+index 697399c..9804da5 100644
+--- a/src/system/kernel_state.cpp
++++ b/src/system/kernel_state.cpp
+@@ -1,3 +1,6 @@
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#endif
+ /**
+  ******************************************************************************
+  * Xenia : Xbox 360 Emulator Research Project                                 *
+@@ -759,7 +762,12 @@ object_ref<UserModule> KernelState::LoadUserModule(const std::string_view raw_na
+     }
+ 
+     rex::platform::DynamicLibrary library_local;
+-    if (!library_local.Load(std::filesystem::path(recomp->shared_lib_name),
++    auto module_path = std::filesystem::path(recomp->shared_lib_name);
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++    if (module_path == "reeot_GameLogic")
++      module_path = rex::filesystem::GetExecutableFolder() / "Frameworks/reeot_GameLogic.framework/reeot_GameLogic";
++#endif
++    if (!library_local.Load(module_path,
+                             rex::platform::SymbolResolution::kImmediate)) {
+       REXSYS_ERROR("Failed to load shared library for module '{}'", recomp->pe_name);
+     } else {
+diff --git a/src/ui/windowed_app_context_sdl.cpp b/src/ui/windowed_app_context_sdl.cpp
+index dc0b4c2..7f69d37 100644
+--- a/src/ui/windowed_app_context_sdl.cpp
++++ b/src/ui/windowed_app_context_sdl.cpp
+@@ -1,3 +1,6 @@
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#endif
+ /**
+  * @file        ui/windowed_app_context_sdl.cpp
+  * @brief       SDL3 implementation of the windowed app UI loop context
+@@ -44,7 +47,12 @@ bool SDLWindowedAppContext::Initialize() {
+ #if REX_PLATFORM_MAC
+   // macOS presents via a CAMetalLayer surface obtained from the Cocoa driver.
+   if (requested_driver.empty()) {
++    #if TARGET_OS_IPHONE
++    requested_driver = "uikit";
++    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
++#else
+     requested_driver = "cocoa";
++#endif
+   }
+ #endif
+   if (!requested_driver.empty()) {
+diff --git a/src/ui/windowed_app_main_sdl.cpp b/src/ui/windowed_app_main_sdl.cpp
+index 77bb1dc..3875080 100644
+--- a/src/ui/windowed_app_main_sdl.cpp
++++ b/src/ui/windowed_app_main_sdl.cpp
+@@ -1,3 +1,6 @@
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#endif
+ /**
+  * @file        ui/windowed_app_main_sdl.cpp
+  * @brief       Entry point for windowed applications (SDL3 windowing)
+@@ -19,6 +22,9 @@
+ #include <rex/cvar.h>
+ #include <rex/logging.h>
+ #include <rex/platform.h>
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++#include <SDL3/SDL_main.h>
++#endif
+ #include <rex/ui/windowed_app.h>
+ #include <rex/ui/windowed_app_context_sdl.h>
+ 

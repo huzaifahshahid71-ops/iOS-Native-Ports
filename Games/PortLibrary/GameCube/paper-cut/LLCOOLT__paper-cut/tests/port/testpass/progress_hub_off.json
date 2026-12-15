@@ -1,0 +1,94 @@
+{
+ "desc": "Progress book (Lab progress_hub, with scrapbook, adventure_numbers, this_week and playbill): chapter 1's end in Rogueport (story 66 -> 70, the Diamond Star got: two Scrapbook pictures and chapter 1's card), then the Journal's fifth entry, Progress (the Diamond Star): the Plaques tab (Almost there, then the Story group's plaques), the Scrapbook tab (its pictures, no cards), Numbers (Goombella's notes, chapter 1's card, the Records book one A deeper and back), This week (its rows, the streak, this week's bill), back out and the field's controls back. Variant off: the Lab off (scrapbook and this_week on): the Journal's Scrapbook entry as before, no Progress book",
+ "groups": [
+  "progress_hub",
+  "progress_hub_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "scrapbook,adventure_numbers,this_week,-progress_hub"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "give 114",
+  "wait 240",
+  "story 70",
+  "wait 360",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "wait 10",
+  "shot journal_list",
+  "press a",
+  "wait 60",
+  "shot scrapbook_spread",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 360,
+ "expect_shots": [
+  "journal_list",
+  "scrapbook_spread",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[scrapbook\\] journal: \\d+ leaves",
+  "^\\[flows\\] ok: menu open",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[progress\\] tab Scrapbook$"
+ ],
+ "log_must_not": [
+  "^\\[progress\\] (tab (Plaques|This week)|plaques:)",
+  "\\[input\\] FAIL",
+  "OSPanic"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Progress book",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "start": "gor_01.s66.p1-2"
+}

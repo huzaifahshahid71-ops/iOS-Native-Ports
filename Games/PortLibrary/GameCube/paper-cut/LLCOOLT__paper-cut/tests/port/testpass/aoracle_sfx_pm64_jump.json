@@ -1,0 +1,83 @@
+{
+ "desc": "Audio oracle, PM64 jump and hammer alone (pm64: pm64_sfx_jump 1, PM64 sounds Off): Mario's jumps and hammer swings in Petal Meadows are Paper Mario's, the battle menu's cursor stays the game's (logged, no PM64 menu sound armed); every logged effect has its onset in the mix, none twice",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "aoracle_sfx",
+  "aoracle_pm64",
+  "pm64sfx"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1,
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "24",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_SFX_LOG": 1,
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "music_volume": 0,
+  "ambience_volume": 0,
+  "pm64_sfx": 0,
+  "pm64_sfx_general": 0,
+  "pm64_sfx_jump": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "press b",
+  "wait 60",
+  "press b",
+  "wait 60",
+  "press b",
+  "wait 90",
+  "battle 0",
+  "until battle menu 1800",
+  "wait 30",
+  "press down",
+  "wait 30",
+  "press up",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 50",
+  "press a",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[pm64sfx\\] SFX_MARIO_JUMP1 -> 0x\\w+ QUICK_PLAYER_JUMP ",
+  "^\\[pm64sfx\\] SFX_MARIO_HAMMER_\\w+ -> 0x\\w+ HAMMER_",
+  "^\\[sfx log\\] frame \\d+: SFX_BTL_CURSOR_"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: ",
+  "^\\[pm64sfx\\] SFX_(BTL_|FILE_)?CURSOR_",
+  "^\\[pm64sfx\\] SFX_COIN_"
+ ],
+ "timeout": 600,
+ "audio_oracle": {
+  "music": false,
+  "sfx": true,
+  "sfx_baseline": "aoracle_sfx_menu_gc"
+ }
+}

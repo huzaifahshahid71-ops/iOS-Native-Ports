@@ -1,0 +1,70 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from results_demo_ways_out: Results screen, every way out at 16:9 in English: an Xbox controller's B, a right click, Esc, a click outside the window (each Leave), then the controller's A on Retry",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RESULTS_DEMO": "lost",
+  "TTYD_RESULTS_DEMO_FRAME": 200,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_RESULTS_DEMO_REPEAT": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "widescreen": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720,
+  "menu_language": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "input": [
+  "dev pad 1 attach xbox",
+  "wait 180",
+  "shot clip_start",
+  "wait 120",
+  "dev pad 1 b 4",
+  "dev wait 330",
+  "dev back",
+  "dev wait 330",
+  "dev key esc 4",
+  "dev wait 330",
+  "dev click 0.03 0.5",
+  "dev wait 330",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot clip_end",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "\\[results\\] closed: leave \\(B\\)",
+  "\\[results\\] closed: leave \\(pointer\\)",
+  "\\[results\\] closed: retry \\(A\\)"
+ ],
+ "timeout": 384,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

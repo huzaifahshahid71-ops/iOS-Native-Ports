@@ -1,0 +1,97 @@
+{
+ "groups": [
+  "labs_grad",
+  "grad_split_screen",
+  "review"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "widescreen": 1,
+  "split_screen": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_P2_PRESS": "left+full@800+300",
+  "TTYD_LABS": "split_screen",
+  "TTYD_SPLIT_STATS": 1,
+  "TTYD_PAUSE_ROW": "Multiplayer/Co-op/Split screen"
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 60",
+  "shot clip_start",
+  "dev key start 4",
+  "wait 60",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "wait 20",
+  "dev key a 4",
+  "wait 40",
+  "wait 20",
+  "dev key a 4",
+  "wait 30",
+  "shot row_on",
+  "dev key b 4",
+  "wait 20",
+  "dev key b 4",
+  "wait 20",
+  "dev key b 4",
+  "wait 20",
+  "dev until nomenu 120",
+  "wait 520",
+  "shot splitting",
+  "wait 260",
+  "shot split",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "row_on",
+  "splitting",
+  "split"
+ ],
+ "log_must": [
+  "\\[pause\\] set Split screen: On \\(1\\)",
+  "player 2 takes their character",
+  "^\\[split\\] the screen splits: ",
+  "\\[pause\\] row 'Multiplayer/Co-op/Split screen': the cursor on it",
+  "^\\[split\\] player 2's bar in their view: partner 1's face, HP \\d+/\\d+; Mario's under it, HP \\d+/\\d+"
+ ],
+ "log_must_not": [
+  "is back at Mario's side",
+  "held at the picture's edge",
+  "^\\[drawonce\\] FAIL",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 360,
+ "desc": "Split-screen co-op (the Lab split_screen alone on) switched on where a player does it: Start > Settings > Multiplayer > Split screen (Off -> On); then in Rogueport's plaza (Mario put at 240 0 20) player 2 walks the partner far left while Mario stands: past what one picture fits the screen splits, a line between, each tag in its own view, and player 2's view has the game's status bar as player 1's does (player 2's face and HP on top, Mario's under it). Shots: the row turned on, splitting, split. With the keyboard alone (dev key)",
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

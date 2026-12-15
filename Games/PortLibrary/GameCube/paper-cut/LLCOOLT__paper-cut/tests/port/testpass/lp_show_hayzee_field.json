@@ -1,0 +1,83 @@
+{
+ "desc": "Owner showcase (12-08): Hayzee's field ability doing its job, from lp_gate_hayzee_gor02_wall_cover's spot; a 1280x720 clip with sound for the owner",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 45,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LUIGI_JOINED": 16,
+  "TTYD_LUIGI_WORN": "4"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 185 0 -251",
+  "wait 40",
+  "walk_to 140 -251 300",
+  "wait 60",
+  "shot clip_start",
+  "walk_to 205 -251 300",
+  "wait 30",
+  "stick 100 0 1",
+  "wait 20",
+  "shot hayzee_before",
+  "hold x 300",
+  "shot hayzee_blow",
+  "wait 150",
+  "shot hayzee_after",
+  "wait 30",
+  "shot clip_end",
+  "where flag GSWF_GOR02_WALL_COVER_BLOWN",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Hayzee in partner slot 5$",
+  "\\[input\\] where flag GSWF_GOR02_WALL_COVER_BLOWN \\(\\d+\\) = 1",
+  "where: map 'gor_02', .*control 1, .*partner 5 "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "\\[tex\\] draw skipped",
+  "pose name not found",
+  "walk_to \\S+: not reached",
+  "\\[host_jobs\\] X prompt over Mario"
+ ],
+ "expect_shots": [
+  "hayzee_before",
+  "hayzee_blow",
+  "hayzee_after"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Hayzee's field ability"
+ },
+ "start": "gor_02.s405.p5-1-2-3-4-6-7"
+}

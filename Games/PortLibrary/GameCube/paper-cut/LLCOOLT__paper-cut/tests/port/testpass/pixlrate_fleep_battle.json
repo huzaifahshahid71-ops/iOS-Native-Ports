@@ -1,0 +1,48 @@
+{
+ "desc": "Pixl animation speed: Fleep in partner 5's place in battle (hei_01 battle 4): Mario's turn waits; its battle idle loop measured, on time at its slowed rate and every beat over 16 drawn frames or more",
+ "groups": [
+  "pixlrate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_MAP": "hei_01",
+  "TTYD_PARTY": "5,1,2,3,4,6,7"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_5": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 160",
+  "battle 4",
+  "wait_seq 4 2500",
+  "wait 720",
+  "shot btl",
+  "end"
+ ],
+ "expect_shots": [
+  "btl"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl Fleep: rate: battle \\S+ loop \\d+ frames in \\d+ retraces \\(\\d\\.\\d\\dx, on time\\), \\d+ beats?, a beat \\d+\\.\\d drawn frames \\(seen\\)"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "not given to the game",
+  "\\[story\\] STUCK",
+  "drawn-model change",
+  "^\\[spm\\] Pixl \\S+: rate: .*\\b(OFF|BLUR)\\b"
+ ],
+ "timeout": 300
+}

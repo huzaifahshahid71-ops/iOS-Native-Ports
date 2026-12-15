@@ -1,0 +1,56 @@
+{
+ "desc": "Auto measuring a slow machine ($TTYD_TEST_RENDER_DELAY_MS=40: every frame 40 ms longer): the first remake room clearly under 60 a second, Remake rooms stepped to lighter, the notice said once",
+ "groups": [
+  "remake_split"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_TEST_RENDER_DELAY_MS": "40",
+  "TTYD_REMAKE_AUTO_STEP": "1",
+  "TTYD_DISCOVER": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 1,
+  "remake_menus": 1,
+  "remake_rooms": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 30",
+  "shot field",
+  "wait 600",
+  "shot after",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "after"
+ ],
+ "log_must": [
+  "^\\[remake auto\\] gor_01: [\\d.]+ ms a frame \\(60 a second is 16\\.7\\): rooms lighter$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remake auto\\] gor_01: [\\d.]+ ms a frame: kept$",
+  "\\*\\*\\* crash",
+  "texture_replacement: (failed to load|could not)"
+ ],
+ "timeout": 600
+}

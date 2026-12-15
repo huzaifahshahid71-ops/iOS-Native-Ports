@@ -1,0 +1,104 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_SET_lab_spm_pixl_partners": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_LABS": "spm_link,spm_pixl_partners,-spm_pixl_party",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Link Super Paper Mario"
+ },
+ "settings": {
+  "pm64_partners": 0
+ },
+ "timeout": 900,
+ "desc": "Labs B, spm_pixl_partners: a Super Paper Mario Pixl fighting in a partner's place, played with only its Lab on: Start > Settings > Enhancements > Your games > Link Super Paper Mario changed by the player's presses, the menu closed with the stick held through it, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_spm_pixl_partners",
+  "labs_b_play",
+  "menus"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "shot row_set",
+  "press a",
+  "wait 60",
+  "shot form",
+  "dev click row:Choose_an_RVZ_or_WIA_file...",
+  "dev wait 30",
+  "shot form_end",
+  "dev click row:Pixl_in_battle",
+  "dev wait 30",
+  "dev click row:Pixl_in_battle",
+  "dev wait 30",
+  "wait 30",
+  "shot picked",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "battle 26",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 60",
+  "shot battle",
+  "foe_hp 1",
+  "wait_seq 2 6000",
+  "stick 0 -100 4",
+  "through",
+  "wait 30",
+  "expect control 900",
+  "release",
+  "wait 30",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set",
+  "form",
+  "form_end",
+  "picked",
+  "battle"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Link Super Paper Mario': (the cursor on it|found on the [^']+ page)",
+  "^\\[spm\\] Pixl in battle: \\S.* \\(the Start menu\\)$",
+  "^\\[spm\\] Pixl \\S+: in battle in partner \\d+'s place",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 6,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Lab spm_pixl_partners",
+  "shows": "its row turned on, then the feature played"
+ },
+ "start": "hei_00.s405.p1-2-3-4-5-6-7"
+}

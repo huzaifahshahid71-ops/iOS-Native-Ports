@@ -1,0 +1,101 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_texture_packs",
+  "labs_look"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4800,
+  "TTYD_LABS": null,
+  "TTYD_CACHE_DIR": "{out}/cache",
+  "TTYD_PAUSE_ROW": "Dump this scene's textures",
+  "TTYD_TEXPACKS_EDIT_AT": 2600
+ },
+ "settings": {
+  "background_input": 1,
+  "menu_language": 5
+ },
+ "texpack_from": "texpacks_dump_gor_01",
+ "texpack_scale": 2,
+ "timeout": 480,
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found",
+  "(?i)validation error",
+  "(?i)device lost",
+  "(?i)out of memory",
+  "texture_replacement: failed to load",
+  "font: no glyph for"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot form",
+  "press up",
+  "wait 20",
+  "shot pack_on",
+  "press a",
+  "wait 60",
+  "shot pack_off",
+  "press a",
+  "wait 60",
+  "shot pack_back",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot reloaded",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "wait 1800 # timed (the folder edit comes at game frame EDIT_AT)",
+  "shot edited",
+  "hold right 60",
+  "shot walked",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "form",
+  "pack_on",
+  "pack_off",
+  "pack_back",
+  "reloaded",
+  "edited",
+  "walked"
+ ],
+ "log_must": [
+  "^\\[texpacks\\] 1 packs on of 1, [1-9]\\d* textures registered \\(BC7\\)$",
+  "\\[pause\\] row 'Dump this scene's textures': (the cursor on it|found on the [^']+ page)",
+  "^\\[texpacks\\] 0 packs on of 1, 0 textures registered",
+  "^\\[pause\\] Texture pack list: The textures folder read again\\.$",
+  "^\\[texpacks\\] test edit at frame 2600: wrote ",
+  "^\\[texpacks\\] the textures folder changed: packs reloaded$",
+  "^\\[input\\] end$"
+ ],
+ "desc": "Experimental graduation, look (it): Experimental graduation, play (texture_packs), by a controller: a test pack (texpacks_dump_gor_01's dump names, tinted checkers) loose in the textures folder; Start, Settings on Mods' Texture pack list (the cursor on Dump), up to the pack 'Loose textures': A Off (nothing registered), A On; Reload the packs; the menu closed, then a made-up picture saved over one of its files: the watched folder reloads the packs with no restart"
+}

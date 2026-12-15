@@ -1,0 +1,108 @@
+{
+ "desc": "Lab char_packs, the pick kept across a restart, by a controller (16:9): from cov_char_packs_setup_pick's user folder (Cut-out picked by presses, the game closed). Launched again, nothing picked: the pack loads from character_pack.txt and Mario is drawn as the cut-out in the field; Start, the Settings tab on Enhancements > Characters > Character packs (TTYD_PAUSE_ROW): Use a character pack still Cut-out; A: the full settings page (its still 03_packs_list_ui: ui_shots) with the Character packs list naming the pack, its maker and version, '16 of 196 animations of its own'.",
+ "groups": [
+  "cov_060",
+  "lab_char_packs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "cov_char_packs_setup_pick",
+ "env": {
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "char_packs",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Character packs"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "dev wait 240",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev until settled 3000",
+  "shot clip_start",
+  "dev pad 1 right 20",
+  "dev wait 20",
+  "shot 01_field_pack",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev pad 1 a 4",
+  "dev wait 90",
+  "dev expect page=settings",
+  "dev wait 20",
+  "shot 02_packs_row",
+  "dev pad 1 a 4",
+  "dev wait 120",
+  "shot 03_packs_list",
+  "dev pad 1 cancel 4",
+  "dev wait 60",
+  "shot 04_back",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev ifnot menu closed then pad 1 cancel 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_field_pack",
+  "02_packs_row",
+  "03_packs_list",
+  "03_packs_list_ui"
+ ],
+ "log_must": [
+  "^\\[charpack\\] example\\.cutout \\(cutout, Cut-out\\) loaded: plays as mario, 16 of 196 animations of its own$",
+  "^\\[play-as\\] field: Mario \\S+ 4 \\S+",
+  "\\[pause\\] row 'Games and mods/Mods/Character packs(\\|[^']*)?': (the cursor on it|found on the [^']+ page)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] set Use a character pack",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Character packs (Lab char_packs): the pick kept after a restart",
+  "shows": "the cut-out Mario at the next launch; the Character packs list with the pack's maker and count"
+ },
+ "start": "hei_00.s405",
+ "ui_shots": true
+}

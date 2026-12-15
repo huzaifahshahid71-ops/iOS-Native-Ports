@@ -1,0 +1,78 @@
+{
+ "desc": "Mod browser in use, a mod made for Dolphin turned off by keys (Start > Settings > Mods, its row, A) at the next start of modrows_disctree_text's user folder: entering Petal Meadows, Goombella's line is the game's own",
+ "groups": [
+  "modbrowse",
+  "modrows",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 24,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD_POWER": 10,
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "user_gen": [],
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press down",
+  "wait 20",
+  "shot off_row",
+  "press a",
+  "wait 60",
+  "shot off_done",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "practice mods",
+  "wait 10",
+  "practice warp hei_01",
+  "wait 500",
+  "shot line_off",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] page \\d+: local\\.disc\\.modrows-disc-text off$",
+  "(?s)\\[mods\\] page \\d+: local\\.disc\\.modrows-disc-text off\\n.*\\[message log\\] [^\\n]*One more thing, Mario",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[lua\\].*[Ee]rror",
+  "\\[message log\\] [^\\n]*This line comes from the Mod rows disc files\\."
+ ],
+ "timeout": 600,
+ "new": true,
+ "user_from": "modrows_disctree_text",
+ "expect_shots": [
+  "off_row",
+  "off_done",
+  "line_off"
+ ]
+}

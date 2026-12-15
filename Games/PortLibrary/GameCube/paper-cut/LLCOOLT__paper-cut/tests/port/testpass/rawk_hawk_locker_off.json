@@ -1,0 +1,44 @@
+{
+ "desc": "Rawk Hawk in the locker room (#90), off (the default): nobody added in tou_08 after the ending",
+ "groups": [
+  "t_postgame",
+  "rawk_hawk_locker",
+  "release"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot room",
+  "where npcs",
+  "goto 150 0 -100",
+  "until still 600",
+  "wait 10",
+  "press a",
+  "wait 90",
+  "shot talk",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[postgame\\] pg_rawk_hawk set in tou_08"
+ ],
+ "timeout": 200,
+ "settings": {
+  "pg_rawk_hawk": 0
+ },
+ "start": "tou_08.s405.p1-2-3"
+}

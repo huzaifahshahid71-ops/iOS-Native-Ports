@@ -1,0 +1,59 @@
+{
+ "desc": "a script battle shared by 2 games whose battles go apart at a guard (TTYD_SYNC_SPLIT_GUARD: the first guard from step 1 on is Mario's in one game and player 2's in the other), so each waits on the other for it: player 1's game gives up on it (said in its log), its next step ends the other's wait, and the battle ends with no stall takeover",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 6600,
+  "TTYD_SYNC_SPLIT_GUARD": 1,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 200",
+     "give 148",
+     "battle 4",
+     "wait 6000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "test: this guard taken as place",
+     "player 2 waits on this game for 2 #\\d+: given up"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer battle 8000",
+     "wait 6200"
+    ],
+    "log_must": [
+     "test: this guard taken as place"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true
+  }
+ },
+ "log_must_not": [
+  "says nothing: their units are this player's"
+ ],
+ "timeout": 420
+}

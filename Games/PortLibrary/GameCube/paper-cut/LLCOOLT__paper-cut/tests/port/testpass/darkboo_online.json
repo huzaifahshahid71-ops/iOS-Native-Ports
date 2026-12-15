@@ -1,0 +1,113 @@
+{
+ "desc": "Atomic Dark Boo online (port/include/port/dark_boo.h): two games in Creepy Steeple's hall after the story, the Atomic Boo beaten; it floats in both (the guest's own or, once the host owns the room, its stand-in); the host talks to it and Bring it on! starts one shared battle: the guest (staying through any field Boo battle first) is invited to the host's script battle with pc_darkboo and builds the same unit from the Steeple's battle table (its stats logged in both games: 80 HP, Attack 7 7 7 6, Defense 2), the fight won together and ended in both The hall's six Boos are parked under the floor first (npc_pin; field battles would cut in).",
+ "groups": [
+  "darkboo",
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "jin_00",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "2226",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9500
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "npc_pin 11 510 -1000 300",
+     "npc_pin 12 520 -1000 300",
+     "npc_pin 13 530 -1000 300",
+     "npc_pin 14 540 -1000 300",
+     "npc_pin 15 550 -1000 300",
+     "npc_pin 16 560 -1000 300",
+     "wait 30",
+     "wait 200",
+     "walk_to npc pc_darkboo 900",
+     "wait 20",
+     "press_until_choice a 1800",
+     "wait 20",
+     "press a",
+     "until choice closed 300",
+     "press_until_control a 6000",
+     "wait 60",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 40",
+     "press a",
+     "wait 120",
+     "press_until_control b 600",
+     "wait 60",
+     "wait 300"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "^\\[darkboo\\] set in jin_00 at ",
+     "^\\[darkboo\\] the fight starts$",
+     "^\\[darkboo\\] battle: Atomic Dark Boo: HP 80/80, Attack 7 7 7 6 \\(press, bikkuri, surprise, breath\\), Defense 2, level 52, model c_atmic_trs_p$",
+     "^\\[darkboo\\] won \\(battle result 1\\)"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 6000",
+     "wait_seq 2 3000",
+     "npc_pin 11 510 -1000 300",
+     "npc_pin 12 520 -1000 300",
+     "npc_pin 13 530 -1000 300",
+     "npc_pin 14 540 -1000 300",
+     "npc_pin 15 550 -1000 300",
+     "npc_pin 16 560 -1000 300",
+     "wait 8000"
+    ],
+    "log_must": [
+     "^(\\[darkboo\\] set in jin_00 at |\\[sync\\] f\\d+ room: the owner's pc_darkboo \\(made there\\) stood in here as c_atmic_trs_p)",
+     "joining the other player's script battle with pc_darkboo",
+     "^\\[darkboo\\] battle: Atomic Dark Boo: HP 80/80, Attack 7 7 7 6 \\(press, bikkuri, surprise, breath\\), Defense 2, level 52, model c_atmic_trs_p$"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true
+  }
+ },
+ "timeout": 700,
+ "settings": {
+  "pg_dark_boo": 1
+ }
+}

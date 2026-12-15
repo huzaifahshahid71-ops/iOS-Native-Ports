@@ -1,0 +1,63 @@
+{
+ "desc": "Place names (Lab place_names) from their real entry: after the ending (story 405) in Petalburg (nok_00) with Goombella; Start, the Settings tab, Remake > Scenes and text (the cursor put on \"Place name on every area entry\" by $TTYD_PAUSE_ROW) switched on, the menu backed out of: the area banner (the game's own, in its UI look) says Petalburg once Mario is free, about three seconds; then west out of Petalburg into Petal Meadows (hei_01): its banner too. Variant off: the feature off (TTYD_LABS=none), its own settings on as a saved choice: nothing of it",
+ "groups": [
+  "grad_e",
+  "grad_place_names",
+  "grad_e_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Place name on every area entry",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "none"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "area_banner_every": 1,
+  "remake_place_names": 1,
+  "jukebox_unlock": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "wait 300                    # dwell: where the banner would be",
+  "shot no_banner_nok",
+  "where",
+  "walk_to w_bero 1800",
+  "wait_map hei_01 600",
+  "expect control 600",
+  "wait 50",
+  "shot banner_hei",
+  "wait 260",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "clip_start",
+  "no_banner_nok",
+  "banner_hei",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'hei_01', .*story 405"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for",
+  "^\\[place\\] banner for"
+ ]
+}

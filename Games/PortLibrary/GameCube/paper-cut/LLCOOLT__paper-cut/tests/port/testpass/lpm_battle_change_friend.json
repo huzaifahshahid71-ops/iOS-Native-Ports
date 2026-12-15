@@ -1,0 +1,58 @@
+{
+ "desc": "Change Partner with Luigi's partners: every partner joined, Goombella out, Jerry joined (TTYD_LUIGI_JOINED 4). A battle in the Rogueport Sewers; on Mario's turn Tactics > Change Partner lists the seven, then Jerry's own row last (his kind carries the friend bits, PM64_BTL_LUIGI: 0x2000 | Bobbery's kind); up once (round to the last row), A: Jerry is put on Bobbery's place (portMemberWear) and comes in as the partner. The choice rides commandMenu.partyKind (sync protocol 12 takes it up to 0x7FFF).",
+ "groups": [
+  "battles",
+  "luigi_partners",
+  "lpm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_LUIGI_JOINED": 4,
+  "TTYD_PARTY_HP_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "widescreen": 0,
+  "luigi_partners": 1,
+  "pm64_partners": 0
+ },
+ "input": [
+  "wait 160",
+  "battle 25",
+  "wait 300",
+  "foe_hp 1",
+  "wait 30",
+  "press left",
+  "wait 25",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 20",
+  "press a",
+  "wait 120",
+  "where gsw 2014",
+  "end"
+ ],
+ "log_must": [
+  "^\\[partyhp\\] row 7 kind 0x2[0-9a-f]{3}: ",
+  "^\\[luigi\\] battle: Jerry in 3's place$",
+  "\\[input\\] where gsw .*\\(2014\\) = 23",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[luigi\\] battle: friend \\d can't go",
+  "MISMATCH",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 600
+}

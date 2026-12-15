@@ -1,0 +1,45 @@
+{
+ "desc": "UI style sweep (uis13): Skip any scene's ring (bottom right: 'Hold START to skip' and its ring of dots) at the inn's talk in Rogueport's plaza (skipany_choice_inn's set-up): START held through steps, the ring filling, full, then turning while the scene is skipped, at 16:9",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "skip_any_scene": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1000,
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_CONTROL_WATCH": "120"
+ },
+ "input": [
+  "wait 75",
+  "through start",
+  "wait 12",
+  "shot s01_ring_filling",
+  "wait 30",
+  "shot s02_ring_fuller",
+  "wait 20",
+  "shot s03_ring_skipping",
+  "release",
+  "wait 10",
+  "shot s04_after",
+  "wait 200",
+  "end"
+ ],
+ "expect_shots": [
+  "s01_ring_filling",
+  "s02_ring_fuller"
+ ],
+ "timeout": 300
+}

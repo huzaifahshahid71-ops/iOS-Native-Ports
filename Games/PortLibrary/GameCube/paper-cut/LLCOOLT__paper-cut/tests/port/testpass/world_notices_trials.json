@@ -1,0 +1,99 @@
+{
+ "desc": "Modes in the world: the Trouble Center's notices (gor_02): Time trials opens its Start menu row",
+ "groups": [
+  "world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02,w_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_GSWF": "5374"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto 250 0 90",
+  "wait 30",
+  "hold up 20",
+  "wait 10",
+  "press a",
+  "until control 600",
+  "wait 60",
+  "goto A_i04_kunter",
+  "wait 30",
+  "hold up 4",
+  "wait 20",
+  "press a",
+  "wait 150",
+  "shot talk",
+  "press_until_choice a 2000",
+  "wait 160",
+  "wait 30",
+  "shot choice",
+  "dev ifnot hostrow=Time_trials then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Time_trials then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Time_trials then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Time_trials then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Time_trials then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Time_trials then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Time_trials then key down 4",
+  "dev wait 12",
+  "dev ifnot hostrow=Time_trials then key down 4",
+  "dev wait 12",
+  "dev expect hostrow=Time_trials",
+  "press a",
+  "press_until_control a 900",
+  "wait 20",
+  "goto 250 0 20",
+  "wait 20",
+  "hold down 4",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "wait 160",
+  "wait 120",
+  "shot menu",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "menu"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_notices in gor_02: the game's own host, its offer on",
+  "\\[world\\] pc_we_notices: talk",
+  "\\[world\\] pc_we_notices: Time trials, the Start menu once Mario steps outside",
+  "\\[world\\] the Start menu on Modes, Runs, Time trials",
+  "^\\[s3\\] modes opened \\(the menu opening\\) at Runs, Time trials$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

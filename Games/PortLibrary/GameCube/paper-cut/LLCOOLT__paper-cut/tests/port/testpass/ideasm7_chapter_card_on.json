@@ -1,0 +1,53 @@
+{
+ "desc": "Chapter cards in the remake's style on, the remake's menus on: into chapter 1 by the sewers' pipe, its title card hangs down from the top on the remake's interlude motion as the curtain opens (stills rolled, dropping, hung)",
+ "groups": [
+  "ideasm7_chapter_cards",
+  "remake_2d"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "remake_chapter_cards": 1
+ },
+ "env": {
+  "TTYD_MAP": "tik_02",
+  "TTYD_STORY": "22",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "input": [
+  "wait 120",
+  "goto dokan",
+  "wait 30",
+  "hold down 40",
+  "wait_map sys_01 3000",
+  "wait 150",
+  "shot card_rolled",
+  "wait 60",
+  "shot card_drop",
+  "wait 120",
+  "shot card",
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake chapter\\] the chapter card hung in the remake's motion \\([0-9]+ frames\\)$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "card_rolled",
+  "card_drop",
+  "card"
+ ]
+}

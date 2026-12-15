@@ -1,0 +1,100 @@
+{
+ "desc": "Tactics' Badges window over a battle with Mario under five statuses (HP regen, Charge 3, Attack up, Defense up, Fast: their icons stand in his column, under the window's place) at 16:9: the window and its dim over every status icon and the HUD, no hint over the description (Multibounce's long Start-menu text whole in its box), nothing past the screen's edges; down to the third badge and the next page; closed with nothing changed. Six badges worn (HP Plus 3, Mega Jump 3, four at 1: 10 of 15 BP), so the head reads BP left: 5 of 15",
+ "groups": [
+  "battle_aids",
+  "b2bat_battle_badges",
+  "tactics_layout",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_BADGES": "0x116,0xF1,0xF0,0xF5,0xF7,0x14C",
+  "TTYD_BP": "15"
+ },
+ "settings": {
+  "battle_log": 0,
+  "audience_notes": 0,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "widescreen": 1,
+  "aspect_ratio": 2,
+  "battle_badges": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "mario_status 0x17 2",
+  "wait 2",
+  "mario_status 0x10 3",
+  "wait 2",
+  "mario_status 0xC 2",
+  "wait 2",
+  "mario_status 0xE 1",
+  "wait 2",
+  "mario_status 0x13 1",
+  "wait 10",
+  "press_until_holds left battle cursor=tactics 300",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 20",
+  "shot tactics_badges",
+  "press a",
+  "wait 40",
+  "shot list",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 20",
+  "shot list_third",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 20",
+  "shot list_page2",
+  "press b",
+  "wait 40",
+  "shot closed",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] tactics_extras on: ",
+  "^\\[input\\] mario_status 0x10 3: set on Mario",
+  "^\\[badges\\] BP left: 5 of 15$",
+  "^\\[badges\\] open: [0-9]+ badges Mario has, change them$",
+  "^\\[badges\\] close: nothing changed$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "tactics_badges",
+  "list",
+  "list_third",
+  "list_page2",
+  "closed"
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "desc": "Ideas 2, Quicker little moments (Save Block jump; turned on, off by default since 12-04): Mario hits the plaza's Save Block: its jump runs at 2x, the game's save is made, and once the windows close Mario has control again",
+ "groups": [
+  "ideas2",
+  "ideas2_b2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_SET_quick_moments": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "input": [
+  "wait 60",
+  "hold right 90",
+  "hold up 45",
+  "press a",
+  "wait 60",
+  "press_until_control a 3000",
+  "wait 60",
+  "expect control",
+  "end"
+ ],
+ "log_must": [
+  "^\\[explore\\] quick: Save Block at 2x$",
+  "\\[savefiles\\] file \\w+ saved",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

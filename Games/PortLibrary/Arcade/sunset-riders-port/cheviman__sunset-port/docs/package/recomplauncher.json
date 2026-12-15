@@ -1,0 +1,226 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Sunset Riders Most Wanted Edition",
+  "repo": "cheviman/sunset-port",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your arcade ROM set: MAME's ssriders set (4 Players ver EAC), as ssriders.zip, ssriders.7z or the folder with its files.",
+      "help": "MAME's other sets of Sunset Riders have programs of their own and don't work.",
+      "formats": [
+        { "type": "file", "extensions": ["zip", "7z"] },
+        { "type": "folder" }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "Sunset Riders Most Wanted Edition.exe",
+      "Sunset Riders Most Wanted Edition.app",
+      "Sunset Riders Most Wanted Edition"
+    ]
+  },
+  "prepare": {
+    "program": [
+      "Sunset Riders Most Wanted Edition.exe",
+      "Sunset Riders Most Wanted Edition.app",
+      "Sunset Riders Most Wanted Edition"
+    ],
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "The game's graphics and sounds from your ROM set",
+    "done": ["{data}/ssriders.assets"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/ssriders.ini" }]
+    }
+  ],
+  "saves": ["{data}/ssriders.nv", "{data}/ssriders.ini", "{data}/controls.ini"],
+  "folders": {
+    "saves": [{ "path": "{data}" }],
+    "logs": [{ "path": "{data}" }]
+  },
+  "actions": [
+    { "id": "saves", "label": "Saves", "help": "The high scores and the arcade's settings (ssriders.nv), the settings, each player's controls and the logs of the last three runs.", "open": "saves" }
+  ],
+  "looks": {
+    "allowed": false,
+    "reason": "The game has its own pixels in OPTIONS > VIDEO: sharp, smooth, bilinear and CRT."
+  },
+  "system": {
+    "linux": { "glibc": "2.34" },
+    "macos": { "version": "11" }
+  },
+  "settings": [
+    {
+      "id": "window", "label": "Window", "group": "Video",
+      "help": "Full screen fills your screen. F11 or Alt+Enter switches in the game too.",
+      "choices": [
+        { "label": "Window", "set": { "full_screen": "0" } },
+        { "label": "Full screen", "set": { "full_screen": "1" } }
+      ],
+      "defaults": { "full_screen": "0" }
+    },
+    {
+      "id": "window_size", "label": "Window size", "group": "Video",
+      "help": "The window, in times the arcade's picture.",
+      "choices": [
+        { "label": "1x", "set": { "window_scale": "1" } },
+        { "label": "2x", "set": { "window_scale": "2" } },
+        { "label": "3x", "set": { "window_scale": "3" } },
+        { "label": "4x", "set": { "window_scale": "4" } },
+        { "label": "5x", "set": { "window_scale": "5" } },
+        { "label": "6x", "set": { "window_scale": "6" } }
+      ],
+      "defaults": { "window_scale": "3", "full_screen": "0" },
+      "when": { "full_screen": "0" }
+    },
+    {
+      "id": "wide", "label": "Wide", "group": "Video",
+      "help": "The stages drawn wider than the arcade's picture. Auto follows your screen's shape; Off is the cabinet's picture.",
+      "choices": [
+        { "label": "Auto", "set": { "wide": "auto" } },
+        { "label": "Off", "set": { "wide": "off" } },
+        { "label": "16:10", "set": { "wide": "16:10" } },
+        { "label": "16:9", "set": { "wide": "16:9" } },
+        { "label": "20:9", "set": { "wide": "20:9" } }
+      ],
+      "defaults": { "wide": "auto" }
+    },
+    {
+      "id": "pixels", "label": "Pixels", "group": "Video",
+      "help": "Sharp keeps the arcade's pixels crisp, smooth and bilinear soften them, CRT draws an arcade monitor's lines.",
+      "choices": [
+        { "label": "Sharp", "set": { "pixels": "sharp" } },
+        { "label": "Smooth", "set": { "pixels": "smooth" } },
+        { "label": "Bilinear", "set": { "pixels": "bilinear" } },
+        { "label": "CRT", "set": { "pixels": "crt" } }
+      ],
+      "defaults": { "pixels": "sharp" }
+    },
+    {
+      "id": "integer_scale", "label": "Integer scale", "group": "Video",
+      "help": "The picture a whole number of times its pixels, so every pixel is the same size, with a border around it.",
+      "choices": [
+        { "label": "Off", "set": { "integer_scale": "0" } },
+        { "label": "On", "set": { "integer_scale": "1" } }
+      ],
+      "defaults": { "integer_scale": "0" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Video",
+      "help": "Each frame shown at your screen's refresh, with no tearing.",
+      "choices": [
+        { "label": "On", "set": { "vsync": "1" } },
+        { "label": "Off", "set": { "vsync": "0" } }
+      ],
+      "defaults": { "vsync": "1" }
+    },
+    {
+      "id": "fps", "label": "Show FPS", "group": "Video",
+      "help": "The frames a second at the picture's top right.",
+      "choices": [
+        { "label": "Off", "set": { "fps": "0" } },
+        { "label": "On", "set": { "fps": "1" } }
+      ],
+      "defaults": { "fps": "0" }
+    },
+    {
+      "id": "volume", "label": "Volume", "group": "Sound",
+      "help": "The game's volume. 5 is the arcade's own.",
+      "slider": { "key": "volume", "min": 0, "max": 10, "step": 1, "format": "%d" },
+      "defaults": { "volume": "5" }
+    },
+    {
+      "id": "sound", "label": "Sound", "group": "Sound",
+      "help": "The sound board's stereo, or mono.",
+      "choices": [
+        { "label": "Stereo", "set": { "sound": "stereo" } },
+        { "label": "Mono", "set": { "sound": "mono" } }
+      ],
+      "defaults": { "sound": "stereo" }
+    },
+    {
+      "id": "demo_sound", "label": "Demo sound", "group": "Sound",
+      "help": "The sound while the game shows itself between games, as the cabinet's setting.",
+      "choices": [
+        { "label": "On", "set": { "demo_sound": "1" } },
+        { "label": "Off", "set": { "demo_sound": "0" } }
+      ],
+      "defaults": { "demo_sound": "1" }
+    },
+    {
+      "id": "difficulty", "label": "Difficulty", "group": "Game",
+      "help": "The cabinet's difficulty. The arcade's own is the one in its test mode.",
+      "choices": [
+        { "label": "The arcade's", "set": { "difficulty": "game" } },
+        { "label": "Easiest", "set": { "difficulty": "1" } },
+        { "label": "Very easy", "set": { "difficulty": "2" } },
+        { "label": "Easy", "set": { "difficulty": "3" } },
+        { "label": "Medium", "set": { "difficulty": "4" } },
+        { "label": "Medium hard", "set": { "difficulty": "5" } },
+        { "label": "Hard", "set": { "difficulty": "6" } },
+        { "label": "Very hard", "set": { "difficulty": "7" } },
+        { "label": "Hardest", "set": { "difficulty": "8" } }
+      ],
+      "defaults": { "difficulty": "game" }
+    },
+    {
+      "id": "lives", "label": "Lives", "group": "Game",
+      "help": "The lives a player starts with. The arcade's own is the one in its test mode.",
+      "choices": [
+        { "label": "The arcade's", "set": { "lives": "game" } },
+        { "label": "1", "set": { "lives": "1" } },
+        { "label": "2", "set": { "lives": "2" } },
+        { "label": "3", "set": { "lives": "3" } },
+        { "label": "4", "set": { "lives": "4" } },
+        { "label": "5", "set": { "lives": "5" } },
+        { "label": "6", "set": { "lives": "6" } },
+        { "label": "7", "set": { "lives": "7" } },
+        { "label": "8", "set": { "lives": "8" } },
+        { "label": "9", "set": { "lives": "9" } }
+      ],
+      "defaults": { "lives": "game" }
+    },
+    {
+      "id": "continues", "label": "Continues", "group": "Game",
+      "help": "How many times a player can continue.",
+      "choices": [
+        { "label": "Unlimited", "set": { "continues": "unlimited" } },
+        { "label": "0", "set": { "continues": "0" } },
+        { "label": "1", "set": { "continues": "1" } },
+        { "label": "2", "set": { "continues": "2" } },
+        { "label": "3", "set": { "continues": "3" } },
+        { "label": "4", "set": { "continues": "4" } },
+        { "label": "5", "set": { "continues": "5" } },
+        { "label": "6", "set": { "continues": "6" } },
+        { "label": "7", "set": { "continues": "7" } },
+        { "label": "8", "set": { "continues": "8" } },
+        { "label": "9", "set": { "continues": "9" } }
+      ],
+      "defaults": { "continues": "unlimited" }
+    },
+    {
+      "id": "coins", "label": "Coins", "group": "Game",
+      "help": "Free play, or each player's COIN as at the cabinet.",
+      "choices": [
+        { "label": "Unlimited", "set": { "coins": "unlimited" } },
+        { "label": "Insert", "set": { "coins": "insert" } }
+      ],
+      "defaults": { "coins": "unlimited" }
+    },
+    {
+      "id": "menu_screen", "label": "Menu picture", "group": "Game",
+      "help": "The picture behind the menu: the title, a WANTED poster or a stage's scenery.",
+      "choices": [
+        { "label": "Title", "set": { "menu_screen": "title" } },
+        { "label": "Poster", "set": { "menu_screen": "poster" } },
+        { "label": "Scenery", "set": { "menu_screen": "scenery" } }
+      ],
+      "defaults": { "menu_screen": "title" }
+    }
+  ]
+}

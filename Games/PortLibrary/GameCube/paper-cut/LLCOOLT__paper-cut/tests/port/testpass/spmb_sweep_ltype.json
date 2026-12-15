@@ -1,0 +1,60 @@
+{
+ "desc": "Super Paper Mario bosses' move sweep, Mr. L's rematch: as spmb_sweep_mrl, with $TTYD_SPMB_LTYPE=1 (spmb_fight_ltype's set-up): Brobot L-type plays each of its moves (Rocket Punch, Mustache Cutter, Missile Volley, Hand Slam), breaks, and Mr. L plays his on foot, three stills of each (spmbsheet_ltype_*); tools/port/boss_sheet.py auto makes the contact sheet",
+ "groups": [
+  "spm_bosses",
+  "spmb_sweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "2,1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_SPMB_TEST": "5",
+  "TTYD_SPMB_LTYPE": "1",
+  "TTYD_SPMB_SWEEP": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "spm_bosses": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "talk pc_spmb_5 30000",
+  "wait_seq 4 1500",
+  "wait_battle 600",
+  "shot battle",
+  "wait_seq 2 50000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spmb\\] Mr\\. L: his rematch, in Brobot L-type",
+  "^\\[spmb\\] sweep: Mr\\. L plays move 45 ",
+  "^\\[spmb\\] Brobot L-type breaks: Mr\\. L jumps out",
+  "^\\[spmb\\] sheet: Mr\\. L move 1 c_hit"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 2700,
+ "expect_shots": [
+  "battle"
+ ]
+}

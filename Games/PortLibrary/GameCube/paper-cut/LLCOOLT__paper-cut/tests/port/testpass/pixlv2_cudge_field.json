@@ -1,0 +1,72 @@
+{
+ "desc": "Pixls v2: Cudge in Vivian's place in tik_15 with the Super Hammer: X taps a Smash beside the two Lv1 big blocks (he flies ahead, winds up, A_1 on the swing, shards), then his own Cudge block (MOBJ_hunmer_block_lv1) smashed and its Thunder Rage dropped; never a shell",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_cudge"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "tik_15",
+  "TTYD_PARTY": "6,2,1,3,4,5,7",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_6": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "give 10",
+  "wait 20",
+  "hold right 30",
+  "wait 10",
+  "goto -510 0 -25",
+  "wait 20",
+  "hold right 4",
+  "wait 20",
+  "shot smash_before",
+  "shot clip_start",
+  "press x",
+  "wait 20",
+  "shot smash_swing",
+  "wait 40",
+  "shot smash_after",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Cudge: swing$",
+  "^\\[pixl\\] Cudge: Smash at ",
+  "^\\[pixl\\] Cudge: smashed a Cudge block"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixls v2: Cudge's smash in the field",
+  "shows": "follows Mario -> wind-up -> smash -> block breaks"
+ },
+ "clean_frame": true
+}

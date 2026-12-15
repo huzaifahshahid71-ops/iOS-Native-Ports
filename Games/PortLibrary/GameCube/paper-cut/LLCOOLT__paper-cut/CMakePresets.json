@@ -1,0 +1,66 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {"major": 3, "minor": 25, "patch": 0},
+  "configurePresets": [
+    {
+      "name": "headless-asan",
+      "hidden": true,
+      "displayName": "Headless, AddressSanitizer + part of UBSan (docs/TESTING.md, \"Sanitizer builds\")",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "TTYD_BACKEND": "headless",
+        "TTYD_SANITIZE": "address",
+        "TTYD_HEADLESS_LTO": "OFF"
+      }
+    },
+    {
+      "name": "headless-asan-windows",
+      "hidden": true,
+      "inherits": "headless-asan",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/windows-clang.cmake",
+      "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows"}
+    },
+    {
+      "name": "headless-asan-unix",
+      "hidden": true,
+      "inherits": "headless-asan",
+      "cacheVariables": {"CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++"},
+      "condition": {"type": "notEquals", "lhs": "${hostSystemName}", "rhs": "Windows"}
+    },
+    {
+      "name": "headless-asan-us",
+      "displayName": "US headless, memory checker (build-pc-us-headless-asan)",
+      "inherits": "headless-asan-windows",
+      "binaryDir": "${sourceDir}/build-pc-us-headless-asan",
+      "cacheVariables": {"TTYD_VERSION": "G8ME01"}
+    },
+    {
+      "name": "headless-asan-jp",
+      "displayName": "JP headless, memory checker (build-pc-jp-headless-asan)",
+      "inherits": "headless-asan-windows",
+      "binaryDir": "${sourceDir}/build-pc-jp-headless-asan",
+      "cacheVariables": {"TTYD_VERSION": "G8MJ01"}
+    },
+    {
+      "name": "headless-asan-eu",
+      "displayName": "EU headless, memory checker (build-pc-eu-headless-asan)",
+      "inherits": "headless-asan-windows",
+      "binaryDir": "${sourceDir}/build-pc-eu-headless-asan",
+      "cacheVariables": {"TTYD_VERSION": "G8MP01"}
+    },
+    {
+      "name": "headless-asan-us-unix",
+      "displayName": "US headless, memory checker, macOS or Linux (build-pc-us-headless-asan)",
+      "inherits": "headless-asan-unix",
+      "binaryDir": "${sourceDir}/build-pc-us-headless-asan",
+      "cacheVariables": {"TTYD_VERSION": "G8ME01"}
+    }
+  ],
+  "buildPresets": [
+    {"name": "headless-asan-us", "configurePreset": "headless-asan-us"},
+    {"name": "headless-asan-jp", "configurePreset": "headless-asan-jp"},
+    {"name": "headless-asan-eu", "configurePreset": "headless-asan-eu"},
+    {"name": "headless-asan-us-unix", "configurePreset": "headless-asan-us-unix"}
+  ]
+}

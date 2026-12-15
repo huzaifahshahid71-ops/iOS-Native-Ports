@@ -1,0 +1,72 @@
+{
+ "desc": "Achievements: One and Done (win_one_turn) earned by a real fight (Petal Meadows' Goombas, the auto battler, stars 0xFF, maxsp 800, sp 800): its line, its toast, stills and clip",
+ "groups": [
+  "gameplay_matrix",
+  "gm_achv"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD_POWER": "20",
+  "TTYD_AUTO_PICK": "special:1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "achievements": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "stars 0xFF",
+  "maxsp 800",
+  "sp 800",
+  "shot clip_start",
+  "battle 0",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 00_battle",
+  "wait_seq 2 30000",
+  "wait 45",
+  "shot 01_toast",
+  "wait 90",
+  "shot 02_toast_late",
+  "wait 200",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_toast"
+ ],
+ "log_must": [
+  "^\\[achievement\\] One and Done$",
+  "^\\[achievement\\] toast shown: One and Done$"
+ ],
+ "log_must_not": [
+  "^\\[achievement\\] One and Done \\(already done\\)$"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Achievement toast: One and Done",
+  "shows": "One and Done earned: its toast"
+ }
+}

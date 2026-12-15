@@ -1,0 +1,58 @@
+{
+ "desc": "Graduation 0.7.0 off row for pit_return (pit_return=0): Mario leaves the Pit's floor-10 rest floor by the side pipe to tik_06 and warps back to the Pit: no 'floor kept' question, no [pitreturn] line, the Pit starts at its entrance (jon_00) as the game has it",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "jon_03",
+  "TTYD_STORY": "405",
+  "TTYD_GSW": "1321:9",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LABS": "pit_return",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "pit_return": 0
+ },
+ "input": [
+  "until still 1200",
+  "press_until_control b 900",
+  "where",
+  "walk_to dokan_1 3000",
+  "wait_map tik_06 3000",
+  "press_until_control b 900",
+  "where",
+  "practice warp jon_00",
+  "wait_map jon_00 3000",
+  "wait 90",
+  "shot asked",
+  "where",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "asked"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map 'jon_00'",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "font: no glyph for",
+  "^\\[pitreturn\\] "
+ ]
+}

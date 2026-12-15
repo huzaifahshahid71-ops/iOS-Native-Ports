@@ -1,0 +1,69 @@
+{
+ "desc": "Star Haven's pipe in Rogueport's plaza at 4:3: the Star Haven corner (gor_01) with the gold pipe (350, 410: the game's green pipe drawn gold) and its twinkle, no signboard (the pipe is the way in); Mario walked to its west side where the sign stood (it blocks nothing there), then onto it from the front by a jump (A, up held): no area-name banner on the pipe (it comes up in Star Haven). Stills: corner, beside, on_top",
+ "groups": [
+  "pm64",
+  "pm64_integration",
+  "haven_pipe"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_badges": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_GSW": "2026:1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "goto 300 0 480",
+  "wait 40",
+  "shot corner",
+  "walk_to 290 410 300",
+  "wait 20",
+  "where",
+  "shot beside",
+  "walk_to 350 455 300",
+  "wait 20",
+  "jump_to 350 410 150",
+  "wait 60",
+  "where",
+  "shot on_top",
+  "end"
+ ],
+ "expect_shots": [
+  "corner",
+  "beside",
+  "on_top"
+ ],
+ "log_must": [
+  "^\\[pm64\\] haven pipe: placed at \\(350, -?\\d+, 410\\) in gor_01, gold, down to tik_hv e_bero$",
+  "^\\[map edits\\] gold pipe texture made",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "haven: Mario is in Star Haven, the banner",
+  "pose name not found: 'KNP_",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "\\[flows\\] FAIL",
+  "font: no glyph for"
+ ],
+ "new": true,
+ "timeout": 300
+}

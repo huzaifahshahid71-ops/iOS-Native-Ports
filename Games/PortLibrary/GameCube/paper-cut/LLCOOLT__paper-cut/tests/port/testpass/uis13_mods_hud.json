@@ -1,0 +1,55 @@
+{
+ "desc": "UI style sweep (uis13): mods drawing over the game (Dear ImGui's layer: the _ui captures): the mod SDK template's native note top left (the code mods' draw API: a rect and text) in the field and in a battle, and the example Lua mod lua-enemy-hp's panel (Lua HUD: rects and text) in the battle, Petal Meadows at 16:9",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot m01_field_native",
+  "battle 0",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot m02_battle_lua_native",
+  "end"
+ ],
+ "expect_shots": [
+  "m01_field_native",
+  "m02_battle_lua_native"
+ ],
+ "timeout": 300,
+ "user_files": [
+  "tools/mod_sdk/template>mods/my-mod",
+  "examples/mods/lua-enemy-hp>mods/lua-enemy-hp"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/stage_mod_lib.py",
+   "dest": "mods/my-mod/lib/staged",
+   "args": [
+    "{tree}",
+    "{version}",
+    "my_mod"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "desc": "Remake look's light switches from the player's own remake scripts: the switch table is read at run time (no remake timing committed), every one of the port's uses is found with its time and wait (the charm, the arena, Hooktail's entrance with the values its caller hands its event, the ship's ghosts and Embers with their call's wait, Cortez's curtain), and Pit's last floor (jon_06) still takes its load-time slot C1",
+ "groups": [
+  "remake_rooms",
+  "remake_jon",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": "1",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_MAP": "jon_06",
+  "TTYD_REMAKE_SUBPARAMS_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "skip_scenes": 1,
+  "background_input": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "wait 60",
+  "shot spawn",
+  "end"
+ ],
+ "expect_shots": [
+  "spawn"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[subparams\\]   use charm_start: C1 ms [1-9]",
+  "^\\[subparams\\]   use arena_lights_2: C3 ms [0-9.]+ delay [1-9]",
+  "^\\[subparams\\]   use hooktail_stands: C1 ms [1-9][0-9.]* delay [1-9]",
+  "^\\[subparams\\]   use ship_ghosts: C4 ms [1-9][0-9.]* delay [1-9]",
+  "^\\[subparams\\]   use ship_embers: C7 ms [1-9][0-9.]* delay [1-9]",
+  "^\\[subparams\\]   use cortez_curtain_close: C[0-9]+ ms [1-9]",
+  "^\\[subparams\\] [1-9][0-9]* from scripts .*; 26 of 26 uses",
+  "^\\[subparams\\] [1-9][0-9]* from scripts \\([1-9][0-9]* with their time",
+  "light jon_06: sub params C1"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

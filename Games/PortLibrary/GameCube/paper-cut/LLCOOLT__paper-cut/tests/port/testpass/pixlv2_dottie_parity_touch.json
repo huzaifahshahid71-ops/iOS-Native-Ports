@@ -1,0 +1,59 @@
+{
+ "desc": "Pixls v2: Dottie's field ability by touch (the partner button), on and off again",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_dottie"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_7": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "dev finger 0.5 0.4 2",
+  "dev wait 10",
+  "dev expect touch shown",
+  "dev touch x 4",
+  "dev wait 120",
+  "shot used",
+  "dev touch x 4",
+  "dev wait 110",
+  "shot back",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Dottie: hops onto Mario's head$",
+  "where: map 'gor_01', .*control 1, .*partner 7 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "^\\[spm\\] Pixl drawn-model change: ",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "build": "touch"
+}

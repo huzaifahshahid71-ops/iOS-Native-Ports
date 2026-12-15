@@ -1,0 +1,89 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1cbc506..0aea5b9 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -60,7 +60,10 @@ set(PLUME_SOURCES
+ )
+ 
+ # Platform-specific files
+-if(APPLE)
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    list(APPEND PLUME_SOURCES plume_uikit.mm plume_apple.h)
++    set_source_files_properties(plume_uikit.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
++elseif(APPLE)
+     list(APPEND PLUME_SOURCES
+         plume_metal.cpp
+         plume_metal.h
+@@ -77,6 +80,9 @@ endif()
+ 
+ # Create target
+ add_library(plume STATIC ${PLUME_SOURCES})
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    target_link_libraries(plume PUBLIC "-framework UIKit" "-framework QuartzCore")
++endif()
+ 
+ # Include directories
+ target_include_directories(plume PUBLIC
+diff --git a/plume_apple.h b/plume_apple.h
+index 731d3c4..1f963f1 100644
+--- a/plume_apple.h
++++ b/plume_apple.h
+@@ -8,6 +8,8 @@
+ #pragma once
+ 
+ #include <atomic>
++#include <memory>
++#include <TargetConditionals.h>
+ #include <mutex>
+ #include "plume_render_interface_types.h"
+ 
+@@ -19,11 +21,18 @@ namespace plume {
+         int width, height;
+     };
+ 
++#if TARGET_OS_IPHONE
++    struct UIKitWindowState;
++#endif
+     class CocoaWindow {
++#if TARGET_OS_IPHONE
++        std::shared_ptr<UIKitWindowState> state;
++#else
+         void* windowHandle;
+         CocoaWindowAttributes cachedAttributes;
+         std::atomic<int> cachedRefreshRate;
+         mutable std::mutex attributesMutex;
++#endif
+ 
+         void updateWindowAttributesInternal(bool forceSync = false);
+         void updateRefreshRateInternal(bool forceSync = false);
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index c0b9c11..5057000 100644
+--- a/plume_vulkan.cpp
++++ b/plume_vulkan.cpp
+@@ -11,6 +11,10 @@
+ #include "plume_vulkan.h"
+ 
+ #include <algorithm>
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#include <dlfcn.h>
++#endif
+ #include <cmath>
+ #include <climits>
+ #include <unordered_map>
+@@ -4477,7 +4481,15 @@ namespace plume {
+     // VulkanInterface
+ 
+     VulkanInterface::VulkanInterface() {
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++        void* mvk = dlopen("@rpath/MoltenVK.framework/MoltenVK", RTLD_NOW | RTLD_LOCAL);
++        auto getProc = mvk ? reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(mvk, "vkGetInstanceProcAddr")) : nullptr;
++        if (!getProc) { fprintf(stderr, "Bundled MoltenVK entry point unavailable\n"); return; }
++        volkInitializeCustom(getProc);
++        VkResult res = VK_SUCCESS;
++#else
+         VkResult res = volkInitialize();
++#endif
+         if (res != VK_SUCCESS) {
+             fprintf(stderr, "volkInitialize failed with error code 0x%X.\n", res);
+             return;

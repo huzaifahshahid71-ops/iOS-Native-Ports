@@ -1,0 +1,61 @@
+{
+ "desc": "Graduation 0.7.0 off row for rando_importance: b2mode_rando_importance with rando_importance=0; the input as there, the feature's own lines absent. (Was: Importance colours (ballot 2 #47): an open-world seed (FRL4H7CVXH) in the sewers (tik_04); after the file's finds are read, the Black Key Room's Happy Heart P place is found (its flag set): the find's notice names its class (Filler, Useful or Needed to win) in its tint, then goes, and Mario's controls stay)",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_04",
+  "TTYD_STORY": "21",
+  "TTYD_OPEN_SEED": "FRL4H7CVXH",
+  "TTYD_OPEN_GOAL": "7",
+  "TTYD_OPEN_LOGIC": "2",
+  "TTYD_OPEN_POOLS": "27",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_LABS": "rando_importance,seeds_played,shine_hunt",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_BATTLE": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "rando_importance": 0
+ },
+ "input": [
+  "wait 300",
+  "press_until_control b 900",
+  "wait 120",
+  "press_until_control b 900",
+  "wait 60",
+  "flag 1357",
+  "wait 60",
+  "shot notice",
+  "wait 400",
+  "expect control 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "notice",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[open\\] file stamped: seed 'FRL4H7CVXH'",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "font: no glyph for",
+  "^\\[randofinds\\] (Filler|Useful|Needed to win)"
+ ]
+}

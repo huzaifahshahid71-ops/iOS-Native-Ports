@@ -1,0 +1,55 @@
+{
+ "desc": "Luigi's partners joined and worn (TTYD_LUIGI_JOINED/WORN), playing as Luigi: in Hooktail Castle (gon_04, story 47: the paper bridges still folded) Torque is in Koops's place; Luigi on the upper walk at x 80 facing west, the blue switch (mobj_hashi1, -80 900 -100) across the gap only a shell reaches, X: Torque's shell crosses and presses it, the bridge unfolds (GSWF_GON04_BRIDGE_SWITCH_B); Luigi in control after",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_gate"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "47",
+  "TTYD_PARTY": "2,1",
+  "TTYD_LUIGI_JOINED": 8,
+  "TTYD_LUIGI_WORN": "3"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "where flag GSWF_GON04_BRIDGE_SWITCH_B",
+  "goto 80 920 -100",
+  "wait 30",
+  "until still 300",
+  "hold left 4",
+  "wait 20",
+  "press x",
+  "wait 30",
+  "wait 300",
+  "where flag GSWF_GON04_BRIDGE_SWITCH_B",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Torque in partner slot 2$",
+  "\\[input\\] where flag GSWF_GON04_BRIDGE_SWITCH_B \\(\\d+\\) = 1",
+  "where: map 'gon_04', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 400,
+ "backend": "headless"
+}

@@ -1,0 +1,39 @@
+{
+ "desc": "Title follows your file, input parity (the mouse): the cast up, a click goes on past the title (the cast's poses let go), and the next screen comes up",
+ "groups": [
+  "idease",
+  "idease_title"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_LABS": "title_follows",
+  "TTYD_TITLE_FILE": "70,6"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "shot title_cast",
+  "dev click 0.5 0.5",
+  "dev wait 120",
+  "shot after_click",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "title_cast"
+ ],
+ "log_must": [
+  "^\\[title\\] cast: 3 on the stage \\(2 partners\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ]
+}

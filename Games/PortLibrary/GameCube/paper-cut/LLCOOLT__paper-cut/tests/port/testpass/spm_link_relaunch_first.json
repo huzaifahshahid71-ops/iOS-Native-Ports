@@ -1,0 +1,48 @@
+{
+ "desc": "Lab spm_link, the first launch of spm_link_survives_relaunch: a synthetic Dolphin-extracted folder made at test time in the user folder (tools/port/make_spm_test.py: a made-up tune, no game data) linked ($TTYD_SPM_SOURCE, as a pick): source.txt keeps it relative to the user folder ({user}/spm_disc), so a moved user folder (iOS: the app's container) still finds it",
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 800",
+  "end"
+ ],
+ "timeout": 300,
+ "groups": [
+  "lab_spm_link",
+  "links_relaunch"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_TEST_F1_AT": "300",
+  "TTYD_SETTINGS_TAB": "Games and mods/Your games",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_SPM_FIND_IN": "yourgames_nowhere",
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{out}/user/spm_disc"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_spm_test.py",
+   "args": [
+    "--seconds",
+    "3"
+   ],
+   "dest": "spm_disc"
+  }
+ ],
+ "log_must": [
+  "^\\[spm\\] linked: Dolphin folder R8PE01 US",
+  "^\\[spm\\] the link kept as: \\{user\\}.spm_disc$"
+ ],
+ "log_must_not": [
+  "can't be read now"
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "desc": "GitHub #48 / Discussion #74, Special places: Bowser's stage 2 (kpa_03) from Rogueport's plaza at story 405 with \"Bowser's places in Special places\" on: arrives as Bowser with control, walks, the way back comes home with the story value and every save word as before the visit, Mario again with Goombella",
+ "groups": [
+  "travel",
+  "special",
+  "gh48",
+  "places_060"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "special_bowser"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "special_bowser": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "where",
+  "special 3",
+  "wait_map kpa_03 1200",
+  "wait 300",
+  "where",
+  "shot b01_arrived",
+  "stick 127 0 120",
+  "wait 10",
+  "where",
+  "shot b02_walked",
+  "special -1",
+  "wait_map gor_01 1500",
+  "wait 120",
+  "where",
+  "shot b03_home",
+  "end"
+ ],
+ "log_must": [
+  "^\\[special\\] trip: Bowser's stage 2 \\(kpa_03 \\), back to gor_01 ",
+  "^\\[input\\] where: map 'kpa_03'.*story 405, sequence 2, control 1,.*pose KPA",
+  "^\\[special\\] home: save words as before the visit",
+  "^\\[special\\] Mario again",
+  "^\\[input\\] where: map 'gor_01'.*story 405, sequence 2, control 1,.*partner 1 \\(Goombella\\)"
+ ],
+ "log_must_not": [
+  "save words DIFFER",
+  "\\[special\\] refused"
+ ],
+ "timeout": 400,
+ "start": "gor_01.s405"
+}

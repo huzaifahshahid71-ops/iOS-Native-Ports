@@ -1,0 +1,57 @@
+{
+ "desc": "Archipelago built in, Troublesanity (the slot data's troublesanity): the apworld's Battle Trunk Pack stands for the 20 Battle Trunks of Jolene's trouble (job 13; its rules: her reward has \"Battle Trunk Pack\"). With the job taken (GSW_TROUBLE_ACTIVE 13) and the pack in hand (the unused key item 0x54, as held without the mod), talking to Jolene in tou_05 takes the pack where her script counts the trunks (evt_pouch_check_item: the storeroom cleared, GSWF_TROUBLE_WORK_1), and her script, reading on, pays and finishes the job in the same talk. Without Troublesanity nothing changes. (An Archipelago file is an open world: chapter 3's own story set to 178 (TTYD_OPEN_TRACKS, a scripted seed), else Glitzville stood at the chapter's start, 125, and its opening scene ran)",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "420",
+    "--missing",
+    "78781023",
+    "--slot-data",
+    "{\"goal\": 1, \"remote_items\": 0, \"death_link\": 0, \"troublesanity\": 1}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "tou_05",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_STORY": "178",
+  "TTYD_OPEN_SEED": "AP standin 1",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_OPEN_TRACKS": "3:178",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "input": "tests/port/input/ap_trouble_trunk_pack.txt",
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[ap\\] Battle Trunk Pack handed to Jolene",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 400
+}

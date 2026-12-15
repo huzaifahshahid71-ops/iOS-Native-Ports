@@ -1,0 +1,229 @@
+diff --git a/recomp/crates/rc-discover/src/codemap.rs b/recomp/crates/rc-discover/src/codemap.rs
+index b8f6df9..a034926 100644
+--- a/recomp/crates/rc-discover/src/codemap.rs
++++ b/recomp/crates/rc-discover/src/codemap.rs
+@@ -302,7 +302,10 @@ pub(crate) fn build(
+     let no_return = &part.no_return;
+     let mut owned = HashSet::new();
+     let mut functions = Vec::with_capacity(e.funcs.len());
+-    for (&entry, &bits) in &e.funcs {
++    for (i, (&entry, &bits)) in e.funcs.iter().enumerate() {
++        if i % 1024 == 0 {
++            crate::report_progress(crate::Stage::MapFunctions, i, e.funcs.len());
++        }
+         let b = &part.bodies[&entry];
+         let mut chunks: Vec<[Va; 2]> = Vec::new();
+         let mut size = 0u32;
+@@ -361,7 +364,10 @@ pub(crate) fn build(
+     let mut cpu_features: BTreeMap<String, u32> = BTreeMap::new();
+     let mut addrs: Vec<u32> = e.ins.keys().copied().collect();
+     addrs.sort_unstable();
+-    for &va in &addrs {
++    for (i, &va) in addrs.iter().enumerate() {
++        if i % 16384 == 0 {
++            crate::report_progress(crate::Stage::MapInsns, i, addrs.len());
++        }
+         match e.ins[&va].flow {
+             EFlow::CallImp { slot, .. } | EFlow::JmpImp(slot) => {
+                 *imports_called
+diff --git a/recomp/crates/rc-discover/src/engine.rs b/recomp/crates/rc-discover/src/engine.rs
+index 69bc5ed..18f2e23 100644
+--- a/recomp/crates/rc-discover/src/engine.rs
++++ b/recomp/crates/rc-discover/src/engine.rs
+@@ -1433,9 +1433,13 @@ impl<'a> Engine<'a> {
+         let mut progress = false;
+         while !self.cands.is_empty() {
+             let batch = std::mem::take(&mut self.cands);
+-            for (t, src, from) in batch {
++            for (n, (t, src, from)) in batch.into_iter().enumerate() {
+                 progress |= self.try_candidate(t, src, from);
++                if n % 1024 == 1023 {
++                    crate::report_progress(crate::Stage::Decode, self.ins.len(), 0);
++                }
+             }
++            crate::report_progress(crate::Stage::Decode, self.ins.len(), 0);
+         }
+         progress
+     }
+@@ -1850,6 +1854,7 @@ impl<'a> Engine<'a> {
+     pub fn run_all(&mut self) {
+         self.trusted_roots();
+         loop {
++            crate::report_progress(crate::Stage::Decode, self.ins.len(), 0);
+             let mut progress = self.process_cands();
+             progress |= self.process_seh();
+             progress |= self.process_vtables();
+@@ -1872,6 +1877,7 @@ impl<'a> Engine<'a> {
+                 break;
+             }
+         }
++        crate::report_progress(crate::Stage::Decode, self.ins.len(), 0);
+     }
+ 
+     /// The body of function `f`: what it reaches without entering another function (a
+@@ -1944,8 +1950,18 @@ impl<'a> Engine<'a> {
+             .filter(|f| self.funcs.contains_key(f))
+             .collect();
+         let bodies = loop {
+-            let bodies: BTreeMap<u32, Body> =
+-                self.funcs.keys().map(|&f| (f, self.body(f, &nr))).collect();
++            let total = self.funcs.len();
++            let bodies: BTreeMap<u32, Body> = self
++                .funcs
++                .keys()
++                .enumerate()
++                .map(|(i, &f)| {
++                    if i % 1024 == 0 {
++                        crate::report_progress(crate::Stage::Bodies, i, total);
++                    }
++                    (f, self.body(f, &nr))
++                })
++                .collect();
+             let mut returns: HashSet<u32> = bodies
+                 .iter()
+                 .filter(|(f, b)| b.exits && !self.no_return.contains(f))
+diff --git a/recomp/crates/rc-discover/src/lib.rs b/recomp/crates/rc-discover/src/lib.rs
+index 51b5e51..141cafc 100644
+--- a/recomp/crates/rc-discover/src/lib.rs
++++ b/recomp/crates/rc-discover/src/lib.rs
+@@ -35,8 +35,42 @@ pub use diff::{diff, fingerprints, Diff};
+ pub use engine::{Options, Source};
+ pub use image::{Image, Section};
+ 
++use std::cell::RefCell;
+ use std::collections::{BTreeSet, HashSet};
+ 
++thread_local! {
++    static PROGRESS: RefCell<Option<Box<dyn FnMut(Stage, usize, usize)>>> = const { RefCell::new(None) };
++}
++
++/// The steps of a discovery round, for a progress bar.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Stage {
++    /// Decoding: the instructions so far (no total).
++    Decode,
++    /// The function bodies (again for each no-return fixed-point step).
++    Bodies,
++    /// The code map: its functions, then its instructions.
++    MapFunctions,
++    MapInsns,
++}
++
++/// Runs `f` with `hook` told, now and then, where the discovery on this thread is: a stage, how
++/// much of it is done and of how much.
++pub fn with_progress<R>(hook: Box<dyn FnMut(Stage, usize, usize)>, f: impl FnOnce() -> R) -> R {
++    PROGRESS.with(|p| *p.borrow_mut() = Some(hook));
++    let r = f();
++    PROGRESS.with(|p| *p.borrow_mut() = None);
++    r
++}
++
++pub(crate) fn report_progress(stage: Stage, done: usize, total: usize) {
++    PROGRESS.with(|p| {
++        if let Some(hook) = p.borrow_mut().as_mut() {
++            hook(stage, done, total);
++        }
++    });
++}
++
+ /// Run discovery on a mapped (and, for DLLs, possibly rebased) image.
+ ///
+ /// A pointer into the middle of real code can decode as a plausible function before the code
+@@ -45,6 +79,21 @@ use std::collections::{BTreeSet, HashSet};
+ /// pass leaves them out, and so on while a pass reveals more of them; a pass's result is kept only
+ /// if it leaves fewer bytes unsettled (unknown, or pointed to but not code).
+ pub fn discover(img: &Image, opts: &Options, name: &str, sha256: &str) -> CodeMap {
++    discover_seed(img, opts, name, sha256).0
++}
++
++/// Where [`discover`] ended for an image: the pointers its kept pass left out, and the no-return
++/// functions and joins that pass's last round started from. Given back to [`discover_seeded`] for
++/// the same image (and the same discovery code), one round gives the same map.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Seed {
++    pub deny: BTreeSet<u32>,
++    pub no_return: BTreeSet<u32>,
++    pub joins: BTreeSet<u32>,
++}
++
++/// [`discover`], with the seed of the map it gives.
++pub fn discover_seed(img: &Image, opts: &Options, name: &str, sha256: &str) -> (CodeMap, Seed) {
+     // Unclassified bytes, and bytes a pointer leads to that failed to decode as code (data_ref):
+     // code that a false pointer's bogus function blocked often ends up as the latter.
+     let unsettled = |m: &CodeMap| {
+@@ -58,7 +107,7 @@ pub fn discover(img: &Image, opts: &Options, name: &str, sha256: &str) -> CodeMa
+         unknown + data_ref
+     };
+     let mut deny = HashSet::new();
+-    let (mut best, mut suspects) = discover_with(img, opts, name, sha256, &deny);
++    let (mut best, mut suspects, mut best_seed) = discover_with(img, opts, name, sha256, &deny, None);
+     // Each pass leaves out the pointers the passes before showed to block real code; a pass can
+     // reveal more of them (the code it finds fails against another false pointer's function),
+     // and may look worse until those are gone too. The best pass is kept.
+@@ -67,9 +116,10 @@ pub fn discover(img: &Image, opts: &Options, name: &str, sha256: &str) -> CodeMa
+             break;
+         }
+         deny.extend(suspects);
+-        let (next, more) = discover_with(img, opts, name, sha256, &deny);
++        let (next, more, seed) = discover_with(img, opts, name, sha256, &deny, None);
+         if unsettled(&next) < unsettled(&best) {
+             best = next;
++            best_seed = seed;
+         }
+         suspects = more;
+     }
+@@ -84,12 +134,20 @@ pub fn discover(img: &Image, opts: &Options, name: &str, sha256: &str) -> CodeMa
+         .collect();
+     if !rescue.is_empty() {
+         let allowed: HashSet<u32> = deny.difference(&rescue).copied().collect();
+-        let (next, _) = discover_with(img, opts, name, sha256, &allowed);
++        let (next, _, seed) = discover_with(img, opts, name, sha256, &allowed, None);
+         if unsettled(&next) < unsettled(&best) {
+             best = next;
++            best_seed = seed;
+         }
+     }
+-    best
++    (best, best_seed)
++}
++
++/// [`discover`] from where an earlier one ended ([`discover_seed`]): its kept pass only, from its
++/// last round (more rounds only if the seed is not that of this image and code).
++pub fn discover_seeded(img: &Image, opts: &Options, name: &str, sha256: &str, seed: &Seed) -> CodeMap {
++    let deny: HashSet<u32> = seed.deny.iter().copied().collect();
++    discover_with(img, opts, name, sha256, &deny, Some(seed)).0
+ }
+ 
+ /// Rounds repeat until neither the no-return set nor the cross-jump entries change: a
+@@ -101,9 +159,14 @@ fn discover_with(
+     name: &str,
+     sha256: &str,
+     deny: &HashSet<u32>,
+-) -> (CodeMap, HashSet<u32>) {
++    from: Option<&Seed>,
++) -> (CodeMap, HashSet<u32>, Seed) {
+     let mut no_return: HashSet<u32> = opts.no_return.iter().copied().collect();
+     let mut joins = BTreeSet::new();
++    if let Some(s) = from {
++        no_return.extend(s.no_return.iter().copied());
++        joins.extend(s.joins.iter().copied());
++    }
+     let mut rounds = 0u32;
+     loop {
+         rounds += 1;
+@@ -114,9 +177,15 @@ fn discover_with(
+         let new_joins = !part.joins.is_subset(&joins);
+         if (!grown && !new_joins) || rounds >= 16 {
+             let suspects = e.blocking_pointers();
++            let seed = Seed {
++                deny: deny.iter().copied().collect(),
++                no_return: no_return.iter().copied().collect(),
++                joins: joins.clone(),
++            };
+             return (
+                 codemap::build(&e, &part, name, sha256, rounds, opts.use_relocs),
+                 suspects,
++                seed,
+             );
+         }
+         no_return.extend(part.no_return.iter().copied());

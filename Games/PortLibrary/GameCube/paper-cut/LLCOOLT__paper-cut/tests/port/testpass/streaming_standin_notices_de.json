@@ -1,0 +1,79 @@
+{
+ "desc": "Streaming's notices over the battle in de (menu language): each command taken from the stand-in Twitch chat is named over the picture translated (\"viewer: a gift from the stands\" in de), its dark box sized to the text, a viewer with a 40-letter name cut with ...; nothing past the picture's edge or over the audience counter",
+ "groups": [
+  "settings",
+  "battle",
+  "crowd",
+  "streaming",
+  "review"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/chat_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "38440",
+    "--seconds",
+    "900",
+    "--chat",
+    "giftfan:!gift|ThisViewerHasAVeryLongNameThatGoesOnAndOn1:!star|cheerfan:!cheer",
+    "--start",
+    "1",
+    "--gap",
+    "1"
+   ],
+   "dest": "chat_server.jsonl"
+  }
+ ],
+ "settings": {
+  "crowd_control": 1,
+  "crowd_cooldown": 5,
+  "crowd_harmful": 0,
+  "crowd_platform": 0,
+  "difficulty": 3,
+  "difficulty_enemy_hp": 500,
+  "menu_language": 2
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 150000,
+  "TTYD_CROWD_SERVER": "ws://127.0.0.1:38440",
+  "TTYD_CROWD_CHANNEL": "papercuttest"
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 6000",
+  "wait 30",
+  "shot crowd_start",
+  "wait_crowd 3 140000",
+  "wait 240",
+  "shot crowd_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@crowd_start",
+  "to": "@crowd_end",
+  "frames": 5000,
+  "step": 3,
+  "feature": "Streaming: the notices over the battle (de)",
+  "shows": "three commands taken -> each named over the picture in the menu language"
+ },
+ "log_must": [
+  "^\\[crowd\\] heard .*; 3 taken,",
+  "^\\[burst\\] \\S*crowd_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 900,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

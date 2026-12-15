@@ -1,0 +1,57 @@
+{
+ "desc": "US spellings (0.6.0): the English menus show US spellings while the keys stay British. TTYD_US_SPELLING_TEST checks the converter and that settings are still found by their keys; the Start menu's Settings tab opens on 'Accessibility/Seeing/Colour-blind filter' by that key (TTYD_PAUSE_ROW), and its still shows the US words (01_color_blind)",
+ "groups": [
+  "us_spelling",
+  "settings_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_US_SPELLING_TEST": "1",
+  "TTYD_PAUSE_ROW": "Accessibility/Seeing/Colour-blind filter"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_scenes": 1,
+  "menu_language": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 240",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot 01_color_blind",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_color_blind"
+ ],
+ "log_must": [
+  "^\\[tr\\] us spelling: ok",
+  "\\[pause\\] row 'Accessibility/Seeing/Colour-blind filter': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[tr\\] us spelling: (FAIL|'|setting)",
+  "\\[pause\\] row '.*': not found",
+  "STUCK"
+ ],
+ "timeout": 300
+}

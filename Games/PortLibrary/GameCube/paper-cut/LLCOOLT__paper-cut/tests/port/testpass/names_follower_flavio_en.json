@@ -1,0 +1,62 @@
+{
+ "desc": "Who's speaking, a story follower's lines (the 0.7.0 playtest 4 report, Flavio tagged Goomarina in Spanish): Flavio's at the Skull Rock (muj_05, 'extparty') are tagged Flavio, never Goombella (the follower's party slot was read as the partner's member id: slot 1, name_party0), and the partner's ('party') the partner. The full run's segment 64 from its checkpoint. (Headless has no Text language: the European disc's names, Marco/Korsario, are the Aurora build's)",
+ "groups": [
+  "aid_who_speaks",
+  "who_speaks_names"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "64_skull_rock"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "64_skull_rock"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 4,
+  "TTYD_AUTO_CHOICE": "stg5_muj_93_03_select:2,pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "settings": {
+  "who_speaks": 2,
+  "background_input": 1,
+  "playable_luigi": 0,
+  "skip_any_scene": 0
+ },
+ "input": "tests/port/full_run/64_skull_rock.txt",
+ "log_must": [
+  "^\\[speaker\\] Flavio \\(follower 9\\)$",
+  "^\\[speaker\\] Flavio \\(c_marco\\)$",
+  "^\\[speaker\\] Yoshi \\(party\\)$",
+  "^\\[input\\] save: slot \\d+, map 'dou_00'.*, story 243\\b",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "^\\[speaker\\] Goombella \\(follower",
+  "OSPanic",
+  "\\*\\*\\* crash"
+ ],
+ "allow_failures": [
+  "input",
+  "stuck"
+ ],
+ "timeout": 900
+}

@@ -1,0 +1,58 @@
+{
+ "desc": "Coverage 0.6.0, remake_music: the remake's soundtrack on (saved: setup) with its folder gone (TTYD_REMAKE_MUSIC_DIR at a folder that is not there: setup, as a picked folder deleted before the start): the folder can't be read (the log) and the game's own music plays; Rogueport (gor_01, story 405), a pad walk. Shot field",
+ "groups": [
+  "cov_060",
+  "lab_remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "start": "gor_01.s405",
+ "env": {
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_REMAKE_MUSIC_DIR": "{out}/remake_folder_gone"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_music": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 down 60",
+  "dev wait 70",
+  "shot field",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "field"
+ ],
+ "log_must": [
+  "^\\[remake\\] folder: \\S*remake_folder_gone can't be read",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "^\\[music\\] BGM_\\S+: Remake:"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Remake soundtrack: the folder gone",
+  "shows": "the folder gone: the game's music"
+ }
+}

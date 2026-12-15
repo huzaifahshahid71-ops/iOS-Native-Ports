@@ -1,0 +1,93 @@
+{
+ "desc": "Hub lobbies with their Lab off (every other Lab on): two games in Rogueport's plaza on the stand-in relay, no room. The first opens Start > Multiplayer with the cursor asked for 'Hub lobbies...': the page opens but the row isn't there (no cursor line), and nothing is joined. The second asks to join Rogueport's hub (TTYD_HUB_JOIN, as the row would) and is refused with the Lab's line. Neither game logs a hub join, a walker or an emote",
+ "groups": [
+  "online",
+  "hub",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_LABS": "all,-pm64_integration,-hub"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_HOST_ROOM": null,
+     "TTYD_ONLINE_ROW": "Hub lobbies..."
+    },
+    "input": [
+     "until still 1600",
+     "wait 20",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 120",
+     "shot hub_row_absent",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 800"
+    ],
+    "log_must": [
+     "^\\[online\\] page: front"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Hub lobbies",
+     "\\[hub\\] joining",
+     "\\[hub\\] joined",
+     "\\[hub\\] walker",
+     "\\[hub\\] sent"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "headless",
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null,
+     "TTYD_HUB_JOIN": "gor"
+    },
+    "input": [
+     "wait 1400"
+    ],
+    "log_must": [
+     "^\\[hub\\] test join refused: Hub lobbies are in Labs: switch them on there first\\.$"
+    ],
+    "log_must_not": [
+     "\\[hub\\] joining",
+     "\\[hub\\] joined",
+     "\\[hub\\] walker"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 300
+}

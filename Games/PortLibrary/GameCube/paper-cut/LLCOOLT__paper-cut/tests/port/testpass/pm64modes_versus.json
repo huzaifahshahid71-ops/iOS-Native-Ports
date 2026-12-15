@@ -1,0 +1,50 @@
+{
+ "desc": "Paper Mario 64 enemies in the modes, every fight, in versus against the computer (as moderun_versus: a level 20 Mario against an easy level 3 Luigi in the Glitz Pit's ring, both sides played by the versus computer): a Paper Mario 64 enemy with no cousin joins Luigi's side (behind his partner) at the higher side's depth (level 20: 7), acting in the enemies' phase with its own moves on Mario's side, guarded on Mario's controller; the fight is still won and lost by Luigi and Mario (Luigi down: Mario's side wins), then the file as before",
+ "groups": [
+  "pm64",
+  "pm64modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_files": [
+  "tests/port/testpass/moderun/versus_fight.txt>versus.txt"
+ ],
+ "settings": {
+  "pm64_enemies": 1,
+  "pm64_enemies_mix": 3,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_VERSUS_TEST": "1",
+  "TTYD_MODERUN_VERSUS_CPU": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 300,
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "60",
+  "TTYD_EXIT_FRAMES": 40000
+ },
+ "log_must": [
+  "\\[pm64\\] modes: versus \\S.* joins \\(1 enemies\\), depth 7",
+  "\\[versus\\] the fight starts: Mario \\(level 20\\) vs Luigi \\(level 3\\)",
+  "\\[pm64\\] modes: versus fight \\(depth 7\\) picked, 0 cousins armed",
+  "\\[versus\\] Luigi's side acts",
+  "\\[versus\\] Mario's side wins \\(result 1\\)",
+  "\\[versus\\] the file's own pouch back",
+  "\\[moderun\\] done"
+ ],
+ "log_must_not": [
+  "\\[versus\\] no winner",
+  "\\[versus\\] the fight can't be set",
+  "\\[versus\\] the computer: the menu stuck",
+  "\\[moderun\\] control not back",
+  "OSPanic"
+ ],
+ "timeout": 900
+}

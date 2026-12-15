@@ -1,0 +1,59 @@
+{
+ "desc": "Touch controls stay still on the Adventure setup page (New adventure - File 1, from the file select), the GameCube menu look, a phone held sideways (touch build): with no input for 60 frames the overlay draws the same controls in the same places at the same opacity every frame (dev touchstill; a 60-frame burst for the eye). The controls never move, hide, fade or change for what is on the screen.",
+ "groups": [
+  "touchstill",
+  "s3"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_ADVENTURE_SETUP": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_USER_SHOT": "@still:60",
+  "TTYD_USER_SHOT_INBETWEEN": 1,
+  "TTYD_USER_SHOT_FORMAT": "bmp",
+  "TTYD_USER_SHOT_DIR": "{out}/burst"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "build": "touch",
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "shot files",
+  "press a",
+  "wait 60",
+  "shot page",
+  "wait 30",
+  "shot still",
+  "wait 75",
+  "dev touchstill 60",
+  "wait 70",
+  "end"
+ ],
+ "expect_shots": [
+  "page"
+ ],
+ "log_must": [
+  "^\\[s3\\] adventure: page shown for file 1 \\(",
+  "^\\[touch\\] still: 60 frames, the overlay unchanged",
+  "^\\[burst\\] done: 60 frames \\(0 failed\\)",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600,
+ "log_must_not": [
+  "^\\[touch\\] NOT still",
+  "^\\[touch\\] hidden under",
+  "font: no glyph for"
+ ]
+}

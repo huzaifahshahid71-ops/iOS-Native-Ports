@@ -1,0 +1,102 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "luigi_partner",
+  "TTYD_PAUSE_ROW": "Multiplayer/Brothers and teams/Brothers mode",
+  "TTYD_P1_PRESS": "a@ac",
+  "TTYD_FOE_HP": 99
+ },
+ "settings": {
+  "brothers_mode": 1
+ },
+ "timeout": 500,
+ "desc": "Labs B, luigi_partner: a fight played by hand: Mario jumps, then Luigi, in the partner's place, takes his own turn and jumps (the action commands on time, $TTYD_P1_PRESS), played with only its Lab on, then the feature as a player plays it",
+ "groups": [
+  "labs_b",
+  "labs_b_luigi_partner",
+  "labs_b_play"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "press right",
+  "wait 30",
+  "shot row_set",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "battle",
+  "wait_seq 4 1500",
+  "wait_command mario 1500",
+  "shot mario_turn",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "wait_command any 3000",
+  "wait 40",
+  "shot luigi_turn",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot luigi_target",
+  "press a",
+  "wait 300",
+  "shot luigi_jumped",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set",
+  "mario_turn",
+  "luigi_turn",
+  "luigi_target",
+  "luigi_jumped"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Multiplayer/Brothers and teams/Brothers mode': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set Brothers mode: .*Luigi in the partner's place \\(2\\)$",
+  "\\[brothers\\] Luigi fights in the partner's place",
+  "^\\[brothers\\] Luigi's turn: he acts",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 6,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Lab luigi_partner",
+  "shows": "its row turned on, then the feature played"
+ },
+ "transition_exempt": "ends in the fight (foes left standing so the move is seen); the menu's close before it is held through",
+ "start": "hei_01@w_bero.s25.p1-2"
+}

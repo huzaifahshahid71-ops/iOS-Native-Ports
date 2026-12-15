@@ -1,0 +1,42 @@
+{
+ "desc": "The Great Tree's front (mri_00, story 111) with Remake rooms On, held 60 s: the Puni crowd's static texture coordinate table, passed by pointer, got a 64 KiB guessed window that ran off its section's end into an unreadable page; Aurora's thread crashed ~15 s into every mri room (portGXSetArraySized now cuts a guessed window at the last readable page; punidrv/extdrv pass their sizes)",
+ "groups": [
+  "bugs",
+  "remake"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "mri_00",
+  "TTYD_STORY": "111",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_look": 2,
+  "remake_rooms": 2,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait 3600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "timeout": 900,
+ "new": true,
+ "log_must_not": [
+  "\\*\\*\\* crash"
+ ]
+}

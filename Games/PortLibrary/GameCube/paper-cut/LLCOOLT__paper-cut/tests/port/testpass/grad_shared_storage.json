@@ -1,0 +1,74 @@
+{
+ "desc": "Labs graduation, play: 'Storage shared by every file' (shared_storage) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: Shared storage (0.6.0) on: the file played joins the shared storage as the game starts in the field (its stored items in, none put aside), and the box file is written",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_shared_storage"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Helpers/Saving and collecting/Shared storage"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press right",
+  "wait 20",
+  "wait 20",
+  "shot labs_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "until still 1600",
+  "wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "log_must": [
+  "\\[sharedstorage\\] file \\d joined: \\d+ items in, 0 put aside; \\d+ shared",
+  "\\[pause\\] row 'Helpers/Saving and collecting/Shared storage': the cursor on it",
+  "\\[pause\\] set Shared storage: .*\\(1\\)$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 270,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Storage shared by every file",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on"
+ ],
+ "start": "gor_01.s405"
+}

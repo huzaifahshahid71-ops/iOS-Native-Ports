@@ -1,0 +1,64 @@
+{
+ "desc": "Launcher at 16:9, Mods > Browse with 30 made-up mods, scrolled by the mouse: the wheel over the list, the bar's thumb dragged to the bar's middle (the list half way), the track below the thumb clicked (a page down), the wheel over the bar itself (the list scrolls, not the page); each step's scroll logged and checked",
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Mods",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_MODS_VIEW": "browse",
+  "TTYD_MODBROWSE_API": "{out}/user/modbrowse/listing.json",
+  "TTYD_MODBROWSE_SCROLL_TEST": "mouse",
+  "TTYD_LAUNCHER_SHOT": "9999:never"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modbrowse_fixture.py",
+   "args": [
+    "many"
+   ],
+   "dest": "modbrowse"
+  }
+ ],
+ "log_must": [
+  "^\\[modbrowse\\] listed 30 mods \\(the test's file\\)$",
+  "^\\[modbrowse\\] scroll test mouse: list \\d+ points tall, ([5-9]|\\d\\d) rows wholly in view",
+  "^\\[modbrowse\\] scroll mouse wheel down 3 over the list: .* ok$",
+  "^\\[modbrowse\\] scroll mouse thumb dragged to the bar's middle: .* ok$",
+  "^\\[modbrowse\\] scroll mouse the track below the thumb clicked \\(a page down\\): .* ok$",
+  "^\\[modbrowse\\] scroll mouse wheel up 4 over the bar: .* ok$",
+  "^\\[modbrowse\\] scroll test mouse done$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[modbrowse\\] .*https://images\\.gamebanana\\.com",
+  "Another Game's Mod",
+  "A question, not a mod",
+  "\\[modbrowse\\] scroll .* NOT$",
+  "^\\[modbrowse\\] get "
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false,
+ "groups": [
+  "menus",
+  "modbrowse",
+  "modbrowse_scroll"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "ui_shots": true,
+ "new": true,
+ "expect_shots": [
+  "modbrowse_mouse_start",
+  "modbrowse_mouse_drag",
+  "modbrowse_mouse_end"
+ ],
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1
+ }
+}

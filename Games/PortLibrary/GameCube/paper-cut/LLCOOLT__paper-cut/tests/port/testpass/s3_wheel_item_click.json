@@ -1,0 +1,53 @@
+{
+ "desc": "Options on the item wheel (settings3), the mouse, 16:9: a click on the ring's Options prompt (slot:99) closes the ring with nothing used and opens the wheel's Options window",
+ "groups": [
+  "s3",
+  "s3_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_ITEMS": "0x94,0x9A,0x84",
+  "TTYD_ITEM_WHEEL_TEST": "0,400",
+  "TTYD_SET_lab_item_wheel": "1"
+ },
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1
+ },
+ "input": [
+  "until still 1320",
+  "wait 60",
+  "shot wheel_prompt",
+  "dev click slot:99",
+  "dev wait 60",
+  "shot wheel_options",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "wheel_prompt",
+  "wheel_options"
+ ],
+ "log_must": [
+  "\\[itemwheel\\] open: 2 items",
+  "^\\[s3\\] wheel: options$",
+  "^\\[s3\\] options: .* opened",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

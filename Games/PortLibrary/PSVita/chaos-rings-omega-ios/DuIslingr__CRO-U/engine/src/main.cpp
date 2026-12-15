@@ -1,0 +1,1829 @@
+// Chaos Rings HD reimplementation — entry point.
+//
+// Bring-up stage: an asset browser over the original dataHD files, which exercises
+// the whole pipeline (data discovery, LZW, textures, models, GL, input) on every
+// platform before any game logic exists.
+//
+// Controls:
+//   Tab              switch between texture and model browsing
+//   Left / Right     previous / next asset (or tap left/right half in texture mode)
+//   PgUp / PgDn      jump 10 assets           --model <name>  start at that model
+//   Mouse drag       orbit the model          Mouse wheel   zoom
+//   U                toggle model up-axis (Y-up / Z-up)
+//   F                toggle smooth texture filtering (original: nearest)
+//   N / B            next / previous animation (includes the rest pose)
+//   Space            confirm on the field; pause / resume in the model viewer
+//   - / =            slower / faster
+//   W A S D          walk the party leader on a field (Shift: run)
+//   P / O            player on/off / next party character (f001-f008)
+//   Esc              quit
+
+#define SDL_MAIN_USE_CALLBACKS 1
+#include "app/app.hpp"
+#include <SDL3/SDL_main.h>
+
+namespace crapp {
+
+// Video settings from the command line (after settings.ini): --original, --resolution WxH,
+// --windowed / --fullscreen / --borderless, --widescreen, --zoom-paintings, --render-scale %,
+// --msaa n, --no-vsync
+void videoArgs(App& app, int argc, char** argv) {
+    App::Video& v = app.video;
+    for (int i = 1; i < argc; ++i) {
+        const char* a = argv[i];
+        const char* next = i + 1 < argc ? argv[i + 1] : nullptr;
+        if (SDL_strcmp(a, "--original") == 0) v = App::Video();
+        else if (SDL_strcmp(a, "--resolution") == 0 && next) {
+            int w = 0, h = 0;
+            if (SDL_sscanf(next, "%dx%d", &w, &h) == 2 && w >= 320 && h >= 240) {
+                v.width = std::min(w, 3840);
+                v.height = std::min(h, 2160);
+            }
+        } else if (SDL_strcmp(a, "--windowed") == 0) v.display = 0;
+        else if (SDL_strcmp(a, "--fullscreen") == 0) v.display = 1;
+        else if (SDL_strcmp(a, "--borderless") == 0) v.display = 2;
+        else if (SDL_strcmp(a, "--widescreen") == 0) v.widescreen = true;
+        else if (SDL_strcmp(a, "--layout") == 0 && i + 1 < argc) // --layout auto | ipad | iphone | vita | android
+            v.layout = SDL_strcmp(argv[i + 1], "android") == 0 ? 4 : SDL_strcmp(argv[i + 1], "vita") == 0 ? 3
+                     : SDL_strcmp(argv[i + 1], "iphone") == 0 ? 2 : SDL_strcmp(argv[i + 1], "ipad") == 0 ? 1 : 0;
+        else if (SDL_strcmp(a, "--zoom-paintings") == 0 || SDL_strcmp(a, "--fill-paintings") == 0) v.paintings = 1;
+        else if (SDL_strcmp(a, "--render-scale") == 0 && next) v.renderScale = std::clamp(SDL_atoi(next), 25, 400);
+        else if (SDL_strcmp(a, "--msaa") == 0 && next) v.msaa = std::clamp(SDL_atoi(next), 1, 8);
+        else if (SDL_strcmp(a, "--no-vsync") == 0) v.vsync = false;
+        else if (SDL_strcmp(a, "--fps") == 0 && next) v.frameLimit = std::clamp(SDL_atoi(next), 0, 1000); // 0: unlimited
+        else if (SDL_strcmp(a, "--upscaler") == 0 && next) // off | fsr | fsr4 | dlss | metalfx
+            v.upscaler = SDL_strcmp(next, "fsr") == 0 || SDL_strcmp(next, "fsr3") == 0 ? 1 : SDL_strcmp(next, "dlss") == 0 ? 2
+                       : SDL_strcmp(next, "metalfx") == 0 ? 3 : SDL_strcmp(next, "fsr4") == 0 ? 4 : 0;
+        else if (SDL_strcmp(a, "--upscale-mode") == 0 && next) { // native | quality | balanced | performance | ultra
+            static const char* const kModes[] = {"native", "quality", "balanced", "performance", "ultra"};
+            for (int k = 0; k < 5; ++k)
+                if (SDL_strcmp(next, kModes[k]) == 0) v.upscaleMode = k;
+        } else if (SDL_strcmp(a, "--sharpness") == 0 && next) v.sharpness = std::clamp(SDL_atoi(next), 0, 100);
+        else if (SDL_strcmp(a, "--hd-textures") == 0) v.hdTextures = true;
+        else if (SDL_strcmp(a, "--smooth-models") == 0 && next) {
+            const int l = SDL_atoi(next);
+            v.smoothModels = l == 2 || l == 3 ? l : 0;
+        }
+    }
+}
+
+} // namespace crapp
+
+using namespace crapp;
+
+// The game as the setup (platform/setup.hpp) knows it: the first start's on a PC, a Vita dump copied
+// into vita/ on any start
+static cr::SetupGame crSetupGame() {
+    cr::SetupGame setup;
+    setup.title = "Chaos Rings Omega", setup.port = "CRO-U", setup.vitaId = "PCSG00499", setup.trilogyDir = "CRO";
+    setup.trilogyAddon = "DIESELOM00ADDCON"; // (the Prequel Trilogy keeps the game's data in its add-on)
+    setup.obbHint = "main.110.com.square_enix.chaosringsomega.googleplay.obb";
+    setup.package = "com.square_enix.chaosringsomega.googleplay";
+    setup.iosOk = [](const std::string& p) {
+        const char* args[] = {"chaosringsomega", "--data", p.c_str()};
+        return !cr::findDataDir(3, const_cast<char**>(args)).empty();
+    };
+    setup.androidOk = [](const std::string& p) {
+        cr::ObbArchive probe;
+        return findAndroid(p, probe, nullptr);
+    };
+    setup.vitaOk = [](const std::string& p) {
+        for (const char* rel : {"CRO/resources/cro.psarc", "resources/cro.psarc", "cro.psarc"})
+            if (SDL_GetPathInfo((p + rel).c_str(), nullptr)) return true;
+        return false;
+    };
+    // A fan translation (#11): a rePatch's PCSG00499/ with the whole cro.psarc (its English replaced), or the
+    // files themselves (sys.evt, the areas' .evt) - a language of its own beside the release's
+    // (openFanTranslation), never asked for in the setup: its .7z / .rar / .zip dropped into translation/
+    // is unpacked there (translation/<code>/)
+    static const char* const kFanFiles[] = {"CRO/resources/cro.psarc", "resources/cro.psarc", "cro.psarc", "sys.evt",
+                                           "CRO/resources/sys.evt", "resources/sys.evt"};
+    setup.patchOk = [](const std::string& p) {
+        for (const char* rel : kFanFiles)
+            if (SDL_GetPathInfo((p + rel).c_str(), nullptr)) return true;
+        return false;
+    };
+    setup.untranslated = [](const std::string&) { return false; };
+    setup.patchName = [](const std::string& p) {
+        for (const char* rel : kFanFiles) {
+            std::vector<uint8_t> sys;
+            const std::string f = p + rel;
+            if (SDL_strstr(rel, ".psarc")) {
+                cr::PsarcArchive a;
+                if (!a.open(f) || !a.read("sys.evt", sys)) continue;
+            } else if (!cr::readFile(f, sys)) continue;
+            return cr::fanLanguageCode(sys);
+        }
+        return std::string();
+    };
+    return setup;
+}
+
+// The desktop log file (from CR3-U: its Windows build is a GUI app with no console, so a start that
+// goes wrong left nothing to read): SDL's log teed into chaosrings.log in the profile folder, the
+// previous start's kept as chaosrings.prev.log - not on the phones, not for captures, tests, exports
+namespace logfile {
+SDL_LogOutputFunction chained = nullptr;
+void* chainedData = nullptr;
+FILE* file = nullptr;
+std::mutex lock;
+void output(void* userdata, int category, SDL_LogPriority priority, const char* message) {
+    (void)userdata;
+    if (chained) chained(chainedData, category, priority, message);
+    std::lock_guard<std::mutex> guard(lock);
+    if (!file) return;
+    static const char* const kLevel[] = {"", "trace", "verbose", "debug", "info", "warn", "error", "critical"};
+    const int level = int(priority);
+    std::fprintf(file, "%s: %s\n", level >= 0 && level < 8 ? kLevel[level] : "log", message);
+    std::fflush(file);
+}
+void start(int argc, char** argv) {
+#if defined(SDL_PLATFORM_ANDROID)
+    (void)argc, (void)argv;
+#else // (iOS's too: into the app's Documents - the game folder, seen in the Files app and over USB - no console there)
+    if (file) return; // (a start run again - after the setup, Look again -: the same log)
+    for (int i = 1; i < argc; ++i)
+        for (const char* f : {"--capture", "--selftest", "--explore", "--export-textures", "--export-models"})
+            if (SDL_strcmp(argv[i], f) == 0) return;
+#ifdef SDL_PLATFORM_IOS
+    const std::vector<std::string> g = cr::gameFolders();
+    const std::string dir = g.empty() ? cr::saveDir() : g.front();
+#else
+    const std::string dir = cr::saveDir();
+#endif
+    if (dir.empty()) return;
+    const std::string now = dir + "chaosrings.log", prev = dir + "chaosrings.prev.log";
+    SDL_RemovePath(prev.c_str());
+    SDL_RenamePath(now.c_str(), prev.c_str());
+    file = std::fopen(now.c_str(), "w");
+    if (!file) return;
+    SDL_GetLogOutputFunction(&chained, &chainedData);
+    SDL_SetLogOutputFunction(output, nullptr);
+#endif
+}
+} // namespace logfile
+
+SDL_AppResult SDL_AppInit(void** state, int argc, char** argv) {
+    logfile::start(argc, argv);
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    SDL_SetAppMetadata("Chaos Rings Omega HD (reimplementation)", "0.1", "local.preservation.chaosringsomega");
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD)) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_Init: %s", SDL_GetError());
+        return SDL_APP_FAILURE;
+    }
+
+    auto* app = new App;
+    *state = app;
+#if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS)
+    { // the game folder's places made on every start - to be seen and filled over USB, an iPhone's in the Files app
+      // (Info.plist's UIFileSharingEnabled / LSSupportsOpeningDocumentsInPlace share its Documents; Files shows an
+      // app's folder only once there is something in it)
+        const std::vector<std::string> g = cr::gameFolders();
+        if (!g.empty())
+            for (const char* f : {"ios", "android", "vita", "font"}) SDL_CreateDirectory((g.front() + f).c_str());
+    }
+#endif
+
+    // A release copied in by hand as it comes - an .ipa into ios/, an .xapk / .apks into android/ -:
+    // unpacked there first, with a progress window, so this start finds it as it would the files
+    // themselves (platform/setup.hpp) - no first-start setup, no other start. Not for a copy given
+    // (--data / CR_DATA; --android / CR_ANDROID); a capture's, a test's: logged, no messages
+    {
+        bool quiet = false, dataGiven = SDL_getenv("CR_DATA") != nullptr, androidGiven = SDL_getenv("CR_ANDROID") != nullptr;
+        for (int i = 1; i < argc; ++i) {
+            for (const char* f : {"--capture", "--selftest", "--explore", "--export-textures", "--export-models"})
+                if (SDL_strcmp(argv[i], f) == 0) quiet = true;
+            if (SDL_strcmp(argv[i], "--data") == 0) dataGiven = true;
+            if (SDL_strcmp(argv[i], "--android") == 0) androidGiven = true;
+        }
+        if (!dataGiven) // (an iPhone's too: the .ipa copied into the Files app's ios/)
+            for (const std::string& place : cr::gameFolders())
+                if (cr::installDroppedIpa(crSetupGame(), place, quiet)) break;
+        if (!androidGiven)
+            for (const std::string& place : cr::gameFolders())
+                if (cr::installDroppedAndroid(crSetupGame(), place, quiet)) break;
+    }
+    // Your copy, found by itself (platform/paths.hpp): ios/, android/ and vita/ in the game folder
+    // (beside the program, the .app or the AppImage; on Android its folder on the shared storage) -
+    // the iOS data the game, the others its add-ons (each switched off in Options), else the Vita
+    // copy alone, else the Android release alone
+    app->dataDir = cr::findDataDir(argc, argv);
+    const std::string beside = [] {
+        const char* b = SDL_GetBasePath();
+        std::string s = b ? b : "";
+        if (!s.empty() && s.back() != '/') s += '/';
+        return s;
+    }();
+    auto isDir = [](const std::string& p) {
+        SDL_PathInfo info;
+        return SDL_GetPathInfo(p.c_str(), &info) && info.type == SDL_PATHTYPE_DIRECTORY;
+    };
+    // a release folder that opens: vita/ (or the folders below it), android/ ...
+    auto found = [](const char* kind, const std::function<bool(const std::string&)>& opens) {
+        for (const std::string& r : cr::releaseFolders(kind))
+            if (opens(r)) return r;
+        return std::string();
+    };
+    auto vitaThere = [](const std::string& p) {
+        for (const char* rel : {"CRO/resources/cro.psarc", "resources/cro.psarc", "cro.psarc"})
+            if (SDL_GetPathInfo((p + rel).c_str(), nullptr)) return true;
+        return false;
+    };
+    auto androidThere = [](const std::string& p) {
+        cr::ObbArchive probe;
+        return findAndroid(p, probe, nullptr);
+    };
+    // A voiced iPhone release's data (its voice banks, no _ipad art); 3.1.0's iPad data has the
+    // voices with its _ipad sheets
+    app->phoneData = SDL_GetPathInfo((app->dataDir + "voiceevnt.bin").c_str(), nullptr) &&
+                     !SDL_GetPathInfo((app->dataDir + "window_ipad.mct").c_str(), nullptr);
+    // --vita <PCSG00499 folder | cro.psarc> (or CR_VITA, else settings.ini's vita=; --vita none:
+    // without): the Vita release's assets. With no iOS data, the Vita copy alone - also given as
+    // --data - is the game (vitaOnly)
+    std::string vitaArg;
+    bool vitaGiven = false;
+    for (int i = 1; i + 1 < argc; ++i)
+        if (SDL_strcmp(argv[i], "--vita") == 0) vitaArg = argv[i + 1], vitaGiven = true;
+    if (!vitaGiven)
+        if (const char* env = SDL_getenv("CR_VITA")) vitaArg = env, vitaGiven = true;
+    if (!vitaGiven) vitaArg = storedVitaPath();
+    app->vitaPath = vitaArg == "none" ? std::string() : vitaArg; // (kept for settings.ini even if it fails to open)
+    std::string vitaBeside; // (found in vita/: used, not written to settings.ini)
+    if (!vitaGiven && app->vitaPath.empty()) { // (a Vita dump copied into vita/ - a phone's way -, its files encrypted: decrypted into place first)
+        bool quiet = false; // (a capture's, a test's: logged, no messages)
+        for (int i = 1; i < argc; ++i)
+            for (const char* f : {"--capture", "--selftest", "--explore", "--export-textures", "--export-models"})
+                if (SDL_strcmp(argv[i], f) == 0) quiet = true;
+        for (const std::string& place : cr::gameFolders()) {
+            cr::SetupResult got;
+            if (cr::installDroppedVita(crSetupGame(), place, got, quiet)) break;
+        }
+    }
+    if (!vitaGiven && app->vitaPath.empty()) vitaBeside = found("vita", vitaThere);
+    if (app->dataDir.empty()) {
+        std::string dataArg;
+        for (int i = 1; i + 1 < argc; ++i)
+            if (SDL_strcmp(argv[i], "--data") == 0) dataArg = argv[i + 1];
+        for (const std::string& p : {dataArg, app->vitaPath, vitaBeside}) {
+            if (p.empty()) continue;
+            app->vitaOnly = true;
+            if (openVita(*app, p)) break;
+            app->vitaOnly = false;
+        }
+        if (app->vitaOnly) SDL_Log("data: the Vita copy alone (%s)", app->vitaRoot.c_str());
+        // else the Android release alone (--data / --android / CR_ANDROID / settings.ini's android=
+        // / android/ beside the build: a folder with its main.*.obb and its APK, or the OBB)
+        if (!app->vitaOnly) {
+            std::vector<std::string> tries = {dataArg};
+            for (int i = 1; i + 1 < argc; ++i)
+                if (SDL_strcmp(argv[i], "--android") == 0) tries.push_back(argv[i + 1]);
+            if (const char* env = SDL_getenv("CR_ANDROID")) tries.push_back(env);
+            tries.push_back(storedSetting("android="));
+            tries.push_back(found("android", androidThere));
+            for (const std::string& p : tries) {
+                if (p.empty() || p == "none") continue;
+                app->androidOnly = true;
+                if (openAndroid(*app, p)) break;
+                app->androidOnly = false;
+            }
+            if (app->androidOnly) {
+                // (3.1.0's data: the voices with the _ipad sheets - an iPad's)
+                app->phoneData = app->android.contains("voiceevnt.bin") && !app->android.contains("window_ipad.mct");
+                SDL_Log("data: the Android release alone (%s)", app->android.path().c_str());
+            }
+        }
+    } else if (!app->vitaPath.empty())
+        openVita(*app, app->vitaPath);
+    else if (!vitaBeside.empty()) {
+        openVita(*app, vitaBeside);
+        app->vitaPath.clear(); // (openVita takes it as the setting)
+    }
+    if (app->vitaOnly && app->vitaPath == app->vitaLoaded && app->vitaLoaded == vitaBeside) app->vitaPath.clear();
+    // --android <folder | main.*.obb> (or CR_ANDROID, else settings.ini's android=; none: without):
+    // the Android release's expansion file, its table from the APK beside it
+    {
+        std::string a;
+        bool given = false;
+        for (int i = 1; i + 1 < argc; ++i)
+            if (SDL_strcmp(argv[i], "--android") == 0) a = argv[i + 1], given = true;
+        if (!given)
+            if (const char* env = SDL_getenv("CR_ANDROID")) a = env, given = true;
+        if (!given) a = storedSetting("android=");
+        if (!app->androidOnly) app->androidPath = a == "none" ? std::string() : a;
+        if (!app->androidPath.empty() && !app->vitaOnly && !app->androidOnly) openAndroid(*app, app->androidPath);
+        else if (!given && a.empty() && !app->vitaOnly && !app->androidOnly) // (found in android/: used, not written to settings.ini)
+            if (const std::string f = found("android", androidThere); !f.empty() && openAndroid(*app, f)) app->androidPath.clear();
+    }
+    if (const char* sd = SDL_getenv("CR_SAVE_DIR")) { // save.dat / resume.dat elsewhere (tests)
+        app->saveDirOverride = sd;
+        if (!app->saveDirOverride.empty() && app->saveDirOverride.back() != '/') app->saveDirOverride += '/';
+    }
+    // the HD textures: textures/hd/ in the game folder (CR_HD_TEXTURES elsewhere); the older
+    // hd-textures/ beside the program or in the profile folder while there is no textures/hd/
+    bool hdBundled = false;
+    if (const char* hd = SDL_getenv("CR_HD_TEXTURES")) app->hdDir = hd;
+    else if (isDir(cr::texturesFolder("hd"))) app->hdDir = cr::texturesFolder("hd"), hdBundled = true;
+    else if (!beside.empty() && isDir(beside + "hd-textures")) app->hdDir = beside + "hd-textures", hdBundled = true;
+    else if (isDir(cr::saveDir() + "hd-textures")) app->hdDir = cr::saveDir() + "hd-textures";
+    else app->hdDir = cr::texturesFolder("hd");
+    if (!app->hdDir.empty() && app->hdDir.back() != '/') app->hdDir += '/';
+    // the replacement models: models/hd/ in the game folder (CR_HD_MODELS elsewhere)
+    if (const char* hm = SDL_getenv("CR_HD_MODELS")) app->modelsDir = hm;
+    else app->modelsDir = cr::modelsFolder("hd");
+    if (!app->modelsDir.empty() && app->modelsDir.back() != '/') app->modelsDir += '/';
+    startUiText(*app); // (the setup's dialogs in the player's language)
+    if (app->dataDir.empty()) {
+        const std::vector<std::string> g = cr::gameFolders();
+        // The first start without a copy: where is it? (platform/setup.hpp - what's chosen copied into
+        // the game folder's ios/, android/, vita/: found as on any start - a phone's too)
+        static bool setupAsked = false;
+        bool plain = true; // (not a test's or a tool's run)
+        for (int i = 1; i < argc; ++i)
+            for (const char* f : {"--capture", "--selftest", "--explore", "--export-textures", "--export-models", "--data", "--vita", "--android"})
+                if (SDL_strcmp(argv[i], f) == 0) plain = false;
+        if (!setupAsked && (plain || cr::setupScripted()) && !SDL_getenv("CR_DATA")) {
+            setupAsked = true;
+            const cr::SetupGame setup = crSetupGame();
+            cr::SetupResult got;
+#if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS)
+            const std::string fallback; // (a phone's game folder is always its own - an iPhone's Documents: no other)
+#else
+            const std::string fallback = cr::saveDir();
+#endif
+            if (!cr::runSetup(setup, g.empty() ? cr::saveDir() : g.front(), fallback, got)) return SDL_APP_SUCCESS; // (Quit)
+            SDL_Log("setup: iOS %s, Android %s, Vita %s", got.ios.c_str(), got.android.c_str(), got.vita.c_str());
+            if (cr::setupScripted()) { // (a test's: the setup alone - whether a start finds the copy now)
+                const char* noArgs[] = {argv[0]};
+                const std::string d = cr::findDataDir(1, const_cast<char**>(noArgs));
+                const bool found = !d.empty() || !cr::releaseFolders("android").empty() || !cr::releaseFolders("vita").empty();
+                SDL_Log("setup: the game: %s", found ? (d.empty() ? "android/ or vita/" : d.c_str()) : "(none)");
+                return found ? SDL_APP_SUCCESS : SDL_APP_FAILURE;
+            }
+            delete app;
+            *state = nullptr;
+            return SDL_AppInit(state, argc, argv); // (found now, as on any start)
+        }
+        bool plainStart = true; // (a test's, a tool's: the message alone, nothing waited for)
+        for (int i = 1; i < argc; ++i)
+            for (const char* f : {"--capture", "--selftest", "--explore", "--export-textures", "--export-models"})
+                if (SDL_strcmp(argv[i], f) == 0) plainStart = false;
+#ifdef SDL_PLATFORM_IOS
+        const std::string here = "the app's folder in the Files app (On My iPhone / iPad > Chaos Rings Omega), or in Finder with "
+                                 "the device connected (Files)"; // (its Documents: UIFileSharingEnabled)
+#else
+        const std::string here = g.empty() ? std::string("(no folder)") : g.front();
+#endif
+        std::string msg = "Could not find your copy of the game.\n\nPut any one of these in the folder here, then Look again:\n" + here +
+                          "\n\n  ios/      the iPad's ChaosRingsOmegaHDeng.app, or its .ipa (unpacked there)"
+                          "\n  android/  the Android release's main.110.com.square_enix.chaosringsomega.googleplay.obb and its APK,"
+                          "\n            or its .xapk / .apks (unpacked there)"
+                          "\n  vita/     the Vita's PCSG00499 folder, or a NoNpDrm dump's folder (the Prequel Trilogy's with its"
+                          "\n            addcont/ beside its app/: decrypted there)\n\nAlso looked in:";
+        for (size_t k = 1; k < g.size(); ++k) msg += "\n" + g[k];
+        msg += "\n\nThe README's \"Your copy\" has the details.";
+        SDL_Log("data: no copy of the game found");
+        static const SDL_MessageBoxButtonData kButtons[] = {
+            {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Look again"},
+            {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Quit"},
+        };
+        const SDL_MessageBoxData box{SDL_MESSAGEBOX_ERROR, nullptr, "Chaos Rings Omega", msg.c_str(), 2, kButtons, nullptr};
+        int pressed = 0;
+        if (plainStart && SDL_ShowMessageBox(&box, &pressed) && pressed == 1) { // (what was put in meanwhile: found - unpacked, decrypted - as on any start)
+            delete app;
+            *state = nullptr;
+            return SDL_AppInit(state, argc, argv);
+        }
+        if (!plainStart) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Chaos Rings Omega", msg.c_str(), nullptr);
+        return SDL_APP_FAILURE;
+    }
+
+    // --renderer vulkan | gl (or CR_RENDERER): Vulkan by default, OpenGL if Vulkan can't start
+    cr::Backend want = cr::Backend::Vulkan;
+    const char* choice = SDL_getenv("CR_RENDERER");
+    for (int i = 1; i + 1 < argc; ++i)
+        if (SDL_strcmp(argv[i], "--renderer") == 0) choice = argv[i + 1];
+    if (choice && (SDL_strcasecmp(choice, "gl") == 0 || SDL_strcasecmp(choice, "opengl") == 0)) want = cr::Backend::OpenGL;
+    // (the graphics-recovery self-test replaces the GL context - docs/GRAPHICS_RECOVERY.md - so it starts on
+    // OpenGL unless a renderer is named: under Vulkan there is no context to lose)
+    if (!choice && SDL_getenv("CR_SELFTEST_GRAPHICS")) want = cr::Backend::OpenGL;
+    cr::useBundledVulkan(); // (macOS: the .app's own loader)
+    for (cr::Backend b : {want, cr::Backend::OpenGL}) {
+        const uint64_t flags = cr::Renderer::windowFlags(b);
+        if (!flags) continue; // not built in
+        app->window = SDL_CreateWindow("Chaos Rings Omega", 1024, 768,
+                                       SDL_WindowFlags(flags) | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
+#if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS)
+                                           | SDL_WINDOW_FULLSCREEN // (the system's bars hidden from the start)
+#endif
+                                       );
+        if (!app->window) {
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_CreateWindow: %s", SDL_GetError());
+            continue;
+        }
+#ifdef CR_HAVE_VULKAN
+        { // FSR 4's files (AMD's DLLs, Linux's ffx-vk-linux): fsr4/ in the game folder, beside the executable, CR_FSR4_DIR
+            std::vector<std::string> dirs;
+            if (const char* env = SDL_getenv("CR_FSR4_DIR"); env && *env) dirs.push_back(env);
+            for (const std::string& g : cr::gameFolders()) dirs.push_back(g + (g.empty() || g.back() == '/' || g.back() == '\\' ? "" : "/") + "fsr4/");
+            if (const char* base = SDL_GetBasePath()) dirs.push_back(std::string(base) + "fsr4/");
+            cr::setFsr4Dirs(dirs);
+        }
+#endif
+        if (app->renderer.init(app->window, b)) {
+            app->rendererReady = true;
+            break;
+        }
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "%s renderer failed to start", cr::backendName(b));
+        SDL_DestroyWindow(app->window);
+        app->window = nullptr;
+        if (b == cr::Backend::OpenGL) break;
+    }
+    if (!app->rendererReady) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "no renderer could start");
+        return SDL_APP_FAILURE;
+    }
+    if (!app->clock.start()) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "lifecycle clock: %s", SDL_GetError());
+        return SDL_APP_FAILURE;
+    }
+    app->gameThread = SDL_GetCurrentThreadID();
+    app->inputCancel.start(SDL_GetWindowID(app->window));
+    SDL_Log("renderer: %s", app->renderer.description().c_str());
+    // Captures and tests start from the original presentation; the command line can change it
+    videoArgs(*app, argc, argv);
+    applyVideo(*app);
+    SDL_Log("data: %s", app->dataDir.c_str());
+
+    if (app->vitaOnly) // the archive's files, by their iOS names (.gxt as .mct)
+        for (const std::string& n : app->vita.names()) {
+            const std::string name = n.size() > 4 && n.compare(n.size() - 4, 4, ".gxt") == 0 ? n.substr(0, n.size() - 4) + ".mct" : n;
+            collectAssets(app, nullptr, name.c_str());
+        }
+    else if (app->androidOnly) // its files, as they are named
+        for (const std::string& n : app->android.names()) collectAssets(app, nullptr, n.c_str());
+    else SDL_EnumerateDirectory(app->dataDir.c_str(), collectAssets, app);
+    { // a fan translation in translation/ (one dropped there as its archive first unpacked): a language of its own (#11)
+        const char* given = nullptr;
+        bool quiet = false; // (a capture's, a test's: logged, no messages)
+        for (int i = 1; i < argc; ++i) {
+            if (i + 1 < argc && SDL_strcmp(argv[i], "--translation") == 0) given = argv[i + 1];
+            for (const char* f : {"--capture", "--selftest", "--explore", "--export-textures", "--export-models"})
+                if (SDL_strcmp(argv[i], f) == 0) quiet = true;
+        }
+        if (!given) given = SDL_getenv("CR_TRANSLATION");
+        if (!given || !*given)
+            for (const std::string& place : cr::gameFolders())
+                if (cr::installDroppedPatch(crSetupGame(), place, quiet)) break;
+        openFanTranslation(*app, given ? given : "");
+    }
+    app->systemText.load(app->dataDir);
+    // The game's text in every language: a system font (CR_FONT overrides), else the 8x8 font
+    if (cr::loadSystemFont(app->font)) SDL_Log("font: %s%s", app->font.path().c_str(), cr::isOwnFont(app->font.path()) ? " (font/)" : "");
+    else SDL_Log("no CJK font found (set CR_FONT): Japanese, Chinese and Korean text unavailable");
+    // (the options menu is the engine's own, column-aligned for the 8x8 font)
+    for (cr::Hud* h : {&app->dialogueHud, &app->promptHud, &app->itemHud, &app->choiceHud, &app->nameHud,
+                       &app->pageHud, &app->battleHud})
+        h->setFont(&app->font);
+    for (cr::Hud& h : app->lineHud) h.setFont(&app->font);
+    // --language n (or CR_LANGUAGE): 0 Japanese, 1 English, ... 7 Korean (cr::kLanguageName)
+    int languageArg = -1;
+    if (const char* env = SDL_getenv("CR_LANGUAGE")) languageArg = SDL_atoi(env);
+    for (int i = 1; i + 1 < argc; ++i)
+        if (SDL_strcmp(argv[i], "--language") == 0) languageArg = SDL_atoi(argv[i + 1]);
+    if (languageArg >= 0) app->fanText = languageArg == cr::kLanguages, app->language = app->fanText ? 1 : languageArg; // (8: the fan translation)
+    applyLanguage(*app);
+    const bool hdTexturesAtFirstUpload = app->video.hdTextures; // (the UI atlases', reloaded after loadMix if it changes)
+    {
+        cr::Image wi;
+        if (loadImage(*app, "window.mct", wi, &app->androidWindow)) app->windowTex = app->renderer.upload(wi), noteWindowAtlas(*app, wi);
+        cr::Image ci;
+        if (loadImage(*app, "window_cutin.mct", ci)) app->cutinTex = app->renderer.upload(ci);
+    }
+    std::sort(app->textures.begin(), app->textures.end());
+    std::sort(app->models.begin(), app->models.end());
+    std::sort(app->maps.begin(), app->maps.end());
+    SDL_Log("%zu textures, %zu models", app->textures.size(), app->models.size());
+
+    for (int i = 1; i < argc; ++i)
+        if (SDL_strcmp(argv[i], "--no-player") == 0) app->showPlayer = false;
+    for (int i = 1; i < argc; ++i)
+        if (SDL_strcmp(argv[i], "--no-props") == 0) app->showProps = false;
+    for (int i = 1; i + 1 < argc; ++i)
+        if (SDL_strcmp(argv[i], "--message") == 0) app->captureMessage = SDL_atoi(argv[i + 1]);
+    for (int i = 1; i < argc; ++i)
+        if (SDL_strcmp(argv[i], "--volume-menu") == 0) app->captureOptions = true;
+        else if (SDL_strcmp(argv[i], "--video-menu") == 0) app->captureOptions = true, app->optionsPage = 2;
+    for (int i = 1; i + 1 < argc; ++i)
+        if (SDL_strcmp(argv[i], "--options-page") == 0) app->captureOptions = true, app->optionsPage = SDL_atoi(argv[i + 1]) - 1;
+    for (int i = 1; i < argc; ++i)
+        if (SDL_strcmp(argv[i], "--new-game") == 0) app->newGame = true;
+        else if (SDL_strcmp(argv[i], "--camp") == 0) app->captureMenu = 1;
+        else if (SDL_strcmp(argv[i], "--char-select") == 0) app->captureMenu = 4;
+        else if (SDL_strcmp(argv[i], "--world-select") == 0) app->captureMenu = 8;
+        else if (SDL_strcmp(argv[i], "--last-battle") == 0) app->captureMenu = 9;
+        else if (SDL_strcmp(argv[i], "--scenarios") == 0) app->captureMenu = 5;
+        else if (SDL_strcmp(argv[i], "--collection") == 0) app->captureMenu = 10;
+        else if (SDL_strcmp(argv[i], "--puzzle-dump") == 0) app->captureMenu = 11;
+        else if (SDL_strcmp(argv[i], "--door-dump") == 0) app->captureMenu = 12;
+        else if (SDL_strcmp(argv[i], "--manual") == 0) app->captureMenu = 6;
+        else if (SDL_strcmp(argv[i], "--title") == 0) app->captureTitle = true;
+    for (int i = 1; i < argc; ++i) {
+        if (SDL_strcmp(argv[i], "--no-encounters") == 0) app->noEncounters = true;
+        if (i + 1 < argc && SDL_strcmp(argv[i], "--field-speed") == 0) app->fieldSpeed = std::clamp(SDL_atoi(argv[i + 1]), 1, 5);
+        if (i + 1 < argc && SDL_strcmp(argv[i], "--battle-speed") == 0) app->battleSpeed = std::clamp(SDL_atoi(argv[i + 1]), 1, 5);
+        if (SDL_strcmp(argv[i], "--no-environment-effects") == 0) app->environmentEffects = false;
+    }
+    if (!app->battleData.load(app->dataDir)) SDL_Log("no battle data in sys.evt: battles unavailable");
+    if (!app->battleActions.load(app->dataDir)) SDL_Log("no battle actions in sys.evt");
+    { // the voiced releases' battle-voice table (sys.evt section +0x40, 13 speakers x 1000 s16)
+        std::vector<uint8_t> f;
+        if (cr::readFile(app->dataDir + "sys.evt", f) && f.size() >= 0x80) {
+            auto u32 = [&](size_t p) { return uint32_t(f[p]) | uint32_t(f[p + 1]) << 8 | uint32_t(f[p + 2]) << 16 | uint32_t(f[p + 3]) << 24; };
+            const uint32_t at = u32(0x40);
+            if (at && at < f.size()) {
+                uint32_t end = uint32_t(f.size());
+                for (size_t h = 0; h < 0x80; h += 4)
+                    if (const uint32_t o = u32(h); o > at && o < end) end = o;
+                for (uint32_t q = at; q + 2 <= end; q += 2) app->battleVoiceTable.push_back(int16_t(f[q] | f[q + 1] << 8));
+                SDL_Log("battle voices: %zu situations", app->battleVoiceTable.size());
+            }
+        }
+    }
+    if (!app->itemTable.load(app->dataDir)) SDL_Log("no item table in sys.evt: shops unavailable");
+    for (int i = 1; i + 1 < argc; ++i)
+        if (SDL_strcmp(argv[i], "--frames") == 0) app->captureFrames = SDL_atoi(argv[i + 1]);
+        else if (SDL_strcmp(argv[i], "--settle-fps") == 0) app->captureSettleFps = std::clamp(SDL_atoi(argv[i + 1]), 0, 1000);
+        else if (SDL_strcmp(argv[i], "--settle") == 0) app->captureSettle = std::clamp(SDL_atoi(argv[i + 1]), 0, 1000);
+        else if (SDL_strcmp(argv[i], "--event") == 0) app->captureEvent = SDL_atoi(argv[i + 1]);
+        else if (SDL_strcmp(argv[i], "--area") == 0) app->captureArea = SDL_atoi(argv[i + 1]);
+        else if (SDL_strcmp(argv[i], "--give-items") == 0)
+            for (const char* p = argv[i + 1]; *p;) {
+                const int a = SDL_atoi(p);
+                while (*p && *p != ',' && *p != '-') ++p;
+                int b = a;
+                if (*p == '-') { b = SDL_atoi(++p); while (*p && *p != ',') ++p; }
+                app->captureItems.push_back({a, b});
+                if (*p == ',') ++p;
+            }
+        else if (SDL_strcmp(argv[i], "--set-flags") == 0)
+            for (const char* p = argv[i + 1]; *p;) {
+                app->captureFlags.push_back(SDL_atoi(p));
+                while (*p && *p != ',') ++p;
+                if (*p == ',') ++p;
+            }
+        else if (SDL_strcmp(argv[i], "--title-new") == 0) app->captureTitlePair = std::clamp(SDL_atoi(argv[i + 1]), 1, 2);
+        else if (SDL_strcmp(argv[i], "--scenario") == 0) app->captureScenario = std::clamp(SDL_atoi(argv[i + 1]), 0, 1);
+        else if (SDL_strcmp(argv[i], "--talk-portrait") == 0) app->captureTalk = SDL_atoi(argv[i + 1]);
+        else if (SDL_strcmp(argv[i], "--save-screen") == 0)
+            app->captureMenu = SDL_strcmp(argv[i + 1], "load") == 0 ? 3 : SDL_strcmp(argv[i + 1], "clear") == 0 ? 7 : 2;
+        else if (SDL_strcmp(argv[i], "--shop") == 0) app->captureShop = argv[i + 1];
+        else if (SDL_strcmp(argv[i], "--battle-view") == 0) app->captureBattleView = argv[i + 1];
+        else if (SDL_strcmp(argv[i], "--camp-view") == 0) app->captureCampView = argv[i + 1];
+        else if (SDL_strcmp(argv[i], "--field-menu") == 0) app->captureFieldMenu = argv[i + 1];
+        else if (SDL_strcmp(argv[i], "--touch-pad") == 0) app->captureTouchPad = argv[i + 1];
+        else if (SDL_strcmp(argv[i], "--scene-fx") == 0 && i + 2 < argc) {
+            app->captureSceneFx[0] = SDL_atoi(argv[i + 1]);
+            app->captureSceneFx[1] = SDL_atoi(argv[i + 2]);
+            if (i + 3 < argc && argv[i + 3][0] >= '0' && argv[i + 3][0] <= '9') app->captureSceneFx[2] = SDL_atoi(argv[i + 3]);
+        }
+        else if (SDL_strcmp(argv[i], "--settle-moving") == 0) {
+            app->captureSettle = std::clamp(SDL_atoi(argv[i + 1]), 0, 1000);
+            app->captureSettleMoving = true;
+        }
+    for (int i = 1; i + 2 < argc; ++i)
+        if (SDL_strcmp(argv[i], "--battle") == 0) {
+            app->captureBattle[0] = SDL_atoi(argv[i + 1]);
+            app->captureBattle[1] = SDL_atoi(argv[i + 2]);
+        }
+    for (int i = 1; i + 2 < argc; ++i)
+        if (SDL_strcmp(argv[i], "--at") == 0) {
+            app->captureAt[0] = float(SDL_atof(argv[i + 1]));
+            app->captureAt[1] = float(SDL_atof(argv[i + 2]));
+        }
+    for (int i = 1; i < argc; ++i)
+        if (SDL_strcmp(argv[i], "--win-battles") == 0) app->captureWinBattles = true;
+    for (int i = 1; i < argc; ++i)
+        if (SDL_strcmp(argv[i], "--models") == 0) app->mode = Mode::Models;
+        else if (SDL_strcmp(argv[i], "--maps") == 0) app->mode = Mode::Maps;
+    if (SDL_getenv("CR_OP_TRACE")) { // (debugging: every script instruction and native call)
+        cr::setEventTrace([](size_t pc, int op) { std::printf("  op %#zx: %d\n", pc, op); });
+        cr::setNativeTrace([](int id, const int32_t* a) {
+            std::printf("  call %d (%d %d %d %d %d %d %d %d %d %d %d)\n", id, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10]);
+        });
+    }
+    for (int i = 1; i < argc; ++i) {
+        if (SDL_strcmp(argv[i], "--capture") == 0 && i + 2 < argc) {
+            SDL_SetLogPriorities(SDL_LOG_PRIORITY_WARN);
+            return runCapture(*app, argv[i + 1], argv[i + 2]) ? SDL_APP_FAILURE : SDL_APP_SUCCESS;
+        }
+        if (SDL_strcmp(argv[i], "--capture-model") == 0 && i + 2 < argc) { // name out.bmp [yaw pitch zoom]
+            SDL_SetLogPriorities(SDL_LOG_PRIORITY_WARN);
+            App& a = *app;
+            a.persist = false;
+            int idx = -1;
+            for (size_t m = 0; m < a.models.size(); ++m)
+                if (a.models[m] == argv[i + 1]) idx = int(m);
+            if (idx < 0) { std::printf("no model %s\n", argv[i + 1]); return SDL_APP_FAILURE; }
+            setMode(a, Mode::Models);
+            showModel(a, idx);
+            if (i + 3 < argc && argv[i + 3][0] != '-') a.yaw = float(SDL_atof(argv[i + 3]));
+            if (i + 4 < argc && argv[i + 4][0] != '-') a.pitch = float(SDL_atof(argv[i + 4]));
+            if (i + 5 < argc && argv[i + 5][0] != '-') a.zoom = float(SDL_atof(argv[i + 5]));
+            a.hideHud = true;
+            for (int f = 0; f < 3; ++f) { a.lastTicks = 0; drawFrame(a, false); }
+            saveFrame(a, argv[i + 2]);
+            std::printf("model %s: radius %.1f, %zu meshes\n", argv[i + 1], a.model.radius, a.model.meshes.size());
+            return SDL_APP_SUCCESS;
+        }
+        if (SDL_strcmp(argv[i], "--explore") == 0) {
+            SDL_SetLogPriorities(SDL_LOG_PRIORITY_WARN);
+            // --explore n [scenario]: 1 starts the second scenario
+            return runExplore(*app, i + 1 < argc ? SDL_atoi(argv[i + 1]) : 200, i + 2 < argc ? SDL_atoi(argv[i + 2]) : 0)
+                       ? SDL_APP_FAILURE : SDL_APP_SUCCESS;
+        }
+        if (SDL_strcmp(argv[i], "--export-models") == 0) { // [dir]: models/export/ in the game folder without one
+            SDL_SetLogPriorities(SDL_LOG_PRIORITY_WARN);
+            const char* dir = i + 1 < argc && argv[i + 1][0] != '-' ? argv[i + 1] : "";
+            return runExportModels(*app, dir) ? SDL_APP_FAILURE : SDL_APP_SUCCESS;
+        }
+        if (SDL_strcmp(argv[i], "--export-textures") == 0) { // [dir]: textures/export/ in the game folder without one
+            SDL_SetLogPriorities(SDL_LOG_PRIORITY_WARN);
+            const char* dir = i + 1 < argc && argv[i + 1][0] != '-' ? argv[i + 1] : "";
+            return runExportTextures(*app, dir) ? SDL_APP_FAILURE : SDL_APP_SUCCESS;
+        }
+        if (SDL_strcmp(argv[i], "--print-sysmsg") == 0) { // --print-sysmsg id...: system messages' text (tools)
+            for (int k = i + 1; k < argc; ++k) { // (every page's lines: " | " between lines, " || " between pages)
+                std::vector<std::vector<std::string>> pages;
+                std::string all;
+                if (app->systemText.message(SDL_atoi(argv[k]), app->language, nullptr, pages))
+                    for (size_t p = 0; p < pages.size(); ++p)
+                        for (size_t l = 0; l < pages[p].size(); ++l) all += (p && !l ? " || " : l ? " | " : "") + pages[p][l];
+                std::printf("%s: %s\n", argv[k], all.c_str());
+            }
+            return SDL_APP_SUCCESS;
+        }
+        if (SDL_strcmp(argv[i], "--print-msgs") == 0 && i + 2 < argc) { // --print-msgs area language: every event message (tools)
+            // decoded - its pages (" | " between lines, " || " between pages) and what MessageInfo says
+            cr::EventFile ef;
+            if (!ef.load(app->dataDir, SDL_atoi(argv[i + 1]))) return SDL_APP_FAILURE;
+            const int language = SDL_atoi(argv[i + 2]);
+            for (int id = 1000; id < 51000; ++id) {
+                std::vector<std::vector<std::string>> pages;
+                cr::MessageInfo mi;
+                if (!ef.message(id, language, nullptr, pages, &mi)) continue;
+                std::string all;
+                for (size_t p = 0; p < pages.size(); ++p)
+                    for (size_t l = 0; l < pages[p].size(); ++l) all += (p && !l ? " || " : l ? " | " : "") + pages[p][l];
+                std::printf("%d\t%s\tname=%d\tvoices=", id, all.c_str(), mi.nameId);
+                for (const auto& v : mi.voices) std::printf("%d@%d:%d,", v.clip, v.page, v.at);
+                std::printf("\tkept=");
+                for (const auto& k : mi.kept) std::printf("%d:%d:%d,", k.page, k.chars, k.instant ? 1 : 0);
+                std::printf("\tnoskip=");
+                for (const auto& t : mi.noSkip) std::printf("%d:%d,", t.page, t.at);
+                std::printf("\tpauses=");
+                for (const auto& pz : mi.pauses) std::printf("%d@%d:%d,", pz.frames, pz.page, pz.at);
+                std::printf("\n");
+            }
+            return SDL_APP_SUCCESS;
+        }
+        if (SDL_strcmp(argv[i], "--print-msg-shape") == 0 && i + 2 < argc) { // --print-msg-shape area id: pages / line lengths (tools)
+            cr::EventFile ef;
+            std::vector<std::vector<std::string>> pages;
+            if (ef.load(app->dataDir, SDL_atoi(argv[i + 1])) && ef.message(SDL_atoi(argv[i + 2]), 1, nullptr, pages))
+                for (size_t pg = 0; pg < pages.size(); ++pg) {
+                    std::printf("page %zu:", pg);
+                    for (const std::string& l : pages[pg]) std::printf(" %zu", l.size());
+                    std::printf("\n");
+                }
+            return SDL_APP_SUCCESS;
+        }
+        if (SDL_strcmp(argv[i], "--print-manual") == 0) { // the manual's items (419..473) against their pages (tools)
+
+            for (int item = 419; item <= 473; ++item)
+                std::printf("%d: item '%s', page %d '%s', %zu lines\n", item, itemName(*app, item).c_str(), 56000 + item - 419,
+                            manualTitle(*app, 56000 + item - 419).c_str(), manualPage(*app, 56000 + item - 419).size());
+            std::printf("intro 56040 '%s'\n", manualTitle(*app, 56040).c_str());
+            return SDL_APP_SUCCESS;
+        }
+        if (SDL_strcmp(argv[i], "--selftest") == 0) {
+            SDL_SetLogPriorities(SDL_LOG_PRIORITY_WARN); // keep per-title logging quiet
+            const int rc = runSelfTest(*app);
+            return rc ? SDL_APP_FAILURE : SDL_APP_SUCCESS;
+        }
+    }
+    for (int i = 1; i + 1 < argc; ++i) { // --map <name>: start on that field (e.g. d0108)
+        if (SDL_strcmp(argv[i], "--map") != 0) continue;
+        for (size_t m = 0; m < app->maps.size(); ++m)
+            if (app->maps[m].rfind(argv[i + 1], 0) == 0) {
+                app->mapIndex = int(m);
+                app->mode = Mode::Maps;
+                break;
+            }
+    }
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (SDL_strcmp(argv[i], "--model") != 0) continue;
+        const std::string want = argv[i + 1];
+        for (size_t m = 0; m < app->models.size(); ++m) {
+            if (app->models[m].rfind(want, 0) == 0) {
+                app->modelIndex = int(m);
+                app->mode = Mode::Models;
+                break;
+            }
+        }
+    }
+    if (hdBundled) app->video.hdTextures = true; // (the build's own: on, unless settings.ini turns it off)
+    if (!startSound(*app)) SDL_Log("sound effects unavailable");
+    else SDL_Log("%d sound effects", app->sound.entries());
+    if (!app->music.init(app->dataDir)) SDL_Log("music unavailable");
+    vitaAudio(*app);
+    loadMix(*app);
+    for (int i = 1; i < argc; ++i) // (over the stored setting; captures read it earlier)
+        if (SDL_strcmp(argv[i], "--no-environment-effects") == 0) app->environmentEffects = false;
+    videoArgs(*app, argc, argv); // the command line wins over settings.ini
+    for (int i = 1; i + 1 < argc; ++i) { // (--field-speed / --battle-speed n: over the stored setting, not saved)
+        if (SDL_strcmp(argv[i], "--field-speed") == 0) app->fieldSpeed = std::clamp(SDL_atoi(argv[i + 1]), 1, 5);
+        if (SDL_strcmp(argv[i], "--battle-speed") == 0) app->battleSpeed = std::clamp(SDL_atoi(argv[i + 1]), 1, 5);
+    }
+    applyVideo(*app);
+    // The UI atlases were uploaded before settings.ini restored hd_textures (hdBundled, loadMix):
+    // when that changed it, again, else the HD replacements stayed out until HD Textures was toggled
+    if (app->video.hdTextures != hdTexturesAtFirstUpload) {
+        cr::Image wi;
+        if (loadImage(*app, "window.mct", wi, &app->androidWindow)) {
+            app->renderer.destroy(app->windowTex);
+            app->windowTex = app->renderer.upload(wi);
+            noteWindowAtlas(*app, wi);
+        }
+        cr::Image ci;
+        if (loadImage(*app, "window_cutin.mct", ci)) {
+            app->renderer.destroy(app->cutinTex);
+            app->cutinTex = app->renderer.upload(ci);
+        }
+    }
+    if (languageArg >= 0) { // the command line wins over settings.ini (8: the fan translation's)
+        app->fanText = languageArg == cr::kLanguages;
+        app->language = app->fanText ? 1 : languageArg;
+        applyLanguage(*app);
+    }
+    showTexture(*app, 0);
+    setMode(*app, app->newGame ? Mode::Maps : app->mode);
+    if (app->newGame) {
+        startNewGame(*app);
+    } else { // the game boots to its title unless a viewer mode was asked for
+        bool viewer = false;
+        for (int i = 1; i < argc; ++i)
+            for (const char* f : {"--viewer", "--map", "--model", "--models", "--maps"})
+                viewer = viewer || SDL_strcmp(argv[i], f) == 0;
+        app->viewer = viewer;
+        if (!viewer) bootTitle(*app);
+    }
+    if (SDL_getenv("CR_TRACE_NATIVES")) { // debugging: every native Call, its id and the last args pushed
+        App* ap = app;
+        cr::setNativeTrace([ap](int id, const int32_t* a) {
+            std::printf("native %d (%d %d %d) area %d map %d, var 0 %d var 1 %d\n", id, a[0], a[1], a[2], ap->area, ap->mapNumber,
+                        ap->game.vars.count(0) ? ap->game.vars[0] : 0, ap->game.vars.count(1) ? ap->game.vars[1] : 0);
+        });
+    }
+
+    return SDL_APP_CONTINUE;
+}
+
+namespace crapp {
+// ---- A controller (the Vita's buttons) ----
+// A screen that takes the cursor keys (else, on the field, the stick walks and the arrows would be
+// the viewer's own keys)
+bool padMenus(const App& app) {
+    return app.optionsOpen || app.manualOpen || app.scc.open || app.collection.open || app.saveScreen.open || app.charSelectOpen || app.campOpen ||
+           app.lastBattle.open || (app.shop.open && app.shop.phase != App::Shop::Talk) || app.resumePrompt ||
+           (app.mode == Mode::Maps && (app.titleOpen || app.battle.active || app.worldChoiceOpen || app.choiceFlag >= 0)) ||
+           app.puzzle.pkState == 1;
+}
+bool padField(const App& app) { // the field itself, nothing over it
+    return app.mode == Mode::Maps && app.havePlayer && !app.titleOpen && !app.booting && !app.runner.running() &&
+           app.dialogue.empty() && !app.battle.active && !app.itemWindowOpen && !padMenus(app);
+}
+// The menu a touch goes down on (the mouse-down's order)
+int pressScreen(const App& app) {
+    if (app.collection.open) return kPressCollection; // (over the Camp)
+    if (app.scc.open) return kPressScenarios;
+    if (app.saveScreen.open) return kPressSave;
+    if (app.charSelectOpen) return kPressCharSelect;
+    if (app.campOpen) return kPressCamp;
+    if (app.lastBattle.open) return kPressLastBattle;
+    if (app.worldChoiceOpen) return kPressWorld;
+    if (app.shop.open && app.shop.phase != App::Shop::Talk) return kPressShop;
+    if (app.mode == Mode::Maps && app.battle.active) return kPressBattle;
+    if (app.resumePrompt) return kPressResume;
+    if (app.mode == Mode::Maps && app.titleOpen) return kPressTitle;
+    if (app.mode == Mode::Maps && app.choiceFlag >= 0) return kPressChoice;
+    return kPressNone;
+}
+// Select Scenario's cord takes the touch as it goes down (ComUty_PadChkMove); true when it did
+bool charSelectCord(App& app, float px, float py) {
+    if (app.startPage.phase) return true; // (the page on its way: nothing)
+    float lx, ly, mx, my;
+    app.renderer.toLogical(px, py, lx, ly);
+    menuPoint(app, lx, ly, mx, my);
+    charSelectPress(app, mx, my);
+    return app.startPage.holding;
+}
+// A battle's touch held for its menus (the command pages, lists, targets, the escape question); a
+// talk and the one-tap phases (results, victory, defeat, Analyze) take it as it goes down
+bool battleMenuPress(const App& app) {
+    return !battletalk::on(app) && !app.battle.analyze.on && app.battle.phase == App::Battle::Command;
+}
+// The touch lifting on screen `screen`: its click there
+void pressRelease(App& app, int screen, float px, float py) {
+    switch (screen) {
+    case kPressSave: saveScreenClick(app, px, py); break;
+    case kPressCharSelect: charSelectClick(app, px, py); break;
+    case kPressLastBattle: lastBattleClick(app, px, py); break;
+    case kPressWorld: worldSelectClick(app, px, py); break;
+    case kPressShop: shopClick(app, px, py); break;
+    case kPressBattle: battleClick(app, px, py); break;
+    case kPressResume: resumeClick(app, px, py); break;
+    case kPressTitle: titleClick(app, px, py); break;
+    case kPressScenarios: { // the scenarios' pictures, a card's cells and arrows, Back - lifted on
+        float lx, ly, mx, my;
+        app.renderer.toLogical(px, py, lx, ly);
+        menuPoint(app, lx, ly, mx, my);
+        scenariosClick(app, mx, my);
+        break;
+    }
+    case kPressCollection: { // its Back (BackButtonProc(1)), lifted on
+        float lx, ly, mx, my;
+        app.renderer.toLogical(px, py, lx, ly);
+        menuPoint(app, lx, ly, mx, my);
+        collectionClick(app, mx, my);
+        break;
+    }
+    case kPressChoice: { // an event's Yes / No plates (0x88 x 0x28), lifted on
+        float lx, ly, mx, my;
+        app.renderer.toLogical(px, py, lx, ly);
+        menuPoint(app, lx, ly, mx, my);
+        if (mx >= 336 && mx < 472 && my >= 104 && my < 144) answerChoice(app, true);
+        else if (mx >= 336 && mx < 472 && my >= 160 && my < 200) answerChoice(app, false);
+        break;
+    }
+    default: break;
+    }
+}
+// _ComUty_NumCountProc: a touch held on a count's < or > steps it as it goes down, then - past 20
+// frames held - one a frame; let go, it starts over (the shop's count, the Camp's seeds)
+bool campPressIn(const App& app, float origin, float x, float y, float w, float h);
+bool shopPressIn(const App& app, bool right, float x, float y, float w, float h, float shift);
+void pressCountStep(App& app, float dt) {
+
+
+    int side = 0;
+    bool shop = false;
+    if (app.shop.open && app.shop.phase == App::Shop::Count) {
+        shop = true;
+        side = shopPressIn(app, true, 336, 60, 36, 31) ? -1 : shopPressIn(app, true, 436, 60, 36, 31) ? 1 : 0;
+    } else if (app.campOpen && app.camp.page == App::Camp::Items && app.camp.phase == App::Camp::Ask && !app.camp.list.empty()) {
+        const int item = app.camp.list[size_t(std::clamp(app.camp.listCursor, 0, int(app.camp.list.size()) - 1))];
+        if (item >= 3 && item <= 6)
+            side = campPressIn(app, wideRight(app), 336, 60, 36, 31) ? -1 : campPressIn(app, wideRight(app), 436, 60, 36, 31) ? 1 : 0;
+    }
+    const SDL_Keycode k = side < 0 ? SDLK_LEFT : SDLK_RIGHT;
+    auto stepIt = [&] { if (shop) shopKey(app, k); else campKey(app, k); };
+    if (side != app.countHeldSide) { // (held now: a step at once - its counter 0 -> 1)
+        app.countHeldSide = side, app.countHeldFrames = 0, app.countClock = 0;
+        if (side) stepIt();
+        return;
+    }
+    if (!side) return;
+    for (app.countClock += dt; app.countClock >= 1.0f / kFramesPerSecond; app.countClock -= 1.0f / kFramesPerSecond)
+        if (++app.countHeldFrames >= 20) stepIt(); // (the counter past 0x14: one a frame)
+}
+void padKey(App& app, SDL_Keycode key) { // the button as its key, through the same handling
+    SDL_Event e{};
+    e.type = SDL_EVENT_KEY_DOWN;
+    e.key.key = key;
+    e.key.down = true;
+    const bool keep = app.padKeyNow;
+    app.padKeyNow = true;
+    SDL_AppEvent(&app, &e);
+    app.padKeyNow = keep;
+}
+// The title's "touch to start" in front, nothing over it
+bool titleTapFront(const App& app) {
+    return app.mode == Mode::Maps && app.titleOpen && app.titleStage == 0 && !app.resumePrompt && !app.optionsOpen &&
+           !app.manualOpen && !app.scc.open && !app.collection.open && !app.ach.listOpen && !app.saveScreen.open &&
+           !app.charSelectOpen;
+}
+void padButton(App& app, int b) {
+    const bool east = b == SDL_GAMEPAD_BUTTON_EAST, south = b == SDL_GAMEPAD_BUTTON_SOUTH;
+    const bool confirm = app.padConfirmEast ? east : south, cancel = app.padConfirmEast ? south : east;
+    const bool puzzle = app.puzzle.stage >= 0 && fieldMenuWanted(app) && !fieldSceneRunning(app);
+    if (app.vitaLogo.phase) { if (confirm && app.vitaLogo.phase == 2) app.vitaLogo.skip = true; return; }
+    if (fieldBarButton(app, b, confirm, cancel)) return;
+    // a defeat (_btl_main 0x513): any of □ × ○ △ START ends it
+    if (app.mode == Mode::Maps && app.battle.active && app.battle.phase == App::Battle::Lost &&
+        (b == SDL_GAMEPAD_BUTTON_WEST || b == SDL_GAMEPAD_BUTTON_NORTH || b == SDL_GAMEPAD_BUTTON_START)) {
+        padKey(app, SDLK_RETURN);
+        return;
+    }
+    // the Vita's title (__menuu_TitlePrc 1): any of □ △ ○ × START starts
+    if (titleTapFront(app) && (confirm || cancel || b == SDL_GAMEPAD_BUTTON_WEST || b == SDL_GAMEPAD_BUTTON_NORTH ||
+                               b == SDL_GAMEPAD_BUTTON_START)) {
+        padKey(app, SDLK_RETURN);
+        return;
+    }
+    switch (b) {
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: if (padMenus(app)) padKey(app, SDLK_UP); return;
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: if (padMenus(app)) padKey(app, SDLK_DOWN); return;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: if (padMenus(app)) padKey(app, SDLK_LEFT); return;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: if (padMenus(app)) padKey(app, SDLK_RIGHT); return;
+    case SDL_GAMEPAD_BUTTON_NORTH: // △: the menu
+        if (app.campOpen) { // (not while a message / the Exit runs; the Vita's Camp reads no △ - × closes it)
+            if (!fieldBarPad(app) && !app.camp.notice && app.camp.phase != App::Camp::Exit) app.campOpen = false, menuSound(app, se::kCampClose);
+        }
+        else if (padField(app) && fieldBarPad(app)) { // (the Vita's △: the bar, as the corner button)
+            if (fieldMenuWanted(app) && !fieldSceneRunning(app) && app.fieldMenu.fade > 0) toggleFieldMenu(app);
+        } else if (padField(app)) padKey(app, SDLK_K);
+        return;
+    case SDL_GAMEPAD_BUTTON_WEST: // □: text skipped; in a puzzle room, the ability
+        if (padField(app) && puzzle) { // (the Vita's □: the pad's third button - "Skip" - once it shows; else the port's ability key)
+            if (!puzzle::thirdButton(app) || !puzzle::ask(app, 2)) padKey(app, SDLK_T);
+        }
+        else if (app.mode == Mode::Maps && app.runner.running()) holdSkip(app, kSkipPad, true); // (up: SDL_EVENT_GAMEPAD_BUTTON_UP)
+        return;
+    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: padKey(app, SDLK_PAGEUP); return;   // L: a page back
+    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: padKey(app, SDLK_PAGEDOWN); return; // R: a page on
+    case SDL_GAMEPAD_BUTTON_START: // START: a puzzle restarted; elsewhere the Options
+        if (puzzle) padKey(app, SDLK_F5);
+        else if (padField(app) || app.optionsOpen) padKey(app, SDLK_V);
+        return;
+    case SDL_GAMEPAD_BUTTON_BACK: // SELECT: a puzzle's help; on the field the corner bar
+        if (puzzle) padKey(app, SDLK_F6);
+        else if (padField(app)) padKey(app, SDLK_R);
+        return;
+    default: break;
+    }
+    if (confirm) padKey(app, SDLK_RETURN);
+    else if (cancel && (padMenus(app) || app.mapScreen.open || app.staffRoll.open)) padKey(app, SDLK_ESCAPE); // (not on the field: Esc quits)
+}
+bool padLive(App& app) {
+    if (!app.pad) return false;
+    const float lx = float(SDL_GetGamepadAxis(app.pad, SDL_GAMEPAD_AXIS_LEFTX)) / 32767.0f;
+    const float ly = float(SDL_GetGamepadAxis(app.pad, SDL_GAMEPAD_AXIS_LEFTY)) / 32767.0f;
+    bool held = std::sqrt(lx * lx + ly * ly) >= 0.25f; // (the dead zone)
+    for (auto button : {SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT})
+        held = held || SDL_GetGamepadButton(app.pad, button);
+    return app.padHeldOver.live(held);
+}
+// Each frame: the stick in the menus as the cursor keys, and either held repeating (after 0.35 s,
+// every 0.08 s)
+// ---- A puzzle room's touch from a controller ----
+// The puzzles are touch play (the Vita release's too: a PS TV puts a pointer on the screen for them).
+// Here the right stick moves a pointer in a puzzle room and R3 held is the finger on the glass: a
+// press, its slide and its release go through as the mouse's, so every touch the room takes - a
+// block lifted and swiped, the ability's button, the panel, the field's pad - works the same.
+bool stickPointerWanted(const App& app) {
+    return app.pad && app.mode == Mode::Maps && app.puzzle.stage >= 0 && fieldMenuWanted(app) && !fieldSceneRunning(app) &&
+           !app.fieldMenu.open;
+}
+void stickPointerEvent(App& app, Uint32 type) {
+    App::StickPointer& p = app.stickPointer;
+    SDL_Event e{};
+    e.type = type;
+    if (type == SDL_EVENT_MOUSE_MOTION) e.motion.x = p.x, e.motion.y = p.y, e.motion.state = p.down ? SDL_BUTTON_LMASK : 0;
+    else e.button.x = p.x, e.button.y = p.y, e.button.button = SDL_BUTTON_LEFT, e.button.down = type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+    SDL_AppEvent(&app, &e);
+}
+void stickPointerRelease(App& app) { // the room left or covered: a finger still down lifts, the pointer goes
+    App::StickPointer& p = app.stickPointer;
+    if (p.down) p.down = false, stickPointerEvent(app, SDL_EVENT_MOUSE_BUTTON_UP);
+    p.shown = false;
+}
+void stickPointerButton(App& app, bool down) { // R3
+    App::StickPointer& p = app.stickPointer;
+    if (down) {
+        if (!stickPointerWanted(app) || p.down) return;
+        if (!p.shown || p.stage != app.puzzle.stage) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            if (p.stage != app.puzzle.stage) p.x = float(ww) / 2, p.y = float(wh) / 2;
+            p.stage = app.puzzle.stage, p.shown = true;
+        }
+        p.down = true;
+        stickPointerEvent(app, SDL_EVENT_MOUSE_BUTTON_DOWN);
+    } else if (p.down) {
+        p.down = false;
+        stickPointerEvent(app, SDL_EVENT_MOUSE_BUTTON_UP);
+    }
+}
+// Each frame: the stick moves the pointer (a dead zone of a quarter; all the way over, the window's
+// height a second, gentler near the middle), the move sent as the mouse's
+void stickPointerStep(App& app, float dt) {
+    App::StickPointer& p = app.stickPointer;
+    if (!stickPointerWanted(app)) {
+        if (p.shown || p.down) stickPointerRelease(app);
+        return;
+    }
+    const float sx = float(SDL_GetGamepadAxis(app.pad, SDL_GAMEPAD_AXIS_RIGHTX)) / 32767.0f;
+    const float sy = float(SDL_GetGamepadAxis(app.pad, SDL_GAMEPAD_AXIS_RIGHTY)) / 32767.0f;
+    const float mag = std::sqrt(sx * sx + sy * sy);
+    if (mag < 0.25f) return;
+    int ww = 0, wh = 0;
+    SDL_GetWindowSize(app.window, &ww, &wh);
+    if (p.stage != app.puzzle.stage) p.x = float(ww) / 2, p.y = float(wh) / 2, p.stage = app.puzzle.stage;
+    p.shown = true;
+    const float k = (mag - 0.25f) / 0.75f, speed = float(wh) * std::min(1.0f, k) * std::min(1.0f, k) * std::min(dt, 0.1f) / mag;
+    p.x = std::clamp(p.x + sx * speed, 0.0f, float(std::max(ww - 1, 0)));
+    p.y = std::clamp(p.y + sy * speed, 0.0f, float(std::max(wh - 1, 0)));
+    stickPointerEvent(app, SDL_EVENT_MOUSE_MOTION);
+}
+// The pointer: a small cyan cross, ringed dark, a size of its own whatever the screen
+void drawStickPointer(App& app) {
+    const App::StickPointer& p = app.stickPointer;
+    if (!p.shown || !stickPointerWanted(app)) return;
+    cr::Renderer& r = app.renderer;
+    int ww = 0, wh = 0;
+    SDL_GetWindowSize(app.window, &ww, &wh);
+    float lx, ly;
+    r.toLogical(p.x * (ww > 0 ? float(r.frameWidth()) / float(ww) : 1.0f), p.y * (wh > 0 ? float(r.frameHeight()) / float(wh) : 1.0f), lx, ly);
+    r.setOrigin(0);
+    const float a = p.down ? 1.0f : 0.85f, arm = p.down ? 13.0f : 16.0f;
+    r.fillRect(lx - arm - 2, ly - 4, 2 * arm + 4, 8, 0.02f, 0.06f, 0.1f, 0.8f * a);
+    r.fillRect(lx - 4, ly - arm - 2, 8, 2 * arm + 4, 0.02f, 0.06f, 0.1f, 0.8f * a);
+    r.fillRect(lx - arm, ly - 2, 2 * arm, 4, 0.3f, 0.95f, 1.0f, a);
+    r.fillRect(lx - 2, ly - arm, 4, 2 * arm, 0.3f, 0.95f, 1.0f, a);
+}
+
+// The scroll list in focus (MuScrList: the only menus whose held direction repeats on the Vita -
+// FUN_81008690(6, 3) from FUN_81065578): its cursor and length; false for anything else
+bool padListFocus(const App& app, int& cur, int& n) {
+    const App::Battle& b = app.battle;
+    if (app.mode == Mode::Maps && b.active) {
+        if (b.menu != App::Battle::Genes && b.menu != App::Battle::Items) return false;
+        cur = b.pick, n = int(b.picks.size());
+        return true;
+    }
+    if (app.campOpen) {
+        const App::Camp& c = app.camp;
+        if ((c.page != App::Camp::Items && c.page != App::Camp::Equip && c.page != App::Camp::Genes) ||
+            (c.phase != App::Camp::List && c.phase != App::Camp::Entries))
+            return false;
+        cur = c.listCursor, n = int(c.list.size());
+        return true;
+    }
+    if (app.shop.open && app.shop.phase == App::Shop::List) { cur = app.shop.listCursor, n = int(app.shop.list.size()); return true; }
+    if (app.mode == Mode::Maps && app.worldChoiceOpen) {
+        const App::WorldSelect& ws = app.worldSelect;
+        if (ws.state == 1) { cur = ws.cursor, n = int(ws.worlds.size()); return true; }
+        if (ws.state == 6) { cur = ws.levelCursor, n = ws.levels; return true; }
+        return false;
+    }
+    if (app.manualOpen && app.manualMsg.state == 0) { cur = app.manualCursor, n = int(manualTopics(app).size()); return true; }
+    return false;
+}
+
+void padStep(App& app, float dt) {
+    // The Vita's field bar open (__menuf_mainPrc): the stick moves its cursor as the D-pad does, a step
+    // a push (the reader turns the stick into D-pad presses; the bar has no repeat)
+    if (app.pad && fieldBarPad(app) && app.fieldMenu.open && !padMenus(app)) {
+        const float bx = float(SDL_GetGamepadAxis(app.pad, SDL_GAMEPAD_AXIS_LEFTX)) / 32767.0f;
+        const float by = float(SDL_GetGamepadAxis(app.pad, SDL_GAMEPAD_AXIS_LEFTY)) / 32767.0f;
+        int dir = -1;
+        if (std::max(std::fabs(bx), std::fabs(by)) >= 0.2549f)
+            dir = std::fabs(by) >= std::fabs(bx) ? (by < 0 ? 0 : 1) : (bx < 0 ? 2 : 3);
+        static const int kBarDir[4] = {SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_LEFT,
+                                       SDL_GAMEPAD_BUTTON_DPAD_RIGHT};
+        if (dir != app.padHeld) {
+            app.padHeld = dir, app.padHeldFor = 0;
+            if (dir >= 0) fieldBarButton(app, kBarDir[dir], false, false);
+        }
+        return;
+    }
+    if (!padLive(app) || !padMenus(app)) { app.padHeld = -1; app.padCountDir = 0; return; }
+    // A count (the shop's, the Camp's seeds - FUN_8105bea8): L / R held change it a step a press,
+    // then from the 20th frame held one a frame (left / right the same)
+    {
+        const bool count = (app.shop.open && app.shop.phase == App::Shop::Count) ||
+                           (app.campOpen && app.camp.page == App::Camp::Items && app.camp.phase == App::Camp::Ask);
+        int cd = 0;
+        if (count) {
+            if (SDL_GetGamepadButton(app.pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) || SDL_GetGamepadButton(app.pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) cd = -1;
+            else if (SDL_GetGamepadButton(app.pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) || SDL_GetGamepadButton(app.pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) cd = 1;
+        }
+        if (cd != app.padCountDir) app.padCountDir = cd, app.padCountFor = 0; // (the press itself came as its button)
+        else if (cd) {
+            const float before = app.padCountFor;
+            app.padCountFor += dt;
+            if (app.padCountFor >= 1.0f && std::floor((app.padCountFor - 1.0f) / 0.05f) != std::floor((before - 1.0f) / 0.05f))
+                padKey(app, cd < 0 ? SDLK_LEFT : SDLK_RIGHT);
+        }
+    }
+    const float lx = float(SDL_GetGamepadAxis(app.pad, SDL_GAMEPAD_AXIS_LEFTX)) / 32767.0f;
+    const float ly = float(SDL_GetGamepadAxis(app.pad, SDL_GAMEPAD_AXIS_LEFTY)) / 32767.0f;
+    int dir = -1;
+    if (SDL_GetGamepadButton(app.pad, SDL_GAMEPAD_BUTTON_DPAD_UP)) dir = 0;
+    else if (SDL_GetGamepadButton(app.pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) dir = 1;
+    else if (SDL_GetGamepadButton(app.pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) dir = 2;
+    else if (SDL_GetGamepadButton(app.pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) dir = 3;
+    const bool fromPad = dir >= 0;
+    if (!fromPad && std::max(std::fabs(lx), std::fabs(ly)) >= 0.2549f) // (the Vita's reader: an axis past 0.2549 a direction)
+        dir = std::fabs(ly) >= std::fabs(lx) ? (ly < 0 ? 0 : 1) : (lx < 0 ? 2 : 3);
+    static const SDL_Keycode kDir[4] = {SDLK_UP, SDLK_DOWN, SDLK_LEFT, SDLK_RIGHT};
+    if (dir != app.padHeld) {
+        app.padHeld = dir, app.padHeldFor = 0;
+        if (dir >= 0 && !fromPad) padKey(app, kDir[dir]); // (the D-pad's first press came as its button event)
+        return;
+    }
+    if (dir < 0) return;
+    // Held: only a scroll list's up / down repeat - after 6 frames, then every 3 (0.30 / 0.15 s) -, and
+    // a repeat stops at the list's end (a fresh press wraps round)
+    int cur = 0, n = 0;
+    if (dir > 1 || !padListFocus(app, cur, n)) return;
+    const float before = app.padHeldFor;
+    app.padHeldFor += dt;
+    if (app.padHeldFor >= 0.30f && std::floor((app.padHeldFor - 0.30f) / 0.15f) != std::floor((before - 0.30f) / 0.15f) &&
+        (dir == 0 ? cur > 0 : cur < n - 1))
+        padKey(app, kDir[dir]);
+}
+
+// Called only on the game thread. Lifecycle-thread notifications merely set inputCancel.
+void consumeInputCancel(App& app) {
+    if (SDL_GetCurrentThreadID() != app.gameThread || !app.inputCancel.consume()) return;
+    app.dragging = app.optionsBarDrag = false;
+    app.campPointer = App::CampPointer();
+    app.touchPad = App::TouchPad();
+    app.tapPending = false;
+    clearSkip(app);
+    app.padHeld = -1, app.padHeldFor = 0;
+    app.padHeldOver.cancel();
+    app.pointerCancelled = true;
+    app.puzzle.tapX = app.puzzle.tapY = -1;
+    app.puzzle.tap = App::Puzzle::Tap(); // (CheckTap: the touch gone)
+    app.fingers = App::Fingers();
+    if (app.puzzle.pkState == 1 && app.puzzle.pkFromX > -1e8f) app.puzzle.pkPointerCancelled = true, app.puzzle.pkHeld = false;
+}
+
+// SDL's mobile callbacks may arrive off-thread. Rebuild GL objects only on
+// the game thread, before another input event can upload or draw anything.
+bool consumeGraphicsReset(App& app) {
+    if (SDL_GetCurrentThreadID() != app.gameThread || !app.graphicsReset.exchange(false)) return true;
+    if (app.renderer.restoreAfterContextLoss()) return true;
+    SDL_LogError(SDL_LOG_CATEGORY_RENDER, "Unable to restore the OpenGL context");
+    return false;
+}
+
+} // namespace crapp
+
+bool padAllowed(const App& app, SDL_JoystickID id) {
+    return app.padAllow.empty() || std::find(app.padAllow.begin(), app.padAllow.end(), id) != app.padAllow.end();
+}
+
+// A pad among morePads pressed or moved: it becomes the one in use, the one before kept open with the others
+void takePad(App& app, SDL_JoystickID which) {
+    if (app.pad && SDL_GetGamepadID(app.pad) == which) return;
+    if (!padAllowed(app, which)) return;
+    for (size_t k = 0; k < app.morePads.size(); ++k)
+        if (SDL_GetGamepadID(app.morePads[k]) == which) {
+            SDL_Gamepad* now = app.morePads[k];
+            app.morePads.erase(app.morePads.begin() + std::ptrdiff_t(k));
+            if (app.pad) holdSkip(app, kSkipPad, false), app.morePads.push_back(app.pad);
+            app.pad = now;
+            SDL_Log("controller: %s in use", SDL_GetGamepadName(app.pad));
+            return;
+        }
+}
+
+SDL_AppResult SDL_AppEvent(void* state, SDL_Event* event) {
+    auto& app = *static_cast<App*>(state);
+    if (event->type == SDL_EVENT_RENDER_DEVICE_RESET) {
+        if (event->render.windowID == SDL_GetWindowID(app.window)) app.graphicsReset.store(true);
+        return SDL_APP_CONTINUE;
+    }
+    if (!consumeGraphicsReset(app)) return SDL_APP_FAILURE;
+    if (app.inputCancel.note(*event)) return SDL_APP_CONTINUE;
+    consumeInputCancel(app);
+    { // achievement_prc holds the input: a press is the banner's (pad_chk_trg_down), and its release isn't
+      // passed on to what's under it (pad_all_clear as it closes)
+        const Uint32 t = event->type;
+        const bool press = t == SDL_EVENT_KEY_DOWN || t == SDL_EVENT_MOUSE_BUTTON_DOWN || t == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+        if (app.ach.banner.on && press) {
+            if (!(t == SDL_EVENT_KEY_DOWN && event->key.repeat)) app.ach.tap = true;
+            app.ach.eatUp = t == SDL_EVENT_MOUSE_BUTTON_DOWN;
+            return SDL_APP_CONTINUE;
+        }
+        if (t == SDL_EVENT_MOUSE_BUTTON_UP && app.ach.eatUp) { app.ach.eatUp = false; return SDL_APP_CONTINUE; }
+        if (t == SDL_EVENT_MOUSE_MOTION && app.ach.banner.on) return SDL_APP_CONTINUE;
+    }
+    switch (event->type) {
+    case SDL_EVENT_QUIT:
+        return SDL_APP_SUCCESS;
+    case SDL_EVENT_WINDOW_RESIZED: // (a foldable folded or opened: Auto's layout for the screen now in use)
+        if (app.video.layout == 0 && autoPhoneLayout(app) != app.renderer.phoneLayout()) applyVideo(app);
+        break;
+    case SDL_EVENT_JOYSTICK_ADDED: { // (logged: what SDL found and whether it maps it as a gamepad - a pad that never
+        // takes shows here; as the metastigma fork's diagnostics)
+        const SDL_JoystickID id = event->jdevice.which;
+        const char* name = SDL_GetJoystickNameForID(id);
+        SDL_Log("joystick: %s (%04x:%04x, type %d)%s", name ? name : "(unnamed)", unsigned(SDL_GetJoystickVendorForID(id)),
+                unsigned(SDL_GetJoystickProductForID(id)), int(SDL_GetJoystickTypeForID(id)), SDL_IsGamepad(id) ? "" : " - not a gamepad to SDL");
+        break;
+    }
+    case SDL_EVENT_GAMEPAD_ADDED: // (taken while none is in use - or the one held went quiet: a wireless pad's receiver keeps a dead
+        // handle); any other opened as well, for its input to come (morePads)
+        if (!padAllowed(app, event->gdevice.which)) break;
+        if (!app.pad || !SDL_GamepadConnected(app.pad)) {
+            if (SDL_Gamepad* pad = SDL_OpenGamepad(event->gdevice.which)) {
+                if (app.pad) holdSkip(app, kSkipPad, false), SDL_CloseGamepad(app.pad);
+                app.pad = pad;
+                SDL_Log("controller: %s", SDL_GetGamepadName(app.pad));
+            }
+        } else if (SDL_GetGamepadID(app.pad) != event->gdevice.which &&
+                   std::none_of(app.morePads.begin(), app.morePads.end(), [&](SDL_Gamepad* g) { return SDL_GetGamepadID(g) == event->gdevice.which; }))
+            if (SDL_Gamepad* pad = SDL_OpenGamepad(event->gdevice.which)) {
+                app.morePads.push_back(pad);
+                SDL_Log("controller: %s (also open: it takes over once it's pressed)", SDL_GetGamepadName(pad));
+            }
+        break;
+    case SDL_EVENT_GAMEPAD_REMOVED:
+        for (size_t k = 0; k < app.morePads.size(); ++k)
+            if (SDL_GetGamepadID(app.morePads[k]) == event->gdevice.which) {
+                SDL_CloseGamepad(app.morePads[k]);
+                app.morePads.erase(app.morePads.begin() + std::ptrdiff_t(k));
+                break;
+            }
+        if (app.pad && SDL_GetGamepadID(app.pad) == event->gdevice.which) {
+            holdSkip(app, kSkipPad, false);
+            SDL_CloseGamepad(app.pad), app.pad = nullptr;
+            if (!app.morePads.empty()) app.pad = app.morePads.front(), app.morePads.erase(app.morePads.begin());
+            int count = 0; // (another still connected: that one, not none until a new one comes)
+            if (!app.pad)
+                if (SDL_JoystickID* ids = SDL_GetGamepads(&count)) {
+                    for (int k = 0; k < count && !app.pad; ++k)
+                        if (ids[k] != event->gdevice.which && padAllowed(app, ids[k])) app.pad = SDL_OpenGamepad(ids[k]);
+                    SDL_free(ids);
+                }
+            if (app.pad) SDL_Log("controller: %s", SDL_GetGamepadName(app.pad));
+        }
+        break;
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION: // (a stick or trigger well off its rest on another pad: that one in use now)
+        if (std::abs(int(event->gaxis.value)) > 16000) takePad(app, event->gaxis.which);
+        break;
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        app.pointerLast = false;
+        takePad(app, event->gbutton.which); // (a button on another pad: that one in use now)
+        if (app.pad && SDL_GetGamepadID(app.pad) == event->gbutton.which) {
+            if (event->gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK) stickPointerButton(app, true); // R3: a puzzle room's finger
+            else padButton(app, event->gbutton.button);
+        }
+        break;
+    case SDL_EVENT_GAMEPAD_BUTTON_UP: // the square let go: the skip stops
+        if (app.pad && SDL_GetGamepadID(app.pad) == event->gbutton.which && event->gbutton.button == SDL_GAMEPAD_BUTTON_WEST)
+            holdSkip(app, kSkipPad, false);
+        if (app.pad && SDL_GetGamepadID(app.pad) == event->gbutton.which && event->gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK)
+            stickPointerButton(app, false);
+        break;
+    case SDL_EVENT_KEY_UP:
+        if (event->key.key == SDLK_X) holdSkip(app, kSkipKey, false);
+        break;
+    case SDL_EVENT_KEY_DOWN:
+        app.pointerLast = false;
+        // X holds the skip corner wherever a scene runs - a battle's talk too, whose key handler
+        // takes every key before the switch below (seen in metastigma's fork, 8a3aa5d)
+        if (event->key.key == SDLK_X && app.mode == Mode::Maps && app.runner.running()) holdSkip(app, kSkipKey, true);
+        if (event->key.key == SDLK_F11 || ((event->key.key == SDLK_RETURN || event->key.key == SDLK_KP_ENTER) && (event->key.mod & SDL_KMOD_ALT))) {
+            if (!event->key.repeat) toggleFullscreen(app); // (windowed <-> fullscreen: Options' Display)
+            break; // (anywhere: the logos too)
+        }
+        if (app.vitaLogo.phase) { // the Vita's logos: confirm cuts the hold short
+            const SDL_Keycode k = event->key.key;
+            if (app.vitaLogo.phase == 2 && (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE || k == SDLK_E || k == SDLK_ESCAPE))
+                app.vitaLogo.skip = true;
+            break;
+        }
+        if (event->key.key == SDLK_F3) { app.showHud = !app.showHud; saveMix(app); break; } // the saved Control Hints setting
+        if (event->key.key == SDLK_V && !app.manualOpen && !app.scc.open) { // the Options screen
+            if (app.optionsOpen) app.optionsOpen = false;
+            else openOptions(app, 0);
+            break;
+        }
+        if (app.manualOpen) {
+            manualKey(app, event->key.key);
+            break;
+        }
+        if (app.optionsOpen) {
+            optionsKey(app, event->key.key);
+            break;
+        }
+        if (app.scc.open) {
+            scenariosKey(app, event->key.key);
+            break;
+        }
+        if (app.collection.open) {
+            collectionKey(app, event->key.key);
+            break;
+        }
+        if (app.ach.listOpen) {
+            achievementListKey(app, event->key.key);
+            break;
+        }
+        if (app.saveScreen.open) {
+            saveScreenKey(app, event->key.key);
+            break;
+        }
+        if (app.charSelectOpen) {
+            charSelectKey(app, event->key.key);
+            break;
+        }
+        if (app.campOpen) {
+            campKey(app, event->key.key);
+            break;
+        }
+        if (app.lastBattle.open) {
+            lastBattleKey(app, event->key.key);
+            break;
+        }
+        if (app.shop.open && app.shop.phase != App::Shop::Talk) {
+            shopKey(app, event->key.key);
+            break;
+        }
+        if (app.resumePrompt) {
+            switch (event->key.key) {
+            case SDLK_UP: case SDLK_DOWN: case SDLK_W: case SDLK_S: case SDLK_LEFT: case SDLK_RIGHT: case SDLK_A: case SDLK_D:
+                if (app.resumePrompt == 1) app.resumeCursor ^= 1, menuSound(app, se::kCursor);
+                break;
+            case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE: case SDLK_E: answerResume(app, app.resumeCursor == 0); break;
+            case SDLK_ESCAPE: case SDLK_BACKSPACE: answerResume(app, false, true); break;
+            default: break;
+            }
+            break;
+        }
+        if (app.staffRoll.open) { // the end card waits for a tap
+            switch (event->key.key) {
+            case SDLK_ESCAPE: case SDLK_BACKSPACE: case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE: case SDLK_E:
+                staffRollTap(app);
+                break;
+            default: break;
+            }
+            break;
+        }
+        if (app.mapScreen.open) { // confirm as the original's tap (D07: the next page); cancel closes it
+            switch (event->key.key) {
+            case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE: case SDLK_E: mapScreenTap(app); break;
+            case SDLK_ESCAPE: case SDLK_BACKSPACE:
+                if (app.mapScreen.fade >= 4 && !app.mapScreen.closing) menuSound(app, se::kChoose), closeMapScreen(app);
+                break;
+            default: break;
+            }
+            break;
+        }
+        if (app.puzzle.stage >= 0 && fieldMenuWanted(app) && !fieldSceneRunning(app) &&
+            (event->key.key == SDLK_T || event->key.key == SDLK_F5 || event->key.key == SDLK_F6 || event->key.key == SDLK_F7)) {
+            if (event->key.key == SDLK_T) puzzle::abilityKey(app); // the ability, straight ahead
+            else puzzle::ask(app, event->key.key == SDLK_F5 ? 0 : event->key.key == SDLK_F6 ? 1 : 2); // the pad's buttons
+            break;
+        }
+        if (app.puzzle.pkState == 1) { // a block held: the cross key sends it (up = row - 1, as a swipe up)
+            int dir = 0;
+            switch (event->key.key) {
+            case SDLK_UP: case SDLK_W: dir = 1; break;
+            case SDLK_DOWN: case SDLK_S: dir = 2; break;
+            case SDLK_LEFT: case SDLK_A: dir = 3; break;
+            case SDLK_RIGHT: case SDLK_D: dir = 4; break;
+            default: break;
+            }
+            if (dir) { puzzle::pkSend(app, dir); break; }
+        }
+        if ((event->key.key == SDLK_R || event->key.key == SDLK_J || event->key.key == SDLK_G) && fieldMenuWanted(app) &&
+            !fieldSceneRunning(app)) {
+            if (event->key.key == SDLK_R) toggleFieldMenu(app); // the corner button
+            else if (event->key.key == SDLK_G) { if (fieldBattleButton(app)) app.encounters.force(); } // the battle button
+            else if (fieldButtonShown(app, 3)) { // the encounter switch (skill 170 known), bar open or not
+                const bool was = app.fieldMenu.open;
+                app.fieldMenu.open = true;
+                pressFieldButton(app, 3);
+                app.fieldMenu.open = was;
+            }
+            break;
+        }
+        if (event->key.key == SDLK_K && app.mode == Mode::Maps && app.havePlayer && !app.titleOpen && !app.booting &&
+            !app.runner.running() && app.dialogue.empty() && !app.battle.active && !app.itemWindowOpen) {
+            openCamp(app); // the Camp menu
+            menuSound(app, se::kCampOpen);
+            break;
+        }
+        if (app.mode == Mode::Maps && app.titleOpen) {
+            if (!titleKey(app, event->key.key) && !app.padKeyNow) return SDL_APP_SUCCESS; // (Esc quits - the keyboard's, not the pad's ×)
+            break;
+        }
+        if (app.mode == Mode::Maps && app.battle.active) {
+            battleKey(app, event->key.key);
+            return SDL_APP_CONTINUE;
+        }
+        if (app.mode == Mode::Maps && app.worldChoiceOpen) { // the World Select
+            worldSelectKey(app, event->key.key);
+            return SDL_APP_CONTINUE;
+        }
+        if (app.mode == Mode::Maps && app.choiceFlag >= 0) { // yes / no
+            switch (event->key.key) {
+            case SDLK_UP: case SDLK_DOWN: case SDLK_LEFT: case SDLK_RIGHT: case SDLK_W: case SDLK_S:
+                app.choiceCursor ^= 1;
+                menuSound(app, se::kCursor);
+                return SDL_APP_CONTINUE;
+            case SDLK_ESCAPE: case SDLK_BACKSPACE: answerChoice(app, false, true); return SDL_APP_CONTINUE;
+            default: break;
+            }
+        }
+        switch (event->key.key) {
+        case SDLK_ESCAPE: case SDLK_AC_BACK: if (app.padKeyNow) break; return SDL_APP_SUCCESS; // (the pad's × never quits)
+        // (the viewer's stepping: a game's field leaves them alone - the pad's L / R send PgUp / PgDn,
+        // and the arrow keys or L / R on the field changed the map, ten at a time)
+        case SDLK_RIGHT: if (app.viewer) step(app, 1); break;
+        case SDLK_LEFT: if (app.viewer) step(app, -1); break;
+        case SDLK_PAGEDOWN: if (app.viewer) step(app, 10); break;
+        case SDLK_PAGEUP: if (app.viewer) step(app, -10); break;
+        case SDLK_TAB:
+            if (!app.viewer) break;
+            setMode(app, app.mode == Mode::Textures ? Mode::Models
+                         : app.mode == Mode::Models ? Mode::Maps : Mode::Textures);
+            break;
+        case SDLK_C: if (app.mode == Mode::Maps) { app.showCollision = !app.showCollision; updateTitle(app); } break;
+        case SDLK_M:
+            if (app.mode == Mode::Maps && !app.stageCams.empty()) {
+                app.stageCamIndex = (app.stageCamIndex + 1) % int(app.stageCams.size());
+                app.stageCam = app.stageCams[app.stageCamIndex];
+                app.mapNumber = app.stageCam.mapNumber;
+                app.area = app.stageCam.area;
+                enterMap(app);
+                updateTitle(app);
+            }
+            break;
+        case SDLK_P: if (app.mode == Mode::Maps) { app.showPlayer = !app.showPlayer; placePlayer(app); } break;
+        case SDLK_E: case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE:
+            if (app.mode != Mode::Maps) {
+                if (event->key.key == SDLK_SPACE && app.mode == Mode::Models) {
+                    app.playing = !app.playing;
+                    updateTitle(app);
+                }
+                break;
+            }
+            if (app.choiceFlag >= 0) {
+                answerChoice(app, app.choiceCursor == 0);
+            } else if (!app.dialogue.empty()) { // next page (or the rest of this one)
+                tapDialogue(app);
+            } else if (app.runner.running()) {
+                app.tapPending = true; // touch_up_chk: e.g. closing the item window
+            } else {
+                interact(app);
+            }
+            break;
+        case SDLK_O:
+            if (app.mode == Mode::Maps) {
+                app.playerChar = (app.playerChar + 1) % 4;
+                const cr::FieldWalker keep = app.walker;
+                const bool had = app.havePlayer;
+                placePlayer(app);
+                if (had && app.havePlayer) app.walker.pos = keep.pos, app.walker.heading = keep.heading;
+                updateTitle(app);
+            }
+            break;
+        case SDLK_U: app.zUp = !app.zUp; updateTitle(app); break;
+        case SDLK_F: app.smoothFilter = !app.smoothFilter; updateTitle(app); break;
+        case SDLK_X: break; // (held at the top of SDL_EVENT_KEY_DOWN; up: SDL_EVENT_KEY_UP)
+        case SDLK_N:
+            if (app.mode == Mode::Models) selectAction(app, 1);
+            else if (app.mode == Mode::Maps) { app.showNpcs = !app.showNpcs; buildNpcDraws(app); updateTitle(app); }
+            break;
+        case SDLK_B: // previous animation in model mode, background view in map mode
+            if (app.mode == Mode::Models) selectAction(app, -1);
+            else if (app.mode == Mode::Maps) { app.showBackground = !app.showBackground; updateTitle(app); }
+            break;
+        case SDLK_MINUS: app.speed = std::max(0.125f, app.speed * 0.5f); updateTitle(app); break;
+        case SDLK_EQUALS: app.speed = std::min(8.0f, app.speed * 2.0f); updateTitle(app); break;
+        default: break;
+        }
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        app.pointerLast = true;
+        app.pointerCancelled = false;
+        if (app.puzzle.pkPointerCancelled && app.puzzle.pkState == 1) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            float lx, ly;
+            app.renderer.toLogical(event->button.x * (ww > 0 ? float(app.renderer.frameWidth()) / ww : 1),
+                                   event->button.y * (wh > 0 ? float(app.renderer.frameHeight()) / wh : 1), lx, ly);
+            logicalToTex2d(app, lx, ly, app.puzzle.pkFromX, app.puzzle.pkFromY); // (the detector's new start)
+            app.puzzle.pkAtX = app.puzzle.pkFromX, app.puzzle.pkAtY = app.puzzle.pkFromY, app.puzzle.pkHeld = true;
+            app.puzzle.pkPointerCancelled = false;
+            break; // re-grab the held block without spending ESP or sending it anywhere
+        }
+        if (app.vitaLogo.phase) { // (a tap: the same)
+            if (app.vitaLogo.phase == 2) app.vitaLogo.skip = true;
+            break;
+        }
+        if (app.manualOpen || app.scc.open || app.collection.open || app.ach.listOpen) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            const float kx = ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f;
+            const float ky = wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f;
+            if (app.manualOpen) manualClick(app, event->button.x * kx, event->button.y * ky);
+            else {
+                float lx, ly;
+                app.renderer.toLogical(event->button.x * kx, event->button.y * ky, lx, ly);
+                float mx, my;
+                menuPoint(app, lx, ly, mx, my);
+                App::Scenarios& sc = app.scc;
+                if (app.ach.listOpen) achievementListDown(app, mx, my);
+                else if (app.collection.open) app.press = App::Press{true, kPressCollection, event->button.x * kx, event->button.y * ky}; // (its Back: on the lift)
+                else if (sc.card >= 0 && sc.zoom > bingo::kZoomMin && my >= 48 && my < 284) { // a zoomed picture: drag, or tap to zoom out
+                    app.dragging = true;
+                    sc.dragMoved = 0;
+                } else app.press = App::Press{true, kPressScenarios, event->button.x * kx, event->button.y * ky}; // (on the lift)
+            }
+            break;
+        }
+        if (app.optionsOpen) { // window points -> the frame's pixels
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            const float kx = ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f;
+            const float ky = wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f;
+            optionsClick(app, event->button.x * kx, event->button.y * ky);
+            break;
+        }
+        if (app.saveScreen.open || app.campOpen || app.resumePrompt || app.charSelectOpen || app.worldChoiceOpen ||
+            (app.shop.open && app.shop.phase != App::Shop::Talk) || (app.mode == Mode::Maps && app.titleOpen) ||
+            (app.mode == Mode::Maps && app.battle.active)) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            const float kx = ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f;
+            const float ky = wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f;
+            const float px = event->button.x * kx, py = event->button.y * ky;
+            // (3.1.0's menus act on the touch lifting inside a control - _pad_chk_updw_box's trg - and light
+            // it while held: the press is kept, the click runs on the release. A battle's talk and its
+            // one-tap phases, the Camp's pointer and Select Scenario's cord take the press itself)
+            const int screen = pressScreen(app);
+            if (app.campOpen) campPointerDown(app, px, py);
+            else if (screen == kPressCharSelect && charSelectCord(app, px, py)) {}
+            else if (screen == kPressBattle && !battleMenuPress(app)) battleClick(app, px, py);
+            else if (screen) app.press = App::Press{true, screen, px, py};
+            break;
+        }
+        if (app.staffRoll.open) { // _pad_chk_updw_box(-16, -32, 512, 384): the end card's tap
+            staffRollTap(app);
+            break;
+        }
+        if (app.mapScreen.open) { // _pad_chk_updw_box(0, 0, 480, 320): a tap (D07: the next page)
+            mapScreenTap(app);
+            break;
+        }
+        if (app.mode == Mode::Maps) { // the field menu's corner button and bar
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            const float kx = ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f;
+            const float ky = wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f;
+            if (fieldMenuClick(app, event->button.x * kx, event->button.y * ky)) break;
+            if (puzzle::click(app, event->button.x * kx, event->button.y * ky)) break; // a tap on a block
+            if (touchPadDown(app, event->button.x * kx, event->button.y * ky)) break; // the pad, the "!" button
+        }
+        if (app.mode == Mode::Maps && app.runner.running() && app.windowTex.id) {
+            // A scene: the skip button (top right) fast-forwards it; a tap elsewhere turns the page
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            const float kx = ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f;
+            const float ky = wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f;
+            float lx, ly;
+            app.renderer.toLogical(event->button.x * kx, event->button.y * ky, lx, ly);
+            if (skipCorner(app, lx, ly)) {
+                holdSkip(app, kSkipPointer, true);
+                break;
+            }
+            if (app.choiceFlag >= 0) { // the Yes / No plates: held, answered as the touch lifts (pressRelease)
+                app.press = App::Press{true, kPressChoice, event->button.x * kx, event->button.y * ky};
+                break;
+            }
+            if (app.choiceFlag < 0 && !app.dialogue.empty()) {
+                tapDialogue(app);
+                break;
+            }
+            if (app.choiceFlag < 0) app.tapPending = true;
+        }
+        if (app.mode == Mode::Textures) {
+            // Touch also arrives as mouse events by default, so this covers Android
+            int w = 0;
+            SDL_GetWindowSize(app.window, &w, nullptr);
+            step(app, event->button.x < w / 2 ? -1 : 1);
+        } else {
+            app.dragging = true;
+        }
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        holdSkip(app, kSkipPointer, false); // the finger off the skip corner
+        if (app.pointerCancelled) { app.press = App::Press(); break; } // cancellation is not a click or a puzzle release
+        if (app.press.down) { // a menu's touch lifting: the control it lifts on (if the screen is still the one)
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            const float px = event->button.x * (ww > 0 ? float(app.renderer.frameWidth()) / ww : 1.0f);
+            const float py = event->button.y * (wh > 0 ? float(app.renderer.frameHeight()) / wh : 1.0f);
+            const App::Press pr = app.press;
+            app.press = App::Press();
+            if (pressScreen(app) == pr.screen) pressRelease(app, pr.screen, px, py);
+            if (app.charSelectOpen) charSelectRelease(app);
+            break;
+        }
+        if (app.campPointer.down) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            campPointerUp(app, event->button.x * (ww > 0 ? float(app.renderer.frameWidth()) / ww : 1.0f),
+                          event->button.y * (wh > 0 ? float(app.renderer.frameHeight()) / wh : 1.0f));
+            break;
+        }
+        if (app.dragging && app.scc.open && app.scc.dragMoved < 8) scenariosChoose(app);
+        app.ach.listDrag = false;
+        if (app.charSelectOpen) charSelectRelease(app);
+        app.dragging = false;
+        app.optionsBarDrag = false;
+        touchPadUp(app);
+        if (app.mode == Mode::Maps && app.puzzle.stage >= 0) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            const float kx = ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f;
+            const float ky = wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f;
+            puzzle::release(app, event->button.x * kx, event->button.y * ky);
+        }
+        break;
+    case SDL_EVENT_FINGER_DOWN: // (the touches as such: ScrollCamera counts them; their mouse events do the rest)
+        ++app.fingers.held, ++app.fingers.fresh;
+        app.fingers.x = event->tfinger.x * float(app.renderer.frameWidth());
+        app.fingers.y = event->tfinger.y * float(app.renderer.frameHeight());
+        break;
+    case SDL_EVENT_FINGER_UP:
+        app.fingers.held = std::max(0, app.fingers.held - 1);
+        break;
+    case SDL_EVENT_MOUSE_MOTION:
+        if (app.press.down) { // (the held control follows the finger)
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            app.press.px = event->motion.x * (ww > 0 ? float(app.renderer.frameWidth()) / ww : 1.0f);
+            app.press.py = event->motion.y * (wh > 0 ? float(app.renderer.frameHeight()) / wh : 1.0f);
+        }
+        if (app.mode == Mode::Maps && app.puzzle.pkHeld && (event->motion.state & SDL_BUTTON_LMASK)) {
+            int ww = 0, wh = 0; // the held block's touch: the detector follows it
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            puzzle::drag(app, event->motion.x * (ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f),
+                         event->motion.y * (wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f));
+        }
+        if (app.mode == Mode::Maps && app.runner.running() && (event->motion.state & SDL_BUTTON_LMASK)) {
+            // (pad_chk_circle tests where the held touch is now: one slid off the corner stops the
+            // skip, one slid onto it starts it)
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            float lx, ly;
+            app.renderer.toLogical(event->motion.x * (ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f),
+                                   event->motion.y * (wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f), lx, ly);
+            holdSkip(app, kSkipPointer, skipCorner(app, lx, ly));
+        }
+        if (app.ach.listOpen && app.ach.listDrag && (event->motion.state & SDL_BUTTON_LMASK)) { // the rows follow the finger
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            float lx, ly, mx, my;
+            app.renderer.toLogical(event->motion.x * (ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f),
+                                   event->motion.y * (wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f), lx, ly);
+            menuPoint(app, lx, ly, mx, my);
+            achievementListDrag(app, my);
+            break;
+        }
+        if (app.campPointer.down) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            campPointerMove(app, event->motion.x * (ww > 0 ? float(app.renderer.frameWidth()) / ww : 1.0f),
+                            event->motion.y * (wh > 0 ? float(app.renderer.frameHeight()) / wh : 1.0f));
+            break;
+        }
+        if (app.optionsOpen && app.optionsBarDrag) { // the scroll bar's thumb follows
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            float lx, ly, mx, my;
+            app.renderer.toLogical(event->motion.x * (ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f),
+                                   event->motion.y * (wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f), lx, ly);
+            menuPointFit(app, lx, ly, mx, my);
+            optionsBarTo(app, my);
+            break;
+        }
+        if (app.touchPad.down) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            const float kx = ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f;
+            const float ky = wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f;
+            touchPadMove(app, event->motion.x * kx, event->motion.y * ky);
+        } else if (app.charSelectOpen && app.startPage.holding) { // the cord follows the finger
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(app.window, &ww, &wh);
+            const float kx = ww > 0 ? float(app.renderer.frameWidth()) / float(ww) : 1.0f;
+            const float ky = wh > 0 ? float(app.renderer.frameHeight()) / float(wh) : 1.0f;
+            float lx, ly, mx, my;
+            app.renderer.toLogical(event->motion.x * kx, event->motion.y * ky, lx, ly);
+            menuPoint(app, lx, ly, mx, my);
+            charSelectDrag(app, my);
+        } else if (app.dragging && app.scc.open) { // the zoomed picture follows the finger (tex2d: 640 high)
+            int wh = 0;
+            SDL_GetWindowSize(app.window, nullptr, &wh);
+            const float k = wh > 0 ? 768.0f / float(wh) : 1.0f;
+            app.scc.dragMoved += std::abs(event->motion.xrel * k) + std::abs(event->motion.yrel * k);
+            scenariosDrag(app, event->motion.xrel * k, event->motion.yrel * k);
+        } else if (app.dragging && app.mode != Mode::Textures) {
+            app.yaw -= event->motion.xrel * 0.01f;
+            app.pitch = std::clamp(app.pitch + event->motion.yrel * 0.01f, -1.5f, 1.5f);
+        }
+        break;
+    case SDL_EVENT_MOUSE_WHEEL:
+        if (app.campOpen && !app.optionsOpen) { campScrollBy(app, event->wheel.y > 0 ? -1 : event->wheel.y < 0 ? 1 : 0); break; }
+        if (app.optionsOpen && !app.resetAsk) { optionsScrollBy(app, event->wheel.y > 0 ? -1 : event->wheel.y < 0 ? 1 : 0); break; }
+        if (app.scc.open) break;
+        if (app.ach.listOpen) { achievementListScrollBy(app, event->wheel.y > 0 ? -1 : event->wheel.y < 0 ? 1 : 0); break; }
+        if (app.manualOpen) { manualKey(app, event->wheel.y > 0 ? SDLK_UP : SDLK_DOWN); break; }
+        app.zoom = std::clamp(app.zoom * (event->wheel.y > 0 ? 0.9f : 1.1f), 0.1f, 10.0f);
+        break;
+    default:
+        break;
+    }
+    return SDL_APP_CONTINUE;
+}
+
+SDL_AppResult SDL_AppIterate(void* state) {
+    { // In the background (a phone's): nothing drawn - iOS refuses a background app's GPU work, and the device it
+      // leaves draws nothing again (the user's iPhone, CR1-U: the picture frozen on return, the game running on
+      // beneath it). The game's clock is stopped meanwhile (LifecycleClock). Back in front: the window's surface anew
+        App& a = *static_cast<App*>(state);
+        if (a.clock.backgrounded()) {
+            SDL_Delay(20);
+            return SDL_APP_CONTINUE;
+        }
+        static Uint64 resumes = 0;
+        if (const Uint64 n = a.clock.resumes(); n != resumes) {
+            resumes = n;
+            a.renderer.surfaceChanged();
+            SDL_Log("lifecycle: back from the background (%llu), the drawing surface made anew", (unsigned long long)n);
+        }
+    }
+    if (!consumeGraphicsReset(*static_cast<App*>(state))) return SDL_APP_FAILURE;
+    consumeInputCancel(*static_cast<App*>(state));
+    static_cast<App*>(state)->sound.update();
+    App& app = *static_cast<App*>(state);
+    { // Options' Cheats outside battle: the Oz at the most, the party's HP / MP full (-1)
+        if (app.cheats.oz) app.game.oz = 9999999;
+        if (app.cheats.hp || app.cheats.mp)
+            for (cr::PartyMember& pm : app.game.party) {
+                if (app.cheats.hp) pm.hp = -1;
+                if (app.cheats.mp) pm.mp = -1;
+            }
+    }
+    const float activeDt = app.clock.step();
+    padStep(app, activeDt);
+    pressCountStep(app, activeDt);
+    stickPointerStep(app, activeDt);
+    app.music.update(activeDt);
+    // the frame rate's limit: each frame no sooner than its slot (vsync may hold it longer)
+    if (app.video.frameLimit > 0) {
+        static Uint64 next = 0;
+        const Uint64 period = SDL_NS_PER_SECOND / Uint64(app.video.frameLimit), t = SDL_GetTicksNS();
+        if (next > t && next - t <= period) SDL_DelayPrecise(next - t);
+        next = std::max(next, t) + period; // (after a stall: from now, no catching up)
+    }
+    drawFrame(app);
+    if (SDL_getenv("CR_FPS_LOG")) { // (debugging) the frames drawn a second, every two seconds
+        static Uint64 since = SDL_GetTicksNS();
+        static int frames = 0;
+        ++frames;
+        if (const Uint64 now = SDL_GetTicksNS(); now - since >= 2 * SDL_NS_PER_SECOND) {
+            std::printf("fps: %.1f (limit %d)\n", double(frames) * 1e9 / double(now - since), app.video.frameLimit);
+            std::fflush(stdout);
+            frames = 0, since = now;
+        }
+    }
+    return SDL_APP_CONTINUE;
+}
+
+void SDL_AppQuit(void* state, SDL_AppResult) {
+    auto* app = static_cast<App*>(state);
+    if (!app) return;
+    app->clock.stop();
+    app->inputCancel.stop();
+    // (the Progress Tracker: nothing new is written here - the original's ContData_Save, on
+    // leaving, writes only the snapshot a scene's end or an encounter took (_ContData_Save_set's
+    // pending mark 0x3f6), never the live state, so a game left mid-cutscene resumes at the last
+    // scene's end; ours writes those snapshots as they are taken, the Vita's way)
+    if (app->rendererReady) {
+        app->renderer.destroy(app->currentTex);
+        unloadModel(*app);
+        app->sound.shutdown();
+        unloadLoaded(*app, app->player);
+        for (auto& [name, lm] : app->npcModels) unloadLoaded(*app, lm);
+        for (auto& [id, lm] : app->effectModels) unloadLoaded(*app, lm);
+        app->hud.destroy(app->renderer);
+        app->dialogueHud.destroy(app->renderer);
+        app->optionsHud.destroy(app->renderer);
+        app->renderer.destroy(app->windowTex);
+        app->promptHud.destroy(app->renderer);
+        app->itemHud.destroy(app->renderer);
+        app->renderer.shutdown();
+    }
+    if (app->window) SDL_DestroyWindow(app->window);
+    delete app;
+}

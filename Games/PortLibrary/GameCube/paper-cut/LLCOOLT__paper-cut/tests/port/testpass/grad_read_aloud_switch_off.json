@@ -1,0 +1,81 @@
+{
+ "desc": "Graduation, OFF: 'More read aloud' (read_aloud) switched off (lab_read_aloud 0) with Read text aloud on Messages and menus: the Start menu's Badges list (Power Jump and Multibounce given) reads each badge's help alone, no name or BP cost, and a Petal Meadows battle (hei_01, battle 0) reads its ring and lists as before, not Jump's targets. Each line written to TTYD_SPEECH_LOG (no voice). Shots: the badges list, the target select",
+ "groups": [
+  "labs_grad",
+  "grad_a",
+  "lab_read_aloud",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_SPEECH_LOG": "{out}/speech.txt",
+  "TTYD_LABS": null
+ },
+ "settings": {
+  "tts": 2,
+  "lab_read_aloud": 0,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "give 240",
+  "give 241",
+  "wait 20",
+  "press_until_menu start 600",
+  "wait 40",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 40",
+  "shot badges_list",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 0",
+  "until battle menu 1800",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot target",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "badges_list",
+  "target"
+ ],
+ "file_must": {
+  "speech.txt": []
+ },
+ "file_must_not": {
+  "speech.txt": [
+   "(?m)^Goomba",
+   "(?m)^[^\n]+, \\d+ BP\\. "
+  ]
+ },
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK"
+ ],
+ "timeout": 260,
+ "start": "hei_00.s405"
+}

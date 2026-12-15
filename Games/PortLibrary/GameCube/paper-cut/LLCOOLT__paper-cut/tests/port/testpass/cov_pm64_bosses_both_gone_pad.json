@@ -1,0 +1,101 @@
+{
+ "desc": "PM64 bosses in their chapters with In their chapters (pm64_boss_places 1, the default: one place or the other, never both), beaten there, not in Rogueport: Petal Meadows after the story with Goombella (Win partners from bosses on); Jr. Troopa waits there; Mario walks up to and talks to him and fights by a controller (no TTYD_GOD; Jr. Troopa at 1 HP: foe_hp, the fight's length is not the part): A on Jump, A on the target, the press on its command; won: a Shine Sprite, and Goombario joins (his boss beaten); then fast travel to Rogueport (travel 0 with Fast travel on, setup) and the plaza: Jr. Troopa no longer waits there. Stills of the meadow before, the ring, the win, and the plaza after",
+ "groups": [
+  "cov_060",
+  "lab_pm64_bosses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_TEXT_DELAY": 120,
+  "TTYD_LABS": "pm64_bosses",
+  "TTYD_P1_PRESS": "a@ac",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 1,
+  "pm64_bosses": 1,
+  "pm64_boss_places": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "fast_travel": 1
+ },
+ "input": [
+  "wait 240",
+  "goto -120 25 20",
+  "until still 600",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "shot 01_before",
+  "dev pad 1 up 120",
+  "dev wait 20",
+  "dev pad 1 a 4",
+  "wait_seq 4 3000",
+  "dev until battle menu mario 3000",
+  "foe_hp 1",
+  "dev wait 20",
+  "shot 02_ring",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot 03_jumped",
+  "dev mash pad 1 a control 6000",
+  "dev wait 60",
+  "until still 900",
+  "shot 04_after_win",
+  "travel 0",
+  "wait_map gor_01 3000",
+  "until still 900",
+  "wait 60",
+  "shot 05_plaza",
+  "where npcs",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_before",
+  "02_ring",
+  "03_jumped",
+  "04_after_win",
+  "05_plaza"
+ ],
+ "log_must": [
+  "\\[pm64\\] story boss: Jr\\. Troopa waits in hei_00",
+  "\\[pm64\\] story boss: Jr\\. Troopa met \\(talk\\) in hei_00",
+  "\\[pm64\\] story boss: Jr\\. Troopa won \\(battle result 1\\)",
+  "\\[pm64\\] story boss: Jr\\. Troopa beaten in its chapter \\(hei_00\\): a Shine Sprite",
+  "^\\[pm64\\] Goombario joins with partner 1, its boss beaten",
+  "^\\[pm64\\] story bosses in gor_01: none",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Jr\\. Troopa waits in gor_01",
+  "\\[flows\\] (FAIL|STUCK)",
+  "no fight set"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 6,
+  "frames": 20000,
+  "window": "640x480",
+  "feature": "PM64 bosses: Both",
+  "shows": "Jr. Troopa beaten in Petal Meadows by hand, then gone from Rogueport's plaza"
+ },
+ "timeout": 1500
+}

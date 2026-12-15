@@ -1,0 +1,64 @@
+{
+ "desc": "Paper Cut guide, input parity (clicks): his lines advanced and What's new? picked by left clicks",
+ "groups": [
+  "ideasm1",
+  "ideasm1_guide"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "pc_guide",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "shot plaza",
+  "talk pc_guide",
+  "wait 60",
+  "shot hello",
+  "dev click 0.5 0.5",
+  "dev wait 40",
+  "shot rows",
+  "dev click 0.5 0.5",
+  "dev wait 60",
+  "shot whats_new",
+  "dev click 0.5 0.5",
+  "dev wait 40",
+  "dev click 0.5 0.5",
+  "dev wait 40",
+  "press_until_control b 900",
+  "expect control 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 360,
+ "expect_shots": [
+  "plaza",
+  "hello",
+  "rows",
+  "whats_new",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[people\\] pc_guide in gor_01: placed at ",
+  "^\\[guide\\] answer 0$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

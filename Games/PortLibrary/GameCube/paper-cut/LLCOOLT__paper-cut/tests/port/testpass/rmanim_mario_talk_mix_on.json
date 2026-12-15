@@ -1,0 +1,83 @@
+{
+ "desc": "Remake animation (playtest 1, 11-23): Mario talks to Rogueport's NPCs from a walk, from standing and straight out of a run, with Vivian out and then with no partner; then a run, a stop, a jump and a hammer swing; the remake look ON. Vivian stands on the plaza floor, not above it (rowLift). Every pick of Mario's in the log ([remake3d] ... a_mario ...) checked by eye against the GameCube name",
+ "groups": [
+  "remake_anim",
+  "remake_anim_mario"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "6",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_ANIM_AUDIT": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "shot vivian_stand",
+  "walk_to npc クリボー１ 600",
+  "press a",
+  "wait 30",
+  "shot talk_walk",
+  "press_until_control b 900",
+  "walk_to npc クリボー１ 600",
+  "wait 45",
+  "press a",
+  "wait 30",
+  "shot talk_stand",
+  "press_until_control b 900",
+  "stick 0 -127 30",
+  "walk_to npc クリボー１ 600 run",
+  "press a",
+  "wait 30",
+  "shot talk_run",
+  "press_until_control b 900",
+  "leave 6",
+  "wait 30",
+  "walk_to npc クリボー１ 600",
+  "press a",
+  "wait 30",
+  "shot talk_solo",
+  "press_until_control b 900",
+  "party 6",
+  "wait 30",
+  "hold right 50",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press b",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "vivian_stand",
+  "talk_walk",
+  "talk_stand",
+  "talk_solo",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] .*a_mario"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 1500,
+ "new": true
+}

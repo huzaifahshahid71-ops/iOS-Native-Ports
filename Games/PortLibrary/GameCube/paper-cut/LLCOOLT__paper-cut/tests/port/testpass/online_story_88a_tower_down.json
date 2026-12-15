@@ -1,0 +1,178 @@
+{
+ "desc": "Online story playthrough, chapter 8: the host plays the full run's 88a_tower_down with 1 guest who joined at its start and follow; every room, house door, scene and battle of the host's is checked on each guest's game (tools/port/online_follow.py), on the real relay's code here (wrangler dev) through the shipped client path",
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SYNC_BATTLE_LOG": 1,
+  "TTYD_LABS": "none",
+  "TTYD_SYNC_DIRECT": "off",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_STORY_WATCH": 300,
+  "TTYD_GOD_POWER": "3",
+  "TTYD_ONLINE_FOLLOW": 1
+ },
+ "timeout": 1500,
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop1 12000",
+     "wait 120",
+     "press_until_control a 3000",
+     "where",
+     "walk_to 52 99 400",
+     "walk_to 93 72 400",
+     "walk_to 109 0 400",
+     "walk_to 93 -72 400",
+     "walk_to 44 -104 400",
+     "walk_to -44 -104 400",
+     "walk_to -93 -72 400",
+     "walk_to -109 0 400",
+     "walk_to -93 72 400",
+     "walk_to -44 110 400",
+     "walk_to -44 170 400",
+     "where",
+     "walk_to -44 110 400",
+     "walk_to 30 104 400",
+     "walk_to 93 72 400",
+     "walk_to 109 0 400",
+     "walk_to 93 -72 400",
+     "walk_to 44 -104 400",
+     "walk_to -44 -104 400",
+     "walk_to -93 -72 400",
+     "walk_to -109 0 400",
+     "walk_to -93 72 400",
+     "walk_to -44 110 400",
+     "walk_to -38 178 400",
+     "where",
+     "walk_to -40 350 600",
+     "walk_to s_bero 1500",
+     "press_until_control a 3000",
+     "where",
+     "walk_to 0 -430 600",
+     "where",
+     "stick 0 -100 6",
+     "wait 10",
+     "press y",
+     "wait 150",
+     "where",
+     "walk_to 0 -100 1500",
+     "where",
+     "walk_to 0 400 1500",
+     "where",
+     "walk_to 0 700 1500",
+     "where",
+     "stick 0 -127 40",
+     "press b",
+     "wait 120",
+     "where",
+     "stick 0 -127 10",
+     "press b",
+     "wait 120",
+     "where",
+     "press_until_control a 1500",
+     "walk_to 0 840 400",
+     "walk_to 60 855 600",
+     "walk_to 150 810 600",
+     "walk_to 220 730 600",
+     "walk_to 220 610 600",
+     "walk_to 200 560 600",
+     "walk_to 120 450 600",
+     "walk_to 100 360 900",
+     "walk_to 300 170 900",
+     "where",
+     "save",
+     "wait_peer here1 60000",
+     "wait 300",
+     "wait_seq 2 30000",
+     "press_until_control a 30000",
+     "where coop 900",
+     "wait_seq 2 30000",
+     "wait 300",
+     "press_until_control b 3000",
+     "online last_pause",
+     "press start",
+     "wait 400",
+     "wait 240",
+     "wait_peer here1 60000",
+     "wait 1200",
+     "press b",
+     "press_until_control b 600",
+     "wait 120",
+     "wait_peer here1 60000",
+     "wait_peer !last_seen 60000",
+     "wait 600",
+     "end"
+    ],
+    "log_must": [
+     "^\\[input\\] save: slot \\d+, map 'las_09'.*, story 390\\b"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   },
+   {
+    "role": "guest",
+    "env": {
+     "TTYD_SYNC_END_PICK": "own",
+     "TTYD_SET_playable_luigi": 0
+    },
+    "input": [
+     "wait_seq 2 4000",
+     "wait_peer here 12000",
+     "wait_peer map=las_09 60000",
+     "wait_peer paused_last 60000",
+     "wait 120",
+     "where coop 2400",
+     "wait_peer !paused 60000",
+     "wait_peer host 60000",
+     "wait_peer !paused 60000",
+     "wait 300",
+     "end"
+    ],
+    "allow_failures": [
+     "input",
+     "stuck"
+    ]
+   }
+  ],
+  "link": "local",
+  "check": {
+   "linked": true,
+   "drift": true,
+   "names": true,
+   "progress": false,
+   "same_where": true,
+   "battle_ended": false,
+   "follow": true
+  },
+  "seed": 62534244,
+  "pace": 240
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "88a_tower_down"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "groups": [
+  "online_story"
+ ]
+}

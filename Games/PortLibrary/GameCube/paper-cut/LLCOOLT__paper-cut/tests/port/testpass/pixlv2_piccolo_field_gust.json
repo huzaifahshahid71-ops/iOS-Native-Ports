@@ -1,0 +1,66 @@
+{
+ "desc": "Pixls v2, the host contract in Flurrie's place: Piccolo (spm_pixl_on_5 2) at Rogueport east's wall cover (A_i04_kabe_msk): her song's first pulse blows it away as Flurrie's gust does (pixlEmitBreath), so no hiding spot is lost with Piccolo on (US 16:9, keys)",
+ "groups": [
+  "pixl_v2",
+  "pixlv2_fleep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_02",
+  "TTYD_PARTY": "5,1,2,3,4,6,7",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_5": 2
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "hold right 30",
+  "wait 10",
+  "goto A_i04_kabe_msk",
+  "wait 30",
+  "hold down 8",
+  "wait 150",
+  "shot flip_before",
+  "press x",
+  "wait 60",
+  "shot song_pulse",
+  "wait 200",
+  "shot flip_after",
+  "where flag GSWF_GOR02_WALL_COVER_BLOWN",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Piccolo: the pulse blew away what Flurrie's gust would$",
+  "\\[input\\] where flag GSWF_GOR02_WALL_COVER_BLOWN \\(\\d+\\) = 1",
+  "where: map 'gor_02', .*control 1, "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clean_frame": true,
+ "expect_shots": [
+  "song_pulse",
+  "flip_after"
+ ]
+}

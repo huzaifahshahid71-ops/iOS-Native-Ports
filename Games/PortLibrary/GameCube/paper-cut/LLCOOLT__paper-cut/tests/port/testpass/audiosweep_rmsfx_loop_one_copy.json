@@ -1,0 +1,36 @@
+{
+ "groups": [
+  "remake_sfx",
+  "audio",
+  "audiosweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "desc": "Remake sound effects, one copy of a loop: a slot the game frees the frame its sound ends and takes again for the next lets its old remake voices go first (kept, a looping one was nobody's to stop and played on for good under the next: 'STUCK LOOP' in the test log), and a looping remake wave whose game part the game plays again at once goes on where it is. Creepy Steeple's hall (jin_04, its ambience) for half a minute",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_MAP": "jin_04",
+  "TTYD_STORY": "190",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait 1800",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK LOOP",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 400
+}

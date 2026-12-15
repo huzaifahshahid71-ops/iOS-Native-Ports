@@ -1,0 +1,80 @@
+{
+ "desc": "Dusk rides on the Excess Express (#95; Experimental express_dusk, its own setting pg_express_dusk on): after the ending (story 405) at Rogueport Station (gor_04), the Train Ticket in hand, Mario asks the station attendant for a ride (yes); the boarding goes to the dusk car (rsh_02_b) instead of the morning one, Mario in cabin 5 with the controls, the dusk music; he walks out of the cabin, west along the corridor and into the dining car, at dusk too (rsh_03_b). Stills: the cabin, the corridor, the dining car.",
+ "groups": [
+  "t_postgame",
+  "express_dusk",
+  "review",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "pg_express_dusk": 1
+ },
+ "timeout": 600,
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "give 0x35",
+  "wait 10",
+  "shot clip_start",
+  "goto -300 80 100",
+  "wait 20",
+  "walk_to npc sjis:897788F5 600",
+  "press a",
+  "press_until_map a rsh_02_b 3600",
+  "press_until_control a 3000",
+  "wait 30",
+  "where",
+  "shot dusk_cabin",
+  "walk_to a_tobira_5 stop 300",
+  "walk_to -220 -40 8",
+  "press a",
+  "wait 30",
+  "press_until_control a 600",
+  "wait 20",
+  "shot dusk_corridor",
+  "walk_to -370 0 900",
+  "walk_to -380 -100 300",
+  "stick -127 0 30",
+  "press a",
+  "press_until_control a 3000",
+  "wait 30",
+  "where",
+  "shot dusk_dining",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "dusk_cabin",
+  "dusk_corridor",
+  "dusk_dining"
+ ],
+ "log_must": [
+  "^\\[express\\] dusk ride: rsh_02_a -> rsh_02_b \\(story 405, from Rogueport\\)$",
+  "^\\[input\\] where: map 'rsh_02_b'",
+  "^\\[input\\] where: map 'rsh_03_b'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL",
+  "\\[mapchange\\] no map"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Dusk rides on the Excess Express",
+  "shows": "Rogueport Station: a ride; the Excess Express at dusk: cabin 5, the corridor, the dining car"
+ },
+ "start": "gor_04.s405"
+}

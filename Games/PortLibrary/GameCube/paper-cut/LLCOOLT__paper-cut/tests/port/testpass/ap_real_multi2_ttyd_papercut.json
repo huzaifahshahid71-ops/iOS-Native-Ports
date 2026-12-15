@@ -1,0 +1,78 @@
+{
+ "desc": "Combined multiworld (TTYD + Paper Cut) against a REAL Archipelago 0.6.8 server, seed multi2_ttyd_papercut (slot Mario, Paper Mario: The Thousand-Year Door; slot Cut, Paper Cut): Cut connects (TTYD refused as InvalidGame, retried as Paper Cut), receives DeathLink from Mario (ap_real_peer.py), and goes through Game Over without echoing it back",
+ "groups": [
+  "ap_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "needs_ap_rig": [
+  "multi2_ttyd_papercut"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "multi2_ttyd_papercut",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "300"
+   ],
+   "dest": "ap_server.log"
+  }
+ ],
+ "mid_gen": [
+  {
+   "script": "tools/port/ap_real_peer.py",
+   "args": [
+    "--slot",
+    "Mario",
+    "--game",
+    "Paper Mario: The Thousand-Year Door",
+    "--port",
+    "{aport}",
+    "--wait",
+    "2",
+    "--do",
+    "deathlink"
+   ],
+   "dest": "ap_peer.jsonl",
+   "when": "archipelago: Paper Cut's own world"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Cut",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_STORY": "25"
+ },
+ "input": "tests/port/input/ap_real_peer.txt",
+ "log_must": [
+  "archipelago: connected as Cut",
+  "archipelago: Paper Cut's own world",
+  "archipelago: DeathLink from Mario",
+  "archipelago: DeathLink in: Mario's HP to 0",
+  "archipelago: DeathLink taken: Game Over",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "archipelago: DeathLink sent"
+ ],
+ "file_must": {
+  "user/ap_server.log": [
+   "Notice \\(all\\): Cut \\(Team #1\\) playing Paper Cut has joined"
+  ]
+ },
+ "timeout": 300
+}

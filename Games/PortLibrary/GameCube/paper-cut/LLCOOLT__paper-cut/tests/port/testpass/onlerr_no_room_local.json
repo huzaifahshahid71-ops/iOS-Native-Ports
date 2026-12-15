@@ -1,0 +1,53 @@
+{
+ "desc": "the real relay's code (wrangler dev): a code no one hosts is its 404 'No one is hosting that room', read through the client's one table of relay answers (online_fail_pc.c) as no_room: 'No room has that code.' in the join's window",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "online": {
+  "link": "local",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "checked": false,
+    "input": [
+     "wait 300"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 400
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 1900"
+    ],
+    "env": {
+     "TTYD_SYNC_GIVE_UP": 4,
+     "TTYD_JOIN_PICK": "leave"
+    },
+    "log_must": [
+     "net: the relay: No one is hosting that room yet",
+     "fail: shown no_room \\(join\\): No room has that code\\. \\|",
+     "join: chose \"Back\""
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

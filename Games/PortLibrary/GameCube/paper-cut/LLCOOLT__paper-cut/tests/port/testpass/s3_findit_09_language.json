@@ -1,0 +1,76 @@
+{
+ "desc": "Find-it task 9 (change the language: the menus', as a US disc has no other text), NOW = 6 choices, one more than before 0.6.0 (owner-approved, 11-22: the Settings home keeps few keys): 1 the Start menu, 2 its gear tab (the Settings home), 3 General on the home, 4 its first page, Language, is the one chosen on the strip: down takes it, 5 the row Menu language (the hand put on it), 6 right changes it. The same key in settings.txt. The GameCube menu look, 16:9 (1280x720). Stills: the home, the page, the row changed",
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "remake_look": 0,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "menu_language": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot home",
+  "dev hover row:General",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press down",
+  "wait 20",
+  "shot page",
+  "dev hover row:Menu language",
+  "wait 20",
+  "press right",
+  "wait 30",
+  "shot changed",
+  "end"
+ ],
+ "expect_shots": [
+  "home",
+  "page",
+  "changed"
+ ],
+ "log_must": [
+  "^\\[s3\\] home: shown \\([0-9]+ buttons\\)$",
+  "^\\[s3\\] home: General opened \\(by pad\\)$",
+  "^\\[pause\\] the strip chosen first \\(Language\\)$",
+  "^\\[pause\\] set Menu language: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "on another sub-tab or in a panel, turned to it",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 420,
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^menu_language=[1-9][0-9]*$"
+  ]
+ },
+ "groups": [
+  "s3",
+  "s3_findit"
+ ],
+ "new": true
+}

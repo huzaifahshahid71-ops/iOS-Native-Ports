@@ -1,0 +1,37 @@
+{
+ "desc": "The full settings page on Modes with Roguelike's and Boss rush's panels opened (TTYD_SETTINGS_PANELS): their options drawn inside them, the other modes still closed",
+ "groups": [
+  "modes_panels",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Modes",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_SETTINGS_PANELS": "Roguelike,Boss rush"
+ },
+ "input": [
+  "until still 2400",
+  "wait 20",
+  "wheel -10",
+  "wait 30",
+  "shot modes_open",
+  "end"
+ ],
+ "expect_shots": [
+  "modes_open"
+ ],
+ "log_must": [
+  "\\[settings\\] Modes rows: .*\\| Roguelike \\|"
+ ],
+ "log_must_not": [],
+ "timeout": 150,
+ "new": true,
+ "start": "gor_01.s21",
+ "ui_shots": true
+}

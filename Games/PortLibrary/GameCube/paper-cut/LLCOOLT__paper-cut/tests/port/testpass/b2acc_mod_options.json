@@ -1,0 +1,89 @@
+{
+ "desc": "Lua mods' own settings (idea ballot 2): the example Lua mod Glass cannon (examples/mods/lua-glass-cannon: its mod.json declares an int, Damage both ways 100-300, and a switch, Enemies get half again their HP) shows its two settings as rows under its name on the Start menu's Mods page (Games and mods > Mods, the Mods panel), by the controller: down past the mod to Damage, right twice (150 to 160 to 170) and left once (160), down to the switch and A (on); options.txt keeps them, and ttyd.option reads them",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "mod_options",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_files": [
+  "examples/mods/lua-glass-cannon>mods/lua-glass-cannon"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODS_DOWNLOADS": "{out}/user/no_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot rows",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "shot stepped",
+  "press left",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot switched",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "rows",
+  "stepped",
+  "switched"
+ ],
+ "timeout": 360,
+ "file_must": {
+  "user/mods/options.txt": [
+   "dev\\.ttyd\\.lua-glass-cannon\\.tough_enemies=1",
+   "dev\\.ttyd\\.lua-glass-cannon\\.power=160"
+  ]
+ },
+ "log_must": [
+  "^\\[mods\\] option dev\\.ttyd\\.lua-glass-cannon\\.power = 160 \\(Start menu\\)",
+  "^\\[mods\\] option dev\\.ttyd\\.lua-glass-cannon\\.power = 170 \\(Start menu\\)",
+  "^\\[mods\\] option dev\\.ttyd\\.lua-glass-cannon\\.tough_enemies = 1 \\(Start menu\\)",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ]
+}

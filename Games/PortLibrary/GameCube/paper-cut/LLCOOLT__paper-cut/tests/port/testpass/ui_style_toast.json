@@ -1,0 +1,58 @@
+{
+ "desc": "UI style sweep: the status notice (save states, screenshots and every portSaveStateNotice) in the game's own window and font, in English and German menus (Japanese menus are the JP release's only): a state saved in each language in Rogueport's plaza, Mario walked into the open first at 16:9. Shots: the notice opening and open in each language; clip: the English notice opening, standing and closing",
+ "groups": [
+  "ui_style"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "settings": {
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "input": [
+  "wait 120",
+  "hold down 45",
+  "hold right 35",
+  "wait 30",
+  "shot clip_start",
+  "state save 1",
+  "wait 3",
+  "shot en_opening",
+  "wait 20",
+  "shot en_saved",
+  "wait 325",
+  "shot clip_end",
+  "wait 75",
+  "setting menu_language 2",
+  "wait 10",
+  "state save 2",
+  "wait 30",
+  "shot de_saved",
+  "wait 400",
+  "end"
+ ],
+ "expect_shots": [
+  "en_opening",
+  "en_saved",
+  "de_saved"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "UI style: the status notice"
+ },
+ "log_must": [
+  "Saved state 1",
+  "Saved state 2"
+ ],
+ "timeout": 300
+}

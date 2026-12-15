@@ -1,0 +1,33 @@
+{
+ "desc": "The window's close with a teardown that hangs (the graphics driver's or the sound's threads; $TTYD_QUIT_TEARDOWN_HANG): the watchdog ends the process quietly after 5 s, status 0, no 'not responding' window for the player to end; the records already say a clean exit (quit_close_hang_next)",
+ "groups": [
+  "quit",
+  "platform"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_QUIT_AT": 600,
+  "TTYD_QUIT_TEARDOWN_HANG": 1
+ },
+ "input": [
+  "wait 2000",
+  "end"
+ ],
+ "log_must": [
+  "\\[quit\\] the window closed: a clean exit",
+  "\\[quit\\] test: the teardown hangs",
+  "\\[quit\\] the teardown didn't end within 5000 ms: the process ends here"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash"
+ ],
+ "exit": [
+  0
+ ],
+ "new": true,
+ "timeout": 200
+}

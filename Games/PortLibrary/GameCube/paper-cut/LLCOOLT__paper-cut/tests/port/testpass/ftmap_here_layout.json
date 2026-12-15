@@ -1,0 +1,77 @@
+{
+ "desc": "Fast travel's map on the room Mario is in, and the links: Riverside Station from eki_06 after chapter 6 says \"Mario is here.\" in the help box, not the story's refusal, and his room isn't shaded; the station's links routed round the boxes (04 to 03 no longer over 02-01); the hand small under the picked room, off its neighbour's number; no Journal map scroll round the page (playtest1)",
+ "groups": [
+  "ftmap",
+  "travel",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "eki_06",
+  "TTYD_STORY": "380",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TRAVEL_AREA": "eki",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_ch7.txt"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "press a",
+  "wait 120",
+  "shot h1_here",
+  "press right",
+  "wait 60",
+  "shot h2_next",
+  "press up",
+  "wait 60",
+  "shot h3_up",
+  "end"
+ ],
+ "expect_shots": [
+  "h1_here",
+  "h2_next",
+  "h3_up"
+ ],
+ "log_must": [
+  "^\\[warpmap\\] area eki \\(",
+  "^\\[warpmap\\] links eki: \\d+, \\d+ bends, 0 boxes crossed",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[flows\\] FAIL"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true,
+ "handmade": true
+}

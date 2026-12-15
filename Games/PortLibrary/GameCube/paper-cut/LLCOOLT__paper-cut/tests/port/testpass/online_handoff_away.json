@@ -1,0 +1,67 @@
+{
+ "desc": "a phone host's app goes to the background (TTYD_SYNC_BACKGROUND_AT, Android's: its game held 20 s; TTYD_SYNC_HANDOFF_AWAY=1 does on a computer what a phone does by itself): before it's held it passes the room to the guest with the offer and the go in one message; the guest's game takes the room at once and hosts on while the old host is away; back in front, the old host finds its host place taken and joins as a guest, nothing opened again with the old ticket (never a fight over the place); both play on, the same progress at the end",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "give 148",
+     "coins 150",
+     "wait 3000",
+     "give 149",
+     "wait 2800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 6000,
+     "TTYD_SYNC_HANDOFF_AWAY": 1,
+     "TTYD_SYNC_BACKGROUND_AT": "1500:20000"
+    },
+    "log_must": [
+     "handoff: the save and the room offered to player 2 \\([0-9]+ bytes\\), the go with it",
+     "handoff: the app goes to the background: the room to player 2",
+     "net: back from the background after [0-9]+ ms during a hand-off: nothing opened again yet",
+     "handoff: this game's host place is taken \\(the relay: another game took it\\)",
+     "handoff: in the new host's room as player 2: done"
+    ],
+    "log_must_not": [
+     "handoff: player 2 never took the host place",
+     "\\] f[0-9]+ end: "
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 14900"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 15000
+    },
+    "log_must": [
+     "handoff: the host offers this game the room \\(its app going to the background: now\\): yes",
+     "handoff: the room's save loaded and the room hosted with the host's session",
+     "co-op: player 2 is back: seat 2 again"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: "
+    ]
+   }
+  ],
+  "check": {
+   "names": false
+  }
+ },
+ "timeout": 400
+}

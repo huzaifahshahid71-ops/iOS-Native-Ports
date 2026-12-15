@@ -1,0 +1,92 @@
+{
+ "desc": "Who is really out: Hooktail Castle (gon_04, story 47), Torque in Koops's place, Luigi on the upper walk at x 80 facing the blue switch (mobj_hashi1) only a shell reaches, a tune point placed under him (TTYD_SL_POINT). X: his own Tune-up, not Koops's shell: nokonokoGetStatus answers 0 (the host's state reads neutral, never 1 'pulling into the shell' from his script's steps), A tapped fast to fill his gauge (press_until_control's one press a half-second only keeps up with its drain), the point fixed; the switch stays up (GSWF_GON04_BRIDGE_SWITCH_B 0); Luigi in control after",
+ "groups": [
+  "luigi_partners",
+  "lpengine"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "47",
+  "TTYD_PARTY": "2,1",
+  "TTYD_LUIGI_JOINED": 8,
+  "TTYD_LUIGI_WORN": "3",
+  "TTYD_SL_POINT": "2,80,-100,60"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 80 920 -100",
+  "wait 30",
+  "until still 300",
+  "hold left 4",
+  "wait 20",
+  "press x",
+  "wait 60",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press a",
+  "press_until_control b 1800",
+  "wait 120",
+  "where flag GSWF_GON04_BRIDGE_SWITCH_B",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Torque in partner slot 2$",
+  "^\\[luigi\\] TTYD_SL_POINT: ability 2 at 80 -100",
+  "^\\[host_jobs\\] Torque on Koops's engine: his own move, the host's state reads neutral$",
+  "^\\[torque\\] tune-up point \\d+ done",
+  "\\[input\\] where flag GSWF_GON04_BRIDGE_SWITCH_B \\(\\d+\\) = 0",
+  "where: map 'gon_04', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\bassert",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached",
+  "^\\[host_jobs\\] Torque on Koops's engine: the host's job",
+  "\\[input\\] where flag GSWF_GON04_BRIDGE_SWITCH_B \\(\\d+\\) = 1"
+ ],
+ "timeout": 400,
+ "backend": "headless"
+}

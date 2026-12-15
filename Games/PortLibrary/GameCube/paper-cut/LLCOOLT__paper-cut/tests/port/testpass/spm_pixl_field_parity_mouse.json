@@ -1,0 +1,87 @@
+{
+ "desc": "Super Paper Mario's Pixls as your partners (Labs spm_link, spm_pixl_party; Experimental) on the tester's own disc ($PAPERCUT_SPM_DISC; skipped without it), input parity by mouse: in Petal Meadows with Koops out (Thoreau, his place's default), Koops' row of the Start menu's Link Super Paper Mario form changed to the next Pixl (Barry) by mouse; out of the menu, the partner's ability by a click on the Pixl (the partner out): the mouse's own way to it: Barry flies out where Koops' shell would and back. The form's row and the ability are the game's own input, nothing new bound",
+ "groups": [
+  "spm",
+  "spm_pixl_field",
+  "spm_pixl_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 25,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_PARTY": "2,1",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Koops"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 80",
+  "dev click tab:settings",
+  "dev wait 60",
+  "dev click row:Koops",
+  "dev wait 20",
+  "dev click row:Koops",
+  "dev wait 30",
+  "shot row",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev click 0.5 0.5 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.5 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "dev click partner:out",
+  "dev wait 25",
+  "shot shell_out",
+  "wait 150",
+  "shot shell_back",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl party: Barry in partner 2's place \\(the Start menu\\)$",
+  "^\\[menu\\] a click on the partner in the field: its ability \\(X\\)$",
+  "^\\[spm\\] Pixl Barry: in the field in partner 2's place \\(a/FRY_count, c_pnk\\)$",
+  "^\\[spm\\] Pixl Barry: \\S+ in the field as A_",
+  "where: map 'hei_01', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "^\\[spm\\] Pixl drawn-model change: ",
+  "^\\[spm\\] Pixl \\S+: its icon \\(.*\\) not made"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "row",
+  "shell_out",
+  "shell_back"
+ ]
+}

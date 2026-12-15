@@ -1,0 +1,75 @@
+{
+ "desc": "The Lab dev_tools OFF with every Lab off (TTYD_LABS none) and its setting left on in settings.txt (a player who had it before): the Start menu's Settings tab asked for its row 'Developer view' finds it on no page; the full settings page's Practice and Mods tabs list their rows without it (TTYD_SETTINGS_TABS_LOG), and nothing of it runs: the test's noclip call is refused and the room is drawn plainly. The game plays on.",
+ "groups": [
+  "labs_grad",
+  "grad_dev_tools",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "dev_view": 1,
+  "dev_view_parts": 15
+ },
+ "env": {
+  "TTYD_PAUSE_ROW": "Developer view",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LABS": "none",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_SETTINGS_PRESS": "devview_noclip:60",
+  "TTYD_SETTINGS_TAB": "Tools"
+ },
+ "timeout": 300,
+ "input": [
+  "wait 150",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot settings_tab",
+  "press b",
+  "wait 25",
+  "press b",
+  "wait 25",
+  "press b",
+  "wait 25",
+  "press b",
+  "wait 25",
+  "dev until nomenu 300",
+  "wait 30",
+  "practice noclip on",
+  "hold a 40",
+  "where",
+  "shot no_view",
+  "dev key f1 4",
+  "wait 60",
+  "shot page",
+  "dev key esc 4",
+  "wait 300",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "settings_tab",
+  "page"
+ ],
+ "ui_shots": true,
+ "log_must": [
+  "\\[pause\\] row 'Developer view': not found",
+  "\\[settings\\] Tools rows: .*\\| Speedrun timer \\|",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL",
+  "\\[settings\\] \\w+ rows: .*\\| Developer view \\|",
+  "\\[devview\\] view on",
+  "^\\[devview\\] noclip on"
+ ],
+ "start": "gor_01.s405"
+}

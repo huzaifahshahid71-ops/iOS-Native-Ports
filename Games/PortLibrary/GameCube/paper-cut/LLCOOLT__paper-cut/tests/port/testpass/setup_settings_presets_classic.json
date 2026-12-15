@@ -1,0 +1,45 @@
+{
+ "desc": "the Start menu's Settings tab in Classic: Presets the first choice of its home (the game's column, the hand on it as the tab opens), and A opens the setup page straight away (quick picks, base, rules, packs, Undo and What differs); B back to the home",
+ "groups": [
+  "setups",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PRESETS_TEST": "show",
+  "TTYD_EXIT_FRAMES": 1200,
+  "TTYD_SETUP_USE": "classic,original,"
+ },
+ "log_must": [
+  "\\[setup\\] shown: Classic, Original \\(0 differ",
+  "\\[s3\\] home: Presets opened, the setup page \\(by pad\\)",
+  "\\[setup\\] page opened"
+ ],
+ "timeout": 120,
+ "input": [
+  "wait 200",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 10",
+  "press a",
+  "wait 60",
+  "shot settings_presets_classic_home",
+  "press a",
+  "wait 60",
+  "shot settings_presets_classic_page",
+  "press b",
+  "wait 40",
+  "shot settings_presets_classic_back",
+  "end"
+ ],
+ "expect_shots": [
+  "settings_presets_classic_home",
+  "settings_presets_classic_page",
+  "settings_presets_classic_back"
+ ]
+}

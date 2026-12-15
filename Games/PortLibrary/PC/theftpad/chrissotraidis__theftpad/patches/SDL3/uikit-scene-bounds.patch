@@ -1,0 +1,14 @@
+--- a/src/video/uikit/SDL_uikitvideo.m
++++ b/src/video/uikit/SDL_uikitvideo.m
+@@ -226,6 +226,11 @@
+      * is used on an iPad. */
+     if (data != nil && data.uiwindow != nil) {
+         frame = data.uiwindow.bounds;
++        // A scene-backed window already uses its current interface orientation.
++        // The process-wide status bar below can report portrait on a landscape iPad.
++        if (data.uiwindow.windowScene != nil) {
++            return frame;
++        }
+     }
+ 
+ #ifndef SDL_PLATFORM_TVOS

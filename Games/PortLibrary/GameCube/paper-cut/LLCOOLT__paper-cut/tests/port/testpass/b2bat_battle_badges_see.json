@@ -1,0 +1,80 @@
+{
+ "desc": "Badges in battle, See them: the two worn badges listed with what each does; A changes nothing (the can't sound), B goes back to Tactics with the turn still Mario's; B again to the ring, right to Jump and a Jump played out, the partner's turn next. Stills: the list, the ring after",
+ "groups": [
+  "battle_aids",
+  "ballot2_battle",
+  "b2bat_battle_badges"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_BADGES": "0x116,0x104",
+  "TTYD_BP": "15"
+ },
+ "settings": {
+  "battle_log": 0,
+  "audience_notes": 0,
+  "battle_badges": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "press left",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot list_see",
+  "press a",
+  "wait 20",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press right",
+  "wait 30",
+  "shot ring",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait_command partner 3000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] battle_badges on: Tactics lists Badges \\(see them\\)",
+  "^\\[badges\\] open: 2 badges worn, see them$",
+  "^\\[badges\\] close: nothing changed$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[badges\\] (take off|wear):"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "list_see",
+  "ring"
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "desc": "Coverage 0.6.0, pm64_npcs: Partners around the world on, the PM64 partners joining their own way (pm64_join 1, pm64_met_all 0: none met), the ROM linked (setup); Petalburg (nok_00, story 405): Goombario, not joined yet, does not stand in his spot, the flower bed south of the inn's path (the room's record; shot room_empty: Mario walked to that spot)",
+ "groups": [
+  "cov_060",
+  "lab_pm64_npcs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "nok_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_LABS": "pm64_npcs"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_partners": 1,
+  "pm64_npcs": 1,
+  "pm64_join": 1,
+  "pm64_met_all": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "walk_to -400 200 600",
+  "dev wait 30",
+  "shot room_empty",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "room_empty"
+ ],
+ "log_must": [
+  "^\\[pm64\\] npcs in nok_00: Goombario not joined yet",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[pm64\\] npcs: Goombario waits in"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Partners around the world",
+  "shows": "Petalburg without Goombario, who hasn't joined yet"
+ }
+}

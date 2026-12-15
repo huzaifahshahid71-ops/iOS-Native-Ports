@@ -1,0 +1,91 @@
+{
+ "desc": "Fast travel's map at 4:3: the three rooms walked, Rogueport's rooms with the column beside them, each picked in turn (the page, its small map and the pictures where they belong at this shape)",
+ "groups": [
+  "ftmap",
+  "travel",
+  "review"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_GSWF": "1188",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt"
+ },
+ "settings": {
+  "fast_travel": 1,
+  "widescreen": 0,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "input": [
+  "wait 240",
+  "walk_to e_bero 1800",
+  "wait 240",
+  "walk_to w_bero 1800",
+  "wait 30",
+  "walk_to w_bero 1800",
+  "until still 960",
+  "wait 120  # dwell: gor_03's picture, taken after 45 quiet frames",
+  "press start",
+  "wait 45",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press right",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 120",
+  "shot journal_map",
+  "press a",
+  "wait 90",
+  "wait 30",
+  "shot p1_gor_03",
+  "press right",
+  "wait 40",
+  "shot p2_gor_01",
+  "press right",
+  "wait 40",
+  "shot p3_gor_02",
+  "end"
+ ],
+ "expect_shots": [
+  "journal_map",
+  "p1_gor_03",
+  "p2_gor_01",
+  "p3_gor_02"
+ ],
+ "log_must": [
+  "^\\[thumbs\\] gor_01 taken \\(128x96",
+  "^\\[thumbs\\] gor_02 taken \\(128x96",
+  "^\\[thumbs\\] gor_03 taken \\(128x96",
+  "^\\[warpmap\\] area gor \\(",
+  "^\\[travel\\] preview gor_01: picture$",
+  "^\\[travel\\] preview gor_02: picture$",
+  "^\\[travel\\] preview gor_03: picture$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for",
+  "\\[thumbs\\] .*cannot write",
+  "\\[thumbs\\] the picture can't be read",
+  "\\[flows\\] FAIL"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ]
+ },
+ "timeout": 300,
+ "new": true
+}

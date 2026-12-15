@@ -1,0 +1,54 @@
+{
+ "desc": "Remake characters On, rooms Off (0.6.0: Remake rooms stashed), the remake linked and prepared (remake2d_prepare's user folder): Fahr Outpost (bom_01, story 405, Goombella) keeps its falling snow. The snowfall (bom_00.c evt_bom_snowfall, effSnowfallN64Entry) is a weather effect the remake places with its rooms; on the GameCube room the remake's set has no record to stand on, so the GameCube snow draws (the log says so once; before, the remake's set burned at the world's origin, out of sight, and the GameCube's was hidden). Stills after the room settles: snowflakes over the yard, as the GameCube look (audit REMAKE_CHARS_AUDIT_1127 C2: no snow at all)",
+ "groups": [
+  "rmchars1127"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "bom_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_REMAKE_FX_LOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_levels_060": 1,
+  "remake_look": 4,
+  "remake_menus": 0,
+  "remake_rooms": 0,
+  "remake_c_effects": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 120",
+  "where",
+  "shot snow_a",
+  "wait 45",
+  "shot snow_b",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remakefx\\] effSnowfallN64Entry type -?\\d+ -> the GameCube's \\(no place of its own and no remake room record",
+  "^\\[remakefx\\] bom: \\d+ sets",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remakefx\\] effSnowfallN64Entry type -?\\d+ -> bom/",
+  "\\*\\*\\* crash",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

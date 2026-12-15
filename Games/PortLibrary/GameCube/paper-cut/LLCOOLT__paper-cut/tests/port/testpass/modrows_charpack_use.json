@@ -1,0 +1,58 @@
+{
+ "desc": "Character pack installed by the mod browser (modrows_charpack_install's user folder, the next start, the pack chosen as Use a character pack saves it: character_pack.txt): it loads from the zip the browser put in the mods folder and Mario is drawn with it (the stand and walk from the pack's own model, Mario's own for what it lacks), as charpack_template's moves",
+ "groups": [
+  "modbrowse",
+  "modrows",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MODS_DOWNLOADS": "{out}/user/fake_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "4",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "user_gen": [],
+ "input": [
+  "press_until_control b 900",
+  "wait 60",
+  "shot pack_on",
+  "stick 60 0 20",
+  "wait 20",
+  "shot pack_on_walk",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "^\\[charpack\\] example\\.cutout \\(ModRows_Cutout\\.zip, Cut-out\\) loaded: plays as mario",
+  "^\\[play-as\\] field: Mario M_S_1 4 M_S_1$",
+  "^\\[play-as\\] field: Mario M_W_1 4 M_W_1$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "\\[flows\\] FAIL",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[lua\\].*[Ee]rror"
+ ],
+ "timeout": 600,
+ "new": true,
+ "user_from": "modrows_charpack_install",
+ "user_files": [
+  "tests/port/charpack/choose_cutout.txt>character_pack.txt"
+ ],
+ "settings": {
+  "playable_luigi": 0
+ },
+ "expect_shots": [
+  "pack_on",
+  "pack_on_walk"
+ ]
+}

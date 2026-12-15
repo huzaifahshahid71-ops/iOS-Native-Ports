@@ -1,0 +1,347 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 18:00:00 -0500
+Subject: [PATCH] gfx: a full frame buffer spills to host memory, no draw left out
+
+0105 grew the frame's vertex and index buffers before a frame could fill
+them, but the first frame past them still left a draw out: gor_04's room
+light on an iPhone and a PC ("Frame vertex buffer full (524260 bytes
+wanted, 221980 free): 1 draw(s) left out"), a one-frame pop.
+
+Now a push that doesn't fit moves the buffer's bytes so far into host
+memory of its own that grows, and the frame goes on. At its next op the
+render worker draws it from a larger GPU buffer made for it (up to the
+caps grow_frame_buffers uses, frame_buffer_cap), the bytes the staging
+holds copied into it again from the staging (the old buffer can't be a
+copy's source), the static bind group made again for the vertex one. The
+bytes past the staging are written into it with Queue::WriteBuffer at the
+frame's end, before its command buffer is submitted (queue order: before
+its commands run). The next frame grows the staging and buffers as
+before. AURORA_FRAME_SPILL=0: left out, as before.
+AURORA_VERTEX_BUFFER_KB / AURORA_INDEX_BUFFER_KB (tests): the starting
+sizes, small to make frames spill (with AURORA_FRAME_GROW=0 every frame
+spills: the same pictures, pixel for pixel).
+---
+diff --git a/lib/gfx/encoding.cpp b/lib/gfx/encoding.cpp
+index 451f460..4400c9d 100644
+--- a/lib/gfx/encoding.cpp
++++ b/lib/gfx/encoding.cpp
+@@ -382,17 +382,59 @@ bool needs_staging_copy(const FramePacket& frame, const FrameOp& op) {
+   return false;
+ }
+ 
++// (render worker) a frame that spilled its vertex (k 0) or index (k 1) bytes past the mapped staging
++// (recording.cpp spill_frame_buffer), at its first op since: from here it is drawn from a larger buffer made for it,
++// what this frame's staging copies put in the old one copied again from the staging (the old buffer can't be a
++// copy's source), the vertex one's static bind group made again. The bytes past the staging go in at the frame's end
++// (frame.cpp write_frame_spill); the next frame grows the staging and buffers to what this one used
++void swap_spilled_buffer(wgpu::CommandEncoder& cmd, FramePacket& frame, const FrameOp& op, int k) {
++  if (op.spillAt[k] == 0 || frame.spillSwapped[k]) {
++    return;
++  }
++  frame.spillSwapped[k] = true;
++  auto& res = resources();
++  wgpu::Buffer& buf = k == 0 ? res.vertexBuffer : res.indexBuffer;
++  if (buf && buf.GetSize() >= op.spillSize[k]) {
++    return; // (already that large)
++  }
++  const wgpu::BufferDescriptor desc{
++      .label = k == 0 ? "Shared Vertex Buffer" : "Shared Index Buffer",
++      .usage = k == 0 ? wgpu::BufferUsage::Storage | wgpu::BufferUsage::Vertex | wgpu::BufferUsage::CopyDst
++                      : wgpu::BufferUsage::Index | wgpu::BufferUsage::CopyDst,
++      .size = op.spillSize[k],
++  };
++  buf = g_device.CreateBuffer(&desc);
++  uint32_t copied = 0;
++  const uint32_t had = k == 0 ? frame.copied.verts : frame.copied.indices;
++  copy_staging_buffer_range(cmd, frame, copied, std::min(had, op.spillAt[k]),
++                            k == 0 ? VertexStagingOffset() : IndexStagingOffset(), buf);
++  if (k == 0) {
++    rebuild_static_bind_group();
++  }
++}
++
++// the high water a spilled buffer's staging copies stop at: the bytes the staging holds (the rest is written at the
++// frame's end)
++uint32_t staged_high_water(uint32_t highWater, uint32_t spillAt) { return spillAt != 0 ? std::min(highWater, spillAt) : highWater; }
++
+ void copy_staging_to_high_water(wgpu::CommandEncoder& cmd, FramePacket& frame, const FrameOp& op) {
++  swap_spilled_buffer(cmd, frame, op, 0);
++  swap_spilled_buffer(cmd, frame, op, 1);
+   if (!needs_staging_copy(frame, op)) {
+     return;
+   }
+   const webgpu::gpu_prof::Zone zone{cmd, "Staging copies"};
+   const auto& highWater = op.highWater;
+   auto& res = resources();
+-  copy_staging_buffer_range(cmd, frame, frame.copied.verts, highWater.verts, VertexStagingOffset(), res.vertexBuffer);
++  copy_staging_buffer_range(cmd, frame, frame.copied.verts, staged_high_water(highWater.verts, op.spillAt[0]),
++                            VertexStagingOffset(), res.vertexBuffer);
+   copy_staging_buffer_range(cmd, frame, frame.copied.uniforms, highWater.uniforms, UniformStagingOffset(),
+                             res.uniformBuffer);
+-  copy_staging_buffer_range(cmd, frame, frame.copied.indices, highWater.indices, IndexStagingOffset(), res.indexBuffer);
++  copy_staging_buffer_range(cmd, frame, frame.copied.indices, staged_high_water(highWater.indices, op.spillAt[1]),
++                            IndexStagingOffset(), res.indexBuffer);
++  // (a spilled buffer's bytes past the staging: counted as copied, written at the frame's end)
++  frame.copied.verts = std::max(frame.copied.verts, highWater.verts);
++  frame.copied.indices = std::max(frame.copied.indices, highWater.indices);
+   copy_staging_buffer_range(cmd, frame, frame.copied.storage, highWater.storage, StorageStagingOffset(),
+                             res.storageBuffer);
+ 
+diff --git a/lib/gfx/frame.cpp b/lib/gfx/frame.cpp
+index a316e1f..0e5a580 100644
+--- a/lib/gfx/frame.cpp
++++ b/lib/gfx/frame.cpp
+@@ -467,6 +467,13 @@ void initialize() {
+   } else {
+     StagingBuffersUsed = StagingBufferCount;
+   }
++  // (tests: the vertex and index buffers' starting sizes in KiB, small to make a frame spill: write_frame_spill)
++  if (const char* kb = SDL_getenv("AURORA_VERTEX_BUFFER_KB"); kb != nullptr && std::atoi(kb) >= 64) {
++    VertexBufferSize = static_cast<uint64_t>(std::atoi(kb)) << 10;
++  }
++  if (const char* kb = SDL_getenv("AURORA_INDEX_BUFFER_KB"); kb != nullptr && std::atoi(kb) >= 64) {
++    IndexBufferSize = static_cast<uint64_t>(std::atoi(kb)) << 10;
++  }
+   g_stagingSlots.resize(StagingBuffersUsed);
+   if (const char* budget = SDL_getenv("AURORA_UNIFORM_BUDGET"); budget != nullptr && budget[0] != '\0') {
+     const auto bytes = std::strtoull(budget, nullptr, 10);
+@@ -769,8 +776,59 @@ std::optional<size_t> acquire_mapped_staging_buffer() {
+ // every frame slot and staging buffer is taken back (the GPU done with them), the GPU buffers, the static bind
+ // group and the staging buffers are made again at the new size, and the staging buffers mapped again. At most the
+ // frame that first overflowed leaves anything out. AURORA_FRAME_GROW=0: fixed sizes (the old way).
++// (That frame leaves nothing out either now: its bytes past the staging spill to host memory and it is drawn from
++// a larger buffer made for it, recording.cpp push, encoding.cpp, write_frame_spill. AURORA_FRAME_SPILL=0: left out)
+ static bool s_growOutOfMemory = false; // (grow_frame_buffers: the larger buffers didn't fit in video memory)
+ 
++uint64_t detail::frame_buffer_cap(int k) noexcept {
++  constexpr uint64_t MiB = 1048576;
++  // (each staging buffer holds a frame's vertices too, StagingBuffersUsed of them: a phone or a small device stops at
++  // 32 MiB, others at 64 MiB; the vertex buffer is bound for storage too, within the device's limit)
++  uint64_t cap = (k == 0 && g_config.lowMemoryGfx ? 32 : 64) * MiB;
++  if (const uint64_t b = g_resources.limits.maxStorageBufferBindingSize;
++      k == 0 && b != WGPU_LIMIT_U64_UNDEFINED && b != 0) {
++    cap = std::min(cap, b & ~uint64_t{255});
++  }
++  if (const uint64_t b = g_resources.limits.maxBufferSize; b != WGPU_LIMIT_U64_UNDEFINED && b != 0) {
++    cap = std::min(cap, b & ~uint64_t{255});
++  }
++  return cap;
++}
++
++void detail::rebuild_static_bind_group() {
++  const std::array entries{
++      wgpu::BindGroupEntry{.binding = 0, .buffer = g_resources.vertexBuffer},
++      wgpu::BindGroupEntry{.binding = 1, .buffer = g_resources.storageBuffer},
++  };
++  const wgpu::BindGroupDescriptor bindGroupDescriptor{
++      .label = "Static bind group",
++      .layout = g_resources.staticBindGroupLayout,
++      .entryCount = entries.size(),
++      .entries = entries.data(),
++  };
++  g_resources.staticBindGroup = g_device.CreateBindGroup(&bindGroupDescriptor);
++}
++
++void detail::write_frame_spill(FramePacket& frame) {
++  for (int k = 0; k < 2; k++) {
++    ByteBuffer& buf = k == 0 ? frame.verts : frame.indices;
++    const uint64_t at = frame.spillAt[k]; // (4-aligned: recording.cpp spill)
++    if (at == 0 || !frame.spillSwapped[k] || buf.size() <= at) {
++      continue;
++    }
++    // (the buffer the frame's commands read: a frame whose last op came before the spill swapped nothing, and
++    // nothing of it reads past `at`)
++    if (buf.size() % 4 != 0) {
++      buf.append_zeroes(4 - buf.size() % 4); // (the frame is recorded: host memory of its own, padded for the write)
++    }
++    const wgpu::Buffer& dst = k == 0 ? g_resources.vertexBuffer : g_resources.indexBuffer;
++    const uint64_t end = std::min<uint64_t>(buf.size(), dst.GetSize());
++    if (end > at) {
++      g_queue.WriteBuffer(dst, at, buf.data() + at, end - at);
++    }
++  }
++}
++
+ bool grow_frame_buffers() {
+   uint64_t wantVerts = 0, wantIndices = 0;
+   take_frame_shortfall(wantVerts, wantIndices);
+@@ -807,17 +865,8 @@ bool grow_frame_buffers() {
+     const uint64_t to = (want + want / 4 + MiB - 1) / MiB * MiB;
+     return std::max(now, std::min(to, cap));
+   };
+-  // (each staging buffer holds a frame's vertices too, StagingBuffersUsed of them: a phone or a small device stops at
+-  // 32 MiB, others at 64 MiB)
+-  uint64_t vertCap = (g_config.lowMemoryGfx ? 32 : 64) * MiB;
+-  if (const uint64_t b = g_resources.limits.maxStorageBufferBindingSize; b != WGPU_LIMIT_U64_UNDEFINED && b != 0) {
+-    vertCap = std::min(vertCap, b & ~uint64_t{255});
+-  }
+-  if (const uint64_t b = g_resources.limits.maxBufferSize; b != WGPU_LIMIT_U64_UNDEFINED && b != 0) {
+-    vertCap = std::min(vertCap, b & ~uint64_t{255});
+-  }
+-  const uint64_t newVerts = grown(VertexBufferSize, wantVerts, vertCap);
+-  const uint64_t newIndices = grown(IndexBufferSize, wantIndices, 64 * MiB);
++  const uint64_t newVerts = grown(VertexBufferSize, wantVerts, frame_buffer_cap(0));
++  const uint64_t newIndices = grown(IndexBufferSize, wantIndices, frame_buffer_cap(1));
+   if (newVerts == VertexBufferSize && newIndices == IndexBufferSize) {
+     return true; // (at the cap: draws still left out, as warned)
+   }
+@@ -1017,6 +1066,7 @@ void end_frame(EndFrameCallback callback) {
+     g_stagingBuffers[stagingSlot].Unmap();
+ #endif
+     g_mappingStates[stagingSlot].store(BufferMapState::Unmapped, std::memory_order_release);
++    write_frame_spill(packet); // (a frame that spilled: before its commands, which read it)
+     auto encoder = std::move(packet.encoder);
+     const auto stats = packet.stats;
+     auto afterSubmitCallbacks = std::move(packet.afterSubmitCallbacks);
+diff --git a/lib/gfx/frame.hpp b/lib/gfx/frame.hpp
+index 8cfb882..ee0d8f2 100644
+--- a/lib/gfx/frame.hpp
++++ b/lib/gfx/frame.hpp
+@@ -27,6 +27,14 @@ void take_frame_shortfall(uint64_t& verts, uint64_t& indices) noexcept;
+ void take_frame_peak(uint64_t& verts, uint64_t& indices) noexcept;
+ void reserve_frame_buffers(uint64_t verts, uint64_t indices) noexcept;
+ void take_frame_reserve(uint64_t& verts, uint64_t& indices) noexcept;
++// the most the frame's vertex (k 0) or index (k 1) GPU buffer may be (grow_frame_buffers' caps): a frame whose bytes
++// spill past its mapped staging range is drawn from a buffer of up to this (recording.cpp push, frame.cpp)
++uint64_t frame_buffer_cap(int k) noexcept;
++// (render worker) the vertex buffer's static bind group made again (a spilled frame's larger vertex buffer)
++void rebuild_static_bind_group();
++// (render worker, at the frame's end, before its commands are submitted) a spilled frame's bytes past its staging
++// written into its larger buffers
++void write_frame_spill(FramePacket& frame);
+ 
+ #ifdef __EMSCRIPTEN__
+ // frames written to host memory, staged with Queue::WriteBuffer (frame.cpp)
+diff --git a/lib/gfx/frame_packet.hpp b/lib/gfx/frame_packet.hpp
+index b6d5aa9..aaf9c64 100644
+--- a/lib/gfx/frame_packet.hpp
++++ b/lib/gfx/frame_packet.hpp
+@@ -190,6 +190,10 @@ struct FrameOp {
+   ReadbackTask* readbackTask = nullptr;
+   StagingHighWater highWater;
+   std::vector<const TextureUpload*> textureUploads;
++  // the frame's vertex [0] and index [1] buffers spilled past their mapped staging (FramePacket::spillAt): from this
++  // op on the GPU buffer is one of spillSize bytes (encoding.cpp swap_spilled_buffer); 0 none
++  uint32_t spillAt[2] = {};
++  uint64_t spillSize[2] = {};
+ };
+ 
+ using RenderPassList = std::deque<RenderPass>;
+@@ -215,6 +219,14 @@ struct FramePacket {
+   uint32_t frameIndex = 0;
+   size_t stagingBuffer = 0;
+   StagingHighWater copied;
++  // (game thread) a vertex [0] or index [1] push that didn't fit the mapped staging range: the buffer's bytes so far
++  // moved to host memory that grows (verts / indices own their memory from then on), spillAt the bytes the staging
++  // holds, spillSize the GPU buffer the frame is drawn from from then on (up to its cap); 0 none. No draw is left
++  // out: the bytes past spillAt are written to that buffer at the frame's end, before its commands run
++  uint32_t spillAt[2] = {};
++  uint64_t spillSize[2] = {};
++  // (render worker) the larger GPU buffer made for this frame (swap_spilled_buffer)
++  bool spillSwapped[2] = {};
+   AuroraStats stats{};
+ };
+ 
+diff --git a/lib/gfx/recording.cpp b/lib/gfx/recording.cpp
+index 08f2509..dcfb887 100644
+--- a/lib/gfx/recording.cpp
++++ b/lib/gfx/recording.cpp
+@@ -320,6 +320,8 @@ FrameOp capture_frame_op(FramePacket& frame, FrameOpType type, uint32_t index) {
+       .readbackTask =
+           type == FrameOpType::Readback && index < frame.readbackTasks.size() ? &frame.readbackTasks[index] : nullptr,
+       .highWater = current_high_water(frame),
++      .spillAt = {frame.spillAt[0], frame.spillAt[1]},
++      .spillSize = {frame.spillSize[0], frame.spillSize[1]},
+   };
+   op.textureUploads.reserve(op.highWater.textureUploadCount);
+   for (size_t i = 0; i < op.highWater.textureUploadCount; ++i) {
+@@ -378,9 +380,64 @@ void warn_full(uint32_t bit, const char* what, size_t want, size_t room, size_t
+   }
+ }
+ 
++// A frame's vertex (bit 1) or index (bit 2) buffer full: its bytes so far moved into host memory of its own that
++// grows, so this push and every one after it fit; the frame is drawn from a larger GPU buffer made for it (up to
++// frame_buffer_cap: encoding.cpp, at the next op, copies what the staging holds into it, and the bytes past that are
++// written into it at the frame's end, frame.cpp write_frame_spill, before its commands run). No draw is left out (a
++// pop on screen: gor_04's room light on an iPhone and a PC, 11-30, the frame before the buffers grew). False: spilled
++// already, or at the cap (then left out, as warned); AURORA_FRAME_SPILL=0: never (left out, as before)
++bool spill_frame_buffer(FramePacket& frame, ByteBuffer& target, uint32_t bit, size_t want) {
++  static const bool off = [] {
++    const char* e = std::getenv("AURORA_FRAME_SPILL");
++    return e != nullptr && e[0] == '0';
++  }();
++  const int k = bit == 1 ? 0 : bit == 2 ? 1 : -1;
++  if (off || k < 0 || frame.spillAt[k] != 0 || (&target != &frame.verts && &target != &frame.indices)) {
++    return false;
++  }
++  const uint64_t cap = frame_buffer_cap(k);
++  if (target.size() + want > cap) {
++    return false;
++  }
++  // (the bytes the staging holds end 4-aligned: its copies end there, and the rest is written from host memory)
++  if (target.size() % 4 != 0) {
++    target.append_zeroes(4 - target.size() % 4); // (fits: the mapped range is a multiple of 4)
++  }
++  const size_t at = target.size();
++  ByteBuffer own{at};
++  if (at != 0) {
++    std::memcpy(own.data(), target.data(), at);
++  }
++  own.reserve_extra(std::max(want, at / 2));
++  target = std::move(own);
++  frame.spillAt[k] = static_cast<uint32_t>(at);
++  frame.spillSize[k] = cap;
++  // (the next frame grows the staging and buffers to what this one used: the peak end_recording takes)
++  // (said the first few times, then every 600th: at the cap, or with growing off, every frame spills)
++  static uint32_t said = 0;
++  if (said < 4 || said % 600 == 0) {
++    Log.info("Frame {} buffer full at {} KiB: the frame goes on in host memory, drawn from a {} KiB buffer of its own "
++             "(no draw left out; {} so far)",
++             k == 0 ? "vertex" : "index", at >> 10, cap >> 10, said + 1);
++  }
++  said++;
++  return true;
++}
++
+ Range push(ByteBuffer& target, const uint8_t* data, size_t length, size_t alignment, uint32_t bit, const char* what,
+            size_t reserve = 0) {
+-  const size_t want = push_needs(target, length, alignment) + reserve;
++  size_t want = push_needs(target, length, alignment) + reserve;
++  if (!target.fits(want) && g_recorder.active() && spill_frame_buffer(current_frame_packet(), target, bit, want)) {
++    want = push_needs(target, length, alignment) + reserve;
++  }
++  const int sk = bit == 1 ? 0 : bit == 2 ? 1 : -1;
++  if (sk >= 0 && g_recorder.active() && current_frame_packet().spillAt[sk] != 0 &&
++      (&target == &current_frame_packet().verts || &target == &current_frame_packet().indices) &&
++      target.size() + want > current_frame_packet().spillSize[sk]) {
++    warn_full(bit, what, want, current_frame_packet().spillSize[sk] - target.size(), target.size());
++    g_pushFull = true;
++    return {};
++  }
+   if (!target.fits(want)) {
+     warn_full(bit, what, want, target.room(), target.size());
+     g_pushFull = true;
+@@ -1524,10 +1581,18 @@ bool frame_has_room(size_t verts, size_t indices, size_t storage, size_t uniform
+        4, "uniform"},
+   };
+   for (const auto& w : wants) {
+-    if (!w.buf.fits(w.want)) {
++    // (a vertex or index buffer spills instead of leaving the draw out: spill_frame_buffer, within the cap)
++    const int k = w.bit == 1 ? 0 : w.bit == 2 ? 1 : -1;
++    const uint64_t cap = k < 0 ? 0 : frame.spillAt[k] != 0 ? frame.spillSize[k] : frame_buffer_cap(k);
++    const bool spills = k >= 0 && w.buf.size() + w.want <= cap;
++    if (!w.buf.fits(w.want) && !spills) {
+       warn_full(w.bit, w.what, w.want, w.buf.room(), w.buf.size());
+       return false;
+     }
++    if (k >= 0 && frame.spillAt[k] != 0 && !spills) {
++      warn_full(w.bit, w.what, w.want, cap > w.buf.size() ? cap - w.buf.size() : 0, w.buf.size());
++      return false;
++    }
+   }
+   return true;
+ }
+-- 
+2.53.0
+

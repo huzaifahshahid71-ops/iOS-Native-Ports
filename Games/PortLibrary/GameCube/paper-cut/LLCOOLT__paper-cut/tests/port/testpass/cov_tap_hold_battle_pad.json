@@ -1,0 +1,80 @@
+{
+ "desc": "Lab tap_hold, Tap instead of holding on (hold_toggle 1, setup; the row is grad_tap_hold's), a controller (dev pad 1): a fight in Petal Meadows (battle 0, setup) with Bobbery out; Mario jumps; Bobbery's Bomb, whose action command is a power gauge held with A: A tapped once, the gauge fills held by the toggle (shot gauge_held), A tapped again lets it go (let go (tapped again)), the bomb thrown (shot hit)",
+ "groups": [
+  "cov_060",
+  "lab_tap_hold"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": null,
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "3,1,2,4,5,6,7"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "hold_toggle": 1
+ },
+ "input": [
+  "until still 1200",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "battle 0",
+  "dev until battle menu 1800",
+  "dev wait 30",
+  "shot mario_menu",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "dev pad 1 a 4",
+  "dev wait 300",
+  "dev until battle menu 1800",
+  "dev wait 30",
+  "shot partner_menu",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot target",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "dev pad 1 a 4",
+  "dev wait 50",
+  "shot gauge_held",
+  "dev pad 1 a 4",
+  "dev wait 120",
+  "shot hit",
+  "dev wait 120",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "mario_menu",
+  "partner_menu",
+  "gauge_held",
+  "hit"
+ ],
+ "log_must": [
+  "^\\[hold toggle\\] player 1 button 0x100: held until tapped again$",
+  "^\\[hold toggle\\] player 1 button 0x100: let go \\(tapped again\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Tap instead of holding: a held action command by taps (Lab tap_hold)",
+  "shows": "Bobbery's Bomb gauge held by a tap, let go by a tap"
+ }
+}

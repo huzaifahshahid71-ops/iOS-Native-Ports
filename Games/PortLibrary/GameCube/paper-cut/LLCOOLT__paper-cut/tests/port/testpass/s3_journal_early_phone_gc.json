@@ -1,0 +1,61 @@
+{
+ "desc": "Settings redesign, the Journal early in the story (story 11: the Map and the Tattle Log only): five books, the list tidy (still list_early), Notes reached and opened (still notes_early). The GameCube menu look, a phone held sideways (touch build, 2532x1170)",
+ "groups": [
+  "s3",
+  "s3_journal",
+  "s3_journal_early"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_02,w_bero",
+  "TTYD_STORY": "11",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_QUIT_TO_LAUNCHER": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1
+ },
+ "build": "touch",
+ "timeout": 900,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot list_early",
+  "press_until_log down 13 300",
+  "wait 20",
+  "press a",
+  "wait_page 300",
+  "wait 30",
+  "shot notes_early",
+  "press b",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "list_early",
+  "notes_early"
+ ],
+ "log_must": [
+  "^\\[s3\\] journal: 5 books \\(0 4 11 13 5\\)$",
+  "^\\[s3\\] journal: Notes opened$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "font: no glyph for"
+ ]
+}

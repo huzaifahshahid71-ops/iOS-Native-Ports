@@ -1,0 +1,96 @@
+{
+ "desc": "Rogueport's wanted posters (port/b2_adventure.h), by controller: after the story the Toad by gor_01's wanted posters reads out the first poster (still poster: the Grand Goomba, in Petal Meadows). In hei_03 the bounty roams, tinted and larger (still bounty_room); Mario walks into it, the battle arms its variant and is won (still bounty_battle), the caught notice shows (still caught). Back in the plaza the Toad pays the bounty (still paid)",
+ "groups": [
+  "ballot2",
+  "b2_wanted"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "wanted_posters": 1
+ },
+ "timeout": 900,
+ "input": [
+  "wait_seq 2 3000",
+  "until still 600",
+  "wait 60",
+  "goto 400 0 85",
+  "wait 30",
+  "hold right 4",
+  "wait 40",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot poster",
+  "press_until_control a 1500",
+  "until still 600",
+  "practice warp hei_03",
+  "wait_map hei_03 900",
+  "until still 900",
+  "wait 90",
+  "shot bounty_room",
+  "walk_to npc pc_wp_bounty 1800",
+  "wait 150",
+  "shot bounty_battle",
+  "wait_seq 2 12000",
+  "until still 900",
+  "wait 30",
+  "shot caught",
+  "practice warp gor_01",
+  "wait_map gor_01 900",
+  "until still 900",
+  "wait 120",
+  "goto 400 0 85",
+  "wait 30",
+  "hold right 4",
+  "wait 40",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot paid",
+  "press_until_control a 1500",
+  "end"
+ ],
+ "expect_shots": [
+  "poster",
+  "bounty_room",
+  "bounty_battle",
+  "caught",
+  "paid"
+ ],
+ "log_must": [
+  "^\\[wanted\\] the Toad set in gor_01 at ",
+  "^\\[wanted\\] poster 0 read: the Grand Goomba, in hei_03$",
+  "^\\[wanted\\] Grand Goomba placed in hei_03 at ",
+  "^\\[wanted\\] the Grand Goomba's battle: armed",
+  "^\\[wanted\\] the Grand Goomba's battle over: won$",
+  "^\\[wanted\\] the Grand Goomba's bounty paid: 40 coins(, its item handed over)?$",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "Assertion",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

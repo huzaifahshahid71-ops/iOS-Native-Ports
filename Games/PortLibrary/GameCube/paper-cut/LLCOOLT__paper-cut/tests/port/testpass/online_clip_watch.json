@@ -1,0 +1,80 @@
+{
+ "desc": "Watching a room (the Lab online_watch), host and watcher side by side: the watcher, starting in another room, follows the host to hei_03 and watches its battle with the four Goombas; the watcher's screen shows the host's view with no controls of its own, the battle's turns as on the host's",
+ "groups": [
+  "online",
+  "review",
+  "labs"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_GSWF": "1805",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 7600,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 300",
+     "shot clip_start",
+     "give 148",
+     "battle 4",
+     "wait_seq 4 3000",
+     "wait_seq 2 7000",
+     "until still 900",
+     "wait 20",
+     "shot clip_end",
+     "wait 600"
+    ]
+   },
+   {
+    "role": "watcher",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_WATCH": 1,
+     "TTYD_MAP": "hei_01"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 300",
+     "shot clip_start",
+     "wait_peer battle 8000",
+     "wait_peer !battle 8000",
+     "wait 180",
+     "shot clip_end",
+     "wait 600"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true,
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 8000,
+  "step": 4,
+  "feature": "Watching a room",
+  "shows": "the watcher follows the host -> the host's battle on both screens -> back in the field"
+ },
+ "timeout": 700,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

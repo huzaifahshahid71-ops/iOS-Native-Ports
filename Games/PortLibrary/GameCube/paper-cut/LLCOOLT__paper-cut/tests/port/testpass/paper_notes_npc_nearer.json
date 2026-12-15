@@ -1,0 +1,57 @@
+{
+ "desc": "Paper notes and an NPC both in front (TTYD_NOTES_TEST, no relay; Rogueport's harbour): Mario walks right up to an NPC; a note lies a little past the NPC, in reach and faced, but the NPC is nearer, so A is the NPC's as the game gives A to the nearer of two talkable things: no \"!\" over the note, A talks (the talk motion, 14) and the note stays shut",
+ "groups": [
+  "notes",
+  "online_ui",
+  "notes_input"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "notes_read_a": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "38 0 0 8 5 4",
+  "TTYD_EXIT_FRAMES": 1400,
+  "TTYD_NOTES_TEST_AFTER": "650"
+ },
+ "input": [
+  "wait 300",
+  "goto 490 15 -270",
+  "stick 127 0 2",
+  "wait 400",
+  "where npcs",
+  "shot by_npc",
+  "press a",
+  "wait 60",
+  "shot talking",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "by_npc",
+  "talking"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "^\\[notes\\] test: 1 notes placed in gor_00",
+  "^\\[notes\\] near t0: ",
+  "^\\[notes\\] A at t0 is the game's: an NPC nearer$",
+  "^\\[notes\\] A by t0 was the game's: motion 14$"
+ ],
+ "log_must_not": [
+  "^\\[notes\\] open ",
+  "^\\[notes\\] A opens t0",
+  "^\\[notes\\] drawn: .*mark t0"
+ ],
+ "new": true
+}

@@ -1,0 +1,59 @@
+{
+ "desc": "Costume polish (#15): the costumes a file has as it comes into play are only noted, never announced (TTYD_COSTUMES_ALL: all nine at once, no \"New costume in the Wardrobe\" notice); the Wardrobe's Costume row says how many of the nine this file has. Shots: the field (no notice), the Wardrobe on Costume (the Wardrobe is five rights from Mario; six landed on Multiplayer)",
+ "groups": [
+  "wardrobe",
+  "menus",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_COSTUMES_ALL": "1",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "input": [
+  "wait 400",
+  "shot clip_start",
+  "shot field",
+  "press start",
+  "wait 60",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 20",
+  "shot costume_row",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "costume_row"
+ ],
+ "log_must_not": [
+  "\\[costume\\] unlocked"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Costume polish",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "log_must": [
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ]
+}

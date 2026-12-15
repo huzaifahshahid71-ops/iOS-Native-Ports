@@ -1,0 +1,56 @@
+{
+ "desc": "Remake look, reveal follow (remake_3d.cpp kRevealAnims): hei_03's gate, the GameCube map animation anm_mon played as its scene plays it (map_anim): the remake's piece moves with it (\"door follow ... reveal\" in the log) instead of standing still",
+ "groups": [
+  "remake_rooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": "26",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 1200",
+  "walk_to 170 0 500",
+  "wait 30",
+  "shot before",
+  "map_anim anm_mon",
+  "wait 30",
+  "shot moving",
+  "wait 240",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "moving",
+  "after"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] map_anim: anm_mon",
+  "^\\[remake3d\\] door follow hei_03: .* reveal ",
+  "^\\[remake3d\\] door follow hei_03: \\S+ moved "
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600
+}

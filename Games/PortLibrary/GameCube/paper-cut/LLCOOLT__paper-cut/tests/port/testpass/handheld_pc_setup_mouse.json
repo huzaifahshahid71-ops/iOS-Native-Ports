@@ -1,0 +1,52 @@
+{
+ "desc": "Handheld setup on a Legion Go by the mouse at 4:3: its one row (Use its settings, the section's form standing on the page) clicked twice",
+ "groups": [
+  "handheld_pc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "background_input": 1,
+  "aspect_ratio": 1,
+  "window_w": 960,
+  "window_h": 720
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_PAUSE_ROW": "Display/Screen/Handheld setup",
+  "TTYD_HANDHELD_PC": "Legion Go"
+ },
+ "input": [
+  "dev wait 240",
+  "dev until control 1800",
+  "dev wait 60",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev expect page=settings",
+  "dev click row:Use_its_settings",
+  "dev wait 30",
+  "dev click row:Use_its_settings",
+  "dev wait 40",
+  "shot done",
+  "end"
+ ],
+ "expect_shots": [
+  "done"
+ ],
+ "log_must": [
+  "^\\[handheld\\] Legion Go: its settings put back$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

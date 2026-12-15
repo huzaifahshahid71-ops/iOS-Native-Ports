@@ -1,0 +1,44 @@
+{
+ "desc": "Before the iPhone install expires (idea ballot 2): the install's time left given as two days and a bit ($TTYD_INSTALL_EXPIRES_IN stands for the app's embedded.mobileprovision, any system); at a quiet moment in the field a few seconds in, one notice says it runs out in 2 days and to refresh it in AltStore or SideStore, saves kept; told once that day (install_expiry_told kept in settings)",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "install_expiry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_INSTALL_EXPIRES_IN": "180000",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 400",
+  "shot notice",
+  "wait 200",
+  "end"
+ ],
+ "expect_shots": [
+  "notice"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[expiry\\] the install runs out in 180000 s",
+  "^\\[expiry\\] 2 days left: told",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ]
+}

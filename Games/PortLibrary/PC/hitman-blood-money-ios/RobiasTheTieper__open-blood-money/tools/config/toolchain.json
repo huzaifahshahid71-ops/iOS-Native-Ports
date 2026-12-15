@@ -1,0 +1,81 @@
+{
+ "id": "ee-gcc3.2-040921",
+ "status": "default game compiler; matches every C/C++ function, including the drawing/old units once pinned to ee-gcc3.2-030926",
+ "archive_url": "https://github.com/decompme/compilers/releases/download/compilers/ee-gcc3.2-040921.tar.xz",
+ "archive_sha256": "8c60ca7482523190e999524a7e4de2379dcf7ffee543c1b5663bfdf6a80ebf0f",
+ "directory": "tools/third_party/ee-gcc3.2-040921",
+ "compiler": "bin/ee-gcc",
+ "image": "openblood-ee-runtime:bookworm",
+ "flags": [
+  "-DOPENBLOOD_TARGET_PS2",
+  "-Os",
+  "-G0",
+  "-fno-exceptions",
+  "-fno-rtti",
+  "-fno-elide-constructors",
+  "-funsafe-math-optimizations",
+  "-g"
+ ],
+ "alternates": {
+  "ee-gcc3.2-030926": {
+   "archive_url": "https://github.com/decompme/compilers/releases/download/compilers/ee-gcc3.2-030926.tar.gz",
+   "archive_sha256": "6b92b61e40f80835b165d14fadd57d4046dbee82195599f791626180fe79b8e9",
+   "recipe_commit": "710af54842879c1c65780fef953b115253f036a1",
+   "directory": "tools/third_party/ee-gcc3.2-030926",
+   "compiler": "bin/ee-gcc"
+  }
+ },
+ "unit_compilers": {},
+ "assembler_compiler": "ee-gcc3.2-030926",
+ "evidence": [
+  "Embedded library source paths contain /gcc-3.2-ee-030926/.",
+  "Game symbols use Itanium-style C++ mangling and STABS debug information.",
+  "Matching these small methods cannot alone establish a compiler build or all original flags.",
+  "With ee-gcc3.2-040921, 12,899 of the 12,933 C/C++ functions matched with 030926 stay exact; the 34 that change are all in zolddrawbase.cpp, zoldviewbase.cpp, zoldviewps2.cpp and zolddrawps2.cpp, which stay on 030926.",
+  "040921 reproduces two shapes 030926 cannot: a bool bitfield ending on a byte boundary read as lw/srl/andi (ZHitman3::StartActionPackUnpackSuitcase, CDoorBase::BlockingObject) and the lbu/andi 0xff bool compare in DisableSoftConversions.",
+  "The 040921 package has no cpp0, so .s units are preprocessed and assembled with 030926.",
+  "src/engine/system/sysinput.cpp uses the default compiler since 13 November 2026: its typed build's dependency scan is a front-end compile to a scratch object with -MMD -MF, so it no longer needs the cpp0 that 040921 lacks.",
+  "-fno-elide-constructors is a default flag: measured over the whole tree it made 22 drafts exact and improved 57, and every matched function it changed had been written with an explicit copy (return T(result);) that stood in for the temporary the flag keeps.",
+  "-funsafe-math-optimizations is a default flag: the five-line if/else-if clamp inline at zsndobj.h 776-780 compiles to min.s/max.s in ten directories (only if-conversion under this flag does that) and leaves an unfolded run-time min.s of two constants; the 21 matched functions it changed were rewritten naturally and 11 unit entries and one function entry were removed. -ffast-math gives identical code over the whole tree."
+ ],
+ "compiler_preload": {
+  "source": "tools/runtime/msvcrt_qsort.c",
+  "sha256": "95c41c2eb4ff48a465fce8c5d88cda9da95b32103940c8fae39f45b4c9258adb",
+  "reason": "The original EE GCC ran on Windows. GCC 3.2 sorts commutative operands with the host qsort, and MSVCRT's shortsort swaps equal elements where glibc keeps them in order."
+ },
+ "unit_flags": {
+  "src/hitman3/hitman3/hm3difficultysettings.cpp": [
+   "-fno-gcse"
+  ],
+  "src/audiolib/audiocontrollertypes/audiocontrollertype_game_activateuponintensity.cpp": [
+   "-fno-gcse"
+  ]
+ },
+ "function_flags": {
+  "src/engine/geomsbase/zgeom_event_list.cpp": {
+   "ob_0017f220": [
+    "-fno-schedule-insns"
+   ]
+  },
+  "src/engine/zstdlib/extpolymath.cpp": {
+   "ob_00110fa0": [
+    "-fno-schedule-insns"
+   ]
+  },
+  "src/engine/ScriptInterfaces/customformatter.cpp": {
+   "ob_00267c98": [
+    "-fno-reorder-blocks"
+   ]
+  },
+  "src/hitman3/background/FriskBox.cpp": {
+   "ob_002ee3bc": [
+    "-fno-optimize-sibling-calls"
+   ]
+  },
+  "src/engine/enginedata/gamedata.cpp": {
+   "ob_0014a9b8": [
+    "-fno-optimize-sibling-calls"
+   ]
+  }
+ }
+}

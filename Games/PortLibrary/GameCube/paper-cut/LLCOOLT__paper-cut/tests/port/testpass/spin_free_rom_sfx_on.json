@@ -1,0 +1,68 @@
+{
+ "desc": "Spin Dash with a Paper Mario ROM linked and its sounds on (pm64_sfx): Paper Mario 64's spin as before 0.6.0 (its turn, pose M_J_1B, SOUND_SPIN over the KAITEN1 stand-in)",
+ "groups": [
+  "pm64",
+  "pm64_spin",
+  "spin_free"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "30",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1400,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "settings": {
+  "pm64_spin": 1,
+  "pm64_sfx": 1
+ },
+ "input": [
+  "wait 200",
+  "goto -300 0 200",
+  "wait 2",
+  "where",
+  "# from a run, the stick held right through the spin and past its end",
+  "stick 127 0 20",
+  "through",
+  "press l",
+  "watch 70",
+  "expect control 20",
+  "expect motion run 20",
+  "expect moved 20 12",
+  "where",
+  "release",
+  "watch 30",
+  "expect control 30",
+  "expect motion stand 30",
+  "# a tap of L from standing",
+  "stick 60 0 3",
+  "wait 20",
+  "press l",
+  "wait 8",
+  "shot spinning",
+  "where",
+  "watch 80",
+  "expect control 20",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "\\[spin\\] Mario spins at .*: \\d+ frames, [0-9.]+ a frame \\(the run's [0-9.]+\\), Paper Mario 64's spin",
+  "\\[spin\\] Mario's spin sound: Paper Mario 64's, SOUND_SPIN\\|SFX_MARIO_HAMMER_KAITEN1$",
+  "\\[spin\\] Mario's spin ends \\([^)]*\\): \\d+ units in \\d+ frames",
+  "\\[input\\] frame \\d+: expect motion run: ok"
+ ],
+ "log_must_not": [
+  "TTYD's spin",
+  "spin sound: TTYD's",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 180
+}

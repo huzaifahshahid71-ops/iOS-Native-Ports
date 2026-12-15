@@ -1,0 +1,51 @@
+{
+ "desc": "The partner wheel's Luigi set (controller) with Blooey joined (TTYD_LUIGI_JOINED=1, the test hook of sec. 1.8): held open pointing at Goombella it shows the TTYD partners; X reaches the Luigi's partners set (and only then, see lpm_wheel_set_none_pad), which lists Blooey alone; X again wraps to the TTYD set; Goombella is still on the TTYD set (hosts are always on their own set) (Aurora: the device steps need its input layer.) (Wheel abilities off: X with a partner pointed at would ask for the ability, not the next set.)",
+ "groups": [
+  "luigi_partners",
+  "luigi_own_set",
+  "lpm_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2",
+  "TTYD_WHEEL_TEST": "1,700,0",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 4500,
+  "TTYD_LUIGI_JOINED": 2
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "background_input": 1,
+  "wheel_abilities": 0
+ },
+ "input": [
+  "wait 160",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "dev pad 1 x 4",
+  "dev wait 40",
+  "dev pad 1 x 4",
+  "dev wait 40",
+  "dev wait 700",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[wheel\\] test: set 0, ",
+  "^\\[wheel\\] set 3 shown",
+  "^\\[wheel\\] set 0 shown",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for",
+  "OSPanic"
+ ],
+ "timeout": 300
+}

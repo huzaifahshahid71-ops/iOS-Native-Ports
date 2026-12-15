@@ -1,0 +1,34 @@
+{
+ "desc": "Frame rate \"The display's rate\" on a 90 Hz screen (the Steam Deck OLED, GitHub #117; the display's rate read as 90, $TTYD_TEST_DISPLAY_HZ) on a walk in Rogueport (gor_01): 1.5 frames a game frame shown at the display's even pace, one every 1/90 s. Every other game frame starts between two of the display's frames and runs undrawn ($TTYD_TEST_GRID_UNDRAWN: as without $TTYD_FAST), the in-between frames around it, 2/3 and then 1/3 of the way through their game frames, shown in its place; never the old uneven halfway frame. (A game frame whose in-between frames can't be drawn, a room's first frames or a list drawn once, is drawn whole and its neighbours spread as before: a moment's uneven step, not a stall)",
+ "groups": [
+  "interp",
+  "bugs",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_FRAMERATE": "display",
+  "TTYD_TEST_DISPLAY_HZ": 90,
+  "TTYD_TEST_GRID_UNDRAWN": 1,
+  "TTYD_PRESENT_TRACE": 900,
+  "TTYD_NAN_CHECK": 1
+ },
+ "input": "tests/port/input/gor_01_walk.txt",
+ "log_must": [
+  "^\\[interp\\] 1\\.50 frames per game frame \\(90 Hz\\)$",
+  "^\\[present\\] retrace \\d+ t 1\\.0000 due",
+  "^\\[present\\] retrace \\d+ t 0\\.6667 due",
+  "^\\[present\\] retrace \\d+ t 0\\.3333 due",
+  "^\\[present\\] retrace (\\d+) t 0\\.6667 due .*\n\\[present\\] retrace \\d+ t 0\\.3333 due .*\n\\[present\\] retrace \\d+ t 1\\.0000 due",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic"
+ ],
+ "timeout": 180
+}

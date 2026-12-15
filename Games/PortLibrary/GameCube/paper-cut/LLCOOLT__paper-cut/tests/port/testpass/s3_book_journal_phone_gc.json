@@ -1,0 +1,69 @@
+{
+ "desc": "Settings 3 book, the Journal: the book highlighted in the list previews on the right (a first tap), then is entered (a second tap)",
+ "groups": [
+  "s3",
+  "s3_book"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_GSWF": "64"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_look": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log down 13 300",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot journal_list",
+  "press down",
+  "wait 30",
+  "shot journal_preview",
+  "press a",
+  "wait 60",
+  "shot journal_entered",
+  "press b",
+  "wait 40",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "journal_list",
+  "journal_preview",
+  "journal_entered"
+ ],
+ "log_must": [
+  "^\\[book\\] right page: [^/]+/[^ ]+ \\(\\d+ rows\\)",
+  "^\\[book\\] entered [^/]+/\\S+",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause\\] row '.*': not found",
+  "^\\[pause_row\\] no match for"
+ ],
+ "timeout": 600
+}

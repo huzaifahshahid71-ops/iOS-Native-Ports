@@ -1,0 +1,163 @@
+// Koops effect (nokotarou: Koops) using the MOBJ_EFF_nokotarou3 animation, stretched from a start point to the current point.
+#include "eff/eff_nokotarou.h"
+#include "driver/animdrv.h"
+#include "driver/dispdrv.h"
+#include "mario/mariost.h"
+#include "memory.h"
+#include <dolphin/mtx.h>
+#ifdef TARGET_PC
+#include "port/vfx_trace.h"
+#endif
+
+static void effNokotarouDisp(CameraId cameraId, EffectEntry* effect);
+static void effNokotarouMain(EffectEntry* effect);
+
+/**
+ * Spawns the Koops effect at (x, y, z) scaled by `size` for `duration` frames;
+ * called by the Koops party unit and a tst test script.
+ */
+EffectEntry* effNokotarouEntry(s32 type, s32 duration, f32 x, f32 y, f32 z, f32 size) {
+    EffectEntry* effect;
+    EffNokotarouWork* work;
+
+    effect = effEntry();
+    PORT_REMAKE_FX(type, x, y, z, 1.0f, effect);
+    effect->type = "Nokotarou";
+    effect->count = 1;
+    work = __memAlloc(HEAP_EFFECT, sizeof(EffNokotarouWork));
+    effect->userdata = work;
+    effect->callback = effNokotarouMain;
+    effect->flags |= EFFECT_FLAG_SOFT_DELETE;
+    work->type = type;
+    work->start.x = x;
+    work->start.y = y;
+    work->start.z = z;
+    work->position.x = work->start.x;
+    work->position.y = work->start.y;
+    work->position.z = work->start.z;
+    work->size = size;
+    work->scale = 0.0f;
+    work->alpha = 255;
+    if (duration <= 0) {
+        work->timer = 1000;
+    } else {
+        work->timer = duration;
+    }
+    work->poseId = -1;
+    work->poseId2 = -1;
+    return effect;
+}
+
+/** Per frame: advances the two MOBJ_EFF_nokotarou3 animations, fades the effect and deletes it at the end. */
+static void effNokotarouMain(EffectEntry* effect) {
+    EffNokotarouWork* work = effect->userdata;
+    Vec position;
+    BOOL inBattle;
+
+    position = (Vec){work->position.x, work->position.y, work->position.z};
+    inBattle = gp->inBattle != 0;
+
+    if (!animGroupBaseAsync("MOBJ_EFF_nokotarou3", inBattle, NULL)) {
+        return;
+    }
+    if (work->poseId == -1) {
+        work->poseId = animPoseEntry("MOBJ_EFF_nokotarou3", inBattle);
+        animPoseSetAnim(work->poseId, "S_1", TRUE);
+        work->poseId2 = animPoseEntry("MOBJ_EFF_nokotarou3", inBattle);
+        animPoseSetAnim(work->poseId2, "A_1", TRUE);
+    }
+
+    // soft delete: start fading out
+    if (effect->flags & EFFECT_FLAG_DELETE_REQUESTED) {
+        effect->flags &= ~EFFECT_FLAG_DELETE_REQUESTED;
+        work->timer = 32;
+    }
+    if (work->timer < 1000) {
+        work->timer--;
+    }
+    if (work->timer < 0) {
+        if (work->poseId != -1) {
+            animPoseRelease(work->poseId);
+        }
+        if (work->poseId2 != -1) {
+            animPoseRelease(work->poseId2);
+        }
+        effDelete(effect);
+        return;
+    }
+    if (work->timer < 32) {
+        work->alpha = work->timer * 8;
+        work->scale += -work->scale / 32.0f;
+    } else {
+        work->scale += (1.0f - work->scale) / 32.0f;
+    }
+    dispEntry(CAMERA_3D, dispCalcZ(&position), 2, (DispCallback)effNokotarouDisp, effect);
+}
+
+/** Draws the pose in three stretched segments from the start point to the current point. */
+static void effNokotarouDisp(CameraId cameraId, EffectEntry* effect) {
+    EffNokotarouWork* work = effect->userdata;
+    Mtx mtx;
+    Mtx rot;
+    Mtx scale;
+    f32 s, sx, sy, sz;
+
+    camGetPtr(cameraId);
+    s = work->scale * work->size;
+#ifdef TARGET_PC
+    /* tests: the log's proof it was drawn (port/include/port/vfx_trace.h) */
+    portVfxDrawn(effect, work, "Nokotarou", work->type, work->poseId != -1 && work->alpha > 0 && s > 0.05f);
+#endif
+    if (work->poseId != -1) {
+        PSMTXTrans(mtx, work->position.x, work->position.y, work->position.z);
+        PSMTXScale(scale, s, s, s);
+        PSMTXRotRad(rot, 'y', MTXDegToRad(-camGetPtr(cameraId)->viewYaw));
+        PSMTXConcat(mtx, rot, mtx);
+        PSMTXConcat(mtx, scale, mtx);
+        animPoseSetMaterialFlagOn(work->poseId, ANIM_MATERIAL_FLAG_EVT_COLOR);
+        animPoseSetMaterialEvtColor(work->poseId, (GXColor){0xFF, 0xFF, 0xFF, work->alpha});
+        animPoseMain(work->poseId);
+        animPoseDrawMtx(work->poseId, mtx, 1, 0.0f, 2.0f);
+        animPoseDrawMtx(work->poseId, mtx, 2, 0.0f, 2.0f);
+        animPoseDrawMtx(work->poseId, mtx, 3, 0.0f, 2.0f);
+
+        if (work->poseId2 != -1) {
+            sx = (work->position.x - work->start.x) / 100.0f;
+            sy = 1.0f + (work->position.y - work->start.y) / 100.0f;
+            sz = 1.0f + (work->position.z - work->start.z) / 100.0f;
+            sx *= work->size;
+            sy *= work->size;
+            sz *= work->size;
+            PSMTXTrans(mtx, work->position.x, work->position.y, work->position.z);
+            PSMTXScale(scale, sx, sy, sz);
+            PSMTXRotRad(rot, 'y', MTXDegToRad(-camGetPtr(cameraId)->viewYaw));
+            PSMTXConcat(mtx, rot, mtx);
+            PSMTXConcat(mtx, scale, mtx);
+            animPoseSetMaterialFlagOn(work->poseId2, ANIM_MATERIAL_FLAG_EVT_COLOR);
+            animPoseSetMaterialEvtColor(work->poseId2, (GXColor){0xFF, 0xFF, 0xFF, work->alpha});
+            animPoseMain(work->poseId2);
+            animPoseDrawMtx(work->poseId2, mtx, 1, 0.0f, 2.0f);
+            animPoseDrawMtx(work->poseId2, mtx, 2, 0.0f, 2.0f);
+            animPoseDrawMtx(work->poseId2, mtx, 3, 0.0f, 2.0f);
+        }
+    }
+}
+
+/* gen_eff_layouts.py: begin */
+#ifdef TARGET_PC
+/* The f32 words of this file's effect data: the only words the in-between frames above 60 Hz blend
+ * (port/src/aurora/interp_regions_aurora.c). Written by tools/port/gen_eff_layouts.py from the structs. */
+#include "port/eff_layout.h"
+static const PortEffRun sEffRuns_EffNokotarouWork[] = {
+    {offsetof(EffNokotarouWork, start), PORT_EFF_WORDS(EffNokotarouWork, start), 1, 0},
+    {offsetof(EffNokotarouWork, position), PORT_EFF_WORDS(EffNokotarouWork, position), 1, 0},
+    {offsetof(EffNokotarouWork, size), PORT_EFF_WORDS(EffNokotarouWork, size), 1, 0},
+    {offsetof(EffNokotarouWork, scale), PORT_EFF_WORDS(EffNokotarouWork, scale), 1, 0},
+    {0, 0, 0, 0},
+};
+static const PortEffLayout sEffLayouts[] = {
+    {effNokotarouMain, sizeof(EffNokotarouWork), PORT_EFF_ELEMS_ONE, sEffRuns_EffNokotarouWork},
+};
+PORT_EFF_LAYOUTS(sEffLayouts)
+#endif
+/* gen_eff_layouts.py: end */

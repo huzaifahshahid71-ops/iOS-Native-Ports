@@ -1,0 +1,43 @@
+{
+ "desc": "Turn order through the fight (battle_order 1, the list only): Petal Meadows' Goombas (hei_01, battle 4) under story mode's battles that play themselves; the list moves on as each acts (Mario marked acting now, then Goombella); no enemy boxes with setting 1",
+ "groups": [
+  "access",
+  "t_battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_BATTLE_ORDER_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "battle_order": 1,
+  "story_mode": 1
+ },
+ "input": [
+  "wait 60",
+  "battle 4",
+  "until battle menu 6000",
+  "wait 20",
+  "shot later",
+  "wait 1500",
+  "end"
+ ],
+ "expect_shots": [
+  "later"
+ ],
+ "log_must": [
+  "\\[battle order\\] turn 1: Mario \\(now\\)",
+  "\\[battle order\\] turn 1: Goombella \\(now\\)"
+ ],
+ "log_must_not": [
+  "\\[battle order\\] [^:]+: (ATK|\\?|!)"
+ ],
+ "timeout": 240
+}

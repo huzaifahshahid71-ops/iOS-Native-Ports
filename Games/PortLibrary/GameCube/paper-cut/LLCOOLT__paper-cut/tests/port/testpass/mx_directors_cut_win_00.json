@@ -1,0 +1,69 @@
+{
+ "desc": "Modes extra: Director's Cut on (its switch: directors_cut=1) after the story (405), win_00: Boggly Woods' other enemy groups (the flag nothing sets: Cleft with one or two Pale Piranhas, two Clefts with one), taken by the first room's field enemies; the Pale Piranha walked into, a still of its foes (the auto-battler, god mode)",
+ "groups": [
+  "modes_extra",
+  "directors_cut_405"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "directors_cut": 1
+ },
+ "input": [
+  "wait 60",
+  "where npcs",
+  "where",
+  "shot clip_start",
+  "shot 01_room",
+  "walk_to npc パックン１ 1200",
+  "until still 900",
+  "wait 20",
+  "shot 02_battle",
+  "wait_battle 3000",
+  "until battle over 3000",
+  "until control 900",
+  "wait 20",
+  "shot 03_after",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_room"
+ ],
+ "log_must": [
+  "^\\[directors\\] win_00: a field enemy takes Boggly Woods' other enemy groups",
+  "^\\[story\\] battle \\(story 405, map 'win_00'\\)"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Director's Cut (win_00)",
+  "shows": "Boggly Woods' other enemy groups (the flag nothing sets: Cleft with one or two Pale Piranhas, two Clefts with one), taken by the first room's field enemies; the Pale Piranha walked into, a still of its foes",
+  "to": "@clip_end"
+ }
+}

@@ -1,0 +1,316 @@
+#start map=las_20,e_bero story=395 party=5,1,2,3,4,6 level=27 hp=50 fp=45 coins=200 maxsp=700 sp=700 stars=255 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_ULTRA_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_ULTRA_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_TUBE_CURSE,ITEM_PLANE_CURSE,ITEM_BOAT_CURSE flags=@rogueport_open,@ch8_tower rank=2 badges=ITEM_MULTIBOUNCE,ITEM_POWER_BOUNCE
+#end story=399 map=las_28
+#env TTYD_GOD_POWER=3
+#env_hands TTYD_HANDS_HEAL=40 TTYD_HANDS_GUARD=1
+# Full run, segment 89g: from the star puzzle (las_20, 395) to the Queen's chamber (las_28 w_bero: 398; its entry
+# scene on the way in sets 399), the ways the rooms' scripts lay out (rels/las/src; collision from the disc, scratchpad geo7.py / grid8.py):
+# - las_22: the turntable turns since 395 (kaitendai_evt: S_hgm_dai 0.5 degrees a frame, a Ferris wheel in the x-y
+#   plane round (-150, 44) at 116; its four small platforms counter-turn to stay level and carry whoever stands
+#   on them). The west back row (40, x -700..-300, z -155..-50) meets its west point (a platform's top 44 at
+#   x -289..-244), the east back row (40, x 0..180) its east point (x -56..-11): a platform taken at the west
+#   point, half a turn (360 frames) down under the hub and up to the east point, then off east, down the back
+#   stairs to e_bero.
+# - las_24 (w_bero, the upper floor 100): Flurrie's gust blows the cloud (A_hako, x -545..-445, y 100..200) off
+#   the big block (cloud_blk_evt: GSWF_LAS24_BLOCK_UNCOVERED; blk -495 100 0 hittable), the Ultra Hammer's spin
+#   (MOBJ_Lv2BigBigBlock: hammer level 3 and MARIO_MOTION_HAMMER_2, evt_mobj.c) breaks it, the Spin Jump on the
+#   breaking floor under it (brkflr -500 100 0) drops Mario onto the red jump stand (-500 -200 0; from high above
+#   it puts him at -450 -200: 396) in the basement (-200, x -670..-370), whose only way on is s_bero_1 (las_23
+#   n_bero_2).
+# - las_23 east (since 390): a pipe 16-20 wide over the spikes (A_kai_07) winds from A_oti_04 (-300) to A_oti_05
+#   (-390, x 600..700): z 2 to x 254, z -66 to x 354, z 54 to x 530 (stepping down to -390 past x 420), z -2 to
+#   e_bero_2: las_25's w_bero.
+# - las_25 (since 390: its floor A_be gone, a pit at -600): the west ledge (0, x -700..-500) with the plane panel
+#   (a_hi, x -600..-500); the middle platform (-150, x -100..50, z -90..50) with n_bero_1 (las_24 s_bero_2); the
+#   east ledge (-400, x 600..688) with e_bero_2 and its lock (690 -380 0, Palace Key 0x30: 398). The blue jump
+#   stand in the pit (-675 -600 75, height 720: mot_jumpStand peaks ~588 over it) is the way back up to the west
+#   ledge; the plane the way across.
+# - las_24's east half (s_bero_2, -440): the floating red switch (dai_switch -150 -440 75, hit from below) over
+#   the front floor (-500) slides A_move_dai (x -52..48, top -380) out of the back wall for 7.2 s (move_dai: 1 s
+#   out, 7.2 s, 1 s back), bridging the back row's two -380 halves (x -310..-100 and x 100..330, the latter up
+#   10-high steps from the -440 floor at x 480..700). The way from the switch to the bridge is ~1050 round the
+#   front ramp and the back steps: ~465 frames at Mario's run (2.25 a frame), so the bridge is gone before he
+#   is over it. Riding Yoshi (1.5 x the dash: 3.375 a frame, party_yoshi.c L_getStick) it is ~345. Yoshi also
+#   hits the switch by walking under it: his head ray (L_searchHead, every frame on the ground) starts at half
+#   his height and reaches his height + 10 over that (marioSearchHead), 77 over his feet with Mario on
+#   (partyGetHeight: 26 + 18.5), and the switch is 60 over the floor. His flutters over the two 50 gaps (x 100..48
+#   and -52..-100): A let go over the landing (run_jump X>L), each after a run-up of 22+ frames (his flutter speed
+#   is a tenth of a ride velocity built 0.72 a frame from the stick, zeroed when he lands). The chest (box -255
+#   -380 75) on the west half's front: Palace Key 0x30 (397).
+# - las_27: straight from w_bero to e_bero: las_28.
+wait_seq 2 3000
+press_until_control a 3000
+where
+# 1. las_20 to las_22 (from 89f's end on the back ledge, or a generated start at e_bero)
+# From 89f's real end (the back ledge, -537 -110 -116), on foot the tunnel east stops him at x 179 (r19 probe: wall
+# pPlane1): its steps down (-140 at 180, -170 at 210, -200 at 240) are under a ceiling 45 over each, as on the way
+# up (89f). So the same way back: Tube Mode under the ledge's higher ceiling (x <= 165), rolled down to the -200
+# shelf (x 290: where 89f made the tube), out of it there. (A generated start at e_bero no longer fits: run from 89f.)
+walk_to 130 -110 900 run          # the back ledge's east end, under its higher ceiling
+where
+hold r 20
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r                  # two more turns (a held stick step adds no rub step since 7e2a9642b)
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+stick 0 127 3 r
+stick 90 90 3 r
+stick 127 0 3 r
+stick 90 -90 3 r
+stick 0 -127 3 r
+stick -90 -90 3 r
+stick -127 0 3 r
+stick -90 90 3 r
+wait 65
+where                             # motion 22 (the tube)
+walk_to 300 -100 300              # rolled down the tunnel's steps east to the -200 shelf
+where
+# r21: B here, still rolling on the shelf, left him a tube (he rolled on to the landing and never took e_bero): on
+# down the stairs as the tube, stopped on the landing (open above), then B.
+walk_to 600 -100 900              # the -410 landing (down the east stairs)
+wait 30
+press b                           # out of the tube
+wait 60
+where                             # motion 0, not 22
+press b
+wait 40
+where
+walk_to e_bero 900                # las_22 (w_bero)
+press_until_control a 3000
+where
+where hits A_hgm_dai
+# 2. las_22: the turntable from its west point to its east point
+walk_to -660 -100 200              # north off the w_bero landing first (x <= -620): east of it the front stairs go down
+walk_to -400 -100 600 run         # the west back row (40, z -155..-50)
+walk_to -296 -100 120             # its east end (x -300); the platform's west edge at the west point is 11 on
+where
+wait_hit A_hgm_dai_02 x <= -262   # dai_02 coming round to the west point (its centre -266 there)
+wait_hit A_hgm_dai_02 y <= 37     # and down to the row's height (centre 40, top 44 at the point)
+where hits A_hgm_dai_02
+jump_to -258 -100 35              # onto it, a little east of the point: it goes on down and east under the jump. MAX 35:
+#                                   on it by frame ~31; a longer jump_to keeps the stick at -258 as the platform moves
+#                                   east under him, and walks him off its west edge (probe: down into the pit)
+where
+wait_hit A_hgm_dai_02 x >= -45    # half a turn: down under the hub and up to the east point (centre -33)
+wait_hit A_hgm_dai_02 y >= 40     # at the row's height, rising
+where
+walk_to 60 -100 120 run           # off east onto the east back row (40, x 0..180)
+where
+walk_to 640 -100 900 run          # down the back stairs east (30 each) to -410
+walk_to e_bero 600                # las_24 (w_bero)
+press_until_control a 3000
+where
+where mobjs
+# 3. las_24: the cloud, the big block, the breaking floor
+party 5                           # Flurrie (chained from 89f, Koops is out: his X is the shell, not the gust)
+walk_to -590 0 300               # on the upper floor (100), 45 west of the cloud (A_hako x -545..-445)
+hold right 6                      # facing east
+hold x 240                        # Flurrie's gust (reach 120): the cloud blown off the block (GSWF_LAS24_BLOCK_UNCOVERED)
+wait 120
+press_until_control a 600
+where flag GSWF_LAS24_BLOCK_UNCOVERED
+walk_to -555 0 60                 # against the big block (blk -495 100 0)
+hold right 4
+hold b 20                         # the Ultra Hammer's spin: B held, the stick round, B let go
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 0 0 2 b
+wait 120
+press_until_control a 600
+where flag GSWF_LAS24_BIG_BLOCK_BROKEN
+where mobjs
+walk_to -497 0 120                # onto the breaking floor (brkflr -500 100 0)
+where
+hold a 14                         # the Spin Jump: a high jump, A again past the peak
+wait 4
+press a
+wait 150                          # through the floor onto the red jump stand below: put at -450 -200 (396)
+press_until_control a 600
+where
+walk_to s_bero_1 900              # the basement's south way: las_23 (n_bero_2)
+press_until_control a 3000
+where
+# 4. las_23: the winding pipe east (each turn aimed 10 past the bend: walk_to stops 10 short, on its middle)
+walk_to 150 12 200                # on A_oti_04 (stops ~150 2)
+walk_to 264 2 300                 # stops ~254 2
+walk_to 254 -76 300               # stops ~254 -66
+walk_to 364 -66 300               # stops ~354 -66
+walk_to 354 64 300                # stops ~354 54
+where
+walk_to 540 54 400                # stops ~530 54 (down to -390 past x 420)
+walk_to 530 -12 300               # stops ~530 -2
+where
+walk_to e_bero_2 600              # las_25 (w_bero)
+press_until_control a 3000
+where
+where mobjs
+# 5. las_25: the plane to the middle platform, n_bero_1
+walk_to -550 0 300                # the plane panel (a_hi, x -600..-500)
+stick 127 0 3                     # facing east
+wait 20
+press y                           # Plane Mode
+glide_to -25 600                  # dropped over the middle platform (-150, x -100..50)
+wait 30
+press_until_control a 600
+where
+walk_to n_bero_1 600              # las_24 (s_bero_2)
+press_until_control a 3000
+where
+where mobjs
+# 6. las_24's east half on Yoshi: the floating switch, the timed bridge, the chest
+# Chained from 89f's real end, the front floor's enemy (a pair: kinds 127, 128) caught him right after the switch
+# hit and the fight outlasted the bridge (r23 probe c134): so it is fought first, from here, before the clock starts.
+fight 4000
+press_until_control a 1500
+where
+party 4                           # Yoshi
+wait 40                           # (30 was too soon: the X did not mount him)
+press x                           # ride
+wait 40
+where                             # motion 26 (on Yoshi)
+walk_to 520 60 300 run
+walk_to -158 75 400 run           # under the floating switch (dai_switch -150 -440 75)
+# Probe: walking under it never hit it (the bridge stayed off): a jump does. The front floor's enemy fights Mario on
+# the way there, and the battle leaves him off Yoshi (most runs; not all): so off Yoshi either way (B: off him, or a
+# hammer on foot), Mario's own jump, and straight back on Yoshi. The bridge is the clock (it starts back ~490 frames
+# after the hit): the waits are as short as they go, and walk_to's stick does nothing until he is up on Yoshi.
+where
+press b
+wait 24
+press a                           # the jump: his head hits dai_switch, the bridge slides out (1 s + 7.2 s + 1 s)
+wait 22
+press x                           # ride
+wait 6
+where hits A_move_dai
+# writer: walk_to's legs ran 2.6-3.0 a frame (520 30 took 225-261 frames for ~670): its arrival slows and stops
+# him. A held stick keeps Yoshi's ride velocity: from under the switch (~-150 75) east and a little north (+8: z 75
+# -> ~35 over 620) along the front floor and up its ramp (z 30: -500 at x 300 to -440 at x 500; 3.375 a frame flat,
+# 2.7 up the ramp: ~200 frames), then one walk_to round the rail's end. Needed: ~60 frames off ~573.
+stick 127 8 195                   # east along the front floor and up the ramp, never stopping
+where
+# writer: walk_to's two legs here took 250 frames (its arrival slows him) and the bridge went back under
+# the second flutter (jump 1 at ~9879, window ~9862). Held sticks instead: east past the rail's end (x 487;
+# 25 frames stopped at 485 against it), north into the back row, west along it deep on the bridge's line.
+stick 127 0 30                    # (probe P: 502 -440 70)
+where
+stick 0 127 40                    # (502 -440 -91)
+where
+stick -123 26 95                  # (218 -380 -116): jump 1 at 9798, jump 2 from the bridge (-380)
+#                                   (z -119..-19), it carries him ~30 frames longer as it slides back (probe: at z -62 the
+#                                   second flutter took off from the floor below)
+where hits A_move_dai             # out: its centre z -69?
+run_jump 105>40 -45>-120          # a flutter from the east half's edge (100) onto the bridge (x 48..-52), A let go over
+where                             # 40; a run-up, a flutter from its west end onto the west half (-100), A let go at -120
+press b                           # off Yoshi
+wait 40
+walk_to -250 -60 300 run
+# writer (probe s20/p89c): the chest opens only from its front (south, the camera side): from its north
+# (-250 51, facing down) and its east side (-225 82, facing west) A did nothing; from -250 109 facing up it opened.
+walk_to -255 130 200              # round the chest to its south (box -255 -380 75)
+walk_to -255 100 60               # stops ~-250 109
+hold up 4                         # facing it
+wait 10
+press a                           # the chest: Palace Key 0x30 (397)
+wait 30
+press_until_control a 3000
+where
+where have 48                     # Palace Key 0x30 (the name prints id 0)
+walk_to -150 120 300 run          # off the front's east edge (x -200) down to the floor (-500)
+walk_to 520 100 900 run           # east, up the front ramp
+walk_to s_bero_2 600              # las_25 (n_bero_1)
+press_until_control a 3000
+where
+# 7. las_25: down into the pit, the blue jump stand up to the west ledge, the plane to the east ledge, the lock
+walk_to -25 30 200
+walk_to -25 95 200                # off the middle platform's south edge (z 50): the pit (-600)
+wait 30
+walk_to -635 75 900 run           # 40 east of the blue jump stand (-675 -600 75)
+walk_to -635 75 60
+where
+stick -127 0 8 a                  # a jump west onto it
+stick 0 0 4
+stick 0 127 90                    # north the whole way up: against the west ledge's face (z 50) until he is over
+stick 0 0 10                      # its top (0, peak ~3 + the stand), then onto it
+wait 60
+where
+walk_to -550 0 300                # the plane panel
+stick 127 0 3
+wait 20
+press y                           # Plane Mode
+glide_to 640 900 far -300         # over the pillars to the east ledge (-400, x 600..688): nose up under the line
+wait 30                           # from the take-off to (640, -300)
+press_until_control a 600
+where
+walk_to 655 0 120                 # before the lock (690 -380 0)
+hold right 4
+wait 10
+press a                           # Palace Key 0x30 from the list: the lock opens (398)
+wait 30
+press_until_control a 3000
+where
+walk_to e_bero_2 600              # las_27 (w_bero)
+press_until_control a 3000
+where
+# 8. las_27 to las_28
+walk_to e_bero 1500               # las_28 (w_bero)
+press_until_control a 3000        # its entry scene (399; 90 goes on from here)
+where
+save
+end

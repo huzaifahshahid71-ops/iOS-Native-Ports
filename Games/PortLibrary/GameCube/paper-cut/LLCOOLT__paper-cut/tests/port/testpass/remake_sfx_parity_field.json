@@ -1,0 +1,57 @@
+{
+ "desc": "Remake sound effects never drop a sound, in the field: Petal Meadows (hei_01) walking, jumping and the hammer; each remake sound against the game's own on the same slot, no more than 10 dB under it where the game's is heard ([sfx parity], remake_sfx_pc.c), from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR)",
+ "groups": [
+  "remake_sfx",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": 25,
+  "TTYD_GOD": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_REMAKE_SFX_COVERAGE": "1",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "settings": {
+  "remake_music": 1,
+  "remake_sfx_on": 1
+ },
+ "input": [
+  "wait 160",
+  "hold right 90",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press b",
+  "wait 70",
+  "press b",
+  "wait 70",
+  "hold left 90",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press b",
+  "wait 90",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[sfx parity\\] SFX_\\S+: the remake's",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive",
+  "QUIETER"
+ ],
+ "timeout": 300
+}

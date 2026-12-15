@@ -1,0 +1,45 @@
+{
+ "desc": "Partner hint (#88) in Play as (Luigi): the hint's step names him where the story's name says Mario (Where next: Boggly Woods (Luigi vs. Shadow Sirens))",
+ "groups": [
+  "qol",
+  "partner_hint",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_STORY": "84",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "partner_hint": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "key H 4",
+  "wait 90 # dwell: the hint typed out in her window",
+  "shot hint",
+  "press_until_control a 2000",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "hint"
+ ],
+ "log_must": [
+  "^\\[qol\\] partner hint: Where next: Boggly Woods \\(Luigi vs\\. Shadow Sirens\\)"
+ ],
+ "log_must_not": [
+  "^\\[msg\\] missing '(Where next|Ensuite|The story)"
+ ],
+ "timeout": 300
+}

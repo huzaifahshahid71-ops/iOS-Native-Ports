@@ -1,0 +1,75 @@
+{
+ "desc": "Practice > Replays' Delete seen in fr (the PC settings page open, searched for 'replay'): a replay picked, Delete pressed: its question with Keep it and Delete it, then the answer: the row gone and 'Replay deleted.'; each text in its box",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_SETTINGS_OPEN": "1",
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_SEARCH": "replay",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "settings": {
+  "menu_language": 3
+ },
+ "input": [
+  "wait 240",
+  "practice replay list",
+  "practice replay pick 0",
+  "wait 30",
+  "shot clip_start",
+  "shot picked",
+  "practice replay delete",
+  "wait 40",
+  "shot asked",
+  "practice replay delete yes",
+  "wait 40",
+  "shot deleted",
+  "wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "dither": "none",
+  "feature": "Practice: replays, Delete (fr)",
+  "shows": "picked -> Delete's question -> deleted"
+ },
+ "expect_shots": [
+  "picked",
+  "asked",
+  "deleted"
+ ],
+ "log_must": [
+  "^\\[replay\\] page: asked to delete 0, ",
+  "^\\[replay\\] deleted ",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 240,
+ "new": true,
+ "user_from": "practice_look_replays_page_record",
+ "user_files": [
+  "tests/port/testpass/files/replays/damaged.pcreplay>replays/damaged.pcreplay"
+ ],
+ "ui_shots": true,
+ "file_must_not": {
+  "tr_miss.txt": [
+   "Delete|Keep it|for good|Replay deleted"
+  ]
+ }
+}

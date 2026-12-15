@@ -1,0 +1,69 @@
+{
+ "desc": "Pixls v2, Carrie over spikes (tik_21's trap: every ~4 s the spikes pop up and the floor a_yuka turns to spikes for ~2 s; only the pads mod_1 (south-west, x -200..-100 z 50..150) and mod_2 stay safe): mounted on mod_1 (-160 0 110), Mario rides the west lane north over the spike floor unhurt",
+ "groups": [
+  "pixl_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party,pixl_v2",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "tik_21",
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_AUTO_BATTLE": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_4": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "goto -160 0 110",
+  "wait 90",
+  "until still 600",
+  "where before",
+  "wait 10",
+  "shot clip_start",
+  "hold x 10",
+  "wait 60",
+  "shot ride_on",
+  "hold up 90",
+  "shot over_spikes",
+  "hold up 60",
+  "shot across",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Carrie: Mario on board at ",
+  "^\\[pixl\\] Carrie: over spikes, unhurt \\(\\S+ in tik_21\\)"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clean_frame": true,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixls v2: Carrie in the field",
+  "shows": "riding from the safe pad, Mario crosses the spike bed north unhurt"
+ },
+ "start": "tik_21.s405.p4-1-2-3-5-6-7.at0_190"
+}

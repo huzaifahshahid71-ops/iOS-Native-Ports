@@ -1,0 +1,72 @@
+{
+ "desc": "Modes extra: Director's Cut on (its switch: directors_cut=1) after the story (405), gon_04: Hooktail Castle's first Dull Bones (ホネノコ1, its own battle: two Dull Bones; e4_r5's fight of four was the room's own ホネノコ2, at -350 by the west door), in at the east door, put on the floor at 300 0 80 (east of the others) and walked into (the auto-battler, god mode)",
+ "groups": [
+  "modes_extra",
+  "directors_cut_405"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gon_04,e_bero_1",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "directors_cut": 1
+ },
+ "input": [
+  "wait 60",
+  "where npcs",
+  "where",
+  "shot clip_start",
+  "shot 01_room",
+  "goto 300 0 80",
+  "wait 20",
+  "walk_to npc ホネノコ1 1200",
+  "wait_seq 4 600",
+  "until battle menu 1800",
+  "wait 20",
+  "shot 02_battle",
+  "wait_seq 2 6000",
+  "until still 900",
+  "wait 120 # dwell: past the beaten foe's puff of smoke (its 500 ms dead event)",
+  "shot 03_after",
+  "where npcs",
+  "where",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_room"
+ ],
+ "log_must": [
+  "\\[directors\\] gon_04: \\S+ added",
+  "^\\[story\\] battle \\(story 405, map 'gon_04'\\)"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Director's Cut (gon_04)",
+  "shows": "Hooktail Castle's first Dull Bones (ホネノコ1, its own battle: two Dull Bones; e4_r5's fight of four was the room's own ホネノコ2, at -350 by the west door), in at the east door, put on the floor at 300 0 80 (east of the others) and walked into",
+  "to": "@clip_end"
+ }
+}

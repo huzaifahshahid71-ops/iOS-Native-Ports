@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 12:00:00 -0500
+Subject: [PATCH] gpu: Android waits for the window's surface and tries every
+ API again before Null
+
+Some Android starts ended with "found no graphics device it can draw
+with (only Dawn's Null backend was left)" on phones with working Vulkan
+and OpenGL ES. The window's surface comes and goes with the activity
+(gone in the background, remade when the phone turns as the app opens);
+asked for without it, both APIs find no adapter, and by the time Null
+was tried the surface was back.
+
+- Android: before the graphics APIs are tried, the surface is waited
+  for (up to 20 s); every API failing is tried again up to 3 more
+  times, 250/500/750 ms later, each after waiting for the surface (up
+  to 5 s). An API whose device failed stays for the last resort.
+- create_surface (Android): no surface made while the window's surface
+  isn't ready; SDL's window pointer property then still names the one
+  the system let go of.
+- window::surface_ready() for both.
+---
+ lib/aurora.cpp     | 57 ++++++++++++++++++++++++++++++++++++++--------
+ lib/webgpu/gpu.cpp |  8 +++++++
+ lib/window.cpp     |  3 +++
+ lib/window.hpp     |  1 +
+ 4 files changed, 60 insertions(+), 9 deletions(-)
+
+diff --git a/lib/aurora.cpp b/lib/aurora.cpp
+index 4de01db..488582e 100644
+--- a/lib/aurora.cpp
++++ b/lib/aurora.cpp
+@@ -108,6 +108,27 @@ constexpr std::array<AuroraBackend, 0> PreferredBackendOrder{};
+ 
+ bool g_initialFrame = false;
+ 
++#if defined(__ANDROID__)
++// Android: the window's surface comes and goes with the activity (gone in the background, remade when the phone
++// turns as the app opens). An adapter asked for without it is none, on Vulkan and OpenGL ES alike, which left only
++// Null on some starts ("no graphics device"): waited for, up to timeoutMs, before the graphics APIs are tried.
++static void wait_for_surface(Uint64 timeoutMs) noexcept {
++  if (window::surface_ready()) {
++    return;
++  }
++  Log.warn("The window's surface isn't there yet: waiting for it (up to {} ms)", timeoutMs);
++  const Uint64 start = SDL_GetTicks();
++  while (!window::surface_ready() && SDL_GetTicks() - start < timeoutMs) {
++    SDL_Delay(20);
++  }
++  if (window::surface_ready()) {
++    Log.info("The window's surface came after {} ms", SDL_GetTicks() - start);
++  } else {
++    Log.warn("The window's surface still isn't there after {} ms: trying the graphics APIs anyway", timeoutMs);
++  }
++}
++#endif
++
+ // No graphics device to draw with: said plainly (a message box where there is a desktop, and the log), then a
+ // clean exit instead of an abort
+ [[noreturn]] void exit_without_graphics(const char* detail) noexcept {
+@@ -184,7 +205,8 @@ AuroraInfo initialize(int argc, char* argv[], const AuroraConfig& config) noexce
+     if (webgpu::initialize(backend, config.allowCpuAdapter, acceptDeviceErrors)) {
+       return true;
+     }
+-    if (!acceptDeviceErrors && webgpu::init_device_creation_failed()) {
++    if (!acceptDeviceErrors && webgpu::init_device_creation_failed() &&
++        std::find(deviceFailed.begin(), deviceFailed.end(), backend) == deviceFailed.end()) {
+       deviceFailed.push_back(backend);
+     }
+     window::destroy_window();
+@@ -197,15 +219,32 @@ AuroraInfo initialize(int argc, char* argv[], const AuroraConfig& config) noexce
+     tried.push_back(backend);
+     return attempt(backend, false);
+   };
+-  if (selectedBackend != BACKEND_AUTO) {
+-    windowCreated = attemptOnce(selectedBackend);
+-  }
+-  for (const auto backendType : PreferredBackendOrder) {
+-    if (windowCreated) {
+-      break;
++#if defined(__ANDROID__)
++  // Android: every graphics API failing at once is most often the moment (the surface going as it came, the
++  // driver still waking): all of them are tried again a few times, a little later each, before Null
++  constexpr int passes = 4;
++#else
++  constexpr int passes = 1;
++#endif
++  for (int pass = 0; pass < passes && !windowCreated; ++pass) {
++    if (pass > 0) {
++      Log.warn("No graphics API started: all of them again in {} ms (try {} of {})", 250 * pass, pass + 1, passes);
++      SDL_Delay(250 * pass);
++      tried = deviceFailed; // (one whose device failed is left to the last resort below, never asked again here)
+     }
+-    if (backendType != BACKEND_NULL) {
+-      windowCreated = attemptOnce(backendType);
++#if defined(__ANDROID__)
++    wait_for_surface(pass == 0 ? 20000 : 5000);
++#endif
++    if (config.desiredBackend != BACKEND_AUTO) {
++      windowCreated = attemptOnce(config.desiredBackend);
++    }
++    for (const auto backendType : PreferredBackendOrder) {
++      if (windowCreated) {
++        break;
++      }
++      if (backendType != BACKEND_NULL) {
++        windowCreated = attemptOnce(backendType);
++      }
+     }
+   }
+   for (const auto backendType : deviceFailed) {
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index 5be9b02..23df7df 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -1573,6 +1573,14 @@ static bool create_surface() {
+   }
+   window::SurfaceLock surfaceLock;
+   release_surface_locked();
++#if defined(__ANDROID__)
++  // (under the activity's lock: a surface reported ready has its window pointer current, never one the system let
++  // go of while the app went to the background or turned)
++  if (!window::surface_ready()) {
++    Log.warn("Failed to create surface: the window's surface isn't there (in the background, or being remade)");
++    return false;
++  }
++#endif
+   g_surface = create_window_surface(g_instance, window, "Surface");
+   if (!g_surface) {
+     Log.error("Failed to create surface");
+diff --git a/lib/window.cpp b/lib/window.cpp
+index ffd55fd..4c15605 100644
+--- a/lib/window.cpp
++++ b/lib/window.cpp
+@@ -668,6 +668,9 @@ bool is_presentable() noexcept {
+          g_surfaceReady.load(std::memory_order_acquire);
+ }
+ 
++// the window's surface is there to draw to (Android: from surfaceChanged to surfaceDestroyed; elsewhere always)
++bool surface_ready() noexcept { return g_surfaceReady.load(std::memory_order_acquire); }
++
+ void set_surface_ready(bool ready) noexcept {
+   g_surfaceReady.store(ready, std::memory_order_release);
+   time::internal::set_pause_reason(time::internal::PauseReason::Surface, !ready);
+diff --git a/lib/window.hpp b/lib/window.hpp
+index 9f2569d..853fec5 100644
+--- a/lib/window.hpp
++++ b/lib/window.hpp
+@@ -52,6 +52,7 @@ SDL_Window* get_sdl_window();
+ SDL_Renderer* get_sdl_renderer();
+ bool is_paused() noexcept;
+ bool is_presentable() noexcept;
++bool surface_ready() noexcept;
+ void set_surface_ready(bool ready) noexcept;
+ void set_title(const char* title);
+ void set_fullscreen(bool fullscreen);
+-- 
+2.53.0.windows.1
+

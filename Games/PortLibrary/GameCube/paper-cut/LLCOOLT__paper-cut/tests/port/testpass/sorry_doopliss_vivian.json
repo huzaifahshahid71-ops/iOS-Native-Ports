@@ -1,0 +1,103 @@
+{
+ "desc": "Sorry, Mario (port/include/port/sorry.h): after the story (405) Doopliss stands on Creepy Steeple's top floor (jin_04), on the stairs where Mario first met him; with Vivian out, talk: his sulky line, the theatrical apology, his line to Vivian and hers back, the apology kept; talk again: the repeat line. Captures: placement, facing, poses",
+ "groups": [
+  "sorry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "jin_04",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "6,1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "menu_language": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 90",
+  "goto -75 670 50",
+  "wait 60",
+  "until still 600",
+  "where npcs",
+  "walk_to npc pc_sorry_doopliss 900",
+  "wait 30",
+  "shot facing_dp",
+  "press a",
+  "wait 120",
+  "shot dp_talk_1",
+  "press a",
+  "wait 100",
+  "shot dp_talk_2",
+  "press a",
+  "wait 100",
+  "shot dp_talk_3",
+  "press a",
+  "wait 100",
+  "shot dp_talk_4",
+  "press a",
+  "wait 100",
+  "shot dp_talk_5",
+  "press a",
+  "wait 100",
+  "shot dp_talk_6",
+  "press a",
+  "wait 100",
+  "shot dp_talk_7",
+  "press a",
+  "wait 100",
+  "shot dp_talk_8",
+  "press_until_control a 3000",
+  "wait 60",
+  "walk_to npc pc_sorry_doopliss 900",
+  "wait 30",
+  "shot facing_dp_again",
+  "press a",
+  "wait 120",
+  "shot dp_again_talk_1",
+  "press_until_control a 3000",
+  "wait 60",
+  "where npcs",
+  "end"
+ ],
+ "expect_shots": [
+  "facing_dp",
+  "dp_talk_1",
+  "dp_talk_4",
+  "dp_talk_8",
+  "facing_dp_again"
+ ],
+ "log_must": [
+  "^\\[sorry\\] in jin_04: they wait here$",
+  "^\\[sorry\\] set pc_sorry_doopliss in jin_04 at ",
+  "^\\[sorry\\] talk: pc_sorry_doopliss: the apology, Vivian out$",
+  "^\\[sorry\\] apology heard: pc_sorry_doopliss$",
+  "^\\[sorry\\] talk: pc_sorry_doopliss: said already, Vivian out$",
+  "^\\[sorry\\] talk over: pc_sorry_doopliss$",
+  "^\\[worldnpc\\] stand pc_sorry_doopliss in jin_04 .*clear",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "\\[sorry\\] no floor",
+  "No messages",
+  "missing message",
+  "\\[worldnpc\\] MISPLACED pc_sorry",
+  "\\[worldnpc\\] OVERLAP pc_sorry",
+  "\\[msg\\] missing"
+ ],
+ "timeout": 420
+}

@@ -1,0 +1,68 @@
+{
+ "desc": "Buy several at once (shop_qty) off: the Rogueport shop's shelf, A on its item, Yes: one bought as the game does, no How many? choice",
+ "groups": [
+  "next_helpers",
+  "shop_qty",
+  "shop_qty_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_PARTY": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_STORY_KICK": "case:A_ie_02_f1_doa01",
+  "TTYD_STORY_KICK_AFTER": 200,
+  "TTYD_GSWF": "0",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_AUTO_CHOICE": "gor_shop1_24:0,*:p"
+ },
+ "settings": {
+  "background_input": 1,
+  "shop_qty": 0,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait 900",
+  "coins 500",
+  "walk_to A_item_02 stop 400",
+  "wait 20",
+  "shot clip_start",
+  "press a",
+  "wait 120",
+  "shot ask",
+  "press a",
+  "wait 90",
+  "shot bought",
+  "press_until_control b 1500",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "ask",
+  "bought"
+ ],
+ "log_must": [
+  "^\\[rule\\] shop_qty off: buying item \\d+ at \\d+ coins: one",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "^\\[shop\\] how many"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Buy several at once",
+  "shows": "Buy several at once (shop_qty) off: the Rogueport shop's shelf, A on its item, Yes: one bought as the game does, no How many? choice"
+ }
+}

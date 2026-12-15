@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Downhill Revived</title>
+<link rel="stylesheet" href="style.css">
+<script src="boot.js"></script>
+</head>
+<body data-page="play">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+  <!-- Discord's mark (Simple Icons, CC0) -->
+  <symbol id="i-discord" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></symbol>
+</svg>
+
+<header class="titlebar" data-tauri-drag-region hidden>
+  <div class="win-ctl">
+    <button id="win-min" aria-label="Minimize" data-i18n-aria="window.minimize"><svg class="i"><use href="#i-min"/></svg></button>
+    <button id="win-close" class="close" aria-label="Close" data-i18n-aria="window.close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+</header>
+
+<div class="body">
+  <aside class="rail">
+    <div class="word" aria-label="Downhill Revived">Downhill<b>Revived</b></div>
+    <nav class="nav">
+      <button data-page="play" class="on" aria-label="Play" data-i18n-aria="nav.play"><svg class="i"><use href="#i-play"/></svg><span data-i18n="nav.play">Play</span></button>
+      <button data-page="settings" aria-label="Settings" data-i18n-aria="nav.settings"><svg class="i"><use href="#i-sliders"/></svg><span data-i18n="nav.settings">Settings</span></button>
+      <button data-page="notes" id="nav-notes" aria-label="Patch notes" data-i18n-aria="nav.notes" hidden><svg class="i"><use href="#i-notes"/></svg><span data-i18n="nav.notes">Patch notes</span></button>
+      <button data-page="help" id="nav-help" aria-label="Help" data-i18n-aria="nav.help" hidden><svg class="i"><use href="#i-help"/></svg><span data-i18n="nav.help">Help</span></button>
+    </nav>
+    <div class="rider" id="rider">
+      <div class="plate" id="rider-initial">?</div>
+      <div class="who">
+        <span id="rider-name">RIDER</span>
+        <input id="rider-input" spellcheck="false" autocomplete="off" aria-label="Rider name" data-i18n-aria="rider.label" hidden>
+        <small id="rider-hint">Rider name</small>
+      </div>
+      <button class="icon-btn" id="rider-edit" aria-label="Change rider name" data-i18n-aria="rider.change"><svg class="i"><use href="#i-pencil"/></svg></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="page" id="page-play">
+      <div class="home">
+        <div id="home-ready">
+          <h1 id="home-title" data-i18n="home.ready">Ready to ride</h1>
+          <p class="meta" id="home-meta"></p>
+          <ul class="news" id="news" hidden></ul>
+        </div>
+        <div id="home-first" hidden>
+          <h1 id="first-title">One step to the start gate</h1>
+          <p class="lead" id="first-lead">Downhill Revived plays from <b>your own copy</b> of Downhill Domination (USA, SCUS-97177) as an .iso file. It is checked here and remembered; nothing leaves your PC.</p>
+          <ol class="steps">
+            <li class="now"><i>1</i><div><span data-i18n="home.first.step1">Choose your disc image</span><small id="first-step">Any folder; the file stays where it is</small></div></li>
+            <li><i>2</i><div><span data-i18n="home.first.step2">Ride</span><small data-i18n="home.first.step2Hint">PLAY appears below once the disc checks out</small></div></li>
+          </ol>
+        </div>
+        <div id="crash-note" hidden></div>
+        <div id="start-note" hidden></div>
+        <div id="gpu-note" hidden></div>
+        <div id="online-note" hidden></div>
+        <div class="facts">
+          <button class="fact" id="fact-disc" hidden><svg class="i"><use href="#i-disc"/></svg><span id="fact-disc-name"></span></button>
+          <span class="fact" id="fact-server" hidden></span>
+          <span class="fact" id="fact-played" hidden><svg class="i"><use href="#i-clock"/></svg><span id="fact-played-time"></span></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-settings" hidden>
+      <div class="set">
+        <div class="head"><h1 data-i18n="settings.title">Settings</h1><button class="link quiet" id="reset-tab"><svg class="i"><use href="#i-undo"/></svg><span data-i18n="settings.resetTab">Reset tab</span></button></div>
+        <p class="sub" id="settings-sub">The same settings as REVIVED SETTINGS in the game, saved to dhd.ini. Changes apply the next time the game starts.</p>
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <div class="rows" id="rows"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-notes" hidden>
+      <div class="set notes">
+        <h1 id="notes-title" data-i18n="nav.notes">Patch notes</h1>
+        <div class="md" id="notes-body"><p class="muted" data-i18n="notes.waiting">Patch notes appear here once the launcher reaches GitHub.</p></div>
+        <button class="link" id="notes-page"><svg class="i"><use href="#i-external"/></svg><span data-i18n="notes.all">All releases on GitHub</span></button>
+      </div>
+    </section>
+
+    <section class="page" id="page-help" hidden>
+      <div class="set">
+        <h1 data-i18n="help.title">Help</h1>
+        <div class="rows" id="help-rows"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="st" id="status" role="status" aria-live="polite"></div>
+  <div class="pads" aria-hidden="true">
+    <span><i class="pa" id="pad-a">A</i><span data-i18n="footer.select">Select</span></span><span><i class="pb" id="pad-b">B</i><span data-i18n="footer.back">Back</span></span>
+    <span class="tabs-hint"><i id="pad-lb">LB</i><i id="pad-rb">RB</i><span data-i18n="footer.tabs">Tabs</span></span>
+  </div>
+  <button class="btn text" id="secondary" hidden></button>
+  <button class="btn danger" id="danger" hidden></button>
+  <button class="icon-btn" id="dismiss" aria-label="Dismiss" data-i18n-aria="footer.dismiss" hidden><svg class="i"><use href="#i-x"/></svg></button>
+  <button class="btn text" id="kofi" title="Support the project on Ko-fi" data-i18n-title="footer.supportTitle"><svg class="i"><use href="#i-heart"/></svg><span data-i18n="footer.support">Support</span></button>
+  <button class="btn discord" id="discord"><svg class="i fill"><use href="#i-discord"/></svg><span data-i18n="footer.discord">Discord</span></button>
+  <button class="btn primary" id="primary"><svg class="i"><use href="#i-play"/></svg><span>Play</span></button>
+</footer>
+
+<script src="i18n.js"></script>
+<script src="bridge.js"></script>
+<script src="disc_flow.js"></script>
+<script src="steps.js"></script>
+<script src="stick.js"></script>
+<script src="controls.js"></script>
+<script src="app.js"></script>
+<script src="pad.js"></script>
+</body>
+</html>

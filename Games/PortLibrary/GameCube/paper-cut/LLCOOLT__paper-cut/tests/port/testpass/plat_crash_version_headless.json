@@ -1,0 +1,24 @@
+{
+ "desc": "Crash's log header on the headless build (TTYD_CRASH_TEST early): the Paper Cut version, platform and backend on stderr before the crash line, so a log alone says which build crashed (plat_crash_report_early: the report file's first line on Aurora)",
+ "groups": [
+  "platform",
+  "recovery"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_CRASH_TEST": "early"
+ },
+ "log_must": [
+  "\\[crash test\\] early, before Aurora starts",
+  "^Paper Cut: (\\d+\\.\\d+\\.\\d+|dev)\\S*.* \\((Windows|Linux|macOS|Android|iOS)( arm64| x86_64)?, headless\\)$",
+  "\\*\\*\\* crash: exception 0xc0000005"
+ ],
+ "allow_failures": [
+  "crash"
+ ],
+ "exit": "any",
+ "timeout": 60
+}

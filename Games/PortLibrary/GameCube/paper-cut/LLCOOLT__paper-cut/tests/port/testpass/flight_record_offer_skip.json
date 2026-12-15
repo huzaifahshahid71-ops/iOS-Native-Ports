@@ -1,0 +1,42 @@
+{
+ "desc": "Playtest 11-23 (Android: a close during a slow load not called a crash): the run of flight_record_killed ended on screen with no clean exit and no crash report, Skip the launcher on with the last disc played: the launcher shows all the same, with the offer 'Paper Cut stopped while drawing' and its record ($TTYD_FLIGHT_OFFER=1: Android's own, here on Windows); before, Skip the launcher went straight in and the stop went unsaid",
+ "groups": [
+  "platform",
+  "gfx",
+  "launcher",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "library": [
+  "us"
+ ],
+ "library_last": true,
+ "user_from": "flight_record_killed",
+ "disc": false,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_FLIGHT_OFFER": 1,
+  "TTYD_LAUNCHER_SHOT": "2:flight_offer_skip",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1
+ },
+ "settings": {
+  "launcher_skip": 1
+ },
+ "expect_shots": [
+  "flight_offer_skip"
+ ],
+ "log_must": [
+  "^\\[flight\\] the last run stopped while on screen \\(no clean exit, no crash report",
+  "^\\[flight\\] offer shown"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] skipped",
+  "^\\[flight\\] the last run ended cleanly"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "new": true
+}

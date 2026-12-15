@@ -1,0 +1,46 @@
+{
+ "desc": "FIRST_HOUR fix 10 (port/include/port/boot_fail.h), 1 of 4: a crash before the first frame (TTYD_CRASH_TEST=early, before Aurora starts): the report says 'when: starting, before the first frame', the program is started again as the helper ('--boot-fail crash'), whose message (box answered by TTYD_BOOT_FAIL_PRESS=safe) says what failed, the version, the folder and the Discord and GitHub links, and goes to boot_fail.txt; Try Safe graphics writes safe_graphics=1 and starts the game again, which starts with Safe graphics and offers it no more (already on); TTYD_RESTART_WAIT keeps the chain in the run",
+ "groups": ["gpu", "platform", "recovery", "release"],
+ "versions": ["us"],
+ "disc": false,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_CRASH_TEST": "early",
+  "TTYD_BOOT_FAIL_PRESS": "safe",
+  "TTYD_RESTART_WAIT": 1,
+  "TTYD_RECOVERY_TEST": "dismiss:600",
+  "TTYD_LAUNCHER_SHOT": "3:boot_fail_recovery",
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_LAUNCHER_STILL": 1
+ },
+ "expect_shots": ["boot_fail_recovery"],
+ "log_must": [
+  "\\[crash test\\] early, before Aurora starts",
+  "\\[boot-fail\\] the start failed before the first frame \\(crash\\): the message box",
+  "^\\[boot-fail\\] crash \\(menu language \\d+\\)",
+  "^Paper Cut closed while it started, before its window opened\\.",
+  "^Try Safe graphics: the least the graphics card is asked for",
+  "^Paper Cut \\S+",
+  "^The crash report and the log are in: ",
+  "^Help on Discord: discord\\.gg/qkSQuRPzcQ",
+  "^Report it on GitHub: github\\.com/LLCOOLT/paper-cut/issues",
+  "^\\[boot-fail\\] pressed \\(test\\): safe",
+  "^\\[boot-fail\\] Safe graphics on \\(settings\\.txt\\)",
+  "^\\[boot-fail\\] started again with Safe graphics",
+  "^\\[boot-fail\\] the last start ended before its first frame",
+  "^\\[gfx\\] safe graphics: no anti-aliasing",
+  "\\[recovery\\] shown"
+ ],
+ "log_must_not": [
+  "^\\[boot-fail\\] offer: Safe graphics on"
+ ],
+ "file_must": {
+  "user/settings.txt": ["safe_graphics=1"],
+  "user/last_crash.txt": ["\nwhen: starting, before the first frame"],
+  "user/boot_fail_last.txt": ["^Paper Cut could not start \\(crash, \\d+\\)", "Help on Discord: discord\\.gg/"]
+ },
+ "allow_failures": ["crash"],
+ "exit": "any",
+ "timeout": 120,
+ "new": true
+}

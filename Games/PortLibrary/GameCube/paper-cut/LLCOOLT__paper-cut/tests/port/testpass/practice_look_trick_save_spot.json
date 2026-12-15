@@ -1,0 +1,66 @@
+{
+ "desc": "Practice > Trick practice's Keep this spot (named Plaza_spot) in Rogueport's plaza after a walk: kept in tricks.txt, listed after Read tricks.txt again (marked *), and warped back to from Petal Meadows: the same room, Mario where he stood",
+ "groups": [
+  "practice_look",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait 200",
+  "stick 127 0 50",
+  "wait 30",
+  "where",
+  "shot clip_start",
+  "practice trick save Plaza_spot",
+  "wait 10",
+  "practice trick reload",
+  "practice trick 0",
+  "wait_map hei_01 3000",
+  "wait 60",
+  "practice trick 12",
+  "wait_map gor_01 3000",
+  "wait 120",
+  "where",
+  "shot back",
+  "shot clip_end",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "dither": "light",
+  "feature": "Practice: trick practice (a spot kept)",
+  "shows": "kept -> away -> warped back to it"
+ },
+ "expect_shots": [
+  "back"
+ ],
+ "log_must": [
+  "^\\[tricks\\] page 12: \\* Plaza_spot$",
+  "^\\[tricks\\] Plaza_spot: gor_01, story 405$",
+  "(?s)where: map 'gor_01', Mario at (-?\\d+ -?\\d+ -?\\d+),.*\\[tricks\\] Plaza_spot.*where: map 'gor_01', Mario at \\1,",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 300,
+ "new": true,
+ "file_must": {
+  "user/tricks.txt": [
+   "^Plaza_spot\\|gor_01\\|\\|405\\|-?\\d+\\.\\d\\d -?\\d+\\.\\d\\d -?\\d+\\.\\d\\d$"
+  ]
+ }
+}

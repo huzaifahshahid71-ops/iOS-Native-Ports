@@ -1,0 +1,67 @@
+{
+ "desc": "Split-screen co-op with every Lab off (TTYD_LABS=none) and its setting left on in settings.txt (split_screen 1, as a player who had it): Start > Settings > Multiplayer has no Split screen row (asked for, not found; pictured), and player 2 walking the partner far left keeps one picture as before (held at its edge): nothing of the split logged",
+ "groups": [
+  "labs_grad",
+  "grad_split_screen"
+ ],
+ "backend": "offscreen",
+ "settings": {
+  "widescreen": 1,
+  "split_screen": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_P2_PRESS": "left+full@800+300",
+  "TTYD_LABS": "none",
+  "TTYD_PAUSE_ROW": "Multiplayer/Co-op/Split screen"
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 60",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "wait 30",
+  "shot row_absent",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 20",
+  "press b",
+  "wait 20",
+  "dev until nomenu 120",
+  "wait 520",
+  "shot apart",
+  "wait 260",
+  "shot one_picture",
+  "end"
+ ],
+ "expect_shots": [
+  "row_absent",
+  "apart",
+  "one_picture"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Multiplayer/Co-op/Split screen': not found",
+  "player 2 takes their character"
+ ],
+ "log_must_not": [
+  "^\\[split\\]",
+  "\\[pause\\] set Split screen",
+  "\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

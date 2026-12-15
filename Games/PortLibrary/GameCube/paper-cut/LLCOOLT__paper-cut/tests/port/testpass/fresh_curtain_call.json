@@ -1,0 +1,106 @@
+{
+ "desc": "fresh install, curtain_call (graduated): a new player's first start, no settings.txt, no TTYD_LABS. Its own default (settings_layout.cpp kOptIn + kModes labSwitch: lab_curtain_call declared 0 (portLabOn), mode_switches.cpp 'Show Curtain call') is off: lab_curtain_call=0. Start > Settings by keys opens on its row 'Modes/Shown/Curtain call' (TTYD_PAUSE_ROW, setup): the row is there with no Experimental tag and shows Off; the setting as read at the end (TTYD_SETTINGS_DUMP) is 0, its default 0",
+ "groups": [
+  "cov_060_fresh",
+  "lab_curtain_call"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "fresh_install": true,
+ "start": "gor_01.s21.p1-2",
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PAUSE_ROW": "Modes/Shown/Curtain call",
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "dev wait 120",
+  "shot clip_start",
+  "dev key start 4",
+  "dev wait 30",
+  "dev ifnot menu then key start 4",
+  "dev wait 30",
+  "dev ifnot menu then key start 4",
+  "dev until menu 120",
+  "dev wait 50",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then key right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 90",
+  "shot row",
+  "dev wait 30",
+  "shot clip_end",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev key esc 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key esc 4",
+  "dev wait 30",
+  "dev ifnot menu closed then key esc 4",
+  "dev wait 30",
+  "dev expect menu closed",
+  "end"
+ ],
+ "expect_shots": [
+  "row"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Modes/Shown/Curtain call': (the cursor on it|found on the [^']+ page)",
+  "^\\[input\\] end$"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "(?m)^extra\\tlab_curtain_call\\t0\\t-?\\d+\\t-?\\d+\\t0\\t"
+  ]
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 6,
+  "frames": 6000,
+  "feature": "curtain_call: its default on a new install",
+  "shows": "Settings opened by keys on 'Modes/Shown/Curtain call': Off, no Experimental tag"
+ },
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's",
+ "timeout": 400,
+ "log_must_not": [
+  "^\\[settings\\] autosave: Off kept",
+  "\\[pause\\] row '.*': not found",
+  "\\[pause_row\\] no match",
+  "font: no glyph for",
+  "\\[flows\\] (FAIL|STUCK)"
+ ]
+}

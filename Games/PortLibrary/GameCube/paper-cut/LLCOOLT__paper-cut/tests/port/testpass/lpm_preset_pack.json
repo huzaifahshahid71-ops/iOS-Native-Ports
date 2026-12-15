@@ -1,0 +1,35 @@
+{
+ "desc": "The Luigi's partners pack in the presets: Classic+, Original and the pack turn luigi_partners on and leave Play as alone; the setup reads back as that pack",
+ "groups": [
+  "setups",
+  "luigi_partners",
+  "lpm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETUP_USE": "plus,original,luigi",
+  "TTYD_PRESETS_TEST": "show",
+  "TTYD_EXIT_FRAMES": 700,
+  "TTYD_SETUP_BASELINE": null
+ },
+ "log_must": [
+  "\\[setup\\] put in place: .*packs 200",
+  "\\[setup\\] shown: Classic\\+, Original, Luigi's partners .*packs 200",
+  "\\[setup\\] away from default:.*luigi_partners=1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[setup\\] away from default:.*playable_luigi"
+ ],
+ "timeout": 120,
+ "input": [
+  "wait 300",
+  "end"
+ ],
+ "fresh_install": true
+}

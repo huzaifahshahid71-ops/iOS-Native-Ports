@@ -1,0 +1,35 @@
+{
+ "desc": "Fast travel mid-chapter 5: from dou_05 (story 250), every Pirate's Grotto room asked for in turn (every room counted as visited), the wave channel dou_10 as the boat; none refused, stranded or stuck (cliffordlonghead's playtest2)",
+ "groups": [
+  "travel",
+  "travel_sweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "dou_05",
+  "TTYD_STORY": "250",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TRAVEL_SWEEP": "1",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_TRAVEL_SWEEP_AREA": "dou"
+ },
+ "settings": {
+  "fast_travel": 1
+ },
+ "log_must": [
+  "\\[travel\\] sweep done",
+  "sweep dou_06 .*: ok",
+  "sweep dou_10 \\S+: ok"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "STRANDED",
+  "FAILED",
+  "sweep dou_\\d\\d: refused"
+ ],
+ "timeout": 900,
+ "new": true
+}

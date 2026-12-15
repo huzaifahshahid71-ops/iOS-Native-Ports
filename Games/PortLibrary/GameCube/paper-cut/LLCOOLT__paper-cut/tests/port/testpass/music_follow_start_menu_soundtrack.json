@@ -1,0 +1,52 @@
+{
+ "desc": "The Start menu's Settings, Audio > Soundtrack stepped from The game's to Your music while Rogueport's plaza music plays (an owner report, 11-27: the change waited for the next room): the plaza's track plays again from the music folder's file at once, the menu still up (music_pc.c portMusicFollowSettings)",
+ "groups": [
+  "audio",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PAUSE_ROW": "Audio/Soundtrack/Soundtrack",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_ogg.py",
+   "args": ["--channels", 2, "--seconds", 3],
+   "dest": "music/BGM_STG0_GOR1.ogg"
+  }
+ ],
+ "settings": {
+  "custom_music": 0,
+  "music_shuffle": 0,
+  "music_shuffle_custom": 0
+ },
+ "input": [
+  "press_until_control b 600",
+  "wait 60",
+  "press start",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 40",
+  "press right",
+  "wait 300",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Audio/Soundtrack/Soundtrack': the cursor on it",
+  "(?s)\\[pause\\] row 'Audio/Soundtrack/Soundtrack': the cursor on it.*?\\[music\\] BGM_STG0_GOR1: BGM_STG0_GOR1\\.ogg.*?\\[music\\] soundtrack changed: BGM_STG0_GOR1 on BGM channel 0 plays again from the new source",
+  "\\[input\\] where: "
+ ],
+ "log_must_not": [
+  "kept \\(it couldn't start again\\)"
+ ],
+ "timeout": 240
+}

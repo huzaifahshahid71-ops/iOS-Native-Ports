@@ -1,0 +1,54 @@
+{
+ "desc": "Spin Dash look set to PM64 (no ROM needed): L spins Mario away in Paper Mario's pose with a steady turn, a trail of run dust and the white ribbons round him, then he runs on as the spin ends; the log names the PM64 look",
+ "groups": [
+  "pm64_spin",
+  "spin_free"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "30",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "settings": {
+  "pm64_spin": 1,
+  "pm64_spin_look": 1
+ },
+ "input": [
+  "wait 200",
+  "goto -300 0 200",
+  "wait 2",
+  "where",
+  "stick 127 0 20",
+  "through",
+  "press l",
+  "wait 10",
+  "shot spinning_pm64_look",
+  "watch 52",
+  "expect control 20",
+  "expect moved 20 12",
+  "where",
+  "release",
+  "watch 30",
+  "expect control 30",
+  "end"
+ ],
+ "expect_shots": [
+  "spinning_pm64_look"
+ ],
+ "log_must": [
+  "\\[spin\\] Mario spins at .*Paper Mario 64's spin \\(steady turn, pose ",
+  "\\[spin\\] Mario's spin ends \\([^)]*\\): \\d+ units in \\d+ frames",
+  "\\[input\\] frame \\d+: expect control: back after"
+ ],
+ "log_must_not": [
+  "TTYD's spin \\(mot_kaze",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 180
+}

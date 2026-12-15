@@ -1,0 +1,63 @@
+{
+ "desc": "Remake rules: the Start menu's Remake page, Remake rules turned to Custom (right, right: Off, On, Custom), its seven categories shown (still custom); Battle's row opens its panel, the category's switch and Remake balance inside (still battle_panel); the GameCube menu look, 16:9 (1280x720): the review stills",
+ "groups": [
+  "subtabs_b",
+  "subtabs_b_tabs",
+  "subtabs_b_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_PAUSE_ROW": "Adventure/Remake rules/Remake rules",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot s1",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 30",
+  "shot custom",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 40",
+  "shot battle_panel",
+  "end"
+ ],
+ "expect_shots": [
+  "s1",
+  "custom",
+  "battle_panel"
+ ],
+ "log_must": [
+  "^\\[pause\\] row 'Adventure/Remake rules/Remake rules': the cursor on it$",
+  "^\\[pause\\] panel Battle: \\d+ rows$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

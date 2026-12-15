@@ -1,0 +1,50 @@
+{
+ "desc": "Play as Peach: her field hammer swing is drawn as her parasol (art/recipes/peach_parasol.recipe on her hammer drawings, luigi_model_pc.c portPlayAsHammerCards), captured mid-swing",
+ "groups": [
+  "play_as"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "settings": {
+  "playable_luigi": 2
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto -100 27 50",
+  "wait 60",
+  "stick 0 -100 3",
+  "wait 20",
+  "press b",
+  "wait 3",
+  "shot swing_a",
+  "wait 3",
+  "shot swing_b",
+  "wait 3",
+  "shot swing_c",
+  "where hammer",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[play-as\\] field: Mario M_H_1 2 M_H_1"
+ ],
+ "log_must_not": [
+  "parasol: .* isn't there; Peach keeps the hammer",
+  "the parasol couldn't be put on"
+ ],
+ "expect_shots": [
+  "swing_a",
+  "swing_b",
+  "swing_c"
+ ],
+ "timeout": 300,
+ "new": true
+}

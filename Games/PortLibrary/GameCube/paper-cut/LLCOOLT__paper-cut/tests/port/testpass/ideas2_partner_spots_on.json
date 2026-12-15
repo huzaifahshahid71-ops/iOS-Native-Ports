@@ -1,0 +1,45 @@
+{
+ "desc": "Partner spots (ballot 2 #19) on: Petal Meadows' first field (hei_00) before the path opens, with Koops in the party: faint Koops faces float over the two timer switches that must be hit at once, fading in once Mario walks free and growing clearer as he walks toward them",
+ "groups": [
+  "ideas2",
+  "ideas2_b2w2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "30",
+  "TTYD_PARTY": "2",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1,
+  "partner_spots": 1
+ },
+ "input": [
+  "wait 240",
+  "where",
+  "shot 01_spots",
+  "stick -127 0 110",
+  "wait 30",
+  "where",
+  "shot 02_near",
+  "end"
+ ],
+ "expect_shots": [
+  "01_spots",
+  "02_near"
+ ],
+ "log_must": [
+  "^\\[partner-spots\\] [1-9][0-9]* spot\\(s\\) in hei_00$",
+  "^\\[partner-spots\\] spot 0 at ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 300
+}

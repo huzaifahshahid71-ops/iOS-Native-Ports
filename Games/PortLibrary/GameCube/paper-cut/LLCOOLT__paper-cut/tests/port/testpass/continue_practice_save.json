@@ -1,0 +1,51 @@
+{
+ "desc": "Playtest (Continue not loading the last saved file): a save where quick resume makes no snapshot is Continue's from then on. Rogueport's snapshot, then Practice's Jump to chapter (ch1, no snapshots of a jumped game) and a save of file 1 in Petal Meadows: Continue (as the launcher's) loads that save, hei_00, never the Rogueport snapshot from before it",
+ "groups": [
+  "saves",
+  "resume",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "160",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "quick_resume": 1
+ },
+ "input": [
+  "wait 120",
+  "practice jump 1",
+  "press_until_map a hei_00 12000",
+  "press_until_control a 9000",
+  "wait 120",
+  "save",
+  "wait 60",
+  "resume_continue",
+  "wait 600",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[resume\\] snapshot in gor_01 ",
+  "^\\[resume\\] practice changes: no snapshot until a file is loaded",
+  "^\\[resume\\] file 1 saved in hei_00: Continue's from here",
+  "\\[resume\\] continue: file 1",
+  "(?s)\\[resume\\] continue: file 1.*\\[input\\] where: map 'hei_00'",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "(?s)\\[resume\\] continue: file 1.*\\[input\\] where: map 'gor_01'"
+ ],
+ "timeout": 600,
+ "user_files": [
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci"
+ ]
+}

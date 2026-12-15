@@ -1,0 +1,96 @@
+{
+ "desc": "Party modes from Lua mods with every Lab off (TTYD_LABS=none): both games run the same Lua mod (files/luaparty) in a relay room; the host's Multiplayer page has no Mod party modes... row (the cursor never put on it; pictured), and a start the way the row would ($TTYD_LUA_PARTY_START) is refused with the Lab's line; nothing is asked of the guest, which plays on as before",
+ "groups": [
+  "labs_grad",
+  "grad_lua_party"
+ ],
+ "backend": "headless",
+ "user_files": [
+  "tests/port/testpass/files/luaparty/mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_LABS": "none"
+ },
+ "timeout": 320,
+ "log_must_not": [
+  "(?i)lua: .*error"
+ ],
+ "online": {
+  "link": "relay",
+  "check": {
+   "progress": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_ONLINE_ROW": "Mod party modes...",
+     "TTYD_LUA_PARTY_START": "quick@1300"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 40",
+     "wait 20",
+     "shot page_open",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "wait 1000"
+    ],
+    "expect_shots": [
+     "page_open"
+    ],
+    "log_must": [
+     "^\\[online\\] page: front",
+     "^\\[sync\\] f\\d+ labs: lua_party off: a Lua party mode's start refused",
+     "^\\[luaparty\\] test start refused: Party modes from Lua mods are in Labs: switch them on there first\\.$"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Mod party modes",
+     "^\\[luaparty\\] quick asked of everyone",
+     "^\\[luaparty\\] quick started",
+     "\\[flows\\] FAIL"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer !here 3000"
+    ],
+    "log_must_not": [
+     "^\\[luaparty\\] the host asks for quick",
+     "^\\[luaparty\\] quick started"
+    ]
+   }
+  ]
+ },
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

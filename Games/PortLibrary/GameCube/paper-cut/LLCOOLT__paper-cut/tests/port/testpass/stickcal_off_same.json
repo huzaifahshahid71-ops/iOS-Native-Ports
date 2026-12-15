@@ -1,0 +1,46 @@
+{
+ "desc": "Stick calibration, a Lab switched on with nothing calibrated: a virtual controller whose stick reaches 75% (an eight-cornered gate, as a GameCube controller's) is read exactly as it is: pushed right it reads 95 and Mario walks, up-right 67,67 and he walks; no calibration is named for the port",
+ "groups": [
+  "stickcal",
+  "controls"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PAUSE_ROW": "Controls/Controllers/Calibrate sticks...",
+  "TTYD_LABS": "stick_cal",
+  "TTYD_STICKCAL_LOG": 1,
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "dev pad 1 attach",
+  "dev wait 60",
+  "dev pad 1 gate=75 2",
+  "dev wait 20",
+  "dev pad 1 right 40",
+  "dev wait 20",
+  "dev pad 1 right+up 40",
+  "dev wait 20",
+  "end"
+ ],
+ "log_must": [
+  "^\\[stickcal\\] port 1 stick raw 95,0 -> 95,0 walk$",
+  "^\\[stickcal\\] port 1 stick raw 67,67 -> 67,67 walk$",
+  "^\\[stickcal\\] Mario walks$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[stickcal\\] Mario runs$",
+  "^\\[stickcal\\] port 1: .*calibrated",
+  "^\\[stickcal\\] .* run$",
+  "\\[flows\\] FAIL",
+  "STUCK"
+ ],
+ "timeout": 240,
+ "start": "gor_01.s150"
+}

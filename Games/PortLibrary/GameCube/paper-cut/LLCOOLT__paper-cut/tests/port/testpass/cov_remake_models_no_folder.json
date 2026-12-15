@@ -1,0 +1,68 @@
+{
+ "desc": "Coverage 0.6.0, remake_models: Remake models on (saved: setup) with a remake folder that has no character/pera in it (TTYD_REMAKE_ROOT at the run's own folder: setup): the model folder isn't found (the log) and the GameCube Mario is drawn, walked about by pad in Rogueport (gor_01, story 405). Shot field: the GameCube Mario",
+ "groups": [
+  "cov_060",
+  "lab_remake_models"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "start": "gor_01.s405",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_REMAKE_ROOT": "{out}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_LABS": null
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "playable_luigi": 0,
+  "remake_models_on": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 down 60",
+  "dev wait 70",
+  "shot field",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "field"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] no remake folder \\(character/pera\\) found",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[remake3d\\] \\S*pera\\S*: \\d+ bones"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Remake models: no folder",
+  "shows": "no remake model folder: the GameCube Mario walks"
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "desc": "Clip that off (the default): nothing kept, and TTYD_CLIP_AT makes no clip",
+ "groups": [
+  "tools",
+  "clip_that"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_LABS": "none",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Tools",
+  "TTYD_SETTINGS_FOCUS": "Clip that",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_CLIP_AT": "600"
+ },
+ "settings": {
+  "clip_that": 0
+ },
+ "input": [
+  "until still 1200",
+  "wait 900",
+  "shot off_page",
+  "end"
+ ],
+ "expect_shots": [
+  "off_page_ui"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[clip\\] (saving|saved|failed)"
+ ],
+ "timeout": 240
+}

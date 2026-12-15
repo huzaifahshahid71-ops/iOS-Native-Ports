@@ -1,0 +1,105 @@
+{
+ "desc": "Modes in the world by the controller: Mario put beside pc_we_notices in gor_02 (goto, the stick towards it), talked to (dev pad 1 A; the speech's pages by scripted A), Ghost races picked from its offers (their order pinned, so a shifted list fails); an S_FORM pick: the Start menu opens on Modes, Runs, Ghost races. Setup: goto beside the host; every pick's Show switch on (mode_on_dungeon_master, mode_on_leaderboards, mode_on_pit_coop).",
+ "groups": [
+  "cov_060",
+  "lab_world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02,w_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_dungeon_master": "1",
+  "TTYD_SET_mode_on_leaderboards": "1",
+  "TTYD_SET_mode_on_pit_coop": "1",
+  "TTYD_GSWF": "5374"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto 250 0 90",
+  "wait 30",
+  "hold up 20",
+  "wait 10",
+  "press a",
+  "until control 600",
+  "wait 60",
+  "goto A_i04_kunter",
+  "wait 30",
+  "hold up 4",
+  "wait 20",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot talk",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot choice",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev wait 10",
+  "shot picked",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "press_until_control a 900",
+  "wait 20",
+  "goto 250 0 20",
+  "wait 20",
+  "hold down 4",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "dev until menu 900",
+  "dev wait 40",
+  "shot menu",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "picked",
+  "menu"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_notices in gor_02: the game's own host, its offer on",
+  "\\[world\\] pc_we_notices: talk",
+  "^\\[world\\] pc_we_notices offers: Your Troubles(?: \\(Experimental\\))?, Ghost races(?: \\(Experimental\\))?, Time trials(?: \\(Experimental\\))?$",
+  "\\[world\\] pc_we_notices: Ghost races, the Start menu once Mario steps outside",
+  "^\\[world\\] the Start menu on Modes, Runs, Ghost races$",
+  "^\\[s3\\] modes opened \\(the menu opening\\) at Runs, Ghost races$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] the Start menu: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "desc": "The cannon to the Moon after the ending (Lab moon_cannon, its setting on): Fahr Outpost (bom_01) after the ending (story 405) with Goombella; Mario walks up to the mayor and talks to him by A: his own line, then \"Shall we fire you to the Moon again?\" and its two answers in the game's yes/no list (the talk's pages read by the auto reader, the choice left to the player's own press); the first, Fire away!, fires Mario off: the flight (moo_03), the Moon's first crater (moo_00) with control, story still 405. Variant de: German (EU disc), 4:3, the keyboard (Space A, E B, Enter Start, R X, the arrows the stick)",
+ "groups": [
+  "grad_e",
+  "grad_moon_cannon",
+  "grad_e_de"
+ ],
+ "versions": [
+  "us",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "bom_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_CHOICE": "*:p",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "moon_cannon",
+  "TTYD_LANGUAGE": "de",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0,
+  "menu_language": 2,
+  "moon_cannon": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "where",
+  "shot clip_start",
+  "walk_to npc 村長 600",
+  "wait 10",
+  "where",
+  "key Space 4",
+  "wait_choice 1200",
+  "wait 20",
+  "shot ask",
+  "key Space 4",
+  "wait_map moo_03 2400",
+  "wait 60",
+  "shot flight",
+  "wait_map moo_00 2400",
+  "expect control 900",
+  "wait 30",
+  "where",
+  "shot moon",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 500,
+ "expect_shots": [
+  "clip_start",
+  "ask",
+  "flight",
+  "moon",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[moon cannon\\] offered",
+  "^\\[input\\] where: map 'moo_00', .*story 405, sequence 2, control 1"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for",
+  "map 'moo_04'"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ],
+  "tr_miss.txt": [
+   "^\\w+\t\\w+\t(Shall we fire you to the Moon again\\?|Fire away!|Not now)$"
+  ]
+ }
+}

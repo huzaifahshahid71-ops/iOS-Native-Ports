@@ -1,0 +1,55 @@
+{
+ "desc": "Remake phone perf: Rogueport Square (gor_01) with the remake on and a desktop measuring with the phone's caps (TTYD_REMAKE_PHONE=1): the tier table printed (TIERCHECK), Auto = Balanced, the phone resolution capped at 2.0 (1080-line window), remake textures kept compressed where the GPU samples their format (BC on a desktop), the once-a-second remake perf lines. Stills to compare with r3d_phoneperf_gor01_nopack (the same room, every texture decoded to RGBA8 as before): the same picture",
+ "groups": [
+  "remake_perf"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1920x1080",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_PHONE": "1",
+  "TTYD_REMAKE_TIERCHECK": "1",
+  "TTYD_REMAKE_PERF": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 300",
+  "shot square",
+  "stick 90 0 60",
+  "wait 120",
+  "shot square_walk",
+  "wait 600",
+  "end"
+ ],
+ "expect_shots": [
+  "square",
+  "square_walk"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[tiercheck\\] auto phone memory ok heat 0: Balanced$",
+  "^\\[tiercheck\\] Balanced phone: parts textures 1 shade 1 rim 1 grading 1 blur 1 bloom 1 fx 1 ",
+  "^\\[remakeperf\\] phone resolution capped: 2\\.00 \\(Balanced",
+  "^\\[remake3d\\] textures kept compressed on this device",
+  "^\\[remakeperf\\] second in gor_01, quality Balanced"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "isn't sampled by this device: drawn grey"
+ ],
+ "timeout": 500,
+ "new": true
+}

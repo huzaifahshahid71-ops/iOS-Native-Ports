@@ -1,0 +1,66 @@
+{
+ "desc": "Paper Tower v2 (Lab paper_tower2, TTYD_TOWER_AUTO, seed 4242) with the remake on: floor 1 is las_w20 (las_00's room) with one paper gate; stills at the gate and 1500 frames on, full size, and the climber must get through it in Paper mode. r63's remakemode_tower (Labs all) stood at this gate 5400 frames (-1 from its line, dashing): the twin remakemode_tower2_gc runs it with the remake off",
+ "groups": [
+  "remake_look",
+  "remake_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": "all,-pm64_integration,-badge_stall,-cards_stage,-progress_hub",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_TOWER_AUTO": "1",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_TOWER_V2": "1",
+  "TTYD_ITEMS": "2,3,8,11",
+  "TTYD_BADGES": "284"
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "paper_tower_seed": 4242
+ },
+ "input": [
+  "wait_map las_w20 9000",
+  "wait 300",
+  "shot gate",
+  "wait 1500",
+  "shot gate_late",
+  "end"
+ ],
+ "expect_shots": [
+  "gate",
+  "gate_late"
+ ],
+ "log_must": [
+  "^\\[tower\\] auto: floor 1: las_w20, out by e_bero, gates paper",
+  "^\\[tower\\] auto: floor 1 gate 1 \\(paper\\) through",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "^\\[tower\\] auto: floor 1 not crossed"
+ ],
+ "timeout": 600
+}

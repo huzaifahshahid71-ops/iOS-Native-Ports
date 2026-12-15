@@ -1,0 +1,64 @@
+{
+ "desc": "Chapter boards off: the Playbill has its two rows, the kit and the curtain, as before",
+ "groups": [
+  "side_jobs",
+  "sj_boards"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PAUSE_ROW": "Modes/Story/Chapter 1",
+  "TTYD_LABS": "chapters2,ghost_races",
+  "TTYD_SET_playbill": "0"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "chapter_boards": 0
+ },
+ "input": [
+  "dev wait 240",
+  "dev until control 1800",
+  "dev wait 60",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu open then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev click tab:settings",
+  "dev wait 90",
+  "dev expect page=settings",
+  "dev click row:Chapter_1",
+  "dev wait 20",
+  "dev click row:Chapter_1",
+  "dev wait 60",
+  "shot playbill",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "^\\[input\\] FAIL",
+  "racing the board's best ghost"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "playbill"
+ ],
+ "transition_exempt": "device steps (dev): the controls' hold through is the play run's"
+}

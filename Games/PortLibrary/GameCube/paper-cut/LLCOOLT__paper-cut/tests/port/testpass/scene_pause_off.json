@@ -1,0 +1,45 @@
+{
+ "desc": "Pause during scenes off: a tap of START in the inn's talk holds nothing (the original's: START does nothing in a scene); the talk plays out",
+ "groups": [
+  "scene_pause"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "scene_pause": 0,
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "60",
+  "TTYD_SCENE_PAUSE_TEST": "120",
+  "TTYD_CONTROL_WATCH": "120"
+ },
+ "input": [
+  "wait 75",
+  "press start",
+  "wait 30",
+  "shot after_tap",
+  "wait 200",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[scenepause\\] held"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "after_tap"
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "desc": "Remake 2D art ON: Charlieton's shop list (Remake merchants: mri_00), coins 500: talked to with A (his hello read by TTYD_AUTO_TEXT), the list with its item icons and the menu frame once it takes keys, the cursor moved to the next ware",
+ "env": {
+  "TTYD_MAP": "mri_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_AUTO_TEXT": "1",
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "settings": {
+  "remake_merchants": 1,
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "coins 500",
+  "wait 30",
+  "goto 330 40 368",
+  "wait 30",
+  "until still 300",
+  "stick 0 127 3",
+  "wait 30",
+  "hold a 6",
+  "dev until list 600",
+  "wait 20",
+  "shot shop",
+  "press down",
+  "wait 30",
+  "shot shop_pick",
+  "where windows",
+  "press b",
+  "dev until message none 600",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "shop",
+  "shop_pick"
+ ],
+ "log_must": [
+  "^\\[flows\\] reached: list$",
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake icons\\] set registered: .*hud$",
+  "^\\[remake icons\\] set registered: .*battle$",
+  "^\\[remake ui\\] set registered: "
+ ],
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

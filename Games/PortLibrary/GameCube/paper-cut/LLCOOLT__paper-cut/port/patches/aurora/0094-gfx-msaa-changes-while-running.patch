@@ -1,0 +1,312 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Sat, 21 Nov 2026 23:00:00 -0500
+Subject: [PATCH] gfx: MSAA and the ImGui font texture change while running
+
+aurora_set_msaa: the scene targets are made again at the new sample count on
+the event loop, between frames, after the render worker is done; the surface
+is left as it is. The multisampled depth-copy pipelines are made when MSAA is
+turned on later, and asynchronous readback (MSAA-off only) is decided again;
+captures asked for before the change are still delivered.
+aurora_imgui_fonts_changed: an atlas the application built again between
+frames gets its texture made again at the next frame.
+---
+diff --git a/include/aurora/display.h b/include/aurora/display.h
+index bf1c44b..a743b17 100644
+--- a/include/aurora/display.h
++++ b/include/aurora/display.h
+@@ -40,6 +40,13 @@ void AuroraSetTextureLodBias(f32 bias);
+ /** Supersampling: the framebuffer factor (1-4) times its size, area-downsampled to the window. Default 1. */
+ void aurora_set_supersample(int factor);
+ 
++/**
++ * Multisample anti-aliasing while running: 4 (4x) or 1 (off). The scene's targets are made again at the new
++ * count on the event loop, between frames (the window's surface is left as it is); AuroraConfig.msaa is the
++ * count at start.
++ */
++void aurora_set_msaa(int samples);
++
+ /** A filter over the presented picture (not ImGui): 0 none, 1 CRT, 2 paper grain, 3 sharpen. Default 0. */
+ void aurora_set_post_filter(int mode);
+ 
+diff --git a/include/aurora/imgui.h b/include/aurora/imgui.h
+index 77eba9a..d66a212 100644
+--- a/include/aurora/imgui.h
++++ b/include/aurora/imgui.h
+@@ -12,6 +12,9 @@ extern "C" {
+ #endif
+ 
+ ImTextureID aurora_imgui_add_texture(uint32_t width, uint32_t height, const void* rgba8);
++/* The font atlas was built again by the application between frames (already built: IsBuilt() true): its
++ * texture made again from it at the next frame, once the render worker is done with the frames it has. */
++void aurora_imgui_fonts_changed(void);
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/lib/aurora.cpp b/lib/aurora.cpp
+index 83a567d..fcd06c9 100644
+--- a/lib/aurora.cpp
++++ b/lib/aurora.cpp
+@@ -703,6 +703,22 @@ void aurora_set_resampler(AuroraSampler sampler) {
+ #endif
+ }
+ void aurora_set_supersample(int factor) { aurora::window::set_super_sample(factor); }
++void aurora_set_msaa(int samples) {
++#ifdef AURORA_ENABLE_GX
++  if (!aurora::webgpu::g_device) {
++    return; // (before the device: AuroraConfig.msaa is the count)
++  }
++  const uint32_t want = samples > 1 ? 4u : 1u;
++  if (want == aurora::webgpu::g_graphicsConfig.msaaSamples) {
++    aurora::webgpu::request_msaa(want); // (a request still waiting is overridden: asked back before it applied)
++    return;
++  }
++  aurora::webgpu::request_msaa(want);
++  aurora::window::request_frame_buffer_resize(); // applied on the event loop, between frames
++#else
++  (void)samples;
++#endif
++}
+ void aurora_set_post_filter(int mode) {
+ #ifdef AURORA_ENABLE_GX
+   aurora::webgpu::set_post_filter(mode);
+diff --git a/lib/gfx/readback/gpu.cpp b/lib/gfx/readback/gpu.cpp
+index 4decfb0..ee4b30c 100644
+--- a/lib/gfx/readback/gpu.cpp
++++ b/lib/gfx/readback/gpu.cpp
+@@ -80,6 +80,8 @@ void map_job(const std::shared_ptr<Job>& job) {
+ }
+ } // namespace
+ 
++static bool g_made = false; // initialize_efb_gather and initialize_copy_pack done
++
+ void initialize() {
+   if (!webgpu::g_hasCoreFeatures) {
+     Log.info("Asynchronous readback is unavailable without core WebGPU features");
+@@ -91,14 +93,31 @@ void initialize() {
+   }
+   initialize_efb_gather();
+   initialize_copy_pack();
++  g_made = true;
+   set_supported(true);
+ }
+ 
++void multisample_changed() {
++  // (MSAA turned on or off while running, webgpu::apply_requested_msaa): captures already asked for keep their
++  // buffers and finish; only new ones wait for MSAA off. The pipelines are made the first time it is off.
++  if (webgpu::g_graphicsConfig.msaaSamples > 1) {
++    if (supported()) {
++      Log.info("Asynchronous readback is unavailable with MSAA");
++    }
++    set_supported(false);
++  } else if (g_made) {
++    set_supported(true);
++  } else {
++    initialize();
++  }
++}
++
+ void shutdown() {
+-  if (supported()) {
++  if (g_made) {
+     set_supported(false);
+     shutdown_efb_gather();
+     shutdown_copy_pack();
++    g_made = false;
+   }
+   g_scratch = {};
+   g_scratchBytes = 0;
+diff --git a/lib/gfx/readback/gpu.hpp b/lib/gfx/readback/gpu.hpp
+index 43aabd7..b5262d2 100644
+--- a/lib/gfx/readback/gpu.hpp
++++ b/lib/gfx/readback/gpu.hpp
+@@ -13,6 +13,8 @@ namespace aurora::gfx::readback::gpu {
+ 
+ void initialize();
+ void shutdown();
++// the sample count changed while running (aurora_set_msaa): supported again only without MSAA
++void multisample_changed();
+ 
+ inline uint64_t staging_bucket(uint64_t bytes) noexcept { return std::bit_ceil(std::max<uint64_t>(bytes, 256)); }
+ void release_buffer(wgpu::Buffer buffer, uint64_t bytes) noexcept;
+diff --git a/lib/gfx/tex_copy_conv.cpp b/lib/gfx/tex_copy_conv.cpp
+index ba3b13d..c40add2 100644
+--- a/lib/gfx/tex_copy_conv.cpp
++++ b/lib/gfx/tex_copy_conv.cpp
+@@ -617,6 +617,16 @@ void initialize() {
+   g_linearSampler = g_device.CreateSampler(&linearSamplerDescriptor);
+ }
+ 
++void multisample_changed() {
++  // depth copies from a multisampled EFB: made when MSAA was on at start, and now when it is turned on later
++  if (!webgpu::g_hasCoreFeatures || webgpu::g_graphicsConfig.msaaSamples <= 1 || !g_depthPipelinesMS.empty()) {
++    return;
++  }
++  for (const auto& conv : DepthConvPipelines) {
++    g_depthPipelinesMS[conv.fmt] = create_pipeline(conv, multisampled_depth_preamble(), g_depthBindGroupLayoutMS);
++  }
++}
++
+ void shutdown() {
+   g_pipelines.clear();
+   g_depthPipelinesMS.clear();
+diff --git a/lib/gfx/tex_copy_conv.hpp b/lib/gfx/tex_copy_conv.hpp
+index 39b775f..44b3859 100644
+--- a/lib/gfx/tex_copy_conv.hpp
++++ b/lib/gfx/tex_copy_conv.hpp
+@@ -35,6 +35,8 @@ bool needs_conversion(GXTexFmt fmt);
+ 
+ void initialize();
+ void shutdown();
++// webgpu::g_graphicsConfig.msaaSamples changed while running (aurora_set_msaa): the pipelines it needs made
++void multisample_changed();
+ void run(const wgpu::CommandEncoder& cmd, const ConvRequest& req);
+ void blit(const wgpu::CommandEncoder& cmd, const ConvRequest& req);
+ 
+diff --git a/lib/gx/readback.cpp b/lib/gx/readback.cpp
+index 5364f65..ba2b54e 100644
+--- a/lib/gx/readback.cpp
++++ b/lib/gx/readback.cpp
+@@ -135,9 +135,8 @@ GXBool capture_copies(AuroraReadbackStream stream, const AuroraReadbackCopySrc*
+ }
+ 
+ GXBool get(AuroraReadbackStream stream, AuroraReadbackDest* dests, u32 count) {
+-  if (!supported()) {
+-    return undelivered(dests, count);
+-  }
++  // (not gated on supported(): a capture finished before MSAA was turned on while running is still read; with
++  // readback never supported, no packet ever comes, so nothing is found)
+   if (!valid_stream(stream) || dests == nullptr || count == 0 ||
+       std::any_of(dests, dests + count, [](const auto& d) { return d.dest == nullptr; })) {
+     Log.warn("invalid read arguments");
+diff --git a/lib/imgui.cpp b/lib/imgui.cpp
+index 0b530eb..5f220c0 100644
+--- a/lib/imgui.cpp
++++ b/lib/imgui.cpp
+@@ -1,5 +1,6 @@
+ #include "imgui.hpp"
+ 
++#include <atomic>
+ #include <cstddef>
+ #include <cmath>
+ #include <cstring>
+@@ -116,6 +117,8 @@ bool input_layer_captures(const input::InputSource& source, void*) {
+ }
+ // Aurora's own context: the one its renderer backend (ImGui_ImplWGPU / SDLRenderer3) was set up in
+ ImGuiContext* g_context = nullptr;
++// aurora_imgui_fonts_changed: the font texture made again from the atlas at the next new_frame
++std::atomic_bool g_fontsChanged{false};
+ 
+ // On this thread only, while it lives, Dear ImGui's current context is `context` (include/aurora/imgui_config.h);
+ // other threads keep the shared one, and the main thread's switches (a second window's context) never reach here.
+@@ -255,6 +258,9 @@ void new_frame(const AuroraWindowSize& size) noexcept {
+         framebufferScale = {renderScaleX, renderScaleY};
+       }
+     }
++    if (g_fontsChanged.exchange(false)) {
++      ImGui_ImplSDLRenderer3_DestroyFontsTexture(); // (made again from the new atlas by NewFrame)
++    }
+     ImGui_ImplSDLRenderer3_NewFrame();
+     g_scale = size.scale;
+   } else {
+@@ -267,7 +273,8 @@ void new_frame(const AuroraWindowSize& size) noexcept {
+       }
+       g_scale = size.scale;
+     }
+-    if (!ImGui::GetIO().Fonts->IsBuilt()) {
++    // (aurora_imgui_fonts_changed: an atlas built again between frames by the application, built already)
++    if (g_fontsChanged.exchange(false) || !ImGui::GetIO().Fonts->IsBuilt()) {
+       gfx::render_worker::synchronize();
+       ImGui_ImplWGPU_CreateDeviceObjects();
+     }
+@@ -377,4 +384,5 @@ extern "C" {
+ ImTextureID aurora_imgui_add_texture(uint32_t width, uint32_t height, const void* rgba8) {
+   return aurora::imgui::add_texture(width, height, static_cast<const uint8_t*>(rgba8));
+ }
++void aurora_imgui_fonts_changed(void) { aurora::imgui::g_fontsChanged.store(true); }
+ }
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index ebe32c6..66ca6ca 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -27,6 +27,8 @@
+ #include "../gfx/frame.hpp"
+ #include "../gfx/recording.hpp"
+ #include "../gfx/render_worker.hpp"
++#include "../gfx/readback/gpu.hpp"
++#include "../gfx/tex_copy_conv.hpp"
+ #include "../internal.hpp"
+ #include "../window.hpp"
+ #include "gpu_prof.hpp"
+@@ -2320,6 +2322,42 @@ void resize_swapchain(uint32_t width, uint32_t height, uint32_t nativeWidth, uin
+   resize_swapchain_internal(width, height, nativeWidth, nativeHeight, force,
+                             force ? "start or forced" : "window size changed");
+ }
++
++static std::atomic<uint32_t> g_requestedMsaa{0}; // 0: nothing asked
++
++void request_msaa(uint32_t samples) noexcept {
++  g_requestedMsaa.store(samples > 1 ? 4u : 1u, std::memory_order_release);
++}
++
++void apply_requested_msaa() noexcept {
++  const uint32_t samples = g_requestedMsaa.exchange(0, std::memory_order_acq_rel);
++  if (samples == 0 || !g_device || samples == g_graphicsConfig.msaaSamples) {
++    return;
++  }
++  if (!has_surface()) {
++    // (no surface now, a phone app in the background: the targets couldn't be made again; kept for later)
++    uint32_t none = 0;
++    g_requestedMsaa.compare_exchange_strong(none, samples, std::memory_order_acq_rel);
++    return;
++  }
++  // Nothing of the old count still in flight: the render worker done with its frames, then the sample count's
++  // users made again (the scene's targets here; pipelines are keyed by their layout's count, so the new ones
++  // are made as they are first drawn)
++  gfx::gpu_synchronize();
++  Log.info("MSAA {}x -> {}x at {} ms", g_graphicsConfig.msaaSamples, samples, SDL_GetTicks());
++  g_graphicsConfig.msaaSamples = samples;
++  gfx::tex_copy_conv::multisample_changed();
++  // asynchronous readback works only without MSAA (readback/gpu.cpp decides it at start): decided again, the
++  // captures already asked for left to finish
++  gfx::readback::gpu::multisample_changed();
++  g_frameBuffer = {};
++  g_frameBufferResolved = {};
++  g_depthBuffer = {};
++  g_normalBuffer = {};
++  const auto size = window::get_window_size();
++  resize_swapchain_internal(size.fb_width, size.fb_height, size.native_fb_width, size.native_fb_height, false,
++                            "MSAA changed");
++}
+ } // namespace aurora::webgpu
+ 
+ // Only a change of present mode configures the swapchain again: the port applies its settings often (each
+diff --git a/lib/webgpu/gpu.hpp b/lib/webgpu/gpu.hpp
+index 590a2ba..c1ab0ff 100644
+--- a/lib/webgpu/gpu.hpp
++++ b/lib/webgpu/gpu.hpp
+@@ -126,6 +126,10 @@ bool has_surface() noexcept;
+ // Copy present: the frame shown (after the submit), true when it was
+ bool present_copy() noexcept;
+ void resize_swapchain(uint32_t width, uint32_t height, uint32_t nativeWidth, uint32_t nativeHeight, bool force = false);
++// aurora_set_msaa: the sample count asked for (1 or 4), taken at the next window::resize_swapchain (the event
++// loop, between frames): the scene's targets made again with it, the surface itself left as it is
++void request_msaa(uint32_t samples) noexcept;
++void apply_requested_msaa() noexcept;
+ TextureWithSampler create_render_texture(uint32_t width, uint32_t height, bool multisampled);
+ bool enable_normal_buffer();
+ const TextureWithSampler& present_source() noexcept;
+diff --git a/lib/window.cpp b/lib/window.cpp
+index f3f19c1..dea3a3a 100644
+--- a/lib/window.cpp
++++ b/lib/window.cpp
+@@ -119,6 +119,9 @@ Vec2<int> fit_frame_buffer_to_aspect(int width, int height, float aspect) {
+ }
+ 
+ void resize_swapchain() noexcept {
++#ifdef AURORA_ENABLE_GX
++  webgpu::apply_requested_msaa(); // (aurora_set_msaa: the scene's targets at the new sample count, at any size)
++#endif
+   const auto size = get_window_size();
+   if (size == g_windowSize) {
+     return;

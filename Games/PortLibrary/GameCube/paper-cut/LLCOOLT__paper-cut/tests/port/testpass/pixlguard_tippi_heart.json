@@ -1,0 +1,56 @@
+{
+ "desc": "Pixl moves on Mario are never guarded (the Dashell Speed Up class, playtest2): Tippi's four moves at Ultra rank in Goombella's place (tik_01 battle 25), A and B mashed through every command; Heartlight (heals Mario) comes after the foes' guarded attacks and must heal with no Guard or Superguard by anyone on Mario's side.",
+ "groups": [
+  "pixl_v2",
+  "pixl_guard"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P1_PRESS": "a+b+mash@acstart+90"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1
+ },
+ "input": [
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 4",
+  "wait_seq 4 2500",
+  "wait_battle 7000",
+  "wait_seq 2 3000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ac\\] guard by unit kind \\d+: result [45]",
+  "^\\[pixl\\] Tippi: Heartlight: to Mario$",
+  "^\\[pixl\\] Tippi: Heartlight: Mario healed"
+ ],
+ "log_must_not": [
+  "^\\[ac\\] hit (Superguarded|Guarded): attacker kind \\d+ \\(alliance 0\\)",
+  "\\[story\\] STUCK",
+  "after the move: NOT BACK"
+ ],
+ "timeout": 900
+}

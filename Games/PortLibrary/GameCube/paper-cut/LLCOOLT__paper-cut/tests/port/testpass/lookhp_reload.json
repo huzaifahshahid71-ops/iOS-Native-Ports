@@ -1,0 +1,76 @@
+{
+ "desc": "Each member's own HP kept in the save across launches (port/look_hp.h): lookhp_save's card loaded in a new launch: Tippi still out (her page, 2 kept), Goombario on Paper Mario 64's page at 3 and Goombella on the Thousand-Year Door's at 6; stills of each page",
+ "groups": [
+  "battles",
+  "lookhp",
+  "pm64",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "lookhp_save",
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/USA/Card A/01-G8ME-mariost_save_file.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_LOOK_HP_LOG": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}"
+ },
+ "settings": {
+  "widescreen": 0,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pixls": 1,
+  "spm_pixl_met_all": 1,
+  "spm_pixl_join": 0,
+  "shared_partner_hp": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 120",
+  "where",
+  "shot loaded",
+  "press start",
+  "wait 90",
+  "press_until_tab right 1 600",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "shot party_tippi",
+  "press l",
+  "wait 40",
+  "shot party_goombario",
+  "press l",
+  "wait 40",
+  "shot party_goombella",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "loaded",
+  "party_tippi",
+  "party_goombario",
+  "party_goombella"
+ ],
+ "log_must": [
+  "^\\[member\\] Party tab: page Paper Mario 64 \\([a-z]+\\)$",
+  "^\\[member\\] Party tab: page Thousand-Year Door \\([a-z]+\\)$",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "MISMATCH",
+  "each look starts at",
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 300
+}

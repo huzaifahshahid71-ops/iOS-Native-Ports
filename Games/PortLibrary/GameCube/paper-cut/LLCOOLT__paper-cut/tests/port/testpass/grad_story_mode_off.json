@@ -1,0 +1,67 @@
+{
+ "desc": "Labs graduation, OFF: 'Battles that play themselves' (story_mode) with every Lab off (TTYD_LABS=none) and its settings saved as if chosen before: the battle waits for its commands. The play: Battles that play themselves, Battles play themselves (story_mode 1): a Petal Meadows battle (hei_01, battle 0) with no input: Mario's and Goombella's commands chosen for them, the action commands automatic (TTYD_AC_LOG), the fight won",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_story_mode",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6400,
+  "TTYD_LABS": "none",
+  "TTYD_PAUSE_ROW": "Accessibility/Ways to play/Battles that play themselves"
+ },
+ "settings": {
+  "story_mode": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 0",
+  "until battle menu 2400",
+  "wait 20",
+  "shot battle",
+  "wait 2400",
+  "shot after",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "\\[pause\\] row 'Accessibility/Ways to play/Battles that play themselves': not found"
+ ],
+ "log_must_not": [
+  "\\[story mode\\]",
+  "auto 1",
+  "STUCK"
+ ],
+ "timeout": 360,
+ "start": "hei_01.s24"
+}

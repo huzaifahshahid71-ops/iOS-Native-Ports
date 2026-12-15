@@ -1,0 +1,81 @@
+{
+ "desc": "Archipelago, chapters in any order, a way in's story jump never mid-room: chapter 5 on the island (232), Mario in the camp by its west door (muj_01, its crew split waiting for him to walk in) as Yoshi, Bobbery and the Skull Gem come from the server: the camp stays at 232; out on the beach (muj_00) the story is at Skull Rock's (241), and back in the camp it stays there: no Embers' fight, no drop back (tools/port/ap_open_check.py)",
+ "groups": [
+  "archipelago",
+  "ap_open",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "77772213,77772016,77772168",
+    "--slot-data",
+    "{\"goal\":1,\"remote_items\":0,\"death_link\":0}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "muj_01,w_bero",
+  "TTYD_OPEN_TRACKS": "5:232"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 500",
+  "where",
+  "walk_to w_bero 900",
+  "press_until_control a 3000",
+  "where",
+  "walk_to e_bero 1200",
+  "press_until_control a 3000",
+  "wait 300",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] archipelago file: seed 'APWAYS'",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[input\\] where: map 'muj_01', Mario at -?\\d+ -?\\d+ -?\\d+, story 232,",
+  "\\[open\\] archipelago: chapter 5: story 232 -> 241 \\(Bobbery and the Skull Gem: Skull Rock\\)",
+  "\\[input\\] where: map 'muj_00', Mario at -?\\d+ -?\\d+ -?\\d+, story 241,",
+  "\\[input\\] where: map 'muj_01', Mario at -?\\d+ -?\\d+ -?\\d+, story 241,",
+  "archipelago: gave item \\d+ \\(game item 0x[0-9A-F]+\\), 3 of 3"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "battle music: BGM_CHUBOSS_BATTLE1",
+  "\\[open\\] chapter 5: story 241 -> "
+ ],
+ "timeout": 480
+}

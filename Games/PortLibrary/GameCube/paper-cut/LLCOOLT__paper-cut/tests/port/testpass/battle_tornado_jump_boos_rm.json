@@ -1,0 +1,107 @@
+{
+ "desc": "Tornado Jump on a Boo at Creepy Steeple with the remake look on (coincraze255, #support 'Torando Jump is just wrong', 11-22: Mario's animations through it): battle_tornado_jump_boos's moves and commands, the remake characters and rooms; Mario's battle picks logged ([remake3d] b_mario ... -> ...), none drawn as the GameCube Mario. The twister is the remake's own MAR_BTL_Tatumaki, once, at its own size, on Mario: its two see-through funnels either side of him (before: one set per GameCube tornado at x3, a cluster of white rings beside him). Compared frame by frame with battle_tornado_jump_boos (the GameCube look)",
+ "groups": [
+  "battle_moves",
+  "remake_anim",
+  "remake_anim_mario",
+  "release"
+ ],
+ "new": true,
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "ac_attack_assist": 2,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "jin_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_REMAKE_FX_LOG": "1"
+ },
+ "timeout": 400,
+ "input": [
+  "wait 60",
+  "practice wear 0xF3",
+  "maxfp 50",
+  "fp 50",
+  "battle 8",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "fp 50",
+  "wait 30",
+  "shot ring",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 12",
+  "shot list",
+  "press a",
+  "wait 30",
+  "shot clip_start",
+  "press a",
+  "wait 60",
+  "shot jump060",
+  "wait 30",
+  "shot jump090",
+  "wait 20",
+  "shot jump110",
+  "wait 20",
+  "shot jump130",
+  "wait 20",
+  "shot jump150",
+  "wait 20",
+  "shot jump170",
+  "wait 20",
+  "shot jump190",
+  "wait 20",
+  "shot jump210",
+  "wait 20",
+  "shot jump230",
+  "wait 20",
+  "shot jump250",
+  "wait 30",
+  "shot jump280",
+  "wait 40",
+  "shot jump320",
+  "wait 60",
+  "shot clip_end",
+  "wait_command partner 3000",
+  "shot partner_turn",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "jump150",
+  "partner_turn"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "width": 480,
+  "feature": "Tornado Jump on Boos, remake look",
+  "shows": "the stomp, the spin and the twister"
+ },
+ "log_must": [
+  "^\\[ac\\] command 10 of unit kind 222: result 2 \\(success\\)",
+  "^\\[input\\] end$",
+  "^\\[remake3d\\] b_mario M_J_1B -> ",
+  "^\\[remakefx\\] effKamekiTornadeN64Entry type 0 -> MAR/Eff_MAR_BTL_Tatumaki \\(3 emitters\\) at .* x1\\.00$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[remake3d\\] gcdraw \\S+ char b_mario"
+ ]
+}

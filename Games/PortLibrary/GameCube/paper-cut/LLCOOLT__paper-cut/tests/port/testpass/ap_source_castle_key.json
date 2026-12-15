@@ -1,0 +1,66 @@
+{
+ "desc": "(From gon_02 through its door, once connected: the room's items are made with the server's placements in.) Archipelago built in: a pickup's place by its own source, not its kind (port/include/port/ap_native.h). Three of Hooktail's Castle's places (gon_03, gon_04, gon_05: one area) hold a Castle Key, and their checks are the mod's flags, so only the pickup tells which was found. Mario takes gon_03's key (Red Bones' room): its item entry is tagged with the script word that made it, and only that place (78780194) is checked; before, the first place by name giving that item in the area took the check",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "420",
+    "--missing",
+    "78780194,78780196,78780200",
+    "--placements",
+    "78780194:77772025:1,78780196:77772025:1,78780200:77772025:1"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gon_02,e_bero",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_STORY": "45",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_OPEN_TRACKS": "1:45"
+ },
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "archipelago: the server's seed: 3 placements",
+  "archipelago: picked up 0xC: Hooktail's Castle Red Bones Room: Castle Key \\(by its source\\)",
+  "archipelago: 1 location\\(s\\) checked",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "its source isn't known",
+  "Stair Switch Room: Castle Key \\(by",
+  "Stair Central Staircase: Castle Key \\(by"
+ ],
+ "file_must": {
+  "user/ap_server.jsonl": [
+   "\"cmd\": \"LocationChecks\", \"locations\": \\[78780194\\]"
+  ]
+ },
+ "timeout": 400,
+ "input": "tests/port/input/ap_source_castle_key.txt"
+}

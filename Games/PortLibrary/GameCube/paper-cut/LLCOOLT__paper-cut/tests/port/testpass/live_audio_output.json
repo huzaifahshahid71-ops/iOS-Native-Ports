@@ -1,0 +1,47 @@
+{
+ "desc": "Speakers and Output rate changed while playing (once next-start settings): the output made again for 5.1, 32 kHz, then headphones, the game's sound going on",
+ "groups": [
+  "settings",
+  "live_settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "speakers": 0,
+  "audio_48k": 1
+ },
+ "input": [
+  "press_until_control b 600",
+  "wait 30",
+  "setting speakers 1",
+  "wait 30",
+  "setting audio_48k 0",
+  "wait 30",
+  "setting speakers 3",
+  "wait 30",
+  "shot after",
+  "wait 2",
+  "end"
+ ],
+ "expect_shots": [
+  "after"
+ ],
+ "log_must": [
+  "\\[audio\\] output now 6 channels at 48000 Hz",
+  "\\[audio\\] output now 6 channels at 32000 Hz",
+  "\\[audio\\] output now 2 channels at 32000 Hz",
+  "headphones 3D"
+ ],
+ "log_must_not": [
+  "(?i)validation error",
+  "(?i)device lost",
+  "(?i)assert"
+ ],
+ "timeout": 300
+}

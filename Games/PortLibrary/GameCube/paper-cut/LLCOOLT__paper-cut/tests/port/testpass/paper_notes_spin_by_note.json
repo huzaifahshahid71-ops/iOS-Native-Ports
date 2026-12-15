@@ -1,0 +1,75 @@
+{
+ "desc": "Paper notes and the Spin Dash share L (Paper Mario 64's Spin Dash on, a ROM linked; TTYD_NOTES_TEST, no relay; Rogueport's harbour): by a gold note, L held about half a second puts up the quick wheel and no spin, B closes it; then, still by the note, a tap of L spins Mario (the note does not open), played through with the stick held right from before the spin to well after it (control back, a run, never let go)",
+ "groups": [
+  "notes",
+  "notes_input",
+  "pm64",
+  "pm64_spin"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "pm64_spin": 1,
+  "notes_read_a": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 8 5 4;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "300",
+  "TTYD_EXIT_FRAMES": 1300,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "input": [
+  "wait 380",
+  "where",
+  "shot clip_start",
+  "# L held by the note: the wheel, no spin",
+  "hold l 40",
+  "wait 10",
+  "shot wheel",
+  "press b",
+  "wait 20",
+  "# still by the note: a tap of L spins, the stick held right from before it to well after",
+  "stick 127 0 4",
+  "through",
+  "hold l 4",
+  "watch 70",
+  "expect control 20",
+  "expect motion run 20",
+  "release",
+  "wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "wheel"
+ ],
+ "timeout": 260,
+ "log_must": [
+  "^\\[notes\\] near t0: A Star Piece hidden here\\? \\(\\+4\\)",
+  "^\\[notes\\] wheel open$",
+  "^\\[notes\\] wheel closed \\(B\\)$(?:.*\\n)*?\\[spin\\] Mario spins at",
+  "\\[spin\\] Mario spins at .*: \\d+ frames",
+  "\\[input\\] frame \\d+: expect control: back after"
+ ],
+ "log_must_not": [
+  "^\\[notes\\] read t0 by",
+  "^\\[notes\\] wheel open$(?:(?!\\[notes\\] wheel closed).*\\n)*?\\[spin\\] Mario spins at",
+  "(?s)\\[spin\\] Mario spins at.*\\[spin\\] Mario spins at",
+  "\\[input\\] FAIL",
+  "\\[input\\] STUCK"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "width": 480,
+  "feature": "Paper notes with the Spin Dash: a hold of L by a note is the wheel, a tap of L there spins",
+  "shows": "the wheel on a hold by a note, then a spin from beside it, the stick held through"
+ },
+ "new": true
+}

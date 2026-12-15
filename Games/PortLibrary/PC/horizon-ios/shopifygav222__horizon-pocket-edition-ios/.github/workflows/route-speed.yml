@@ -1,0 +1,282 @@
+name: route-speed
+# Horizon PE: does a game built the 5-minute way for older-format mods run slower? The user's rule
+# is that it must not.
+#
+# Five programs of the desktop game, built with the release profile as ios.yml sets it, timed
+# playing the same thing in turn on one machine (tools/game_speed.py):
+#   plain   the game as every release is built;
+#   again   the same program under a second name: what the machine's own unrest is worth;
+#   route   the game prepared for every older mod the release builds fast (older_mod_base.py:
+#           a slot on each function they patch), with no mod in it: a 5-minute build's kept game;
+#   fast    route with the Mods edition's thirteen built-in mods that take the 5-minute route,
+#           applied as a player's build applies them (older_mod_apply.sh);
+#   full    the same thirteen applied into the source and the whole game compiled, as the Mods
+#           edition is built (native_stage.sh).
+# `fast` against `full` is what the 5-minute route costs a player with older mods; `route` against
+# `plain` what its kept game costs before any mod. One job times them in a world of the game's own,
+# one joined to a vanilla server of its version on the same machine (the user accepted Mojang's
+# EULA for such local test servers, 2026-11-30).
+# Linux, a virtual screen and a software GPU. Nothing is kept or offered.
+on:
+  workflow_dispatch:
+    inputs:
+      programs:
+        description: "Time the programs another run of this workflow built (its run id), not built again"
+        type: string
+        default: ""
+      where:
+        description: "Where they are timed: world, server or both"
+        type: choice
+        options: [both, world, server]
+        default: both
+permissions:
+  contents: read
+  actions: read
+env:
+  HORIZON_TELEMETRY_URL: "off"
+  HORIZON_LAUNCHER_NO_SELF_UPDATE: "1"
+  HORIZON_NO_AUDIO: "1"
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  # The release profile as ios.yml builds the app with it.
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+  CARGO_PROFILE_RELEASE_LTO: "false"
+  CARGO_PROFILE_RELEASE_DEBUG: "0"
+  # The Mods edition's built-in mods that take the 5-minute route (packaging/ios/older-mods.json).
+  BUILT_IN: >-
+    appleskin armor_status coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek
+    smartf3 status_effect_hud treefall waymap zoom
+jobs:
+  build:
+    if: ${{ inputs.programs == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install what the game links against
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
+            libfontconfig-dev libvulkan-dev libasound2-dev libudev-dev zstd
+          bash tools/ci/rustup_install.sh --profile minimal
+          nproc; grep -m1 'model name' /proc/cpuinfo
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/cache@v4
+        with:
+          path: minecraft
+          key: world-upgrade-minecraft-${{ hashFiles('research-lock.json') }}
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/starling-native
+          key: native-mixins-${{ runner.os }}-${{ hashFiles('packaging/android/native_build.sh') }}
+      - name: The kept horizon-mixins, when the cache has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rev=$(sed -n 's/^MIXINS_REV=\([0-9a-f]\{40\}\)$/\1/p' packaging/android/native_build.sh)
+          tool=$HOME/.cache/starling-native/mixins-${rev:0:12}/bin/horizon-mixins
+          if [ ! -x "$tool" ]; then
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=horizon-mixins-kept&per_page=20" \
+              --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id // empty')
+            test -n "$run"
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name horizon-mixins-kept --dir "$RUNNER_TEMP/kept"
+            mkdir -p "$HOME/.cache"
+            tar -C "$HOME/.cache" -xzf "$RUNNER_TEMP/kept/starling-native-linux-x64.tar.gz"
+          fi
+          test -x "$tool"
+          echo "MIXINS=$tool" >> "$GITHUB_ENV"
+          echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/out"
+      - name: plain, and the game files
+        run: |
+          set -euo pipefail
+          began=$SECONDS
+          HORIZON_GAME_BUILD_ID=$COMMIT cargo build --release -p horizon-game --bin horizon-client \
+            --target-dir "$RUNNER_TEMP/t-plain" 2>&1 | tail -n 1
+          echo "::notice::plain: built in $((SECONDS - began)) s"
+          cp "$RUNNER_TEMP/t-plain/release/horizon-client" "$RUNNER_TEMP/out/plain"
+          python3 - "$PWD/minecraft" > server-jar.txt <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools')
+          import ios_prepare
+          import lab
+          print(ios_prepare.download_game(lab.pinned_version(), Path(sys.argv[1]).resolve()))
+          PY
+          server=$(tail -n 1 server-jar.txt)
+          cp "$server" "$RUNNER_TEMP/out/server.jar"
+          export HORIZON_HOME="$RUNNER_TEMP/prepare/home" HORIZON_LAUNCHER_HOME="$RUNNER_TEMP/prepare/launcher"
+          export XDG_DATA_HOME="$RUNNER_TEMP/prepare/data" XDG_CONFIG_HOME="$RUNNER_TEMP/prepare/config"
+          cargo run --release --target-dir "$RUNNER_TEMP/t-plain" -p horizon-prepare -- --root "$PWD" --prepare --complete \
+            --minecraft-dir "$GITHUB_WORKSPACE/minecraft" --server-jar "$server" --java-home "$JAVA_HOME" \
+            --output "$RUNNER_TEMP/resources"
+          tar -C "$RUNNER_TEMP" -cf - resources | zstd -3 -T0 -o "$RUNNER_TEMP/resources.tar.zst"
+      - name: The tools and the older mods' bundles
+        run: |
+          set -euo pipefail
+          cargo build --release --target-dir "$RUNNER_TEMP/tools" -p horizon-mod-api-gen \
+            --bin horizon-stage --bin horizon-pe-patch --bin horizon-materialize --bin horizon-pe-widen 2>&1 | tail -n 3
+          echo "TOOLS=$RUNNER_TEMP/tools/release" >> "$GITHUB_ENV"
+          python3 - > "$RUNNER_TEMP/fast.txt" <<'PY'
+          import json
+          mods = json.load(open('packaging/ios/older-mods.json', encoding='utf-8'))['mods']
+          print(' '.join(sorted(m for m, v in mods.items() if v['route'] == 'fast')))
+          PY
+          for mod in $BUILT_IN; do
+            grep -qw "$mod" "$RUNNER_TEMP/fast.txt" || { echo "::error::$mod is not a fast mod of the release"; exit 1; }
+          done
+          cp packaging/ios/registry/older.json "$RUNNER_TEMP/index.json"
+          mkdir -p "$RUNNER_TEMP/all"
+          set -- $(cat "$RUNNER_TEMP/fast.txt")
+          # The fetch takes at most 32 at a time.
+          while [ "$#" -gt 0 ]; do
+            part="${*:1:30}"
+            shift $(( $# < 30 ? $# : 30 ))
+            rm -rf "$RUNNER_TEMP/part"
+            python3 tools/ios_native_mods.py fetch "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/part" $part > "$RUNNER_TEMP/fetch.txt" 2>&1 \
+              || { tail -n 20 "$RUNNER_TEMP/fetch.txt"; exit 1; }
+            cp -R "$RUNNER_TEMP/part/bundles/." "$RUNNER_TEMP/all/"
+          done
+          ls "$RUNNER_TEMP/all" | wc -l
+      - name: route, the kept game of a 5-minute build
+        run: |
+          set -euo pipefail
+          python3 tools/older_mod_base.py . "$RUNNER_TEMP/base" "$RUNNER_TEMP/all" "$TOOLS" "$RUNNER_TEMP/prepared"
+          wc -l "$RUNNER_TEMP/prepared/slots.txt"
+          cd "$RUNNER_TEMP/base"
+          began=$SECONDS
+          if ! HORIZON_GAME_BUILD_ID=$COMMIT cargo build --release -p horizon-game --bin horizon-client > "$RUNNER_TEMP/route-build.log" 2>&1; then
+            grep -E '^error' -A 14 "$RUNNER_TEMP/route-build.log" | head -n 160
+            exit 1
+          fi
+          echo "::notice::route: built in $((SECONDS - began)) s"
+          cp target/release/horizon-client "$RUNNER_TEMP/out/route"
+      - name: fast, the thirteen applied as a player's build applies them
+        run: |
+          set -euo pipefail
+          cp -p "$RUNNER_TEMP/base/Cargo.lock" "$RUNNER_TEMP/clean.lock"
+          dirs=()
+          for mod in $BUILT_IN; do dirs+=("$RUNNER_TEMP/all/$mod"); done
+          if ! bash tools/older_mod_apply.sh "$RUNNER_TEMP/base" "$RUNNER_TEMP/prepared" crates/horizon-game \
+               audio,controllers,horizon-extras "$RUNNER_TEMP/fast-work" "${dirs[@]}"; then
+            tail -n 30 "$RUNNER_TEMP"/fast-work/*.log
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/base"
+          # As a player's build does (mod_builder.py lock): the mods only add their own packages
+          # to Cargo.lock, so it stays the game's, and the game's crates are not compiled again.
+          cargo metadata --format-version 1 --offline > /dev/null
+          if diff "$RUNNER_TEMP/clean.lock" Cargo.lock | grep -q '^<'; then
+            echo "::error::the mods change the game's own packages"
+            exit 1
+          fi
+          touch -r "$RUNNER_TEMP/clean.lock" Cargo.lock
+          began=$SECONDS
+          if ! HORIZON_GAME_BUILD_ID=$COMMIT cargo build -v --release -p horizon-game --bin horizon-client > "$RUNNER_TEMP/fast-build.log" 2>&1; then
+            grep -E '^error' -A 14 "$RUNNER_TEMP/fast-build.log" | head -n 160
+            exit 1
+          fi
+          echo "::notice::fast: built in $((SECONDS - began)) s, compiling $(grep -E '^ +Compiling ' "$RUNNER_TEMP/fast-build.log" | awk '{print $2}' | tr '\n' ' ')"
+          cp target/release/horizon-client "$RUNNER_TEMP/out/fast"
+      - name: full, the thirteen applied into the source and the whole game compiled
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/full" HEAD
+          rm -rf "$RUNNER_TEMP/native"
+          python3 tools/ios_native_mods.py fetch "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/native" $BUILT_IN > "$RUNNER_TEMP/fetch-full.txt" 2>&1 \
+            || { tail -n 20 "$RUNNER_TEMP/fetch-full.txt"; exit 1; }
+          bash packaging/ios/native_stage.sh "$RUNNER_TEMP/full" "$RUNNER_TEMP/native/bundles" > "$RUNNER_TEMP/full-stage.log" 2>&1 \
+            || { tail -n 60 "$RUNNER_TEMP/full-stage.log"; exit 1; }
+          cd "$RUNNER_TEMP/full"
+          began=$SECONDS
+          if ! HORIZON_GAME_BUILD_ID=$COMMIT cargo build --release -p horizon-game --bin horizon-client > "$RUNNER_TEMP/full-build.log" 2>&1; then
+            grep -E '^error' -A 14 "$RUNNER_TEMP/full-build.log" | head -n 160
+            exit 1
+          fi
+          echo "::notice::full: built in $((SECONDS - began)) s"
+          cp target/release/horizon-client "$RUNNER_TEMP/out/full"
+          ls -l "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: route-speed-programs
+          path: |
+            ${{ runner.temp }}/out/
+            ${{ runner.temp }}/resources.tar.zst
+          retention-days: 2
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: route-speed-build-logs
+          path: |
+            ${{ runner.temp }}/*-build.log
+            ${{ runner.temp }}/full-stage.log
+            ${{ runner.temp }}/fast-work/*.log
+            ${{ runner.temp }}/prepared/slots.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+  time:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        where: ${{ fromJson(inputs.where == 'world' && '["world"]' || inputs.where == 'server' && '["server"]' || '["world", "server"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install a virtual screen and a software GPU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
+            libfontconfig-dev libvulkan-dev libasound2-dev libudev-dev xvfb xauth mesa-vulkan-drivers libvulkan1 zstd
+          nproc; grep -m1 'model name' /proc/cpuinfo
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/download-artifact@v4
+        with:
+          name: route-speed-programs
+          path: ${{ runner.temp }}/got
+          # Another run's, when asked to time those again.
+          run-id: ${{ inputs.programs || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: The five, timed in turn (${{ matrix.where }})
+        env:
+          WHERE: ${{ matrix.where }}
+        run: |
+          set -euo pipefail
+          got=$RUNNER_TEMP/got
+          zstd -dc "$got/resources.tar.zst" | tar -C "$RUNNER_TEMP" -xf -
+          chmod +x "$got"/out/plain "$got"/out/route "$got"/out/fast "$got"/out/full
+          server=()
+          if [ "$WHERE" = server ]; then
+            server=(--server-jar "$got/out/server.jar")
+          fi
+          python3 tools/game_speed.py --resources "$RUNNER_TEMP/resources" --xvfb --offscreen --rounds 8 "${server[@]}" \
+            plain="$got/out/plain" again="$got/out/plain" route="$got/out/route" fast="$got/out/fast" full="$got/out/full" \
+            | tee "$RUNNER_TEMP/speed.txt"
+          {
+            echo "### ${WHERE}"
+            echo '```'
+            sed -n '/^medians/,$p' "$RUNNER_TEMP/speed.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: route-speed-${{ matrix.where }}
+          path: ${{ runner.temp }}/speed.txt
+          retention-days: 14
+          if-no-files-found: ignore

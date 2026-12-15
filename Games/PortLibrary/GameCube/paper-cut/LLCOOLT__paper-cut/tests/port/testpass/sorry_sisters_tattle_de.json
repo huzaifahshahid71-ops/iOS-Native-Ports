@@ -1,0 +1,111 @@
+{
+ "desc": "Sorry, Mario: Goombella out in Twilight Town after the story, her field Tattles of Beldam and Marilyn are their own texts, then both apologies run to the end. Variant de",
+ "groups": [
+  "sorry"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "usu_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LANGUAGE": "de",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "menu_language": 2
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 90",
+  "walk_to npc pc_sorry_beldam 900",
+  "wait 30",
+  "press x",
+  "wait 240",
+  "shot bd_tattle_1",
+  "press a",
+  "wait 200",
+  "shot bd_tattle_2",
+  "press_until_control b 1500",
+  "wait 60",
+  "walk_to npc pc_sorry_marilyn 900",
+  "wait 30",
+  "press x",
+  "wait 240",
+  "shot mr_tattle_1",
+  "press a",
+  "wait 200",
+  "shot mr_tattle_2",
+  "press_until_control b 1500",
+  "wait 60",
+  "walk_to npc pc_sorry_beldam 900",
+  "wait 30",
+  "shot facing_bd",
+  "press a",
+  "wait 120",
+  "shot bd_talk_1",
+  "press a",
+  "wait 100",
+  "shot bd_talk_2",
+  "press_until_control a 3000",
+  "wait 60",
+  "walk_to npc pc_sorry_marilyn 900",
+  "wait 30",
+  "shot facing_mr",
+  "press a",
+  "wait 120",
+  "shot mr_talk_1",
+  "press a",
+  "wait 100",
+  "shot mr_talk_2",
+  "press_until_control a 3000",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "bd_tattle_1",
+  "mr_tattle_1",
+  "bd_talk_1",
+  "mr_talk_1"
+ ],
+ "log_must": [
+  "^\\[tattle\\] npc pc_sorry_beldam: pc_sorry_beldam$",
+  "^\\[tattle\\] npc pc_sorry_marilyn: pc_sorry_marilyn$",
+  "^\\[sorry\\] apology heard: pc_sorry_beldam$",
+  "^\\[sorry\\] apology heard: pc_sorry_marilyn$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "\\[sorry\\] no floor",
+  "No messages",
+  "missing message",
+  "\\[worldnpc\\] MISPLACED pc_sorry",
+  "\\[worldnpc\\] OVERLAP pc_sorry",
+  "\\[tattle\\] npc [^:]*: pc_tattle_npc",
+  "\\[msg\\] missing"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ],
+  "tr_miss.txt": [
+   "^\\w+\\t\\w+\\t(Oh\\. It's you|\\.\\.\\.You're not laughing|That's Doopliss|That's Beldam|That's Marilyn|Well, well\\. If it|So\\. I am|Nnnngh)"
+  ]
+ },
+ "timeout": 420
+}

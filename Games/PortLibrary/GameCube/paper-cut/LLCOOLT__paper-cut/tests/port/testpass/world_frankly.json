@@ -1,0 +1,86 @@
+{
+ "desc": "Modes in the world: Professor Frankly himself (gor_02): his own line (after Just talk: the Tattle cards' offer first), then his offer: Leaderboards opens its Start menu row (Progress is off by the house Labs)",
+ "groups": [
+  "world_entrances",
+  "world_game_hosts"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_02,w_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_SET_world_entrances": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "goto -216 0 -20",
+  "wait 30",
+  "hold up 20",
+  "wait 10",
+  "press a",
+  "until control 600",
+  "wait 60",
+  "goto -140 0 -215",
+  "wait 30",
+  "hold up 4",
+  "wait 20",
+  "shot room_frankly",
+  "press a",
+  "until message typed 900",
+  "wait 24",
+  "shot cards_ask",
+  "until choice 900",
+  "press down",
+  "wait 12",
+  "press a",
+  "press_until_choice a 2000",
+  "until message typed 900",
+  "wait 24",
+  "shot choice",
+  "press a",
+  "wait 160",
+  "wait 120 # dwell",
+  "shot menu",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "room_frankly",
+  "cards_ask",
+  "choice",
+  "menu"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_frankly in gor_02: the game's own host, its talk over: the offer",
+  "\\[world\\] pc_we_frankly offers: Leaderboards",
+  "\\[world\\] pc_we_frankly: Leaderboards, the Start menu next",
+  "\\[world\\] the Start menu on Modes, Runs, Leaderboards",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] error: "
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

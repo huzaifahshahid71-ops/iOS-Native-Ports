@@ -1,0 +1,66 @@
+{
+ "desc": "The Paper Tower playbill's Lab off (paper_tower2 out of TTYD_LABS): the Start menu's Modes > After the story page has no Climb the Paper Tower row, and no climb starts",
+ "groups": [
+  "tower2",
+  "tower2_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Modes/Runs/Climb the Paper Tower",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "100",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_LABS": "all,-pm64_integration,-badge_stall,-cards_stage,-progress_hub,-paper_tower2"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "menu_language": 1,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720,
+  "paper_tower_seed": 4242
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 60",
+  "shot 02_field",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page",
+  "02_field"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Modes/Runs/Climb the Paper Tower': not found"
+ ],
+ "log_must_not": [
+  "\\[tower\\] climb from",
+  "\\[pause\\] row 'Modes/Runs/Climb the Paper Tower': the cursor on it"
+ ],
+ "timeout": 400,
+ "start": "gor_01.s405.x67985d"
+}

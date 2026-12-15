@@ -1,0 +1,45 @@
+{
+ "desc": "The remake folder check's clear message (docs/REMAKE_MUSIC.md): a folder with only packed game files (a random-bytes game.nsp and game.xci from tools/port/make_nx_audio_test.py --kind packed) and a broken BFSTM (its first bytes only): the packed files are never opened, the check says they aren't music it reads, and Rogueport's own track plays",
+ "groups": [
+  "audio",
+  "remake_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_audio_test.py",
+   "args": ["--kind", "packed"],
+   "dest": "remake_music/game.nsp"
+  },
+  {
+   "script": "tools/port/make_nx_audio_test.py",
+   "args": ["--kind", "packed", "--seed", "9"],
+   "dest": "remake_music/sub/game.xci"
+  },
+  {
+   "script": "tools/port/make_nx_audio_test.py",
+   "args": ["--kind", "bfstm", "--broken"],
+   "dest": "remake_music/Rogueport.bfstm"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "log_must": [
+  "^\\[remake\\] folder: 1 music files, 0 playable, 0 of the game's tracks matched, 0 \\.txtp loops, packed game files left unopened$",
+  "^\\[remake\\]   Rogueport: not music Paper Cut can read$"
+ ],
+ "log_must_not": [
+  "^\\[music\\] BGM_STG0_GOR1: Remake: "
+ ],
+ "timeout": 120
+}

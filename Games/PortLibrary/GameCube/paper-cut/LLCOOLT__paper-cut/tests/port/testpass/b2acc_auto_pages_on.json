@@ -1,0 +1,46 @@
+{
+ "desc": "Pages that turn themselves (idea ballot 2), Auto-turn pages on: the Rogueport inn's Toad talks (kinopio_house_talk_evt) and no button is pressed; each page turns itself after its reading time (a moment, then a letter's time each), and the talk's choice (stay the night?) still waits for the player: the choice is up at the end, nothing pressed. Then B at the choice closes it as ever",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "auto_pages"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "380",
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_STORY_KICK": "talk:kinopio_house_talk_evt",
+  "TTYD_STORY_KICK_AFTER": "120"
+ },
+ "settings": {
+  "auto_pages": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait 200",
+  "shot first_page",
+  "wait 1500",
+  "shot choice_waits",
+  "press b",
+  "wait 200",
+  "end"
+ ],
+ "expect_shots": [
+  "first_page",
+  "choice_waits"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[autopages\\] page 0 turned after \\d+ frames \\(\\d+ letters\\)",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ]
+}

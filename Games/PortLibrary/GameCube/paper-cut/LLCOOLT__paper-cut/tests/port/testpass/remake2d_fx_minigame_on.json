@@ -1,0 +1,89 @@
+{
+ "desc": "Remake 2D art ON: The mini-game banners (eff_minigame.c): the 3-2-1 count and START, FINISH, the retire banner, spawned by the input script's fx in Rogueport (gor_01) as the game's callers spawn it",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "fx minigame 0",
+  "wait 10",
+  "shot count_3",
+  "wait 60",
+  "shot count_2",
+  "wait 60",
+  "shot count_1",
+  "wait 75",
+  "shot start",
+  "wait 60",
+  "shot start_out",
+  "fx minigame 1",
+  "wait 20",
+  "shot finish_in",
+  "wait 60",
+  "shot finish",
+  "wait 160",
+  "shot finish_out",
+  "fx minigame 2",
+  "wait 20",
+  "shot retire_in",
+  "wait 60",
+  "shot retire",
+  "wait 90",
+  "shot retire_out",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "count_3",
+  "count_2",
+  "count_1",
+  "start",
+  "start_out",
+  "finish_in",
+  "finish",
+  "finish_out",
+  "retire_in",
+  "retire",
+  "retire_out"
+ ],
+ "clip": {
+  "from": "@count_3",
+  "to": "@retire_out",
+  "step": 2
+ },
+ "log_must": [
+  "^\\[input\\] fx \\S+ \\d+: spawned$",
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake icons\\] set registered: .*hud$",
+  "^\\[remake icons\\] set registered: .*battle$",
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake fx\\] minigame: "
+ ],
+ "timeout": 600,
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ]
+}

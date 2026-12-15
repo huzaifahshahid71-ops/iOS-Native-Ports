@@ -1,0 +1,52 @@
+{
+ "desc": "When the Pixls come (playtest2, vulpixfox 11-25: \"now pixls arent joining at all\", then \"suddenly I do have tippi and tiptron\"): a joined partner stays itself (its join sets its place to itself), so the field says when each partner's Pixls are ready. A player told 'The Pixls are here!' before (pixls_told 1) with no partner told yet (pixls_told_hosts 1) and Goombella and Koops both themselves: the field says 'A Pixl can take Goombella's place now', then Koops', each once",
+ "groups": [
+  "pixl_v2",
+  "pixlux",
+  "pixljoin"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_MAP": "hei_01",
+  "TTYD_PARTY": "1,2",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "pm64_join": 0,
+  "pixls_told": 1,
+  "pixls_told_hosts": 1,
+  "spm_pixl_on_1": 0,
+  "spm_pixl_on_2": 0,
+  "background_input": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "until still 900",
+  "wait 1400",
+  "where told",
+  "end"
+ ],
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked",
+  "^\\[pixl\\] notice: a Pixl can take partner 1's place now \\(buttons\\)$",
+  "^\\[pixl\\] notice: a Pixl can take partner 2's place now \\(buttons\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "notice: the Pixls are here",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 600
+}

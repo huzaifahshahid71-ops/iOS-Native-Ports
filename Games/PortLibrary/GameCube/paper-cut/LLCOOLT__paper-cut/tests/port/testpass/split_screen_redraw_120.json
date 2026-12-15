@@ -1,0 +1,47 @@
+{
+ "desc": "Split screen at 120 Hz by redraw (the automatic mode's path above 60 Hz; not forced by TTYD_INTERP_MODE, which counts the redraws as second draws: interp_redraw_drawonce_detects): each in-between frame draws both views inside its own redraw that changes nothing; the run plays as at 60 (same story, same place). Shot: split (an in-between frame)",
+ "groups": [
+  "interp",
+  "split_screen"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "settings": {
+  "widescreen": 1,
+  "split_screen": 1,
+  "framerate": "120"
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1100,
+  "TTYD_P2_PRESS": "left+full@320+260",
+  "TTYD_SHOT_INBETWEEN": 1
+ },
+ "input": [
+  "wait 60",
+  "goto 240 0 20",
+  "wait 720",
+  "shot split",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "split"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[split\\] the screen splits: side by side",
+  "where: map 'gor_01'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash"
+ ]
+}

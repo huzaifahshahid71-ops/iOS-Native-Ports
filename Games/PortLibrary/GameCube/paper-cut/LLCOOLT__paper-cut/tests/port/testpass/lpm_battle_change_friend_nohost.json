@@ -1,0 +1,58 @@
+{
+ "desc": "Change Partner lists a friend whose host hasn't joined (sec. 1.3a): only Goombella joined (TTYD_PARTY 1), Jerry joined (TTYD_LUIGI_JOINED 4). On Mario's turn Tactics > Change Partner lists Goombella, then Jerry (row 1, the friend bits over Bobbery's kind); down, A: Jerry comes in on Bobbery's place while Bobbery stays unjoined (pouch flags of 3 unchanged).",
+ "groups": [
+  "battles",
+  "luigi_partners",
+  "lpm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_LUIGI_JOINED": 4,
+  "TTYD_PARTY_HP_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "widescreen": 0,
+  "luigi_partners": 1,
+  "pm64_partners": 0
+ },
+ "input": [
+  "wait 160",
+  "battle 25",
+  "wait 300",
+  "foe_hp 1",
+  "wait 30",
+  "press left",
+  "wait 25",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 20",
+  "press a",
+  "wait 120",
+  "where gsw 2014",
+  "end"
+ ],
+ "log_must": [
+  "^\\[partyhp\\] row 1 kind 0x2[0-9a-f]{3}: ",
+  "^\\[luigi\\] battle: Jerry in 3's place$",
+  "\\[input\\] where gsw .*\\(2014\\) = 23",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[luigi\\] battle: friend \\d can't go",
+  "MISMATCH",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 600
+}

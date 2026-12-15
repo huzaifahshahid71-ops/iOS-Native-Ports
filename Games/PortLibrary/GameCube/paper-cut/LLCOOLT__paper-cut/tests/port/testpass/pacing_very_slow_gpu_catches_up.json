@@ -1,0 +1,38 @@
+{
+ "desc": "Keep game speed on a GPU under 15 frames a second: Rogueport's plaza at 60 with $TTYD_TEST_RENDER_DELAY_MS 75 (each frame shown over 4 fields); real timing (no TTYD_FAST). Such frames were each taken for a stall (a map's load) and never measured, so nothing caught up and the game ran at the drawing's pace (about 13 a second); now three in a row count as a slow GPU and the game runs 3 undrawn frames for each drawn one, about 45-50 a second",
+ "groups": [
+  "gfx",
+  "pacing"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_FAST": null,
+  "TTYD_FPS_LOG": 1,
+  "TTYD_WATCHDOG": 120,
+  "TTYD_TEST_RENDER_DELAY_MS": 75,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405
+ },
+ "settings": {
+  "framerate": "60"
+ },
+ "input": [
+  "wait 240",
+  "where",
+  "hold left 180",
+  "hold right 180",
+  "wait 900",
+  "where",
+  "end"
+ ],
+ "timeout": 180,
+ "log_must": [
+  "^\\[pacing\\] test: 75 ms more for every frame shown$",
+  "^\\[pacing\\] caught up \\d+ frames",
+  "^\\[pacing\\] game ([4-6]\\d)\\.\\d frames/s over 10 s, ",
+  "where: map 'gor_01'",
+  "^\\[input\\] end$"
+ ]
+}

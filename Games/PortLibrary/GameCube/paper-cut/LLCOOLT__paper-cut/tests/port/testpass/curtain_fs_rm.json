@@ -1,0 +1,69 @@
+{
+ "desc": "Remake menus and characters on: the remake's stage curtain closes over the remake's title, rises on the files and lifts its border; a file loaded onto an open room",
+ "groups": [
+  "curtain"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "curtain_prepare",
+ "user_files": [
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci"
+ ],
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "input": [
+  "wait 900",
+  "shot title",
+  "press start",
+  "wait 120",
+  "shot title_menu",
+  "press a",
+  "wait_seq 6 900",
+  "wait 20",
+  "shot fs_rise",
+  "wait 60",
+  "shot fs_up",
+  "wait 120",
+  "shot fs_later",
+  "wait 240",
+  "shot fs_late",
+  "press a",
+  "wait_seq 2 3000",
+  "wait 240",
+  "shot field",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "title",
+  "title_menu",
+  "fs_rise",
+  "fs_up",
+  "fs_later",
+  "fs_late",
+  "field"
+ ],
+ "log_must": [
+  "^\\[curtain\\] title: the remake's curtain closes over it",
+  "^\\[curtain\\] file select: the remake's curtain up, its border lifted",
+  "^\\[input\\] end$"
+ ],
+ "exit": "any",
+ "timeout": 600
+}

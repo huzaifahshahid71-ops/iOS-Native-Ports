@@ -1,0 +1,55 @@
+{
+ "desc": "Goombella's Tattle card on an Android phone (playtest 3: the card's picture frame empty): the touch build at 2400x1080, draws not waiting, a cold pipeline cache and a phone's blocking budget used up ($AURORA_BLOCKING_BUDGET_MS=1). The card's picture is a live photo of the enemy's model taken once (win_log.c capture, an EFB copy kept while the card shows): its draws wait for their pipelines and it is taken again until every one was built, so each card shows its enemy",
+ "groups": [
+  "battle"
+ ],
+ "versions": [
+  "us"
+ ],
+ "build": "touch",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_TATTLE_SHOT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_DRAWS_NOWAIT": "1",
+  "TTYD_CACHE_DIR": "{out}/cold_cache",
+  "AURORA_BLOCKING_BUDGET_MS": "1",
+  "TTYD_TOUCH_DEVICE": "2400x1080@400,0,0,0,0"
+ },
+ "settings": {
+  "widescreen": 1,
+  "aspect_ratio": 6,
+  "window_w": 1200,
+  "window_h": 540
+ },
+ "cold_pipelines": true,
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait 240",
+  "wait_seq 2 30000",
+  "wait 90",
+  "end"
+ ],
+ "new": true,
+ "timeout": 600,
+ "tattle_check": {
+  "min": 0.12,
+  "max": 0.9,
+  "count": 2,
+  "aspect": true
+ },
+ "log_must": [
+  "\\[story\\] tattle: kind",
+  "^\\[tattle\\] card: kind"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash"
+ ]
+}

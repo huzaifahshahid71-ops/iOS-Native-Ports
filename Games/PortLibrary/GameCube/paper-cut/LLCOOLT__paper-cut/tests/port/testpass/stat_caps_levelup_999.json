@@ -1,0 +1,41 @@
+{
+ "desc": "Stat caps Up to 999: Mario at level 1 with 990 HP, 990 FP and 993 BP and 99 Star Points wins a battle; the level-up takes the chosen stat to the last step under three digits (995, 995, 996) and the HUD's totals stay at most 999",
+ "groups": [
+  "stat_caps"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "stat_caps": 2
+ },
+ "input": [
+  "level 1",
+  "maxhp 990",
+  "maxfp 990",
+  "maxbp 993",
+  "starpoints 99",
+  "wait 160",
+  "battle",
+  "wait_seq 4 1500",
+  "wait_seq 2 7000",
+  "wait 120",
+  "end"
+ ],
+ "log_must": [
+  "\\[stat_caps\\] level 2: HP 99[05], FP 99[05], BP 99[36] \\(caps 995, 995, 999\\); with badges HP 99\\d, FP 99\\d"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "with badges HP 1\\d\\d\\d"
+ ],
+ "timeout": 300,
+ "start": "hei_01@w_bero.s25"
+}

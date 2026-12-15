@@ -1,0 +1,71 @@
+{
+ "desc": "Pixls v2, Carrie's gate 0 (hei_01's stream): a ? block (MOBJ_hatena_block) floats 40 over the water at -15 15 -90 (water -25, x -75..45; north of the bridge at z -20..40); riding from the east bank (60 0 -90), Mario glides out over the water and jumps into it from her: a Super Shroom",
+ "groups": [
+  "pixl_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_STORY": 140,
+  "TTYD_LABS": "spm_link,spm_pixl_party,pixl_v2",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_PARTY": "4,1,2,3,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_4": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 20",
+  "goto 60 0 -90",
+  "wait 40",
+  "shot clip_start",
+  "shot gate_before",
+  "hold x 10",
+  "wait 60",
+  "hold left 26",
+  "shot over_water",
+  "press a",
+  "wait 40",
+  "shot gate_hit",
+  "wait 60",
+  "shot reward",
+  "shot clip_end",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pixl\\] Carrie: over water, unhurt \\(\\S+ in hei_01\\)",
+  "^\\[pixl\\] Carrie: gate solved by a jump from her at "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "not given to the game",
+  "^\\[spm\\] Pixl \\S+: .* \\(no alias: the fallback\\)$",
+  "walk_to \\S+: not reached",
+  "\\[story\\] STUCK",
+  "drawn-model change"
+ ],
+ "timeout": 420,
+ "clean_frame": true,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "window": "1280x720",
+  "feature": "Pixls v2: Carrie in the field",
+  "shows": "riding over the water, Mario jumps into a ? block floating over it from her back"
+ },
+ "start": "hei_01@w_bero.s140.p4-1-2-3-5-6-7.at90_0"
+}

@@ -1,0 +1,66 @@
+{
+ "desc": "The keys over a resting mouse in a battle (RecompLauncher report, 2026-12-12: the battle's choice stuck for a keyboard player; Mouse in menus on, its default): a Petal Meadows battle (hei_01, battle 0), the pointer put on the command ring's Hammer (the ring turns there: the mouse still picks), then the arrow keys turn it away; the mouse reports a motion where it rests (a bumped desk, a sensor's jitter): the ring stays where the keys put it (it turned back to the entry under the pointer before, on every such motion); a real move of the pointer onto another entry picks it again",
+ "groups": [
+  "bindings",
+  "keybind",
+  "menu_mouse"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "battle 0",
+  "until battle menu 1800",
+  "dev until battle cursor=jump 240",
+  "dev hover bact:hammer",
+  "dev wait 60",
+  "dev until battle cursor=hammer 90",
+  "shot pointed",
+  "dev key left 4",
+  "dev wait 40",
+  "dev until battle cursor=jump 60",
+  "shot keys",
+  "dev hover here 0",
+  "dev wait 60",
+  "dev until battle cursor=jump 10",
+  "dev hover here 0.004",
+  "dev wait 60",
+  "dev until battle cursor=jump 10",
+  "shot rested",
+  "dev hover bact:tactics",
+  "dev wait 60",
+  "dev until battle cursor=tactics 90",
+  "shot moved",
+  "end"
+ ],
+ "expect_shots": [
+  "pointed",
+  "keys",
+  "rested",
+  "moved"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "^\\[menu\\] the keys have the menus: the pointer waits until it moves$",
+  "^\\[menu\\] the pointer moved: the mouse has the menus again$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "^\\[flows\\] FAIL"
+ ],
+ "transition_exempt": "device steps (dev): the mouse and keys, then the battle's own menu",
+ "start": "hei_00.s405"
+}

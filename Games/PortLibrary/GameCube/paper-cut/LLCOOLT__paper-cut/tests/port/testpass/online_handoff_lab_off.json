@@ -1,0 +1,120 @@
+{
+ "desc": "Pass the room with its Lab (handoff) off, every other Lab on, in a relay room: the host's Multiplayer page opens and its whole list is walked down (pictured in three screenfuls) with no Pass the room... row (the cursor never put on it), and the script's 'online handoff 2' (as the row would) is refused; the guest (its field pictured) never says its game can take the room and is offered nothing: no trace of a hand-off on either game",
+ "groups": [
+  "online",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "all,-pm64_integration,-handoff"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 2400,
+     "TTYD_ONLINE_ROW": "Pass the room..."
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 600",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 60",
+     "shot page_open",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "shot page_rows_mid",
+     "press down",
+     "wait 12",
+     "press down",
+     "wait 12",
+     "shot page_rows_end",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 60",
+     "online handoff 2",
+     "wait 700"
+    ],
+    "expect_shots": [
+     "page_open",
+     "page_rows_mid",
+     "page_rows_end"
+    ],
+    "log_must": [
+     "^\\[input\\] online handoff 2: (?!asked)",
+     "labs: handoff off: passing the room refused",
+     "handoff: asked for player 2: no \\(Passing the room is in Labs"
+    ],
+    "log_must_not": [
+     "test: the cursor on 'Pass the room",
+     "handoff: player 2's game can take the room",
+     "handoff: asked: the room to player",
+     "handoff: the save and the room offered"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_EXIT_FRAMES": 2400
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 900",
+     "shot guest_field",
+     "wait 1100"
+    ],
+    "log_must_not": [
+     "handoff: "
+    ],
+    "expect_shots": [
+     "guest_field"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 300,
+ "new": true
+}

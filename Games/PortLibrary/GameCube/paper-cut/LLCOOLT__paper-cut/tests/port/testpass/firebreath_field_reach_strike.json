@@ -1,0 +1,47 @@
+{
+ "desc": "Play as Bowser (#pt2 cliffordlonghead 11-24): his held flame reaches a Koopa Troopa in Petal Meadows that the hammer's head can't (90 ahead of him; his intermissions' flame burns what it touches), once the flame has got that far: a first strike with his breath, and the battle it opens",
+ "groups": [
+  "firebreath"
+ ],
+ "settings": {
+  "playable_luigi": 3
+ },
+ "env": {
+  "TTYD_MAP": "hei_04",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait 150",
+  "where npcs",
+  "goto -169 0 -52",
+  "wait 2",
+  "stick -60 0 2",
+  "through b",
+  "wait 16",
+  "shot s0_flame",
+  "wait 10",
+  "shot s1_flame_out",
+  "wait 30",
+  "release",
+  "wait 120",
+  "shot s2_battle",
+  "wait 150",
+  "shot s3",
+  "wait 200",
+  "shot s4_menu",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "s1_flame_out",
+  "s4_menu"
+ ],
+ "log_must_not": [
+  "has no KPA_A"
+ ],
+ "timeout": 240,
+ "log_must": [
+  "\\[firebreath\\] field: held breath \\(flame \\d+, B held\\)",
+  "\\[firebreath\\] battle: flame \\d+"
+ ]
+}

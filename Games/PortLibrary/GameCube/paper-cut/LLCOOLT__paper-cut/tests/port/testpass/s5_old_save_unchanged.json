@@ -1,0 +1,70 @@
+{
+ "desc": "Adventure setup step 2: an old save loads unchanged. File 1 as 0.5.1 saved it (an id, its per-file settings), file 2 a GameCube/Dolphin save with no Paper Cut block, the randomizer off (nothing to ask: files from before play without it). File 1 loads from the file select with its own settings (difficulty Hard) and the device's for what it lacks (Peach, Mirror); no restart (its run is none, as this start's); no save: the card keeps both files exactly as they were (file 1's block with no 0.6.0 lines, file 2 with none at all)",
+ "groups": [
+  "saves",
+  "settings3"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/s5_card.py",
+   "args": [
+    "02_frankly",
+    "--file",
+    "id=00000000b0510002|char=mario|s.difficulty=2|s.quick_swap=1|s.coin_cap=0",
+    "--file",
+    "none"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "settings": {
+  "settings_per_file": 1,
+  "difficulty": 0,
+  "playable_luigi": 2,
+  "mirror_mode": 1
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "press_until_seq a 2 3000",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[s5\\] the randomizer is off: files from before play without it \\(nothing to ask\\)",
+  "^\\[s5\\] file 1 loaded: hero 2, mirror 1, director's cut 0,",
+  "^\\[s5\\] file 1: its run is this start's \\(randomizer -, seed file -\\)"
+ ],
+ "log_must_not": [
+  "^\\[restart\\]",
+  "^\\[s5\\] file \\d plays in ",
+  "^\\[s5\\] block for file"
+ ],
+ "file_must": {
+  "user/USA/Card A/01-G8ME-mariost_save_file.gci": [
+   "id=00000000b0510002\nchar=mario\ns\\.difficulty=2\ns\\.quick_swap=1\ns\\.coin_cap=0\n\u0000"
+  ],
+  "user/settings.txt": [
+   "(?m)^difficulty=2$"
+  ],
+  "user/Save files/USA/randomizer_files.txt": [
+   "(?m)^asked$"
+  ]
+ },
+ "file_must_not": {
+  "user/USA/Card A/01-G8ME-mariost_save_file.gci": [
+   "s\\.playable_luigi",
+   "s\\.remake_rules_060",
+   "run\\.rando"
+  ]
+ },
+ "timeout": 240
+}

@@ -1,0 +1,43 @@
+{
+ "desc": "the launcher opened with the tester's own Paper Mario 64 ROM linked: nothing on the first frame waits on the partners' faces (the first frame's work and the slowest of the first 60 are logged and held under a second: a fresh user folder's disc picture and code check, about 0.4 s on their own, are in it; the ROM link is looked at before it), the faces and the presets' Goombario fade in once made, and the first frame is captured without them popping",
+ "groups": [
+  "menus",
+  "launcher",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900,
+  "launcher_style": 1,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 0,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 90,
+  "TTYD_LAUNCHER_SHOT": "2:launcher_pm64_first_frame",
+  "TTYD_PM64_ROM": "{pm64rom}"
+ },
+ "expect_shots": [
+  "launcher_pm64_first_frame"
+ ],
+ "log_must": [
+  "^\\[pm64\\] TTYD_PM64_ROM: linked",
+  "^\\[launcher\\] first frame: \\d+\\.\\d ms of work$",
+  "^\\[launcher\\] first 60 frames: slowest \\d+\\.\\d ms of work"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] first 60 frames: slowest (\\d{4,})\\.\\d ms"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

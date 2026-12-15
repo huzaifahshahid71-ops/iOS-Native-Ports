@@ -1,0 +1,63 @@
+{
+ "desc": "Labs graduation, OFF: 'Turn order' (turn_order: no row of its own switch any more, its own row is Experimental) with every Lab off (TTYD_LABS=none) and its settings saved as if chosen before: no strip, no tags over the fighters. The play: Turn order and enemy intent (battle_order 2): Petal Meadows' Goombas (hei_01, battle 4). The list names who acts this turn, Mario first, and each Goomba's box reads its one attack, ATK 1 (its script uses one weapon and draws no lots); a shot shows the list at the top right and the boxes",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_turn_order",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_BATTLE_ORDER_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4800,
+  "TTYD_LABS": "none",
+  "TTYD_PAUSE_ROW": "Turn order"
+ },
+ "settings": {
+  "battle_order": 2,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_command mario 1800",
+  "wait 30",
+  "shot order",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "order"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Turn order': not found",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[battle order\\]",
+  "STUCK"
+ ],
+ "timeout": 300,
+ "start": "hei_00.s405"
+}

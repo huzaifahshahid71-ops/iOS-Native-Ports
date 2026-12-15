@@ -1,0 +1,102 @@
+{
+ "desc": "Scrapbook (Lab scrapbook alone) played as it comes: chapter 1's end in Rogueport (story 66, Goombella and Koops), the Diamond Star got (its picture) and the story past the chapter's end (its picture), then the Journal's Scrapbook entry (fifth: the map, Crystal Stars, Tattle Log, badges, then it): the two pictures on one spread, the picked one copied to Pictures (A, or a click or tap on it), back out and the field's controls back; no Adventure in numbers card (its own Lab is off). Variant phone: a phone sideways (2532x1170, the touch build): the on-screen controls and taps",
+ "groups": [
+  "grad_e",
+  "grad_scrapbook",
+  "grad_e_phone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "scrapbook,-progress_hub,-adventure_numbers",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "give 114",
+  "wait 240",
+  "story_played 70",
+  "wait 360",
+  "dev mash touch start menu 600",
+  "dev expect menu open",
+  "wait 60",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch stick-right 4",
+  "wait 20",
+  "dev touch a 4",
+  "wait 40",
+  "dev touch stick-down 4",
+  "wait 20",
+  "dev touch stick-down 4",
+  "wait 20",
+  "dev touch stick-down 4",
+  "wait 20",
+  "dev touch stick-down 4",
+  "wait 30",
+  "shot journal_list",
+  "dev touch a 4",
+  "wait 60",
+  "shot scrapbook_spread",
+  "tap 0.45 0.5",
+  "wait 30",
+  "shot scrapbook_copied",
+  "dev touch b 4",
+  "wait 30",
+  "dev touch b 4",
+  "wait 30",
+  "dev touch start 4",
+  "wait 60",
+  "shot scrapbook_closed",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "journal_list",
+  "scrapbook_spread",
+  "scrapbook_copied",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[scrapbook\\] picture file\\d/066_1_114\\.png: ",
+  "^\\[scrapbook\\] picture file\\d/070_3_1\\.png: End of chapter 1 \\(chapter 1, story 70\\)",
+  "^\\[scrapbook\\] journal: 2 leaves \\(2 pictures\\)",
+  "^\\[scrapbook\\] exported .*Paper Cut Scrapbook ",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[flows\\] ok: menu open"
+ ],
+ "log_must_not": [
+  "\\[numbers\\]",
+  "\\[scrapbook\\] cannot",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Scrapbook",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "start": "gor_01.s66.p1-2"
+}

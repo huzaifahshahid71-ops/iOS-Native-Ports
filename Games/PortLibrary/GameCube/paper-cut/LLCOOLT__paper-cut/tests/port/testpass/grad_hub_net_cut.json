@@ -1,0 +1,82 @@
+{
+ "desc": "Hub lobbies (the Lab hub alone) when the link drops: two games in Rogueport's hub on the stand-in relay; once the host's Hello! has been passed on, the relay ends both walkers' connections without a word (a phone's Wi-Fi to mobile data, a router's restart: --hub-cut 1). Checked: each game says the link closed and joins the same hub again by itself after a second (try 1 of 5), never stops; the other walker is back by name and drawn on gor_01, and the guest's set phrase said after the drop reaches the host. Before 0.6.0's fix a dropped hub link stopped the hub for good (only the relay's restart word was tried again)",
+ "groups": [
+  "labs_grad",
+  "grad_hub",
+  "online",
+  "hub"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_HUB_JOIN": "gor",
+  "TTYD_LABS": "hub"
+ },
+ "online": {
+  "link": "relay",
+  "relay_args": [
+   "--hub-cut",
+   "1"
+  ],
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 6900"
+    ],
+    "env": {
+     "TTYD_SYNC_HOST_ROOM": null,
+     "TTYD_HUB_EMOTE_AT": "1500:0"
+    },
+    "log_must": [
+     "\\[hub\\] joined gor1 as walker \\d+ \\(of 16\\)",
+     "\\[hub\\] sent emote 0",
+     "(?s)\\[hub\\] sent emote 0.*\\[hub\\] the link to gor1 closed \\(The connection to the relay was lost\\.\\): joining again in 1000 ms, try 1 of 5.*\\[hub\\] joining gor1.*\\[hub\\] joined gor1 as walker \\d+.*\\[hub\\] walker \\d+ 'Test Guest' here.*\\[hub\\] walker \\d+ says phrase 12 word 0",
+     "\\[hub\\] walker \\d+ 'Test Guest' drawn on gor_01"
+    ],
+    "log_must_not": [
+     "\\[hub\\] stopped",
+     "\\[hub\\] test (join|emote|phrase) refused",
+     "try [2-5] of 5"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "until still 1200",
+     "wait 20",
+     "hold right 55",
+     "wait 6600"
+    ],
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null,
+     "TTYD_HUB_SAY_AT": "4000:12:0"
+    },
+    "log_must": [
+     "\\[hub\\] joined gor1",
+     "\\[hub\\] walker \\d+ says emote 0",
+     "\\[hub\\] sent phrase 12 word 0",
+     "(?s)\\[hub\\] walker \\d+ says emote 0.*\\[hub\\] the link to gor1 closed \\(The connection to the relay was lost\\.\\): joining again in 1000 ms, try 1 of 5.*\\[hub\\] joined gor1 as walker \\d+.*\\[hub\\] walker \\d+ 'Test Host' drawn on gor_01"
+    ],
+    "log_must_not": [
+     "\\[hub\\] stopped",
+     "\\[hub\\] test (join|emote|phrase) refused",
+     "try [2-5] of 5"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "timeout": 600,
+ "new": true
+}

@@ -1,0 +1,80 @@
+{
+ "desc": "The badge builder's page from the Badges page: the builder on, Power Jump and Charge in the bag (TTYD_ITEMS), coins given (TTYD_BADGE_BUILD $); the Start menu's Badges tab, up to its Loadouts button, A opens the loadouts page, down to Fuse badges, A opens it; down to Combine, A twice makes the two badges' first pair one combined badge (paid in coins); down to Split, A twice gives the two back; B back to the list. Shots: the page, after Combine (the combined icon, both pictures on the diagonal), after Split, the list",
+ "groups": [
+  "badges",
+  "menus",
+  "badge_builder"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "badge_builder": 1
+ },
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 15",
+  "press a",
+  "wait 30",
+  "shot loadouts",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot page",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot made",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "shot split",
+  "press b",
+  "wait 30",
+  "shot list",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "made",
+  "split",
+  "list"
+ ],
+ "log_must": [
+  "\\[badgebuild\\] TTYD_BADGE_BUILD \\$: 200 coins",
+  "\\[badgebuild\\] combined 0x[0-9a-f]+ \\(\\d+ BP\\) \\+ 0x[0-9a-f]+ \\(\\d+ BP\\): slot 0, item 0x1d0, \\d+ BP, paid \\d+ coins",
+  "\\[badgebuild\\] split 0x1d0 \\(slot 0\\) back into 0x[0-9a-f]+ \\+ 0x[0-9a-f]+ \\(the builder\\)"
+ ],
+ "timeout": 200,
+ "start": "gor_01.s405.xc659f0"
+}

@@ -1,0 +1,63 @@
+{
+ "desc": "Graduation 0.7.0 off row for clue_notebook: b2_clue_notebook with clue_notebook=0; the input as there, the feature's own lines absent. (Was: Clue notebook (port/clue_notebook.h): a Riddle Tower plate in las_11 is read (its case kicked); the clue is kept. Then the Journal's Notes book opens and lists it under Clues (still notes_clue))",
+ "groups": [
+  "grad070",
+  "grad070_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "las_11",
+  "TTYD_STORY": "395",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_STORY_KICK": "case:A_pure",
+  "TTYD_STORY_KICK_AFTER": "200"
+ },
+ "settings": {
+  "background_input": 1,
+  "clue_notebook": 0
+ },
+ "timeout": 800,
+ "input": [
+  "wait 700",
+  "press_until_control b 1500",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait_tab journal 300",
+  "press_until_log down notes 600",
+  "wait 20",
+  "press a",
+  "wait_page 300",
+  "wait 30",
+  "press a",
+  "wait 60",
+  "press right",
+  "wait 40",
+  "press right",
+  "wait 40",
+  "shot notes_clue",
+  "end"
+ ],
+ "expect_shots": [
+  "notes_clue"
+ ],
+ "log_must": [
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "OSPanic",
+  "font: no glyph for",
+  "^\\[clues\\] Notes: [1-9]"
+ ]
+}

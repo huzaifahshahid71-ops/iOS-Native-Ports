@@ -1,0 +1,61 @@
+{
+ "desc": "Mario fights alone (the tester's ask: a battle the game allows without a partner): Petal Meadows (story 70), Alone picked on the wheel, then the area's battle 0: no partner unit, no Change Partner; Mario's jump, and the next turn is Mario's again (no partner turn)",
+ "groups": [
+  "alone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1",
+  "TTYD_WHEEL_TEST": "31,60,0",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "partner_wheel": 1
+ },
+ "input": [
+  "until map ready 1800",
+  "dev wait 400",
+  "where",
+  "battle 0",
+  "until battle menu mario 1800",
+  "until battle cursor=jump 300",
+  "shot menu",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 50",
+  "press a",
+  "until battle menu mario 1800",
+  "wait 30",
+  "shot turn2",
+  "end"
+ ],
+ "expect_shots": [
+  "menu",
+  "turn2"
+ ],
+ "log_must": [
+  "^\\[alone\\] Mario goes alone: the partner rests \\(partner 1\\)",
+  "^\\[alone\\] battle: Mario fights alone \\(no partner unit\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\*\\*\\* crash",
+  "font: no glyph for",
+  "until battle menu partner"
+ ],
+ "timeout": 400
+}

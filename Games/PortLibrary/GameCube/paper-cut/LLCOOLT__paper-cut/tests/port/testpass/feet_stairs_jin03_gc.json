@@ -1,0 +1,58 @@
+{
+ "desc": "Feet on stairs (reported: 'collision on stairs and everything still wrong'), the GameCube look: Creepy Steeple, jin_03's front flight (z 110..180, 25-high steps, a jump each): stills on the floor and on the first two steps. Mario's feet must sit on the treads as in the GameCube look's twin row (feet_stairs_jin03_gc); the pair is judged side by side",
+ "groups": [
+  "feet_stairs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "jin_03",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_levels_060": 1,
+  "remake_look": 0,
+  "remake_menus": 0,
+  "remake_rooms": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "goto 80 0 145",
+  "wait 30",
+  "where",
+  "shot s1_floor",
+  "stick -127 0 4 a",
+  "stick -127 0 18",
+  "wait 20",
+  "where",
+  "shot s2_step1",
+  "stick -127 0 4 a",
+  "stick -127 0 18",
+  "wait 20",
+  "where",
+  "shot s3_step2",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[remake3d\\] placement: ",
+  "\\[remake3d\\] probes: ",
+  "\\*\\*\\* crash",
+  "OSPanic"
+ ],
+ "timeout": 420
+}

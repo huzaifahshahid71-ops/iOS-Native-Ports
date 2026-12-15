@@ -1,0 +1,41 @@
+{
+ "desc": "Effect blending at 120 Hz, Boggly Woods (win_01): every in-between frame checked ($TTYD_INTERP_CHECK); the old blend-every-float guess named by its [interp-check] guess lines (white streaks on a 120 Hz handheld, chapter 2)",
+ "groups": [
+  "interp",
+  "interp_check",
+  "streaks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "win_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2,1",
+  "TTYD_EXIT_FRAMES": 1800,
+  "TTYD_FRAMERATE": 120,
+  "TTYD_INTERP_CHECK": 1
+ },
+ "input": [
+  "wait 200",
+  "stick -127 0 60",
+  "stick 0 127 60",
+  "stick 0 -127 60",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[warp\\] frame \\d+: to win_01$",
+  "^\\[input\\] end$",
+  "^\\[interp-check\\] \\d+ in-between frames: [1-9]\\d* effect regions, [1-9]\\d* f32 words, 0 fails$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "\\[drawonce\\] FAIL",
+  "^\\[interp-check\\] FAIL",
+  "^\\[interp-check\\] .* [1-9]\\d* fails$"
+ ],
+ "timeout": 500
+}

@@ -1,0 +1,72 @@
+{
+ "desc": "Graduation, OFF: 'Second language under the text' left at Off (second_text 0, its default) with the European disc in the library: its row looked at where it is (General > Language), then the old Toad in Rogueport's plaza (his line is the disc's, gor_01_019_08) talked to: his window alone, nothing under it, no second language read at start. Shots: the row at Off, the window",
+ "groups": [
+  "labs_grad",
+  "grad_a",
+  "lab_second_text",
+  "labs_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "library": [
+  "eu"
+ ],
+ "new": true,
+ "settings": {
+  "second_text": 0,
+  "mode_on_cards": 0,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "General/Language/Second language under the text",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "240"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_off",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "until still 1200",
+  "wait 20",
+  "talk キノじい 2  # (2: its own A presses page the message away by 40) his own (the disc's) line: he stands up on the plaza's ledge (310 154 -190)",
+  "dev until message typed 300",
+  "wait 10",
+  "shot window_1",
+  "press_until_control b 900",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "row_off",
+  "window_1"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'General/Language/Second language under the text': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[dualtext\\]",
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 340,
+ "start": "gor_01.s405"
+}

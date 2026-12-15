@@ -1,0 +1,51 @@
+{
+ "desc": "Playtest2 (no partner in the field after a load): noparty_pm64_parakarry_save's file 1 loaded from the title's file select in a new launch: a Paper Mario 64 partner (Parakarry in Yoshi's place) out and drawn beside Mario",
+ "groups": [
+  "noparty",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "noparty_pm64_parakarry_save",
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "press_until_seq a 2 3000",
+  "press_until_control b 1500",
+  "wait 120",
+  "where",
+  "shot loaded",
+  "end"
+ ],
+ "expect_shots": [
+  "loaded"
+ ],
+ "log_must": [
+  "^\\[pm64\\] the field partner drawn as Parakarry",
+  "^\\[input\\] where: map '[a-z0-9_]+', .*partner 4 \\(Yoshi\\)",
+  "^\\[input\\] where partner: at ",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[story\\] STUCK",
+  "nothing drawn for partner pose",
+  "no room in the animation pool",
+  "not given to the game"
+ ],
+ "timeout": 360
+}

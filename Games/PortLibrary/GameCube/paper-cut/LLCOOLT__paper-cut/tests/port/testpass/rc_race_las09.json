@@ -1,0 +1,45 @@
+{
+ "desc": "Remake cameras: room load while the room scripts prep thread reads (las_09, story 405); the camera code must take the script lock (crash in rtScriptSetup/resetAll before)",
+ "groups": [
+  "remake_cam"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "las_09",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FLOORBEND": "0"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 240",
+  "shot stand",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "stand"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "bad_alloc",
+  "Unhandled exception"
+ ],
+ "timeout": 300,
+ "new": true
+}

@@ -1,0 +1,285 @@
+# Legacy tables for earlier Android save states
+
+Android versions before v0.11.9 saved their save states with a format 2
+symbols record. That record could not name the words that point into the
+program's read-only data (texts) or the page addresses that threads keep in
+registers. This version can still read such a state. It names those words
+again at load time, using a table of the version that saved the state
+(`port/platform/state_legacy.h`, issue 217).
+
+Android versions from v0.11.9 on save format 3 records, which name those
+words themselves, but their functions' code hashes are of the rules of their
+day (rules 2 up to v0.11.15). Rules 2 counted the linker's erratum 843419
+patch as code and lost some page registers, so a function the linker patched
+in only one of two builds hashed apart and its states took their checkpoint
+(every v0.11.15 state saved in a room with birds, in v0.11.16-rc8). A table of
+such a version (`record 3`) holds its symbol file and its functions' code
+hashes under rules 2 and the current rules: the load checks the record's
+hashes against the first and compares the second with this build's.
+
+The tables are made by `tools/state_legacy_table.py build` from the released
+APK. Each format 2 table is a folder holding these files, each under the
+repository's 256 KiB file cap:
+
+- the version's own symbol file;
+- its sections;
+- its read-only text runs, each marked when it starts a literal (the byte
+  before it is zero, or it is the first byte of `.rodata`). The table holds
+  only the runs' bytes, so the loader cannot see the byte before a run. The
+  manifest's `text_index 2` names this format and `lstarts` counts the
+  marked runs. The game refuses a table without `text_index 2` and says it
+  must be rebuilt;
+- its functions' code hashes;
+- every ADRP's verdict (`carry.z`): whether a paused thread can hold the page
+  it makes, judged on the version's own instructions (an ADD's immediate,
+  which the code hash masks, decides whether it copies the page). When the
+  ADRPs a state names make two pages in this build, the load keeps only
+  those.
+
+A format 3 table (`record 3`, `hash_verify_rules 2` in its manifest) holds the
+code hashes and the ADRPs' verdicts alone, about 170 KB (`build
+--hashes-only`). The newest release's
+also keeps its symbol file (about 240 KB more): the package gate names the
+functions by it. When that symbol file has pool lines (the merged constant
+pools, from v0.12.2 on), the newest release's table also keeps `ro.z`: each
+named `.rodata` symbol's and each pool piece's address, size and contents hash,
+which the package gate compares. A table built with the release's link map
+(`build --map`) also has `strings <offset> <size>` lines in its manifest (the
+release's merged strings, `<internal>:(.rodata.str1.1)`, from the image's
+start), which the load uses for the literal rule below, and `rohold.z`: the
+read-only windows the release's states hold by construction (below), which
+the package gate judges. `check` enforces all of this.
+
+`index.txt` lists the tables. Each line gives the platform, the kind, the
+folder and the commit text that the version's states carry.
+
+| Table | Kind | Source APK | SHA-256 of the APK | States' commit |
+| --- | --- | --- | --- | --- |
+| `v0.11.7-android` | release | `ico-pc-v0.11.7-android.apk` | `334f04819472b1353de45e0b0cfd52f103252fe50226f4df793f2baed3c2939a` | `v0.11.6-183-g66d9d0dcba` |
+| `v0.11.8-android` | release | `ico-pc-v0.11.8-android.apk` | `7b474d9be4e9fece3ebed6fbc199d00c652f0f7b279646c828c3c8704a572485` | `v0.11.7-68-gaeb00e6100` |
+| `v0.11.8-rc4-android` | rc | `ico-pc-v0.11.8-rc4-android.apk` | `10e43ab4ff7f2d93ab3a050e508ea7ead33494bf48c7c5cc560ba9c0b16afa3a` | `v0.11.7-66-gaf8507442c` |
+| `v0.11.9-android` | release, record 3 | `ico-pc-v0.11.9-android.apk` | `9c154b381b75cdd14bccf897183aaebf392b1ffb7d5f8374ae4f0a6e574f6bd0` | `v0.11.8-68-g96fd7c099a` |
+| `v0.11.10-android` | release, record 3 | `ico-pc-v0.11.10-android.apk` | `e8c33123ef238ca24bb2d37b456af8c3bd9a34329e40daeb45504df6ad337fc9` | `v0.11.9-6-ge9bcc9d3ef` |
+| `v0.11.11-android` | release, record 3 | `ico-pc-v0.11.11-android.apk` | `9d4c5fd0853166b785a700b4c63c8fd5dbede13f19a8b91766d5d9f06e6e05b1` | `v0.11.10-23-g4832c07665` |
+| `v0.11.12-android` | release, record 3 | `ico-pc-v0.11.12-android.apk` | `bbed93af3b06a575bb7021d87ddc28c365d999e61f0a37918c814e0c7a5a5f9c` | `v0.11.11-29-ga42959af67` |
+| `v0.11.13-android` | release, record 3 | `ico-pc-v0.11.13-android.apk` | `f7a4ebeb50e436c74ae69d97e99c272995ba7999d6f3f3c89eb1439aa118c821` | `v0.11.12-69-g0c585e991a` |
+| `v0.11.14-android` | release, record 3 | `ico-pc-v0.11.14-android.apk` | `13b2b65d24aa0c019890262c8befa21ddf505743982b1f1041854567dae5634e` | `v0.11.13-42-g0aaa7ac704` |
+| `v0.11.15-rc6-android` | rc, record 3 | `ico-pc-v0.11.15-rc6-android.apk` | `e700519208ecd4b09ba0fff39ba849821674f8bf472fd85f3c913142db249444` | `v0.11.14-58-g5ccc7f8365` |
+| `v0.11.15-android` | release, record 3 | `ico-pc-v0.11.15-android.apk` | `2efb30eea372cbc52b2a6dde95d101ec3bf9f79507d6260878cd019b0836fc36` | `v0.11.14-94-g5396fcfcd2` |
+| `v0.11.16-android` | release, record 3 | `ico-pc-v0.11.16-android.apk` | `38b849f2217e7bd5af858dc29b041ee71eb68233b97fb287f83875cced66fe93` | `v0.11.15-68-g7164bbdf4e` |
+| `v0.12.0-android` | release, record 3 | `ico-pc-v0.12.0-android.apk` | `9ac93f7001bab69feb6b9c86c16867b26f6ab3c6ced9d9fc3dac854d3f122709` | `v0.11.16-843-gb25a043a05` |
+| `v0.12.1-android` | release, record 3 | `ico-pc-v0.12.1-android.apk` | `7e6ad571ae84d06f3a953daac387c942f7272bb999633a9f3200b24fc75bfd6e` | `v0.12.0-504-g918e4ec717` |
+| `v0.12.2-android` | release, record 3 | `ico-pc-v0.12.2-android.apk` | `b69bf5531aed9208ed5eea414514464c868800e1e1e8a71579096345672074ec` | `v0.12.1-150-g892ba242fc` |
+| `v0.12.3-android` | release, record 3 | `ico-pc-v0.12.3-android.apk` | `7235eeff5eca03c6245e9367a86266a09a0ff431001cd566824786a95ace8b7b` | `v0.12.2-150-g78ab24a6c1` |
+| `v0.12.4-android` | release, record 3 | `ico-pc-v0.12.4-android.apk` | `e59bba15fe837a9385e9a9438aa755211db2c40c496cda9b70aaaf3865a6d87e` | `v0.12.3-80-g9c8a8461a8` |
+
+Every table holds code hashes of rules 3. The release APKs of v0.11.7 to
+v0.11.13 came from the project's GitHub release pages (v0.11.7's and v0.11.8's
+SHA-256 equal the ones their first tables recorded; rebuilt, their other files
+came out byte for byte the same). `v0.11.15-rc6-android` is the release
+candidate the owner's test states came from; like rc4's it ships in release
+candidate APKs only.
+
+The newest release's table keeps the release's symbol file for the package
+gate. A symbol file over the repository's size cap for one file is kept in two
+parts, `syms.gzip` and `syms.gzip.1` (v0.12.4's is 373,001 bytes): the bytes of
+the two together are the release's file.
+
+## Which versions have a table
+
+A version gets a table only when its game data layout hash equals this
+version's (`0x7e3463baa76b43a8`): v0.11.7 and every later release qualify
+(each release package from v0.11.9 to v0.12.4 passed the layout gate under
+that hash).
+Versions up to v0.11.6 have another layout, so their states are refused for
+that reason whether or not a table exists.
+
+`layout.txt` records that hash. `tools/package_android.sh` fails an Android package whose
+layout hash differs (`tools/android_syms_lines.py layout`).
+
+`layout-windows-x64.txt` lists the game's data sections of the Windows build whose hash
+`layout.txt` records (`layout-windows-x64`): the range's start, the largest alignment, and each
+object's section with its offset and size (`tools/android_syms_lines.py layout-rows` on that
+build's link map). When `tools/package_win.sh` finds another hash, it compares the new map with
+this list and names the cause in its log. Write the list again whenever that hash is recorded
+again.
+
+## Release candidates
+
+A release candidate's table, such as rc4's, is packaged only into release
+candidate APKs (labels ending in `-rcN`, `android/app/build.gradle`). A
+release APK leaves it out.
+
+## Checks
+
+The `state_legacy_tables` test checks the files against their manifests
+(sizes, SHA-256, counts, address order, the text index's format and its
+literal-start count, the code hash rules). The `state_legacy` test loads every
+table with the game's own loader. The `state_legacy_gate` test runs the
+package gate over a fake pair of builds.
+
+## Making a table
+
+```
+python3 -I tools/state_legacy_table.py build --apk <the release APK> \
+    --commit <the commit text its states carry> --name <version>-android [--kind rc] \
+    [--record 3 [--hashes-only]] [--map <the release's link map>]
+```
+
+`--map` takes the release package's `dist/stage/android/ico_pc.map` (staged
+with the unstripped library it describes). A newest release table is built
+with it. A rebuild without it keeps the manifest's `strings` lines.
+
+`--record 3` for v0.11.9 and later. The commit text is the one the library
+holds (`git describe` of the build's commit, as `v0.11.14-94-g5396fcfcd2`).
+
+A table must be rebuilt whenever the code hash rules change
+(`port/platform/code_hash.h` `ICO_CODE_HASH_RULES`, `tools/code_hash_a64.py`)
+or the text index's format changes (`ICO_LEGACY_TEXT_INDEX` in
+`port/platform/state_legacy.h`, `TEXT_INDEX` in the tool). One whose APK is
+gone keeps its rules with a `hash_rules_kept <why>` line in its manifest
+(`check` refuses an older rules' table without one).
+
+After every Android release, add its `--record 3` table: the next release's
+package gate compares with it, and its states compare through it when the
+rules change again. The previous newest release's table then drops its symbol
+file (`build --hashes-only` again); each table adds about 170 KB to the
+APK.
+
+Keep the package's `dist/stage/android/` (the unstripped library and its
+link map) until the release's table is recorded. A lost map can be had back
+by building the Android package again at the release's commit with the
+release's tag hidden, so that `git describe` gives the commit text the
+release's library holds: the rebuilt APK's `lib/arm64-v8a/libmain.so` must
+have the released one's SHA-256 before its map is used. The table is still
+built from the released APK, whose SHA-256 the table above records.
+
+## The package gate on the game's code
+
+`tools/package_android.sh` runs `tools/state_legacy_table.py gate` after the
+layout gate. It hashes this build's game functions (the link map's `ico2/`
+and `ico/` objects) that can hold a paused frame (they reach
+`ico_fiber_yield` or make an indirect call) and compares them with the newest
+release table's hashes. One that differs while its source file did not change
+since that release (`git diff`) fails the package with its name and both
+hashes: that release's states saved inside it would go to their checkpoint
+for a change of the build, not of the game.
+
+What to do: find what differs. A linker patch or an instruction the rules
+misread is a gap in the hash rules; fix it in `port/platform/code_hash.c` and
+`tools/code_hash_a64.py` together (their shared corpus,
+`tools/test/code_hash_a64_corpus.txt`, and the `code_hash_corpus` test keep
+them equal) and rebuild the tables. Only a game code change made on purpose
+with no source change (a compiler or flag change) goes in `code_changes.txt`
+as `changed <table> <function> <hash>`, as `layout.txt` records a layout
+change made on purpose, knowing those states then take the checkpoint path.
+
+## The gate's other classes
+
+The same gate then fails the package where the load would refuse the newest
+release's states, and no wider. Each failure names the line that records the
+change in `code_changes.txt` if it was made on purpose, knowing those states
+then take the checkpoint path:
+
+| Class | What fails | The line that records it |
+| --- | --- | --- |
+| Port functions a paused game thread can sit in | a different hash (or a `not_position <name> <why>` line in `not_positions.txt` when no state saves inside it) | `changed <table> <function> <hash>` |
+| Save state blocks | a block gone, resized, or new and not `ICO_STATE_FRESH` | `block <table> <name> gone`, `block <table> <name> new` or `block <table> <name> <size>` |
+| The port's named data that the release's states hold by construction | a variable resized, or not found under its name with no `was` line for it | `resized <table> <key> <size>`, `gone <table> <key>` |
+| Read-only data of a repeated name held by construction | its contents (pointers masked) | `rodata <table> <key> <hash>` |
+| Read-only windows held by construction (`rohold.z`) | a text, a constant or a merged constant's piece the load would not find again | `window <table> <word offset>` |
+
+A key is the symbol's name, or `<file>:<name>` for a name the symbol file
+repeats.
+
+**Why the named data is judged by what a state holds.** A save names a
+variable in its record only when a live word of that state points into it
+(`port/platform/state_xbuild.c`, `ico_xb_finish`). At the load, a named
+variable that is missing, no longer the only one of its name, or of another
+exact size refuses the state (`ico_xb_check`). So the refusal depends on each
+state. The gate fails only on the variables a state holds by construction: an
+address that the code of a paused frame makes (a unit on the yield chain, but
+not one `not_positions.txt` proves is never paused at a save), an address the
+game's own code makes, a pointer of the game's initialised data, and every
+variable those point to in turn. A registered block's variable is never named
+this way, because the save leaves a word into a block to the block. Every
+other resized or missing variable is a note with a count: a state names one
+only when other port code stored its address in the arena, the game's data or
+a block.
+
+The package writes these held keys into the symbol file as `held <key>` lines
+(`state_legacy_table.py held`), and the next release's gate judges this
+release's states by them. A table without them (before v0.12.2) is judged by
+this build's held set. A variable gone there with no namesake here is listed
+as not judged.
+
+**Fixed instead of recorded:**
+
+- A variable that grew at its end, every old byte in place, goes in
+  `port/platform/state_grown.h`. The gate accepts the row, and the load keeps
+  those states (the old bytes are where they were).
+- A name that the release held once and this build repeats (a new file with
+  a static of the same name) gets its file in this build's symbol file, so
+  the release's record no longer finds it by name. The package writes a line
+  `was <old key> <old address> <old size> <new key>` (`state_legacy_table.py
+  was`), and the load finds the variable by it. The new key comes from the
+  release's `local <address> <file>` line (`tools/android_syms_lines.py
+  locals`, every static's file, from v0.12.2 on), which makes it exact. For
+  an older release it is the one namesake of the same symbol type and size
+  whose file defined the name in the release's tree. The reverse (a name
+  repeated there and held once here) comes from this build's own `local`
+  line. Where none of these settles it, there is no line, and the gate
+  judges the variable as gone.
+
+The gate sizes each block by the variable that the `sizeof` in its
+`ico_state_register` call names, in the release's tree (`git show` of its
+commit) and in this one. A call it cannot read that way (a name from an array,
+a size a function returns, a span of a struct) needs a line in `blocks.txt`:
+`block <name> <registering file> <variable's file> <variable> [fresh]`.
+
+The read-only contents are counted only against a table with `ro.z`. The load
+compares a unique name's contents not at all (its size only), and finds a
+text or a merged constant again by its bytes, so a changed text or a
+constant gone refuses only a state that holds a word into it. The gate counts
+those as notes. Against an older table it says that no contents are compared.
+
+A word inside a changed port function that only the saved plain data holds
+(the arena, the game's data, the blocks, the model tables: no thread's frame)
+does not refuse a state. The load keeps it as it is, so the gate does not
+check those functions.
+
+## Texts and the literal rule
+
+A save names a word that points at a text by a window of the bytes around
+it, grown on both sides until it is unique in the saving build's read-only
+data (`port/platform/state_xbuild.c`, `grow_window`). A short text such as
+`"0"` takes its neighbours into the window. The linker merges every literal
+of the program into one section and orders them anew whenever a literal is
+added or removed, so the window can be gone while the text itself still
+exists: a v0.12.2 state saved in a message wait held the address of `"0"`
+next to `"Xbox"`, and a new `"stop-color"` came between them.
+
+The literal rule finds such a text again by its whole literal: the bytes
+from the word to the first zero byte, at a literal start (the byte before it
+zero) or as the tail of a longer literal (the linker may share one literal's
+tail with another). It applies only when the saving build's table proves the
+word lay in its merged strings (the manifest's `strings` lines, from the
+image's start): there every literal is a whole C string, so any copy of it
+holds the same text, and a pointer at one reads the same bytes as a pointer
+at another. The load counts these in its "found again" line. A table without
+`strings` lines leaves its texts to their windows alone, and the load says
+so.
+
+**The read-only windows held by construction.** `build --map` records the
+windows the release's save would make for every read-only address a state
+holds by construction: one the code of a paused frame or the game's own code
+makes (an ADRP and its ADD, or an ADR), but one made only into registers a
+call clobbers before the next call (AAPCS64's x0 to x18, never stored or
+passed), the targets of the relative lookup tables those make, and the
+read-only addresses of the data they reach. The gate runs the load's own
+window rules on each against this build (the window once, the identical
+twins, the merged constant's piece, the literal rule when this tree's
+`state_xbuild.h` defines `ICO_XB_LITERAL_RULE`, and the bytes from the word
+on found once) and fails on every one the load would refuse, naming the text
+or the bytes, the function that makes it and the `window` line that records
+it.

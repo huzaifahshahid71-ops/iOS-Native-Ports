@@ -1,0 +1,39 @@
+{
+ "desc": "Brothers mode without Luigi as the partner (the default): a Petal Meadows battle has Goombella and Luigi both, Luigi with Mario's HP; nothing of the partner option acts",
+ "groups": [
+  "brothers",
+  "brothers_partner"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 0
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "wait 2400",
+  "end"
+ ],
+ "log_must": [
+  "\\[brothers\\] Luigi in the battle \\(unit \\d+, HP \\d+/\\d+, FP"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "Luigi fights in the partner's place",
+  "out in Luigi's place"
+ ],
+ "timeout": 300
+}

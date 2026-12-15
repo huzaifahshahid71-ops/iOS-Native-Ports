@@ -1,0 +1,61 @@
+{
+ "desc": "Players 3 and 4's moves, a Paper Mario 64 look on the companion (T20, Watt's part; Goombario's Tattle and Parakarry's trade of places are the field-move and baton rows'): PM64 ROM linked, the partners on, Moves for all on. Goombella out, Ms. Mowz joined: player 3's companion is Ms. Mowz, drawn as Watt (their card's strip, right of Ms. Mowz). Player 3's X lights her at the companion: the hidden blocks near her spark and show, see-through; no fog change; X again puts it out, and a room change puts it out too. Petal Meadows' hidden block room",
+ "groups": [
+  "coop",
+  "p34",
+  "pm64x",
+  "p34_field",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1,7",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 1600,
+  "TTYD_P3_PRESS": "start@300,a@340,right+full@380+3,start@440,down+full@455+25,x@700,x@1000,x@1100"
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1,
+  "pm64_field": 0,
+  "coop_moves": 1
+ },
+ "input": [
+  "wait 60",
+  "wait 700 # timed: TTYD_P3_PRESS count frames from the script's first step",
+  "shot 01_lit",
+  "wait 300",
+  "shot 02_out",
+  "wait 120",
+  "shot 03_lit_again",
+  "wait 200",
+  "end"
+ ],
+ "expect_shots": [
+  "01_lit",
+  "02_out",
+  "03_lit_again"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[pm64\\] Watt: her light on at the companion \\(slot \\d\\)",
+  "\\[pm64\\] Watt: her light at the companion off \\(its player's X\\)",
+  "\\[pm64\\] Watt: her light on at the companion(.*\n)*.*\\[pm64\\] Watt: her light on at the companion"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] Watt: \\S+'s fog",
+  "\\[pm64\\] Watt: in Mario's hands",
+  "OSPanic",
+  "\\bassert"
+ ]
+}

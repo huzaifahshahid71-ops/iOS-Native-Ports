@@ -1,0 +1,109 @@
+#start map=jin_00 story=210 party=6,1,2,5,4 level=12 hp=30 fp=25 maxsp=400 sp=400 stars=15 items=ITEM_SUPER_BOOTS,ITEM_SUPER_HAMMER,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_TUBE_CURSE,ITEM_SUPER_SHROOM,ITEM_SUPER_SHROOM,ITEM_HONEY_SYRUP flags=@rogueport_open,@ch2_sewers_cleared,GSWF_TIK04_SWITCH_PRESSED
+#end story=216 map=kpa_03
+#env TTYD_GOD_POWER=2 TTYD_AUTO_BATTLE_ITEMS=1 TTYD_AUTO_CHOICE=peach_aji_175_sel:1,peach_aji_179_sel:0,peach_aji_183_sel:2,peach_aji_185_sel:1,peach_aji_187_sel:2
+# RENUMBER at stitch: belongs after 59c, before 60 (59d sorts there already).
+# Full run, segment 59d: Doopliss again and the Ruby Star, then the interludes up to Bowser's sea stage. jin_00's
+# north door to jin_01, its red switch once (LSW 1 -1: jin_03's back flight), jin_03 up the back flight to the north
+# balcony (jin_00), west over its hole to n_bero_2: jin_04, 55's stairs to the jump stand: the attic, Doopliss's
+# second fight (211), his true form gone, the Ruby Star (212, 213). Then no presses (an A would answer TEC's quiz
+# before the auto-choice): the Shadow Sirens find Doopliss (usu_00, 214), Peach's quiz (aji_10/aji_17, 215: the
+# answers by TTYD_AUTO_CHOICE), Bowser at Keelhaul Key (muj_20, 216) and his blimp's crash: the sea stage (kpa_03).
+wait_seq 2 3000
+press_until_control a 3000
+walk_to -65 -235 900
+walk_to -65 -245 60
+stick -90 90 3
+wait 10
+press a
+press_until_map a jin_01 1200
+press_until_control a 1200
+where
+walk_to 455 10 900               # jin_01's red switch once: LSW 1 = -1
+stick 127 0 3
+wait 10
+press b
+wait 30
+press_until_control a 1200
+walk_to 315 25 900               # its south door (s_bero_2): jin_03
+walk_to 315 40 60
+stick 90 -90 3
+wait 10
+press a
+press_until_map a jin_03 1200
+press_until_control a 1200
+walk_to 80 -155 600              # the back flight (z -190..-120)
+walk_to 70 -155 60
+stick -127 0 4 a
+stick -127 0 18
+stick -127 0 4 a
+stick -127 0 18
+stick -127 0 4 a
+stick -127 0 18
+stick -127 0 4 a
+stick -127 0 18
+stick -127 0 4 a
+stick -127 0 18
+stick -127 0 4 a
+stick -127 0 18
+stick -127 0 4 a
+stick -127 0 18
+stick -127 0 4 a
+stick -127 0 18
+walk_to -170 -155 120            # w_bero1: the north balcony (e_bero_1)
+stick -127 0 10
+wait 10
+press a
+press_until_map a jin_00 1200
+press_until_control a 1200
+walk_to 300 -185 600             # west along it (a Boo fight on the way)
+walk_to 0 -185 600
+walk_to -290 -185 600            # the hole at x -350..-310: a running jump
+stick -127 0 4
+stick -127 0 30 a
+walk_to -435 -225 600            # n_bero_2 (opened in 54)
+walk_to -435 -232 60
+where
+stick 0 127 3
+wait 10
+press a
+press_until_map a jin_04 1200
+press_until_control a 1200
+walk_to 130 80 300              # up the stairs
+walk_to 135 -10 300
+walk_to 130 -80 300
+walk_to -100 -80 300
+walk_to -115 0 300
+walk_to -115 140 300
+walk_to -50 150 300
+walk_to 30 150 300
+walk_to 110 130 300
+walk_to 110 60 300
+walk_to 110 -10 300
+walk_to 110 -40 300
+walk_to 90 -60 300
+walk_to -100 -60 300
+walk_to -100 0 300
+walk_to -100 90 300
+walk_to -40 115 300
+walk_to 20 110 300
+walk_to 100 90 300
+walk_to 100 20 300
+walk_to 100 -40 300
+walk_to -80 -40 300
+walk_to -100 30 300
+walk_to -75 90 300
+walk_to -75 100 120              # the jump stand: the attic, Doopliss again (211)
+wait 120
+where
+press_until_story a 211 20000
+where
+press_until_story a 213 20000
+where
+wait_map kpa_03 50000            # (no presses: the Sirens, Peach's quiz, Bowser at Keelhaul Key, 214-216)
+where
+wait 300
+press_until_control a 3000       # Bowser's stage intro (A: a jump at most)
+where
+where npcs
+save
+end

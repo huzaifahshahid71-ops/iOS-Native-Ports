@@ -1,0 +1,140 @@
+{
+ "desc": "Link the remake (Lab remake_music) from the Start menu, the way a player does: Settings tab, Audio > Soundtrack, A on Remake music (its panel: Folder None, Tracks matched, Pick the folder, Look again), down twice to Pick the folder, A; the picker answers with a synthetic extracted folder made at test time (TTYD_REMAKE_PICK, tools/port/make_nx_audio_test.py: no remake data) holding a little-endian DSP-ADPCM BFSTM named as the remake names Rogueport's theme, a BARS archive of two BWAVs named in their AMTAs (the remake's first battle theme and BGM_STG1_NOK1), a big-endian PCM16 BFSTM named after a game track, a Switch Opus file named as the remake names Petal Meadows' track (tools/port/make_nx_opus_test.py) and a packed game file that must stay unopened; the check finds 5 playable sounds, matches them, says so in the game's own notice window, and the panel shows the folder and the tracks matched",
+ "groups": [
+  "audio",
+  "remake_music",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/make_nx_audio_test.py",
+   "args": [
+    "--kind",
+    "bfstm",
+    "--codec",
+    "dsp",
+    "--seconds",
+    "3",
+    "--loop",
+    "24000",
+    "96000"
+   ],
+   "dest": "remake_dump/romfs/Sound/Resource/Stream/#he03a73a4ee66f031.bfstm"
+  },
+  {
+   "script": "tools/port/make_nx_audio_test.py",
+   "args": [
+    "--kind",
+    "bars",
+    "--codec",
+    "dsp",
+    "--seconds",
+    "2",
+    "--loop",
+    "4800",
+    "48000",
+    "--names",
+    "#h70e8ed1748415b47,BGM_STG1_NOK1"
+   ],
+   "dest": "remake_dump/romfs/Sound/Resource/BgmPack.bars"
+  },
+  {
+   "script": "tools/port/make_nx_audio_test.py",
+   "args": [
+    "--kind",
+    "bfstm",
+    "--codec",
+    "pcm16",
+    "--big-endian",
+    "--seconds",
+    "1"
+   ],
+   "dest": "remake_dump/romfs/Sound/Resource/Stream/BGM_EVT_HAPPY1.bfstm"
+  },
+  {
+   "script": "tools/port/make_nx_opus_test.py",
+   "args": [
+    "--seconds",
+    "2"
+   ],
+   "dest": "remake_dump/romfs/sound/stream/#h9da731b8cbce84a6.opus"
+  },
+  {
+   "script": "tools/port/make_nx_audio_test.py",
+   "args": [
+    "--kind",
+    "packed"
+   ],
+   "dest": "remake_dump/game.nsp"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_PARTY": "1",
+  "TTYD_REMAKE_PICK": "remake_dump",
+  "TTYD_PAUSE_ROW": "Audio/Soundtrack/Remake music",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot link_row",
+  "press a",
+  "wait 30",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 20",
+  "shot link_pick",
+  "press a",
+  "wait 60",
+  "shot link_found",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "shot link_notice_after",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "link_row",
+  "link_pick",
+  "link_found"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Audio/Soundtrack/Remake music': the cursor on it",
+  "^\\[remake\\] picker \\(TTYD_REMAKE_PICK\\): .*remake_dump$",
+  "^\\[remake\\] folder picked: .*remake_dump$",
+  "^\\[remake\\] folder: 5 music files, 5 playable, [0-9]+ of the game's tracks matched, 0 \\.txtp loops, packed game files left unopened$",
+  "^\\[remake\\]   #he03a73a4ee66f031: by the map$",
+  "^\\[remake\\]   #h70e8ed1748415b47: by the map$",
+  "^\\[remake\\]   BGM_STG1_NOK1: BGM_STG1_NOK1$",
+  "^\\[remake\\]   BGM_EVT_HAPPY1: BGM_EVT_HAPPY1$",
+  "^\\[remake\\]   #h9da731b8cbce84a6: by the map$",
+  "^\\[remake\\] link: [0-9]+ of the game's tracks; Music found: the game's tracks it matches play from it\\.$"
+ ],
+ "log_must_not": [
+  "can't be played",
+  "game\\.nsp"
+ ],
+ "timeout": 240
+}

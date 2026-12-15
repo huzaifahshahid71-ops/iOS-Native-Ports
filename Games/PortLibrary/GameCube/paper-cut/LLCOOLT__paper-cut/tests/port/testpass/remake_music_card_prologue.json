@@ -1,0 +1,43 @@
+{
+ "desc": "The chapter card (sys_01 from prologue) with the remake's soundtrack: its jingle (BGM_FF_STG_START1) is the remake's and heard on the card, then A to the chapter's first room (gor_10)",
+ "groups": [
+  "audio",
+  "remake_music_chapters"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "sys_01,prologue",
+  "TTYD_STORY": "3",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "input": [
+  "wait 420",
+  "where bgm",
+  "where",
+  "press_until_map a gor_10 3000",
+  "wait 300",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end",
+  "^\\[music\\] BGM_FF_STG_START1: Remake: ",
+  "^\\[input\\] where bgm: 1 heard: BGM_FF_STG_START1 \\(channel \\d\\)$",
+  "^\\[input\\] where: map 'gor_10'"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300
+}

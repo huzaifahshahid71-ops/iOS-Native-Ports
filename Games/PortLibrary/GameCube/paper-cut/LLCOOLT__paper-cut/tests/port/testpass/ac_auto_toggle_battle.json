@@ -1,0 +1,66 @@
+{
+ "desc": "Automatic action commands turned on mid-battle by its binding (#89's follow-up; K bound for the test): assists off, at Petal Meadows (hei_00, battle 4, foe kept alive) K at Mario's command turns them Automatic, then Power Bounce lands every bounce on its own and stops at 10 (the #89 cap), and the partner's turn comes",
+ "groups": [
+  "ac_auto"
+ ],
+ "new": true,
+ "settings": {
+  "ac_attack_assist": 0,
+  "ac_guard_assist": 0,
+  "background_input": 1,
+  "bind_ac_auto_key": 14
+ },
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "timeout": 400,
+ "input": [
+  "wait 60",
+  "practice wear 0xF1",
+  "practice wear 0xF2",
+  "maxfp 50",
+  "fp 50",
+  "battle 4",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "fp 50",
+  "wait 30",
+  "key K",
+  "wait 20",
+  "shot notice",
+  "press a",
+  "wait 30",
+  "stick 0 -127 3",
+  "wait 12",
+  "stick 0 -127 3",
+  "wait 12",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "shot bouncing",
+  "wait_command partner 3000",
+  "shot partner_turn",
+  "wait 10",
+  "end"
+ ],
+ "expect_shots": [
+  "notice",
+  "bouncing",
+  "partner_turn"
+ ],
+ "log_must": [
+  "^\\[ac auto\\] Automatic action commands: on$",
+  "^\\[ac\\] bounce 10: soft cap \\d+, auto 1",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[ac\\] bounce (1[1-9]|[2-9]\\d|\\d{3,}):",
+  "OSPanic"
+ ]
+}

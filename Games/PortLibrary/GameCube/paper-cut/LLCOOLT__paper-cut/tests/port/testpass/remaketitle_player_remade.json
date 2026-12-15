@@ -1,0 +1,103 @@
+{
+ "desc": "Remake title while the remake's 2D sets are made again as the game starts (their ready.txt naming another folder, as when the linked folder moved): the GameCube title while they are made, then, with the title menu up and no room or toggle in between, the remake's title, logo and characters come in on the title itself once the sets are whole; Play onto the file select",
+ "groups": [
+  "remake_2d",
+  "remake_title"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720
+ },
+ "input": [
+  "wait 2",
+  "wait_seq 1 2000",
+  "wait 600",
+  "shot title_while_made",
+  "press start",
+  "wait 120",
+  "shot title_menu_while_made",
+  "wait 600",
+  "shot title_wait_0",
+  "wait 600",
+  "shot title_wait_1",
+  "shot clip_start",
+  "wait 600",
+  "shot title_wait_2",
+  "wait 600",
+  "shot title_wait_3",
+  "wait 600",
+  "shot title_wait_4",
+  "wait 600",
+  "shot title_wait_5",
+  "shot title_menu",
+  "press a",
+  "wait 30",
+  "shot curtain",
+  "wait_seq 6 900",
+  "wait 60",
+  "dev until message none 1200",
+  "wait 60",
+  "shot file_select",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "title_while_made",
+  "title_menu_while_made",
+  "title_menu",
+  "curtain",
+  "file_select"
+ ],
+ "log_must": [
+  "^\\[remake art\\] windows: made by itself \\(while the game runs\\)",
+  "^\\[remake art\\] registered at a quiet frame: icons on, windows on",
+  "^\\[remake layout\\] ui/demo/#hdbf7db944c2ea8c5.bfres.zst: read",
+  "^\\[remake title\\] on the stage: [1-9][0-9]* of [0-9]+ characters"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "^\\[movie\\] opening: playing"
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 1280,
+  "max_mb": 60,
+  "audio": true,
+  "feature": "Remake title (sets made again at start)",
+  "shows": "boot -> title -> Play -> file select"
+ },
+ "black_ok": [
+  "clip_start"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/user_text_file.py",
+   "args": [
+    "C:/moved/remake"
+   ],
+   "dest": "textures/_remake/ui-t61/ready.txt"
+  },
+  {
+   "script": "tools/port/user_text_file.py",
+   "args": [
+    "C:/moved/remake"
+   ],
+   "dest": "textures/_remake/icons-t10/ready.txt"
+  }
+ ]
+}

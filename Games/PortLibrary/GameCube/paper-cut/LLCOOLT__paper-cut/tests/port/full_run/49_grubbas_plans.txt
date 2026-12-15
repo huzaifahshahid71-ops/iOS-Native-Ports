@@ -1,0 +1,156 @@
+#start map=tou_07 story=158 party=5,1,2,4 level=9 hp=20 fp=15 coins=268 maxsp=300 sp=300 stars=7 items=ITEM_HAMMER,ITEM_SUPER_HAMMER,ITEM_BOOTS,ITEM_SUPER_BOOTS,ITEM_MAGICAL_MAP,ITEM_PAPER_CURSE,ITEM_PLANE_CURSE,ITEM_DIAMOND_STAR,ITEM_EMERALD_STAR flags=@rogueport_open,@ch2_sewers_cleared,18,37,46,250,1187,1188,1189,1191,1197,1212,1213,1339,1343,1344,2392,2394,2395,2396,2397,2398,2402,2405,2406,2407,2408,2409,2410,2411,2412,2413,2416,2425,2426,2435,2437,2438,2439,2440,2442,2443,2446,2448,2465,2466,2467,2468,2469,2470,2471,2472,2473,2474,2475,2476,2477,2478,2479,2480,2481,2482,2483,2484,2486,2509,2510,2511,2512,2522,2529,2530,2532 gsw=8:10,9:252,10:91,11:154,12:128,501:0,503:1,504:255,505:1,506:9,507:8,511:10,512:231,513:181,514:92,515:136,519:249,521:211,523:188,525:178,527:162,529:157,531:142,533:131,535:116,537:117,539:96,541:82,543:86,545:63,547:56,549:42,551:40,553:29,555:19,557:22,561:4,580:0
+#end story=163 map=tou_05
+#env TTYD_GOD_POWER=2 TTYD_GLITZ_RULE=none
+# Full run, segment 49: the champion's room (tou_07, 158). The air duct's cover win_kabe (x 148, y 80..130, z
+# -120..-70: the east wall, 80 up) is level with the top of the shelf tana_i1 (y 80, x 105..150, z -145..-65), and
+# Mario jumps 37: up the west stands (the disc: dai_6/dai_4 10-20 at x -75..-55, dai_3 25 at x -105..-80, z -150..-100;
+# dai_2 55 at x -145..-100, z -100..-70; dai_1 80 at x -150..-110, z -150..-100), then Yoshi (swap_to 4) flutters
+# east at y 80 along the back wall: dai_1 -> the ledge pCube113 (80, x -30..30, z -150..-130) -> the shelf. Off him,
+# the Super Hammer's spin at the cover (CASE_COND_HAMMER_2, evt_dakuto: 159; a plain hammer or A only rattles it);
+# behind it e_bero (x 150): the duct passage tou_13. East past x -120 the partner's remark (160), past x 75 Grubba's
+# voice through the wall (161); the exit cover deguti (x 199) breaks to the spin too (162). Into Grubba's office
+# (tou_05; the duct's grate falls, evt_dakuto): round the desk (x 50..100, z -36..38, top 25) by its north side to
+# the drawer a_hikidasi_H (x 90..100, z 21..49) on its east side, A facing west: the machine's blueprints, Grubba
+# catches Mario and flees (evt_takurami, 163).
+wait_seq 2 3000
+press_until_control a 3000
+where
+swap_to 4                        # Yoshi
+wait 30
+walk_to -45 -90 600              # south-east of the stands
+walk_to -65 -85 120
+stick 0 127 14 a                 # north up onto dai_6 (10, z -95..)
+wait 30
+where
+walk_to -65 -110 60
+stick -127 0 14 a                # west up onto dai_3 (25, x -105..-80)
+wait 30
+where
+walk_to -97 -104 60              # its south-west corner
+stick -90 -90 14 a               # south-west up onto dai_2 (55, x -145..-100, z -100..-70)
+wait 30
+where
+walk_to -125 -80 60
+stick 0 127 14 a                 # north up onto dai_1 (80, x -150..-110, z -150..-100)
+wait 30
+where
+walk_to -130 -140 60             # its north-east part, in line with the ledge (z -150..-130)
+walk_to -140 -140 60
+press x                          # Yoshi: ride
+wait 60
+stick 127 0 5                    # east, a run-up
+stick 127 0 10 a                 # A while still on dai_1: the flutter, east over x -110..-30 (~109 in 70 frames, 46a)
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+wait 30
+where                            # on the ledge pCube113 (x -30..30, y 80)?
+stick 127 0 10                   # east along it (ridden ~1.5x Mario's run: to about x 10; its edge is 30)
+stick 127 0 10 a                 # the flutter again, east over x 30..105
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+stick 127 0 10 a
+wait 30
+where                            # on the shelf tana_i1 (x 105..150, y 80)?
+press b                          # off Yoshi
+wait 60
+walk_to 128 -95 120              # before the cover (x 148, z -120..-70)
+hold right 6                     # facing it
+where
+hold b 20                        # the Super Hammer: B held, the stick round, B let go
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 0 0 2 b
+wait 120
+press_until_story a 159 600      # the cover off (159)
+press_until_control a 3000
+where
+walk_to e_bero 900               # into the duct: tou_13
+press_until_map a tou_13 900
+press_until_control a 3000
+where
+walk_to -100 -5 900              # east past x -120: the partner (160)
+press_until_story a 160 1200
+press_until_control a 3000
+where
+walk_to 90 -5 900                # past x 75: Grubba's voice (161)
+press_until_story a 161 3000
+press_until_control a 3000
+where
+walk_to 175 -5 900               # before the exit cover deguti (x 199)
+hold right 6
+where
+hold b 20                        # the Super Hammer: B held, the stick round, B let go
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 127 0 3 b
+stick 90 90 3 b
+stick 0 127 3 b
+stick -90 90 3 b
+stick -127 0 3 b
+stick -90 -90 3 b
+stick 0 -127 3 b
+stick 90 -90 3 b
+stick 0 0 2 b
+wait 120
+press_until_story a 162 600      # the cover off (162)
+press_until_control a 3000
+where
+walk_to w_bero_ 1500             # out: Grubba's office (tou_05)
+press_until_map a tou_05 900
+press_until_control a 3000
+where
+walk_to -100 -90 900             # round the desk by its north side
+walk_to 120 -90 900
+walk_to 120 35 600               # east of the drawer a_hikidasi_H (x 90..100, z 21..49)
+walk_to 110 35 60
+hold left 6                      # facing it (west)
+where
+press a                          # the drawer: Grubba's plans (evt_takurami)
+press_until_story a 163 6000     # (163)
+press_until_control a 3000
+where
+save
+end

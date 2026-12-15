@@ -1,0 +1,64 @@
+{
+ "desc": "Players 3 and 4 with Luigi's partners: Goombella out with Mario, Bobbery and Jerry joined (TTYD_LUIGI_JOINED 4). Player 3's companion is Bobbery; on their card's Character strip they pick Jerry (PORT_STRIP_LUIGI 2, right after Bobbery: a copy on the companion, his look PORT_LOOK_LUIGI + 2 = 202, drawn as him through portLuigiSlotLook). In the Rogueport Sewers (tik_01) by the first cracked wall, player 3's X runs his host's job on the companion's own entry: Bobbery's bomb (coop_abilities_pc.c MV_BOMB, the game's own blast, portBomheiExplodeAt) opens the wall (GSWF_TIK01_WALL1_BOMBED). (Player 3 joins on the first X; the pick is made 30 frames later; the second X is Jerry's)",
+ "groups": [
+  "coop",
+  "p34",
+  "p34_field",
+  "luigi_partners",
+  "lpm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01,dokan_2",
+  "TTYD_STORY": 405,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SET_second_player": "1",
+  "TTYD_PARTY": "1,3",
+  "TTYD_LUIGI_JOINED": 4,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_P3_PICK": "luigi:2"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "second_player": 1,
+  "coop_moves": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 60",
+  "goto a_dom_kabe_1",
+  "wait 30",
+  "hold left 6",
+  "until still 900",
+  "wait 40",
+  "pad 3 x 2",
+  "wait 150",
+  "pad 3 right 25",
+  "wait 30",
+  "pad 3 x 2",
+  "wait 120",
+  "wait 200",
+  "where flag GSWF_TIK01_WALL1_BOMBED",
+  "end"
+ ],
+ "log_must": [
+  "\\[coop\\] player 3 picks Luigi's partner 2 \\(\\S*, on partner 3, a copy\\)",
+  "\\[coop\\] player 3's look: 202 on partner 3",
+  "\\[coop\\] P3's move: Bobbery's bomb starts \\(as \\S*, his host's job\\)",
+  "\\[coop\\] P3's Bobbery blows at .*: something gives way",
+  "\\[input\\] where flag GSWF_TIK01_WALL1_BOMBED \\(\\d+\\) = 1"
+ ],
+ "log_must_not": [
+  "another move runs",
+  "\\[coop\\] player 3's pick of Luigi's partner 2: not free",
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 400
+}

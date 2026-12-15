@@ -1,0 +1,64 @@
+{
+ "desc": "Archipelago built in, DeathLink in (docs/ARCHIPELAGO.md): the stand-in server sends a DeathLink from Luigi as soon as the client turns DeathLink on (slot data death_link 1; its ConnectUpdate, not a clock); it waits until Mario is free in gor_01, then goes through the game's own Game Over (his HP to 0, mario.c's check starts SEQ_GAME_OVER), and that Game Over isn't sent back as a death of his own. (The client now sees the Game Over sequence: it was behind the file's gate before, so no death ever went out and a taken one swallowed the next.)",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "420",
+    "--missing",
+    "78780004",
+    "--placements",
+    "78780004:77772124:1",
+    "--slot-data",
+    "{\"goal\": 1, \"remote_items\": 0, \"death_link\": 1}",
+    "--deathlink-on-tag"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "log_must": [
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "archipelago: DeathLink from Luigi: Luigi fell\\.",
+  "archipelago: DeathLink in: Mario's HP to 0",
+  "archipelago: DeathLink taken: Game Over",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "archipelago: DeathLink sent"
+ ],
+ "file_must": {
+  "user/ap_server.jsonl": [
+   "\"cmd\": \"ConnectUpdate\", \"tags\": \\[\"AP\", \"DeathLink\"\\]",
+   "standin:DeathLink"
+  ]
+ },
+ "timeout": 400,
+ "input": "tests/port/input/ap_deathlink_in.txt"
+}

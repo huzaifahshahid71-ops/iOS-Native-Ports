@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WHITE ALBUM2 · Install from PC</title>
+<style>
+:root{color-scheme:dark;background:#071017;color:#d2edf1;font:18px Georgia,serif}
+body{max-width:46rem;margin:9vh auto;padding:1rem}
+h1{letter-spacing:.08em}button{font:inherit;color:inherit;background:#123b48;border:1px solid #6ed2e0;padding:.55rem 1rem;border-radius:.25rem}
+button:disabled{opacity:.45}#drop{display:block;text-align:center;border:1px dashed #6ed2e0;background:#10212b;padding:2rem;margin:1rem 0}
+progress{width:100%;accent-color:#62cddc}p{line-height:1.5}
+</style>
+<h1>WHITE ALBUM2</h1>
+<h2>Install from PC</h2>
+<p>Choose your original Windows installation folder. Keep Game Setup open on your phone until the transfer finishes.</p>
+<div id="drop">Drop the game folder here<br><br><button id="choose">Choose folder</button></div>
+<input id="folder" type="file" webkitdirectory multiple hidden>
+<button id="send" disabled>Transfer to phone</button>
+<p id="status" role="status"></p>
+<progress id="progress" value="0" max="1" hidden></progress>
+<script>
+const input=document.querySelector('#folder'), statusLine=document.querySelector('#status');
+const drop=document.querySelector('#drop'), choose=document.querySelector('#choose'), send=document.querySelector('#send');
+const progress=document.querySelector('#progress');
+let files=[];
+function show(entries) {
+    files=entries;
+    send.disabled=!files.length;
+    statusLine.textContent=files.length ? files.length+' files found. WA2 will check the folder before transferring.' : 'No files found.';
+}
+choose.onclick=()=>input.click();
+input.onchange=()=>show([...input.files].map(file=>({file,path:file.webkitRelativePath})));
+drop.ondragover=event=>event.preventDefault();
+drop.ondrop=async event=>{
+    event.preventDefault();
+    const roots=[...event.dataTransfer.items].map(item=>item.webkitGetAsEntry?.()).filter(Boolean);
+    const selected=[];
+    async function scan(entry,path='') {
+        if(selected.length>=20000)throw Error('Choose a smaller folder containing one installation.');
+        const relative=path+entry.name;
+        if(entry.isFile) {
+            const file=await new Promise((resolve,reject)=>entry.file(resolve,reject));
+            selected.push({file,path:relative});
+            return;
+        }
+        if(entry.isDirectory && !entry.name.startsWith('.') && !['sav','saves','recovery'].includes(entry.name.toLowerCase())) {
+            const reader=entry.createReader();
+            for(;;) {
+                const children=await new Promise((resolve,reject)=>reader.readEntries(resolve,reject));
+                if(!children.length)break;
+                for(const child of children)await scan(child,relative+'/');
+            }
+        }
+    }
+    choose.disabled=true;
+    send.disabled=true;
+    try { for(const root of roots)await scan(root); show(selected); }
+    catch(error) { show([]); statusLine.textContent=error.message; }
+    finally {choose.disabled=false;}
+};
+async function post(path,body) {
+    const response=await fetch(path,{method:'POST',body});
+    const message=await response.text();
+    if(!response.ok)throw Error(message);
+    return message;
+}
+send.onclick=async()=>{
+    choose.disabled=send.disabled=true;
+    input.disabled=true;
+    drop.ondrop=null;
+    const chunk=16*1024*1024;
+    try {
+        statusLine.textContent='Checking the folder and storage space…';
+        const reply=await post('manifest',JSON.stringify(files.map(entry=>[entry.path,entry.file.size])));
+        const [edition,items]=reply.split('\n');
+        const indices=items.split(',').map(Number);
+        const size=indices.reduce((sum,index)=>sum+files[index].file.size,0);
+        if(!window.confirm('Install '+edition+'? This will transfer '+(size/1e9).toFixed(2)+' GB.')) {
+            statusLine.textContent=await post('cancel','');
+            return;
+        }
+        progress.max=size || 1;
+        progress.hidden=false;
+        let transferred=0;
+        for(const index of indices) {
+            const {file}=files[index];
+            for(let offset=0;;offset+=chunk) {
+                const data=file.slice(offset,offset+chunk);
+                await post('file?index='+index+'&offset='+offset,data);
+                transferred+=data.size;
+                progress.value=transferred;
+                statusLine.textContent='Sending game files · '+(transferred/1e9).toFixed(2)+' / '+(size/1e9).toFixed(2)+' GB';
+                if(offset+chunk>=file.size)break;
+            }
+        }
+        statusLine.textContent='Checking the installed files…';
+        statusLine.textContent=await post('finish','');
+    } catch(error) {statusLine.textContent=error.message+' Start a new transfer on your phone to retry.';}
+};
+</script>
+</html>

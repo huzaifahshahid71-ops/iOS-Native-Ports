@@ -1,0 +1,40 @@
+{
+ "desc": "Experimental: Item wheel saved on (TTYD_SET_lab_item_wheel=1, the old Labs key): in Controls its one row, Item wheel, where it is listed; no Labs tab",
+ "groups": [
+  "menus",
+  "launcher",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_TAB": "Settings",
+  "TTYD_SETTINGS_TABS_LOG": 1,
+  "TTYD_LAUNCHER_SHOT": "8:labs_switched_on",
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_LABS": null,
+  "TTYD_SETTINGS_TAB": "Controls",
+  "TTYD_SET_lab_item_wheel": "1"
+ },
+ "expect_shots": [
+  "labs_switched_on"
+ ],
+ "log_must": [
+  "\\[launcher\\] the captures made",
+  "\\[settings\\] Controls rows: .*\\| Item wheel \\|"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[settings\\] Labs rows: .*\\| Large text \\|",
+  "\\[settings\\] the launcher's tabs: .*\\bLabs\\b",
+  "\\[settings\\] Controls rows: .*\\| Quick item wheel \\|"
+ ],
+ "exit": "any",
+ "timeout": 300,
+ "disc": false
+}

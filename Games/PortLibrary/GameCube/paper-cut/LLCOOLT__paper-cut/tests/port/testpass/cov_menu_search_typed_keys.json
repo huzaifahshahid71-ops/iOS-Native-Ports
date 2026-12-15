@@ -1,0 +1,84 @@
+{
+ "desc": "Coverage 0.6.0, menu_search: Find by a typed name, keyboard only. A Mushroom, a Honey Syrup and a Fire Flower in the bag (the start save: setup) in Rogueport (gor_01, story 405); Start, Items, Y opens Find; A on Find opens the text entry, 'mush' typed, Enter: one match; down to it, A: back on the list with the cursor on the Mushroom. Shots: typed (the page with mush and its match), list",
+ "groups": [
+  "cov_060",
+  "lab_menu_search"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "start": "gor_01.s405.xa7e6cf",
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SET_lab_menu_search": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev wait 30",
+  "shot clip_start",
+  "dev key start 4",
+  "dev wait 60",
+  "dev until menu 120",
+  "dev wait 30",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key right 4",
+  "dev wait 20",
+  "dev key a 4",
+  "dev wait 40",
+  "dev key y 4",
+  "dev wait 40",
+  "shot page",
+  "dev key a 4",
+  "dev wait 40",
+  "dev text mush",
+  "dev wait 20",
+  "dev key enter 4",
+  "dev wait 40",
+  "shot typed",
+  "dev key down 4",
+  "dev wait 14",
+  "dev key down 4",
+  "dev wait 14",
+  "dev key a 4",
+  "dev wait 40",
+  "shot list",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "typed",
+  "list"
+ ],
+ "log_must": [
+  "\\[search\\] open \\(items\\): 3 of 3 shown",
+  "(?i)\\[search\\] find \"mush\": 1",
+  "\\[search\\] to item 148 \\(place 2\\)",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Find in item and badge menus",
+  "shows": "Find on the Items list: a name typed on the keyboard, its one match, back on the list on it"
+ }
+}

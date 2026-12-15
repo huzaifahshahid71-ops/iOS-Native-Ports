@@ -1,0 +1,64 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from texpacks_reload_gor_01: Texture pack list, step 2: a test pack made from texpacks_dump_gor_01's dump names (tinted checkers, no game pixels) in the textures folder, compressed to BC7 as it loads; at frame 400 a made-up magenta picture is saved over one of its textures (as a player saving an edit) and the watched folder rel",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 1100,
+  "TTYD_CACHE_DIR": "{out}/cache",
+  "TTYD_TEXPACKS_EDIT_AT": 400,
+  "TTYD_TEXPACKS_TOGGLE_AT": 700,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "input": [
+  "wait 350",
+  "shot packed",
+  "wait 250",
+  "shot edited",
+  "wait 150",
+  "shot off",
+  "wait 200",
+  "shot on",
+  "end"
+ ],
+ "expect_shots": [
+  "packed",
+  "edited",
+  "off",
+  "on"
+ ],
+ "texpack_from": "texpacks_dump_gor_01",
+ "texpack_scale": 2,
+ "timeout": 384,
+ "log_must": [
+  "^\\[texpacks\\] 0 packs on of [1-9]\\d*, 0 textures registered \\(BC7\\): none while the remake's look shows$"
+ ],
+ "log_must_not": [
+  "(?i)out of memory",
+  "(?i)device lost",
+  "(?i)validation error",
+  "texture_replacement: failed to load"
+ ],
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare"
+}

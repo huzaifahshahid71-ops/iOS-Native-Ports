@@ -1,0 +1,36 @@
+{
+ "desc": "Finding features: the registry's own checks in Rogueport (every game's features ready, one merged notice); one already on from its own row (Brothers mode) counts as used, so it is never told and leaves Things to try",
+ "groups": [
+  "discover"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "settings": {
+  "brothers_mode": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_DISCOVER": "1",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "wait 800",
+  "end"
+ ],
+ "log_must": [
+  "^\\[discover\\] ready brothers$",
+  "^\\[discover\\] used brothers$",
+  "^\\[discover\\] told play_as$",
+  "^\\[discover\\] notice #1 \\(\\d+\\): %d new things to try",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[discover\\] told brothers$",
+  "^\\[discover\\] notice #2"
+ ],
+ "timeout": 300
+}

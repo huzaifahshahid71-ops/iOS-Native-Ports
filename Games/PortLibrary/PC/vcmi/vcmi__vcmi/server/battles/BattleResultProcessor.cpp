@@ -1,0 +1,705 @@
+/*
+ * BattleResultProcessor.cpp, part of VCMI engine
+ *
+ * Authors: listed in file AUTHORS in main folder
+ *
+ * License: GNU General Public License v2.0 or later
+ * Full text of license available in license.txt file, in main folder
+ *
+ */
+#include "StdInc.h"
+#include "BattleResultProcessor.h"
+#include "battle/BattleInfo.h"
+
+#include "../CGameHandler.h"
+#include "../TurnTimerHandler.h"
+#include "../processors/HeroPoolProcessor.h"
+#include "../activities/ActivityProcessor.h"
+#include "BattleProcessor.h"
+#include "../activities/BattleActivities.h"
+
+#include "../../lib/GameLibrary.h"
+#include "../../lib/CStack.h"
+#include "../../lib/CPlayerState.h"
+#include "../../lib/IGameSettings.h"
+#include "../../lib/battle/SideInBattle.h"
+#include "../../lib/entities/artifact/ArtifactUtils.h"
+#include "../../lib/entities/artifact/CArtifact.h"
+#include "../../lib/entities/artifact/CArtifactFittingSet.h"
+#include "../../lib/gameState/CGameState.h"
+#include "../../lib/mapping/CMap.h"
+#include "../../lib/mapObjects/CGTownInstance.h"
+#include "../../lib/networkPacks/PacksForClientBattle.h"
+
+#include <vcmi/spells/Spell.h>
+
+BattleResultProcessor::BattleResultProcessor(CGameHandler * gameHandler)
+	: gameHandler(gameHandler)
+{
+}
+
+CasualtiesAfterBattle::CasualtiesAfterBattle(const CBattleInfoCallback & battle, BattleSide sideInBattle):
+	army(battle.battleGetArmyObject(sideInBattle))
+{
+	heroWithDeadCommander = ObjectInstanceID();
+
+	PlayerColor color = battle.sideToPlayer(sideInBattle);
+
+	auto allStacks = battle.battleGetStacksIf([color](const CStack * stack){
+
+		if (stack->summoned)//don't take into account temporary summoned stacks
+			return false;
+
+		if(stack->unitOwner() != color) //remove only our stacks
+			return false;
+
+		if (stack->isTurret())
+			return false;
+
+		return true;
+	});
+
+	// Hero whose army would consist only of units resurrected for this battle keeps one of them,
+	// otherwise a victorious hero would be removed from the map
+	const CStack * lastResurrectedStack = nullptr;
+	bool hasPermanentUnits = false;
+	for(const CStack * st : allStacks)
+	{
+		if(st->unitSlot() == SlotID::COMMANDER_SLOT_PLACEHOLDER && st->alive())
+			hasPermanentUnits = true;
+
+		if(!st->unitSlot().validSlot() || !st->alive())
+			continue;
+
+		if(st->health.available() > static_cast<int64_t>(st->health.getResurrected()) * st->getMaxHealth())
+			hasPermanentUnits = true;
+		else
+			lastResurrectedStack = st;
+	}
+
+	for(const CStack * stConst : allStacks)
+	{
+		// Use const cast - in order to call non-const "takeResurrected" for proper calculation of casualties
+		// TODO: better solution
+		auto * st = const_cast<CStack*>(stConst);
+
+		logGlobal->debug("Calculating casualties for %s", st->nodeName());
+
+		st->health.takeResurrected(!hasPermanentUnits && stConst == lastResurrectedStack);
+
+		if(st->unitSlot() == SlotID::WAR_MACHINES_SLOT)
+		{
+			auto warMachine = st->unitType()->warMachine;
+
+			if(warMachine == ArtifactID::NONE)
+			{
+				logGlobal->error("Invalid creature in war machine virtual slot. Stack: %s", st->nodeName());
+			}
+			//catapult artifact remain even if "creature" killed in siege
+			else if(warMachine != ArtifactID::CATAPULT && st->getCount() <= 0)
+			{
+				logGlobal->debug("War machine has been destroyed");
+				auto hero = dynamic_cast<const CGHeroInstance*> (army);
+				if (hero)
+					removedWarMachines.push_back (ArtifactLocation(hero->id, hero->getArtPos(warMachine, true)));
+				else
+					logGlobal->error("War machine in army without hero");
+			}
+		}
+		else if(st->unitSlot() == SlotID::SUMMONED_SLOT_PLACEHOLDER)
+		{
+			if(st->alive() && st->getCount() > 0)
+			{
+				logGlobal->debug("Permanently summoned %d units.", st->getCount());
+				const CreatureID summonedType = st->creatureId();
+				summoned[summonedType] += st->getCount();
+			}
+		}
+		else if(st->unitSlot() == SlotID::COMMANDER_SLOT_PLACEHOLDER)
+		{
+			if (nullptr == st->base)
+			{
+				logGlobal->error("Stack with no base in commander slot. Stack: %s", st->nodeName());
+			}
+			else
+			{
+				auto c = dynamic_cast <const CCommanderInstance *>(st->base);
+				if(c)
+				{
+					auto h = dynamic_cast <const CGHeroInstance *>(army);
+					if(h && h->getCommander() == c && (st->getCount() == 0 || !st->alive()))
+					{
+						logGlobal->debug("Commander is dead.");
+						heroWithDeadCommander = army->id; //TODO: unify commander handling
+					}
+				}
+				else
+					logGlobal->error("Stack with invalid instance in commander slot. Stack: %s", st->nodeName());
+			}
+		}
+		else if(st->base && !army->slotEmpty(st->unitSlot()))
+		{
+			logGlobal->debug("Count: %d; base count: %d", st->getCount(), army->getStackCount(st->unitSlot()));
+			if(st->getCount() == 0 || !st->alive())
+			{
+				logGlobal->debug("Stack has been destroyed.");
+				StackLocation sl(army->id, st->unitSlot());
+				newStackCounts.push_back(TStackAndItsNewCount(sl, 0));
+			}
+			else if(st->getCount() != army->getStackCount(st->unitSlot()))
+			{
+				logGlobal->debug("Stack size changed: %d -> %d units.", army->getStackCount(st->unitSlot()), st->getCount());
+				StackLocation sl(army->id, st->unitSlot());
+				newStackCounts.push_back(TStackAndItsNewCount(sl, st->getCount()));
+			}
+		}
+		else
+		{
+			logGlobal->warn("Unable to process stack: %s", st->nodeName());
+		}
+	}
+}
+
+void CasualtiesAfterBattle::updateArmy(CGameHandler *gh)
+{
+	if (gh->gameInfo().getObjInstance(army->id) == nullptr)
+		throw std::runtime_error("Object " + army->getObjectNameTextID() + " is not on the map!");
+
+	for (const auto & ncount : newStackCounts)
+	{
+		if (ncount.second > 0)
+			gh->changeStackCount(ncount.first, ncount.second, ChangeValueMode::ABSOLUTE);
+		else
+			gh->eraseStack(ncount.first, true);
+	}
+	for (auto summoned_iter : summoned)
+	{
+		SlotID slot = army->getSlotFor(summoned_iter.first);
+		if (slot.validSlot())
+		{
+			StackLocation location(army->id, slot);
+			gh->addToSlot(location, summoned_iter.first.toCreature(), summoned_iter.second);
+		}
+		else
+		{
+			// troop is lost when the army has no free slot for it
+			logGlobal->debug("No free slot to put %d permanently summoned %s", summoned_iter.second, summoned_iter.first.toCreature()->getJsonKey());
+		}
+	}
+	for (auto al : removedWarMachines)
+	{
+		gh->removeArtifact(al);
+	}
+	if (heroWithDeadCommander != ObjectInstanceID())
+	{
+		SetCommanderProperty scp;
+		scp.heroid = heroWithDeadCommander;
+		scp.which = SetCommanderProperty::ALIVE;
+		scp.amount = 0;
+		gh->sendAndApply(scp);
+	}
+}
+
+FinishingBattleHelper::FinishingBattleHelper(const CBattleInfoCallback & info, const BattleResult & result)
+{
+	const auto attackerHero = info.getBattle()->getSideHero(BattleSide::ATTACKER);
+	const auto defenderHero = info.getBattle()->getSideHero(BattleSide::DEFENDER);
+	if (result.winner == BattleSide::ATTACKER)
+	{
+		winnerId = attackerHero ? attackerHero->id : ObjectInstanceID::NONE;
+		loserId = defenderHero ? defenderHero->id : ObjectInstanceID::NONE;
+		victor = info.getBattle()->getSidePlayer(BattleSide::ATTACKER);
+		loser = info.getBattle()->getSidePlayer(BattleSide::DEFENDER);
+	}
+	else
+	{
+		winnerId = defenderHero ? defenderHero->id : ObjectInstanceID::NONE;
+		loserId = attackerHero ? attackerHero->id : ObjectInstanceID::NONE;
+		victor = info.getBattle()->getSidePlayer(BattleSide::DEFENDER);
+		loser = info.getBattle()->getSidePlayer(BattleSide::ATTACKER);
+	}
+
+	winnerSide = result.winner;
+}
+
+void BattleResultProcessor::endBattle(const CBattleInfoCallback & battle)
+{
+	auto const & giveExp = [&battle](BattleResult &r)
+	{
+		if (r.winner == BattleSide::NONE)
+		{
+			// draw
+			return;
+		}
+		r.exp[BattleSide::ATTACKER] = 0;
+		r.exp[BattleSide::DEFENDER] = 0;
+		for (auto i = r.casualties[battle.otherSide(r.winner)].begin(); i!=r.casualties[battle.otherSide(r.winner)].end(); i++)
+		{
+			// war machines do not grant experience
+			if (i->first.toCreature()->hasBonusOfType(BonusType::SIEGE_WEAPON))
+				continue;
+			r.exp[r.winner] += i->first.toCreature()->valOfBonuses(BonusType::STACK_HEALTH) * i->second;
+		}
+	};
+
+	LOG_TRACE(logGlobal);
+
+	auto * battleResult = battleResults.at(battle.getBattle()->getBattleID()).get();
+	const auto * heroAttacker = battle.battleGetFightingHero(BattleSide::ATTACKER);
+	const auto * heroDefender = battle.battleGetFightingHero(BattleSide::DEFENDER);
+
+	//Fill BattleResult structure with exp info
+	giveExp(*battleResult);
+
+	if (battleResult->result == EBattleResult::NORMAL) // give 500 exp for defeating hero, unless he escaped
+	{
+		if(heroAttacker)
+			battleResult->exp[BattleSide::DEFENDER] += 500;
+		if(heroDefender)
+			battleResult->exp[BattleSide::ATTACKER] += 500;
+	}
+
+	// Give 500 exp to winner if a town was conquered during the battle
+	const auto * defendedTown = battle.battleGetDefendedTown();
+	if (defendedTown && battleResult->winner == BattleSide::ATTACKER)
+		battleResult->exp[BattleSide::ATTACKER] += 500;
+
+	if(heroAttacker)
+		battleResult->exp[BattleSide::ATTACKER] = heroAttacker->calculateXp(battleResult->exp[BattleSide::ATTACKER]);//scholar skill
+	if(heroDefender)
+		battleResult->exp[BattleSide::DEFENDER] = heroDefender->calculateXp(battleResult->exp[BattleSide::DEFENDER]);
+
+	const auto * defenderPlayer = gameHandler->gameInfo().tryGetPlayerState(battle.getBattle()->getSidePlayer(BattleSide::DEFENDER));
+	bool isDefenderHuman = defenderPlayer && defenderPlayer->isHuman();
+
+	auto & typedBattleActivity = gameHandler->battles->getBattleActivity(battle);
+	typedBattleActivity.result = std::make_optional(*battleResult);
+
+	assert(finishingBattles.count(battle.getBattle()->getBattleID()) == 0);
+	finishingBattles[battle.getBattle()->getBattleID()] = std::make_unique<FinishingBattleHelper>(battle, *battleResult);
+
+	// in battles against neutrals, 1st player can ask to replay battle manually
+	const auto * attackerPlayer = gameHandler->gameInfo().tryGetPlayerState(battle.getBattle()->getSidePlayer(BattleSide::ATTACKER));
+	bool isAttackerHuman = attackerPlayer && attackerPlayer->isHuman();
+	bool onlyOnePlayerHuman = isAttackerHuman != isDefenderHuman;
+	// in battles against neutrals attacker can ask to replay battle manually, additionally in battles against AI player human side can also ask for replay
+	if(onlyOnePlayerHuman)
+	{
+		auto battleDialogActivity = std::make_shared<BattleResultActivity>(gameHandler, battle.getBattle(), typedBattleActivity.result);
+		battleResult->questionID = battleDialogActivity->askQuestion();
+		gameHandler->activities->addActivity(battleDialogActivity);
+	}
+	else
+		battleResult->questionID = QuestionID::NONE;
+
+	gameHandler->turnTimerHandler->onBattleEnd(battle.getBattle()->getBattleID());
+	gameHandler->sendAndApply(*battleResult);
+
+	if (battleResult->questionID == QuestionID::NONE)
+		endBattleConfirm(battle);
+}
+
+void BattleResultProcessor::endBattleConfirm(const CBattleInfoCallback & battle)
+{
+	// Searched at any depth, not just on top: a player may have paused the game during the
+	// battle, which leaves the pause activity above it.
+	auto & typedBattleActivity = gameHandler->battles->getBattleActivity(battle);
+	const BattleID battleID = battle.getBattle()->getBattleID();
+
+	const auto * battleResult = battleResults.at(battle.getBattle()->getBattleID()).get();
+	const auto * finishingBattle = finishingBattles.at(battle.getBattle()->getBattleID()).get();
+
+	//calculate casualties before deleting battle
+	CasualtiesAfterBattle cab1(battle, BattleSide::ATTACKER);
+	CasualtiesAfterBattle cab2(battle, BattleSide::DEFENDER);
+
+	cab1.updateArmy(gameHandler);
+	cab2.updateArmy(gameHandler); //take casualties after battle is deleted
+
+	const auto attackerHero = battle.battleGetFightingHero(BattleSide::ATTACKER);
+	const auto defenderHero = battle.battleGetFightingHero(BattleSide::DEFENDER);
+
+
+	//give exp
+	ObjectInstanceID levellingHero;
+	if(!finishingBattle->isDraw() && battleResult->exp[finishingBattle->winnerSide])
+	{
+		const auto winnerHero = battle.battleGetFightingHero(finishingBattle->winnerSide);
+
+		gameHandler->giveStackExperience(battle.battleGetArmyObject(finishingBattle->winnerSide), battleResult->exp[finishingBattle->winnerSide]);
+		if (winnerHero)
+		{
+			gameHandler->giveExperienceWithoutLevelUp(winnerHero, battleResult->exp[finishingBattle->winnerSide]);
+			// the game ends right after a battle-only battle, nobody would use the new level
+			if(!gameHandler->gameState().getMap().battleOnly)
+				levellingHero = winnerHero->id;
+		}
+	}
+
+	// Add statistics
+	if(!finishingBattle->isDraw())
+	{
+		const CGHeroInstance * loserHero = battle.battleGetFightingHero(CBattleInfoEssentials::otherSide(finishingBattle->winnerSide));
+		const CGHeroInstance * strongestHero = nullptr;
+
+		if (loserHero != nullptr)
+		{
+			for(auto & hero : gameHandler->gameState().getPlayerState(finishingBattle->loser)->getHeroes())
+				if(!strongestHero || std::tie(hero->level, hero->exp) > std::tie(strongestHero->level, strongestHero->exp))
+					strongestHero = hero;
+			if(strongestHero->id == finishingBattle->loserId && strongestHero->level > 5 && finishingBattle->victor.isValidPlayer())
+				gameHandler->statistics->getPlayerAccumulator(finishingBattle->victor).lastDefeatedStrongestHeroDay = gameHandler->gameState().getCalendar().getCurrentDay();
+		}
+	}
+
+	auto attackerPlayer = battle.sideToPlayer(BattleSide::ATTACKER);
+	auto defenderPlayer = battle.sideToPlayer(BattleSide::DEFENDER);
+	auto isAttackerNeutral = attackerPlayer == PlayerColor::NEUTRAL;
+	auto isDefenderNeutral = defenderPlayer == PlayerColor::NEUTRAL;
+
+	if(isAttackerNeutral || isDefenderNeutral)
+	{
+		if(!isAttackerNeutral)
+			gameHandler->statistics->getPlayerAccumulator(attackerPlayer).numBattlesNeutral++;
+		if(!isDefenderNeutral)
+			gameHandler->statistics->getPlayerAccumulator(defenderPlayer).numBattlesNeutral++;
+		if(!finishingBattle->isDraw())
+		{
+			auto winnerPlayer = battle.sideToPlayer(finishingBattle->winnerSide);
+			auto isWinnerNeutral = winnerPlayer == PlayerColor::NEUTRAL;
+			if (!isWinnerNeutral)
+				gameHandler->statistics->getPlayerAccumulator(winnerPlayer).numWinBattlesNeutral++;
+		}
+	}
+	else
+	{
+		gameHandler->statistics->getPlayerAccumulator(attackerPlayer).numBattlesPlayer++;
+		gameHandler->statistics->getPlayerAccumulator(defenderPlayer).numBattlesPlayer++;
+		if(!finishingBattle->isDraw())
+		{
+			auto winnerPlayer = battle.sideToPlayer(finishingBattle->winnerSide);
+			gameHandler->statistics->getPlayerAccumulator(winnerPlayer).numWinBattlesPlayer++;
+		}
+	}
+
+	BattleResultAccepted raccepted;
+	raccepted.battleID = battle.getBattle()->getBattleID();
+	raccepted.heroResult[BattleSide::ATTACKER].heroID = attackerHero ? attackerHero->id : ObjectInstanceID::NONE;
+	raccepted.heroResult[BattleSide::DEFENDER].heroID = defenderHero ? defenderHero->id : ObjectInstanceID::NONE;
+	raccepted.heroResult[BattleSide::ATTACKER].armyID = battle.battleGetArmyObject(BattleSide::ATTACKER)->id;
+	raccepted.heroResult[BattleSide::DEFENDER].armyID = battle.battleGetArmyObject(BattleSide::DEFENDER)->id;
+	raccepted.heroResult[BattleSide::ATTACKER].exp = battleResult->exp[BattleSide::ATTACKER];
+	raccepted.heroResult[BattleSide::DEFENDER].exp = battleResult->exp[BattleSide::DEFENDER];
+	raccepted.winnerSide = finishingBattle->winnerSide;
+	gameHandler->sendAndApply(raccepted);
+
+	battleFinalize(battleID, *typedBattleActivity.result);
+
+	// Level-ups are asked above the battle, so that the object guarded by the battle is told
+	// about the battle once they are over, and not about the experience. Queued before the
+	// battle is finished, which removes it right away unless a reply is being processed.
+	if(levellingHero.hasValue())
+		if(const auto * hero = gameHandler->gameState().getHero(levellingHero))
+			gameHandler->expGiven(hero);
+
+	// Removed from each stack once it is on top, which for a player that paused the game
+	// is only once the pause is over
+	typedBattleActivity.finish();
+}
+
+void BattleResultProcessor::battleFinalize(const BattleID & battleID, const BattleResult & result)
+{
+	LOG_TRACE(logGlobal);
+
+	auto & finishingBattle = finishingBattles.at(battleID);
+
+	const auto battle = std::find_if(gameHandler->gameState().currentBattles.begin(), gameHandler->gameState().currentBattles.end(),
+		[battleID](const auto & desiredBattle)
+		{
+			return desiredBattle->battleID == battleID;
+		});
+	assert(battle != gameHandler->gameState().currentBattles.end());
+
+	const CGHeroInstance * winnerHero = nullptr;
+	const CGHeroInstance * loserHero = nullptr;
+
+	const auto attackerHero = (*battle)->battleGetFightingHero(BattleSide::ATTACKER);
+	const auto defenderHero = (*battle)->battleGetFightingHero(BattleSide::DEFENDER);
+	const auto attackerSide = (*battle)->getSidePlayer(BattleSide::ATTACKER);
+	const auto defenderSide = (*battle)->getSidePlayer(BattleSide::DEFENDER);
+
+	if (!finishingBattle->isDraw())
+	{
+		winnerHero = (*battle)->battleGetFightingHero(finishingBattle->winnerSide);
+		loserHero = (*battle)->battleGetFightingHero(CBattleInfoEssentials::otherSide(finishingBattle->winnerSide));
+	}
+
+	BattleResultsApplied resultsApplied;
+
+	std::vector<ArtifactInstanceID> dyingArtifacts;
+
+	const auto addArtifactToDischarging = [&resultsApplied, &dyingArtifacts](const std::map<ArtifactPosition, ArtSlotInfo> & artMap,
+			const ObjectInstanceID & id, const std::optional<SlotID> & creature = std::nullopt)
+	{
+		for(const auto & [slot, slotInfo] : artMap)
+		{
+			auto artInst = slotInfo.getArt();
+			assert(artInst);
+			const auto condition = artInst->getType()->getDischargeCondition();
+			if (condition == DischargeArtifactCondition::BATTLE)
+			{
+				if (artInst->getCharges() <= 1 && artInst->getType()->getRemoveOnDepletion())
+					dyingArtifacts.push_back(artInst->getId());
+
+				auto & discharging = resultsApplied.dischargingArtifacts.emplace_back(artInst->getId(), 1);
+				discharging.artLoc.emplace(id, creature, slot);
+			}
+		}
+	};
+
+	if(winnerHero)
+	{
+		// Eagle Eye handling
+		if(auto eagleEyeLevel = winnerHero->valOfBonuses(BonusType::LEARN_BATTLE_SPELL_LEVEL_LIMIT))
+		{
+			// hero also needs corresponding level of Wisdom to learn a spell
+			const int spellLevelLimit = std::min(eagleEyeLevel, winnerHero->maxSpellLevel());
+
+			resultsApplied.learnedSpells.eagleEyeBonus = true;
+			resultsApplied.learnedSpells.learn = 1;
+			resultsApplied.learnedSpells.hid = finishingBattle->winnerId;
+			for(const auto & spellId : (*battle)->getUsedSpells(CBattleInfoEssentials::otherSide(result.winner)))
+			{
+				const auto spell = spellId.toEntity(LIBRARY->spells());
+				if(spell
+					&& spell->isCommonHeroSpell()
+					&& spell->getLevel() <= spellLevelLimit
+					&& !winnerHero->spellbookContainsSpell(spell->getId())
+					&& gameHandler->getRandomGenerator().nextInt(99) < winnerHero->valOfBonuses(BonusType::LEARN_BATTLE_SPELL_CHANCE))
+				{
+					resultsApplied.learnedSpells.spells.insert(spell->getId());
+				}
+			}
+		}
+
+		// Growing artifacts handling
+		const auto addArtifactToGrowing = [&resultsApplied](const std::map<ArtifactPosition, ArtSlotInfo> & artMap)
+		{
+			for(const auto & [slot, slotInfo] : artMap)
+			{
+				const auto artInst = slotInfo.getArt();
+				assert(artInst);
+				if(artInst->getType()->isGrowing())
+					resultsApplied.growingArtifacts.emplace_back(artInst->getId());
+			}
+		};
+
+		if(const auto commander = winnerHero->getCommander(); commander && commander->alive)
+			addArtifactToGrowing(commander->artifactsWorn);
+		addArtifactToGrowing(winnerHero->artifactsWorn);
+
+		// Charged artifacts handling
+		addArtifactToDischarging(winnerHero->artifactsWorn, winnerHero->id);
+		if(const auto commander = winnerHero->getCommander())
+			addArtifactToDischarging(commander->artifactsWorn, winnerHero->id, winnerHero->findStack(winnerHero->getCommander()));
+
+		// Necromancy handling
+		// Give raised units to winner, if any were raised, units will be given after casualties are taken
+		resultsApplied.raisedStack = winnerHero->calculateNecromancy(result);
+		const SlotID necroSlot = resultsApplied.raisedStack.getCreature() ? winnerHero->getSlotFor(resultsApplied.raisedStack.getCreature()) : SlotID();
+		if(necroSlot != SlotID() && !finishingBattle->isDraw())
+			gameHandler->addToSlot(StackLocation(finishingBattle->winnerId, necroSlot), resultsApplied.raisedStack.getCreature(), resultsApplied.raisedStack.getCount());
+	}
+
+	if(loserHero)
+	{
+		// Charged artifacts handling
+		addArtifactToDischarging(loserHero->artifactsWorn, loserHero->id);
+		if(const auto commander = loserHero->getCommander())
+			addArtifactToDischarging(commander->artifactsWorn, loserHero->id, loserHero->findStack(loserHero->getCommander()));
+	}
+
+	// Moving artifacts handling
+	if(result.result == EBattleResult::NORMAL && winnerHero && !gameHandler->gameState().getMap().battleOnly)
+	{
+		CArtifactFittingSet artFittingSet(*winnerHero);
+		const auto addArtifactToTransfer = [this, &artFittingSet, &dyingArtifacts, winnerHero](BulkMoveArtifacts & pack, const ArtifactPosition & srcSlot, const CArtifactInstance * art)
+		{
+			assert(art);
+			if (vstd::contains(dyingArtifacts, art->getId()))
+				return; // artifact will be removed soon and can't be transferred to winner hero
+
+			const auto dstSlot = ArtifactUtils::getArtAnyPosition(&artFittingSet, art->getTypeId());
+			if(dstSlot != ArtifactPosition::PRE_FIRST)
+			{
+				// Battle loot prepares the artifact transfer directly, bypassing CGameHandler artifact placement handlers.
+				if(ArtifactUtils::checkSpellbookIsNeeded(winnerHero, art->getTypeId(), dstSlot))
+					gameHandler->giveHeroNewArtifact(winnerHero, ArtifactID::SPELLBOOK, ArtifactPosition::SPELLBOOK);
+
+				pack.artsPack0.emplace_back(MoveArtifactInfo(srcSlot, dstSlot));
+				if(ArtifactUtils::isSlotEquipment(dstSlot))
+					pack.artsPack0.back().askAssemble = true;
+				artFittingSet.putArtifact(dstSlot, art);
+			}
+		};
+
+		if (loserHero)
+		{
+			BulkMoveArtifacts packHero(finishingBattle->victor, finishingBattle->loserId, finishingBattle->winnerId, false);
+			packHero.srcArtHolder = finishingBattle->loserId;
+			for(const auto & slot : ArtifactUtils::commonWornSlots())
+			{
+				if(const auto artSlot = loserHero->artifactsWorn.find(slot); artSlot != loserHero->artifactsWorn.end() && ArtifactUtils::isArtRemovable(*artSlot))
+				{
+					addArtifactToTransfer(packHero, artSlot->first, artSlot->second.getArt());
+				}
+			}
+			for(const auto & artSlot : loserHero->artifactsInBackpack)
+			{
+				if(const auto art = artSlot.getArt(); art->getTypeId() != ArtifactID::GRAIL)
+					addArtifactToTransfer(packHero, loserHero->getArtPos(art), art);
+			}
+			if(!packHero.artsPack0.empty())
+				resultsApplied.movingArtifacts.emplace_back(std::move(packHero));
+
+			if(loserHero->getCommander())
+			{
+				BulkMoveArtifacts packCommander(finishingBattle->victor, finishingBattle->loserId, finishingBattle->winnerId, false);
+				packCommander.srcCreature = loserHero->findStack(loserHero->getCommander());
+				for(const auto & artSlot : loserHero->getCommander()->artifactsWorn)
+					addArtifactToTransfer(packCommander, artSlot.first, artSlot.second.getArt());
+
+				if(!packCommander.artsPack0.empty())
+					resultsApplied.movingArtifacts.emplace_back(std::move(packCommander));
+			}
+
+			auto armyObj = dynamic_cast<const CArmedInstance*>(gameHandler->gameInfo().getObj(finishingBattle->loserId));
+			for(const auto & armySlot : armyObj->stacks)
+			{
+				BulkMoveArtifacts packArmy(finishingBattle->victor, finishingBattle->loserId, finishingBattle->winnerId, false);
+				packArmy.srcArtHolder = armyObj->id;
+				packArmy.srcCreature = armySlot.first;
+				for(const auto & artSlot : armySlot.second->artifactsWorn)
+					addArtifactToTransfer(packArmy, artSlot.first, armySlot.second->getArt(artSlot.first));
+
+				if(!packArmy.artsPack0.empty())
+					resultsApplied.movingArtifacts.emplace_back(std::move(packArmy));
+			}
+		}
+	}
+
+	resultsApplied.battleID = battleID;
+	resultsApplied.victor = finishingBattle->victor;
+	resultsApplied.loser = finishingBattle->loser;
+	//BattleResultsApplied does not end the battle, it only applies most of its consequences
+	gameHandler->sendAndApply(resultsApplied);
+
+	// Remove beaten hero
+	if(loserHero)
+	{
+		RemoveObject ro(loserHero->id, finishingBattle->victor);
+		gameHandler->sendAndApply(ro);
+	}
+
+	// For draw case both heroes should be removed
+	if(finishingBattle->isDraw())
+	{
+
+		if (attackerHero)
+		{
+			RemoveObject ro(attackerHero->id, defenderSide);
+			gameHandler->sendAndApply(ro);
+		}
+
+		if (defenderHero)
+		{
+			RemoveObject ro(defenderHero->id, attackerSide);
+			gameHandler->sendAndApply(ro);
+		}
+	}
+
+	const auto returnToTavern = [this, &result](const PlayerColor & player, const CGHeroInstance * hero)
+	{
+		if (!hero)
+			return;
+
+		if (result.result == EBattleResult::SURRENDER)
+		{
+			gameHandler->statistics->getPlayerAccumulator(player).numHeroSurrendered++;
+			gameHandler->heroPool->onHeroSurrendered(player, hero);
+		}
+
+		if (result.result == EBattleResult::ESCAPE)
+		{
+			gameHandler->statistics->getPlayerAccumulator(player).numHeroEscaped++;
+			gameHandler->heroPool->onHeroEscaped(player, hero);
+		}
+	};
+
+	// fleeing from an army of summoned units alone ends the battle in a draw, and both heroes leave as the fleeing one does
+	if(finishingBattle->isDraw())
+	{
+		returnToTavern(attackerSide, attackerHero);
+		returnToTavern(defenderSide, defenderHero);
+	}
+	else
+	{
+		returnToTavern(finishingBattle->loser, loserHero);
+	}
+
+	//notify all players that battle has ended after all consequences are applied
+	BattleEnded ended;
+	ended.battleID = battleID;
+	ended.victor = finishingBattle->victor;
+	ended.loser = finishingBattle->loser;
+	gameHandler->sendAndApply(ended);
+
+	//handle victory/loss of engaged players
+	gameHandler->checkVictoryLossConditions({finishingBattle->loser, finishingBattle->victor});
+
+	finishingBattles.erase(battleID);
+	battleResults.erase(battleID);
+}
+
+void BattleResultProcessor::battleCancelled(const BattleID & battleID)
+{
+	finishingBattles.erase(battleID);
+	battleResults.erase(battleID);
+}
+
+void BattleResultProcessor::setBattleResult(const CBattleInfoCallback & battle, EBattleResult resultType, BattleSide victoriusSide)
+{
+	assert(battleResults.count(battle.getBattle()->getBattleID()) == 0);
+
+	battleResults[battle.getBattle()->getBattleID()] = std::make_unique<BattleResult>();
+
+	auto & battleResult = battleResults[battle.getBattle()->getBattleID()];
+	battleResult->battleID = battle.getBattle()->getBattleID();
+	battleResult->result = resultType;
+	// a side left with nothing but summoned units loses them with the battle, so even an enemy that fled does not lose to it
+	battleResult->winner = victoriusSide != BattleSide::NONE && battle.battleHasPermanentUnits(victoriusSide) ? victoriusSide : BattleSide::NONE;
+	battleResult->attacker = battle.getBattle()->getSidePlayer(BattleSide::ATTACKER);
+
+	auto allStacks = battle.battleGetStacksIf([](const CStack * stack){
+
+		if (stack->summoned)//don't take into account temporary summoned stacks
+			return false;
+
+		if (stack->isTurret())
+			return false;
+
+		return true;
+	});
+
+	for(const auto & st : allStacks) //setting casualties
+	{
+		si32 killed = st->getKilled();
+		if(killed > 0)
+			battleResult->casualties[st->unitSide()][st->creatureId()] += killed;
+	}
+}
+
+bool BattleResultProcessor::battleIsEnding(const CBattleInfoCallback & battle) const
+{
+	return battleResults.count(battle.getBattle()->getBattleID()) != 0;
+}

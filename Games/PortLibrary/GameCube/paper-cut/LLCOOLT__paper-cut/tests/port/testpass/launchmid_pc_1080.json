@@ -1,0 +1,48 @@
+{
+ "desc": "The launcher's Play page on a PC window, 16:9 (1920x1080), a disc in the library, Paper Mario 64 and Super Paper Mario linked, the house Labs (four games in Your games): the middle row is one line (Text language, Translation, the Setup line and Change; no Menu language, which follows the text language), and Your games shows all four cards two by two with no scroll and no scrollbar; nothing clipped",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "library": [
+  "us"
+ ],
+ "settings": {
+  "window_w": 1920,
+  "window_h": 1080,
+  "launcher_popup": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_PM64_ASK_ANSWER": "no",
+  "TTYD_LAUNCHER_CLIPCHECK": "5",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_LAUNCHER_SHOT": "6:launchmid_pc_1080"
+ },
+ "expect_shots": [
+  "launchmid_pc_1080"
+ ],
+ "log_must": [
+  "^\\[launcher\\] your games: Paper Mario 64 linked, Super Paper Mario linked, Sticker Star (?:not linked|hidden), the remake (?:not linked|hidden)$",
+  "^\\[launcher\\] your games grid: \\d cards, 2 columns, 2 rows, card \\d+x\\d+, all in view(?:, (?:compact|tight|states in the marks))?$",
+  "^\\[launcher\\] language row: one line$",
+  "^\\[launcher\\] clip check: \\d+ controls, 0 clipped$"
+ ],
+ "log_must_not": [
+  "^\\[launcher\\] your games grid: .*scrolls",
+  "^\\[launcher\\] language row: two lines",
+  "^\\[launcher\\] clipped: ",
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

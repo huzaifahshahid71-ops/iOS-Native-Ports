@@ -1,0 +1,103 @@
+{
+ "desc": "Quiz Show by keyboard: Enter opens the Start menu, Space chooses the quiz party, Space starts it (the lobby up); W and D change Difficulty to 2 in the lobby, Enter starts Thwomp's Trial, Space, E, R and F answer its three questions (seed 7: all three wrong), three strikes end the Trial and its results come up (left by TTYD_RESULTS_PICK), Q at the end",
+ "groups": [
+  "quiz_show",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Modes/Party/Start a quiz party",
+  "TTYD_QUIZ_SEED": "7",
+  "TTYD_SET_lab_quiz_show": "1",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_RESULTS_HOLD": "150",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2,
+  "aspect_ratio": 2,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "key Return 4",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "key Space 4",
+  "wait 90",
+  "shot 01_page",
+  "key Space 4",
+  "wait 240",
+  "shot 02_lobby",
+  "key W 6",
+  "wait 10",
+  "key W 6",
+  "wait 10",
+  "key D 6",
+  "wait 20",
+  "shot 03_lobby_changed",
+  "key Return 4",
+  "wait 90",
+  "key Space 4",
+  "wait 90",
+  "shot 04_question",
+  "key E 4",
+  "wait 60",
+  "shot 05_reveal",
+  "key Space 4",
+  "wait 90",
+  "key R 4",
+  "wait 60",
+  "key Space 4",
+  "wait 90",
+  "key F 4",
+  "wait 200",
+  "shot 06_after",
+  "key Q 4",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page",
+  "02_lobby",
+  "03_lobby_changed",
+  "04_question",
+  "05_reveal",
+  "06_after"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Modes/Party/Start a quiz party': the cursor on it",
+  "\\[pause\\] Quiz party: The quiz begins once the menu is closed\\.",
+  "^\\[quiz\\] up$",
+  "^\\[quiz\\] trial begins \\(difficulty 2, spoiler-safe 1\\)",
+  "^\\[quiz\\] 1: How much FP does Jelly Shroom restore\\? \\| .* \\| right X \\| kind 1 round -1",
+  "^\\[quiz\\] 2: .* \\| right . \\| kind \\d+ round -1",
+  "^\\[quiz\\] 3: .* \\| right . \\| kind \\d+ round -1",
+  "^\\[quiz\\] result: trial, 0 right, 3 strikes",
+  "^\\[results\\] shown: quiz_trial",
+  "^\\[input\\] end$",
+  "^\\[quiz\\] Q1 kind \\d+: player 1 picked (A|B|X|Y|none|order|#\\d+), wrong, [+-]\\d+$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)"
+ ],
+ "timeout": 900,
+ "start": "gor_01.s405"
+}

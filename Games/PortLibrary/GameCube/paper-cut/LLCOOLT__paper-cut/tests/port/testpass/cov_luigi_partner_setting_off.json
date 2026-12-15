@@ -1,0 +1,88 @@
+{
+ "desc": "Coverage 0.6.0, luigi_partner off by its own setting: Brothers mode on, Luigi as the partner saved on, turned OFF by the player (Start > Settings > Multiplayer > Luigi as the partner, one press, pad); a Petal Meadows battle then has Goombella AND Luigi (the battle_both still: three on the left; Luigi's HP as Mario's), no 'fights in the partner's place', no partner hand-off in the field",
+ "groups": [
+  "cov_060",
+  "lab_luigi_partner"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "luigi_partner",
+  "TTYD_PAUSE_ROW": "Multiplayer/Brothers and teams/Brothers mode"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "brothers_mode": 1,
+  "brothers_luigi_partner": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row_on",
+  "press left # Brothers mode is one choice (Off, beside Mario, in the partner's place): one back from the partner's place, right wraps to Off",
+  "wait 30",
+  "shot row_off",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "wait 60",
+  "shot field_partner",
+  "battle",
+  "wait_seq 4 1500",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle_both",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row_on",
+  "row_off",
+  "field_partner",
+  "battle_both"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Multiplayer/Brothers and teams/Brothers mode': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set Brothers mode: .*\\(1\\)$",
+  "\\[brothers\\] Luigi in the battle \\(unit \\d+, HP \\d+/\\d+, FP",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found",
+  "Luigi fights in the partner's place",
+  "out in Luigi's place"
+ ],
+ "timeout": 500,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 4000,
+  "window": "640x480",
+  "feature": "Lab luigi_partner",
+  "shows": "the setting turned off by the player: the partner back in the battle"
+ },
+ "start": "hei_01@w_bero.s25.p1-2"
+}

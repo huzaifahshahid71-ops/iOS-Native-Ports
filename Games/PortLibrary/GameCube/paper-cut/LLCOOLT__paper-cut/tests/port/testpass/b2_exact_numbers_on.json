@@ -1,0 +1,105 @@
+{
+ "desc": "Exact numbers (#32) on, the Start menu: a Fire Flower and a Sleepy Sheep in the bag, two Power Rush, an HP Plus and a Defend Plus worn (Rogueport, story 405). Items: into the list, each item's help ends with its numbers (Fire Flower: 3 damage, all enemies, fire, pierces defense; Sleepy Sheep: all enemies, Sleep (5 turns, 95%), on the help's next page, turned to by itself); B out, right to Badges, into All Badges: Power Rush's help ends with In Danger (5 HP or less): Attack +2, stacks; HP Plus: Max HP +5, stacks. Shots: each help, its numbers' page",
+ "groups": [
+  "b2qol",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "exact_numbers": 1,
+  "balanced_badges": 0,
+  "rules_sleepy_sheep": 0
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BADGES": "0x10C,0x10C,0x116,0x112",
+  "TTYD_EXIT_FRAMES": 3600,
+  "TTYD_ITEMS": "132,138"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 40",
+  "press_until_tab right 2 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "shot item_1",
+  "wait 240",
+  "shot item_1_numbers",
+  "press down",
+  "wait 40",
+  "shot item_2",
+  "wait 240",
+  "shot item_2_numbers",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press right",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "shot badge_1",
+  "wait 240",
+  "shot badge_1_numbers",
+  "press down",
+  "wait 40",
+  "press down",
+  "wait 40",
+  "shot badge_3",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "item_1",
+  "item_1_numbers",
+  "item_2",
+  "item_2_numbers",
+  "badge_1",
+  "badge_1_numbers",
+  "badge_3"
+ ],
+ "log_must": [
+  "^\\[exact numbers\\] msg_fire_flower \\(item 0x84\\): 3 damage, all enemies,? fire, pierces defense$",
+  "^\\[exact numbers\\] msg_nemure_yoikoyo \\(item 0x8a\\): all enemies, Sleep \\(5 turns, 95%\\)$",
+  "^\\[exact numbers\\] menu_pinch_de_ganbaru \\(item 0x10c\\): In Danger \\(5 HP or less\\):,? Attack \\+2,? stacks$",
+  "^\\[exact numbers\\] menu_\\w+ \\(item 0x11[26]\\): (Max HP \\+5|Defense \\+1), stacks$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Exact numbers in the Start menu's Items and Badges help",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

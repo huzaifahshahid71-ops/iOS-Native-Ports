@@ -1,0 +1,133 @@
+// Paper Cut's released Android app since 0.7.0: one APK that plays the Japanese, US and European discs.
+//
+// The game is compiled once per version (the decomp: each version's code and data differ), so this APK carries
+// all three game libraries, built by :app's jp, us and eu flavors (their release builds), as compressed assets:
+// assets/native/<abi>/libmain_<jp|us|eu>.lib (not ".so": the build would store those
+// uncompressed). At a start the app unpacks the one it plays (GameLibrary.java,
+// once per install or update) and loads it; another version's disc starts the app again on that one's library
+// (one game library a process: each holds SDL and the whole game). The small libraries beside libmain.so
+// (libadrenotools' hooks) are the same in every flavor: the US build's, in lib/ as usual, stored uncompressed.
+//
+// Its app id is the US app's (dev.ttyd.port.us), so the most common install updates in place with its data; the
+// old Paper Cut (JP) and (EU) apps move theirs over with their bridges (../bridge). The Java code, manifest and
+// resources are :app's. Build: gradle :universal:assembleRelease (release.py --targets android).
+plugins {
+    id "com.android.application"
+}
+
+evaluationDependsOn(":app")
+apply from: "../version.gradle"
+
+def appProject = project(":app")
+def repoRoot = file("../../..").canonicalFile
+def auroraDir = new File(repoRoot, "extern/aurora")
+def abis = (project.findProperty("ttyd.abis") ?: "arm64-v8a").toString().split(",")*.trim()
+def versions = ["jp", "us", "eu"]
+def nativeAssets = new File(layout.buildDirectory.get().asFile, "generated/universal_native_assets")
+def jniStage = new File(layout.buildDirectory.get().asFile, "generated/universal_jni")
+
+// The three game libraries (stripped, as each flavor's APK would carry them) into this APK's assets, and the
+// US build's other libraries into its lib/.
+def stageGameLibraries = tasks.register("stageGameLibraries") {
+    versions.each { v -> dependsOn ":app:strip${v.capitalize()}ReleaseDebugSymbols" }
+    // (the libraries are its inputs: with outputs only, Gradle called it up to date after a rebuild of the game and
+    // the APK kept the libraries from before, 12-13)
+    versions.each { v ->
+        abis.each { abi ->
+            inputs.dir(new File(appProject.layout.buildDirectory.get().asFile,
+                    "intermediates/stripped_native_libs/${v}Release/strip${v.capitalize()}ReleaseDebugSymbols/out/lib/${abi}"))
+                    .withPropertyName("libs_${v}_${abi}").optional()
+        }
+    }
+    outputs.dirs(nativeAssets, jniStage)
+    doLast {
+        project.delete(nativeAssets, jniStage)
+        versions.each { v ->
+            abis.each { abi ->
+                def from = new File(appProject.layout.buildDirectory.get().asFile,
+                        "intermediates/stripped_native_libs/${v}Release/strip${v.capitalize()}ReleaseDebugSymbols/out/lib/${abi}")
+                def lib = new File(from, "libmain.so")
+                if (!lib.isFile()) {
+                    throw new GradleException("no ${lib}: the ${v} flavor's release build made none")
+                }
+                def dest = new File(nativeAssets, "native/${abi}/libmain_${v}.lib")
+                dest.parentFile.mkdirs()
+                java.nio.file.Files.copy(lib.toPath(), dest.toPath())
+                if (v == "us") {
+                    from.listFiles().findAll { it.name.endsWith(".so") && it.name != "libmain.so" }.each { f ->
+                        def d = new File(jniStage, "${abi}/${f.name}")
+                        d.parentFile.mkdirs()
+                        java.nio.file.Files.copy(f.toPath(), d.toPath())
+                    }
+                }
+                logger.lifecycle("universal: libmain_${v}.so (${abi}, ${lib.length()} bytes)")
+            }
+        }
+    }
+}
+
+android {
+    namespace = "dev.ttyd.port"
+    compileSdk = 35
+    buildToolsVersion = "35.0.0"
+    ndkVersion = "29.0.14206865"
+
+    defaultConfig {
+        applicationId = "dev.ttyd.port.us"
+        minSdk = 28
+        targetSdk = 35
+        versionCode = project.ext.appVersionCode
+        versionName = project.ext.appVersionName
+        resValue "string", "app_name", "Paper Cut"
+        ndk {
+            abiFilters.addAll(abis)
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            // sideload builds: signed with the debug key unless you set your own (the same key as the old apps,
+            // so this installs over Paper Cut (US) and keeps its data)
+            signingConfig = signingConfigs.debug
+        }
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile new File(appProject.projectDir, "src/main/AndroidManifest.xml")
+            java.srcDirs = [
+                    new File(appProject.projectDir, "src/main/java"),
+                    new File(appProject.ext.sdlDir, "android-project/app/src/main/java"),
+                    new File(auroraDir, "platforms/android/java"),
+            ]
+            res.srcDirs = [new File(appProject.projectDir, "src/main/res"), new File(rootDir, "../assets/icon/android")]
+            assets.srcDirs = [appProject.ext.seedAssets, nativeAssets]
+            jniLibs.srcDirs = [jniStage]
+        }
+    }
+
+    androidResources {
+        // the pipeline seed is read in place (as in :app); the game libraries stay compressed (the download)
+        noCompress += ["db"]
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
+    lint {
+        abortOnError = false
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn ":app:prepareSdl", ":app:preparePipelineSeed", stageGameLibraries
+}

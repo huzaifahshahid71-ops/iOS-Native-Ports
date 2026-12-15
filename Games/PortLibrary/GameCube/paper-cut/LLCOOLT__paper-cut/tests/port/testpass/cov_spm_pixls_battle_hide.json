@@ -1,0 +1,75 @@
+{
+ "desc": "Lab spm_pixls, the Following Pixl hides in battle: Petal Meadows with the tester's own Super Paper Mario linked ($PAPERCUT_SPM_DISC by TTYD_SPM_SOURCE, setup) and Cudge following (spm_pixl 8, setup); a battle with the Goomba (battle 0; the auto battler wins it: the fight is not the part): no Cudge on the stage; back in the field he is at Mario's side again. Stills of Cudge before, the battle without her, and the field after",
+ "groups": [
+  "cov_060",
+  "lab_spm_pixls"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "spm_link,spm_pixls,-spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "spm_pixl": 8,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 30",
+  "shot clip_start",
+  "hold right 50",
+  "until still 300",
+  "wait 40",
+  "shot 01_field_before",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait 400",
+  "shot 02_battle",
+  "foe_hp 1",
+  "wait_seq 2 6000",
+  "until still 900",
+  "wait 60",
+  "hold right 50",
+  "until still 300",
+  "wait 40",
+  "shot 03_field_after",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "01_field_before",
+  "02_battle",
+  "03_field_after"
+ ],
+ "log_must": [
+  "^\\[spm\\] Pixl Cudge: follows Mario in hei_01 \\(a/",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "not given to the game"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Lab spm_pixls",
+  "shows": "Cudge follows in the field, is not in the battle, and is back after it"
+ },
+ "timeout": 400
+}

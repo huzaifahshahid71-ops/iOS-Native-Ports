@@ -1,0 +1,57 @@
+{
+ "desc": "Practice > Replays' Delete (replays_page_record's 'Page test' and a damaged file): nothing picked, refused; the damaged file's Delete asked and answered Keep it (both still there); a yes without the question refused; then each deleted after its question, the list read again each time down to none",
+ "groups": [
+  "practice_look",
+  "practice",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "input": [
+  "wait 200",
+  "practice replay list",
+  "practice replay delete",
+  "practice replay pick 1",
+  "practice replay delete",
+  "practice replay delete no",
+  "practice replay list",
+  "practice replay pick 1",
+  "practice replay delete yes",
+  "practice replay delete",
+  "practice replay delete yes",
+  "practice replay list",
+  "practice replay pick 0",
+  "practice replay delete",
+  "practice replay delete yes",
+  "practice replay list",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] practice replay: Pick a replay first\\.",
+  "^\\[replay\\] page: asked to delete 1, damaged\\.pcreplay$",
+  "^\\[replay\\] page: kept 1$",
+  "(?s)page: kept 1\\n.*^\\[replay\\] page: 2 replays$",
+  "^\\[input\\] practice replay: Press Delete first: it asks before deleting\\.",
+  "^\\[replay\\] deleted .*[/\\\\]damaged\\.pcreplay$",
+  "(?s)deleted .*damaged.*^\\[replay\\] page: 1 replays$",
+  "^\\[replay\\] deleted .*[/\\\\]Page test [^/\\\\]*\\.pcreplay$",
+  "^\\[replay\\] page: 0 replays$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 200,
+ "new": true,
+ "user_from": "practice_look_replays_page_record",
+ "user_files": [
+  "tests/port/testpass/files/replays/damaged.pcreplay>replays/damaged.pcreplay"
+ ]
+}

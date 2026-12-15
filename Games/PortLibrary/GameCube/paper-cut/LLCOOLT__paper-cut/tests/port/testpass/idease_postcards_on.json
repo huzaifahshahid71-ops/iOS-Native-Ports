@@ -1,0 +1,83 @@
+{
+ "desc": "Postcards (on by default): chapter 1's end played in Rogueport (story 66 to 70) with no picture taken: a still of the end is the postcard, a notice says it came by Mailbox SP, and the Journal's Scrapbook holds it (the Scrapbook's own pictures off); the field's controls back. By controller",
+ "groups": [
+  "idease",
+  "idease_postcards"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "postcards,-progress_hub,-scrapbook"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "story_played 70",
+  "wait 260",
+  "shot postcard_notice",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 20",
+  "press down",
+  "wait 30",
+  "shot journal_list",
+  "press a",
+  "wait 60",
+  "shot postcard_in_scrapbook",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press start",
+  "wait 60",
+  "press_until_control b 1500",
+  "expect control 90",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "postcard_notice",
+  "journal_list",
+  "postcard_in_scrapbook",
+  "clip_end"
+ ],
+ "start": "gor_01.s66.p1-2",
+ "log_must": [
+  "^\\[postcards\\] chapter 1's postcard: file\\d/\\d+_5_1\\.png \\(a still of its end\\)$",
+  "^\\[postcards\\] notice: chapter 1's postcard came$",
+  "^\\[scrapbook\\] journal: 1 leaves \\(0 pictures\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

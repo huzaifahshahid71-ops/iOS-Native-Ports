@@ -1,0 +1,48 @@
+{
+ "desc": "playing together, the host leaves: the guest's room-ended window, logged as host_left ('<host> left the room.')",
+ "groups": [
+  "online",
+  "onlerr"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 2300"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_SYNC_LEAVE_AT": 1500
+    }
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 2300"
+    ],
+    "env": {
+     "TTYD_SYNC_END_PICK": "title"
+    },
+    "log_must": [
+     "end: Test Host left the room\\.",
+     "fail: shown host_left \\(end\\): The host left the room\\. \\|",
+     "end: chose \"Title screen\""
+    ]
+   }
+  ],
+  "check": {
+   "progress": false,
+   "drift": false
+  }
+ },
+ "timeout": 300
+}

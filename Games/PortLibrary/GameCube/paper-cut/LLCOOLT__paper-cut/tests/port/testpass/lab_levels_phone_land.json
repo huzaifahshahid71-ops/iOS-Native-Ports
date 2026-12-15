@@ -1,0 +1,66 @@
+{
+ "desc": "Lab levels, looks on a phone held sideways (the touch build, played by touch): the timer's line and keys, the goal's marker, the results card (Play again, Edit, Leave)",
+ "groups": [
+  "labs_a",
+  "labs_a_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "build": "touch",
+ "env": {
+  "TTYD_LABS": "levels",
+  "TTYD_LEVEL_TEST": "1",
+  "TTYD_LEVEL_TEST_KEYS": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LEVEL_TEST_SHOTS": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "dev until level started 3000",
+  "dev wait 30",
+  "walk_to 30 160 600",
+  "dev until pick 6000",
+  "dev wait 30",
+  "shot 01_results",
+  "dev touch stick-right 4",
+  "dev wait 14",
+  "dev touch stick-right 4",
+  "dev wait 14",
+  "shot 02_leave_chosen",
+  "dev touch a 4",
+  "dev wait 30",
+  "dev until pick closed 300",
+  "dev wait 30",
+  "dev until control 900",
+  "dev wait 60",
+  "shot 03_after",
+  "end"
+ ],
+ "expect_shots": [
+  "01_results",
+  "02_leave_chosen",
+  "03_after"
+ ],
+ "log_must": [
+  "\\[levels\\] results card up: 3 keys \\(Edit among them\\)",
+  "\\[levels\\] results card: Leave \\(A\\)"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[levels\\] .*: no start",
+  "evtmgrCmd",
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "ui_shots": true,
+ "start": "gor_01.s405"
+}

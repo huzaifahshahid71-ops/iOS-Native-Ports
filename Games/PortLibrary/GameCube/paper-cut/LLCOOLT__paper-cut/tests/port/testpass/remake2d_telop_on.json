@@ -1,0 +1,48 @@
+{
+ "desc": "Remake 2D art ON: Petal Meadows (hei_00) first entered (story 22: its opening pan, rels/hei hei_00.c first_evt): the area name banner a second in, shown whole (its fade in over at 2 s, held 5 s)",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "22",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "AURORA_TEXTURE_TRACE": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 210",
+  "shot telop",
+  "wait 60",
+  "shot telop_2",
+  "end"
+ ],
+ "expect_shots": [
+  "telop"
+ ],
+ "groups": [
+  "remake_2d",
+  "remake_2d_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "settings": {
+  "background_input": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1
+ },
+ "log_must": [
+  "^\\[remake icons\\] set registered: .*items$",
+  "^\\[remake icons\\] set registered: .*hud$",
+  "^\\[remake icons\\] set registered: .*battle$",
+  "^\\[remake ui\\] set registered: "
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

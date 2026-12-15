@@ -1,0 +1,62 @@
+{
+ "desc": "Remake look in the Glitz Pit career (TTYD_GLITZ_CAREER_TEST): the minor-league locker room tou_k1 (tou_10's files) and the ring tou_k0 (tou_03's): its field room is the remake's room of the map it borrows (portRemakeMapLoad's portModsMapFiles fallback), not the GameCube's: the log's remake light names that room; a still of the locker room, then of the match",
+ "groups": [
+  "remake_look",
+  "remake_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_GLITZ_CAREER_TEST": "300",
+  "TTYD_GLITZ_CAREER_RULE": "26",
+  "TTYD_GLITZ_CAREER_MATCHES": "1",
+  "TTYD_AUTO_TEXT_DELAY": "50",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10"
+ },
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait_map tou_k1 3000",
+  "wait 60",
+  "shot field",
+  "wait_seq 4 6000",
+  "wait 240",
+  "shot battle",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "battle"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] light tou_10: state",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ],
+ "timeout": 600
+}

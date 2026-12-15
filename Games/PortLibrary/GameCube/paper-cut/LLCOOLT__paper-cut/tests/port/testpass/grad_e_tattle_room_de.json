@@ -1,0 +1,109 @@
+{
+ "desc": "Tattles of Paper Cut's own (Lab tattles_plus alone): the trophy room (a room of Paper Cut's own) by its real way in, Start > Modes > After the story > Visit the trophy room; Goombella out, her field Tattle (the partner's button: X, R on the keyboard) gives the room's own Tattle, not the game's 'can't tell you much' line; its text box captured as it reads (TTYD_TATTLE_SHOT), then the controls back. Variant de: German (EU disc), 4:3, the keyboard (Space A, E B, Enter Start, the arrows and WASD the stick). Mario walks east along the ledge first, so Goombella, behind him, is in the picture when she speaks",
+ "groups": [
+  "grad_e",
+  "grad_tattles_plus",
+  "grad_e_de"
+ ],
+ "versions": [
+  "us",
+  "eu"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MODERUN": "1",
+  "TTYD_PAUSE_ROW": "Modes/Story/Visit the trophy room",
+  "TTYD_TATTLE_SHOT": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_TEXT_DELAY": "120",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "tattles_plus",
+  "TTYD_LANGUAGE": "de",
+  "TTYD_TEXT_FIT": "{out}/fit.txt",
+  "TTYD_TR_MISS": "{out}/tr_miss.txt"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 960,
+  "window_h": 720,
+  "widescreen": 0,
+  "menu_language": 2
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "key Return 4",
+  "wait 60",
+  "dev ifnot menu open then key start 4",
+  "dev wait 40",
+  "dev expect menu open",
+  "key Right 4",
+  "wait 20",
+  "key Right 4",
+  "wait 20",
+  "key Right 4",
+  "wait 20",
+  "key Right 4",
+  "wait 20",
+  "key Right 4",
+  "wait 20",
+  "key Right 4",
+  "wait 20",
+  "key Right 4",
+  "wait 20",
+  "key Space 4",
+  "wait 90",
+  "key Space 4",
+  "wait 20",
+  "key Space 4",
+  "wait 240",
+  "press_until_control a 3000",
+  "wait 60",
+  "where",
+  "walk_to -440 30 200",
+  "wait 60",
+  "where",
+  "shot room",
+  "key R 4",
+  "wait 60",
+  "shot tattle_1",
+  "wait 300",
+  "shot tattle_2",
+  "wait 600",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "room",
+  "tattle_1",
+  "tattle_2",
+  "tp_field_tik_t0",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[trophy\\] visit from gor_01",
+  "^\\[tattles\\+\\] field: tik_t0 pc_tp_place_trophy",
+  "^\\[flows\\] ok: menu open"
+ ],
+ "log_must_not": [
+  "No messages",
+  "\\[msg\\] missing",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "file_must_not": {
+  "fit.txt": [
+   "^over\t"
+  ],
+  "tr_miss.txt": [
+   "^\\w+\t\\w+\t(Tattle Log: Paper Cut)$"
+  ]
+ },
+ "start": "gor_01.s405"
+}

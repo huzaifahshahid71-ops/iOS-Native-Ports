@@ -1,0 +1,71 @@
+{
+ "desc": "Stylish cue off (on by default, turned off here): the same Jump, no star and no cue line",
+ "groups": [
+  "battle_notes",
+  "stylish_cue"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1,2",
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "stylish_cue": 0,
+  "ac_attack_assist": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "until battle menu mario 3000",
+  "wait 20",
+  "until battle cursor=jump 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "press a",
+  "wait 10",
+  "shot jump_1",
+  "wait 10",
+  "shot jump_2",
+  "wait 10",
+  "shot jump_3",
+  "wait 10",
+  "shot jump_4",
+  "wait 300",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "font: no glyph for",
+  "\\[stylish cue\\]"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "jump_1",
+  "jump_2",
+  "jump_3",
+  "jump_4",
+  "after"
+ ]
+}

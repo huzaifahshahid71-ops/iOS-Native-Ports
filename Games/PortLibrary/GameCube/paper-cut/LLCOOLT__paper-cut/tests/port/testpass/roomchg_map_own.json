@@ -1,0 +1,314 @@
+{
+ "desc": "Room changes with the player's own music (stand-in WAVs, each with a smpl loop): fast travel from the Journal's map as a player does it (map_music: the map's music headless): the glove rests on Petalburg (its music plays softly), the map closes and the trip there; back to Rogueport the same way; then each with the glove on another place than the one travelled to. The 48 kHz mix against each file's reference (tools/port/audio_oracle.py): never a track twice (two copies at once) or restarted over itself; the log never says TWICE",
+ "groups": [
+  "audio",
+  "audio_oracle",
+  "roomchg",
+  "roomchg_own"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_AUDIO_RATE": 48000,
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_GSW": "2026:1",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_LABS": "pm64_integration",
+  "TTYD_EXIT_FRAMES": 24000
+ },
+ "settings": {
+  "sfx_volume": 0,
+  "ambience_volume": 0,
+  "music_map_preview": 1,
+  "fast_travel": 1,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "custom_music": 1,
+  "music_shuffle": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 300",
+  "map_music nok",
+  "wait 300",
+  "travel 1",
+  "map_music -",
+  "wait_map nok_00 1800",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 600",
+  "map_music gor",
+  "wait 300",
+  "travel 0",
+  "map_music -",
+  "wait_map gor_01 1800",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 600",
+  "map_music hei",
+  "wait 300",
+  "travel 1",
+  "map_music -",
+  "wait_map nok_00 1800",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 600",
+  "map_music nok",
+  "wait 300",
+  "travel 0",
+  "map_music -",
+  "wait_map gor_01 1800",
+  "press_until_control b 1500",
+  "wait 240",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "TWICE: "
+ ],
+ "timeout": 1500,
+ "audio_oracle": {
+  "anchor": "gc",
+  "need_music": true,
+  "resume_s": 12
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_GOR1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG1_HEI1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_ZAKO_BATTLE1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_BATTLE_WIN1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_GOR2.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_GOR3.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_100DN1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG1_NOK1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG1_GON1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_CHUBOSS_BATTLE1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_BOSS_STG1_GONBABA1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG2_MRI1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_TIK1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_TIK2.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG1_HEI2.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_BATTLE_WIN2.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    48000,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_HOSHI1.wav"
+  },
+  {
+   "script": "tools/port/gen_test_music_wav.py",
+   "args": [
+    "--seconds",
+    24,
+    "--rate",
+    44100,
+    "--loop",
+    "3.5,21.0"
+   ],
+   "dest": "music/BGM_STG0_GOR4.wav"
+  }
+ ]
+}

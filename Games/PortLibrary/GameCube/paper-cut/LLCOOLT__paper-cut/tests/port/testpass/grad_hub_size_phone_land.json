@@ -1,0 +1,151 @@
+{
+ "desc": "Hub lobbies (the Lab hub alone on) from their real entry point: two games in Rogueport's plaza on the local stand-in relay, no room; the guest walks in Rogueport's hub already (TTYD_HUB_JOIN, offscreen so it stays for the whole play). The host opens Start > Multiplayer, Hub lobbies..., Rogueport (joined), Emote... and Hello!, closes the menu and walks right and back. Checked: the hub joined from the page, the emote sent and seen by the guest, each named and drawn on the other's map. The same play at a phone held sideways (the touch build, 2532 x 1170 with its notch), by touch alone in the touch build: every screen pictured, the port's boxes checked for overlap (TTYD_UI_OVERLAP)",
+ "groups": [
+  "labs_grad",
+  "grad_hub",
+  "review"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000,
+  "TTYD_LABS": "hub"
+ },
+ "online": {
+  "link": "relay",
+  "check": {
+   "linked": false,
+   "progress": false,
+   "names": false
+  },
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_HOST_ROOM": null,
+     "TTYD_UI_OVERLAP": 1,
+     "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+    },
+    "input": [
+     "until still 1600",
+     "wait 20",
+     "shot clip_start",
+     "dev touch start 4",
+     "dev until menu 60",
+     "wait 40",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch stick-right 4",
+     "wait 20",
+     "dev touch a 4",
+     "wait 40",
+     "shot page_front",
+     "dev finger orow:Hub_lobbies...",
+     "wait 14",
+     "dev finger orow:Hub_lobbies...",
+     "wait 40",
+     "shot hub_page",
+     "dev finger orow:Rogueport",
+     "wait 14",
+     "dev finger orow:Rogueport",
+     "wait 240",
+     "shot hub_joined",
+     "dev finger orow:Emote...",
+     "wait 14",
+     "dev finger orow:Emote...",
+     "wait 40",
+     "shot hub_emotes",
+     "dev finger orow:Hello!",
+     "wait 14",
+     "dev finger orow:Hello!",
+     "wait 90",
+     "shot hub_sent",
+     "dev finger orow:Back",
+     "wait 20",
+     "dev finger orow:Back",
+     "wait 20",
+     "dev finger orow:Back",
+     "wait 20",
+     "dev until nomenu 120",
+     "wait 30",
+     "dev touch stick-right 90",
+     "wait 60",
+     "dev touch stick-left 90",
+     "wait 120",
+     "shot clip_end",
+     "wait 600"
+    ],
+    "expect_shots": [
+     "page_front",
+     "hub_page",
+     "hub_joined",
+     "hub_emotes",
+     "hub_sent",
+     "clip_end"
+    ],
+    "log_must": [
+     "\\[hub\\] joining gor1",
+     "\\[hub\\] joined gor1 as walker \\d+ \\(of 16\\)",
+     "\\[hub\\] sent emote 0",
+     "\\[hub\\] walker \\d+ 'Test Guest' here",
+     "\\[hub\\] walker \\d+ 'Test Guest' drawn on gor_01",
+     "\\[flows\\] (click|finger) orow:Hub_lobbies\\.\\.\\.: at ",
+     "\\[flows\\] (click|finger) orow:Rogueport: at ",
+     "\\[flows\\] (click|finger) orow:Emote\\.\\.\\.: at ",
+     "\\[flows\\] (click|finger) orow:Hello!: at "
+    ],
+    "log_must_not": [
+     "\\[hub\\] stopped",
+     "\\[hub\\] test join refused",
+     "\\[flows\\] FAIL",
+     "^\\[ui-overlap\\] .* over "
+    ],
+    "backend": "offscreen",
+    "build": "touch",
+    "settings": {
+     "widescreen": 1,
+     "window_w": 2532,
+     "window_h": 1170
+    }
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_JOIN_ROOM": null,
+     "TTYD_HUB_JOIN": "gor"
+    },
+    "input": [
+     "until still 2000",
+     "wait 20",
+     "hold right 60",
+     "wait 120",
+     "hold left 60",
+     "wait 400",
+     "hold right 60",
+     "wait 3600"
+    ],
+    "log_must": [
+     "\\[hub\\] joined gor1",
+     "\\[hub\\] walker \\d+ 'Test Host' here",
+     "\\[hub\\] walker \\d+ says emote 0"
+    ]
+   }
+  ]
+ },
+ "timeout": 540,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

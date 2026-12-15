@@ -1,0 +1,131 @@
+{
+ "desc": "Lab spm_link, the Soundtrack row by a controller: a synthetic Dolphin-extracted folder made at test time (tools/port/make_spm_test.py, no game data) linked by $TTYD_SPM_SOURCE (setup: the link is cov_spm_link_music_plays_pad's); Petal Meadows, Start, the Settings tab, A on Audio > Soundtrack (TTYD_PAUSE_ROW puts the cursor there: setup), right until it reads Super Paper Mario's (its last choice, offered with the Lab on and a disc linked); the menu closed and Mario fast-travels to Rogueport (travel 0 with Fast travel on, setup): Rogueport's track plays from the linked disc's music. Stills of the row before, set, and the field after",
+ "groups": [
+  "cov_060",
+  "lab_spm_link",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_LABS": "spm_link",
+  "TTYD_SPM_SOURCE": "{out}/user/spm_disc",
+  "TTYD_PAUSE_ROW": "Audio/Soundtrack/Soundtrack",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_spm_test.py",
+   "args": [
+    "--seconds",
+    "3"
+   ],
+   "dest": "spm_disc"
+  }
+ ],
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "fast_travel": 1
+ },
+ "start": "hei_01.s405",
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 start 4",
+  "dev until menu 120",
+  "dev wait 40",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev ifnot tab=settings then pad 1 right 4",
+  "dev wait 16",
+  "dev expect tab=settings",
+  "dev pad 1 a 4",
+  "dev wait 60",
+  "shot 01_soundtrack_row",
+  "dev ifnot setting spm_music=1 then pad 1 right 4",
+  "dev wait 20",
+  "dev ifnot setting spm_music=1 then pad 1 right 4",
+  "dev wait 20",
+  "dev ifnot setting spm_music=1 then pad 1 right 4",
+  "dev wait 20",
+  "dev ifnot setting spm_music=1 then pad 1 right 4",
+  "dev wait 20",
+  "dev ifnot setting spm_music=1 then pad 1 right 4",
+  "dev wait 20",
+  "dev ifnot setting spm_music=1 then pad 1 right 4",
+  "dev wait 20",
+  "dev ifnot setting spm_music=1 then pad 1 right 4",
+  "dev wait 20",
+  "dev ifnot setting spm_music=1 then pad 1 right 4",
+  "dev wait 20",
+  "dev ifnot setting spm_music=1 then pad 1 right 4",
+  "dev wait 20",
+  "dev expect setting spm_music=1",
+  "dev wait 20",
+  "shot 02_soundtrack_spm",
+  "dev pad 1 b 4",
+  "dev wait 30",
+  "dev pad 1 b 4",
+  "dev wait 30",
+  "dev ifnot nomenu then pad 1 start 4",
+  "dev wait 30",
+  "dev until nomenu 300",
+  "dev wait 30",
+  "travel 0",
+  "wait_map gor_01 3000",
+  "until still 900",
+  "wait 120",
+  "shot 03_field",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "01_soundtrack_row",
+  "02_soundtrack_spm",
+  "03_field"
+ ],
+ "log_must": [
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked$",
+  "\\[pause\\] row 'Audio/Soundtrack/Soundtrack': (the cursor on it|found on the [^']+ page)",
+  "\\[pause\\] set Soundtrack: Super Paper Mario's \\(\\d+\\)$",
+  "^\\[music\\] BGM_\\S+: Super Paper Mario: bgm_test_field",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 6000,
+  "window": "640x480",
+  "feature": "Lab spm_link",
+  "shows": "Audio > Soundtrack set to Super Paper Mario's, then its music playing in the field"
+ },
+ "timeout": 600
+}

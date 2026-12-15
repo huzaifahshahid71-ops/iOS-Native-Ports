@@ -1,0 +1,83 @@
+{
+ "desc": "Online co-op, a phone guest's app ended by the system in the background and opened again (TTYD_SYNC_BACKGROUND_AT ...:kill, the harness's relaunch with Rejoin), recorded on the host's screen (the guest's two starts as stills): the host sees player 2 step away, its character stand, then come back to seat 2; the guest's relaunched screen is back in the room with the host's progress",
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_EXIT_FRAMES": 9000
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 200",
+     "shot clip_start",
+     "give 148",
+     "coins 150",
+     "wait 3000",
+     "give 149",
+     "wait 2400",
+     "shot clip_end",
+     "wait 900"
+    ],
+    "log_must": [
+     "co-op: player 2 stepped away \\(their app in the background\\)",
+     "co-op: player 2 is back: seat 2 again"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_BACKGROUND_AT": "1500:1000:kill"
+    },
+    "input": [
+     "wait 400",
+     "shot guest_before",
+     "wait 3000"
+    ],
+    "relaunch": {
+     "env": {
+      "TTYD_SYNC_JOIN_ROOM": null,
+      "TTYD_SYNC_RESUME": 1,
+      "TTYD_EXIT_FRAMES": 4000
+     },
+     "input": [
+      "wait 3000",
+      "shot guest_back",
+      "wait 900"
+     ]
+    },
+    "log_must": [
+     "resume: back in the room this game was in \\(player 2, seat 2\\): on"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 6000,
+  "step": 4,
+  "feature": "Online co-op: a guest's app closed and rejoined",
+  "shows": "the host's screen: player 2 steps away -> the app reopened -> player 2 back in seat 2"
+ },
+ "timeout": 700,
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "groups": [
+  "online",
+  "review"
+ ]
+}

@@ -1,0 +1,80 @@
+{
+ "desc": "Badges v2: the Badge presets row (Enhancements > Items and badges > Badges, first row), from Original: A to New badges, A to New and balanced, A back to Original, left to New and balanced; settings.txt keeps the last. Shots: each value",
+ "groups": [
+  "badges_v2"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "0xF0,0x100",
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_PAUSE_ROW": "Helpers/Partners and badges/Badge presets"
+ },
+ "settings": {
+  "badge_builder": 0,
+  "pc_badges": 0,
+  "balanced_badges": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "press a",
+  "wait 30",
+  "shot new",
+  "press a",
+  "wait 30",
+  "shot balanced",
+  "press a",
+  "wait 30",
+  "shot original",
+  "press left",
+  "wait 30",
+  "shot back_balanced",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "new",
+  "balanced",
+  "original",
+  "back_balanced"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Helpers/Partners and badges/Badge presets': (the cursor on it|found on the [^']+ page)",
+  "\\[badges\\] preset New badges: \\d+ settings",
+  "\\[badges\\] preset New and balanced: \\d+ settings",
+  "\\[badges\\] preset Original: \\d+ settings",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[badges\\] stall: the fold request lapsed"
+ ],
+ "timeout": 700
+}

@@ -1,0 +1,62 @@
+{
+ "desc": "the Start menu's Presets row on settings that match no setup (the house's: before setups): Custom; its page opens on the nearest setup with Custom: in the title; Classic+ picked, then Original, each in place at once (only what differs between the setups: what was changed on its own stays); B goes back keeping them, and the row says what is in place",
+ "groups": [
+  "setups",
+  "menus",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PRESETS_TEST": "show",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_PAUSE_ROW": "Presets/Presets/Presets"
+ },
+ "log_must": [
+  "\\[setup\\] page opened",
+  "\\[setup\\] page: Classic\\+ on",
+  "\\[setup\\] page: Original on",
+  "\\[setup\\] put in place: Classic\\+, Original",
+  "\\[setup\\] page closed: [1-9]\\d* settings changed here"
+ ],
+ "timeout": 120,
+ "input": [
+  "wait 120",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "shot setup_pause_row",
+  "press a",
+  "wait 40",
+  "shot setup_pause_page",
+  "press right",
+  "wait 10",
+  "press a",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press left",
+  "wait 10",
+  "press left",
+  "wait 10",
+  "press a",
+  "wait 20",
+  "shot setup_pause_picked",
+  "press b",
+  "wait 30",
+  "shot setup_pause_done",
+  "end"
+ ],
+ "expect_shots": [
+  "setup_pause_row",
+  "setup_pause_page",
+  "setup_pause_picked",
+  "setup_pause_done"
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "desc": "The Paper Mario 64 save bonus refuses another game's save: a made-up 16-bit swapped .fla with no Paper Mario save block is read, nothing is kept, and Star Rod Veteran stays unearned (its progress line 0 of 1)",
+ "groups": [
+  "pm64",
+  "pm64_save"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_gen": [
+  {
+   "script": "tools/port/gen_pm64_test_save.py",
+   "args": [
+    "--order",
+    "v64",
+    "--kind",
+    "fla",
+    "--none"
+   ],
+   "dest": "other.fla"
+  }
+ ],
+ "env": {
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_PM64_SAVE": "{out}/user/other.fla",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "achievements": 1
+ },
+ "input": [
+  "wait 500",
+  "end"
+ ],
+ "log_must": [
+  "^\\[pm64\\] save: not a Paper Mario save \\(0 save blocks, 131072 bytes\\)",
+  "^\\[achievement\\] Star Rod Veteran: 0 of 1$"
+ ],
+ "log_must_not": [
+  "^\\[achievement\\] Star Rod Veteran( \\(already done\\))?$"
+ ],
+ "timeout": 120,
+ "start": "gor_01.s405"
+}

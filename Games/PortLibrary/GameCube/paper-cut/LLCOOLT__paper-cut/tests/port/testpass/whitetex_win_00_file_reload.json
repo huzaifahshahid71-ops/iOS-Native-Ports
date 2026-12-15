@@ -1,0 +1,59 @@
+{
+ "groups": [
+  "whitetex",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_STORY": 405,
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot before",
+  "save",
+  "wait 60",
+  "hold b+x+start 60",
+  "wait_seq 1 900",
+  "wait 120",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "shot files",
+  "press_until_map a win_00 3000",
+  "until still 1200",
+  "wait 20",
+  "shot reloaded",
+  "wait 300",
+  "shot reloaded_later",
+  "end"
+ ],
+ "expect_shots": [
+  "before",
+  "files",
+  "reloaded",
+  "reloaded_later"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "91_shadow_queen"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "log_must": [
+  "^\\[input\\] save: slot 0, map 'win_00', story 405$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Failed to get status of file at idx: 0$"
+ ],
+ "timeout": 420,
+ "new": true,
+ "desc": "White textures after reloading a save (coincraze255, Discord #19: 'didn't like me reloading my save from here'): saved in Boggly Woods, reset to the title (B+X+Start), file 1 loaded in the same game; the ground and the path's edge as before, nothing white"
+}

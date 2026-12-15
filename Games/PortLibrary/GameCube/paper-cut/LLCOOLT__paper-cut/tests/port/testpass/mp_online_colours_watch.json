@@ -1,0 +1,196 @@
+{
+ "desc": "Wardrobe colours online, a watcher's screen: the host plays Mario (purple cap), the guest Goombella (blue hair, green helmet); the watcher's own Wardrobe says green for the cap and pink for her hair and helmet. On the watcher's screen each character wears its PLAYER's colours (the watcher is told the seats' characters as a guest is): Mario purple, Goombella blue and green, no pink; a watcher says no look of its own",
+ "groups": [
+  "online",
+  "colour_sync",
+  "cosmetics"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "settings": {
+     "cosmetic_cap": 4,
+     "cosmetic_overalls": 3,
+     "cosmetic_partner": 9,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer coop 6000",
+     "wait_peer here2 9000",
+     "wait_peer look=2,1 9000",
+     "wait 100",
+     "stick -127 0 40",
+     "wait 300",
+     "setting cosmetic_bobbery_body 3",
+     "wait 30",
+     "wait_peer look=2,2 9000",
+     "wait 200",
+     "wait_peer <here2 9000",
+     "wait 30"
+    ],
+    "log_must": [
+     "look: this player's colours said \\(\\d+\\)",
+     "^\\[cosmetics\\] others: player 2's look heard: \\d+ colours",
+     "co-op: seats' characters 2:1 "
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "settings": {
+     "cosmetic_partner": 6,
+     "cosmetic_goombella_helmet": 2,
+     "cosmetic_cap": 10,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer here2 9000",
+     "wait_peer look=1,1 9000",
+     "wait 100",
+     "stick 127 0 40",
+     "wait 300",
+     "setting cosmetic_bobbery_body 3",
+     "wait 30",
+     "wait_peer look=1,2 9000",
+     "wait 200",
+     "wait_peer <here2 9000",
+     "wait 30"
+    ],
+    "log_must": [
+     "look: this player's colours said \\(\\d+\\)",
+     "^\\[cosmetics\\] others: player 1's look heard: \\d+ colours"
+    ]
+   },
+   {
+    "role": "watcher",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_WATCH": 1,
+     "TTYD_SYNC_AT": 600
+    },
+    "settings": {
+     "cosmetic_cap": 2,
+     "cosmetic_partner": 9,
+     "cosmetic_goombella_helmet": 9,
+     "achievements": 0
+    },
+    "input": [
+     "wait_peer here2 9000",
+     "wait_peer look=1,2 9000",
+     "wait_peer look=2,2 9000",
+     "wait 900",
+     "shot first",
+     "wait 30"
+    ],
+    "log_must": [
+     "^\\[cosmetics\\] others: player 1's look heard: \\d+ colours",
+     "^\\[cosmetics\\] others: player 2's look heard: \\d+ colours",
+     "co-op: the host's seats' characters 2:1 ",
+     "watch: this game watches the host's"
+    ],
+    "log_must_not": [
+     "look: this player's colours said \\(\\d+\\)"
+    ],
+    "hue_check": {
+     "first": [
+      {
+       "what": "Mario's cap purple (the host's)",
+       "box": [
+        0.438,
+        0.563,
+        0.563,
+        0.706
+       ],
+       "hue": [
+        262,
+        300
+       ],
+       "min": 0.0383
+      },
+      {
+       "what": "Mario's cap not green",
+       "box": [
+        0.438,
+        0.563,
+        0.563,
+        0.706
+       ],
+       "hue": [
+        105,
+        140
+       ],
+       "max": 0.003
+      },
+      {
+       "what": "Goombella blue (the guest's)",
+       "box": [
+        0.718,
+        0.63,
+        0.855,
+        0.781
+       ],
+       "hue": [
+        215,
+        245
+       ],
+       "min": 0.0309
+      },
+      {
+       "what": "Goombella green (the guest's)",
+       "box": [
+        0.718,
+        0.63,
+        0.855,
+        0.781
+       ],
+       "hue": [
+        105,
+        140
+       ],
+       "min": 0.0147
+      },
+      {
+       "what": "Goombella not pink",
+       "box": [
+        0.718,
+        0.63,
+        0.855,
+        0.781
+       ],
+       "hue": [
+        310,
+        345
+       ],
+       "max": 0.003
+      }
+     ]
+    }
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "timeout": 600,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

@@ -1,0 +1,1627 @@
+# Sunset Riders (MAME set 'ssriders') - Z80 sound program symbols
+#
+# Addresses and names only: no game data lives in this file. Format: ADDRESS KIND NAME [...] (see
+# tools/core/z80/analysis.py and tools/core/sound_coverage.py). Addresses are the Z80's, 0000-EFFF.
+#   func     a function entry (one nothing calls is decompiled too: code the entry points never reach)
+#   loop     the main loop's top, a function entry: where the program waits for the board
+#   comment FUNCTION TEXT: what the C says above the function
+
+# ======== the entry points and the main loop ========
+0000  func  sound_reset
+comment sound_reset The reset: answers 0 on both ports to the 68000, keeps the board's first command, keeps the self test's failures in A' (83: bits 0 and 1 set), adds up the program's 60 KB (a sum of EA4E clears bit 1) and tests the RAM with four patterns (all read back clears bit 0); bits 0, 1 and 7 of it go to the 68000's port FA02, then sound_main.
+0038  func  sound_interrupt
+comment sound_interrupt The 68000's command (IRQ, taken only in the main loop's two windows with interrupts on): points the YM2151's registers in HL' and DE', keeps the command (FA00) in command and handles it (sound_command).
+0066  func  sound_nmi
+comment sound_nmi The K053260's NMI, armed by a write to FC00: the voices' keys (F687) to the chip's register FA28.
+026D  func  sound_main
+comment sound_main Sets the stack, clears the RAM, sets the YM2151's timers up, stops every channel (stop_everything), clears the K053260's voices and starts it; then the main loop.
+07C1  loop  sound_main_loop
+comment sound_main_loop A pass of the main loop: an NMI armed if a write to FC00 is due, two windows with interrupts on for the 68000's command, waits for the YM2151's timer B and starts it again; the counter at F694 (every 32 or 16 passes F696 and F697 one more, and 045E from 2F on), the tempo divider (F681, which sets F699 on its last pass) and the counter at F68D (up to 3A); runs the 8 YM2151 records (F000, F080 ... F380), the 4 K053260 ones (F400 ... F580) and the PCM sound record at F600; and moves the random bytes' pointer.
+02B5  func  stop_everything
+0B5E  func  sound_command
+comment sound_command Handles a command of the 68000: 0 stops everything (stop_everything); 01-71 start a sound, the music's or an effect's, on the channel its kind names (FM or PCM), unless one of a higher priority is playing there; 72-7F do nothing; FA clears the flag at F68E and FB sets it; FC waits and starts the program again (sound_main); FD and up are handled further on.
+comment stop_everything Stops every sound: keeps the K053260's ongoing loops, clears the channels' records and the music's state, keys every YM2151 channel off and silences its operators.
+
+# ======== the channel records ========
+# 13 records of 80h bytes from F000 (sound_main_loop 0860-0920): F000, F080 ... F380 the YM2151's channels 0-7 (127D),
+# F400 ... F580 the K053260's voices 0-3 (40BB, IY at the voice's registers FA08-FA20), F600 the PCM sound record (4D1E)
+struct  channel 80
+array   channel F000 13
+#
+# Four kinds of code read the same 80h bytes four ways, so the record has a generic layout and three views (the
+# scoped lines, by the function's family, the prefix of its name; the profile's SOUND_NESTED_FAMILIES):
+#   (generic)  the header every kind keeps (+00-+07, +69) and an FM channel's music: run_fm_channel (127D-1C75), the
+#              routines only it calls, and the commands' starts and silences
+#   fm_effect  an FM channel in its effect mode (+02 bit 0): fm_effect_run (1C76-2414, entered only by run_fm_channel's
+#              1286 "jp nz,$1C76") and the routines only it calls
+#   pcm        a K053260 voice's music: pcm_voice_update (40BB) and the routines it calls
+#   pcm_sound  the PCM sound player, a voice in its effect mode (40BF "jp nz,$4D22") and the record at F600: the pcm
+#              view's fields, but for its +03 and +06
+#
+# ---- the header ----
+# sound_command's walks (0E43-1035) "ld hl,$F580; cp (hl); ret c": a sound starts on a record only if its priority is
+# not lower; the end of a track (FF: 1AB3, 23DF, 4C1C) and of a PCM sound (4EF1, 4F34) clear it; a sound's records lower
+# it as they play (fm_effect +03, pcm_sound +03)
+field   channel 00 priority u8
+# fm_effect_begin 1050-1053 "ld a,($F685); ld (hl),a" (the 68000's command), run_fm_channel 1280 "ld a,(hl); or a;
+# ret z" and pcm_voice_update 40BB: the sound the record plays, 0 when it is free; sound_command 0E61 "ld hl,$F501; cp
+# (hl)" looks for a voice already playing it
+field   channel 01 sound u8
+# Bit 0 the effect mode (run_fm_channel 1284 "bit 0,(hl); jp nz,$1C76", pcm_voice_update 40BF), set by the starts
+# (fm_effect_begin 1056 "ld (hl),$01"); the rest is each kind's: music (1395, 12BB) bit 7 a rest (no key off at the
+# gate), bit 6 a grace note's length taken from this note (132E), bit 5 the next note a grace note (command DE, 172C),
+# bit 3 the volume to write again (1690, 1408 "and $F3"), bit 2 a voice just loaded (load_fm_voice 1B67), bit 1 (PCM,
+# 4924, 4939) the drums: a note plays a PCM sound of kit +18 (4C93); bit 4 (pcm_sound 4D22-4D27) the sound started.
+# Command E1 (178C, 48EC) writes it whole
+field   channel 02 flags u8
+# Music (run_fm_channel 128F-12A0, pcm_voice_update 40CA-40DB): not 0, every that many passes (the timer at +3B, +46
+# for PCM) the wait holds a pass; command DF (1733-175E) sets it when it halves an odd length unit, so the half is exact
+field   channel 03 stretch_period u8
+# run_fm_channel 1290-12A3 "ld c,(hl); inc hl; ld b,(hl) ... dec bc; ld (hl),b; ld (ix+$04),c": the ticks left of the
+# note; 0 reads the track's next byte (12AB); 1341-1344 a note's length in ticks (its length code times +3D)
+field   channel 04 wait u16
+# 12AB-12CB "ld e,(hl); inc hl; ld d,(hl) ... inc de; ld a,(de) ... ld (hl),d; ld (ix+$06),e": the place of the
+# track's byte last read (each byte is read at +1); a PCM sound's record (pcm_sound's +06)
+field   channel 06 track u16
+# ---- an FM channel's music ----
+# load_fm_voice 1BAC, 1BC8, 1BE4, 1C00 (the voice's release bytes, fm_voice +06, +0C, +12, +18) and command DC (16F7-170E,
+# a nibble each); written to the YM2151's E0, F0, E8, F8 (M1, C1, M2, C2) at the key off (1411-142E, 1AB6-1AD3) and by
+# command F8 (1975-1993); silence_all_channels and stop_everything clear them for each channel
+field   channel 08 m1_release u8
+field   channel 09 c1_release u8
+field   channel 0A m2_release u8
+field   channel 0B c2_release u8
+# The shape a note follows (command E5, 17B2-17EE; music_shape_step 1521-15B9): every +4F passes (+10), after +12
+# passes (+13), the shape's next byte (+11 its place) times +4C is the pitch's offset (+21); F0 marks a loop's start
+# (1583-158E: its place in +0C), F1-FE its count (1592-15B4: +0D the times done), FF steps back (15B7)
+field   channel 0C shape_loop_start u8
+field   channel 0D shape_loop_count u8
+# The LFO's sensitivities after a note starts (run_fm_channel 1471-14B2, command E9 180D-1849): every +3A passes (+0F),
+# after +14 passes (+15), +11 more up to 77 (148A-1496), bits 4-6 PMS and 0-1 AMS into register 38
+field   channel 0E lfo_sensitivity u8
+field   channel 0F lfo_ramp_timer u8
+field   channel 10 shape_timer u8
+field   channel 11 shape_index u8
+field   channel 12 shape_delay u8
+field   channel 13 shape_delay_timer u8
+field   channel 14 lfo_delay u8
+field   channel 15 lfo_delay_timer u8
+# A note's pitch (1399-13BB): its high nibble plus +16 (commands F0-F7, octave_steps, 1957), +17 (command DC, 1875) and
+# +18 (command EE's sweep, 18E5-18EB) and F680, in 64ths of a semitone, plus +19 (command ED, 188E-1891, signed)
+field   channel 16 octave u8
+field   channel 17 transposition u8
+field   channel 18 sweep_pitch u8
+field   channel 19 detune u16
+# 13B9-13BB "ld (hl),e; inc hl; ld (hl),d": the note's pitch before the shape and the glide (14DF "ld e,(hl)" each pass)
+field   channel 1B note_pitch u16
+# Command E5 17B5 "ld (ix+$1d),a" (0: no shape, 17F1); 14E3 "ld a,(hl); or a; call nz,$1521"
+field   channel 1D shape_number u8
+# Command EB 184E-1850 "neg; ld (ix+$1e),a"; 14EA "ld a,(hl); or a; call nz,$15C0": the part (of 256) of the distance
+# to the note's pitch the glide moves each pass (music_glide 15C8-15F7)
+field   channel 1E glide_rate u8
+# 14EF-14F2 "ld (hl),e ... ld (hl),d" after the glide; music_glide 15C8 "ld e,(ix+$1f); ld d,(ix+$20)": where the glide is
+field   channel 1F glide_pitch u16
+# music_shape_step 1567-156A "ld (ix+$21),l; ld (ix+$22),h": the shape's byte times +4C, added to the pitch (14F5-14FB)
+field   channel 21 shape_offset u16
+# 14FC-14FF "ld (hl),e; inc hl; ld (hl),d": the pitch the YM2151's key code and fraction take (1500-151E)
+field   channel 23 pitch u16
+# The carriers' attenuation (set_channel_operator_volume 1AD8-1ADD "ld a,(hl); inc hl; add a,(hl); inc hl; add a,(hl)":
+# +25, +26 and +27, then F68F and F696): +25 commands E0 (177F) and E4 (17A8), +26 commands D0-D7 (volume_steps times
+# +2D, 167E-168D), +27 command EE's sweep (18FE-1904)
+field   channel 25 volume u8
+field   channel 26 dynamic u8
+field   channel 27 sweep_volume u8
+# load_fm_voice (fm_voice +00): the connection, whose algorithm picks the carriers (1AF0 "and $07"); command DA 16C8 "or
+# (ix+$28)" adds the pan's bits 6-7 to it for register 20
+field   channel 28 connection u8
+# load_fm_voice (fm_voice +02, +08, +0E, +14: "into +2C, +2A, +2B, +29"): the operators' total levels, which
+# set_channel_operator_volume adds the volume to (registers 78, 70, 68, 60 from 1B03)
+field   channel 29 c2_total_level u8
+field   channel 2A c1_total_level u8
+field   channel 2B m2_total_level u8
+field   channel 2C m1_total_level u8
+# Command D8 169F-16A8 "cp $13 ... ld (ix+$2d),a" (up to 18); 1686 "ld b,(ix+$2d)": how many times D0-D7's step adds
+field   channel 2D dynamic_scale u8
+# Command EE (1897-1920), a sweep of the pitch and the volume over the notes that follow: +2E passes (each a byte of the
+# track read again from +42), +3E added to +18 each pass, +3F to +27 every +40 passes (+41)
+field   channel 2E sweep_count u8
+# Commands FA and FB (19A4-1A05): the first time, the place after the command (+2F, +31) and a count of 0 (+44, +45);
+# then back there until the count reaches the command's byte
+field   channel 2F repeat_start u16
+field   channel 31 repeat_2_start u16
+# Commands FC and FD (1A08-1A59): a call into the track, the place to come back to (+33, +35), cleared on the way back
+field   channel 33 call_return u16
+field   channel 35 call_2_return u16
+# Command FE (1A5C-1A9C): the passes through a part with two endings: the first keeps where it starts (+46), an odd one
+# where the first ending ends (+48, FE FE: the last time), an even one jumps there
+field   channel 37 segment_pass u8
+# Command E2 1794 and E0 1771 "ld (ix+$38),a": the length unit; +3D is three times it (1797-179A), or the unit itself
+# after command DD (1714-1729, which switches between the two)
+field   channel 38 length_base u8
+# Command DF (1733-175E): the length unit before it halved it (+3D), put back by the next DF
+field   channel 39 saved_unit u8
+# Command E9 182C-1835 "and $F0; rrca x3 ... ld (ix+$3a),a": passes between the LFO sensitivity's steps (0: none)
+field   channel 3A lfo_ramp_period u8
+# 1298-129D "dec (ix+$3b); jr nz ... ld (ix+$3b),a": the passes to the next held one (+03)
+field   channel 3B stretch_timer u8
+# Commands DB (16E9) and E0 (1784): the part (of 256) of a note's length its key stays on (1347-136B into +4A)
+field   channel 3C gate u8
+field   channel 3D length_unit u8
+field   channel 3E sweep_pitch_step u8
+field   channel 3F sweep_volume_step u8
+field   channel 40 sweep_period u8
+field   channel 41 sweep_timer u8
+# 18CE-18D1 "ld (ix+$42),e; ld (ix+$43),d", 1907-190A: where the track reads the sweep command again each note
+field   channel 42 sweep_return u16
+field   channel 44 repeat_count u8
+field   channel 45 repeat_2_count u8
+field   channel 46 segment_start u16
+field   channel 48 segment_end u16
+# 136B-136E "ld (ix+$4a),l; ld (ix+$4b),h" (the length times +3C, at least 2); 14B3-14D7 counted down each pass, the key
+# off at 0
+field   channel 4A gate_ticks u16
+# Command E5 17E4 "ld (ix+$4c),a" (at least 1), music_shape_step 1561 "ld b,(ix+$4c)": the shape's byte's multiplier
+field   channel 4C shape_depth u8
+# Command E5 17BD-17C7 (fm_shapes); music_shape_step 153A "ld l,(ix+$4d); ld h,(ix+$4e)"
+field   channel 4D shape u16
+# Command E5's byte's high nibble, shape byte F1-FE (1571-157B); music_shape_step 152F "ld a,(ix+$4f); ld (ix+$10),a"
+field   channel 4F shape_period u8
+# Command DE then a note (1312-1318): its length code times 3, the grace note's ticks, taken from the next note (1339-133F)
+field   channel 50 grace_ticks u8
+# music_glide_start 15BC "ld (ix+$51),$01", music_glide 15C0 "bit 0,(ix+$51)", 1617 "res 0,(ix+$51)" at the note's pitch
+field   channel 51 glide_active u8
+# PCM command DA 4852-4857 "ld (ix+$2e),a; ld (ix+$69),a": a pan the track set, which a sample's own (pcm_load_sample
+# 47EA, pcm_sound_start 4E12) does not take over; start_channel_track 0E18 and pcm_sound_begin 1116 clear it
+field   channel 69 track_pan u8
+#
+# ---- fm_effect: an FM channel's effect ----
+# fm_effect_run 1DBB-1DC7 "bit 5,c ... ld a,(ix+$00); sub b ... ld (ix+$00),a": what the priority loses each pass;
+# fm_effect_begin 1059 "ld (hl),b" (the effect record's high nibble)
+scoped  channel fm_effect 03 priority_step u8
+# Commands E0 (2070-2073) and E2 (2094-2099): the passes a step of the track lasts (+04), counted down in +05 (1C7A-1C80
+# "ld a,(hl); inc hl; dec (hl); jp nz ... ld (hl),a")
+scoped  channel fm_effect 04 tick_period u8
+scoped  channel fm_effect 05 tick_timer u8
+# 1CA4-1CB7: bytes 00-1F and the next one are a pitch (into +08); a note (1CBB-1CD9) adds its nibbles' product to it
+scoped  channel fm_effect 08 base_pitch u16
+# fm_effect_shape_step (1EC5-1F55), as the music's shape: +44 its period, +0F timer, +11 place, +12 delay, +13 its timer,
+# +0A/+0B a loop, +45 the shape, +47 its multiplier, +20 the offset; command E5 (20B8-20E1) sets it up
+scoped  channel fm_effect 0A shape_loop_start u8
+scoped  channel fm_effect 0B shape_loop_count u8
+# fm_effect_run 1DCA-1E0B: the LFO's sensitivities, as the music's: +4F its period (command E9, 218C), +10 the timer, +14
+# the delay (command EA, 2191), +15 its timer
+scoped  channel fm_effect 0C lfo_sensitivity u8
+# fm_effect_random_step 1E9F-1EA3 "dec (ix+$0d); ret nz; ld (ix+$0d),a" (A the period, +22)
+scoped  channel fm_effect 0D random_timer u8
+# fm_effect_slide_step 1E7F-1E86 "dec (ix+$0e); ret nz; ld a,(ix+$1c); ld (ix+$0e),a"
+scoped  channel fm_effect 0E slide_timer u8
+scoped  channel fm_effect 0F shape_timer u8
+scoped  channel fm_effect 10 lfo_ramp_timer u8
+scoped  channel fm_effect 11 shape_index u8
+scoped  channel fm_effect 12 shape_delay u8
+scoped  channel fm_effect 13 shape_delay_timer u8
+scoped  channel fm_effect 14 lfo_delay u8
+scoped  channel fm_effect 15 lfo_delay_timer u8
+# Command ED 21AC-21AF "ld (ix+$16),a; ld (ix+$17),b" (signed); 1CF5-1CFB adds it to the note's pitch
+scoped  channel fm_effect 16 detune u16
+# Command EE (21B5-2258): +18 the pitch's sweep (+52 each pass), +2D the volume's (+54 every +51 passes, +50), +3E passes
+# (each the command read again from +55)
+scoped  channel fm_effect 18 sweep_pitch u16
+# 1D03-1D06 "ld (hl),e; inc hl; ld (hl),d": the note's pitch; each pass (1E10) the slide (+1D), the shape (+20) and the
+# random modulation (+23) are added to it, and the glide (+25) moves toward the sum (+26)
+scoped  channel fm_effect 1A note_pitch u16
+# Commands E7 (210F) and EF (225D-2264): the passes between the slide's steps (0: none)
+scoped  channel fm_effect 1C slide_period u8
+# fm_effect_slide_step 1E8A-1E9A "ld l,(ix+$1d); ld h,(ix+$1e) ... add hl,de; ld (ix+$1d),l": the slide so far
+scoped  channel fm_effect 1D slide_offset u16
+# Command E5 20BA "ld (ix+$1f),a"; 1E21 "ld a,(hl); or a; call nz,$1EC5"
+scoped  channel fm_effect 1F shape_number u8
+# fm_effect_shape_step 1F0D-1F10 "ld (ix+$20),l; ld (ix+$21),h"
+scoped  channel fm_effect 20 shape_offset u16
+# Command E6 20E7 "ld (ix+$22),a" (0: none, 2104-2107 clear +23); 1E2E "ld a,(hl); or a; call nz,$1E9F"
+scoped  channel fm_effect 22 random_period u8
+# fm_effect_random_step 1EB6-1EC0: a random byte and the next, each ANDed with +48/+49 and ORed with +4A/+4B
+scoped  channel fm_effect 23 random_offset u16
+# Command EB 2199 "ld (ix+$25),a"; 1E3B "ld a,(hl); or a; call nz,$1F5C" (fm_effect_glide, 1F64 "ld e,(ix+$26)")
+scoped  channel fm_effect 25 glide_rate u8
+# 1D2E-1D31, 1E40-1E43 "inc l; ld (hl),e; inc l; ld (hl),d": the pitch after the slide, the shape, the random
+# modulation and the glide
+scoped  channel fm_effect 26 pitch u16
+# 1D37-1D46 "cp $18 ... sub $18 ... ld (ix+$28),l; ld (ix+$29),h": the pitch with its semitones below 24, which the key
+# code table (161E) reads
+scoped  channel fm_effect 28 key_pitch u16
+# Command E8 (213F-215D): not 0 (+4E), every that many passes (+3F) +2A (signed) is added to +2B (fm_effect_set_volume
+# 2482-248F), part of the carriers' attenuation
+scoped  channel fm_effect 2A fade_step u8
+scoped  channel fm_effect 2B fade u8
+# Commands E0 (207B) and E4 (20AE); fm_effect_set_volume 2490-24A3 adds +2B, +2C, +2D (signed, at least 0) and +2E
+scoped  channel fm_effect 2C volume u8
+scoped  channel fm_effect 2D sweep_volume u8
+# Commands D0-D7 1FC9-1FDA: volume_steps times +34 (command D8, 1FED, up to 18)
+scoped  channel fm_effect 2E dynamic u8
+# fm_effect_load_voice 2543-2546 "and $3F; ld (ix+$2f),a" (the voice's connection); command DA 1FF9 "or (ix+$2f)"
+scoped  channel fm_effect 2F connection u8
+# fm_effect_load_voice 254F, 256B, 2587, 25A3: the operators' total levels (M1, C1, M2, C2 as the voice has them)
+scoped  channel fm_effect 30 c2_total_level u8
+scoped  channel fm_effect 31 c1_total_level u8
+scoped  channel fm_effect 32 m2_total_level u8
+scoped  channel fm_effect 33 m1_total_level u8
+scoped  channel fm_effect 34 dynamic_scale u8
+# Commands FA (22E1-2310, +57 the count) and FB (2313-2342, +58), as the music's
+scoped  channel fm_effect 35 repeat_start u16
+scoped  channel fm_effect 37 repeat_2_start u16
+# Commands FC (2345-236C) and FD (236F-2396), as the music's
+scoped  channel fm_effect 39 call_return u16
+scoped  channel fm_effect 3B call_2_return u16
+# Command FE (2399-23D9), as the music's: +59 where the part starts, +5B where its first ending ends
+scoped  channel fm_effect 3D segment_pass u8
+scoped  channel fm_effect 3E sweep_count u8
+scoped  channel fm_effect 3F fade_timer u8
+# fm_effect_load_voice 2562, 257E, 259A, 25B6: the release bytes, written to E0, F0, E8, F8 at the key off (2029-204A,
+# 22AF-22CD, 23F3-2411)
+scoped  channel fm_effect 40 m1_release u8
+scoped  channel fm_effect 41 c1_release u8
+scoped  channel fm_effect 42 m2_release u8
+scoped  channel fm_effect 43 c2_release u8
+scoped  channel fm_effect 44 shape_period u8
+scoped  channel fm_effect 45 shape u16
+scoped  channel fm_effect 47 shape_depth u8
+# Command E6 20EF-20FE (+49, +48, +4B, +4A in that order): the random modulation's masks and the bits it always has
+scoped  channel fm_effect 48 random_mask u16
+scoped  channel fm_effect 4A random_base u16
+# Commands E7 (212E-2131, signed) and EF (2277, 228C): what the slide adds each step
+scoped  channel fm_effect 4C slide_step u16
+scoped  channel fm_effect 4E fade_period u8
+scoped  channel fm_effect 4F lfo_ramp_period u8
+scoped  channel fm_effect 50 sweep_timer u8
+scoped  channel fm_effect 51 sweep_period u8
+scoped  channel fm_effect 52 sweep_pitch_step u16
+scoped  channel fm_effect 54 sweep_volume_step u8
+scoped  channel fm_effect 55 sweep_return u16
+scoped  channel fm_effect 57 repeat_count u8
+scoped  channel fm_effect 58 repeat_2_count u8
+scoped  channel fm_effect 59 segment_start u16
+scoped  channel fm_effect 5B segment_end u16
+# fm_effect_glide_start 1F58 "ld (ix+$5d),$01"; fm_effect_glide 1F5C "bit 0,(ix+$5d)", 1FB3 "res 0,(ix+$5d)"
+scoped  channel fm_effect 5D glide_active u8
+#
+# ---- pcm: a K053260 voice's music ----
+# The three shapes (pcm_volume_shape_step 43F8-4472, pcm_pitch_shape_step 4475-451E, pcm_pan_shape_step 4583-460C):
+# a byte every period's passes (+0E from +5B, +0F from +49, +10 from +65), its place +13, +14, +15; F0 a loop's start
+# (+08, +0A, +0C), F1-FE its count (+09, +0B, +0D), FF a step back; a note clears them (41B1-41D3)
+scoped  channel pcm 08 volume_shape_loop_start u8
+scoped  channel pcm 09 volume_shape_loop_count u8
+scoped  channel pcm 0A pitch_shape_loop_start u8
+scoped  channel pcm 0B pitch_shape_loop_count u8
+scoped  channel pcm 0C pan_shape_loop_start u8
+scoped  channel pcm 0D pan_shape_loop_count u8
+scoped  channel pcm 0E volume_shape_timer u8
+scoped  channel pcm 0F pitch_shape_timer u8
+scoped  channel pcm 10 pan_shape_timer u8
+# 42DA-42E3 "dec (ix+$12) ... ld a,(ix+$5c); ld (ix+$12),a" once the hold is over: the passes to the release's next step
+scoped  channel pcm 12 release_timer u8
+scoped  channel pcm 13 volume_shape_index u8
+scoped  channel pcm 14 pitch_shape_index u8
+scoped  channel pcm 15 pan_shape_index u8
+# Command E5 4989 "ld (ix+$16),a" (its high nibble times +64); a note copies it to +17 (41D1-41D3), pcm_pitch_shape_step
+# 4475-447F counts it down first
+scoped  channel pcm 16 pitch_shape_delay u8
+scoped  channel pcm 17 pitch_shape_delay_timer u8
+# Commands F0-F7 (4AE1-4AF5: the octave times 12) and E0/E1 (4910, 4936: the drum kit, with +02 bit 1); a note's pitch
+# (41DE-41F6): its high nibble plus +18, +19 (command DC, 49F4) and +1A (command EE, 4A6D-4A73), F680, times 2 into
+# pcm_pitches
+scoped  channel pcm 18 octave u8
+scoped  channel pcm 19 transposition u8
+scoped  channel pcm 1A sweep_pitch u8
+# Command ED 4A0E-4A11 (signed), added to the note's pitch (41F8-41FE)
+scoped  channel pcm 1B detune u16
+# 41FF-4202 "ld (hl),e; inc hl; ld (hl),d"; pcm_sound_start 4D45-4D48 (pcm_sound +00); each pass (42F6-4302) from here
+scoped  channel pcm 1D note_pitch u16
+# Command EB 49CB "ld (ix+$1f),a"; 4204 "or (hl); call nz,$4521" (pcm_glide_start)
+scoped  channel pcm 1F glide_rate u8
+# 4209-420C after the glide; pcm_glide 452D "ld e,(ix+$20); ld d,(ix+$21)"
+scoped  channel pcm 20 glide_pitch u16
+# Command E5 4960 "ld (ix+$22),a"; pcm_sound_start 4D50 (pcm_sound +02); 420E "or (hl); call nz,$4475"
+scoped  channel pcm 22 pitch_shape_number u8
+# pcm_pitch_shape_read 44CB-44CE "ld (ix+$23),l; ld (ix+$24),h" (the shape's byte times +4A); 4212-4218 added
+scoped  channel pcm 23 pitch_shape_offset u16
+# 4219-4220 "ld (hl),e; inc hl; ld (hl),d; ld (iy+$00),e; ld (iy+$01),d": the voice's pitch registers
+scoped  channel pcm 25 pitch u16
+# pcm_load_sample 47CB (pcm_sample +06), pcm_sound_start 4DE0; command E7 (499C-49C6) a volume shape (bit 7, +5E) and the
+# level before it (+67); 4264 "sub l": the attenuation taken from it is the voice's volume register (+7, 426E)
+scoped  channel pcm 27 level u8
+# The attenuation (4224-4262, pcm_sound_volume 4CD5-4D10): +28 (commands E0 4900, E3 4958), +29 (commands D0-D7, 4826:
+# pcm_volume_steps times +43), F697 twice, +2A (command EE's sweep, signed), +2C, +2D (the release) and F691
+scoped  channel pcm 28 volume u8
+scoped  channel pcm 29 dynamic u8
+scoped  channel pcm 2A sweep_volume u16
+# 4CF0 "ld e,(ix+$2c)", 4344: read with the attenuation, written by nothing but the records' clears
+scoped  channel pcm 2C unused_attenuation u8
+# 42E6-42F3 "ld a,(ix+$2d); add a,(ix+$5d) ... ld (ix+$2d),a" (up to 7F); pcm_sound_start 4DDA clears it
+scoped  channel pcm 2D release_level u8
+# pcm_load_sample 47F1 (pcm_sample +09) unless +69 is set, command DA 4854; bit 7 a pan shape (+62, 4276 "call nz,$4583")
+scoped  channel pcm 2E pan u8
+# pcm_load_sample 4740 "ld a,(hl); ld (ix+$2f),a" (pcm_sample +00): bit 3 reversed (4772), bit 4 KADPCM, bit 0 a loop;
+# bits 0-1 of 2 the form with a loop point (4384-4386, pcm_sound_update 4F12)
+scoped  channel pcm 2F sample_flags u8
+# pcm_load_sample 4761-477E: the voice's length (+30), start (+32, past the end when reversed) and bank (+34), into its
+# registers 2-6 at the key on (427C-4293)
+scoped  channel pcm 30 length u16
+scoped  channel pcm 32 start u16
+scoped  channel pcm 34 bank u8
+# pcm_load_sample 4784-47B0 (the form with a loop point): the length after the loop point and the loop point's place,
+# which the voice's registers take when the first part has played (4389-439D, pcm_sound_update 4F39-4F4E)
+scoped  channel pcm 35 loop_length u16
+scoped  channel pcm 37 loop_start u16
+# Commands FA (4B06-4B38, +4B the count) and FB (4B3B-4B6D, +4C), as the FM music's
+scoped  channel pcm 39 repeat_start u16
+scoped  channel pcm 3B repeat_2_start u16
+# Command FC 4B7C-4B7F "ld (ix+$3e),e; ld (ix+$3d),d": the place to come back to, its high byte first (4B89-4B8C)
+scoped  channel pcm 3D call_return_high u8
+scoped  channel pcm 3E call_return_low u8
+# Command FD (4B9A-4BC1)
+scoped  channel pcm 3F call_2_return u16
+# Command FE (4BC4-4C04): +4D where the part starts, +4F where its first ending ends
+scoped  channel pcm 41 segment_pass u8
+# Command EE (4A17-4AAC): +42 passes, +51 added to +1A each pass, +52 to +2A every +57 passes (+56), +54 the command's place
+scoped  channel pcm 42 sweep_count u8
+# Command D8 4836 "ld (ix+$43),a"; 4817 "ld a,(ix+$43)": how many times D0-D7's step adds
+scoped  channel pcm 43 dynamic_scale u8
+# Commands E0 (48F0), E1 (4916) and E2 (4942): the length unit; +64 three times it, or the unit after command DD (4895)
+scoped  channel pcm 44 length_base u8
+# Command DF (48B4-48E2): the unit before it halved it, and the stretch's timer (as the FM music's +39, +3B)
+scoped  channel pcm 45 saved_unit u8
+scoped  channel pcm 46 stretch_timer u8
+# Only 43C2, which nothing reaches: 43D2 "ld l,(ix+$47); ld h,(ix+$48); or a; sbc hl,bc" into the length registers
+scoped  channel pcm 47 unreached_end u16
+# pcm_pitch_shape_step 4485-4488 "ld c,(ix+$49); ld (ix+$0f),c", shape bytes F1-FE (44DD)
+scoped  channel pcm 49 pitch_shape_period u8
+# Command E5 498F "ld (ix+$4a),a" (at least 1); pcm_pitch_shape_read 44BF "ld a,(ix+$4a)": the shape's multiplier
+scoped  channel pcm 4A pitch_shape_depth u8
+scoped  channel pcm 4B repeat_count u8
+scoped  channel pcm 4C repeat_2_count u8
+scoped  channel pcm 4D segment_start u16
+scoped  channel pcm 4F segment_end u16
+scoped  channel pcm 51 sweep_pitch_step u8
+scoped  channel pcm 52 sweep_volume_step u16
+scoped  channel pcm 54 sweep_return u16
+scoped  channel pcm 56 sweep_timer u8
+scoped  channel pcm 57 sweep_period u8
+# Commands DB (4875), E0 (4905) and pcm_load_sample 47DD (pcm_sample +07): the part (of 256) of a note's length before
+# its release (4155-4175 into +59); 0 when the release's period is 0 (command DC 488C)
+scoped  channel pcm 58 hold u8
+# 4172-4175 "ld (ix+$59),l; ld (ix+$5a),h"; 42C5-42D7 counted down, then the release steps; pcm_sound_start 4DF4-4DF9
+# (pcm_sound +0A)
+scoped  channel pcm 59 hold_ticks u16
+# pcm_volume_shape_step 43FF-4402 "ld c,(ix+$5b); ld (ix+$0e),c", shape bytes F1-FE (4434)
+scoped  channel pcm 5B volume_shape_period u8
+# Command DC (487B-488F) and pcm_load_sample 47E0-47E6: the release's period (+12) and what each step adds to +2D
+scoped  channel pcm 5C release_period u8
+scoped  channel pcm 5D release_step u8
+# Command E7 49AD-49BA and pcm_load_sample 47C0-47C7: where the volume shape's pointer is (pcm_shapes_5e)
+scoped  channel pcm 5E volume_shape u16
+# Command E5 4969-4973 (pcm_shapes_60); pcm_pitch_shape_next 448F "ld l,(ix+$60); ld h,(ix+$61)"
+scoped  channel pcm 60 pitch_shape u16
+# Command DA 4863-486D and pcm_load_sample 47FF-4809 (pcm_shapes_62); pcm_pan_shape_next 4594
+scoped  channel pcm 62 pan_shape u16
+# 411E "ld e,(ix+$64)" (a note's length is its code times it), 4982 (command E5's delay)
+scoped  channel pcm 64 length_unit u8
+# pcm_pan_shape_step 458A-458D "ld a,(ix+$65); ld (ix+$10),a", shape bytes F1-FE (45D5-45D8)
+scoped  channel pcm 65 pan_shape_period u8
+# Command DE then a note (4106-410F, as the FM music's +50), taken from the next note (412F-4135)
+scoped  channel pcm 66 grace_ticks u8
+# Command E7 49A4-49A7 "ld c,(ix+$27); ld (ix+$67),c", E7 0 (49C0-49C3) puts it back
+scoped  channel pcm 67 saved_level u8
+# pcm_glide_start 4521 "ld (ix+$68),$01"; pcm_glide 4525 "bit 0,(ix+$68)", 457C "res 0,(ix+$68)"
+scoped  channel pcm 68 glide_active u8
+#
+# ---- pcm_sound: the PCM sound player ----
+# pcm_sound_begin 110B "ld (hl),b" (the effect record's high nibble); pcm_sound_update 4E6D-4E8A "ld d,(hl) ... ld
+# a,(ix+$00); sub d ... ld (ix+$00),a" once the hold is over: what the priority loses each pass
+scoped  channel pcm_sound 03 priority_step u8
+# pcm_sound_begin 110F-1115 (the effect record's word), pcm_sound_key_on 4D3E-4D41, 4CA7-4CB3 (a drum of kit +18): the
+# pcm_sound record it plays (pcm_sound_start 4D42 reads it)
+scoped  channel pcm_sound 06 record u16
+
+# ======== tables of code ========
+111B  jumps  command_kinds  16       # 0E42 jp (hl): the low nibble of the record's first byte, times 2
+2417  jumps  track_commands  48       # 1FC8 jp (hl): bytes D0-FF of a track (1CA1 jp nc after cp $D0), sub $D0, times 2
+1C05  jumps  track_commands_2  48     # 1C75 jp (hl): bytes D0-FF (sub $D0, times 2), the table ends where the code at 1C65 starts
+4C33  jumps  track_commands_3  48     # 4C32 jp (hl): bytes D0-FF (sub $D0, times 2), up to the code at 4C93
+
+# ======== the random bytes ========
+# what the effects' random modulation reads (1EA7 "ld hl,($F68B)", 1EB6/1EBD a byte and the next): the main loop moves
+# the pointer a byte each pass (0923-0939): from 0000 (the RAM cleared) through the program, then from 093C to 0B3B over
+# and over
+0000  codedata random_bytes_first u8[2364]
+093C  data   random_bytes u8[512]
+0B3C  codedata random_bytes_last u8[1]     # the byte after the table, which 1EBD reads with the pointer at 0B3B
+
+# ======== code nothing reaches ========
+
+# ======== the tables the driver reads ========
+161E  data   key_codes u8[96]            # a note's YM2151 key code (register 28): 1D53-1D5C and 1E65-1E6E "ld c,(hl)" after HL + note
+1697  data   volume_steps u8[8]          # music D0-D7 (167E-1685) and the effects' (1FC9-1FD1): the low nibble's step, added (+2D)+1 times
+195D  data   octave_steps u8[8]          # 0, 12 ... 84: music DC (1856-1863, bits 4-5 of the argument) and F0-F7 (194F-1956, the low nibble) into +16
+1B5F  data   carrier_masks u8[8]         # by the voice's algorithm (1AF0-1AFA, "and $07"): which operators the volume reaches
+251B  data   effect_carrier_masks u8[8]  # the same, for the effects' volume (24AC-24B6)
+460F  data   pcm_pitches u16[96]         # a PCM note's pitch (41F0 "ld hl,$460D" + 2 x the note, from 1: entry 1 at 460F), 41F4/41F6
+482C  data   pcm_volume_steps u8[8]      # PCM D0-D7 (480E-4816), as volume_steps
+
+# ======== the FM voices ========
+25BB  data   fm_voice_pointers u16[256] fm_voice   # music E0 x and E3 (1B67: "ld hl,$25BB" + 2 x the voice, 1B7C/1B7E), 256 voices of 25 bytes from 27BB
+struct  fm_voice 19 rom                 # a YM2151 voice: 1B67-1C04 writes it a byte at a time (11C9, 11E7, 11B7: "inc bc; ld a,(bc)"), operators M1, C1, M2, C2
+field   fm_voice 0  connection u8       # register 20: both outputs, feedback, algorithm (into +28)
+field   fm_voice 1  m1_detune_multiple u8   # 40
+field   fm_voice 2  m1_total_level u8   # into +2C
+field   fm_voice 3  m1_attack u8        # 80: key scaling, attack rate
+field   fm_voice 4  m1_decay_1 u8       # A0: AMS enable, first decay rate
+field   fm_voice 5  m1_decay_2 u8       # C0: detune 2, second decay rate
+field   fm_voice 6  m1_release u8       # E0: first decay level, release rate (into +08)
+field   fm_voice 7  c1_detune_multiple u8   # 50
+field   fm_voice 8  c1_total_level u8   # into +2A
+field   fm_voice 9  c1_attack u8        # 90
+field   fm_voice A  c1_decay_1 u8       # B0
+field   fm_voice B  c1_decay_2 u8       # D0
+field   fm_voice C  c1_release u8       # F0 (into +09)
+field   fm_voice D  m2_detune_multiple u8   # 48
+field   fm_voice E  m2_total_level u8   # into +2B
+field   fm_voice F  m2_attack u8        # 88
+field   fm_voice 10 m2_decay_1 u8       # A8
+field   fm_voice 11 m2_decay_2 u8       # C8
+field   fm_voice 12 m2_release u8       # E8 (into +0A)
+field   fm_voice 13 c2_detune_multiple u8   # 58
+field   fm_voice 14 c2_total_level u8   # into +29
+field   fm_voice 15 c2_attack u8        # 98
+field   fm_voice 16 c2_decay_1 u8       # B8
+field   fm_voice 17 c2_decay_2 u8       # D8
+field   fm_voice 18 c2_release u8       # F8 (into +0B)
+
+# ======== the PCM samples ========
+4FD3  data   pcm_sample_pointers u16[9] pcm_sample   # PCM (4709-4713): "ld hl,$4FD3" + 2 x the argument
+struct  pcm_sample A rom                 # 4716-47F0 (HL, then DE from 476E/47B3), what the note's code (4270-4293) and its pan (46CF) write to the K053260
+field   pcm_sample 0 flags u8           # bit 3 reverse (F687 -> FA28 bits 4-7), bit 4 KADPCM (F688 -> FA2A bits 4-7), bit 0 loop (FA2A bits 0-3), into +2F; bits 0-1 = 2 is a form of 12 bytes with a loop point (4784-47B0), which no sample takes
+field   pcm_sample 1 length u16         # into +30/+31, the voice's +2/+3
+field   pcm_sample 3 start u16          # bits 0-15 of the sample's place in the K053260's ROM (with the length added when it plays reversed, 4772-477A), +32/+33 -> +4/+5
+field   pcm_sample 5 bank u8            # its bits 16-20 (+34 -> +6)
+field   pcm_sample 6 volume u8          # into +27 (the voice's +7); bit 7: a volume shape instead, pcm_shapes_5e by bits 0-6 (47B5-47C7)
+field   pcm_sample 7 hold u8            # the ticks before the release (+58), 0 when the release's high nibble is 0 (47D9-47DD)
+field   pcm_sample 8 release u8         # high nibble the ticks between its steps (+5C), low nibble the attenuation each step adds (+5D)
+field   pcm_sample 9 pan u8             # 0-7 (+2E, unless the track's DA set +69; 46CF writes it to FA2C/FA2D); bit 7: a pan shape, pcm_shapes_62
+
+# ======== the effects' FM voices ========
+6531  data   effect_fm_voice_pointers u16[80] fm_voice   # 2523-2534: "ld hl,$6531" + 2 x the voice, 80 voices of 25 bytes from 65D1
+
+# ======== the PCM sounds ========
+# A PCM channel in its effect mode (+1 bit 0: 40BF "jp nz,$4D22"), and the record at F600 (4D1E), play a sound
+# record of 14 bytes (4D42-4E18) instead of a track: the effects' PCM channels (10CF), and a PCM track's drums
+# through these tables (4C94-4CB4: by +18, then by the high nibble of the track's byte)
+503F  data   pcm_drum_kits u16[3]        # 4CA1-4CAD: by +18
+5045  data   pcm_drums_0 u16[13] pcm_sound   # entry 0 unused (a high nibble 0 goes to 4CB7)
+505F  data   pcm_drums_1 u16[6] pcm_sound
+struct  pcm_sound E rom                  # 4D42-4E18 read 14 bytes (DE from 4DCA); 97 of them at 506B-55B8 and effect 71's at 5D9B; a sample's fields (pcm_sample), with a pitch and a 16-bit hold
+field   pcm_sound 0 pitch u16           # into +1D/+1E; with the pitch shape's offset added, the voice's +0/+1 (4D57-4D5C)
+field   pcm_sound 2 pitch_shape u8      # into +22; not 0: 4F62 picks pcm_shapes_60's (bits 0-6)
+field   pcm_sound 3 flags u8            # bit 3 reverse (FA28 bits 4-7), bit 4 KADPCM (FA2A bits 4-7), into +2F; bits 0-1 of 2 or 3 are a form of 16 bytes with a loop point (4D9A-4DB9), which no record takes (all are 0, one 1)
+field   pcm_sound 4 length u16          # the voice's +2/+3 (4DCB)
+field   pcm_sound 6 start u16           # bits 0-15 of the sample's place in the K053260's ROM, the voice's +4/+5
+field   pcm_sound 8 bank u8             # its bits 16-20, the voice's +6
+field   pcm_sound 9 volume u8           # into +27 and the voice's +7 (4DEF); bit 7: a volume shape, pcm_shapes_5e (4F99)
+field   pcm_sound A hold u16            # the ticks before the release (+59/+5A, counted down at 4E6E)
+field   pcm_sound C release u8          # high nibble the ticks between its steps (+5C), low nibble the attenuation each step adds to +2D (4E93-4EA6)
+field   pcm_sound D pan u8              # as pcm_sample's (+2E, 4E18; 46CF at 4E21)
+
+# ======== the shapes ========
+# a byte at a time up to FF, from a pointer a channel keeps (+4D for an FM channel; +5E, +60 and +62 for a PCM one):
+# the modulations a track picks (music E5 x 17B2-17C7, PCM 4F62/4F99/4FB3 "and $7F; rlca")
+55B9  data   fm_shapes u16[16] shape     # music E5 x (17BD "ld hl,$55B9" + 2 x), into +4D/+4E
+55D9  data   pcm_shapes_60 u16[16] shape # 4F62-4F69: into +60/+61
+55F9  data   pcm_shapes_5e u16[5] shape  # 4F99-4FA0: into +5E/+5F
+5603  data   pcm_shapes_62 u16[5] shape  # 4FB3-4FBA: into +62/+63
+elements shape u8
+569C  fill   1                           # a second FF after the shape at 569B, which nothing points at
+
+# ======== what no table names ========
+# The record of effect table entry 0 (command 00 never reaches the table: 0B5E sends it to 02B5, which stops
+# everything) is the walk's (tools/sound_data_walk.py), and so is its track, 5C02, a lone FF. The FM effect tracks
+# below sit between those the records name, each read up to its FF in the FM effect format (the walk reads them from
+# here); no record names them and nothing in the scenarios reads them
+elements fm_effect_track u8             # an FM effect track (1C91 reads it a byte at a time)
+5C03  data   unused_effect_track_5c03         fm_effect_track[1]   # 94 bytes, after effect 00's (5C02, the FF)
+5CAE  data   unused_effect_track_5cae         fm_effect_track[1]   # 13 bytes, after effect 6E channel 1's track (5C86)
+5CBB  data   unused_effect_track_5cbb         fm_effect_track[1]   # 13 bytes, after effect 6E channel 1's track (5C86)
+5CC8  data   unused_effect_track_5cc8         fm_effect_track[1]   # 13 bytes, after effect 6E channel 1's track (5C86)
+5CD5  data   unused_effect_track_5cd5         fm_effect_track[1]   # 37 bytes, after effect 6E channel 1's track (5C86)
+5D25  data   unused_effect_track_5d25         fm_effect_track[1]   # 29 bytes, after effect 0D channel 0's track (5D15)
+5D42  data   unused_effect_track_5d42         fm_effect_track[1]   # 17 bytes, after effect 0D channel 0's track (5D15)
+5D53  data   unused_effect_track_5d53         fm_effect_track[1]   # 29 bytes, after effect 0D channel 0's track (5D15)
+5D70  data   unused_effect_track_5d70         fm_effect_track[1]   # 43 bytes, after effect 0D channel 0's track (5D15)
+5DA9  data   unused_effect_track_5da9         fm_effect_track[1]   # 04 00 FF: what effect 71 names at 5D9B (kind 0, a PCM channel, which plays its 14 bytes as a pcm_sound) reads as an FM effect track up to this FF
+5DAC  data   unused_effect_track_5dac         fm_effect_track[1]   # 36 bytes, after effect 71 channel 0's track (5D9B)
+5EBB  data   unused_effect_track_5ebb         fm_effect_track[1]   # 20 bytes, after effect 0C channel 1's track (5EA3)
+5ECF  data   unused_effect_track_5ecf         fm_effect_track[1]   # 91 bytes, after effect 0C channel 1's track (5EA3); 615D's but for 1 byte
+615D  data   unused_effect_track_615d         fm_effect_track[1]   # 91 bytes, after effect 3C channel 0's track (6107); 5ECF's but for 1 byte
+6209  data   unused_effect_track_6209         fm_effect_track[1]   # 20 bytes, after effect 5D channel 0's track (61EA)
+622C  data   unused_effect_track_622c         fm_effect_track[1]   # 37 bytes, after effect 50 channel 0's track (621D)
+634E  data   unused_effect_track_634e         fm_effect_track[1]   # 31 bytes, after effect 18 channel 1's track (6326)
+6440  data   unused_effect_track_6440         fm_effect_track[1]   # 17 bytes, after effect 4F channel 0's track (642F); 6451's but for 3 bytes
+6451  data   unused_effect_track_6451         fm_effect_track[1]   # 17 bytes, after effect 4F channel 0's track (642F); 6440's but for 3 bytes
+6462  data   unused_effect_track_6462         fm_effect_track[1]   # 26 bytes, after effect 4F channel 0's track (642F)
+647C  data   unused_effect_track_647c         fm_effect_track[1]   # 27 bytes, after effect 4F channel 0's track (642F)
+6497  data   unused_effect_track_6497         fm_effect_track[1]   # 32 bytes, after effect 4F channel 0's track (642F)
+64E6  data   unused_effect_track_64e6         fm_effect_track[1]   # 47 bytes, effect 70's track (64B7, right before it) but for 4 bytes
+6515  data   unused_effect_track_6515         fm_effect_track[1]   # 27 bytes, after effect 70 channel 0's track (64B7)
+
+# The songs' tracks end at their FF, or at a loop of 255 passes (FB FF) with the next channel's track right after;
+# these bytes come after a song's last track (or between two of its tracks), and nothing reads them
+elements pcm_track u8                   # a PCM track (40EC reads it a byte at a time)
+765C  data   song_00_pcm_1_unreached_end   pcm_track[1]   # FF: song 00 PCM 1's end mark, after the jump that loops it (F9 7456 at 7659)
+854B  data   song_02_pcm_1_unreached_end   pcm_track[1]   # FF: song 02 PCM 1's end mark, after the jump to its start (F9 8390 at 8548)
+ACB2  data   song_04_pcm_0_unreached_notes pcm_track[1]   # A3 A7 FF: two notes and an end after song 04 PCM 0's FF (ACB1), before its PCM 1
+A83A  fill   3                           # FF FF FF after song 11 PCM 1's end (FF at A839), before song 12's first track
+AB53  fill   3                           # the same after song 12 PCM 1's (AB52)
+ACE6  fill   1                           # an FF after song 04 PCM 2's end (ACE5)
+B103  fill   1                           # after song 06 PCM 2's (B102)
+B2DD  fill   1                           # after song 0D PCM 1's (B2DC)
+B8D9  fill   1                           # after song 0E PCM 2's (B8D8)
+C5F2  fill   2                           # after song 13 PCM 2's (C5F1)
+CEA5  fill   4                           # after song 15 PCM 1's (CEA4)
+
+# ======== the places the C's control variables lead to (08-12-2026) ========
+
+# where the original's jumps cross and the C needs a variable for them (decompiler/gotos.py): its name is the
+# place's, without the words it starts with that the function's name has. Drafted by a model from the C, read
+# against the statements that set each one
+label  1CA4  note_byte_fetched          # run_fm_channel: the byte read from the note stream is a note (below 0xD0), not a track command
+label  1CCB  note_is_tied               # run_fm_channel: the channel's tie bit (bit 6) is set, so the note is slurred into the previous pitch
+label  20A9  voice_change_pending       # run_fm_channel: a track command asked for a new FM voice, so the note stream must be re-entered
+label  2296  resume_note_stream         # run_fm_channel: the channel state is already loaded and the stream continues from the current pointer
+label  40F4  note_byte_reached          # pcm_voice_update: the byte read from the track stream is a note/parameter byte (below 0xD0), so command parsing stopped
+
+# ======== the C's files ========
+# ADDRESS file NAME  # description: the functions from ADDRESS up to the next file line go to src/sound/NAME.c
+0000  file  main           # the program's frame: the reset, the interrupts, sound_main and its main loop, the silence of every channel
+0B5E  file  commands       # the 68000's sound commands: their dispatch and the starts of the music's and the effects' tracks
+113D  file  chips          # the YM2151's register writes, each after the chip's busy flag, and the voices' operators
+127D  file  music          # the FM channels' tracks: their notes, commands, voices, volumes, pitch slides and random modulation
+40BB  file  pcm            # the K053260's voices: their tracks, samples, and volume, pitch and pan shapes, and the PCM sound
+
+# ======== the functions' names and what they do (08-12-2026: drafted by a model from the C, checked against the round's rules) ========
+045E  func  silence_all_channels
+comment silence_all_channels Clears every channel's note and key state, re-sends the YM2151 voice registers and releases the FM voices and the PCM voices, silencing all channels; the main loop runs it every 32 or 16 passes.
+0D36  func  silence_fm_channel
+comment silence_fm_channel Silences an FM channel: sets the four operators' release values and clears the channel record so its track stops playing.
+0DBA  func  start_channel_track
+comment start_channel_track Starts a track on a channel: marks the channel active, stores the track pointer read from the given table entry, clears the channel's registers and the second channel's pan override, and returns the pointer just past the entry it read.
+103E  func  fm_effect_begin
+comment fm_effect_begin Starts an FM sound effect in the record HL names: clears the YM2151 channel's LFO sensitivity (register 38 plus the channel), stores the effect's priority, sound number and priority step, sets the record's flags to effect mode and its tick timer to 1, takes the track from the sound's table entry and clears the rest of the record; sound 3C starts sound 64 as well.
+10CF  func  pcm_sound_begin
+comment pcm_sound_begin Starts a PCM sound in the PCM sound player's record (F600): keeps its priority, sound number, priority step and the record that describes it, and clears the track's pan; sounds 06, 10, 1F, 3F and 52 are left alone when they are already playing there, and sound 14 plays only once (F68D).
+113B  func  command_kind_plus_15
+comment command_kind_plus_15 Unused: adds fifteen to the command kind taken from a record's first byte and runs straight into the shared routine that follows, so that routine handles the command under a kind fifteen higher.
+113D  func  write_when_ready
+comment write_when_ready Sends a byte to the sound chip and waits for its busy flag to clear before the next write, handing the call to the alternate handler while the chip is still busy.
+1168  func  short_wait
+comment short_wait Waits a fixed number of cycles and nothing else: a plain delay the sound program's routines call, touching no channel, voice, note, track, command or effect.
+1173  func  write_register_fast_release
+comment write_register_fast_release Steps to the next byte of the voice being loaded, waits for the YM2151 to be free, selects the register it was given, waits again and writes that byte with its release rate at the fastest (its low four bits set).
+1186  func  write_fm_register
+comment write_fm_register Waits for the FM chip's busy flag to clear, sends it a register number, waits again and then sends that register's value, the way the music's channels and effects are programmed.
+1193  func  track_store_pair_after_run
+comment track_store_pair_after_run It walks a track forward past its note and command bytes to the next duration byte, writes a value just before it and a second value on it, and hands back the pointer one byte earlier.
+11A4  func  write_byte_when_ready
+comment write_byte_when_ready Sends a byte to the sound chip only once it signals it is free, then puts the mark back so the next write can be made.
+11B7  func  apply_next_voice_byte
+comment apply_next_voice_byte Steps to the next byte of the FM voice a channel is loading and applies it, so the voice is written into the YM2151 one byte at a time.
+11B8  func  fm_voice_write_register
+comment fm_voice_write_register Writes one register of an FM voice to the YM2151, waiting for the chip to be ready, taking the register number and the voice's next byte, and keeping the register number for the next write.
+11C8  func  advance_fm_voice_byte
+comment advance_fm_voice_byte Unused: steps one byte further into an FM voice's definition, the byte the voice writer reads next while setting that voice up on the FM chip.
+11C9  func  fm_chip_byte_write
+comment fm_chip_byte_write Waits for the FM chip to be ready and then writes a byte to it, the step the FM voice loaders use when they set a music or effect voice's operators up.
+11E7  func  fm_voice_write_byte
+comment fm_voice_write_byte Waits until the FM chip is ready, then hands it one of an FM voice's settings and the next setting to change, stepping through the voice's bytes so an effect or a music channel can be given its voice.
+11F9  func  write_fm_chip_when_ready
+comment write_fm_chip_when_ready Waits for the FM sound chip to signal it is ready, then sends it the value held for it and refreshes the copy the driver keeps of that setting.
+1210  func  fm_write_when_ready
+comment fm_write_when_ready Waits until the FM chip is free, then writes a register number and a value to it, advancing the register number and the value it keeps for the caller.
+1223  func  write_when_chip_ready
+comment write_when_chip_ready Waits for the sound chip's ready flag to clear before each of two writes, sending the value it was given and then the value it had kept from the previous call, so a channel's stored pair of values stays in step with the chip.
+1231  func  wait_ready_and_write_value
+comment wait_ready_and_write_value Waits for the sound chip to signal it is ready, sends it the value held by the caller, then computes the next value from the track's data byte plus a fixed offset, caps it at 127 and stores it back to the polled location.
+124B  func  fm_operator_level_step
+comment fm_operator_level_step Adds the given step to an FM operator's stored level, clamped at its maximum, only when the mask says that operator takes it, writes the result to the chip and back to the copy, and advances the mask one operator per call.
+126A  func  fm_write_register_and_clear
+comment fm_write_register_and_clear Writes a YM2151 register and, when the caller's bitmask bit is set, clears the channel's pending flag.
+127D  func  run_fm_channel
+comment run_fm_channel Runs one pass of an FM channel's music: reads the next byte of the channel's track, playing it as a note (keying the voice and setting its pitch and volume) or carrying out the track's command (volume, pan, voice, repeats, calls, sweeps, shapes, glides, or the track's end, which releases the voice); a channel in effect mode (flags bit 0) goes to fm_effect_run instead.
+1C76  func  fm_effect_run
+comment fm_effect_run Runs one pass of an FM sound effect on its YM2151 channel: counts the record's tick timer down, reads the effect's track (its own command table at 2417: voice, volume, fade, slide, random modulation, shape, glide, repeats and calls), steps the slide, the random modulation, the shape, the glide and the fade, and writes the effect's pitch and volume to the chip.
+144B  func  copy_fm_voice_release_rates
+comment copy_fm_voice_release_rates Unused: copies an FM voice's four operator release rates into the sound channel's release-rate fields, exactly as the track command that carries them does.
+1521  func  music_shape_step
+comment music_shape_step Steps an FM channel's shape (a list of signed pitch offsets) once its delay and its period have run out: reads the next value, following the loop (F0), the period (F1-FE) and the hold-on-last (FF) bytes, and keeps the value times the shape's depth as the channel's shape offset.
+15BC  func  music_glide_start
+comment music_glide_start Starts an FM channel's glide (run_fm_channel 13C5, on a note while the glide is set): marks it active and takes its first step toward the target pitch.
+15C0  func  music_glide
+comment music_glide Takes one step of an FM channel's glide: moves its glide pitch toward the target pitch by the fraction the glide rate gives of the distance between them (at least 1), and ends the glide when the two are equal.
+1AD6  func  set_channel_operator_volume
+comment set_channel_operator_volume Writes the channel's volume to the YM2151 operators the voice's algorithm's carrier mask selects, taking the value from the track's three bytes and the channel's state.
+1B67  func  load_fm_voice
+comment load_fm_voice Reads the voice number that follows the track's command byte and writes that FM voice's operator settings (connection, detune/multiple, attack, decay, release and total levels) into the record of the YM2151 channel the track plays on, so its notes sound with that voice.
+1E7F  func  fm_effect_slide_step
+comment fm_effect_slide_step Each time an FM effect's slide timer runs out, reloads it from the slide's period and adds the slide's step to the effect's slide offset, so the effect's pitch bends at a steady rate.
+1E9F  func  fm_effect_random_step
+comment fm_effect_random_step Each time an FM effect's random timer runs out, reloads it from the random period and sets the effect's random offset from two of the program's random bytes (F68B) masked by the random mask and combined with the random base, so the effect's pitch jitters.
+1EC5  func  fm_effect_shape_step
+comment fm_effect_shape_step Steps an FM effect's shape (a list of signed pitch offsets) once its delay and its period have run out: reads the next value, following the loop (F0), the period (F1-FE) and the hold-on-last (FF) bytes, and keeps the value times the shape's depth as the effect's shape offset.
+1F58  func  fm_effect_glide_start
+comment fm_effect_glide_start Starts an FM effect's glide: marks it active and takes its first step toward the target pitch.
+1F5C  func  fm_effect_glide
+comment fm_effect_glide Takes one step of an FM effect's glide: moves its pitch toward the target pitch by the fraction the glide rate gives of the distance between them (at least 1), and ends the glide when the two are equal.
+2477  func  fm_effect_set_volume
+comment fm_effect_set_volume It sets an effect's voice volume by writing the level to the FM operators the voice's algorithm routes to the output, taking the algorithm from the voice's data and the operators from the effect's carrier mask.
+2523  func  fm_effect_load_voice
+comment fm_effect_load_voice Reads the voice number a track's pointer names, looks it up in the effects' FM voice table and applies it to the effect's FM channel, writing the operators' settings to the chip and to the channel's record.
+40BB  func  pcm_voice_update
+comment pcm_voice_update Plays a K053260 voice's PCM track for one pass: it reads the track's next note or command (pitch, volume, pan, hold, release and the shapes they pick), keys the voice and writes its registers, and sends a voice in its effect mode to the PCM sound player.
+43C2  func  pcm_key_on_with_end
+comment pcm_key_on_with_end Unreached: sets a K053260 voice's pitch and end from the two words after the pointer and keys that voice on the chip.
+43F8  func  pcm_volume_shape_step
+comment pcm_volume_shape_step Each time a PCM voice's volume shape timer runs out, reloads it from the shape's period and reads the shape's next value.
+4409  func  pcm_volume_shape_next
+comment pcm_volume_shape_next Reads the next value of a PCM voice's volume shape, from the pointer the voice keeps (+5E).
+440F  func  pcm_volume_shape_read
+comment pcm_volume_shape_read Reads a PCM voice's volume shape from the index it is given, following the shape's loop (F0), period (F1-FE) and hold-on-last (FF) bytes, and keeps the index and the value it reached as the voice's level (with bit 7 set: the level is a shape's).
+4475  func  pcm_pitch_shape_step
+comment pcm_pitch_shape_step Waits out a PCM voice's pitch shape delay, then steps the pitch shape.
+4480  func  pcm_pitch_shape_tick
+comment pcm_pitch_shape_tick Each time a PCM voice's pitch shape timer runs out, reloads it from the shape's period and reads the shape's next value.
+448F  func  pcm_pitch_shape_next
+comment pcm_pitch_shape_next Reads the next value of a PCM voice's pitch shape, from the pointer the voice keeps (+60).
+4495  func  pcm_pitch_shape_read
+comment pcm_pitch_shape_read Reads a PCM voice's pitch shape from the index it is given, following the shape's loop (F0), period (F1-FE) and hold-on-last (FF) bytes, and keeps the signed value times the shape's depth as the voice's pitch shape offset.
+4521  func  pcm_glide_start
+comment pcm_glide_start Starts a PCM voice's glide (pcm_voice_update 4206, on a note while the glide is set): marks it active and takes its first step toward the target pitch.
+4525  func  pcm_glide
+comment pcm_glide Takes one step of a PCM voice's glide: moves its glide pitch toward the target pitch by the fraction the glide rate gives of the distance between them (at least 1), and ends the glide when the two are equal.
+4583  func  pcm_pan_shape_step
+comment pcm_pan_shape_step Each time a PCM voice's pan shape timer runs out, reloads it from the shape's period and reads the shape's next value.
+4594  func  pcm_pan_shape_next
+comment pcm_pan_shape_next Reads the next value of a PCM voice's pan shape, from the pointer the voice keeps (+62).
+459A  func  pcm_pan_shape_read
+comment pcm_pan_shape_read Reads a PCM voice's pan shape from the index it is given, following the shape's loop (F0), period (F1-FE) and hold-on-last (FF) bytes: a value's low four bits are the pan (kept with bit 7 set), its high four bits how many periods the step lasts (0 is 1).
+46CF  func  pcm_write_pan
+comment pcm_write_pan Writes a PCM voice's pan (0-7; 4, the middle, while the flag commands FB and FA set and clear at F68E is clear) into the K053260's pan register of the voice's pair (FA2C or FA2D), in the low or the high three bits by the voice's number, and into the program's copy of it (F689/F68A).
+4709  func  pcm_load_sample
+comment pcm_load_sample Loads the PCM sample the argument picks from the sample table into a K053260 voice's record: its flags, length, start, bank, volume, hold, release and pan, plus the volume and pan shapes the sample points at, and sets the voices' keys from its reverse and KADPCM bits.
+4CD3  func  pcm_sound_volume
+comment pcm_sound_volume Works out a PCM voice's volume: adds up its attenuations (volume, dynamic, F697 twice, the sweep, +2C, the release level and the word at F691), caps the sum at 7F and takes it from the level it was given, giving 0 when less than 4 is left.
+4D1E  func  pcm_sound_run
+comment pcm_sound_run Runs the PCM sound player's record when it holds a sound, and does nothing when it is free.
+4D22  func  pcm_sound_play
+comment pcm_sound_play Plays the PCM sound player's record for one pass: the first time, keys its voice off (FA28), marks the record as started (flags bit 4) and starts the sound its record describes (pcm_sound_start); after that, runs it (pcm_sound_update).
+4D42  func  pcm_sound_start
+comment pcm_sound_start Starts the PCM sound a fourteen-byte record describes on one of the K053260's four voices, taking its pitch and pitch shape, sample flags, length, start and bank, volume and volume shape, hold, release and pan, keying the voice on and clearing its release level.
+4E6C  func  pcm_sound_update
+comment pcm_sound_update Runs one tick of a PCM sound on its K053260 voice: counts the hold down, steps the release's attenuation and the volume, pitch and pan shapes, and writes the sound's pitch, length, start and volume to the voice, silencing it once its volume has run out.
+4F62  func  pcm_sound_set_pitch_shape
+comment pcm_sound_set_pitch_shape Picks a PCM sound's pitch shape from pcm_shapes_60 by the low seven bits of its number, keeps its pointer in the voice's record (+60) and reads its first value.
+4F82  func  pcm_sound_pitch_step
+comment pcm_sound_pitch_step Steps a PCM sound's pitch shape and writes the voice's pitch as the record's note pitch plus the shape's offset.
+4F99  func  pcm_sound_set_volume_shape
+comment pcm_sound_set_volume_shape Picks a PCM sound's volume shape from pcm_shapes_5e by the low seven bits of its volume byte, keeps its pointer in the voice's record (+5E) and reads its first value.
+4FB3  func  pcm_sound_set_pan_shape
+comment pcm_sound_set_pan_shape Picks a PCM sound's pan shape from pcm_shapes_62 by the low seven bits of its pan byte, keeps its pointer in the voice's record (+62) and reads its first value.
+4FCD  func  pcm_sound_pan_step
+comment pcm_sound_pan_step Steps a PCM sound's pan shape and writes the pan it reached to the K053260.
+
+# ======== the records the routines walk with HL ========
+# The routines that run a record walk it with HL beside IX, from a byte into it: fm_effect_run from its third
+# (run_fm_channel 1283 "inc hl", 1284 "bit 0,(hl); jp nz,$1C76" with HL at F001 + 1), pcm_sound_play and pcm_sound_update
+# too (pcm_voice_update 40BE-40C1; pcm_sound_run 4D21 "inc hl"; 4CCD-4CD0 "dec hl" x3 from +05), fm_effect_begin and
+# pcm_sound_begin from its first (sound_command's "ld hl,$F380 ... jp $103E"; 10CF "push hl; pop ix"): what they read
+# through HL is their family's
+param   fm_effect_run hl channel channel.fm_effect+2
+param   pcm_sound_play hl channel channel.pcm_sound+2
+param   pcm_sound_update hl channel channel.pcm_sound+2
+param   fm_effect_begin hl channel channel.fm_effect
+param   pcm_sound_begin hl channel channel.pcm_sound
+
+
+# ---- the round of 09/10-12-2026: lines with no line before them (build/names/integrate_round.py) ----
+F680  var  global_transpose           u8   # the music's key shift in semitones for every FM and PCM track at once: track command DC with bit 6 set stores it (octave steps + low nibble, negated by bit 7), the note pitch adds it (0 after a stop)
+F681  var  tempo_divider_reload       u8   # music tempo slowdown: every this many passes of the main loop the tracks skip one pass (0 = no slowdown); set by the track's voice command, cleared by a stop
+F682  var  tempo_divider_counter      u8   # passes left until the next skipped pass, counts down from tempo_divider_reload and reloads from it
+F683  var  current_channel_index      u8   # number of the channel being run (FM 0-7, K053260 voice 0-3), the offset the YM2151 register writes add (20h, 38h, 78h ...)
+F684  var  current_voice_mask         u8   # the K053260 voice being run as a mask in both nibbles (11h, 22h, 44h, 88h): low nibble its key/playing bit, high nibble its reverse/ADPCM bit
+F685  var  received_command           u8   # the 68000's command byte, kept by the interrupt before handling it; the PCM and FM channel starters compare it with the sound the channel plays (repeated sounds, 39h, 3Ch, 10h, 1Fh, 14h)
+F687  var  voice_key_and_reverse_copy u8   # the program's copy of the K053260's key register FA28: voices' keys in bits 0-3, reverse in 4-7; the NMI writes it to the chip
+F688  var  voice_loop_and_adpcm_copy  u8   # the program's copy of the K053260's loop/ADPCM register FA2A: loops in bits 0-3, KADPCM in 4-7
+F68B  var  random_bytes_pointer       u16  # pointer into the random bytes (the program's own bytes then the table): the main loop moves it a byte each pass, the effects' random modulation reads from it
+F68D  var  repeat_lockout_counter     u8   # after the effect started by command 14 begins, counts the main loop's passes up to 3A while a repeat of that sound is ignored, then goes back to 0
+F68E  var  stereo_panning_enabled     u8   # 68000 command FB sets it and FA clears it: while 0 the YM2151 outputs are forced to both sides and the K053260 pan to the centre, the tracks' own pan ignored
+F68F  var  fm_level_offset            u8   # signed offset added to every YM2151 operator's total level (a volume shift for the FM music), set by a track command together with the PCM's one
+F690  var  fm_level_offset_sign       u8   # sign extension byte (00 or FF) that goes with fm_level_offset, only written (never read)
+F691  var  pcm_volume_offset_low      u8   # low byte of the signed 16-bit volume offset added to the K053260 voices' volume (a volume shift for the PCM tracks), set by the same track command
+F692  var  pcm_volume_offset_high     u8   # high byte (sign extension) of pcm_volume_offset_low
+F693  var  fade_unused_flag_before    u8   # (unclear) cleared with the fade-out state at every stop and never read or set anywhere else
+F694  var  fade_step_countdown        u8   # fade-out timer: command FD loads 1A, FE loads 2C, each pass counts it down, at 0 it reloads 10 or 20 and takes one more fade step; nonzero also makes the FM channels rewrite their operator levels
+F695  var  fade_unused_flag_after     u8   # (unclear) cleared with the fade-out state at every stop and never read or set anywhere else
+F696  var  fm_fade_attenuation        u8   # how much quieter the fade-out has made the FM music: one more each fade step, added to the YM2151 operators' total level
+F697  var  fade_step_count            u8   # fade steps taken so far: twice it is added to the PCM voices' volume, and at 2F steps the fade ends by silencing every channel
+F698  var  first_command_at_reset     u8   # the 68000's command found in the reset (FA00 read when the board starts), kept and never used again
+F699  var  tempo_skip_flag            u8   # FF on the pass the tempo divider skips: the FM and PCM tracks do nothing that pass (their note timers do not run); 0 otherwise
+F69A  var  fast_fade_flag             u8   # 1 after the fast fade-out command (FD), 0 after the slow one (FE): the fade then reloads its timer with 10 instead of 20
+F69C  var  nmi_arm_request            u8   # value the main loop writes to FC00 to arm the K053260's NMI (which writes the voices' keys), cleared right after (the PCM sound starter sets it to FF and clears it again before it ends, so the main loop never sees it set: unclear)
+param write_when_ready bc register_value
+param write_when_ready de fm_address_port
+param write_when_ready hl fm_data_port
+param write_when_ready a register_number
+param write_register_fast_release bc fm_address_port
+param write_register_fast_release hl fm_data_port
+param write_register_fast_release de release_byte_pointer
+param write_register_fast_release a register_number
+param write_fm_register bc register_value
+param write_fm_register de fm_address_port
+param write_fm_register hl fm_data_port
+param write_fm_register a register_number
+param track_store_pair_after_run bc register_number_pair
+param track_store_pair_after_run hl fm_address_port
+param track_store_pair_after_run a register_value
+param write_byte_when_ready de fm_address_port
+param write_byte_when_ready hl fm_data_port
+param write_byte_when_ready bc register_value
+param write_byte_when_ready a register_number
+param apply_next_voice_byte de fm_address_port
+param apply_next_voice_byte hl fm_data_port
+param apply_next_voice_byte bc voice_pointer
+param apply_next_voice_byte a register_number
+param fm_voice_write_register bc voice_pointer
+param fm_voice_write_register de fm_address_port
+param fm_voice_write_register hl fm_data_port
+param fm_voice_write_register a register_number
+param advance_fm_voice_byte bc voice_pointer
+param advance_fm_voice_byte de fm_address_port
+param advance_fm_voice_byte hl fm_data_port
+param advance_fm_voice_byte a register_number
+param fm_chip_byte_write bc voice_pointer
+param fm_chip_byte_write de fm_address_port
+param fm_chip_byte_write hl fm_data_port
+param fm_chip_byte_write a register_number
+param fm_voice_write_byte de fm_address_port
+param fm_voice_write_byte hl fm_data_port
+param fm_voice_write_byte bc voice_pointer
+param fm_voice_write_byte a register_number
+param write_fm_chip_when_ready bc channel_number_pair
+param write_fm_chip_when_ready de track_word_pointer
+param write_fm_chip_when_ready hl release_byte_pointer
+param write_fm_chip_when_ready a register_number
+param fm_write_when_ready de fm_address_port
+param fm_write_when_ready hl fm_data_port
+param fm_write_when_ready bc register_number_pair
+param fm_write_when_ready a release_byte
+param write_when_chip_ready bc fm_address_port
+param write_when_chip_ready hl fm_data_port
+param write_when_chip_ready a register_number
+param wait_ready_and_write_value bc level_step
+param wait_ready_and_write_value hl fm_data_port
+param wait_ready_and_write_value de operator_level_pointer
+param wait_ready_and_write_value a register_number
+param fm_operator_level_step hl fm_data_port
+param fm_operator_level_step bc operator_mask_and_level_step
+param fm_operator_level_step de operator_level_pointer
+param fm_operator_level_step a register_number
+param fm_write_register_and_clear bc operator_mask_and_level_step
+param fm_write_register_and_clear hl fm_data_port
+param fm_write_register_and_clear a register_number
+param sound_main de fm_address_port
+param stop_everything de fm_address_port
+param sound_command a command
+param sound_command bc handed_back_pair
+param sound_command de sound_entry
+param sound_command ix pcm_channel
+param silence_fm_channel hl channel_record
+param silence_fm_channel bc channel_and_sound
+param silence_fm_channel de sound_entry
+param start_channel_track de sound_entry
+param fm_effect_begin bc step_and_priority
+param fm_effect_begin de sound_entry
+param fm_effect_begin ix pcm_channel
+param pcm_sound_begin de sound_entry
+param command_kind_plus_15 bc register_value
+param command_kind_plus_15 de fm_address_port
+param command_kind_plus_15 hl fm_data_port
+param command_kind_plus_15 a register_number
+param run_fm_channel a fm_channel_number
+param copy_fm_voice_release_rates bc fm_channel_number
+param copy_fm_voice_release_rates de fm_address_port
+param copy_fm_voice_release_rates hl fm_data_port
+param copy_fm_voice_release_rates ix channel_record
+param music_shape_step bc shape_stepped
+param music_shape_step de working_pitch
+param music_shape_step hl field_pointer
+param music_glide_start bc shape_stepped
+param music_glide_start a glide_fraction
+param music_glide_start de working_pitch
+param music_glide_start hl field_pointer
+param music_glide bc shape_stepped
+param music_glide de working_pitch
+param music_glide hl field_pointer
+param music_glide a glide_fraction
+param set_channel_operator_volume a volume_update_flags
+param set_channel_operator_volume bc channel_flags_pair
+param set_channel_operator_volume de fm_address_port
+param set_channel_operator_volume hl fm_data_port
+param load_fm_voice de track_pointer
+param fm_effect_run de fm_address_port
+param fm_effect_slide_step de pitch
+param fm_effect_slide_step hl field_pointer
+param fm_effect_random_step de pitch
+param fm_effect_random_step hl field_pointer
+param fm_effect_shape_step bc pitch_slide_offset
+param fm_effect_shape_step de pitch
+param fm_effect_shape_step hl field_pointer
+param fm_effect_glide_start a glide_fraction
+param fm_effect_glide_start bc pitch_random_offset
+param fm_effect_glide_start de pitch
+param fm_effect_glide_start hl field_pointer
+param fm_effect_glide a glide_fraction
+param fm_effect_glide bc pitch_random_offset
+param fm_effect_glide de pitch
+param fm_effect_glide hl field_pointer
+param fm_effect_set_volume a volume_flags
+param fm_effect_set_volume bc caller_pair
+param fm_effect_set_volume de fm_address_port
+param fm_effect_set_volume hl fm_data_port
+param fm_effect_load_voice bc command_table_offset
+param fm_effect_load_voice de track_pointer
+param fm_effect_load_voice hl command_address
+param pcm_voice_update iy pcm_voice
+param pcm_key_on_with_end hl field_pointer
+param pcm_key_on_with_end ix channel_record
+param pcm_key_on_with_end iy pcm_voice
+param pcm_volume_shape_step bc word
+param pcm_volume_shape_step de voice_pitch
+param pcm_volume_shape_step hl field_pointer
+param pcm_volume_shape_step a volume_level
+param pcm_volume_shape_next bc word
+param pcm_volume_shape_next de voice_pitch
+param pcm_volume_shape_next hl shape_pointer
+param pcm_volume_shape_next a shape_index
+param pcm_volume_shape_read bc word
+param pcm_volume_shape_read de voice_pitch
+param pcm_volume_shape_read hl shape_pointer
+param pcm_volume_shape_read a shape_index
+param pcm_pitch_shape_step bc word
+param pcm_pitch_shape_step de voice_pitch
+param pcm_pitch_shape_step hl field_pointer
+param pcm_pitch_shape_tick bc word
+param pcm_pitch_shape_tick de voice_pitch
+param pcm_pitch_shape_tick hl field_pointer
+param pcm_pitch_shape_next bc shape_period
+param pcm_pitch_shape_next a pitch_shape_position
+param pcm_pitch_shape_next de voice_pitch
+param pcm_pitch_shape_next hl shape_pointer
+param pcm_pitch_shape_read bc shape_period
+param pcm_pitch_shape_read a pitch_shape_position
+param pcm_pitch_shape_read de voice_pitch
+param pcm_pitch_shape_read hl shape_pointer
+param pcm_glide_start bc word
+param pcm_glide_start de voice_pitch
+param pcm_glide_start hl field_pointer
+param pcm_glide_start a glide_amount
+param pcm_glide bc word
+param pcm_glide de voice_pitch
+param pcm_glide hl field_pointer
+param pcm_glide a glide_amount
+param pcm_pan_shape_step bc held_word
+param pcm_pan_shape_step de held_pointer
+param pcm_pan_shape_step hl held_cursor
+param pcm_pan_shape_step a pan
+param pcm_pan_shape_next bc held_word
+param pcm_pan_shape_next de held_pointer
+param pcm_pan_shape_next hl held_cursor
+param pcm_pan_shape_next a shape_index
+param pcm_pan_shape_read bc held_word
+param pcm_pan_shape_read de held_pointer
+param pcm_pan_shape_read hl shape_pointer
+param pcm_pan_shape_read a start_index
+param pcm_write_pan bc held_word
+param pcm_write_pan a pan
+param pcm_write_pan de held_pointer
+param pcm_write_pan hl held_cursor
+param pcm_load_sample bc held_word
+param pcm_load_sample de track_pointer
+param pcm_sound_volume bc held_word
+param pcm_sound_volume de held_pointer
+param pcm_sound_volume hl held_cursor
+param pcm_sound_volume a incoming_volume
+param pcm_sound_run de held_pointer
+param pcm_sound_run ix channel_record
+param pcm_sound_run iy pcm_voice_registers
+param pcm_sound_play de held_pointer
+param pcm_sound_play ix channel_record
+param pcm_sound_play iy pcm_voice_registers
+param pcm_sound_start hl sound_record_pointer
+param pcm_sound_start iy pcm_voice_registers
+param pcm_sound_update de held_pointer
+param pcm_sound_update iy pcm_voice_registers
+param pcm_sound_set_pitch_shape bc held_word
+param pcm_sound_set_pitch_shape de held_pointer
+param pcm_sound_set_pitch_shape hl held_cursor
+param pcm_sound_pitch_step iy pcm_voice_registers
+param pcm_sound_pitch_step bc held_word
+param pcm_sound_pitch_step de held_pointer
+param pcm_sound_pitch_step hl held_cursor
+param pcm_sound_set_volume_shape bc held_word
+param pcm_sound_set_volume_shape de held_pointer
+param pcm_sound_set_volume_shape hl held_cursor
+param pcm_sound_set_volume_shape a volume_shape_number
+param pcm_sound_set_pan_shape bc held_word
+param pcm_sound_set_pan_shape de held_pointer
+param pcm_sound_set_pan_shape hl held_cursor
+param pcm_sound_set_pan_shape a pan_shape_number
+param pcm_sound_pan_step bc held_word
+param pcm_sound_pan_step de held_pointer
+local write_register_fast_release 00117C r6 fast_release_value
+local write_register_fast_release 001184 t1 written_release_value
+local write_byte_when_ready 0011A6 r6 register_sent
+local write_byte_when_ready 0011A8 r12 fast_release_value
+local write_byte_when_ready 0011B6 r0 written_value_pair
+local write_byte_when_ready 0011A9 t1 parked_fast_release_value
+local fm_voice_write_register 0011BF r6 voice_byte
+local fm_voice_write_register 0011C6 t1 parked_voice_byte
+local fm_chip_byte_write 0011DD r6 written_control_byte
+local fm_chip_byte_write 0011C9 r12 channel_control_byte
+local fm_chip_byte_write 0011E5 t1 parked_control_byte
+local fm_voice_write_byte 0011EF r6 voice_byte
+local write_fm_chip_when_ready 001204 r6 fast_release_value
+local write_fm_chip_when_ready 0011FA r0 fm_value_pair
+local write_fm_chip_when_ready 0011FA r1 fm_address_port
+local write_fm_chip_when_ready 0011FA r2 fm_data_port
+local write_fm_chip_when_ready 0011FA t1 parked_channel_number_pair
+local write_fm_chip_when_ready 0011FA t2 parked_track_word_pointer
+local write_fm_chip_when_ready 0011FA t3 parked_release_byte_pointer
+local write_fm_chip_when_ready 001202 t1 parked_fm_value_pair
+local write_fm_chip_when_ready 001202 t2 parked_fm_address_port
+local write_fm_chip_when_ready 001202 t3 parked_fm_data_port
+local write_fm_chip_when_ready 001206 t1 reparked_channel_number_pair
+local write_fm_chip_when_ready 001206 t2 reparked_track_word_pointer
+local write_fm_chip_when_ready 001206 t3 reparked_release_byte_pointer
+local write_fm_chip_when_ready 00120D t1 parked_fast_release_value
+local write_fm_chip_when_ready 00120E t1 alternate_fm_value_pair
+local write_fm_chip_when_ready 00120E t2 alternate_fm_address_port
+local write_fm_chip_when_ready 00120E t3 alternate_fm_data_port
+local fm_write_when_ready 001212 r6 fast_release_value
+local fm_write_when_ready 001210 r11 release_register
+local fm_write_when_ready 001222 r0 next_register_number_pair
+local fm_write_when_ready 001219 t1 written_register_number
+local write_when_chip_ready 001229 r6 register_value
+local write_when_chip_ready 001229 t1 parked_register_number
+local wait_ready_and_write_value 00123C r6 operator_level
+local fm_operator_level_step 001255 r6 operator_level
+local fm_operator_level_step 00124B r11 operator_mask
+local fm_operator_level_step 001269 r0 remaining_mask_pair
+local fm_write_register_and_clear 00126A r11 operator_mask
+local fm_write_register_and_clear 00127C r0 remaining_mask_pair
+local sound_reset 0000C3 r6 board_status
+local sound_reset 00008A r11 ram_test_pattern
+local sound_reset 000084 r1 program_address
+local sound_reset 000087 r2 program_checksum
+local sound_reset 0000B8 t1 previous_ram_test_pattern
+local sound_interrupt 000B58 r6 command
+local sound_interrupt entry r0 interrupted_pair
+local sound_interrupt 000B5B r3 interrupted_channel
+local sound_main 000283 r6 register_number
+local sound_main 000287 r0 register_value
+local sound_main 000298 r12 stop_result_byte
+local sound_main 0002B2 r0 stop_result_pair
+local sound_main 00027D r1 fm_address_port
+local sound_main 000280 r2 fm_data_port
+local stop_everything 0003EC r6 register_number
+local stop_everything 000437 r11 pcm_key_mask
+local stop_everything 00043E r0 register_value
+local stop_everything 00043C r12 fm_channel_number
+local stop_everything 00045D r0 register_number_pair
+local stop_everything 000351 r1 fm_address_port
+local stop_everything 000354 r2 fm_data_port
+local silence_all_channels 00047F r6 register_number
+local silence_all_channels 00045E r11 pcm_key_mask
+local silence_all_channels 000515 r0 register_value
+local silence_all_channels 00050C r12 fm_channel_number
+local silence_all_channels 00054B r0 register_number_pair
+local silence_all_channels 00050D r1 fm_address_port
+local silence_all_channels 000510 r2 fm_data_port
+local silence_all_channels 000534 t1 fm_6_sound_at_key_off
+local silence_all_channels 000541 t1 fm_7_sound_at_key_off
+local silence_all_channels 00063C t1 fm_6_sound_at_sensitivity_clear
+local silence_all_channels 00064C t1 fm_7_sound_at_sensitivity_clear
+local sound_main_loop 0007C1 r6 state_byte
+local sound_main_loop 00082D r1 fm_address_port
+local sound_main_loop 0007EE r2 fm_data_port
+local sound_main_loop 00091C r3 pcm_sound_channel
+local sound_main_loop 0008CC r4 pcm_voice
+local sound_main_loop 000803 t1 counter_before_step
+local sound_main_loop 00083D t1 tempo_divider_before_step
+local sound_command 0006BA r6 command_number
+local sound_command 00079A r11 priority_step
+local sound_command 0006E0 r0 step_and_priority
+local sound_command 0006BC r0 register_value
+local sound_command 0006B3 r12 record_priority
+local sound_command 0000E8 r1 rom_byte
+local sound_command 0006B7 r2 fm_channel_record
+local sound_command 000E82 t1 first_effect_pcm_priority
+local sound_command 000ECB t1 first_effect_fm_priority
+local sound_command 0000F9 t1 first_bank_page_counter
+local sound_command 000110 t1 second_bank_page_counter
+local sound_command 000127 t1 third_bank_page_counter
+local sound_command 00013E t1 fourth_bank_page_counter
+local sound_command 000155 t1 fifth_bank_page_counter
+local sound_command 00016C t1 sixth_bank_page_counter
+local sound_command 000183 t1 seventh_bank_page_counter
+local sound_command 00019A t1 eighth_bank_page_counter
+local sound_command 0001B1 t1 ninth_bank_page_counter
+local sound_command 0001C8 t1 tenth_bank_page_counter
+local sound_command 0001DF t1 eleventh_bank_page_counter
+local sound_command 0001F6 t1 twelfth_bank_page_counter
+local sound_command 00020D t1 thirteenth_bank_page_counter
+local sound_command 000224 t1 fourteenth_bank_page_counter
+local sound_command 00023B t1 fifteenth_bank_page_counter
+local sound_command 000252 t1 sixteenth_bank_page_counter
+local silence_fm_channel 000D38 r6 register_number
+local silence_fm_channel 000D39 r0 channel_and_sound_pair
+local silence_fm_channel 000D39 r1 entry_cursor
+local silence_fm_channel 000D39 r2 channel_cursor
+local silence_fm_channel 000D39 t1 parked_channel_and_sound
+local silence_fm_channel 000D39 t2 parked_sound_entry
+local silence_fm_channel 000D39 t3 parked_channel
+local silence_fm_channel 000D3F t1 alternate_pair_high
+local silence_fm_channel 000D3F t2 fm_address_port
+local silence_fm_channel 000D3F t3 fm_data_port
+local silence_fm_channel 000D41 t1 kept_channel_and_sound
+local silence_fm_channel 000D41 t2 kept_sound_entry
+local silence_fm_channel 000D41 t3 kept_channel
+local silence_fm_channel 000D48 t1 alternate_pair_with_channel
+local silence_fm_channel 000D48 t2 parked_fm_address_port
+local silence_fm_channel 000D48 t3 parked_fm_data_port
+local silence_fm_channel 000D55 t1 entry_pointer
+local silence_fm_channel 000D5B t1 parked_channel_cursor
+local start_channel_track 000DC8 r12 track_pointer_low
+local start_channel_track 000DC6 r1 entry_cursor
+local start_channel_track 000DC7 r2 entry_read_pointer
+local start_channel_track 000DC6 t1 parked_sound_entry
+local start_channel_track 000DCB p1 track_pointer_less_one
+local start_channel_track 000DCC t1 parked_channel_cursor
+local fm_effect_begin 001044 r6 command
+local fm_effect_begin 001046 r0 record_step_and_priority
+local fm_effect_begin 001046 r1 entry_cursor
+local fm_effect_begin 001046 r2 channel_cursor
+local fm_effect_begin 001046 t1 parked_step_and_priority
+local fm_effect_begin 001046 t2 parked_sound_entry
+local fm_effect_begin 001046 t3 parked_channel
+local fm_effect_begin 00104C t1 alternate_pair
+local fm_effect_begin 00104C t2 fm_address_port
+local fm_effect_begin 00104C t3 fm_data_port
+local fm_effect_begin 00105F t1 entry_pointer
+local fm_effect_begin 001065 t1 parked_channel_cursor
+local fm_effect_begin 0010CB t1 kept_step_and_priority
+local pcm_sound_begin 0010EA r6 command
+local pcm_sound_begin 0010F3 t1 guard_counter
+local run_fm_channel 0012B1 r6 track_byte
+local run_fm_channel 001293 r11 wait_high
+local run_fm_channel 001291 r12 wait_low
+local run_fm_channel 0012DC r0 fm_address_port
+local run_fm_channel 0013F1 r0 register_value
+local run_fm_channel 0012AC r1 track_pointer
+local run_fm_channel 0013B2 r1 detune_low
+local run_fm_channel 0012D2 r2 field_pointer
+local run_fm_channel 0012A0 p1 extended_wait
+local run_fm_channel 0012A1 p1 remaining_wait
+local run_fm_channel 0014A2 t2 parked_carried_de
+local run_fm_channel 0014B2 t2 parked_alternate_de
+local run_fm_channel 0014B2 t3 lfo_data_port
+local run_fm_channel 0014BE p1 gate_ticks_left
+local run_fm_channel 0014CD t1 expired_gate_ticks
+local run_fm_channel 0014DA t1 channel_number_pair
+local run_fm_channel 0014DA t3 key_off_data_port
+local run_fm_channel 0014F9 t1 playing_glided_pitch
+local run_fm_channel 0014FB t1 playing_offset_pointer
+local run_fm_channel 0012C0 t1 note_length_code
+local run_fm_channel 0016B5 t1 extended_length_code
+local run_fm_channel 0017CC t1 shape_delay_bits
+local run_fm_channel 00182C t1 lfo_period_bits
+local run_fm_channel 001965 t1 release_window_pair
+local run_fm_channel 001996 t2 release_window_address_port
+local run_fm_channel 001A1E t1 call_target_high
+local run_fm_channel 001A48 t1 second_call_target_high
+local run_fm_channel 0012DF t1 lfo_register
+local run_fm_channel 001322 t1 parked_address_port
+local run_fm_channel 00131B t1 parked_grace_pair
+local run_fm_channel 00131B t2 parked_track_pointer
+local run_fm_channel 001358 t1 gate_multiplier_bits
+local run_fm_channel 001371 t2 shifted_gate_ticks
+local run_fm_channel 001371 t3 gate_length
+local run_fm_channel 001390 t1 note_number_nibble
+local run_fm_channel 0013B5 t1 channel_detune
+local run_fm_channel 0013B7 t1 detune_field_pointer
+local run_fm_channel 0013D0 t1 starting_glided_pitch
+local run_fm_channel 0013D2 t1 starting_offset_pointer
+local run_fm_channel 001404 t1 volume_update_flags
+local copy_fm_voice_release_rates 00144C r6 release_register
+local copy_fm_voice_release_rates 001451 r0 release_rate
+local music_shape_step 001543 r6 shape_byte
+local music_shape_step 001521 r11 step_high
+local music_shape_step 001523 r12 shape_position
+local music_shape_step 001570 r0 shape_result
+local music_shape_step 00155D r1 shape_step
+local music_shape_step 001542 r2 shape_pointer
+local music_shape_step 00156D t1 parked_shape_pair
+local music_shape_step 00156D t2 parked_shape_step
+local music_shape_step 00156D t3 parked_shape_offset
+local music_glide 0015D0 r6 fraction_bits
+local music_glide 00160B r0 caller_shape_stepped
+local music_glide 0015C6 r0 glide_step
+local music_glide 0015CB r1 glide_position
+local music_glide 0015C7 r2 scaled_distance
+local music_glide 0015C6 t1 parked_shape_stepped_pair
+local music_glide 0015D1 t2 glide_position_high
+local music_glide 00161C t1 alternate_bank_pair
+local music_glide 00161C t2 parked_glide_position
+local music_glide 00161C t3 parked_target_pitch
+local music_glide 0015E3 t1 higher_pitch
+local music_glide 0015E4 t1 compared_pitch_byte
+local music_glide 0015F2 t1 fraction_byte
+local music_glide 0015FA t1 distance_nonzero_bits
+local music_glide 00160B t1 spent_counter_pair
+local music_glide 00160B t3 parked_glide_step
+local music_glide 00160D t1 restored_shape_stepped
+local music_glide 001612 t1 caller_field_pointer
+local music_glide 001613 t1 parked_distance_check
+local set_channel_operator_volume 001AD9 r6 operator_register
+local set_channel_operator_volume 001AD7 r11 carrier_mask
+local set_channel_operator_volume 001AE3 r12 attenuation
+local set_channel_operator_volume 001B0C r0 level_to_write
+local set_channel_operator_volume 001B33 r0 mask_level_pair
+local set_channel_operator_volume 001AD7 r1 connection_pointer
+local set_channel_operator_volume 001AD7 r2 field_pointer
+local set_channel_operator_volume 001AD7 t1 parked_flags_pair
+local set_channel_operator_volume 001AD7 t2 parked_address_port
+local set_channel_operator_volume 001AD7 t3 parked_data_port
+local set_channel_operator_volume 001B5D t1 silenced_pair
+local set_channel_operator_volume 001B5D t2 silenced_alternate_de
+local set_channel_operator_volume 001B5D t3 silenced_record_pointer
+local set_channel_operator_volume 001AFE t1 algorithm
+local set_channel_operator_volume 001B37 t1 first_stepped_level
+local set_channel_operator_volume 001B3D t1 second_stepped_level
+local set_channel_operator_volume 001B43 t1 third_stepped_level
+local set_channel_operator_volume 001B49 t1 stepped_pair
+local set_channel_operator_volume 001B49 t2 stepped_alternate_de
+local set_channel_operator_volume 001B49 t3 stepped_data_port
+local set_channel_operator_volume 001B16 t1 first_written_level
+local set_channel_operator_volume 001B21 t1 second_written_level
+local set_channel_operator_volume 001B2C t1 third_written_level
+local set_channel_operator_volume 001B32 t1 written_pair
+local set_channel_operator_volume 001B32 t2 written_alternate_de
+local set_channel_operator_volume 001B32 t3 written_data_port
+local load_fm_voice 001B88 r6 fm_register
+local load_fm_voice 001B6F r0 voice_data_pointer
+local load_fm_voice 001B7F r1 fm_address_port
+local load_fm_voice 001B75 r2 fm_data_port
+local load_fm_voice 001B8D t1 connection_register
+local load_fm_voice 001B93 t1 parked_connection
+local load_fm_voice 001B9C t1 parked_m1_total_level
+local load_fm_voice 001BAF t1 parked_m1_release
+local load_fm_voice 001BB8 t1 parked_c1_total_level
+local load_fm_voice 001BCB t1 parked_c1_release
+local load_fm_voice 001BD4 t1 parked_m2_total_level
+local load_fm_voice 001BE7 t1 parked_m2_release
+local load_fm_voice 001BF0 t1 parked_c2_total_level
+local load_fm_voice 001C03 t2 parked_address_port
+local fm_effect_run 001C92 r6 register_number
+local fm_effect_run 001CFF r11 high_byte
+local fm_effect_run 001CBB r12 low_byte
+local fm_effect_run 001D60 r0 register_value
+local fm_effect_run 001D11 r0 release_rate
+local fm_effect_run 001C82 r1 track_pointer
+local fm_effect_run 001D28 r2 fm_data_port
+local fm_effect_run 001DFB t1 parked_lfo_sensitivity_pair
+local fm_effect_run 001E0B t3 parked_fm_data_port
+local fm_effect_run 001E1D t1 pitch_before_slide_offset
+local fm_effect_run 001E1F t1 field_pointer_before_slide_offset
+local fm_effect_run 001E2A t1 pitch_before_shape_delta
+local fm_effect_run 001E2C t1 field_pointer_before_shape_delta
+local fm_effect_run 001E37 t1 pitch_before_random_offset
+local fm_effect_run 001E39 t1 field_pointer_before_random_offset
+local fm_effect_run 0022D0 t2 parked_fm_address_port
+local fm_effect_run 002183 t1 lfo_ramp_bits
+local fm_effect_run 0022DC t1 jump_target_high
+local fm_effect_run 00235B t1 call_target_high
+local fm_effect_run 002385 t1 second_call_target_high
+local fm_effect_run 001CD4 r1 base_pitch_low
+local fm_effect_run 001CD7 t1 track_base_pitch
+local fm_effect_run 001CD9 t1 field_pointer_at_base_pitch
+local fm_effect_run 001CB2 t1 pitch_low_byte
+local fm_effect_run 001CF9 t1 pitch_before_transposition
+local fm_effect_run 001CFB t1 field_pointer_before_transposition
+local fm_effect_run 001D00 t1 pitch_before_detune
+local fm_effect_run 001D02 t1 field_pointer_before_detune
+local fm_effect_run 001D18 t1 note_pitch_before_shape_delta
+local fm_effect_run 001D1A t1 note_field_pointer_before_shape_delta
+local fm_effect_run 001D25 t1 note_pitch_before_random_offset
+local fm_effect_run 001D27 t1 note_field_pointer_before_random_offset
+local fm_effect_run 001D6D t1 pending_volume_flags
+local fm_effect_slide_step 001E9D r1 restored_pitch
+local fm_effect_slide_step 001E9D r2 restored_field_pointer
+local fm_effect_slide_step 001E9D t2 parked_slide_step
+local fm_effect_slide_step 001E9D t3 parked_slide_offset
+local fm_effect_random_step 001EC3 r1 restored_pitch
+local fm_effect_random_step 001EA7 r2 random_pointer
+local fm_effect_random_step 001EC3 t2 parked_random_base
+local fm_effect_random_step 001EC3 t3 parked_random_pointer
+local fm_effect_shape_step 001EE4 r6 shape_byte
+local fm_effect_shape_step 001EC5 r11 delta_sign_extension
+local fm_effect_shape_step 001EC5 r12 shape_position
+local fm_effect_shape_step 001F03 r1 delta
+local fm_effect_shape_step 001EE3 r2 shape_pointer
+local fm_effect_shape_step 001F13 t2 parked_delta
+local fm_effect_shape_step 001F13 t3 parked_shape_offset
+local fm_effect_glide 001F6C r6 fraction_bits
+local fm_effect_glide 001F62 r0 pitch_step
+local fm_effect_glide 001FA7 r0 caller_low_byte
+local fm_effect_glide 001F67 r1 pitch_difference
+local fm_effect_glide 001F63 r2 target_pitch
+local fm_effect_glide 001F62 t1 parked_pitch_random_offset
+local fm_effect_glide 001F6D t2 previous_pitch_high
+local fm_effect_glide 001FB8 t1 parked_alternate_pair
+local fm_effect_glide 001FB8 t2 parked_previous_pitch
+local fm_effect_glide 001FB8 t3 parked_target_pitch
+local fm_effect_glide 001F7F t1 swapped_previous_pitch
+local fm_effect_glide 001F80 t1 parked_compare_byte
+local fm_effect_glide 001F8E t1 fraction_byte
+local fm_effect_glide 001F96 t1 step_bits_or
+local fm_effect_glide 001FA7 t1 parked_loop_count
+local fm_effect_glide 001FA7 t3 parked_step_size
+local fm_effect_glide 001FA9 t1 restored_low_byte
+local fm_effect_glide 001FAE t1 restored_field_pointer
+local fm_effect_glide 001FAF t1 parked_step_bits
+local fm_effect_set_volume 00247A r6 volume_level
+local fm_effect_set_volume 0024B6 r11 carrier_mask
+local fm_effect_set_volume 0024C8 r0 level_to_add
+local fm_effect_set_volume 002478 r12 operator_level
+local fm_effect_set_volume 0024EF r0 mask_and_level
+local fm_effect_set_volume 002478 r1 voice_pointer
+local fm_effect_set_volume 002478 r2 field_pointer
+local fm_effect_set_volume 002478 t1 parked_caller_pair
+local fm_effect_set_volume 002478 t2 parked_fm_address_port
+local fm_effect_set_volume 002478 t3 parked_fm_data_port
+local fm_effect_set_volume 0024A0 t1 positive_adjust_byte
+local fm_effect_set_volume 002499 t1 negative_adjust_byte
+local fm_effect_set_volume 00249A t1 negative_adjust
+local fm_effect_set_volume 00249A t2 volume_sum_before_adjust
+local fm_effect_set_volume 002502 t1 parked_pair_silenced
+local fm_effect_set_volume 002502 t2 parked_voice_pointer_silenced
+local fm_effect_set_volume 002502 t3 parked_field_pointer_silenced
+local fm_effect_set_volume 0024B7 t1 parked_connection
+local fm_effect_set_volume 002507 t1 loaded_register_after_first
+local fm_effect_set_volume 00250D t1 loaded_register_after_second
+local fm_effect_set_volume 002513 t1 loaded_register_after_third
+local fm_effect_set_volume 002519 t1 parked_pair_loaded
+local fm_effect_set_volume 002519 t2 parked_voice_pointer_loaded
+local fm_effect_set_volume 002519 t3 parked_field_pointer_loaded
+local fm_effect_set_volume 0024D2 t1 carrier_register_after_first
+local fm_effect_set_volume 0024DD t1 carrier_register_after_second
+local fm_effect_set_volume 0024E8 t1 carrier_register_after_third
+local fm_effect_set_volume 0024EE t1 parked_pair_carriers
+local fm_effect_set_volume 0024EE t2 parked_voice_pointer_carriers
+local fm_effect_set_volume 0024EE t3 parked_field_pointer_carriers
+local fm_effect_load_voice 002528 r6 register_number
+local fm_effect_load_voice 002534 r0 voice_pointer
+local fm_effect_load_voice 002535 r1 fm_address_port
+local fm_effect_load_voice 002531 r2 fm_data_port
+local fm_effect_load_voice 002543 t1 parked_register_number
+local fm_effect_load_voice 002549 t1 parked_connection
+local fm_effect_load_voice 002552 t1 parked_m1_total_level_register
+local fm_effect_load_voice 002565 t1 parked_m1_release_register
+local fm_effect_load_voice 00256E t1 parked_c1_total_level_register
+local fm_effect_load_voice 002581 t1 parked_c1_release_register
+local fm_effect_load_voice 00258A t1 parked_m2_total_level_register
+local fm_effect_load_voice 00259D t1 parked_m2_release_register
+local fm_effect_load_voice 0025A6 t1 parked_c2_total_level_register
+local fm_effect_load_voice 0025B9 t1 parked_voice_pointer
+local fm_effect_load_voice 0025B9 t2 parked_fm_address_port
+local fm_effect_load_voice 0025B9 t3 parked_fm_data_port
+local pcm_voice_update 0040EC r6 current_byte
+local pcm_voice_update 0040CE r11 word_high
+local pcm_voice_update 0040CC r12 word_low
+local pcm_voice_update 004206 r0 word
+local pcm_voice_update 0040E7 r1 track_pointer
+local pcm_voice_update 0041F9 r1 sweep_volume_low
+local pcm_voice_update 00410D r2 field_pointer
+local pcm_voice_update 0040DB p1 stretched_wait
+local pcm_voice_update 0040DC p1 remaining_wait
+local pcm_voice_update 0042CB p1 remaining_hold_ticks
+local pcm_voice_update 0042FF t2 glide_amount
+local pcm_voice_update 004310 t1 glided_pitch
+local pcm_voice_update 004312 t1 pitch_shape_cursor
+local pcm_voice_update 004330 t1 fadeout_doubled
+local pcm_voice_update 00433C t1 sweep_volume_word
+local pcm_voice_update 00433E t1 sweep_volume_cursor
+local pcm_voice_update 004341 t1 attenuation_with_fadeout
+local pcm_voice_update 004343 t1 unused_attenuation_cursor
+local pcm_voice_update 004346 t1 attenuation_with_unused
+local pcm_voice_update 004354 t1 attenuation_overflow
+local pcm_voice_update 004360 t1 clamp_marker
+local pcm_voice_update 004361 t1 shape_level
+local pcm_voice_update 00436E t1 release_level_cursor
+local pcm_voice_update 0040F2 t1 length_nibble
+local pcm_voice_update 004883 t1 release_period_nibble
+local pcm_voice_update 0048E7 t1 drum_kit_nibble
+local pcm_voice_update 004978 t1 pitch_shape_delay_nibble
+local pcm_voice_update 004A96 t1 previous_sweep_volume
+local pcm_voice_update 004B01 t1 jump_address_high
+local pcm_voice_update 004844 t1 extended_length_nibble
+local pcm_voice_update 0040F9 t1 parked_word
+local pcm_voice_update 0040F9 t2 parked_track_pointer
+local pcm_voice_update 004C93 t1 note_length_word
+local pcm_voice_update 004C93 t2 length_unit_word
+local pcm_voice_update 004C93 t3 note_wait_ticks
+local pcm_voice_update 004C95 t1 drum_number_nibble
+local pcm_voice_update 004165 t1 hold_factor_bits
+local pcm_voice_update 004178 t2 shifted_wait_ticks
+local pcm_voice_update 004178 t3 computed_hold_ticks
+local pcm_voice_update 0041D5 t1 pitch_step_nibble
+local pcm_voice_update 0041FC t1 detune_word
+local pcm_voice_update 0041FE t1 detune_cursor
+local pcm_voice_update 004205 t2 note_glide_amount
+local pcm_voice_update 004216 t1 note_glided_pitch
+local pcm_voice_update 004218 t1 note_pitch_shape_cursor
+local pcm_voice_update 004236 t1 note_fadeout_doubled
+local pcm_voice_update 004242 t1 note_sweep_volume_word
+local pcm_voice_update 004244 t1 note_sweep_volume_cursor
+local pcm_voice_update 004247 t1 note_attenuation_with_fadeout
+local pcm_voice_update 004257 t1 note_attenuation_overflow
+local pcm_voice_update 004263 t1 note_clamp_marker
+local pcm_voice_update 004264 t1 note_shape_level
+local pcm_voice_update 004271 t1 note_release_level_cursor
+local pcm_key_on_with_end 0043E4 r6 voice_keys
+local pcm_key_on_with_end 0043C9 r11 start_offset_high
+local pcm_key_on_with_end 0043C7 r12 start_offset_low
+local pcm_key_on_with_end 0043C3 r1 start_base
+local pcm_key_on_with_end 0043CB r2 voice_start
+local pcm_volume_shape_step 0043FE r0 shape_word
+local pcm_volume_shape_step 0043FE t1 caller_word
+local pcm_volume_shape_step 0043FE t2 caller_voice_pitch
+local pcm_volume_shape_next 00440C r2 shape_start
+local pcm_volume_shape_read 00442A r6 command_arg
+local pcm_volume_shape_read 00440F r14 shape_position
+local pcm_volume_shape_read 004421 r0 restored_word
+local pcm_volume_shape_read 004421 r1 restored_voice_pitch
+local pcm_volume_shape_read 004411 r2 shape_cursor
+local pcm_volume_shape_read 004410 t1 position_offset
+local pcm_volume_shape_read 004410 t2 shape_pointer_low
+local pcm_volume_shape_read 004421 t1 active_word
+local pcm_volume_shape_read 004421 t2 active_position_word
+local pcm_volume_shape_read 004421 t3 shape_cursor_at_level
+local pcm_volume_shape_read 00442A t1 command_nibble
+local pcm_volume_shape_read 00445D t1 active_word_at_loop
+local pcm_volume_shape_read 00445D t2 active_position_at_loop
+local pcm_volume_shape_read 00445F t1 caller_word_at_loop
+local pcm_volume_shape_read 00445F t2 caller_voice_pitch_at_loop
+local pcm_pitch_shape_tick 00448E r6 pitch_shape_position
+local pcm_pitch_shape_next 004492 r1 unused_voice_pitch
+local pcm_pitch_shape_next 004492 r2 shape_start
+local pcm_pitch_shape_read 0044D2 r1 restored_voice_pitch
+local pcm_pitch_shape_read 00449C r6 shape_byte
+local pcm_pitch_shape_read 0044AD r13 offset_high
+local pcm_pitch_shape_read 004495 r14 shape_position
+local pcm_pitch_shape_read 004497 r2 shape_cursor
+local pcm_pitch_shape_read 004496 t1 position_offset
+local pcm_pitch_shape_read 004496 t2 shape_pointer_low
+local pcm_pitch_shape_read 0044D3 t1 command_nibble
+local pcm_pitch_shape_read 0044D1 t2 shape_step_word
+local pcm_pitch_shape_read 0044D1 t3 stored_offset
+local pcm_glide 004535 r6 rate_bits
+local pcm_glide 004570 r0 restored_word_low
+local pcm_glide 00452B r0 restored_word
+local pcm_glide 004530 r1 pitch_difference
+local pcm_glide 00452C r2 glide_step
+local pcm_glide 00452B t1 caller_word
+local pcm_glide 004536 t2 current_pitch_high
+local pcm_glide 004581 t1 callee_word
+local pcm_glide 004581 t2 current_pitch
+local pcm_glide 004581 t3 target_pitch
+local pcm_glide 004548 t1 larger_pitch
+local pcm_glide 004549 t1 target_pitch_low
+local pcm_glide 004557 t1 rate_bits_before_rotation
+local pcm_glide 00455F t1 step_check
+local pcm_glide 004570 t1 counter_word
+local pcm_glide 004570 t3 step_value
+local pcm_glide 004572 t1 caller_word_low
+local pcm_glide 004577 t1 restored_field_pointer
+local pcm_glide 004578 t1 step_check_saved
+local pcm_pan_shape_step 004589 t2 parked_pointer
+local pcm_pan_shape_next 004597 r0 parked_word
+local pcm_pan_shape_next 004597 r2 pan_shape_pointer
+local pcm_pan_shape_read 0045A1 r6 event_byte
+local pcm_pan_shape_read 0045CC r11 restored_word_high
+local pcm_pan_shape_read 0045CC r12 restored_word_low
+local pcm_pan_shape_read 00459A r14 shape_index
+local pcm_pan_shape_read 0045CD r0 restored_word
+local pcm_pan_shape_read 00459C r2 event_pointer
+local pcm_pan_shape_read 00459B t1 index_to_add
+local pcm_pan_shape_read 00459B t2 pointer_low_byte
+local pcm_pan_shape_read 0045AD t1 count_nibble
+local pcm_pan_shape_read 0045CC t1 parked_count_and_timer
+local pcm_pan_shape_read 0045CC t2 parked_pointer_and_index
+local pcm_pan_shape_read 0045CC t3 parked_event_pointer
+local pcm_write_pan 0046D9 r6 pair_pan_value
+local pcm_write_pan 0046DC r11 voice_number
+local pcm_write_pan 0046D0 r12 pan_bits
+local pcm_write_pan 0046E0 r1 pan_copy_pointer
+local pcm_write_pan 0046DD r2 pan_register_port
+local pcm_write_pan 004707 t2 odd_voice_pan_copy_pointer
+local pcm_write_pan 004707 t3 odd_voice_pan_register_port
+local pcm_write_pan 0046FA t2 even_voice_pan_copy_pointer
+local pcm_write_pan 0046FA t3 even_voice_pan_register_port
+local pcm_load_sample 00470A r6 key_mask
+local pcm_load_sample 004713 r11 length_high
+local pcm_load_sample 004711 r12 length_low
+local pcm_load_sample 00480D r0 sample_pointer
+local pcm_load_sample 00476A r1 sample_field_pointer
+local pcm_load_sample 004710 r2 sample_cursor
+local pcm_load_sample 004791 t1 length_before_swap
+local pcm_load_sample 0047AB t1 start_before_swap
+local pcm_load_sample 004776 t1 plain_start_before_swap
+local pcm_load_sample 0047BA t1 parked_level
+local pcm_load_sample 0047CA t1 volume_shape_offset
+local pcm_load_sample 0047D3 t1 release_nibble
+local pcm_load_sample 0047F4 t1 parked_hold_word
+local pcm_load_sample 0047F4 t2 parked_field_pointer
+local pcm_load_sample 0047F8 t2 saved_track_pointer
+local pcm_load_sample 00480C t1 pan_shape_word
+local pcm_load_sample 00480C t2 reparked_field_pointer
+local pcm_sound_volume 004D05 r6 voice_volume
+local pcm_sound_volume 004D00 r0 random_word
+local pcm_sound_volume 004D1C r1 restored_pointer
+local pcm_sound_volume 004CF4 r2 modulation_sum
+local pcm_sound_volume 004D05 t1 overflow_bits
+local pcm_sound_volume 004D11 t1 parked_modulation_byte
+local pcm_sound_volume 004D12 t1 unmodulated_volume
+local pcm_sound_volume 004D1C t1 parked_random_word
+local pcm_sound_volume 004D1C t2 parked_release_level
+local pcm_sound_volume 004D1C t3 parked_modulation_sum
+local pcm_sound_play 004D33 r6 voice_keys
+local pcm_sound_start 004D68 r6 voice_volume
+local pcm_sound_start 004D4C r11 length_high
+local pcm_sound_start 004D4C r12 length_low
+local pcm_sound_start 004D54 r0 length_word
+local pcm_sound_start 004D57 r1 sound_field_pointer
+local pcm_sound_start 004D58 r2 sound_cursor
+local pcm_sound_start 004D57 t1 pitch_before_swap
+local pcm_sound_start 004DCA t1 start_before_swap
+local pcm_sound_start 004DA2 t1 loop_end_before_swap
+local pcm_sound_start 004DB4 t1 loop_base_before_swap
+local pcm_sound_start 004E49 t1 kadpcm_bits
+local pcm_sound_update 004EA9 r6 voice_volume
+local pcm_sound_update 004E74 r11 hold_ticks_high
+local pcm_sound_update 004E74 r12 hold_ticks_low
+local pcm_sound_update 004EAE r0 hold_ticks_word
+local pcm_sound_update 004EF5 r1 returned_pointer
+local pcm_sound_update 004E74 p1 hold_ticks_left
+local pcm_sound_update 004EC4 t1 volume_before_release
+local pcm_sound_set_pitch_shape 004F76 r6 first_step_index
+local pcm_sound_set_pitch_shape 004F67 r0 table_offset
+local pcm_sound_set_pitch_shape 004F78 r1 read_pointer
+local pcm_sound_set_pitch_shape 004F6C r2 table_cursor
+local pcm_sound_pitch_step 004F91 r2 voice_pitch
+local pcm_sound_set_volume_shape 004FAE r6 shape_volume
+local pcm_sound_set_volume_shape 004F9E r0 table_offset
+local pcm_sound_set_volume_shape 004FAD r1 table_entry_pointer
+local pcm_sound_set_volume_shape 004FA3 r2 table_cursor
+local pcm_sound_set_volume_shape 004FAD t1 parked_volume_shape
+local pcm_sound_set_pan_shape 004FC8 r6 shape_pan
+local pcm_sound_set_pan_shape 004FBE r1 shape_pointer_low
+local pcm_sound_set_pan_shape 004FC9 r0 restored_word
+local pcm_sound_set_pan_shape 004FC1 r1 table_entry_pointer
+local pcm_sound_set_pan_shape 004FBD r2 table_cursor
+local pcm_sound_set_pan_shape 004FC1 t1 shape_pointer_word
+
+# ---- the program's data the C read by its address, named (09-12-2026, build/names/rom.txt) ----
+1697  table  volume_steps[8] u8                  # the step a music or effect volume command (D0-D7) adds, by the command's low nibble
+195D  table  octave_steps[8] u8                  # the octave offsets (0, 12 ... 84) of music commands DC and F0-F7
+482C  table  pcm_volume_steps[8] u8              # the same steps for the PCM channels' volume commands
+460F  table  pcm_pitches[96] u16                 # a PCM note's pitch by its number (the C reads it from note 1: 460D + 2 x note)
+25BB  table  fm_voice_pointers[256] u16          # the address of each of the 256 FM voices of the music, by the voice number
+6531  table  effect_fm_voice_pointers[80] u16    # the address of each of the 80 FM voices of the effects, by the voice number
+4FD3  table  pcm_sample_pointers[9] u16          # the address of each PCM sample's record, by the sample number
+503F  table  pcm_drum_kits[3] u16                # the PCM drums' kits, by the channel's octave
+55B9  table  fm_shapes[16] u16                   # the address of each FM volume/pitch shape, by the shape number
+55D9  table  pcm_shapes_60[16] u16               # the PCM pitch shapes' addresses, by the shape number
+55F9  table  pcm_shapes_5e[5] u16                # the PCM volume shapes' addresses, by the shape number
+5603  table  pcm_shapes_62[5] u16                # the PCM pan shapes' addresses, by the shape number
+5735  table  song_pointers[25] u16               # the address of each of the 25 songs' header (the song table: asset piece `songs`, 50 bytes), by the command less 0x80
+594A  table  effect_pointers[114] u16             # the address of each of the 114 effects' record (the effect table: asset piece `effects`, 228 bytes), by the command number
+2417  table  track_commands[48] u16               # the code each track byte D0-FF of an effect's FM track jumps to
+1C05  table  track_commands_2[48] u16             # the code each track byte D0-FF of a music FM track jumps to
+4C33  table  track_commands_3[48] u16             # the code each track byte D0-FF of a PCM track jumps to
+111B  table  command_kinds[16] u16                # the code each kind (the low nibble of an entry's first byte) of a 68000 sound command runs
+# ---- the sound program's indexes of its jumps through tables (09-12-2026, build/names/leftovers.txt) ----
+local sound_command 000E32 t0 command_kind
+local run_fm_channel 001C6F t0 track_command_number
+local fm_effect_run 001FC3 t0 track_command_number
+local pcm_voice_update 004C2C t0 track_command_number
+# round 4 of the 99 % (09-12-2026): the registers functions are entered with, by their role
+local fm_chip_byte_write 0011D2 r12 channel_control_value
+local write_fm_chip_when_ready 001206 r0 restored_value_pair
+local write_fm_chip_when_ready 001206 r1 restored_address_port
+local write_fm_chip_when_ready 001202 r2 restored_release_pointer
+local sound_command 000B60 r6 incoming_command_copy
+local sound_command 000BD0 r6 sound_entry_byte
+local silence_fm_channel 000D3F r0 restored_channel_pair
+local fm_effect_begin 001050 r6 received_command_copy
+local fm_effect_begin 00104C r0 restored_channel_pair
+local fm_effect_begin 00104C r1 restored_entry_pair
+local sound_reset 0000A5 r11 test_pattern_start
+local sound_reset 0000BA r11 test_pattern_next
+local sound_reset 0000A7 r2 ram_test_cursor
+local sound_main 00029B r2 shadow_clear_cursor
+local stop_everything 0002B5 r11 clear_count
+local stop_everything 0002CB r11 pcm_control_flags
+local stop_everything 0002DA r11 pcm_control_flags_keyed
+local stop_everything 0002DB r6 pcm_control_value
+local stop_everything 000350 r12 priority_register_value
+local silence_all_channels 00061C r12 zero_register_value
+local sound_main_loop 0007DC r6 pcm_poll_byte
+local sound_main_loop 000926 r2 next_random_byte_pointer
+local music_shape_step 001540 r11 shape_offset_high
+local music_shape_step 001536 r12 current_shape_index
+local music_glide 0015E4 r6 restored_fraction_byte
+local music_glide 0015E9 r2 scaled_distance_sum
+local music_glide 00160E r0 saved_hl_value
+local fm_effect_glide 001F80 r6 restored_fraction_byte
+local fm_effect_glide 001F85 r2 scaled_difference_sum
+local fm_effect_glide 001FAA r0 saved_hl_value
+local pcm_glide 004549 r6 restored_fraction_byte
+local pcm_glide 00454E r2 scaled_difference_sum
+local pcm_glide 004573 r0 saved_hl_value
+local fm_effect_shape_step 001ED7 r11 shape_index_high
+local fm_effect_shape_step 001EDC r12 next_shape_index
+local set_channel_operator_volume 001AFF r12 restored_flags_low
+local set_channel_operator_volume 001AEF r1 field_pointer_plus_one
+local set_channel_operator_volume 001AFB r2 fm_chip_data_port
+local fm_effect_set_volume 0024B8 r12 restored_flags_low
+local fm_effect_set_volume 0024EE r11 restored_flags_high
+local fm_effect_set_volume 0024AB r1 field_pointer_plus_one
+local fm_effect_set_volume 0024B9 r2 fm_chip_data_port
+local load_fm_voice 001B82 r2 fm_chip_data_port
+local fm_effect_load_voice 00253E r6 voice_register_number
+local fm_effect_load_voice 00252F r0 voice_table_offset
+local fm_effect_load_voice 002538 r2 fm_chip_data_port
+local pcm_voice_update 00423F r1 sweep_low_byte
+local pcm_voice_update 004276 r0 glide_held_pair
+local pcm_key_on_with_end 0043E6 r11 key_on_voice_keys
+local pcm_key_on_with_end 0043D9 r2 voice_start_address
+local pcm_pitch_shape_read 0044BF r6 command_nibble_copy
+local pcm_pitch_shape_read 0044D1 r13 pitch_high_byte
+local pcm_pitch_shape_read 0044BE r14 shape_byte_low
+local pcm_pan_shape_read 0045AF r6 count_nibble_rotated
+local pcm_write_pan 0046F7 r6 pan_bits_rotated
+local pcm_write_pan 004700 r12 pan_bits_shifted
+local pcm_load_sample 00471E r6 voice_mask_high_bits
+local pcm_load_sample 004709 r11 sample_index_high
+local pcm_load_sample 004776 r1 sample_start_pointer
+local pcm_sound_volume 004D11 r6 restored_volume
+local pcm_sound_start 004D9C r11 length_upper_byte
+local pcm_sound_start 004D64 r12 key_copy_low
+local pcm_sound_start 004DE5 r0 volume_shape_held_pair
+local pcm_sound_start 004D60 r2 sound_field_cursor
+local pcm_sound_update 004EC4 r6 release_volume_remaining
+local pcm_sound_update 004EB8 r12 release_level_step
+local pcm_sound_update 004EB8 r0 hold_ticks_pair
+local pcm_sound_set_pan_shape 004FB8 r0 pan_shape_offset
+local pcm_sound_set_pan_shape 004FBF r2 pan_shape_table_pointer
+param load_fm_voice bc parked_register_pair
+param load_fm_voice hl parked_data_port
+local update_map_collision_animations 047152 r6 group_member_remaining
+local set_part_priorities_from_map_tile 047194 r6 part_remaining

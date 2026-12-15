@@ -1,0 +1,44 @@
+{
+ "desc": "GitHub #79: rooms on a player's record with no way in known (the Glitz Pit's office, storage room, minor-league locker room and vents, reached by the story's own map changes from rooms not next door) are let through their first way in; the record as it is (not every room counted as Mario's), every Glitzville room asked for after the game, each trip landing with Mario in control",
+ "groups": [
+  "travel",
+  "travel_sweep",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "406",
+  "TTYD_GSWF": "3884",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TRAVEL_SWEEP": "1",
+  "TTYD_TRAVEL_SWEEP_RECORD": "1",
+  "TTYD_TRAVEL_SWEEP_AREA": "tou",
+  "TTYD_AREA_RECORD": "{repo}/tests/port/testpass/travel/record_79.txt",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1"
+ },
+ "settings": {
+  "fast_travel": 1
+ },
+ "log_must": [
+  "\\[areamaps\\] record .* read",
+  "\\[travel\\] sweep from gor_01",
+  "\\[travel\\] sweep tou_05 \\S+: ok",
+  "\\[travel\\] sweep tou_06 \\S+: ok",
+  "\\[travel\\] sweep tou_10 \\S+: ok",
+  "\\[travel\\] sweep tou_12 \\S+: ok",
+  "\\[travel\\] sweep tou_13 \\S+: ok",
+  "\\[travel\\] sweep done"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "STRANDED",
+  "FAILED",
+  "NO WAY IN",
+  "sweep tou_\\d\\d: refused \\(No way in"
+ ],
+ "timeout": 900
+}

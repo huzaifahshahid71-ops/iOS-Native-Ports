@@ -1,0 +1,80 @@
+{
+ "desc": "Paper notes by keyboard (the default keys: Space is A, E is B, C the notes' key, Z the Spin Dash; Paper Mario's Spin Dash on, a ROM linked; TTYD_NOTES_TEST, no relay; Rogueport's harbour): D turns Mario to the gold note and Space opens it (its \"!\" over it first), E closes it; C tapped opens it too, C again closes it; Z by the note, the stick held right through it, spins (it does not open) and he runs on; C held about half a second is the quick wheel, E closes it",
+ "groups": [
+  "notes",
+  "notes_input",
+  "pm64_spin",
+  "keyboard",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "paper_notes": 1,
+  "pm64_spin": 1,
+  "notes_read_a": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_00,s_bero",
+  "TTYD_STORY": "150",
+  "TTYD_NOTES_TEST": "35 0 15 8 5 4;-110 0 30 3 3 1 m;170 0 -40 10 32 0",
+  "TTYD_NOTES_TEST_AFTER": "300",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1
+ },
+ "input": [
+  "wait 380  # timed: the test's notes are placed 300 field frames in (TTYD_NOTES_TEST_AFTER)",
+  "key D 6",
+  "wait 12",
+  "shot faced",
+  "key Space 4",
+  "wait 20",
+  "shot opened_a",
+  "key E 4",
+  "wait 20",
+  "key C 4",
+  "wait 20",
+  "shot opened_c",
+  "key C 4",
+  "wait 20",
+  "# Z by the note while running on with the stick held right: a spin, then the run again",
+  "through stick 127 0",
+  "key Z 4",
+  "watch 70",
+  "expect control 20",
+  "expect motion run 20",
+  "release",
+  "wait 20",
+  "# held 40 frames (the wheel at 30): let go before the next key (a key step lets the last one go)",
+  "key C 40",
+  "wait 44",
+  "shot wheel",
+  "key E 4",
+  "wait 20",
+  "end"
+ ],
+ "expect_shots": [
+  "faced",
+  "opened_a",
+  "opened_c",
+  "wheel"
+ ],
+ "timeout": 260,
+ "log_must": [
+  "^\\[notes\\] A opens t0 \\(faced\\)$",
+  "^\\[notes\\] read t0 by A$",
+  "^\\[notes\\] closed t0 \\(B\\)$",
+  "^\\[notes\\] read t0 by the binding$",
+  "^\\[notes\\] closed t0 \\(the notes' button\\)$",
+  "\\[spin\\] Mario spins at .*: \\d+ frames",
+  "^\\[notes\\] wheel open$",
+  "^\\[notes\\] wheel closed \\(B\\)$"
+ ],
+ "log_must_not": [
+  "\\[spin\\] Mario spins at(?:.*\\n)*?\\[notes\\] read t0 by",
+  "\\[input\\] FAIL"
+ ],
+ "new": true
+}

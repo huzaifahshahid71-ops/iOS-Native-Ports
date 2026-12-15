@@ -1,0 +1,101 @@
+{
+ "desc": "Graduation 0.7.0, mode switches at their world entrance: the stage manager by the Thousand-Year Door (tik_05) with Chapter select and the Trophy room switched off (mode_on_* 0) offers neither (Curtain call and Remix still); both switched on in play, talked to again, he offers both. Controller (dev pad 1), 16:9",
+ "groups": [
+  "grad070",
+  "grad070_modesw"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_05",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 14000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_dungeon_master": "1",
+  "TTYD_SET_mode_on_leaderboards": "1",
+  "TTYD_SET_mode_on_pit_coop": "1",
+  "TTYD_SET_mode_on_chapters": "0",
+  "TTYD_SET_mode_on_trophy_room": "0",
+  "TTYD_SET_lab_curtain_call": "1",
+  "TTYD_SET_lab_remix_v2": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "remake_look": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto -200 0 330",
+  "wait 30",
+  "hold up 4",
+  "wait 40",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot host_off",
+  "dev pad 1 cancel 4",
+  "dev wait 30",
+  "dev until control 900",
+  "dev wait 30",
+  "setting mode_on_chapters 1",
+  "setting mode_on_trophy_room 1",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot host_on",
+  "dev pad 1 cancel 4",
+  "dev wait 30",
+  "dev until control 900",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "host_off",
+  "host_on"
+ ],
+ "log_must": [
+  "^\\[world\\] pc_we_door offers: (?!.*(Chapter select|Trophy room)).*Curtain call",
+  "(?s)setting mode_on_trophy_room = 1.*\\[world\\] pc_we_door offers: (?=[^\\n]*Chapter select)[^\\n]*Trophy room",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*: not started",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\[world\\] .*not placed"
+ ],
+ "timeout": 420,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Mode switches: the stage manager",
+  "shows": "Chapter select and the Trophy room off: not offered; switched on, offered"
+ }
+}

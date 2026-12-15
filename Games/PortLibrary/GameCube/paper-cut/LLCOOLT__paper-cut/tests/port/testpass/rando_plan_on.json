@@ -1,0 +1,46 @@
+{
+ "desc": "Plan your own on: the built-in randomizer on (the vanilla modes preset), a plan made (TTYD_RANDO_PLAN: Rogueport Docks' HP Drain and Star Piece swapped); kept by its id, the seed names it, and the seed is checked with it",
+ "groups": [
+  "randomizer",
+  "rando_plan"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "user_files": [
+  "tests/port/testpass/modes/rando_vanilla/randomizer.json"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_TAB": "Randomizer",
+  "TTYD_SETTINGS_FOCUS": "Plan your own",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_RANDO_PLAN": "1awj1c.1aaxe9,1awj1d.1aaxbw"
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "shot rando_plan_page",
+  "end"
+ ],
+ "expect_shots": [
+  "rando_plan_page_ui"
+ ],
+ "log_must": [
+  "^\\[rando\\] plan: 2 places, seed MODESTEST1~4408fd9d$",
+  "^\\[rando\\] plan from the test: in place$",
+  "^\\[rando\\] plan check: "
+ ],
+ "log_must_not": [
+  "isn't on this device"
+ ],
+ "file_must": {
+  "user/randomizer/plans/4408fd9d.txt": [
+   "^1awj1c.1aaxe9,1awj1d.1aaxbw$"
+  ]
+ },
+ "timeout": 180
+}

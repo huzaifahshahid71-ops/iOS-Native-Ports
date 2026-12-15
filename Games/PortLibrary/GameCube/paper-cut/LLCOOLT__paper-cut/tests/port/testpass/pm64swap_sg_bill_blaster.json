@@ -1,0 +1,66 @@
+{
+ "desc": "PM64 enemies that replace TTYD's (the streamer report, 12-13: a PM64 flyer hammered on the floor, guards timed by the host and not by what is drawn): Bill Blaster in place of TTYD's kind 90, battle maker: three of kind 90 on dou's stage 0, every enemy armed as its PM64 cousin ($TTYD_PM64_SWAP_ALL). Its reach and touch are PM64's (grounded; a jump on it is safe), the target cursor on its drawn body, and each of its attacks met with a Superguard pressed the frame after its drawn body first touches Mario or the partner (TTYD_P1_PRESS b@pm64~0, a player pressing on the visible contact): judged a Superguard (result 5); attacks with no drawn contact before the hit logged, not pressed. The auto-battler plays Mario (no assist), the foes at 99 HP",
+ "groups": [
+  "pm64",
+  "pm64swap",
+  "pm64swap_sg"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_PM64_SWAP_ALL": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_FOE_HP": 99,
+  "TTYD_P1_PRESS": "b@pm64~0",
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_BATTLE_CODE": "PCBATTLE1:bj1QTTY0IEJpbGwgQmxhc3RlcjthPTY7cz0wO2Y9OTAsOTAsOTA7dD0zO3A9MTtiPTtpPTtnPTA7bT04O3g9MDt3PTA"
+ },
+ "settings": {
+  "battle_speed": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 4 2400",
+  "wait_command mario 3000",
+  "shot start",
+  "wait 5000",
+  "end"
+ ],
+ "expect_shots": [
+  "start"
+ ],
+ "log_must": [
+  "\\[pm64\\] swap test: [1-9]",
+  "\\[pm64\\] enemy: Bill\\ Blaster for kind 90: fly 0",
+  "\\[pm64\\] reach: Bill\\ Blaster \\(kind \\d+\\) fly 0 at y -?\\d+: jump yes, hammer (yes|no), shell (yes|no), cursor y -?\\d+ \\(drawn -?\\d+\\.\\.-?\\d+\\): cursor on its body",
+  "\\[pm64\\] touch: Bill\\ Blaster: counters 0x[0-9a-f]+: a jump on it is safe",
+  "\\[pm64\\] guard: Bullet Bill \\(.*\\) on (Mario|the partner): hit -?\\d+ frames after the contact, window read \\d+ back, .*B at contact\\+0\\b.*: result 5"
+ ],
+ "log_must_not": [
+  "FAIL",
+  "CURSOR OFF ITS BODY",
+  "frames after the contact, .*: result [0-4]\\b",
+  "LATE a press",
+  "EARLY the hit",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[battle maker\\] test code refused"
+ ],
+ "timeout": 600,
+ "repeat_ok": [
+  "^\\[pm64\\] anim: "
+ ]
+}

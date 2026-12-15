@@ -1,0 +1,96 @@
+{
+ "desc": "The quiz party from the title, no file: the hub over the title on the Party games page's Start a quiz party; A keeps it, the hidden hold room starts it, and the quiz plays over the Westside in view (the room shown for it, its music back): player 1 joins with A, Start begins, ten answers with A, B closes it; the room hidden again and straight to the title's Modes list; nothing is saved",
+ "groups": [
+  "modes",
+  "title_modes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PAUSE_ROW": "Modes/Party/Start a quiz party",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 1 2000",
+  "wait 420",
+  "press start",
+  "wait 40",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 150",
+  "press a",
+  "wait 700",
+  "shot 01_quiz_over_the_room",
+  "press a",
+  "wait 40",
+  "press start",
+  "wait 60",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev ifnot results open then key a 4",
+  "dev wait 246",
+  "dev until results 3000",
+  "dev wait 40",
+  "dev key b 4",
+  "dev wait 30",
+  "dev ifnot results closed then key b 4",
+  "dev wait 30",
+  "dev until results closed 300",
+  "dev until menu 4000",
+  "dev wait 120",
+  "shot 02_back_on_the_list",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "01_quiz_over_the_room",
+  "02_back_on_the_list"
+ ],
+ "timeout": 500,
+ "log_must": [
+  "(?s)^\\[title\\] Modes: Quiz party picked: into it from the hold room.*^\\[title\\] Modes: Quiz party: The quiz begins once the menu is closed\\..*^\\[title\\] the hold room shown: a party game over it.*^\\[title\\] Modes: Quiz party on.*^\\[title\\] Modes: back to the title.*^\\[title\\] Modes: back on the list",
+  "\\[quiz\\] up",
+  "\\[quiz\\] over"
+ ],
+ "log_must_not": [
+  "hidden too long",
+  "didn't start",
+  "Mario never free",
+  "\\[autosave\\] file",
+  "\\[resume\\] written",
+  "STUCK"
+ ]
+}

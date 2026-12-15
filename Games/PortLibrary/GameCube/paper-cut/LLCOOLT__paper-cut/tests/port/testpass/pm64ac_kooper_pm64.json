@@ -1,0 +1,61 @@
+{
+ "desc": "PM64 move timing (the PM64 sprites): Kooper's every move (Shell Toss, Power Shell, Dizzy Shell, Fire Shell) at Ultra rank, the commands Automatic, in the Rogueport Sewers (tik_01, battle 25); each command's parameters and run and each move's length logged for pm64ac_table.py against 0.6.0's (a community animation never changes them). Written by tools/port/gen_pm64ac.py",
+ "groups": [
+  "pm64",
+  "pm64ac"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_PARTY_RANK": 2,
+  "TTYD_WHEEL_TEST": "10,90",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_AC_LOG": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_PM64_POSES": "0",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 2,
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_MOVE_SWEEP": 1,
+  "TTYD_MOVE_SWEEP_ONLY": "Shell Toss,Power Shell,Dizzy Shell,Fire Shell",
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_MOVE_SWEEP_IMMUNE": 1
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "hold_to_mash": 0
+ },
+ "input": [
+  "wait_live",
+  "wait 160",
+  "maxfp 99",
+  "fp 99",
+  "rank 2",
+  "battle 25",
+  "wait_seq 4 2500",
+  "wait_seq 2 30000",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked",
+  "^\\[movesweep\\] \\S+ 'Shell Toss' \\(row \\d+ of \\d+, rank 2\\): the move took \\d+ frames$",
+  "^\\[movesweep\\] \\S+ 'Power Shell' \\(row \\d+ of \\d+, rank 2\\): the move took \\d+ frames$",
+  "^\\[movesweep\\] \\S+ 'Dizzy Shell' \\(row \\d+ of \\d+, rank 2\\): the move took \\d+ frames$",
+  "^\\[movesweep\\] \\S+ 'Fire Shell' \\(row \\d+ of \\d+, rank 2\\): the move took \\d+ frames$"
+ ],
+ "log_must_not": [
+  "\\[movesweep\\] .*STUCK",
+  "\\[story\\] STUCK"
+ ],
+ "timeout": 900
+}

@@ -1,0 +1,189 @@
+name: route-together
+# Horizon PE: every older-format mod the release builds the 5-minute way, in one build, played.
+#
+# native-route-play builds and plays each mod alone. A player's build may have any of them
+# together: their patched functions are made in one call (horizon-pe-patch), so two that patch
+# one function share its copy, and every one of them is wired into one program. This builds the
+# game prepared for older mods (older_mod_base.py) with all of them applied as a player's build
+# applies them (older_mod_apply.sh), then plays it once a mod with that mod's features tried
+# (older_mod_smoke.py), every other mod in the game meanwhile: each pair of them is in it.
+# Linux, a virtual screen and a software GPU. Nothing is kept or offered.
+on:
+  push:
+    branches: [sync/0.9.0]
+    paths:
+      - .github/workflows/route-together.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  HORIZON_TELEMETRY_URL: "off"
+  HORIZON_LAUNCHER_NO_SELF_UPDATE: "1"
+  HORIZON_NO_AUDIO: "1"
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_FAST_DEBUG: "0"
+jobs:
+  together:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install what the game links against, a virtual screen and a software GPU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
+            libfontconfig-dev libvulkan-dev libasound2-dev libudev-dev xvfb xauth mesa-vulkan-drivers libvulkan1 zstd
+          bash tools/ci/rustup_install.sh --profile minimal
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: older-mods-smoke
+          save-if: false
+      - uses: actions/cache@v4
+        with:
+          path: minecraft
+          key: world-upgrade-minecraft-${{ hashFiles('research-lock.json') }}
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/starling-native
+          key: native-mixins-${{ runner.os }}-${{ hashFiles('packaging/android/native_build.sh') }}
+      - name: The kept horizon-mixins, when the cache has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rev=$(sed -n 's/^MIXINS_REV=\([0-9a-f]\{40\}\)$/\1/p' packaging/android/native_build.sh)
+          tool=$HOME/.cache/starling-native/mixins-${rev:0:12}/bin/horizon-mixins
+          if [ ! -x "$tool" ]; then
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=horizon-mixins-kept&per_page=20" \
+              --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id // empty')
+            test -n "$run"
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name horizon-mixins-kept --dir "$RUNNER_TEMP/kept"
+            mkdir -p "$HOME/.cache"
+            tar -C "$HOME/.cache" -xzf "$RUNNER_TEMP/kept/starling-native-linux-x64.tar.gz"
+          fi
+          test -x "$tool"
+          echo "MIXINS=$tool" >> "$GITHUB_ENV"
+          echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Prepare the game files
+        run: |
+          set -euo pipefail
+          python3 - "$PWD/minecraft" > server-jar.txt <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools')
+          import ios_prepare
+          import lab
+          print(ios_prepare.download_game(lab.pinned_version(), Path(sys.argv[1]).resolve()))
+          PY
+          server=$(tail -n 1 server-jar.txt)
+          export HORIZON_HOME="$RUNNER_TEMP/prepare/home" HORIZON_LAUNCHER_HOME="$RUNNER_TEMP/prepare/launcher"
+          export XDG_DATA_HOME="$RUNNER_TEMP/prepare/data" XDG_CONFIG_HOME="$RUNNER_TEMP/prepare/config"
+          cargo run --release -p horizon-prepare -- --root "$PWD" --prepare --complete \
+            --minecraft-dir "$GITHUB_WORKSPACE/minecraft" --server-jar "$server" --java-home "$JAVA_HOME" \
+            --output "$RUNNER_TEMP/resources"
+      - name: The tools and every fast mod's bundle
+        run: |
+          set -euo pipefail
+          cargo build --release --target-dir "$RUNNER_TEMP/tools" -p horizon-mod-api-gen \
+            --bin horizon-stage --bin horizon-pe-patch --bin horizon-materialize --bin horizon-pe-widen 2>&1 | tail -n 3
+          echo "TOOLS=$RUNNER_TEMP/tools/release" >> "$GITHUB_ENV"
+          python3 - > "$RUNNER_TEMP/fast.txt" <<'PY'
+          import json
+          mods = json.load(open('packaging/ios/older-mods.json', encoding='utf-8'))['mods']
+          print(' '.join(sorted(m for m, v in mods.items() if v['route'] == 'fast')))
+          PY
+          echo "FAST=$(cat "$RUNNER_TEMP/fast.txt")" >> "$GITHUB_ENV"
+          cp packaging/ios/registry/older.json "$RUNNER_TEMP/index.json"
+          mkdir -p "$RUNNER_TEMP/all"
+          set -- $(cat "$RUNNER_TEMP/fast.txt")
+          # The fetch takes at most 32 at a time.
+          while [ "$#" -gt 0 ]; do
+            part="${*:1:30}"
+            shift $(( $# < 30 ? $# : 30 ))
+            rm -rf "$RUNNER_TEMP/part"
+            python3 tools/ios_native_mods.py fetch "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/part" $part > "$RUNNER_TEMP/fetch.txt" 2>&1 \
+              || { tail -n 20 "$RUNNER_TEMP/fetch.txt"; exit 1; }
+            cp -R "$RUNNER_TEMP/part/bundles/." "$RUNNER_TEMP/all/"
+          done
+          echo "::notice::$(ls "$RUNNER_TEMP/all" | wc -l) mods"
+      - name: The game prepared for older mods, built
+        run: |
+          set -euo pipefail
+          python3 tools/older_mod_base.py . "$RUNNER_TEMP/base" "$RUNNER_TEMP/all" "$TOOLS" "$RUNNER_TEMP/prepared"
+          cd "$RUNNER_TEMP/base"
+          if ! HORIZON_GAME_BUILD_ID=$COMMIT cargo build --profile fast -p horizon-game --bin horizon-client > "$RUNNER_TEMP/base-build.log" 2>&1; then
+            grep -E '^error' -A 14 "$RUNNER_TEMP/base-build.log" | head -n 160
+            exit 1
+          fi
+      - name: Every one of them applied at once, as a player's build applies them
+        run: |
+          set -euo pipefail
+          cp -p "$RUNNER_TEMP/base/Cargo.lock" "$RUNNER_TEMP/clean.lock"
+          dirs=()
+          for mod in $FAST; do dirs+=("$RUNNER_TEMP/all/$mod"); done
+          if ! bash tools/older_mod_apply.sh "$RUNNER_TEMP/base" "$RUNNER_TEMP/prepared" crates/horizon-game \
+               audio,controllers,horizon-extras "$RUNNER_TEMP/work" "${dirs[@]}"; then
+            tail -n 40 "$RUNNER_TEMP"/work/*.log
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/base"
+          # As a player's build does (mod_builder.py lock, older_mod_try.sh): the mods only add
+          # their own packages to Cargo.lock, so it stays the game's for the build, and the game's
+          # crates are not compiled again for its date.
+          cargo metadata --format-version 1 --offline > /dev/null
+          if diff "$RUNNER_TEMP/clean.lock" Cargo.lock | grep -q '^<'; then
+            echo "::error::the mods change the game's own packages: $(diff "$RUNNER_TEMP/clean.lock" Cargo.lock | grep '^<' | head -n 4 | tr '\n' ' ')"
+            exit 1
+          fi
+          touch -r "$RUNNER_TEMP/clean.lock" Cargo.lock
+          began=$SECONDS
+          if ! HORIZON_GAME_BUILD_ID=$COMMIT cargo build -v --profile fast -p horizon-game --bin horizon-client > "$RUNNER_TEMP/together-build.log" 2>&1; then
+            grep -E '^error' -A 14 "$RUNNER_TEMP/together-build.log" | head -n 160
+            exit 1
+          fi
+          echo "::notice::all $(echo $FAST | wc -w) together: built in $((SECONDS - began)) s, compiling $(grep -E '^ +Compiling ' "$RUNNER_TEMP/together-build.log" | awk '{print $2}' | tr '\n' ' ')"
+      - name: Played once a mod, with that mod's features tried and every other mod in the game
+        run: |
+          # Every mod is played whatever the one before did; the step fails at the end if one failed.
+          set +e -uo pipefail
+          python3 -m pip install --quiet --user pillow
+          failed=0
+          for mod in $FAST; do
+            echo "::group::$mod"
+            python3 tools/older_mod_smoke.py --xvfb --offscreen --mod "$mod" --pictures "$RUNNER_TEMP/pictures/$mod" \
+              --client "$RUNNER_TEMP/base/target/fast/horizon-client" --resources "$RUNNER_TEMP/resources" \
+              > "$RUNNER_TEMP/smoke-$mod.txt" 2>&1
+            played=$?
+            cat "$RUNNER_TEMP/smoke-$mod.txt"
+            echo "::endgroup::"
+            checks=$(grep -E "^$mod: (works|DOES NOT)" "$RUNNER_TEMP/smoke-$mod.txt" | sed "s/^$mod: //" | cut -c1-200 | tr '\n' ';')
+            if [ "$played" = 0 ]; then
+              echo "$mod: played clean; ${checks:-no measured check}" >> "$RUNNER_TEMP/results.txt"
+            else
+              failed=1
+              echo "$mod: THE PLAY FAILED: $(grep -E 'error|panicked' "$RUNNER_TEMP/smoke-$mod.txt" | head -n 3 | tr '\n' ' ' | cut -c1-400); ${checks}" >> "$RUNNER_TEMP/results.txt"
+            fi
+          done
+          { echo '### Together'; echo '```'; cat "$RUNNER_TEMP/results.txt"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $failed
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: route-together
+          path: |
+            ${{ runner.temp }}/results.txt
+            ${{ runner.temp }}/smoke-*.txt
+            ${{ runner.temp }}/pictures/
+            ${{ runner.temp }}/work/*.log
+            ${{ runner.temp }}/work/patch/plan.json
+            ${{ runner.temp }}/together-build.log
+          retention-days: 7
+          if-no-files-found: ignore

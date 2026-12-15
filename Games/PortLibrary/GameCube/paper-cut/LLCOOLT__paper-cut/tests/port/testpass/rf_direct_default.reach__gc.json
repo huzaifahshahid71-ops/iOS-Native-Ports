@@ -1,0 +1,118 @@
+{
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from online_direct2: Direct connection (the setting on in both games): a relay room's two games find each other over UDP (ICE on this computer, no STUN), then items, coins and flags both ways go direct; no fallback, the same progress",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 2700,
+  "TTYD_SYNC_STUN": "none",
+  "TTYD_LABS": "all",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait 60",
+     "give 148",
+     "coins 150",
+     "flag 1000",
+     "story 20",
+     "join 2",
+     "wait 900",
+     "give 149",
+     "coins 77",
+     "wait 300",
+     "give 150",
+     "flag 1001",
+     "wait 900",
+     "shot reach",
+     "end"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1,
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "log_must": [
+     "direct connection to player 2 up"
+    ],
+    "log_must_not": [
+     "WIRE:",
+     "went \\(",
+     "no direct connection"
+    ],
+    "settings": {
+     "online_direct": 1,
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait 60",
+     "give 154",
+     "wait 1000",
+     "give 240",
+     "coins 10",
+     "wait 300",
+     "give 155",
+     "flag 1002",
+     "wait 900"
+    ],
+    "env": {
+     "TTYD_SHOT_FINAL": "1"
+    },
+    "log_must": [
+     "direct connection to player 1 up"
+    ],
+    "log_must_not": [
+     "WIRE:",
+     "went \\(",
+     "no direct connection"
+    ],
+    "settings": {
+     "online_direct": 1,
+     "remake_models_on": 0,
+     "remake_maps_on": 0,
+     "texture_remake_icons": 0,
+     "texture_remake_ui": 0,
+     "texture_remake_hud": 0,
+     "texture_remake_battle": 0,
+     "texture_remake_tattle": 0,
+     "remake_look": 0
+    },
+    "backend": "offscreen"
+   }
+  ],
+  "link": "relay",
+  "pace": 60
+ },
+ "timeout": 300,
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "new": true,
+ "expect_shots": []
+}

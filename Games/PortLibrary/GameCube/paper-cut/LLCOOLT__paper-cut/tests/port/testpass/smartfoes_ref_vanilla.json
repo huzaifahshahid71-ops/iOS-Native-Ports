@@ -1,0 +1,47 @@
+{
+ "desc": "Smarter enemies, the reference: the first fight at Petal Meadows played out by the computer (TTYD_AUTO_BATTLE, no god mode) on a build without Smarter enemies (run it with --tree on next-int); smartfoes_off_same plays the same fight on this build with the option off and must come out the same (log_same_as)",
+ "groups": [
+  "smart_foes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_CLOCK_DATE": "2026-11-01"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_seq 2 7200",
+  "wait 120",
+  "press_until_control b 1500",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[recap\\] battle won: ",
+  "^\\[input\\] where: map 'hei_00'",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

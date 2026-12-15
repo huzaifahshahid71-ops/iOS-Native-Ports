@@ -1,0 +1,70 @@
+{
+ "desc": "Mods as .rar archives, over the game (synthetic files made at test time: tools/port/make_rar_mods.py writes stored .rar archives with a writer of its own; no game data): a mod in a RAR 5 archive is recognised by its mod.json's name and, dropped, installs as its folder would; an extracted disc's files in a RAR 4 archive, picked, install as a disc-file mod; a cut-short .rar is refused as incomplete; the files the mods change are read through the game's disc; then Remove",
+ "groups": [
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_rar_mods.py",
+   "dest": "incoming"
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod recognise incoming/rarmod.rar",
+  "practice mod recognise incoming/rardisc.rar",
+  "practice mod recognise incoming/broken.rar",
+  "practice mod drop incoming/rarmod.rar",
+  "until mods idle 6000",
+  "practice mod pick incoming/rardisc.rar",
+  "until mods idle 6000",
+  "practice mod drop incoming/broken.rar",
+  "until mods idle 6000",
+  "practice mod settle",
+  "wait 120",
+  "practice mod read /msg/US/zz_rar.txt",
+  "practice mod read /msg/US/zz_rardisc.txt",
+  "practice mod remove test.rarmod",
+  "practice mod remove local.disc.rardisc",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] recognise incoming/rarmod\\.rar: yes kind 1 name \"Rar Mod\" id \"test\\.rarmod\"",
+  "^\\[mods\\] recognise incoming/rardisc\\.rar: yes kind 7 name \"rardisc\" id \"local\\.disc\\.rardisc\"",
+  "^\\[mods\\] recognise incoming/broken\\.rar: no kind 0 .* why: This archive ends too soon",
+  "^\\[mods\\] install done: Installed Rar Mod\\.",
+  "^\\[mods\\] install done: Installed rardisc\\. Installed as a disc-file mod \\(\\d+ files\\)",
+  "^\\[mods\\] install failed: broken\\.rar: This archive ends too soon",
+  "^\\[mods\\] read /msg/US/zz_rar\\.txt: \\d+ bytes: synthetic msg/US file from a RAR mod",
+  "^\\[mods\\] read /msg/US/zz_rardisc\\.txt: \\d+ bytes: synthetic msg/US file from a RAR disc tree",
+  "^\\[input\\] practice mod remove local\\.disc\\.rardisc: done$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed: (rarmod|rardisc)",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[flows\\] FAIL"
+ ],
+ "file_must": {
+  "user/mods_old/rardisc/overlay/msg/US/zz_rardisc.txt": []
+ },
+ "file_must_not": {
+  "user/mods_incoming/rarmod": [
+   ""
+  ],
+  "user/mods_old/rardisc/overlay/readme.txt": [
+   ""
+  ]
+ },
+ "timeout": 600,
+ "new": true
+}

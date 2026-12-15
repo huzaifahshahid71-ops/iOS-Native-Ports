@@ -1,0 +1,65 @@
+{
+ "desc": "Find an item (0.6.0): a Mushroom, a Honey Syrup and a Fire Flower put in the bag in that order (the game puts each new item on top: the Mushroom is the third, place 2); the Start menu's Items, Y opens Find; down to Show, right: Heals HP (the Mushroom only); down to it, A: back on the list with the cursor on it. Shots: the page, the filter, the list",
+ "groups": [
+  "menus",
+  "qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_ITEMS": "0x94,0x9A,0x84",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1600
+ },
+ "input": [
+  "wait 300",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press y",
+  "wait 30",
+  "shot page",
+  "press down",
+  "wait 10",
+  "press right",
+  "wait 20",
+  "shot filter",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot list",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "page",
+  "filter",
+  "list"
+ ],
+ "log_must": [
+  "\\[search\\] open \\(items\\): 3 of 3 shown",
+  "\\[search\\] to item 148 \\(place 2\\)",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 200,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Find an item",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

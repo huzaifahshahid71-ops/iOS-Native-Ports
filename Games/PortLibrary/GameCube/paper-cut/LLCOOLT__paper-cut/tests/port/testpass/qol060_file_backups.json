@@ -1,0 +1,34 @@
+{
+ "desc": "Save backups from the file select (0.6.0): a new card and File 1 filled by the co-op copy's offer (the card backed up as it is written); Y on File 1 opens its backups window over the files, B closes it. Shots: the window, the file select again",
+ "groups": [
+  "saves",
+  "qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9600,
+  "TTYD_COOP_COPY": "{repo}/tests/port/full_run/checkpoints/us/01_goombella.sav",
+  "TTYD_COOP_COPY_HOST": "Tester"
+ },
+ "input": "tests/port/input/qol060_file_backups.txt",
+ "expect_shots": [
+  "b1_backups"
+ ],
+ "log_must": [
+  "\\[together\\] co-op copy kept in file 1",
+  "\\[backups\\] file 1: \\d+ saves in the backups",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 320,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Save backups from the file select",
+  "shows": "the co-op copy's offer over the file select, File 1 kept, its backups window opened and closed"
+ }
+}

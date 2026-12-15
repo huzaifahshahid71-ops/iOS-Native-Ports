@@ -1,0 +1,47 @@
+{
+ "desc": "Sticker Star Things on (the default), Sticker Star linked, story past chapter 7: $TTYD_SSTH_TEST takes Mario to Star Haven, where the Thing collector (a Toad) stands with all 11 Things to sell. Still: collector",
+ "groups": [
+  "ss_things"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "390",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SS_SOURCE": "{ssgame}",
+  "TTYD_SSTH_TEST": "1"
+ },
+ "settings": {
+  "ss_things": 1,
+  "background_input": 1,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 3000",
+  "wait 600",
+  "shot collector",
+  "end"
+ ],
+ "log_must": [
+  "^\\[ssthings\\] test: to Star Haven for the collector",
+  "^\\[ssthings\\] the collector waits in Star Haven at .*: 11 to sell, 0 later",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "no clear spot"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "collector"
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "desc": "Mario alone kept in the save (1 of 2): gor_01, Alone picked on the wheel, then the Save Block: file saved with Mario alone",
+ "groups": [
+  "alone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1,2",
+  "TTYD_WHEEL_TEST": "31,60,0",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "partner_wheel": 1,
+  "quick_resume": 0
+ },
+ "input": [
+  "wait 60",
+  "dev wait 400",
+  "shot alone",
+  "hold right 90",
+  "hold up 45",
+  "press a",
+  "wait 60",
+  "press_until_control a 3000",
+  "wait 60",
+  "shot saved",
+  "end"
+ ],
+ "expect_shots": [
+  "alone",
+  "saved"
+ ],
+ "log_must": [
+  "^\\[alone\\] Mario goes alone: the partner rests \\(partner 1\\)",
+  "\\[savefiles\\] file \\w+ saved",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\*\\*\\* crash",
+  "font: no glyph for"
+ ],
+ "timeout": 300
+}

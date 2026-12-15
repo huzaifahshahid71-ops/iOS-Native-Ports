@@ -1,0 +1,82 @@
+{
+ "desc": "Postcards, input parity (the mouse alone: right clicks for Start and Back, clicks on the tab and the Journal's row): chapter 1's end makes its postcard and the Journal's Scrapbook shows it",
+ "groups": [
+  "idease",
+  "idease_postcards"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "postcards,-progress_hub,-scrapbook",
+  "TTYD_SET_lab_scrapbook": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "story_played 70",
+  "wait 260",
+  "shot postcard_notice",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev until menu 120",
+  "dev expect menu open",
+  "dev wait 40",
+  "dev click tab:4",
+  "dev wait 60",
+  "dev click tab:4",
+  "dev wait 40",
+  "dev click lrow:4",
+  "dev wait 30",
+  "shot journal_list",
+  "dev click lrow:4",
+  "dev wait 60",
+  "shot postcard_in_scrapbook",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev ifnot menu closed then click 0.5 0.62 right",
+  "dev wait 30",
+  "dev expect menu closed",
+  "dev wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "postcard_notice",
+  "journal_list",
+  "postcard_in_scrapbook",
+  "clip_end"
+ ],
+ "start": "gor_01.s66.p1-2",
+ "log_must": [
+  "^\\[postcards\\] chapter 1's postcard: file\\d/\\d+_5_1\\.png \\(a still of its end\\)$",
+  "^\\[postcards\\] notice: chapter 1's postcard came$",
+  "^\\[scrapbook\\] journal: 1 leaves \\(0 pictures\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ]
+}

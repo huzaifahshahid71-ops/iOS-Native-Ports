@@ -1,0 +1,39 @@
+{
+ "desc": "The footlights by mouse: Skip next time clicked (on, saved), Add a game... clicked (the picker, not shown offscreen), then Start from the title clicked: the game starts",
+ "groups": [
+  "menus",
+  "launcher",
+  "footlights"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT_EXIT": 1,
+  "TTYD_EXIT_FRAMES": 120,
+  "TTYD_LAUNCHER_ADD": "1:{iso}",
+  "TTYD_LAUNCHER_INPUT": "3:click:skip,3.5:shot:footlights_mouse_skip,4:click:add_game,5:click:title",
+  "TTYD_LAUNCHER_SHOT": "5.5:footlights_mouse_end"
+ },
+ "expect_shots": [
+  "footlights_mouse_skip"
+ ],
+ "log_must": [
+  "\\[launcher\\] test input: click skip at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] skip next time: 1",
+  "\\[launcher\\] test input: click add_game at \\d+,\\d+\\n(?:.*\\n)*?\\[offscreen\\] disc picker: not shown",
+  "\\[launcher\\] test input: click title at \\d+,\\d+"
+ ],
+ "log_must_not": [
+  "no such item"
+ ],
+ "exit": "any",
+ "timeout": 60,
+ "disc": false
+}

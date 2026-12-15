@@ -1,0 +1,137 @@
+#ifndef MATRIX4D_H
+#define MATRIX4D_H
+
+#include "matrix.h"
+
+#include <math.h>
+#include <memory.h>
+
+// FUNCTION: LEGO1 0x100024a0
+// FUNCTION: BETA10 0x10010040
+void Matrix4::SetTranslation(const float& p_x, const float& p_y, const float& p_z)
+{
+	m_data[3][0] = p_x;
+	m_data[3][1] = p_y;
+	m_data[3][2] = p_z;
+}
+
+// FUNCTION: LEGO1 0x100024d0
+// FUNCTION: BETA10 0x100100a0
+void Matrix4::Product(float (*p_a)[4], float (*p_b)[4])
+{
+	float* cur = (float*) m_data;
+	int row, col, k;
+
+	for (row = 0; row < 4; row++) {
+		for (col = 0; col < 4; col++) {
+			*cur = 0.0f;
+			for (k = 0; k < 4; k++) {
+				*cur += p_b[k][col] * p_a[row][k];
+			}
+			cur++;
+		}
+	}
+}
+
+// FUNCTION: LEGO1 0x10002530
+// FUNCTION: BETA10 0x10010180
+void Matrix4::Product(const Matrix4& p_a, const Matrix4& p_b)
+{
+	Product(p_a.m_data, p_b.m_data);
+}
+
+// GLOBAL: LEGO1 0x100d4090
+static const int rotateIndex[] = {1, 2, 0};
+
+// FUNCTION: LEGO1 0x10002550
+// FUNCTION: BETA10 0x100101c0
+void Matrix4::ToQuaternion(Vector4& p_outQuat)
+{
+	float trace;
+	float localc = m_data[0][0] + m_data[1][1] + m_data[2][2];
+
+	if (localc > 0) {
+		trace = (float) sqrt(localc + 1.0);
+		p_outQuat[3] = trace * 0.5f;
+		trace = 0.5f / trace;
+		p_outQuat[0] = (m_data[2][1] - m_data[1][2]) * trace;
+		p_outQuat[1] = (m_data[0][2] - m_data[2][0]) * trace;
+		p_outQuat[2] = (m_data[1][0] - m_data[0][1]) * trace;
+	}
+	else {
+		// Largest element along the trace
+		int largest = 0;
+		if (m_data[0][0] < m_data[1][1]) {
+			largest = 1;
+		}
+		if (*Element(largest, largest) < m_data[2][2]) {
+			largest = 2;
+		}
+
+		int next = rotateIndex[largest];
+		int nextNext = rotateIndex[next];
+
+		trace = (float) sqrt(*Element(largest, largest) - (*Element(nextNext, nextNext) + *Element(next, next)) + 1.0);
+
+		p_outQuat[largest] = trace * 0.5f;
+		trace = 0.5f / trace;
+
+		p_outQuat[3] = (*Element(nextNext, next) - *Element(next, nextNext)) * trace;
+		p_outQuat[next] = (*Element(largest, next) + *Element(next, largest)) * trace;
+		p_outQuat[nextNext] = (*Element(largest, nextNext) + *Element(nextNext, largest)) * trace;
+	}
+}
+
+// FUNCTION: LEGO1 0x10002710
+// FUNCTION: BETA10 0x10010550
+int Matrix4::FromQuaternion(const Vector4& p_vec)
+{
+	float local14 = p_vec.LenSquared();
+
+	if (local14 > 0.0f) {
+		local14 = 2.0f / local14;
+
+		float local24 = p_vec[0] * local14;
+		float local34 = p_vec[1] * local14;
+		float local10 = p_vec[2] * local14;
+
+		float local28 = p_vec[3] * local24;
+		float local2c = p_vec[3] * local34;
+		float local30 = p_vec[3] * local10;
+
+		float local38 = p_vec[0] * local24;
+		float local8 = p_vec[0] * local34;
+		float localc = p_vec[0] * local10;
+
+		float local18 = p_vec[1] * local34;
+		float local1c = p_vec[1] * local10;
+		float local20 = p_vec[2] * local10;
+
+		m_data[0][0] = 1.0f - (local18 + local20);
+		m_data[1][0] = local8 + local30;
+		m_data[2][0] = localc - local2c;
+
+		m_data[0][1] = local8 - local30;
+		m_data[1][1] = 1.0f - (local38 + local20);
+		m_data[2][1] = local1c + local28;
+
+		m_data[0][2] = local2c + localc;
+		m_data[1][2] = local1c - local28;
+		m_data[2][2] = 1.0f - (local18 + local38);
+
+		m_data[3][0] = 0.0f;
+		m_data[3][1] = 0.0f;
+		m_data[3][2] = 0.0f;
+		m_data[3][3] = 1.0f;
+
+		m_data[0][3] = 0.0f;
+		m_data[1][3] = 0.0f;
+		m_data[2][3] = 0.0f;
+		return 0;
+	}
+	else {
+		return -1;
+	}
+}
+
+#endif // MATRIX4D_H

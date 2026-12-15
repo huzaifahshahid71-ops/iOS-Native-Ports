@@ -1,0 +1,76 @@
+{
+ "desc": "Playing together, the party is the host's world's (protocol 6): Koops, Flurrie and Yoshi join the host's party, Yoshi turns another colour, then Koops leaves it (the story's partyLeft: Doopliss takes Goombella, Koops, Flurrie and Yoshi in jin_04). Each change goes to the guest's game as a world delta of Mario's stats (every partner's flags, Yoshi's colour among them, in the hash each delta is checked by) and its pin writes them there; the guest's own Vivian joining is undone the same frame (logged) and never sent, the host takes no progress from the guest, and both games end with the same party (the progress check: Goombella, Flurrie and Yoshi, no Koops, no Vivian), with no world mismatch or drift (0.5.1 before: the stats' merge only ever added partners, so the guest kept the host's left partners, a DRIFT in s51-007's seg_doopliss, and its Yoshi stayed green, s51-001)",
+ "groups": [
+  "online",
+  "together",
+  "world",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 7000
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer coop1 4000",
+     "wait_peer room1 4000",
+     "wait 200",
+     "join 2",
+     "join 3",
+     "join 4",
+     "wait 300",
+     "yoshi_color 3",
+     "wait 400",
+     "leave 2",
+     "wait 3000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "log_must": [
+     "world: the whole world at rev \\d+ to (player 2|every player)",
+     "\\[input\\] yoshi_color 3: read back 3",
+     "\\[input\\] frame \\d+: leave 2"
+    ],
+    "log_must_not": [
+     "merge: partner",
+     "progress \\(type \\d+\\) not taken",
+     "DRIFT"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer here 4000",
+     "wait_peer room1 4000",
+     "wait_peer map=gor_01 4000",
+     "wait 2000",
+     "join 5",
+     "wait 2000"
+    ],
+    "log_must": [
+     "world: the host's whole world taken at rev \\d+",
+     "world: this game's own change to Mario's stats, level \\d+ undone: the host's world",
+     "status: world: mirror rev \\d+ hash [0-9a-f]{16}, \\d+ pins \\(\\d+ writes: .*stats [1-9]\\d*\\), 0 mismatches"
+    ],
+    "log_must_not": [
+     "merge: partner",
+     "WORLD MISMATCH",
+     "DRIFT"
+    ]
+   }
+  ]
+ },
+ "timeout": 400
+}

@@ -1,0 +1,80 @@
+{
+ "desc": "Battle entry fail-safe (#59, #112): the guest's game can't build the host's battle exactly (TTYD_SYNC_ENTRY_FAULT: its enemies taken as different from the invitation's manifest). It never builds the battle and never joins it under way: it watches from the field and says why, the host names who watches, and the host's battle runs and ends with no wait on the guest",
+ "groups": [
+  "online"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SYNC_BATTLE_LOG": 1
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 600",
+     "battle 4",
+     "wait_seq 4 3000",
+     "wait_seq 2 12000",
+     "wait 200",
+     "where"
+    ],
+    "log_must": [
+     "battle \\d+: player 2 watches it from the field \\(its enemies aren't the same here\\)",
+     "^\\[coop\\] .* watches this battle from the field\\."
+    ],
+    "log_must_not": [
+     "at the gate, waiting for player 2"
+    ]
+   },
+   {
+    "role": "guest",
+    "env": {
+     "TTYD_SYNC_ENTRY_FAULT": 1
+    },
+    "input": [
+     "wait 2400",
+     "wait_peer field 14000",
+     "wait 200",
+     "where"
+    ],
+    "log_must": [
+     "battle \\d+: the manifest's enemies .*\\(test: taken as different\\)",
+     "battle \\d+: entry fail-safe: this game watches it from the field \\(its enemies aren't the same here\\)",
+     "^\\[coop\\] You watch this battle from the field: this game can't build the same enemies\\.",
+     "battle \\d+: the battle watched from the field is over"
+    ],
+    "log_must_not": [
+     "joining the other player's battle",
+     "asked to join it",
+     "both games load the battle"
+    ]
+   }
+  ],
+  "check": {
+   "linked": true,
+   "progress": false,
+   "drift": false
+  }
+ },
+ "log_must_not": [
+  "OSPanic",
+  "assert"
+ ],
+ "timeout": 400,
+ "new": true
+}

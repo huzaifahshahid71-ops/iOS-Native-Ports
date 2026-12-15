@@ -1,0 +1,225 @@
+name: iOS build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - "LICENSE"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build (arm64, unsigned)
+    runs-on: macos-15
+    timeout-minutes: 90
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch submodules
+        env:
+          VAULT_A_KEY: ${{ secrets.VAULT_A_KEY }}
+          VAULT_B_KEY: ${{ secrets.VAULT_B_KEY }}
+        run: bash scripts/fetch-submodules.sh
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app || sudo xcode-select -s /Applications/Xcode_16.3.app || true
+          xcodebuild -version
+          cmake --version
+
+      - name: Install Rust toolchain + aarch64-apple-ios target
+        run: |
+          # rustup is preinstalled on macos-15 runners.
+          rustup default stable
+          rustup target add aarch64-apple-ios
+          rustc --version
+          cargo --version
+
+      - name: Cache cargo registry + git DB
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+          key: cargo-registry-${{ hashFiles('third_party/ruffle_ios/Cargo.toml', 'third_party/ruffle_ios/Cargo.lock') }}
+          restore-keys: |
+            cargo-registry-
+
+      - name: Cache cargo build artifacts for aarch64-apple-ios
+        uses: actions/cache@v4
+        with:
+          path: third_party/ruffle_ios/target
+          key: cargo-target-ios-${{ hashFiles('third_party/ruffle_ios/Cargo.toml', 'third_party/ruffle_ios/Cargo.lock', 'third_party/ruffle_ios/src/**') }}
+          restore-keys: |
+            cargo-target-ios-
+
+      - name: Build ruffle_ios static library for iOS ARM64
+        run: |
+          cd third_party/ruffle_ios
+          cargo build --release --target aarch64-apple-ios
+          ls -la target/aarch64-apple-ios/release/libruffle_ios.a
+
+      - name: Patch vendored GameSWF for libc++
+        run: |
+          chmod +x scripts/patch-gameswf.sh
+          ./scripts/patch-gameswf.sh
+
+      - name: Patch upstream Minecraft.World/.Client stdafx for iOS
+        run: |
+          chmod +x scripts/patch-upstream-stdafx.sh
+          ./scripts/patch-upstream-stdafx.sh
+
+      - name: Make the app icon
+        run: python3 scripts/make-app-icon.py
+
+      - name: Configure (iOS device)
+        run: |
+          cmake -S . -B build \
+            -G Xcode \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/ios.toolchain.cmake" \
+            -DPLATFORM=OS64 \
+            -DDEPLOYMENT_TARGET=14.0 \
+            -DENABLE_WORLD_PROBE=ON
+
+      - name: Build (Release)
+        run: |
+          cmake --build build --config Release -- -quiet
+
+      - name: Package .ipa
+        id: package
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Minecraft.Client/iOS/App/Release-iphoneos/Minecraft.LCE.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "App bundle not found at $APP_PATH"
+            find build -name '*.app' -type d
+            exit 1
+          fi
+
+          STAGE="$PWD/artifacts"
+          mkdir -p "$STAGE/Payload"
+          cp -R "$APP_PATH" "$STAGE/Payload/"
+          ( cd "$STAGE" && zip -qr "Minecraft.LCE.ipa" Payload )
+
+          ls -la "$STAGE"
+          echo "ipa_path=$STAGE/Minecraft.LCE.ipa" >> "$GITHUB_OUTPUT"
+
+      - name: Upload .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Minecraft.LCE-ipa
+          path: artifacts/Minecraft.LCE.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      # Actions artifacts expire and need a GitHub login, so keep a rolling
+      # "latest" release around for people who just want the .ipa.
+      - name: Publish latest release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${GITHUB_SHA::7}"
+          gh release delete latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create latest artifacts/Minecraft.LCE.ipa \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Latest build ($SHORT_SHA)" \
+            --notes "Built from $SHORT_SHA on $(date -u +%Y-%m-%d). See INSTALL.md for how to sideload it." \
+            --latest
+
+      - name: Upload .app bundle (debug, unzipped)
+        if: failure() || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Minecraft.LCE-app-bundle
+          path: build/Minecraft.Client/iOS/App/Release-iphoneos/Minecraft.LCE.app
+          if-no-files-found: warn
+          retention-days: 7
+
+  world-probe:
+    name: world-probe (upstream gameplay TUs)
+    runs-on: macos-15
+    timeout-minutes: 30
+    continue-on-error: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch submodules
+        env:
+          VAULT_A_KEY: ${{ secrets.VAULT_A_KEY }}
+          VAULT_B_KEY: ${{ secrets.VAULT_B_KEY }}
+        run: bash scripts/fetch-submodules.sh
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app || sudo xcode-select -s /Applications/Xcode_16.3.app || true
+          xcodebuild -version
+          cmake --version
+
+      - name: Patch upstream Minecraft.World/stdafx.h for iOS
+        run: |
+          chmod +x scripts/patch-upstream-stdafx.sh
+          ./scripts/patch-upstream-stdafx.sh
+
+      - name: Configure (probe target only)
+        run: |
+          cmake -S . -B build-probe \
+            -G Xcode \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/ios.toolchain.cmake" \
+            -DPLATFORM=OS64 \
+            -DDEPLOYMENT_TARGET=14.0 \
+            -DENABLE_WORLD_PROBE=ON \
+            -DENABLE_WORLD_PROBE_LINK=ON
+
+      - name: Build mcle_world_probe
+        run: |
+          cmake --build build-probe --config Release --target mcle_world_probe -- -quiet
+
+      - name: Link mcle_world_probe_link_test (expected to fail; capture log)
+        continue-on-error: true
+        run: |
+          set +e
+          cmake --build build-probe --config Release --target mcle_world_probe_link_test 2>&1 | tee link-test.log
+          status=${PIPESTATUS[0]}
+          echo "linker exit status: $status"
+          # Pull undefined-symbol summary lines AND the leading symbol lines
+          # for a compact artifact. Apple ld writes "Undefined symbol: X"
+          # plus indented "referenced from:" continuations - we want both.
+          (grep -E '^  "[^"]+", referenced from:|Undefined symbol|symbol not found|symbol\(s\) not found' link-test.log || true) > link-test-undefined.log
+          wc -l link-test-undefined.log
+          exit 0
+
+      - name: Upload link-test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: world-probe-link-test
+          path: |
+            link-test.log
+            link-test-undefined.log
+          if-no-files-found: warn

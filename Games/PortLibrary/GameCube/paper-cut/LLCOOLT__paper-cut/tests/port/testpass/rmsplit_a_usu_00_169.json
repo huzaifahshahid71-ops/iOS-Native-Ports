@@ -1,0 +1,63 @@
+{
+ "desc": "Remake characters alone, with Remake menus (169): usu_00, the GameCube's room (its map objects the GameCube's too) with the remake's Mario and partner, lit by the room's own light; the HUD; the Start menu's icons",
+ "groups": [
+  "remake_split"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "usu_00",
+  "TTYD_STORY": "405"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 1,
+  "remake_rooms": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 30",
+  "shot field",
+  "walk_to -60 40 200",
+  "wait 30",
+  "shot field2",
+  "press_until_menu start 600",
+  "wait 60",
+  "shot menu",
+  "press b",
+  "wait 40",
+  "press_until_control b 900",
+  "wait 40",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "field2",
+  "menu"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] \\S+: \\d+ bones, \\d+ shapes",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[remake3d\\] placement: usu_00",
+  "\\[remake3d\\] probes: usu_00",
+  "\\*\\*\\* crash",
+  "texture_replacement: (failed to load|could not)"
+ ],
+ "timeout": 420
+}

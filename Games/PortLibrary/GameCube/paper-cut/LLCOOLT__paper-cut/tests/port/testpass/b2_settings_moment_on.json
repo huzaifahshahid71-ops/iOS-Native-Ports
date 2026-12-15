@@ -1,0 +1,83 @@
+{
+ "desc": "Settings for this moment (ballot 2 #36), by the controller: Mario in the Pianta Parlor's hall (gor_03); Start, the Settings tab: the home's quick row starts with \"Right now: Pianta Parlor\" (the cursor put on it); A shows its rows on the search's results page (Pianta Parlor speed, Parlor league: the rows that show now), the cursor on the first; right changes it there, left puts it back; X Go there takes it to its own page; B back. Shots: the home with the key, the moment's rows, changed, its own page",
+ "groups": [
+  "menus",
+  "settings",
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "settings_moment": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_03",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PAUSE_ROW": "Right now: Pianta Parlor...",
+  "TTYD_EXIT_FRAMES": 2400
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 45",
+  "press_until_tab right settings 600",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "shot home_key",
+  "press a",
+  "wait 60",
+  "shot moment_rows",
+  "press right",
+  "wait 20",
+  "shot changed",
+  "press left",
+  "wait 20",
+  "press x",
+  "wait 40",
+  "shot there",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "home_key",
+  "moment_rows",
+  "changed",
+  "there"
+ ],
+ "log_must": [
+  "^\\[pause\\] moment parlor: [1-9]\\d* rows",
+  "^\\[pause\\] set (Pianta Parlor speed|Parlor league): ",
+  "^\\[pause\\] search: to "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\[pause_row\\] no match"
+ ],
+ "timeout": 300,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Settings for this moment: the Pianta Parlor's rows first in the Start menu's Settings",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

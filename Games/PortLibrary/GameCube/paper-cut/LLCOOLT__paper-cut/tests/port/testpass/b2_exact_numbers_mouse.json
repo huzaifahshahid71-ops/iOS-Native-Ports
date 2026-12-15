@@ -1,0 +1,59 @@
+{
+ "desc": "Exact numbers (#32) in battle by the mouse: a click on the ring's Items turns the ring to it, a second click opens the list, its help shows the Fire Flower's numbers under its lines; a right click backs out. Shots: the list",
+ "groups": [
+  "b2qol",
+  "labs_parity"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "exact_numbers": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_FOE_HP": 99,
+  "TTYD_ITEMS": "132",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "battle 0",
+  "wait_seq 4 1500",
+  "wait_command mario 3000",
+  "wait 60",
+  "dev click bact:item",
+  "dev wait 30",
+  "dev click bact:item",
+  "dev wait 60",
+  "shot list",
+  "dev click 0.5 0.5 right",
+  "dev wait 40",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "list"
+ ],
+ "log_must": [
+  "^\\[exact numbers\\] battle msg_fire_flower \\(item 0x84\\): 3 damage, all enemies, fire, pierces defense$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300
+}

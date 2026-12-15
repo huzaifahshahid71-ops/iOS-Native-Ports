@@ -1,0 +1,33 @@
+{
+ "desc": "smaller updates: a file the update keeps was changed on this computer, so it doesn't match the release's list: nothing is staged (the updater then downloads the whole zip)",
+ "groups": [
+  "updates",
+  "update_delta"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/update_delta_fixture.py",
+   "args": [
+    "--tamper-install"
+   ],
+   "dest": "update_test/fixture.txt"
+  }
+ ],
+ "env": {
+  "TTYD_UPDATE_DELTA_TEST": "{out}/user/update_test"
+ },
+ "log_must": [
+  "^\\[update\\] delta test: failed: a file doesn't match the release's list: SDL3\\.dll"
+ ],
+ "log_must_not": [
+  "delta test: staged"
+ ],
+ "exit": [
+  7
+ ],
+ "timeout": 60,
+ "new": true
+}

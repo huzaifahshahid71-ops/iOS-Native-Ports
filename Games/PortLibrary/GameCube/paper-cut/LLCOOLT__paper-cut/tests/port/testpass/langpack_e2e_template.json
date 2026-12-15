@@ -1,0 +1,65 @@
+{
+ "groups": [
+  "langpack",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_PAUSE_ROW": "General/Language/Language packs",
+  "TTYD_TRACE": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 30000,
+  "TTYD_TEXT_FIT": "{out}/fit.txt"
+ },
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL",
+  "\\[lua\\].*[Ee]rror"
+ ],
+ "timeout": 600,
+ "new": true,
+ "desc": "Language packs end to end, part 1: Start menu > Settings > Language packs > Make a language pack template writes the translator's template (mods/my-language/lang/strings.txt and pack.txt in the user folder), the form says so",
+ "input": [
+  "wait 300",
+  "shot notice",
+  "wait 600",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "shot form",
+  "press down",
+  "wait 20",
+  "shot template_row",
+  "press a",
+  "wait 90",
+  "shot written",
+  "end"
+ ],
+ "expect_shots": [
+  "form",
+  "template_row",
+  "written"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'General/Language/Language packs'"
+ ],
+ "file_must": {
+  "user/mods/my-language/lang/strings.txt": [
+   "(?m)^Settings$",
+   "(?m)^Menu language$"
+  ],
+  "user/mods/my-language/lang/pack.txt": [
+   "(?m)^code=xx$"
+  ]
+ }
+}

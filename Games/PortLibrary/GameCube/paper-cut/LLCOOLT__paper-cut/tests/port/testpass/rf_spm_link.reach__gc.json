@@ -1,0 +1,78 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "spm_link,remake_maps",
+  "TTYD_PAUSE_ROW": "Games and mods/Your games/Link Super Paper Mario",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "remake_look": 0
+ },
+ "timeout": 400,
+ "desc": "Remake OFF (shipped-feature remake audit, REMAKE_COVERAGE.md): from lgb_spm_link_play: Labs B, spm_link: your own Super Paper Mario linked for its music, played with only its Lab on: Start > Settings > Enhancements > Your games > Link Super Paper Mario changed by the player's presses, the menu closed with the stick held through it, then the feature as a player plays it",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_gc"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "shot row_set",
+  "press a",
+  "wait 60",
+  "shot form",
+  "press b",
+  "wait 30",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "shot field",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "row_set",
+  "form",
+  "field"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Games and mods/Your games/Link Super Paper Mario': (the cursor on it|found on the [^']+ page)",
+  "^\\[spm\\] TTYD_SPM_SOURCE: linked$",
+  "^\\[spm\\] linked: ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found",
+  "font: no glyph for"
+ ],
+ "start": "gor_01.s405",
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare"
+}

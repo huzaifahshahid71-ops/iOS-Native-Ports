@@ -1,0 +1,102 @@
+{
+ "desc": "A party game from a co-op session (Aurora, no window): the host of a relay room plays the full run's segment 3 checkpoint with a co-op guest, they walk together, then the host picks Raid boss on the Multiplayer page (its Party... pick); it plays to its end (auto battle, A through the text: some 26000 frames of a fight with no story step, so the story watch is 20 minutes and the auto battle's give-up 150 turns here, and its hits count four times: the week's boss decides how hard it is, and the auto battle alone left Gloomtail at 60 HP for ever; the host stays on after its last check while the guest makes its own), the room goes back to the adventure and both games agree again (same room, story, partner, Mario's place, settled). The guest joins the fight as a player (not under way as a watcher: its boss's stand-in came some frames after its keys, and the invitation found it missing), and its raid ends by its own fight's script, which then plays together again",
+ "groups": [
+  "mpparty"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "user_gen": [
+  {
+   "script": "tools/port/mp_card.py",
+   "dest": "start.gci",
+   "args": [
+    "tests/port/full_run/checkpoints/{version}/03_sewers.sav",
+    "--region",
+    "{version}",
+    "--card"
+   ]
+  }
+ ],
+ "env": {
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_STORY_WATCH": "1200",
+  "TTYD_AUTO_BATTLE_TURNS": "150",
+  "TTYD_GOD_POWER": "4",
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_SYNC_END_PICK": "back"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop 6000",
+     "wait 120",
+     "where coop 180",
+     "walk_to -250 200 900",
+     "where coop 180",
+     "together raid",
+     "press_until_pick none 11 3000",
+     "press_until_pick a 1 50000",
+     "press_until_control a 6000",
+     "wait_peer field 3000",
+     "wait 240",
+     "where coop 300",
+     "wait 1800"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "log_must": [
+     "\\[input\\] together raid .*: done",
+     "\\[together\\] pick 11 ",
+     "\\[together\\] the party game is over: back to the adventure",
+     "\\[mp\\] where: map 'gor_02' .* \\| settled$"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "wait_peer here 6000",
+     "press_until_pick none 11 9000",
+     "press_until_pick a 1 50000",
+     "wait_peer field 6000",
+     "wait 360",
+     "where coop",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_SYNC_AT": 400
+    },
+    "log_must": [
+     "\\[together\\] the host picked 11 ",
+     "\\[sync\\] f\\d+ battle \\d+: both games load the battle \\(player 2",
+     "\\[raid\\] (won|over): week",
+     "\\[mp\\] where: map 'gor_02' .*guest 1"
+    ],
+    "log_must_not": [
+     "battle \\d+: joining it under way .*as a watcher",
+     "\\[raid\\] the host's game is back in"
+    ]
+   }
+  ],
+  "check": {
+   "same_where": true
+  }
+ },
+ "log_must_not": [
+  "\\[mp\\] where: .*NOT SETTLED"
+ ],
+ "timeout": 1500
+}

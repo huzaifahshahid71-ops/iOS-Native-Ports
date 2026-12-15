@@ -1,0 +1,66 @@
+{
+ "desc": "Remake field hammer: Mario's swing knocks the story follower (Frankly, beside Goombella) as it knocks the partner: squash, stars, sound (playtest1 report: hitting the third follower did nothing)",
+ "groups": [
+  "field_remake"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_FOLLOWER": "11",
+  "TTYD_EXIT_FRAMES": 60000
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "remake_field_hammer": 1
+ },
+ "input": [
+  "wait 240",
+  "hold right 90",
+  "wait 60",
+  "shot clip_start",
+  "hold left 3",
+  "press b",
+  "wait 40",
+  "shot 01_swing",
+  "hold left 6",
+  "press b",
+  "wait 40",
+  "shot 02_swing",
+  "hold left 6",
+  "press b",
+  "wait 40",
+  "hold left 6",
+  "press b",
+  "wait 40",
+  "hold left 6",
+  "press b",
+  "wait 40",
+  "shot clip_end",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "01_swing",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[trace\\] follower 11 out: slot",
+  "^\\[field\\] hammer: party slot 1 \\(member 11\\) flinches"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "width": 1280,
+  "frames": 7200,
+  "window": "1280x720",
+  "feature": "Remake field hammer: the follower",
+  "shows": "Mario hammers Goombella and the story follower (Frankly); both squash with stars"
+ }
+}

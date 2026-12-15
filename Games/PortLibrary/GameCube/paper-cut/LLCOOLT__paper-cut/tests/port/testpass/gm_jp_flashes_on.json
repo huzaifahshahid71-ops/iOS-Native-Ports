@@ -1,0 +1,84 @@
+{
+ "desc": "Gameplay matrix, on: Enhancements > Restorations > Japanese screen flashes turned on from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then the Great Tree's time bomb flashing as in Japan (off: as the US release)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_on"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "mri_14",
+  "TTYD_STORY": "108",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_TRACE": "3",
+  "TTYD_TRACE_CMD": "flash",
+  "TTYD_TRACE_BUDGET": "200000",
+  "TTYD_STORY_KICK": "rel_mri__time_bomb",
+  "TTYD_STORY_KICK_AFTER": "1100",
+  "TTYD_PAUSE_ROW": "Extras/Restored content/Japanese screen flashes"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "less_flashing": 0,
+  "rs_jp_flashes": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_row",
+  "press right",
+  "wait 12",
+  "wait 30",
+  "shot 02_set",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 90",
+  "where",
+  "wait 1500",
+  "where",
+  "shot 03_flash",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "flash2_and_wait"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Japanese screen flashes (on)",
+  "shows": "Start menu > Settings > Enhancements > Restorations > Japanese screen flashes turned on -> the Great Tree's time bomb flashing as in Japan (off: as the US release)"
+ },
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^rs_jp_flashes=1$"
+  ]
+ }
+}

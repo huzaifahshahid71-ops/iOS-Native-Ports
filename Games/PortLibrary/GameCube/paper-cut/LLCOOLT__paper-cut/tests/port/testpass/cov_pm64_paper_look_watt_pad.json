@@ -1,0 +1,90 @@
+{
+ "desc": "Lab pm64_paper_look alone (TTYD_LABS=pm64_paper_look), TTYD look on: Watt (picked on the Partner wheel: TTYD_WHEEL_TEST, setup) in the Rogueport Sewers (tik_01) drawn as a paper cut-out (shot stand), walked by the pad (shot walk); a fight (battle 25: three Spinias, setup), Watt's first move picked by the pad: the paper cut-out on the battle stage through his move's gauge (shots battle, move, spark)",
+ "groups": [
+  "cov_060",
+  "lab_pm64_paper_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 1,
+  "paper_shadows": 1
+ },
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "7,1,2,3,4,5,6",
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_WHEEL_TEST": "13,40",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_LABS": "pm64_paper_look"
+ },
+ "input": [
+  "wait 70",
+  "until still 600",
+  "dev pad 1 attach",
+  "dev wait 20",
+  "shot clip_start",
+  "shot stand",
+  "dev pad 1 left 40",
+  "dev wait 10",
+  "shot walk",
+  "battle 25",
+  "dev until battle menu 2400",
+  "dev wait 30",
+  "shot battle",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "dev pad 1 a 4",
+  "dev wait 200",
+  "dev until battle menu 1800",
+  "dev wait 30",
+  "shot partner_menu",
+  "dev pad 1 a 4",
+  "dev wait 40",
+  "shot move",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "shot spark",
+  "dev wait 20",
+  "shot spark2",
+  "dev wait 200",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "stand",
+  "walk",
+  "battle",
+  "move",
+  "spark"
+ ],
+ "log_must": [
+  "\\[pm64\\] Watt in 7's place",
+  "\\[pm64\\] TTYD look: \\S+ drawn as a TTYD model",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3,
+  "feature": "Watt as a paper cut-out (Lab pm64_paper_look)",
+  "shows": "Watt in the dark sewers, his sparks, a battle move"
+ }
+}

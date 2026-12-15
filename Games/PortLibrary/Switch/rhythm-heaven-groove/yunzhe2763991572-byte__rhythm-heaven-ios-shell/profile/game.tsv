@@ -1,0 +1,32 @@
+# Diagnostic profile only: not verified on Apple hardware.
+# Memory partition, NVN binding constants and device API start from the documented
+# reference profile. They must be measured during bring-up, not treated as proven.
+# Identity, module list, build IDs and RomFS marker come from the local game survey.
+title_id	0100D9F01D474000
+program_id	0100D9F01D474000
+name	Rhythm Heaven Groove - diagnostic
+ipa	RhythmHeavenGroove-diagnostic.ipa
+app_category	public.app-category.music-games
+package	v0
+shader_versions	v0
+modules	main sdk
+romfs_marker	shader/shader_NX.bnsh
+zip_store	.cwv:.tex:.spr:.zs:.metallib
+# On-device log: SetHeapSize requested 0xc9400000 but the Mario baseline left only 0x68000000.
+# This NPDM has META+0x14 == 0 and startup uses a direct heap, as in the SDK20/BotW profile.
+# 4 GiB = 256 MiB prefix + 256 MiB alias + 256 MiB stack + 3.25 GiB heap.
+# The heap now holds the whole advertised application pool; alias use still needs device validation.
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+nvn_tex_base	0x20
+nvn_tex_slots	32
+nvn_samp_base	0x568
+nvn_img_base	0x120
+nvn_img_slots	8
+nvn_ssbo_bases	vs=0x110 ps=0x510 cs=0x310
+shader_groups	/shader/=shader
+shader_note	Rhythm Heaven Groove 1.0.0 shader survey
+device_api	55.15
+build	v0	1.0.0	main=03ff4a3bec96bde3a2e37ce3aa4caa0c	sdk=cff2680fe74cb7d8d13b525730d1a7fd

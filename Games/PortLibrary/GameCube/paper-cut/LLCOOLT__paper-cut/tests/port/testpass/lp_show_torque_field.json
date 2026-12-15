@@ -1,0 +1,88 @@
+{
+ "desc": "Owner showcase (12-08, v5): Luigi walks up in gon_04 and Torque's shell flies out to the bridge switch, which drops the bridge; a 1280x720 clip with sound",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_show"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_MAP": "gon_04",
+  "TTYD_STORY": "47",
+  "TTYD_PARTY": "2,1",
+  "TTYD_LUIGI_JOINED": 8,
+  "TTYD_LUIGI_WORN": "3",
+  "TTYD_AUTO_TEXT_DELAY": 45
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "background_input": 1,
+  "playable_luigi": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "wait 30",
+  "goto 175 920 -100",
+  "wait 40",
+  "until still 300",
+  "where",
+  "shot clip_start",
+  "walk_to 66 -100 300",
+  "stick -100 0 1",
+  "wait 20",
+  "shot torque_before",
+  "press x",
+  "wait 25",
+  "shot torque_out",
+  "wait 45",
+  "shot torque_back",
+  "wait 240",
+  "shot torque_after",
+  "wait 30",
+  "shot clip_end",
+  "where flag GSWF_GON04_BRIDGE_SWITCH_B",
+  "where after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi_partners\\] Torque in partner slot 2$",
+  "\\[input\\] where flag GSWF_GON04_BRIDGE_SWITCH_B \\(\\d+\\) = 1",
+  "where: map 'gon_04', .*control 1, .*partner 2 "
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "\\[tex\\] draw skipped",
+  "pose name not found",
+  "walk_to \\S+: not reached",
+  "\\[host_jobs\\] X prompt over Mario"
+ ],
+ "expect_shots": [
+  "torque_before",
+  "torque_out",
+  "torque_back",
+  "torque_after"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 2,
+  "frames": 12000,
+  "window": "1280x720",
+  "audio": true,
+  "feature": "Luigi's partners",
+  "shows": "Torque's field ability"
+ }
+}

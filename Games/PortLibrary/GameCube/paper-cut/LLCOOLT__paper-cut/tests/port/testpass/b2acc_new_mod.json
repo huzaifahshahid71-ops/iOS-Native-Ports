@@ -1,0 +1,78 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "background_input": 1
+ },
+ "timeout": 360,
+ "desc": "A starter mod (idea ballot 2): the Start menu's Mods page (Games and mods > Mods, the Mods panel) row New mod, clicked (the mouse: the first click puts the cursor on it, the second presses it), writes mods/my-first-mod: mod.json with a setting of its own, a Lua script, a text line, a texture and a README; it is on at once (the mods read again), and back in the field the game plays on",
+ "groups": [
+  "ballot2",
+  "b2acc",
+  "starter_mod",
+  "mods"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MODS_DOWNLOADS": "{out}/user/no_downloads",
+  "TTYD_PAUSE_ROW": "Games and mods/Mods/Mods",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 60",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "shot rows",
+  "dev click row:New_mod",
+  "dev wait 20",
+  "dev click row:New_mod",
+  "dev wait 90",
+  "shot made",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 60",
+  "wait 120",
+  "shot field",
+  "end"
+ ],
+ "expect_shots": [
+  "rows",
+  "made",
+  "field"
+ ],
+ "file_must": {
+  "user/mods/my-first-mod/mod.json": [
+   "\"show_hello\""
+  ],
+  "user/mods/my-first-mod/lua/main.lua": [],
+  "user/mods/my-first-mod/README.txt": [],
+  "user/mods/my-first-mod/messages/my_text.txt": []
+ },
+ "log_must": [
+  "^\\[creations\\] new mod: mods/my-first-mod",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[flows\\] FAIL"
+ ]
+}

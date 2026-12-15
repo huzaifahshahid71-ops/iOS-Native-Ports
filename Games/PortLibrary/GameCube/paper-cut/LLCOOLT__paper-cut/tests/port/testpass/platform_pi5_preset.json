@@ -1,0 +1,42 @@
+{
+ "desc": "Raspberry Pi 5 (TTYD_RASPBERRY_PI=5): the first start gives the Pi preset once: 2x inside, the costly effects off (bloom, HDR, ray-traced lighting, supersampling, anti-aliasing, the paper effects, rewind), 60 frames a second drawn as they come (no 30 fps cap; bloom off, its default, so settings.txt leaves it out); window, screen shape and controls left alone",
+ "groups": ["gfx", "platforms"],
+ "versions": ["us"],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_RASPBERRY_PI": 5,
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "settings": {
+  "bloom": 1,
+  "resolution": 4
+ },
+ "input": [
+  "wait 280",
+  "where",
+  "end"
+ ],
+ "timeout": 180,
+ "log_must": [
+  "^\\[gfx\\] a Raspberry Pi 5: its preset \\(2x inside, the costly effects off\\)",
+  "where: map 'gor_01'"
+ ],
+ "log_must_not": [
+  "^\\[handheld\\]"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "^resolution=2$",
+   "^handheld_preset=1$"
+  ]
+ },
+ "file_must_not": {
+  "user/settings.txt": [
+   "^bloom=[1-9]",
+   "^battery_saver=2$",
+   "^fullscreen=2$"
+  ]
+ },
+ "new": true
+}

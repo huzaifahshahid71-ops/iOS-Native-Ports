@@ -1,0 +1,104 @@
+{
+ "desc": "Presentation matrix: Audio > Talk blips (pg_talk_blips) changed from its own row in the Start menu's Settings tab, 2 presses, a still of the row and of the talk after each",
+ "groups": [
+  "presentation_matrix",
+  "sp_set"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "mri_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_PAUSE_ROW": "Audio/Volume/Talk blips"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_merchants": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot v0_row",
+  "press right",
+  "wait 30",
+  "shot v1_row",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "press_until_control b 1500",
+  "talk rm_charlieton",
+  "wait 150",
+  "shot v1_fx",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_end",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press right",
+  "wait 30",
+  "shot v2_row",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 30",
+  "back",
+  "wait 60",
+  "press_until_control b 1500",
+  "talk rm_charlieton",
+  "wait 150",
+  "shot v2_fx",
+  "press_until_control b 1500",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "v0_row",
+  "v1_row",
+  "v1_fx",
+  "v2_row",
+  "v2_fx"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Audio/Volume/Talk blips': the cursor on it",
+  "\\[pause\\] set Talk blips: ",
+  "\\[pause\\] set Talk blips: .*\\(0\\)$",
+  "\\[pause\\] set Talk blips: .*\\(1\\)$"
+ ],
+ "log_must_not": [
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 360,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 3600,
+  "window": "640x480",
+  "feature": "Audio: Talk blips",
+  "shows": "Start > Settings > Audio > Talk blips: one press, the menu closed, the talk with the new value"
+ }
+}

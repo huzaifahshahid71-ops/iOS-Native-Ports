@@ -1,0 +1,43 @@
+{
+ "desc": "Remake movies ON: Flurrie's entrance (win_04, full-run segment 27 from its checkpoint): the necklace given, the remake's evt_madame_flurrie_c01 plays over the door-to-wink stretch, then c02's rose petals over the room with its blue keyed out; she joins (87) as ever",
+ "groups": ["remake_movies", "remake_movies_on"],
+ "versions": ["us"],
+ "backend": "offscreen",
+ "user_gen": [
+  {"script": "tools/port/full_run_card.py", "args": ["27_flurrie_joins"], "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"},
+  {"script": "tools/port/full_run_card.py", "args": ["27_flurrie_joins"], "dest": "start.gci"}
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 2,
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MOVIE_SHOTS": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1920x1080"
+ },
+ "settings": {
+  "background_input": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1
+ },
+ "input": "tests/port/full_run/27_flurrie_joins.txt",
+ "expect_shots": ["evt_madame_flurrie_c01_mid", "evt_madame_flurrie_c01_end", "evt_madame_flurrie_c01_after",
+                  "evt_madame_flurrie_c02_mid", "evt_madame_flurrie_c02_after"],
+ "log_must": [
+  "^\\[movie\\] evt_madame_flurrie_c01: playing \\(1600x900, ",
+  "^\\[movie\\] evt_madame_flurrie_c01: ended$",
+  "^\\[movie\\] evt_madame_flurrie_c02: playing ",
+  "^\\[input\\] save: slot \\d+, map 'win_04'.*, story 87\\b",
+  "^\\[input\\] end"
+ ],
+ "allow_failures": ["input", "stuck"],
+ "new": true,
+ "timeout": 900
+}

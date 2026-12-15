@@ -1,0 +1,72 @@
+{
+ "desc": "PM64 everything on, the open-world randomizer (seed PM64X1, selftest) in Rogueport, Goombario out (wheel), then a Rogueport Sewers battle (Goombella alone joined, as the file has her: the selftest's scene check fails with every partner joined, PM64 or not)",
+ "groups": [
+  "pm64x"
+ ],
+ "versions": [
+  "us",
+  "jp",
+  "eu"
+ ],
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": 1,
+  "TTYD_PARTY": "1",
+  "TTYD_WHEEL_TEST": "9,60",
+  "TTYD_MAP": "tik_01",
+  "TTYD_OPEN_SEED": "PM64X1",
+  "TTYD_OPEN_SELFTEST": "1",
+  "TTYD_STORY": "21",
+  "TTYD_EXIT_FRAMES": 4200,
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1
+ },
+ "settings": {
+  "pm64_partners": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1,
+  "pm64_field": 0,
+  "pm64_enemies": 1,
+  "pm64_story_enemies": 2,
+  "pm64_bosses": 1,
+  "pm64_boss_music": 1,
+  "pm64_music": 1,
+  "pm64_badges": 1,
+  "pm64_recipes": 1,
+  "pm64_star_spirits": 1,
+  "pm64_sfx": 1,
+  "pm64_sfx_general": 1
+ },
+ "input": [
+  "wait 160 # timed: TTYD_WHEEL_TEST holds the Partner wheel 60 frames from the field's first free frame",
+  "shot field",
+  "battle",
+  "until battle menu 1800",
+  "wait 20",
+  "shot battle",
+  "wait 500",
+  "shot battle_partner",
+  "wait 900",
+  "shot battle_later",
+  "wait 1400",
+  "shot after",
+  "end"
+ ],
+ "expect_shots": [
+  "field"
+ ],
+ "log_must": [
+  "\\[pm64\\] TTYD_PM64_ROM: linked US",
+  "\\[pm64\\] Goombario in 1's place",
+  "\\[open\\] file stamped: seed 'PM64X1'",
+  "\\[open\\] selftest PASS"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "DRIFT",
+  "\\[open\\] selftest FAIL"
+ ],
+ "timeout": 300
+}

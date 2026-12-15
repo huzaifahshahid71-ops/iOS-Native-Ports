@@ -1,0 +1,305 @@
+{
+  "mission": "M01",
+  "mode": "new-world",
+  "template": "rooms-v1",
+  "briefing": [
+    "Two security desks divide the hall. Each patrol opens its own door as it approaches.",
+    "Locate the Collector, then leave through the west exit."
+  ],
+  "title": "Reception desks",
+  "base": {
+    "archive": "SCENES/M01/M01_MAIN.ZIP",
+    "sha256": "501ac606ce1dbed671ee14c5d78985aca999c91ac1ec8a6696c654f1f091d2ea"
+  },
+  "projectId": "f58e39f0310b4a4294f0a3bc0fe6da1a",
+  "version": 2,
+  "objects": [
+    {
+      "kind": "Room",
+      "name": "Hall",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "yaw": 0,
+      "length": 1200,
+      "width": 900,
+      "height": 340,
+      "material": "Limestone",
+      "id": "8a2a3ea38aa45f1199f3aa571df5c9b7"
+    },
+    {
+      "kind": "Start",
+      "name": "Player start",
+      "x": -380,
+      "y": 0,
+      "z": -160,
+      "yaw": 90,
+      "id": "1928bfb191cd52ecb254394a50805676"
+    },
+    {
+      "kind": "Exit",
+      "name": "Exit",
+      "x": -410,
+      "y": 0,
+      "z": 240,
+      "yaw": 90,
+      "objective": "Leave the building",
+      "detail": "Use the exit after completing the contract.",
+      "id": "2a219bceeebe563b866bf5f876b77568"
+    },
+    {
+      "kind": "Target",
+      "name": "The Collector",
+      "x": 340,
+      "y": 0,
+      "z": 130,
+      "yaw": 90,
+      "template": "target_agent",
+      "route": [],
+      "objective": "Eliminate the Collector",
+      "detail": "The Collector is meeting a contact in the hall.",
+      "id": "e8a7155a29d45b8aa066e05124dafed4"
+    },
+    {
+      "name": "Divider",
+      "kind": "Wall",
+      "x": -280,
+      "y": 0,
+      "z": 0,
+      "yaw": 0,
+      "length": 260,
+      "height": 270,
+      "width": 25,
+      "material": "Brick",
+      "opening": {
+        "width": 100,
+        "height": 230,
+        "offset": 0
+      },
+      "door": {
+        "autoClose": false,
+        "hinge": "Right",
+        "initial": "Closed",
+        "panel": "Cellar panel",
+        "pick": "Easy",
+        "swing": "Inward"
+      },
+      "id": "8cb4894a10244c58996d1082d9c89a6c"
+    },
+    {
+      "name": "Reception",
+      "kind": "Guard",
+      "x": -280,
+      "y": 0,
+      "z": -310,
+      "yaw": 0,
+      "route": [
+        [
+          -280,
+          0,
+          310
+        ]
+      ],
+      "id": "054fdbd12aae4295a1d86ed723e3c4a8",
+      "stopActions": {
+        "0": {
+          "type": "arrive"
+        },
+        "1": {
+          "type": "wait",
+          "seconds": 3,
+          "yaw": 90
+        }
+      }
+    },
+    {
+      "name": "Arrival",
+      "kind": "Trigger",
+      "id": "30891597753742189944f4cd445641ec",
+      "subject": "054fdbd12aae4295a1d86ed723e3c4a8",
+      "effect": "open",
+      "doorId": "8cb4894a10244c58996d1082d9c89a6c",
+      "x": -280,
+      "y": 0,
+      "z": -78,
+      "yaw": 0,
+      "length": 95,
+      "width": 90,
+      "height": 200,
+      "message": "Reception is open"
+    },
+    {
+      "name": "Divider 2",
+      "kind": "Wall",
+      "x": 280.0,
+      "y": 0,
+      "z": 0.0,
+      "yaw": 180,
+      "length": 260,
+      "height": 270,
+      "width": 25,
+      "material": "Brick",
+      "opening": {
+        "width": 100,
+        "height": 230,
+        "offset": 0
+      },
+      "door": {
+        "autoClose": false,
+        "hinge": "Right",
+        "initial": "Closed",
+        "panel": "Cellar panel",
+        "pick": "Easy",
+        "swing": "Inward"
+      },
+      "id": "846dfcc1e4b64d33a73a1fcf208382b0"
+    },
+    {
+      "name": "Reception 2",
+      "kind": "Guard",
+      "x": 280.0,
+      "y": 0,
+      "z": 310.0,
+      "yaw": 180,
+      "route": [
+        [
+          280.0,
+          0,
+          -310.0
+        ]
+      ],
+      "id": "08ee1e793c3e4b7fa986e1e2934019cc",
+      "stopActions": {
+        "0": {
+          "type": "arrive"
+        },
+        "1": {
+          "type": "look",
+          "turns": 2,
+          "yaw": -90
+        }
+      }
+    },
+    {
+      "name": "Arrival 2",
+      "kind": "Trigger",
+      "id": "224a529dd2eb41aabb40e47302d21744",
+      "subject": "08ee1e793c3e4b7fa986e1e2934019cc",
+      "effect": "open",
+      "doorId": "846dfcc1e4b64d33a73a1fcf208382b0",
+      "x": 280.0,
+      "y": 0,
+      "z": 78.0,
+      "yaw": 180,
+      "length": 95,
+      "width": 90,
+      "height": 200,
+      "message": "Reception is open"
+    }
+  ],
+  "prefabs": {
+    "9fbcccfc8d304a32ab9b470937e81f70": {
+      "name": "Reception desk",
+      "members": [
+        {
+          "name": "Divider",
+          "kind": "Wall",
+          "x": 0.0,
+          "y": 0,
+          "z": 78.0,
+          "yaw": 0,
+          "length": 260,
+          "height": 270,
+          "width": 25,
+          "material": "Brick",
+          "opening": {
+            "width": 100,
+            "height": 230,
+            "offset": 0
+          },
+          "door": {
+            "autoClose": false,
+            "hinge": "Right",
+            "initial": "Closed",
+            "panel": "Cellar panel",
+            "pick": "Easy",
+            "swing": "Inward"
+          },
+          "id": "166ab10c86e64e3b81c49f3ddb4c1bca"
+        },
+        {
+          "name": "Reception",
+          "kind": "Guard",
+          "x": 0.0,
+          "y": 0,
+          "z": -232.0,
+          "yaw": 0,
+          "route": [
+            [
+              0.0,
+              0,
+              388.0
+            ]
+          ],
+          "id": "12c8b6a8eee94905bd48220f9827149b",
+          "stopActions": {
+            "0": {
+              "type": "arrive"
+            },
+            "1": {
+              "type": "wait",
+              "seconds": 3,
+              "yaw": 90
+            }
+          }
+        },
+        {
+          "name": "Arrival",
+          "kind": "Trigger",
+          "id": "3b42840eeb8f44beb0bfd7a47a14e548",
+          "subject": "12c8b6a8eee94905bd48220f9827149b",
+          "effect": "open",
+          "doorId": "166ab10c86e64e3b81c49f3ddb4c1bca",
+          "x": 0.0,
+          "y": 0,
+          "z": 0.0,
+          "yaw": 0,
+          "length": 95,
+          "width": 90,
+          "height": 200,
+          "message": "Reception is open"
+        }
+      ]
+    }
+  },
+  "prefabInstances": {
+    "9991d49382ec4a0ab0a55b8abde3a29a": {
+      "prefab": "9fbcccfc8d304a32ab9b470937e81f70",
+      "members": {
+        "166ab10c86e64e3b81c49f3ddb4c1bca": "8cb4894a10244c58996d1082d9c89a6c",
+        "12c8b6a8eee94905bd48220f9827149b": "054fdbd12aae4295a1d86ed723e3c4a8",
+        "3b42840eeb8f44beb0bfd7a47a14e548": "30891597753742189944f4cd445641ec"
+      },
+      "pivot": [
+        -280,
+        0,
+        -78,
+        0
+      ]
+    },
+    "960ff8fde50041e8a780942d10f637ba": {
+      "prefab": "9fbcccfc8d304a32ab9b470937e81f70",
+      "pivot": [
+        280,
+        0,
+        78,
+        180
+      ],
+      "members": {
+        "166ab10c86e64e3b81c49f3ddb4c1bca": "846dfcc1e4b64d33a73a1fcf208382b0",
+        "12c8b6a8eee94905bd48220f9827149b": "08ee1e793c3e4b7fa986e1e2934019cc",
+        "3b42840eeb8f44beb0bfd7a47a14e548": "224a529dd2eb41aabb40e47302d21744"
+      }
+    }
+  }
+}

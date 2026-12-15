@@ -1,0 +1,94 @@
+{
+ "desc": "Remake battle pose tables (port/remake_battle_pose.h), remake look ON: hei_01's battle 0, Mario's turn, the partner's, the enemies' turn with guards automatic, so Mario's successful guard (pose 31) takes the remake table's M_B_2. Gates: the pose-table load, Mario's table matched, the override logged",
+ "groups": [
+  "remake_anim",
+  "remake_battle_pose"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_ANIM_AUDIT": "1",
+  "TTYD_P1_PRESS": "a@ac~6",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MODEL_LOG": "1"
+ },
+ "settings": {
+  "skip_any_scene": 1,
+  "background_input": 1,
+  "ac_guard_assist": 2,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "maxhp 99",
+  "battle 0",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "foe_hp 99",
+  "wait 20",
+  "shot clip_start",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "wait_command partner 3600",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 90",
+  "wait_command mario 3600",
+  "wait 20",
+  "stick 0 90 4",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press a",
+  "wait 120",
+  "wait_command partner 3600",
+  "wait 30",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "width": 640,
+  "feature": "Remake battle pose tables: Mario's guard",
+  "shows": "Mario's turn, partner's turn, the enemies' turn with Mario guarding (remake M_B_2)"
+ },
+ "expect_shots": [
+  "clip_start",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[remakepose\\] [1-9][0-9]* remake battle pose tables$",
+  "^\\[remakepose\\] btl_un_mario part 1 table 8279e8c6 -> #h5fbfb3eb5b60d3d3 ",
+  "^\\[remakepose\\] override btl_un_mario 31 M_B_2$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 600,
+ "new": true
+}

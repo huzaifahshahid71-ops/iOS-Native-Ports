@@ -1,0 +1,66 @@
+{
+ "desc": "Lab tattles_plus (US, 16:9, the keyboard): the Tattle Log's Paper Cut page over the game, its entry kept across a launch. Its user folder is tattles_plus_raid_hooktail's (user_from: that run's Goombella Tattle of the raid's Hooktail wrote pc_tattles.txt, checked here by file_must; setup), so this second launch reads it back: F1 opens Paper Cut's settings page over the game with the page's name in its search box (TTYD_SETTINGS_SEARCH: setup; the Start menu's row only says On the full page), and the page is found (its log line). The page itself (\"1 of 9 tattled\", Hooktail (raid) named, the rest ???) shows only in the clip: named shots are the game's picture without the settings page, and the page has no log line of its own (\"[tattles+] log: N of M tattled\" asked of the code owner)",
+ "groups": [
+  "cov_060",
+  "lab_tattles_plus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "tattles_plus_raid_hooktail",
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_LABS": "tattles_plus",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_SETTINGS_SEARCH": "Tattle Log: Paper Cut",
+  "TTYD_SETTINGS_TABS_LOG": "1"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "dev wait 30",
+  "shot clip_start",
+  "dev key f1 4",
+  "dev wait 180",
+  "dev key down 4",
+  "dev wait 20",
+  "dev key enter 4",
+  "dev wait 90",
+  "shot clip_end",
+  "dev key esc 4",
+  "dev wait 30",
+  "end"
+ ],
+ "file_must": {
+  "user/pc_tattles.txt": [
+   "^raid Hooktail$"
+  ]
+ },
+ "log_must": [
+  "^\\[settings\\] search \"Tattle Log: Paper Cut\" on the game's page: [1-9]\\d* found",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Lab tattles_plus",
+  "shows": "the Tattle Log: Paper Cut page: 1 of 9 tattled, Hooktail (raid) named"
+ },
+ "timeout": 300
+}

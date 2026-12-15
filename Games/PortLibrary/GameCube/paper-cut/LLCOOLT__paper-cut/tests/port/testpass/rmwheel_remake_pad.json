@@ -1,0 +1,63 @@
+{
+ "desc": "The partner wheel in the remake's partner ring (Remake menus on, tester's suggestion 11-25): held open ($TTYD_WHEEL_TEST, nobody pointed at) in Rogueport's plaza at 16:9 it shows the remake's ring and its seven faces (still ring_open, judged by eye); the controller's stick to the right points at Flurrie (the third place clockwise from the top: she smiles, her glow behind, still ring_flurrie) and letting go swaps her in, as the wheel's own does",
+ "groups": [
+  "rmwheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_WHEEL_TEST": "-1,600",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "widescreen": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 1,
+  "remake_rooms": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "until still 1320",
+  "wait 40",
+  "shot ring_open",
+  "dev pad 1 right 90",
+  "dev wait 30",
+  "shot ring_flurrie",
+  "dev wait 650",
+  "wait 120",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "ring_open",
+  "ring_flurrie"
+ ],
+ "log_must": [
+  "^\\[wheel\\] test: set 0, 7 shown",
+  "^\\[wheel\\] test: ring \\d+, slot \\d+ \\(fits\\), the remake's ring",
+  "^\\[wheel\\] partner 5 chosen",
+  "^\\[input\\] where: .*partner 5 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 420
+}

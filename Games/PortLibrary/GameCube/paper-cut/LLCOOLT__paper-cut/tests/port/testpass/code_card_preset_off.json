@@ -1,0 +1,45 @@
+{
+ "desc": "Setup codes as pictures off (lab_code_pictures=0): no Show as a picture on Setup codes, nothing made",
+ "groups": [
+  "general",
+  "presets",
+  "code_pictures"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "ui_shots": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_SETTINGS_OPEN": 1,
+  "TTYD_SETTINGS_SEARCH": "setup codes",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_SET_lab_code_pictures": "0",
+  "TTYD_LABS": "all,-pm64_integration,-badge_stall,-cards_stage,-paper_tower2,-progress_hub,-code_pictures",
+  "TTYD_SETTINGS_PRESS": "codecard_show",
+  "TTYD_CODE_CARD_TEST": "{out}/user/code_card.png"
+ },
+ "input": [
+  "until still 1200",
+  "wait 60",
+  "shot code_card_off",
+  "end"
+ ],
+ "expect_shots": [
+  "code_card_off_ui"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[codecard\\]"
+ ],
+ "file_must_not": {
+  "user/code_card.png": [
+   ""
+  ]
+ },
+ "timeout": 120
+}

@@ -1,0 +1,49 @@
+{
+ "desc": "Modes > Modes shown in the Start menu (owner-approved merge 1): one checklist of every mode under its group's heading, in place of the 31 'Show <mode>' rows; A on Dungeon master leaves it out, A again puts it back",
+ "groups": [
+  "modes_shown"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_PAUSE_ROW": "Modes/Shown/Dungeon master"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot list",
+  "press a",
+  "wait 30",
+  "shot off",
+  "press a",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "list",
+  "off"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Modes/Shown/Dungeon master': the cursor on it",
+  "^\\[modes shown\\] Dungeon master: off$",
+  "^\\[modes shown\\] Dungeon master: on$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 300
+}

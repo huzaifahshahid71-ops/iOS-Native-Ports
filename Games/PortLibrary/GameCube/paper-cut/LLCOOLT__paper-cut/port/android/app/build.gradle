@@ -1,0 +1,310 @@
+// The game as an Android app: the repo's CMake project (TTYD_BACKEND=aurora)
+// builds libmain.so, which SDL's Java activity loads. One flavor per game
+// version (jp: G8MJ01, us: G8ME01, eu: G8MP01), each its own app id. Since 0.7.0
+// the released app is the universal one (../universal: every version's library
+// in one APK, the app id dev.ttyd.port.us), made from these flavors' release
+// libraries; a flavor's own APK is a single-version build for tests (release.py
+// --per-region). Build: gradle assembleJpDebug / assembleUsDebug / assembleEuDebug,
+// gradle :universal:assembleRelease (docs/TECHNICAL.md).
+plugins {
+    id "com.android.application"
+}
+
+def repoRoot = file("../../..").canonicalFile
+def auroraDir = new File(repoRoot, "extern/aurora")
+def cmakeVersion = "3.31.6"
+def abis = (project.findProperty("ttyd.abis") ?: "arm64-v8a").toString().split(",")*.trim()
+
+// The app's version (versionName, versionCode): ../version.gradle, shared with the universal app and the bridges.
+apply from: "../version.gradle"
+def portVersionArg = project.ext.portVersionParsed ? project.ext.portVersion : "dev"
+def appVersionName = project.ext.appVersionName
+def appVersionCode = project.ext.appVersionCode
+
+// SDL: the release Aurora builds (AURORA_SDL3_REF in extern/aurora). Its
+// archive is taken from the shared dependency cache (~/.papercut-deps/archives)
+// when it is there, else downloaded once into Gradle's own cache (so a
+// `gradle clean` doesn't download it again), and checked against its SHA-256
+// below before use: its C sources go into every APK. It is unpacked and
+// patched into build/third_party; its Java glue (org.libsdl.app) is compiled
+// here and its C sources are handed to CMake (FETCHCONTENT_SOURCE_DIR_SDL), so
+// both halves come from the same tree.
+def versionsFile = new File(auroraDir, "cmake/AuroraDependencyVersions.cmake")
+if (!versionsFile.exists()) {
+    throw new GradleException("extern/aurora is missing: check out the submodule (docs/TECHNICAL.md)")
+}
+def sdlRefMatch = versionsFile.text =~ /_aurora_dependency_version\(AURORA_SDL3_REF "([^"]+)"/
+if (!sdlRefMatch.find()) {
+    throw new GradleException("AURORA_SDL3_REF not found in ${versionsFile}")
+}
+def sdlRef = sdlRefMatch.group(1)
+def sdlName = "SDL-" + sdlRef.replaceAll(/^refs\/tags\//, "")
+// The SHA-256 of github.com/libsdl-org/SDL/archive/<ref>.tar.gz for every ref
+// Aurora has pinned. A new pin needs its hash here (download it once by hand,
+// check it against the release, add the line).
+def sdlHashes = [
+    "refs/tags/release-3.4.10": "0dc11d980ba17250200718fa4e28011da293f27ed92f92203afffe396811f307",
+]
+def sdlSha256 = sdlHashes[sdlRef]
+if (sdlSha256 == null) {
+    throw new GradleException("AURORA_SDL3_REF ${sdlRef} has no SHA-256 in port/android/app/build.gradle (sdlHashes): add it")
+}
+def thirdParty = new File(layout.buildDirectory.get().asFile, "third_party")
+def sdlShared = new File(System.getProperty("user.home"), ".papercut-deps/archives/${sdlName}.tar.gz")
+def sdlArchive = sdlShared.exists() ? sdlShared :
+        new File(gradle.gradleUserHomeDir, "caches/papercut/${sdlName}.tar.gz")
+def sdlDir = new File(thirdParty, sdlName)
+// The rest of the shared dependency cache (prebuilt Dawn, the FetchContent
+// sources) when it is there, as the desktop builds use it: no download per build folder.
+def depCache = new File(System.getProperty("user.home"), ".papercut-deps/papercut-deps.cmake")
+def depCacheArgs = depCache.exists() && !System.getenv("PAPERCUT_NODEPCACHE") ?
+        ["-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=" + depCache.path.replace('\\', '/')] : []
+// -Pttyd.compilerLauncher=<ccache and its options> (local builds: the shared compiler cache), for C and C++
+def launcher = (project.findProperty("ttyd.compilerLauncher") ?: "").toString()
+def launcherArgs = launcher ? ["-DCMAKE_C_COMPILER_LAUNCHER=${launcher}", "-DCMAKE_CXX_COMPILER_LAUNCHER=${launcher}"] : []
+// -Pttyd.cmakeArgs="-DA=1 -DB=2" (local builds: more CMake options, as -DTTYD_AURORA_APPLY_PATCHES=OFF over a
+// shared extern/aurora; a ttyd.cmakeArgs line in gradle.properties reaches release.py's builds too)
+launcherArgs += (project.findProperty("ttyd.cmakeArgs") ?: "").toString().split(" ").findAll { it }
+// -Pttyd.jobs=N: at most N compiles at once (and one link), for a machine that is busy with other work
+def jobs = (project.findProperty("ttyd.jobs") ?: "").toString()
+if (jobs) {
+    launcherArgs += ["-DCMAKE_JOB_POOLS=pc_compile=${jobs};pc_link=1", "-DCMAKE_JOB_POOL_COMPILE=pc_compile",
+                     "-DCMAKE_JOB_POOL_LINK=pc_link"]
+}
+// Aurora's pipeline seed (initial_pipeline_cache.db, tools/port/pipeline_cache.py): every GX pipeline the game
+// uses, built at the first start ("Preparing graphics") so no draw waits for one. Made from runs on the user's own
+// disc, so it is never committed: the APK carries it when it is there (data/initial_pipeline_cache.db, or
+// -Pttyd.pipelineSeed=FILE), at the root of its assets, uncompressed. Aurora opens it as SDL_GetBasePath()'s
+// "./initial_pipeline_cache.db", which SDL reads from the APK's assets on Android (SDL_IOFromFile). It holds
+// render-state configurations only, nothing of the disc, so release builds (-PnoDiscAssets) carry it too.
+def pipelineSeed = file(project.findProperty("ttyd.pipelineSeed") ?: new File(repoRoot, "data/initial_pipeline_cache.db"))
+def seedAssets = new File(layout.buildDirectory.get().asFile, "generated/pipeline_seed_assets")
+def preparePipelineSeed = tasks.register("preparePipelineSeed", Sync) {
+    // (a seed taken away since the last build leaves the folder empty, not the old one in the APK)
+    from({ pipelineSeed.exists() ? [pipelineSeed] : [] }) {
+        rename { "initial_pipeline_cache.db" }
+    }
+    // the start's data screen (PrepareActivity): the launcher's font and the logo, no disc (about 150 KB)
+    from(new File(repoRoot, "port/assets/fonts")) {
+        include "Fredoka-Bold.ttf", "Fredoka-Medium.ttf"
+        into "start_screen"
+    }
+    from(new File(repoRoot, "port/assets/icon/papercut-256.png")) {
+        rename { "logo.png" }
+        into "start_screen"
+    }
+    into seedAssets
+    doLast {
+        logger.lifecycle(pipelineSeed.exists() ? "pipeline seed: ${pipelineSeed} (${pipelineSeed.length()} bytes)"
+                : "pipeline seed: none at ${pipelineSeed}; the APK has no initial_pipeline_cache.db")
+    }
+}
+
+def sdlPatches = ["apply-sdl3-android-nintendo-auto-mapping.cmake", "apply-sdl3-android-security-exception.cmake"].collect {
+    new File(auroraDir, "cmake/patches/${it}")
+} + [
+    // the port's own (Android only): controller rumble on Android 9 to 11
+    file("sdl_patches/apply-sdl3-android-legacy-pad-rumble.cmake"),
+]
+
+def sha256Of = { File f ->
+    def digest = java.security.MessageDigest.getInstance("SHA-256")
+    f.withInputStream { input ->
+        byte[] buffer = new byte[1 << 16]
+        int n
+        while ((n = input.read(buffer)) > 0) {
+            digest.update(buffer, 0, n)
+        }
+    }
+    return digest.digest().encodeHex().toString()
+}
+
+def cmakeExe = {
+    def exe = System.getProperty("os.name").toLowerCase().contains("windows") ? "cmake.exe" : "cmake"
+    def sdkCmake = new File(android.sdkDirectory, "cmake/${cmakeVersion}/bin/${exe}")
+    return sdkCmake.exists() ? sdkCmake.path : "cmake"
+}
+
+def fetchSdl = tasks.register("fetchSdl") {
+    outputs.file(sdlArchive)
+    onlyIf { !sdlArchive.exists() }
+    doLast {
+        sdlArchive.parentFile.mkdirs()
+        def part = new File(sdlArchive.parentFile, "${sdlName}.tar.gz.part")
+        new URL("https://github.com/libsdl-org/SDL/archive/${sdlRef}.tar.gz").withInputStream { input ->
+            part.withOutputStream { it << input }
+        }
+        def got = sha256Of(part)
+        if (got != sdlSha256) {
+            part.delete()
+            throw new GradleException("${sdlName}.tar.gz: SHA-256 ${got}, expected ${sdlSha256}; not used")
+        }
+        if (!part.renameTo(sdlArchive)) {
+            throw new GradleException("could not place ${sdlArchive}")
+        }
+    }
+}
+
+// Gradle's file, archive and process services, for task actions (Project.exec,
+// Project.copy and Task.project at execution time are deprecated).
+interface BuildOps {
+    @javax.inject.Inject FileSystemOperations getFs()
+    @javax.inject.Inject ArchiveOperations getArchives()
+    @javax.inject.Inject ExecOperations getExec()
+}
+def ops = objects.newInstance(BuildOps)
+
+def prepareSdl = tasks.register("prepareSdl") {
+    dependsOn fetchSdl
+    inputs.file(sdlArchive)
+    // a changed Aurora SDL patch script prepares the tree again
+    inputs.files(sdlPatches)
+    inputs.property("sdlSha256", sdlSha256)
+    outputs.dir(sdlDir)
+    doLast {
+        // (checked again here: the archive in a cache may have been replaced or damaged since)
+        def got = sha256Of(sdlArchive)
+        if (got != sdlSha256) {
+            throw new GradleException("${sdlArchive}: SHA-256 ${got}, expected ${sdlSha256}; delete it to download it again")
+        }
+        ops.fs.delete { delete sdlDir }
+        ops.fs.copy {
+            from ops.archives.tarTree(ops.archives.gzip(sdlArchive))
+            into sdlDir
+            // drop the archive's top folder (SDL-release-x.y.z/)
+            eachFile { f -> f.relativePath = new RelativePath(true, f.relativePath.segments.drop(1)) }
+            includeEmptyDirs = false
+        }
+        // Aurora's SDL patches, as its FetchContent step would apply them.
+        sdlPatches.each { p ->
+            ops.exec.exec {
+                commandLine cmakeExe(), "-DSDL_SOURCE_DIR=${sdlDir}", "-P", p.path
+            }
+        }
+    }
+}
+
+android {
+    namespace = "dev.ttyd.port"
+    compileSdk = 35
+    // the installed one (docs/TECHNICAL.md); AGP 8.7 would fetch 34.0.0
+    buildToolsVersion = "35.0.0"
+    // The NDK Aurora's prebuilt Dawn (dawn-android-aarch64) was built with.
+    ndkVersion = "29.0.14206865"
+
+    defaultConfig {
+        applicationId = "dev.ttyd.port"
+        // API 28: the level the prebuilt Dawn package links against; Vulkan 1.1
+        // devices (Dawn's minimum) run Android 9 or newer.
+        minSdk = 28
+        targetSdk = 35
+        versionCode = appVersionCode
+        versionName = appVersionName
+        ndk {
+            abiFilters.addAll(abis)
+        }
+        externalNativeBuild {
+            cmake {
+                arguments "-DTTYD_BACKEND=aurora",
+                        // every area REL linked into libmain.so (CMakeLists.txt)
+                        "-DTTYD_RELS_STATIC=ON",
+                        "-DANDROID_STL=c++_static",
+                        "-DFETCHCONTENT_SOURCE_DIR_SDL=${sdlDir}",
+                        // -PnoDiscAssets (release builds): nothing from the disc built in
+                        "-DTTYD_NO_DISC_ASSETS=${project.hasProperty('noDiscAssets') ? 'ON' : 'OFF'}",
+                        // the version the settings page and the update notice show
+                        // (in full, a pre-release's tag too: the same as the desktop builds of the release)
+                        "-DTTYD_PORT_VERSION=${portVersionArg}"
+                arguments(*depCacheArgs)
+                arguments(*launcherArgs)
+                // libmain.so, and on arm64 libadrenotools' four hook libraries beside it (a GPU driver of the
+                // player's own, port/include/port/gpu_driver.h; TtydActivity.gpuDriverHooks copies them out of the APK)
+                targets(*(["ttyd"] + (abis.every { it == "arm64-v8a" } ?
+                        ["adrenotools", "hook_impl", "main_hook", "file_redirect_hook", "gsl_alloc_hook"] : [])))
+            }
+        }
+    }
+
+    flavorDimensions = ["version"]
+    productFlavors {
+        jp {
+            dimension = "version"
+            applicationIdSuffix = ".jp"
+            resValue "string", "app_name", "Paper Cut (JP)"
+            externalNativeBuild { cmake { arguments "-DTTYD_VERSION=G8MJ01" } }
+        }
+        us {
+            dimension = "version"
+            applicationIdSuffix = ".us"
+            resValue "string", "app_name", "Paper Cut (US)"
+            externalNativeBuild { cmake { arguments "-DTTYD_VERSION=G8ME01" } }
+        }
+        eu {
+            dimension = "version"
+            applicationIdSuffix = ".eu"
+            resValue "string", "app_name", "Paper Cut (EU)"
+            externalNativeBuild { cmake { arguments "-DTTYD_VERSION=G8MP01" } }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            // sideload builds: signed with the debug key unless you set your own
+            signingConfig = signingConfigs.debug
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("../../../CMakeLists.txt")
+            version = cmakeVersion
+        }
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += [
+                    new File(sdlDir, "android-project/app/src/main/java"),
+                    new File(auroraDir, "platforms/android/java"), // dev.encounter.aurora.AuroraSurface
+            ]
+            // Paper Cut's launcher icon (port/assets/icon/android, tools/port/make_icons.py)
+            res.srcDirs += [new File(rootDir, "../assets/icon/android")]
+            assets.srcDirs += [seedAssets] // the pipeline seed (preparePipelineSeed)
+        }
+    }
+
+    androidResources {
+        // read in place by SQLite through SDL (random access): a compressed asset is inflated from its start on
+        // every backward seek
+        noCompress += ["db"]
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
+    lint {
+        abortOnError = false
+    }
+}
+
+// For the universal app (../universal/build.gradle): SDL's tree and the pipeline seed's assets folder, made here.
+ext.sdlDir = sdlDir
+ext.seedAssets = seedAssets
+
+// SDL's sources must be in place before Java compiles and before CMake configures.
+tasks.named("preBuild").configure { dependsOn prepareSdl, preparePipelineSeed }
+tasks.configureEach { t ->
+    if (t.name.startsWith("configureCMake") || t.name.startsWith("buildCMake") ||
+            t.name.startsWith("generateJsonModel")) {
+        t.dependsOn prepareSdl
+    }
+}

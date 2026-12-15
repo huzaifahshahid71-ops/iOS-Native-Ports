@@ -1,0 +1,51 @@
+{
+ "desc": "Remake rooms On, lighter: the plaza with the room light at the Lighter tier, the sun's shadow map of the paper characters only (smaller map, fewer taps, no highlight)",
+ "groups": [
+  "remake_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_WINDOW_SIZE": "1280x720"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 0,
+  "remake_rooms": 3
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "until still 600",
+  "wait 30",
+  "shot field",
+  "end"
+ ],
+ "expect_shots": [
+  "field"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] room light gor_01: shadow map \\d+ \\(drawn\\), reach \\d+, sphere \\d+, [1-9]\\d* casters \\(characters\\)",
+  "^\\[remakeperf\\] room lighting lighter, shadows characters$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "OSPanic",
+  "room_light: not supported"
+ ],
+ "timeout": 420
+}

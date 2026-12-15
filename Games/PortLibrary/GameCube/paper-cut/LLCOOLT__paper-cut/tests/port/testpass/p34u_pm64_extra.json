@@ -1,0 +1,57 @@
+{
+ "desc": "A linked Paper Mario 64 fixture has Kooper in Koops' place: player 3's fighter is Kooper's unit with his moves (the worn member's unit setup). A guest with no ROM refuses the entry manifest and watches that battle from the field",
+ "groups": [
+  "p34",
+  "p34_units",
+  "pm64"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PAD2": 1,
+  "TTYD_SET_four_fighters": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": 70,
+  "TTYD_PARTY": "1,2",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_P3_PRESS": "start@200",
+  "TTYD_P3_PICK": "pm64:2",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": "1"
+ },
+ "settings": {
+  "second_player": 1,
+  "pm64_partners": 1,
+  "pm64_join": 0,
+  "pm64_met_all": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 300",
+  "join 1",
+  "join 2",
+  "wait 150",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_seq 2 8000",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "\\[coop\\] player 3 picks Paper Mario 64 partner 2",
+  "\\[extras\\] P3's Kooper in the battle",
+  "\\[extras\\] P3's turn"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert",
+  "font: no glyph for"
+ ],
+ "timeout": 600
+}

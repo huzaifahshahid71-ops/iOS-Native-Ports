@@ -1,0 +1,107 @@
+{
+ "desc": "The room goes on without its host (the Lab succession), on the relay with three players, the two guests' screens side by side: the host's app quits on purpose once both guests play in gor_01 (its script's online quit, as closing the window), naming player 2, whose game hosts the room on at once from the host's session; player 3 follows it and both play on; checked: the host's leave naming player 2, player 2 taking and hosting the room, player 3 told who hosts now, no room's end and no world mismatch",
+ "groups": [
+  "online",
+  "review",
+  "labs"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_SET_lab_succession": "1"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here2 6000",
+     "wait_peer coop2 6000",
+     "wait_peer free2 20000",
+     "wait 1500",
+     "online quit",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_MIX_BACKENDS": "1",
+     "TTYD_SET_lab_succession": "1"
+    },
+    "log_must": [
+     "quit: the app closes on purpose: this game leaves the room first",
+     "succession: the host leaves: the room passes to player 2"
+    ],
+    "checked": false,
+    "exit": "any"
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 200",
+     "shot clip_start",
+     "wait 2400",
+     "shot clip_end",
+     "wait 1200"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 5200,
+     "TTYD_SET_lab_succession": "1"
+    },
+    "log_must": [
+     "succession: the host left and named this game: this game takes the room",
+     "handoff: the room's save loaded and the room hosted .*: on"
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "WORLD MISMATCH",
+     "the host's place is empty"
+    ]
+   },
+   {
+    "role": "guest2",
+    "backend": "offscreen",
+    "input": [
+     "wait_peer here 6000",
+     "wait 200",
+     "shot clip_start",
+     "wait 2400",
+     "shot clip_end",
+     "wait 1200"
+    ],
+    "env": {
+     "TTYD_EXIT_FRAMES": 5200,
+     "TTYD_SET_lab_succession": "1"
+    },
+    "log_must": [
+     "handoff: said: .* hosts the room now\\."
+    ],
+    "log_must_not": [
+     "\\] f[0-9]+ end: ",
+     "WORLD MISMATCH"
+    ]
+   }
+  ],
+  "check": {
+   "names": false,
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "frames": 3000,
+  "step": 4,
+  "feature": "The room goes on without its host",
+  "shows": "three in the room -> the host's app closes -> player 2 hosts on, player 3 with it"
+ },
+ "timeout": 420,
+ "new": true
+}

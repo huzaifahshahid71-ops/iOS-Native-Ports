@@ -1,0 +1,41 @@
+{
+ "desc": "Archipelago without the TTYD AP mod (the archipelago Lab, no code mod): a seed's Card Key 2 (this slot's, game item 30) at Mayor Dour's trouble reward and its Progressive Boots (game item 6) at Vivian's place, both in Twilight Town. The apworld points those places at words that, in the game's own script, are evt_sub_get_coin's count (30 coins) and a word of Vivian's joining scene (6): the same numbers as those items' ids. The native placing (a word holding the game's item or the seed's) took them for the items' words and counted the items as ones the game gives there. The native path now asks what the mod's path asks first (takesItem): neither word is an item, both stay as the game has them (logged)",
+ "groups": [
+  "moderun"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tests/port/ap_test_seed.py",
+   "args": [
+    "Twilight Town Leftside: Mayor Dour's Trouble Reward=77772022:1:0",
+    "Twilight Town Leftside: Vivian=77772202:1:0"
+   ],
+   "dest": "native.apttyd"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "usu_00",
+  "TTYD_AP_SEED": "{out}/user/native.apttyd",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "input": [
+  "wait 150",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "archipelago: seed test, Mario \\(4 placements\\)",
+  "archipelago: Twilight Town Leftside: Mayor Dour's Trouble Reward: usu_00::village_chief_talk\\+0x278 holds 30, not an item: left as the game has it",
+  "archipelago: Twilight Town Leftside: Vivian: usu_00::usu00_vivian_joinup_event\\+0x11E0 holds 6, not an item: left as the game has it",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 300
+}

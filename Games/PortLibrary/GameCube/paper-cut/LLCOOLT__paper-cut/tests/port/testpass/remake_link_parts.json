@@ -1,0 +1,36 @@
+{
+ "desc": "The tester's own remake folder linked (TTYD_REMAKE_PICK) on a fresh user folder; Games and mods > Your games open on the full settings page: the remake card's part rows each say the folder has them (Remake characters and Remake menus a switch, not \"Not in this folder\": the menus by their ui files, not the 3D folders), and no row of the old split (Remake icons, Remake menus and windows) is left (playtest 2: 0.6.0 and 0.7.0 each said a different part wasn't in the same folder)",
+ "groups": [
+  "remake_music",
+  "menus",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "24",
+  "TTYD_TEST_F1_AT": "600",
+  "TTYD_SETTINGS_TAB": "Games and mods/Your games",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_REMAKE_PICK": "{remakedir}",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "log_must": [
+  "^\\[your games\\] remake folder .*: sound 1, ui 1, character 1 \\(pera 1\\), map 1 \\(field 1\\)",
+  "^\\[your games\\] row Remake characters: (On|Off)",
+  "^\\[your games\\] row Remake menus: (On|Off)"
+ ],
+ "log_must_not": [
+  "^\\[your games\\] row Remake (characters|menus|rooms): Not in this folder",
+  "^\\[your games\\] row Remake (icons|menus and windows):",
+  "Assertion"
+ ],
+ "exit": "any",
+ "timeout": 240
+}

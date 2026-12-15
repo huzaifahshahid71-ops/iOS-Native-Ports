@@ -1,0 +1,49 @@
+{
+ "desc": "The launcher's co-op save offer at 1024x768 (4:3): readable, scrolled to its last button, Not now tapped",
+ "groups": [
+  "menus",
+  "launcher"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1024,
+  "window_h": 768
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_LAUNCHER_SHOT": "8:launcher_coop_card_43",
+  "TTYD_LAUNCHER_TOUCH": 1,
+  "TTYD_LAUNCHER_INPUT": "3:shot:coop_before,3.5:wheel:3@0.6,5:shot:coop_scrolled,5.5:tap:coop_later,6.5:shot:coop_later",
+  "TTYD_WATCHDOG": 170
+ },
+ "expect_shots": [
+  "coop_before",
+  "coop_scrolled",
+  "coop_later",
+  "launcher_coop_card_43"
+ ],
+ "exit": "any",
+ "timeout": 200,
+ "disc": false,
+ "build": "touch",
+ "user_files": [
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci",
+  "tests/port/full_run/checkpoints/us/01_goombella.sav>coop/Tester_TEST.sav"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/write_launcher_library.py",
+   "args": [
+    "{iso}"
+   ],
+   "dest": "library.txt"
+  }
+ ],
+ "log_must": [
+  "\\[launcher\\] test input: tap coop_later at \\d+,\\d+\\n(?:.*\\n)*?\\[launcher\\] co-op offer: Not now chosen"
+ ]
+}

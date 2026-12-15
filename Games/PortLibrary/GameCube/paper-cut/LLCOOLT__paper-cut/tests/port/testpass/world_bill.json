@@ -1,0 +1,63 @@
+{
+ "desc": "Modes in the world: the plaza's playbill (gor_01) read by the controller; This week picked opens the Start menu on Modes, Daily, This week",
+ "groups": [
+  "world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "all,-pm64_integration"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "walk_to npc ロテン２ 900",
+  "wait 40",
+  "press a",
+  "wait 150",
+  "shot talk",
+  "press_until_choice a 1500",
+  "wait 30",
+  "shot choice",
+  "press a",
+  "wait 160",
+  "wait 120",
+  "shot menu",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "menu"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_bill in gor_01: the game's own host, its offer on",
+  "\\[world\\] pc_we_bill: talk",
+  "\\[world\\] pc_we_bill: This week, the Start menu next",
+  "\\[world\\] the Start menu on Modes, Daily, This week",
+  "^\\[s3\\] modes opened \\(the menu opening\\) at Daily, This week$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}

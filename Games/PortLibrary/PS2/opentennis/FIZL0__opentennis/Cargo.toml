@@ -1,0 +1,110 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+# hst and hst-base share it (`net::BUILD` and the handshake read it): tools/release.sh bumps it here
+[workspace.package]
+version = "2.5.1"
+
+# B791: bevy's default features less `bevy_gilrs` (bevy 0.20's `default` spelled out), shared by hst, hst-base and hst-play:
+# the desktops read pads through SDL3 (`hst-base/src/sdl_pad.rs`). hst turns `bevy_gilrs` back on for iOS, Android and the
+# browser (crates/hst/Cargo.toml), which still read pads through gilrs.
+# B1045: and less what the game never uses (no glTF loader: hst-base reads mods' .glb itself; no scenes, animation,
+# gizmos, anti-aliasing passes, tonemapping/SMAA LUTs (every 3D camera is Linear or None), ktx2/zstd, .hdr images,
+# Ogg/Vorbis (mod sounds are WAV, read by hst-base), sysinfo, mesh/sprite picking): stripped binaries ~9 % smaller on
+# Linux, Android and iOS, menus and matches draw the same. `default_font` stays: the fps counter's text uses it
+[workspace.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = [
+    "default_app", "std", "bevy_winit", "bevy_clipboard", "default_font", "multi_threaded", "webgl2", "x11", "wayland",
+    "custom_cursor", "bevy_render", "bevy_core_pipeline", "bevy_post_process", "bevy_pbr", "bevy_light", "bevy_mikktspace",
+    "morph", "bevy_camera", "bevy_color", "bevy_image", "bevy_mesh", "bevy_shader", "bevy_material", "bevy_text",
+    "bevy_window", "png", "bevy_sprite", "bevy_sprite_render", "bevy_ui", "bevy_ui_render", "bevy_input_focus",
+    "bevy_ui_widgets", "bevy_picking", "ui_picking", "bevy_audio",
+    # `bevy_gilrs` brought this: the `Gamepad` input the SDL pads (and the menus) go through
+    "gamepad",
+] }
+
+# B492: what players get stays the stock release profile, spelled out so nobody flips it for a test: no debug
+# assertions, no overflow checks (both on in dev and test builds, where they catch bugs), no debug info. Dev-only
+# behaviour in the game is the `ship` feature's to drop (crates/hst/Cargo.toml), not the profile's: tools/shot.sh and
+# the benches use release builds with the developers' HST_* variables
+[profile.release]
+debug-assertions = false
+overflow-checks = false
+debug = false
+# B1045: no `lto` / `codegen-units = 1`: thin LTO made the stripped binary 4 % bigger with no clear speed gain.
+# B1055: fat LTO + codegen-units = 1 cuts the stripped desktop binary 24 % (159.2 → 120.4 MB; gzipped 53.1 → 47.1 MB,
+# −11 %), with no measured speed gain (noisy, if anything slower), but its link of hst peaks at 10.7 GB and the build
+# takes 758 s against 326 s. No `panic = "abort"`: mods run under catch_unwind
+# (hst-base/src/mods.rs), and abort would turn a mod's panic into a crash
+
+[profile.dev]
+debug = "line-tables-only"  # panics keep file:line; full debug info made every build and link of the game slower
+split-debuginfo = "unpacked"  # P59: debug info stays in the .o/.dwo files, not re-linked into every test binary
+[profile.dev.package."*"]
+debug = false  # P59: dependencies without line tables: hst's test binary 772 → 205 MB, links ~35% faster
+opt-level = 3
+# tests play whole matches: optimised game crates run them 3-4x faster for about the same rebuild time
+# (f32 results don't depend on opt-level: no fast-math in Rust)
+[profile.dev.package.hst-sim]
+opt-level = 3
+[profile.dev.package.hst-data]
+opt-level = 3
+# the oracle interprets the game's code: unoptimised, a 10k-input MT19937 check takes 40 s instead of 4
+[profile.dev.package.hst-oracle]
+opt-level = 3
+[profile.dev.package.ps2-oracle]
+opt-level = 3
+debug = "line-tables-only"  # ours (git dependency): keeps file:line past the "*" above
+[profile.dev.package.ps2-float]
+opt-level = 3
+debug = "line-tables-only"  # ours (git dependency): keeps file:line past the "*" above
+[profile.dev.package.hst]
+opt-level = 1
+[profile.dev.package.hst-base]
+opt-level = 1
+[profile.dev.package.hst-play]
+opt-level = 1
+
+# The vendored crates: upstream versions, every file changed and why are in third_party/README.md; fuzz/Cargo.toml repeats
+# this list (tools/patches.py checks they match).
+[patch.crates-io]
+# P139: transform propagation always walks serially; the parallel walk's workers spin while one thread walks a skeleton
+# (src/systems.rs)
+bevy_transform = { path = "third_party/bevy_transform" }
+# P142: `par_iter` over fewer than 4096 items runs on the calling thread (src/query/par_iter.rs)
+bevy_ecs = { path = "third_party/bevy_ecs" }
+# gilrs-core (built only for iOS, Android and the browser since B791; the desktops read pads through SDL3): a read-only fallback for gamepads whose device node isn't writable (src/platform/linux/gamepad.rs);
+# M91: an iOS backend over Apple's GameController framework (src/platform/ios, platform/mod.rs)
+gilrs-core = { path = "third_party/gilrs-core" }
+# B494: ggrs' clock (src/clock.rs) can be driven by the calling thread, so netplay's round-based test harness gets the
+# same pings, resends and time sync however long a round really takes
+ggrs = { path = "third_party/ggrs" }
+# B328: WebGPU device limits/features read once instead of from the browser on every draw (src/backend/webgpu.rs)
+wgpu = { path = "third_party/wgpu" }
+# M155b: the Mali fbdev window (an OhosNdk handle on ARM Linux) presents though its EGL marks no config native-renderable
+# (src/gles/egl.rs create_surface)
+wgpu-hal = { path = "third_party/wgpu-hal" }
+# B385: on CPU batching (WebGL2) an unbatchable mesh with no batch data this frame keeps its slot and is skipped, instead of
+# shifting the dynamic offsets and indexing past their end (render_phase/mod.rs, batching/no_gpu_preprocessing.rs); B395: the same on GPU
+# preprocessing (batching/gpu_preprocessing.rs)
+# P36: a retained bin's GPU buffers are uploaded only when they changed, not per view × batch set every frame
+# (render_phase/mod.rs `dirty`, batching/gpu_preprocessing.rs write_binned_instance_buffers)
+# P47: where pipelines compile on the render thread (browser, macOS), a queue pass stops after a time budget
+# (render_resource/pipeline_cache.rs `compile_budget`, set by hst-play's mode.rs)
+# P55: queueing a render pipeline equal to one already cached returns its id; pre-warmed ones (`prewarm_render_pipeline`,
+# hst-base's pipelines.rs) aren't `requested` until the game asks for them (render_resource/pipeline_cache.rs `dedup`)
+# B438: the main texture's sRGB view_formats only where the adapter has VIEW_FORMATS, which WebGL2 lacks (view/mod.rs)
+bevy_render = { path = "third_party/bevy_render" }
+# P37: the mesh-preprocess bind groups kept while their buffers stay the same, instead of rebuilt for every view and
+# phase each frame (src/render/gpu_preprocess.rs); B468: CPU clustering reuses each view's cluster buffers instead of
+# making new ones every frame, which WebGPU never frees until GC (src/cluster/mod.rs)
+# split screen: `ReusesShadowMaps`, a camera that skips its own sun shadow pass and samples the previous camera's (render/light.rs)
+bevy_pbr = { path = "third_party/bevy_pbr" }
+# M91: iOS 27 requires the UIScene lifecycle; winit 0.30 puts its windows in the app's scene (src/platform_impl/ios/window.rs, event_loop.rs)
+# M101: Android pad key/motion events go to a queue (platform::android::gamepad) for `hst-base/src/android_pad.rs`, not into Touch/KeyboardInput
+# M108: an Android activity lifecycle hook (platform::android::lifecycle) for `hst-base/src/android.rs`
+winit = { path = "third_party/winit" }
+# B677: the audio output reopens when its device goes away (PipeWire restart, suspend, Bluetooth headset off) instead of
+# logging POLLERR thousands of times a second with the sound dead (src/audio_output.rs, src/lib.rs)
+bevy_audio = { path = "third_party/bevy_audio" }

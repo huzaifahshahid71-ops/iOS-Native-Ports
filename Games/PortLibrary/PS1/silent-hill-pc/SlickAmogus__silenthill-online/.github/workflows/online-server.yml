@@ -1,0 +1,189 @@
+name: Silent Hill Online (server)
+
+# Builds the living world server (online_server/sh_master.c) for Linux x64,
+# Linux arm64 and Windows, runs the protocol self-test against the Linux build,
+# and publishes everything with the host scripts (online_server/host/) to this
+# repo's rolling `server` pre-release, so anyone can run their own server from
+# files that are always current. Runs only when server files change.
+#
+# Every build is numbered (online_server/version.sh). Installed servers read
+# the release's version.txt to learn that a newer one is out, and download
+# their program from here when their host says yes, so the update path is
+# tested end to end before anything is published.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'online_server/**'
+      - 'pc_port/include/sh_net_proto.h'
+      - 'pc_port/include/sh_net_memo_text.h'
+      - 'pc_port/include/sh_net_chat_filter.h'
+      - '.github/workflows/online-server.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: online-server
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'SlickAmogus/silenthill-online'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # The server's version is the number of commits that changed its
+          # source (online_server/version.sh), so the whole history is needed:
+          # the commits and their trees, not the files in them.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Cross compilers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64 gcc-aarch64-linux-gnu zip
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/SHOnline-server"
+          rm -rf "$STAGE"; mkdir -p "$STAGE"
+          VER="$(sh online_server/version.sh)"
+          PROTO="$(sed -n 's/^#define SHNET_PROTO_VER *\([0-9]*\).*/\1/p' pc_port/include/sh_net_proto.h)"
+          echo "SRV_VER=$VER" >> "$GITHUB_ENV"
+          echo "server version $VER, protocol v$PROTO"
+          # The three programs are built from the zip's own copy of the source,
+          # with the version stamped beside it: exactly what a host's gcc gets,
+          # which also proves that those files are all the server needs.
+          cp online_server/sh_master.c pc_port/include/sh_net_proto.h pc_port/include/sh_net_memo_text.h pc_port/include/sh_net_chat_filter.h "$STAGE/"
+          printf '/* Written by the release build: which server this source is. */\n#define SRV_VERSION_NUM %s\n#define SRV_VERSION_COMMIT "%s"\n#define SRV_VERSION_DATE "%s"\n' \
+            "$VER" "${GITHUB_SHA:0:9}" "$(date -u '+%Y-%m-%d')" > "$STAGE/sh_master_version.h"
+          CFLAGS="-O2 -Wall -Wextra -static"
+          gcc                     $CFLAGS -o "$STAGE/sh_master-linux-x64"   "$STAGE/sh_master.c"
+          aarch64-linux-gnu-gcc   $CFLAGS -o "$STAGE/sh_master-linux-arm64" "$STAGE/sh_master.c"
+          x86_64-w64-mingw32-gcc  $CFLAGS -o "$STAGE/sh_master.exe"         "$STAGE/sh_master.c" -lws2_32
+          gcc -O2 -I pc_port/include -o "$RUNNER_TEMP/shnet_selftest" online_server/shnet_selftest.c
+          cp online_server/host/* "$STAGE/"
+          # The batch files must stay CRLF whatever the checkout did.
+          for f in "$STAGE"/*.bat; do sed -i 's/\r$//; s/$/\r/' "$f"; done
+          chmod 755 "$STAGE"/sh_master-linux-* "$STAGE"/install-server.sh
+          # What an installed server reads to learn that a newer one is out.
+          printf 'version %s\ncommit %s\nbuilt  %s UTC\nproto  %s\n' "$VER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M:%S')" "$PROTO" > "$STAGE/version.txt"
+          cat "$STAGE/version.txt"
+          ls -la "$STAGE"
+
+      # The self-test speaks the wire protocol from the same header as the game,
+      # over UDP and again over WebSocket the way the browser build connects.
+      - name: Self-test the Linux build
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          # A copy outside the folder that becomes the zip: a server writes its
+          # settings file beside itself, and a host must not be handed ours.
+          rm -rf "$RUNNER_TEMP/selftest"; mkdir -p "$RUNNER_TEMP/selftest"
+          cp "$RUNNER_TEMP/SHOnline-server/sh_master-linux-x64" "$RUNNER_TEMP/selftest/sh_master"
+          S="$RUNNER_TEMP/selftest/sh_master"
+          "$S" --help >/dev/null
+          "$S" --version
+          # Each pass gets a fresh server and marker store: the test inspects the
+          # first marker on a map and expects its own.
+          for MODE in udp ws; do
+            rm -f "$RUNNER_TEMP/selftest.db" "$RUNNER_TEMP/selftest.db.v1" "$RUNNER_TEMP/admin.key" "$RUNNER_TEMP/sh_master.log"*
+            "$S" --no-update-check -p 27899 --ws 27900 --admin 27898 -d "$RUNNER_TEMP/selftest.db" -i 100 --max 128 > "$RUNNER_TEMP/server-$MODE.log" 2>&1 &
+            SRV=$!
+            sleep 1
+            # The server makes its admin key, so the test can try the removal
+            # that must work beside the ones that must not. The key's file is
+            # a password: for the server's own user only.
+            KEY="$("$S" --admin 27898 --cmd "adminkey new" | sed -n 's/^admin key: //p')"
+            [ "${#KEY}" = 32 ]
+            [ "$(stat -c %a "$RUNNER_TEMP/admin.key")" = 600 ]
+            if [ "$MODE" = udp ]; then
+              "$RUNNER_TEMP/shnet_selftest" --adminkey "$KEY" 127.0.0.1 27899
+            else
+              "$RUNNER_TEMP/shnet_selftest" --adminkey "$KEY" --ws 27900 127.0.0.1 27899
+            fi
+            "$S" --admin 27898 --cmd players
+            # The log file beside the marker store, and the console's replay of it
+            # (stdin at EOF ends the live part at once).
+            grep -q "joined from" "$RUNNER_TEMP/sh_master.log"
+            "$S" --admin 27898 --watch 8 < /dev/null
+            kill $SRV; wait $SRV || true
+            tail -3 "$RUNNER_TEMP/server-$MODE.log"
+          done
+
+      # Lifetimes: a marker store from before them is taken in once, and
+      # messages go at the end of their days, seven and one more per like.
+      - name: Self-test the marker store
+        timeout-minutes: 3
+        run: bash online_server/store_selftest.sh "$RUNNER_TEMP/selftest/sh_master" "$RUNNER_TEMP/shnet_selftest"
+
+      # Versions and updates: noticing a newer release, refusing a bad one,
+      # installing while serving, restarting, and the question a server asks
+      # when it is started by hand. Nothing is published unless this passes,
+      # because every installed server trusts the release to update it.
+      - name: Self-test the update path
+        timeout-minutes: 5
+        run: bash online_server/update_selftest.sh "$RUNNER_TEMP/selftest/sh_master" "$RUNNER_TEMP/SHOnline-server" "$SRV_VER"
+
+      - name: Zip
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          for f in sh_master.cfg sh_master.latest sh_master.log memos.db bans.txt addrkey.bin; do
+            if [ -e "SHOnline-server/$f" ]; then echo "ERROR: $f is a running server's own file and must not be in the zip"; exit 1; fi
+          done
+          rm -f SHOnline-server.zip
+          zip -r -9 SHOnline-server.zip SHOnline-server
+          ls -la SHOnline-server.zip
+
+      - name: Publish to the server release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=server
+          STAGE="$RUNNER_TEMP/SHOnline-server"
+          SHORT="${GITHUB_SHA:0:9}"
+          DATE="$(date -u '+%Y-%m-%d %H:%M')"
+          PROTO="$(sed -n 's/^#define SHNET_PROTO_VER *\([0-9]*\).*/\1/p' pc_port/include/sh_net_proto.h)"
+          NOTES="$(cat <<EOF
+          The Silent Hill Online living world server, for anyone who wants to run their own: outlines, markers, messages and the room list. Rebuilt here whenever the server changes, so these files are always current.
+
+          **Newest server: version $SRV_VER (\`$SHORT\`), $DATE UTC, protocol v$PROTO**
+
+          A server installed from here looks for a newer version when it starts and every six hours, and says so in its log and its console. It installs one only when its host says yes: \`update\` in the console, \`sh_master --update\`, or the question Start-Server.bat asks (update now, not now, never ask again). \`update_check=off\` in \`sh_master.cfg\` turns the check off, and \`update_url\` there points it at a release of your own. See **Updates** in the README.
+
+          - **SHOnline-server.zip**: everything below plus the scripts. Unzip it, fill in \`server.txt\`, then double-click **Redeploy-Server.bat** to install or update the server on a Linux machine over ssh, **Server-Console.bat** for its admin console (players, kick, ban, prune, say), or **Start-Server.bat** to run it on this Windows PC. Full instructions in the zip's README, also [here](https://github.com/$GITHUB_REPOSITORY/blob/main/online_server/host/README.md).
+          - \`sh_master-linux-x64\`, \`sh_master-linux-arm64\`: the server for Linux, static, no dependencies.
+          - \`sh_master.exe\`: the server for Windows.
+          - \`install-server.sh\`: run it on the Linux machine itself if you are not on Windows (\`sudo bash install-server.sh --args '-n "Fog"'\`).
+
+          Players reach your server by typing its address as the **Living World IP** in the Multiplayer menu. It takes 512 players by default (\`--max\`, up to 1024). Updating it drops the co-op rooms in progress, so pick a quiet hour; the game only has to match the server when the protocol version above changes.
+          EOF
+          )"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --target "$GITHUB_SHA" --title "Silent Hill Online: server (host your own)" --notes "$NOTES"
+          fi
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "$RUNNER_TEMP/SHOnline-server.zip" \
+            "$STAGE/sh_master-linux-x64" "$STAGE/sh_master-linux-arm64" "$STAGE/sh_master.exe" \
+            "$STAGE/install-server.sh"
+          # version.txt on its own and last: installed servers read it to learn
+          # of a new version, and must not see the number before the programs
+          # are there (one upload call sends its files side by side).
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "$STAGE/version.txt"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --notes "$NOTES"
+          echo "Published $SHORT to the $TAG release."

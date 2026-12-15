@@ -1,0 +1,67 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: clang-format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the pinned clang-format
+        run: |
+          pin=$(python -c "import json; print(next(p for p in json.load(open('tools/config/helpers.json'))['packages'] if p.startswith('clang-format==')))")
+          python -m pip install "$pin"
+      - name: Check every C and C++ file
+        run: make format-check CLANG_FORMAT=clang-format
+
+  tests:
+    name: Python and host tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            tools/third_party/helpers
+            tools/third_party/venv
+          key: helpers-ubuntu-24.04-${{ hashFiles('tools/config/helpers.json', 'tools/docs-requirements.txt', 'tools/setup_helpers.py') }}
+      - name: Install the Python helper venv
+        run: make helpers
+      - name: Run the test suite
+        run: make test PYTHON=tools/third_party/venv/bin/python
+
+  byte-match:
+    name: Compiles to the verified matching build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: tools/third_party/downloads
+          key: ee-gcc-ubuntu-24.04-${{ hashFiles('tools/config/toolchain.json', 'tools/setup_toolchain.py') }}
+      - name: Install the pinned EE GCC compilers and their Docker runtime
+        run: make setup
+      - name: Compile every game unit and scene script and compare with the recorded digests
+        run: make check-digests

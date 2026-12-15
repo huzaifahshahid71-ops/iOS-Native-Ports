@@ -1,0 +1,54 @@
+{
+ "desc": "Remake look, the voyage to Keelhaul Key (muj_20, story 229): day to night, the ghosts (after the wait their call keeps in the player's script), the mist and the thousand Embers, each over the time read from the player's own remake scripts; captures before and after the ghosts' blend",
+ "groups": [
+  "remake_rooms",
+  "remake_light"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_SUBPARAMS_LOG": "1",
+  "TTYD_REMAKE_SUBPARAMS_SHOTS": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "muj_20",
+  "TTYD_STORY": "229",
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 9000
+ },
+ "settings": {
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "background_input": 1,
+  "skip_scenes": 0,
+  "skip_any_scene": 0
+ },
+ "input": [
+  "wait 8800",
+  "end"
+ ],
+ "expect_shots": [
+  "sub_C4_before",
+  "sub_C4_after"
+ ],
+ "log_must": [
+  "^\\[subparams\\] ship_ghosts: C4 over [1-9][0-9]* ms after [1-9][0-9]* ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] blend C4 done after [1-9][0-9]* ms",
+  "^\\[subparams\\] ship_mist: C6 over [1-9][0-9]* ms after [0-9]+ ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] blend C6 done after [1-9][0-9]* ms",
+  "^\\[subparams\\] ship_embers: C7 over [1-9][0-9]* ms after [1-9][0-9]* ms \\(from the player's scripts\\)",
+  "^\\[subparams\\] blend C7 done after [1-9][0-9]* ms"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 900
+}

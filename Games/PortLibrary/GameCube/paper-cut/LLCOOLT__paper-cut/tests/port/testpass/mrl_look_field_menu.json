@@ -1,0 +1,60 @@
+{
+ "desc": "Mr. L (a Luigi look in the Wardrobe): Play as Luigi in black cap and shirt (the cap's L dark on its white circle) and dark teal overalls (the overalls' Custom colour). Field captured, then the Start menu and its Wardrobe tab, whose Looks row must read Mr. L; each recoloured texture dumped (TTYD_COSMETIC_DUMP) to check the cap, its L, the sleeves and the overalls (the Wardrobe is five rights from Mario; six landed on Multiplayer)",
+ "groups": [
+  "cosmetics",
+  "play_as",
+  "wardrobe"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "playable_luigi": 1,
+  "cosmetic_luigi_cap": 11,
+  "cosmetic_luigi_overalls": 14,
+  "cosmetic_luigi_overalls_rgb": 1858128
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_COSMETIC_DUMP": "{out}",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "input": [
+  "wait 90",
+  "shot clip_start",
+  "stick 0 -127 30",
+  "wait 30",
+  "shot field",
+  "press start",
+  "wait 90",
+  "shot menu",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot wardrobe",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "field",
+  "menu",
+  "wardrobe"
+ ],
+ "log_must": [
+  "\\[cosmetics\\] dump a_c_luigi_pc_ ",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 220,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Mr. L",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

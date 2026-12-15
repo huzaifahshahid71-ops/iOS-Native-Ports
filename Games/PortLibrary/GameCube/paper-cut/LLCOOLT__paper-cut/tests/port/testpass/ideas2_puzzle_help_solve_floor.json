@@ -1,0 +1,53 @@
+{
+ "desc": "Puzzle help (ballot 2 #18), solve it: the X-Naut Fortress lit floor (aji_02) after seven tries ($TTYD_PUZZLE_TRIES 7): the partner offers to solve it, Yes: the floor's shocks go off with a flicker, she says the chest is safe to reach now, Mario walks free again",
+ "groups": [
+  "ideas2",
+  "ideas2_b2w2exp"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "aji_02",
+  "TTYD_STORY": "361",
+  "TTYD_PARTY": "1",
+  "TTYD_PUZZLE_TRIES": "7",
+  "TTYD_EXIT_FRAMES": 30000
+ },
+ "settings": {
+  "background_input": 1,
+  "puzzle_help": 1
+ },
+ "input": [
+  "wait 120",
+  "shot clip_start",
+  "wait_choice 1800",
+  "wait 20",
+  "shot 01_offer3",
+  "press a",
+  "wait 120",
+  "shot 02_solving",
+  "press_until_control a 2400",
+  "wait 60",
+  "shot 03_after",
+  "expect control",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "01_offer3",
+  "03_after"
+ ],
+ "log_must": [
+  "^\\[puzzle-help\\] puzzle 3: offer 3$",
+  "^\\[puzzle-help\\] puzzle 3, offer 3: yes$",
+  "^\\[puzzle-help\\] puzzle 3 solved by the partner$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic"
+ ],
+ "timeout": 420
+}

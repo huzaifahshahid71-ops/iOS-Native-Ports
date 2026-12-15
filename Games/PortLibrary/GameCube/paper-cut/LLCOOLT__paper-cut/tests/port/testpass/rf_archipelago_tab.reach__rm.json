@@ -1,0 +1,91 @@
+{
+ "desc": "Remake ON (shipped-feature remake audit, REMAKE_COVERAGE.md): from ap_client_standin: Archipelago built in (docs/ARCHIPELAGO.md), no seed file and no TTYD AP mod: the client connects to a local stand-in server (tools/port/ap_standin_server.py, started by user_gen, ws:// through the Mbed TLS socket, TTYD_AP_SOCKET) as slot Mario, takes the room's seed by LocationScouts, gives the two ",
+ "groups": [
+  "remake_feat3",
+  "remake_feat3_rm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "420",
+    "--items",
+    "77772162,77772177",
+    "--missing",
+    "78780004,78780001",
+    "--placements",
+    "78780004:77772124:1,78780001:1:2"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 600",
+  "where items",
+  "flag 6099",
+  "wait 240",
+  "shot reach",
+  "end"
+ ],
+ "log_must": [
+  "archipelago: no seed file; the server's seed",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "archipelago: the server's seed: 2 placements",
+  "archipelago: gave item 77772162 \\(game item 0x57\\), 1 of 2",
+  "archipelago: gave item 77772177 \\(game item 0x7D\\), 2 of 2",
+  "archipelago: Received Item 77772162 from Luigi\\.",
+  "archipelago: 1 location\\(s\\) checked",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "file_must": {
+  "user/ap_server.jsonl": [
+   "\"cmd\": \"LocationScouts\"",
+   "\"cmd\": \"LocationChecks\", \"locations\": \\[78780004\\]"
+  ]
+ },
+ "timeout": 640,
+ "settings": {
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_look": 1
+ },
+ "user_from": "remake2d_prepare"
+}

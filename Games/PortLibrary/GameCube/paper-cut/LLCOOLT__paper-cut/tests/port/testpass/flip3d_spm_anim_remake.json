@@ -1,0 +1,107 @@
+{
+ "desc": "Flip to 3D with Super Paper Mario's flip in the remake look: Rogueport's plaza (gor_01), SPM's box and ring into 3D and back",
+ "groups": [
+  "flip3d",
+  "flip3d_spm"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_STORY": 405,
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_MAP": "gor_01",
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 1,
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "remake_look": 1,
+  "remake_rooms": 1
+ },
+ "input": [
+  "wait 120",
+  "press_until_control b 1500",
+  "dev pad 1 attach",
+  "dev wait 90",
+  "shot clip_start",
+  "shot plain",
+  "dev pad 1 x 40",
+  "shot box_a",
+  "dev wait 8",
+  "shot box_b",
+  "dev wait 8",
+  "shot box_c",
+  "dev wait 8",
+  "shot box_d",
+  "dev wait 8",
+  "shot box_e",
+  "dev wait 30",
+  "shot flipped",
+  "dev pad 1 x 4",
+  "shot back_a",
+  "dev wait 8",
+  "shot back_b",
+  "dev wait 8",
+  "shot back_c",
+  "dev wait 8",
+  "shot back_d",
+  "dev wait 8",
+  "shot back_e",
+  "dev wait 40",
+  "shot back",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "box_b",
+  "flipped",
+  "back_b",
+  "back"
+ ],
+ "log_must": [
+  "^\\[flip3d\\] spm box: ring \"3D_switch\" B, node \\d+, \\d+ frames \\(eff/effdata\\.dat\\)$",
+  "^\\[flip3d\\] spm box: into 3D, the card turning (right|left) \\(a/OFF_rot A_[13]\\)$",
+  "^\\[flip3d\\] spm box: edge-on, into 3D \\(a/OFF_rot A_[56]\\)$",
+  "^\\[pixl\\] spm sound SFX_P_MARIO_3D2D_EFFECT1$",
+  "^\\[pixl\\] spm sound SFX_P_MARIO_3D2D_CHANGE1$",
+  "^\\[flip3d\\] to 3D in gor_01 \\(Tippi: the partner button held\\)$",
+  "^\\[flip3d\\] flipped \\(gor_01\\)$",
+  "^\\[flip3d\\] spm box: back to 2D, the card turning (right|left) \\(a/OFF_rot A_[13]\\)$",
+  "^\\[flip3d\\] spm box: edge-on, back to 2D \\(a/OFF_rot A_[56]\\)$",
+  "^\\[pixl\\] spm sound SFX_P_MARIO_3D2D_CHANGE2$",
+  "^\\[flip3d\\] back to 2D \\(Tippi: the partner button\\)$",
+  "^\\[flip3d\\] back in 2D \\(gor_01\\)$"
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "^\\[anim\\] ",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "walk_to \\S+: not reached",
+  "^\\[pixl\\] Tippi: pointer out$",
+  "^\\[flip3d\\] refused",
+  "^\\[flip3d\\] spm box: no ",
+  "^\\[flip3d\\] the flip called off"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 1,
+  "window": "1280x720",
+  "feature": "Flip to 3D",
+  "shows": "SPM's flip box into 3D and back (remake look, gor_01)"
+ }
+}

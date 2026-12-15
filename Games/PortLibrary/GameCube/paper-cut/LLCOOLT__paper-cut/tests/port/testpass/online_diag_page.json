@@ -1,0 +1,100 @@
+{
+ "desc": "Copy diagnostics from the Multiplayer page in a relay room: the guest (player 2, whose Start is its card) picks Multiplayer... on its card, which opens the Start menu on the Multiplayer page (Multiplayer and Settings tabs only), then Online... and Copy diagnostics: the page answers Copied (nothing sent), and what was copied names the build, the protocol, 'guest (player 2)', the connection and the join's steps, with no player name and not the room code's secret half",
+ "groups": [
+  "online",
+  "review"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_MAP": "gor_01,s_bero",
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3600
+ },
+ "online": {
+  "link": "relay",
+  "pace": 60,
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_SYNC_PICK": 1
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 2400"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "env": {
+     "TTYD_ONLINE_ROW": "Online...>Copy diagnostics",
+     "TTYD_DIAG_ECHO": "1"
+    },
+    "input": [
+     "wait_peer here 6000",
+     "wait 300",
+     "shot clip_start",
+     "press start",
+     "wait 60",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press right",
+     "wait 20",
+     "press a",
+     "wait 90",
+     "press a",
+     "wait 40",
+     "shot invite_page",
+     "press a",
+     "wait 60",
+     "shot clip_end",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 20",
+     "press b",
+     "wait 300"
+    ],
+    "log_must": [
+     "^\\[playermenu\\] player 2: the Multiplayer page asked for$",
+     "^\\[playermenu\\] the Start menu opened on the Multiplayer page",
+     "^\\[online\\] page: front",
+     "^\\[online\\] test: the cursor on 'Online\\.\\.\\.'",
+     "^\\[online\\] test: the cursor on 'Copy diagnostics'",
+     "^\\[online\\] diagnostics copied from the Multiplayer page$",
+     "diag: Paper Cut online diagnostics",
+     "diag: build .* \\| protocol \\d+ \\|",
+     "diag: online: guest \\(player 2\\) \\| through the relay",
+     "diag: join: done"
+    ],
+    "log_must_not": [
+     "diag: .*RXYM",
+     "diagnostics not copied"
+    ]
+   }
+  ],
+  "check": {
+   "progress": false
+  }
+ },
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "feature": "Online diagnostics",
+  "shows": "the guest's card, Multiplayer... on it, the Multiplayer page, Online... opened, Copy diagnostics chosen, its answer under the rows"
+ },
+ "timeout": 400,
+ "versions": [
+  "us"
+ ],
+ "new": true
+}

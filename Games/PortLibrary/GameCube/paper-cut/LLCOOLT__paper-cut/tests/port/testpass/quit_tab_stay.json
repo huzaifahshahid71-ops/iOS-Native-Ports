@@ -1,0 +1,56 @@
+{
+ "desc": "The Start menu's Quit tab: A on the X, then B (and again A on Stay in the game): back to the tabs each time, the game plays on; L from the Mario tab wraps to the X (the row's last), and a click on the X selects it (mouse and touch's way)",
+ "groups": [
+  "menus",
+  "quit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "input": [
+  "wait 300",
+  "press start",
+  "wait 60",
+  "press l",
+  "wait 30",
+  "dev expect tab=8",
+  "press a",
+  "wait_tab 8",
+  "wait 20",
+  "press b",
+  "wait 30",
+  "dev expect tab=8",
+  "press a",
+  "wait_tab 8",
+  "wait 20",
+  "press a",
+  "wait 30",
+  "dev expect tab=8",
+  "press right",
+  "wait 30",
+  "dev click tab:8",
+  "wait 30",
+  "dev expect tab=8",
+  "shot quit_tab_clicked",
+  "end"
+ ],
+ "expect_shots": [
+  "quit_tab_clicked"
+ ],
+ "log_must": [
+  "\\[quit\\] the Start menu's question",
+  "\\[quit\\] the Start menu's question: stay"
+ ],
+ "log_must_not": [
+  "\\[quit\\] confirmed",
+  "\\[quit\\] asked for"
+ ],
+ "ui_shots": true,
+ "new": true,
+ "timeout": 200
+}

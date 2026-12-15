@@ -1,0 +1,99 @@
+{
+ "desc": "Character packs: seven broken packs (tools/port/char_pack_broken.py: a table past the file's end, an animation changing a part the model doesn't have, a loop in the parts, the texture file cut short, a newer format, no base, no texture file) are each refused with a plain message and nothing of them is used; the template beside them still loads and is drawn; the game plays on (docs/CHARACTER_PACKS.md, Safety)",
+ "groups": [
+  "charpack",
+  "play_as"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "user_files": [
+  "examples/character_packs/cutout>mods/cutout",
+  "tests/port/charpack/choose_cutout.txt>character_pack.txt"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/char_pack_broken.py",
+   "args": [
+    "model_table"
+   ],
+   "dest": "mods/broken_model_table"
+  },
+  {
+   "script": "tools/port/char_pack_broken.py",
+   "args": [
+    "anim_index"
+   ],
+   "dest": "mods/broken_anim_index"
+  },
+  {
+   "script": "tools/port/char_pack_broken.py",
+   "args": [
+    "tree_loop"
+   ],
+   "dest": "mods/broken_tree_loop"
+  },
+  {
+   "script": "tools/port/char_pack_broken.py",
+   "args": [
+    "tpl_size"
+   ],
+   "dest": "mods/broken_tpl_size"
+  },
+  {
+   "script": "tools/port/char_pack_broken.py",
+   "args": [
+    "manifest_format"
+   ],
+   "dest": "mods/broken_manifest_format"
+  },
+  {
+   "script": "tools/port/char_pack_broken.py",
+   "args": [
+    "manifest_nobase"
+   ],
+   "dest": "mods/broken_manifest_nobase"
+  },
+  {
+   "script": "tools/port/char_pack_broken.py",
+   "args": [
+    "texture_missing"
+   ],
+   "dest": "mods/broken_texture_missing"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_LUIGI_TRACE": "1"
+ },
+ "settings": {
+  "playable_luigi": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto -100 27 50",
+  "wait 60",
+  "hold right 40",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[charpack\\] broken_model_table refused: a/cutout: the model's table 2 is outside the file",
+  "^\\[charpack\\] broken_anim_index refused: a/cutout: animation M_",
+  "^\\[charpack\\] broken_tree_loop refused: a/cutout: the model's parts don't make one tree",
+  "^\\[charpack\\] broken_tpl_size refused: a/cutout: picture 0's pixels are outside the file",
+  "^\\[charpack\\] broken_manifest_format refused: it needs a newer Paper Cut \\(format 2\\)",
+  "^\\[charpack\\] broken_manifest_nobase refused: character.txt needs id, name, base and model",
+  "^\\[charpack\\] broken_texture_missing refused: it has no a/cutout-, a/cutout's texture file",
+  "^\\[charpack\\] 8 character packs, 1 loaded$",
+  "^\\[play-as\\] field: Mario M_[WR]_1 \\d+ M_[WR]_1$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[charpack\\] example.broken"
+ ],
+ "timeout": 200
+}

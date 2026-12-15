@@ -1,0 +1,76 @@
+{
+ "desc": "Archipelago, chapters in any order: chapter 4's way in on a server's seed, chapters 5, 2, 3 done first; the server gives the apworld's smallest set of items for Twilight Town (Bobbery, Yoshi), and tik_08's pipe: chapter 4's title card, then Twilight Town (usu_00) (tools/port/ap_open_check.py)",
+ "groups": [
+  "archipelago",
+  "ap_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "77772016,77772213",
+    "--slot-data",
+    "{\"goal\":1,\"goal_stars\":7,\"palace_stars\":7,\"palace_skip\":0,\"westside\":0,\"remote_items\":0,\"death_link\":0,\"blue_pipe_toggle\":1}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "tik_08",
+  "TTYD_OPEN_TRACKS": "5:268,2:119,3:172"
+ },
+ "input": [
+  "wait 120",
+  "press_until_control a 3000",
+  "wait 420",
+  "where items",
+  "where",
+  "goto dokan",
+  "wait 30",
+  "hold down 40",
+  "wait 240",
+  "press_until_map a usu_00 6000",
+  "press_until_control a 6000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] archipelago file: seed 'APWAYS'",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[input\\] where: map 'usu_00'",
+  "archipelago: gave item \\d+ \\(game item 0x[0-9A-F]+\\), 2 of 2"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 480
+}

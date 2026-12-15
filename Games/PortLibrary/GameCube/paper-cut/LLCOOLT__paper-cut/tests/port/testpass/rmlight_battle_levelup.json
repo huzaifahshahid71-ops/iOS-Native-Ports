@@ -1,0 +1,78 @@
+{
+ "desc": "Remake look, a won fight's level-up through the deferred pass (opt-in, $TTYD_REMAKE_BATTLELIGHT=1) (hei_01, battle 0): the back curtain, the stage dimmed by its sub categories, Mario's spotlight and the three select lamps light the blocks and the stage per pixel; the field after",
+ "groups": [
+  "remake_light",
+  "rmlight_battle_deferred"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "70",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 40000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_LVUP_OFF": "1",
+  "TTYD_WINDOW_SIZE": "1280x720",
+  "TTYD_REMAKE_BATTLELIGHT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "playable_luigi": 0,
+  "remake_levels_060": 1,
+  "remake_look": 2,
+  "remake_menus": 0,
+  "remake_rooms": 2,
+  "skip_any_scene": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 30",
+  "starpoints 99",
+  "battle 0",
+  "wait_seq 4 1500",
+  "dev until lvend 30000",
+  "shot lv_start",
+  "dev wait 60",
+  "dev mash key right lvup 900",
+  "dev wait 30",
+  "shot blocks",
+  "dev wait 40",
+  "shot blocks2",
+  "dev key a 4",
+  "dev wait 120",
+  "shot picked",
+  "wait_seq 2 6000",
+  "wait 240",
+  "shot field",
+  "end"
+ ],
+ "expect_shots": [
+  "blocks",
+  "blocks2",
+  "picked",
+  "field"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] room light battle [a-z]+_[a-z0-9_]+: the deferred pass, set bti_0[1-4]",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "\\*\\*\\* crash"
+ ],
+ "timeout": 900
+}

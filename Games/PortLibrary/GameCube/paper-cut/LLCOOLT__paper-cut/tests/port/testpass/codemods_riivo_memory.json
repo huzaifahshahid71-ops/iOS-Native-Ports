@@ -1,0 +1,60 @@
+{
+ "desc": "A Riivolution pack's <memory> patch on main.dol's data (made up here: make_codemod_fixtures.py riivo): one byte at the US address of itemDataTable[ITEM_MUSHROOM].hp_restored, 9 not 5, beside a synthetic text file. The patch is put on your disc's main.dol and that compared: itemDataTable[148].hp_restored = 9, applied in the game's own table; the text file is in the overlay as before",
+ "groups": [
+  "codemods",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "60",
+  "TTYD_PARTY": "1",
+  "TTYD_MOD_DISC": "{iso}",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_codemod_fixtures.py",
+   "dest": "incoming",
+   "args": [
+    "{iso}",
+    "riivo"
+   ]
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod drop incoming/RiivoMem",
+  "until mods idle 30000",
+  "practice mod settle",
+  "practice mods",
+  "practice mod peek itemDataTable[148].hp_restored",
+  "practice mod read /msg/US/zz_riivomem.txt",
+  "wait 30",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] code import: 1 bytes changed \\(1 data, 0 code, 0 outside\\): 1 data fields, 0 code tweaks applied; 0 not applied$",
+  "^\\[mods\\] page \\d+: local\\.disc\\.riivomem applies fully: 1 data changes, 0 code tweaks, 0 not running$",
+  "^\\[mods\\] peek itemDataTable\\[148\\]\\.hp_restored = 9$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[flows\\] FAIL",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used",
+  "code_import\\.txt:\\d+:"
+ ],
+ "file_must": {
+  "user/mods/RiivoMem/patches/code_import.txt": [
+   "^itemDataTable\\[148\\]\\.hp_restored = 9$"
+  ]
+ },
+ "timeout": 300
+}

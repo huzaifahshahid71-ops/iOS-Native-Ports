@@ -1,0 +1,48 @@
+{
+ "desc": "Prince Mush, locked (port/b2_adventure.h): after the story but with Jolene's trouble \"Help wanted!\" not done, the Glitz Pit's backstage hall (tou_04) has no Prince Mush, no letter comes, and the log says why (still hall)",
+ "groups": [
+  "ballot2",
+  "b2_mush"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "tou_04,e_bero",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_QUIT_TO_LAUNCHER": "0",
+  "TTYD_SHOT_FINAL": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "prince_mush": 1
+ },
+ "timeout": 300,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "where npcs",
+  "shot hall",
+  "end"
+ ],
+ "expect_shots": [
+  "hall"
+ ],
+ "log_must": [
+  "^\\[prince mush\\] not in the hall: Jolene's trouble not done$",
+  "^\\[input\\] end"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "Assertion",
+  "OSPanic",
+  "\\[prince mush\\] set in ",
+  "\\[prince mush\\] Jolene's letter",
+  "\\[prince mush\\] his challenge"
+ ]
+}

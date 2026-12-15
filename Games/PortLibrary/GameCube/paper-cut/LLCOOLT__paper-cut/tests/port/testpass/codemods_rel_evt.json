@@ -1,0 +1,62 @@
+{
+ "desc": "A GameCube code mod's script tweak (made up here: make_codemod_fixtures.py evt): gor.rel's gor_01_shop_setup with its first test, the Contact Lens delivered flag against 0, made against 1. The script's word comes across as gor/gor_01::gor_01_shop_setup[2] = 1 (an evt script's words map one to one: EvtWord on PC). Late in the story with the flag clear, the shop takes the other branch and sets out the Super Luigi book's shelves (item 55 for 64 coins on shelf 0), not the Mushroom's",
+ "groups": [
+  "codemods",
+  "mods"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_SHOP_LOG": "1",
+  "TTYD_EXIT_FRAMES": 6000
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_codemod_fixtures.py",
+   "dest": "incoming",
+   "args": [
+    "{iso}",
+    "evt"
+   ]
+  }
+ ],
+ "input": [
+  "wait 120",
+  "practice mod drop incoming/ShopScript",
+  "until mods idle 30000",
+  "practice mod settle",
+  "practice mods",
+  "practice mod peek gor/gor_01::gor_01_shop_setup[2]",
+  "practice warp gor_01",
+  "until still 1200",
+  "wait 60",
+  "end"
+ ],
+ "log_must": [
+  "^\\[mods\\] code import: 1 bytes changed \\(1 data, 0 code, 0 outside\\): 1 data fields, 0 code tweaks applied; 0 not applied$",
+  "^\\[mods\\] peek gor/gor_01::gor_01_shop_setup\\[2\\] = 1$",
+  "^\\[shop\\] gor_01 shelf 0: item 55, 64 coins$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[mods\\] install failed",
+  "^\\[input\\] practice mod .*: refused$",
+  "\\[flows\\] FAIL",
+  "\\[mods\\] page \\d+: local\\.disc\\.\\S+ can't be used",
+  "code_import\\.txt:\\d+:",
+  "^\\[shop\\] gor_01 shelf 0: item 148,"
+ ],
+ "file_must": {
+  "user/mods/ShopScript/patches/code_import.txt": [
+   "^gor/gor_01::gor_01_shop_setup\\[2\\] = 1$"
+  ]
+ },
+ "timeout": 400
+}

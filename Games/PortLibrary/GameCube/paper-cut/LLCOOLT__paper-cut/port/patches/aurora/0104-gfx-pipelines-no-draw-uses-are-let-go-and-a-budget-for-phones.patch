@@ -1,0 +1,352 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LLCOOLT <114613597+LLCOOLT@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 08:00:00 -0500
+Subject: [PATCH] gfx: pipelines no draw uses are let go, and a budget for
+ phones
+
+Every pipeline was kept for the run: each configuration the pipeline
+cache had ever seen was built at start (the warmup) at the scene's layout
+and its offscreen one, again at every new scene layout (a supersampling or
+anti-aliasing change), and none was ever let go. Each is a compiled shader
+and its GPU state; on an iPhone 17 Pro (Metal) the flight record counted
+18,154 at gor_01 and 18,276 when the system ended the app at its 3.4 GB
+limit (11-30).
+
+Now, every 60 frames, the pipelines of a layout no draw has used for 600
+frames that is neither the scene's nor its offscreen one are let go. With
+a budget (AuroraSetPipelineBudget; none by default) the warmup builds only
+the earliest used quarter of the known configurations, and past the budget
+the pipelines no draw has asked for in idleFrames frames go too, the
+longest unused first, down to three quarters of it. AuroraTrimPipelines
+lets go of those unused for 120 frames at once, down to half the budget (a
+memory warning); AuroraLivePipelines says how many are kept. A pipeline
+let go is built again when a draw asks for it, as a new one is.
+---
+diff --git a/include/dolphin/gx/GXAurora.h b/include/dolphin/gx/GXAurora.h
+index 76e92ea..45ec7b3 100644
+--- a/include/dolphin/gx/GXAurora.h
++++ b/include/dolphin/gx/GXAurora.h
+@@ -283,6 +283,20 @@ void AuroraMoveMemory(const void* from, const void* to, u32 size);
+  */
+ void AuroraSetDrawsBlocking(bool blocking);
+ 
++/**
++ * The pipelines kept built. Every 60 frames the ones of a render target layout no draw has used for 600 frames (the
++ * scene's before a supersampling or anti-aliasing change) are let go; with a budget (0: none, the default), past it
++ * the ones no draw has asked for in idleFrames frames go too, the longest unused first (down to three quarters of
++ * it), and the warmup at a layout builds only the earliest used quarter of the known configurations. One let go is
++ * built again when a draw asks for it, as a new one is. For a device whose memory is short (a phone: each pipeline
++ * is a compiled shader and its GPU state).
++ */
++void AuroraSetPipelineBudget(u32 budget, u32 idleFrames);
++/** Let go of every pipeline unused for 120 frames now, down to half the budget (a memory warning). */
++void AuroraTrimPipelines(void);
++/** The pipelines built and kept now. */
++u32 AuroraLivePipelines(void);
++
+ //
+ // Frame recording and replay (frame interpolation, a second stereo eye: the application's frame drawn again
+ // without running its draw code).
+diff --git a/lib/dolphin/gx/GXAurora.cpp b/lib/dolphin/gx/GXAurora.cpp
+index 1cb1be8..a23fc11 100644
+--- a/lib/dolphin/gx/GXAurora.cpp
++++ b/lib/dolphin/gx/GXAurora.cpp
+@@ -14,6 +14,7 @@
+ 
+ #include "../../gfx/readback/readback.hpp"
+ #include "../../gfx/recording.hpp"
++#include "../../gfx/pipeline_cache.hpp"
+ #include "../../gx/fifo.hpp"
+ #include "../../gx/readback.hpp"
+ #include "../../gx/texture.hpp"
+@@ -68,6 +69,12 @@ void AuroraSetDrawsBlocking(bool blocking) {
+   GX_WRITE_U8(blocking);
+ }
+ 
++void AuroraSetPipelineBudget(u32 budget, u32 idleFrames) { aurora::gfx::set_pipeline_budget(budget, idleFrames); }
++
++void AuroraTrimPipelines(void) { aurora::gfx::trim_pipelines(); }
++
++u32 AuroraLivePipelines(void) { return static_cast<u32>(aurora::gfx::live_pipelines()); }
++
+ void GXSetViewportRender(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz) {
+   GX_WRITE_AURORA(GX_AURORA_LOAD_VIEWPORT_RENDER);
+   GX_WRITE_F32(left);
+diff --git a/lib/gfx/pipeline_cache.cpp b/lib/gfx/pipeline_cache.cpp
+index 6c8691d..da85f10 100644
+--- a/lib/gfx/pipeline_cache.cpp
++++ b/lib/gfx/pipeline_cache.cpp
+@@ -48,6 +48,21 @@ using NewPipelineCallback = std::function<CompiledPipeline()>;
+ struct PendingPipeline {
+   PipelineRef hash;
+   NewPipelineCallback create;
++  uint64_t layout = 0; // (its render target layout's key: LivePipeline)
++};
++
++// a built pipeline, the render target layout it was built for (0: none, never let go) and the frame a draw last
++// asked for it: a layout no draw has used for a while (a supersampling or anti-aliasing change's last one) has its
++// pipelines let go, and with a budget (AuroraSetPipelineBudget, a phone's) the ones longest unused past it too.
++// Each holds a compiled shader and its GPU state (on an iPhone's Metal, a library and a pipeline state each): every
++// pipeline the cache ever knew, at every layout the scene had, stood for the run (18,276 on an iPhone 17 Pro,
++// flight record 11-30)
++struct LivePipeline {
++  CompiledPipeline pipeline;
++  uint64_t layout = 0;
++  uint32_t lastUse = 0;
++  LivePipeline() = default;
++  LivePipeline(CompiledPipeline p, uint64_t l, uint32_t u) : pipeline(std::move(p)), layout(l), lastUse(u) {}
+ };
+ 
+ struct PipelineCacheWrite {
+@@ -91,7 +106,13 @@ static std::vector<std::thread> g_pipelineThreads;
+ static std::atomic_bool g_pipelineThreadEnd = false;
+ static std::condition_variable g_pipelineQueueCv;
+ static std::condition_variable g_pipelineReadyCv;
+-static absl::flat_hash_map<PipelineRef, CompiledPipeline> g_pipelines;
++static absl::flat_hash_map<PipelineRef, LivePipeline> g_pipelines;
++// the frame a draw last used each layout (find_pipeline_impl), the scene's offscreen layout's key (never let go, as
++// the scene's: rebuild_pipeline_cache warms both), and the budget (0: none)
++static absl::flat_hash_map<uint64_t, uint32_t> g_layoutLastUse;
++static uint64_t g_offscreenLayoutKey = 0;
++static size_t g_pipelineBudget = 0;
++static uint32_t g_pipelineIdleFrames = 1800;
+ static absl::flat_hash_map<HashType, KnownPipeline> g_knownPipelines;
+ static std::optional<uint64_t> g_pipelineLayoutKey;
+ static std::deque<PendingPipeline> g_pipelineQueue;
+@@ -505,7 +526,7 @@ static bool remember_pipeline_config(ShaderType type, const Config& config, uint
+   return isNew;
+ }
+ 
+-static PipelineRef find_pipeline_impl(PipelineRef runtimeKey, NewPipelineCallback&& cb,
++static PipelineRef find_pipeline_impl(PipelineRef runtimeKey, uint64_t layoutKey, NewPipelineCallback&& cb,
+                                       PipelinePriority priority = PipelinePriority::Normal,
+                                       OnDemand why = OnDemand::NotCounted) {
+   ZoneScoped;
+@@ -520,16 +541,23 @@ static PipelineRef find_pipeline_impl(PipelineRef runtimeKey, NewPipelineCallbac
+   bool queued = false;
+   {
+     std::scoped_lock guard{g_pipelineMutex};
++    const uint32_t now = current_frame();
++    if (priority != PipelinePriority::Background && layoutKey != 0) {
++      g_layoutLastUse[layoutKey] = now;
++    }
+     auto pipelineIt = g_pipelines.find(runtimeKey);
+     if (pipelineIt != g_pipelines.end()) {
+       pipelineReady = true;
++      if (priority != PipelinePriority::Background) {
++        pipelineIt->second.lastUse = now;
++      }
+     } else if (g_pendingPipelines.contains(runtimeKey)) {
+       if (blocking && !g_hasPipelineThread) {
+         auto pending = take_pending_pipeline(runtimeKey);
+         if (pending) {
+           auto result = pending->create();
+           pipelineCount = result.pipeline_count();
+-          g_pipelines.try_emplace(runtimeKey, std::move(result));
++          g_pipelines.try_emplace(runtimeKey, std::move(result), layoutKey, now);
+           pipelineReady = true;
+           g_pipelinesPerFrame += std::max(1u, pipelineCount);
+           createdPipeline = true;
+@@ -543,7 +571,8 @@ static PipelineRef find_pipeline_impl(PipelineRef runtimeKey, NewPipelineCallbac
+       onDemand = priority != PipelinePriority::Background && why != OnDemand::NotCounted;
+       auto result = cb();
+       pipelineCount = result.pipeline_count();
+-      g_pipelines.try_emplace(runtimeKey, std::move(result));
++      g_pipelines.try_emplace(runtimeKey, std::move(result), layoutKey,
++                              priority != PipelinePriority::Background ? now : 0u);
+       pipelineReady = true;
+       g_pipelinesPerFrame += std::max(1u, pipelineCount);
+       createdPipeline = true;
+@@ -552,6 +581,7 @@ static PipelineRef find_pipeline_impl(PipelineRef runtimeKey, NewPipelineCallbac
+       PendingPipeline pending{
+           .hash = runtimeKey,
+           .create = std::move(cb),
++          .layout = layoutKey,
+       };
+       switch (priority) {
+       case PipelinePriority::Background:
+@@ -607,8 +637,8 @@ static PipelineRef find_pipeline_impl(PipelineRef runtimeKey, NewPipelineCallbac
+ static PipelineRef resolve_pipeline(ShaderType type, const gx::PipelineConfig& config, const RenderTargetLayout& layout,
+                                     PipelinePriority priority, OnDemand why = OnDemand::NotCounted) {
+   const auto runtimeKey = xxh3_hash(layout.key, xxh3_hash(config, static_cast<HashType>(type)));
+-  return find_pipeline_impl(runtimeKey, [config, layout] { return create_pipeline(config, layout); }, priority,
+-                            why);
++  return find_pipeline_impl(runtimeKey, layout.key, [config, layout] { return create_pipeline(config, layout); },
++                            priority, why);
+ }
+ 
+ static PipelineRef resolve_pipeline(ShaderType type, const clear::PipelineConfig& config,
+@@ -616,15 +646,15 @@ static PipelineRef resolve_pipeline(ShaderType type, const clear::PipelineConfig
+                                     OnDemand why = OnDemand::NotCounted) {
+   const auto runtimeKey = xxh3_hash(layout.key, xxh3_hash(config, static_cast<HashType>(type)));
+   return find_pipeline_impl(
+-      runtimeKey, [config, layout] { return CompiledPipeline{.main = create_pipeline(config, layout)}; }, priority,
+-      why);
++      runtimeKey, layout.key, [config, layout] { return CompiledPipeline{.main = create_pipeline(config, layout)}; },
++      priority, why);
+ }
+ 
+ #ifdef AURORA_ENABLE_RMLUI
+ static PipelineRef resolve_pipeline(ShaderType type, const rmlui::PipelineConfig& config, const RenderTargetLayout&,
+                                     PipelinePriority priority) {
+   return find_pipeline_impl(
+-      xxh3_hash(config, static_cast<HashType>(type)),
++      xxh3_hash(config, static_cast<HashType>(type)), 0,
+       [config] { return CompiledPipeline{.main = rmlui::create_pipeline(config)}; }, priority);
+ }
+ #endif
+@@ -1147,7 +1177,8 @@ static void pipeline_worker() {
+     const auto pipelineCount = result.pipeline_count();
+     {
+       std::lock_guard lock{g_pipelineMutex};
+-      g_pipelines.try_emplace(pending.hash, std::move(result));
++      // (a draw that asked for it while it was queued marked its layout used; the pipeline itself starts unused)
++      g_pipelines.try_emplace(pending.hash, std::move(result), pending.layout, 0u);
+       g_pendingPipelines.erase(pending.hash);
+     }
+     if (!g_hasPipelineThread) {
+@@ -1280,6 +1311,7 @@ void rebuild_pipeline_cache() {
+   offscreen.sampleCount = 1;
+   detail::finalize_render_target_layout(offscreen);
+   g_pipelineLayoutKey = scene.key;
++  g_offscreenLayoutKey = offscreen.key;
+ 
+   std::vector<KnownPipeline> known;
+   {
+@@ -1290,6 +1322,13 @@ void rebuild_pipeline_cache() {
+     }
+   }
+   std::ranges::sort(known, {}, &KnownPipeline::firstFrameUsed);
++  // (with a budget, a phone's: the earliest used quarter of it warmed, not every configuration the cache ever saw,
++  // each at both layouts; the rest are built as a draw first asks, and kept while drawn)
++  if (g_pipelineBudget != 0 && known.size() > g_pipelineBudget / 4) {
++    Log.info("Pipeline warmup: {} of {} known configurations (the budget's quarter)", g_pipelineBudget / 4,
++             known.size());
++    known.resize(g_pipelineBudget / 4);
++  }
+   for (const auto& pipeline : known) {
+     std::visit(
+         [&](const auto& config) {
+@@ -1367,6 +1406,8 @@ void shutdown_pipeline_cache() {
+   g_gpuCachePrunePending = false;
+   g_pipelines.clear();
+   g_knownPipelines.clear();
++  g_layoutLastUse.clear();
++  g_offscreenLayoutKey = 0;
+   g_pipelineLayoutKey.reset();
+   g_pipelineQueue.clear();
+   g_backgroundPipelineQueue.clear();
+@@ -1377,6 +1418,56 @@ void shutdown_pipeline_cache() {
+   onDemandPipelines = 0;
+ }
+ 
++// pipelines let go (every 60 frames, begin_pipeline_frame): those of a layout no draw has used for 600 frames that
++// isn't the scene's or its offscreen one (the layouts before a supersampling, anti-aliasing or attachment change),
++// then, past the budget, the ones longest unused (none used in the last g_pipelineIdleFrames; force: 120). A
++// pipeline let go that a draw asks for again is built again, as a new one is (AuroraSetDrawsBlocking: waited for)
++static void let_go_of_pipelines(bool force) {
++  size_t gone = 0, live = 0;
++  {
++    std::lock_guard lock{g_pipelineMutex};
++    const uint32_t now = current_frame();
++    const uint64_t scene = g_pipelineLayoutKey.value_or(0);
++    const size_t before = g_pipelines.size();
++    for (auto it = g_pipelines.begin(); it != g_pipelines.end();) {
++      const uint64_t l = it->second.layout;
++      bool stale = false;
++      if (l != 0 && l != scene && l != g_offscreenLayoutKey) {
++        const auto used = g_layoutLastUse.find(l);
++        stale = used == g_layoutLastUse.end() || now - used->second > 600;
++      }
++      if (stale) {
++        g_pipelines.erase(it++);
++      } else {
++        ++it;
++      }
++    }
++    if (g_pipelineBudget != 0 && g_pipelines.size() > (force ? g_pipelineBudget / 2 : g_pipelineBudget)) {
++      const uint32_t idle = force ? 120u : g_pipelineIdleFrames;
++      std::vector<std::pair<uint32_t, PipelineRef>> old;
++      for (const auto& [ref, p] : g_pipelines) {
++        if (p.layout != 0 && now - p.lastUse > idle) {
++          old.emplace_back(p.lastUse, ref);
++        }
++      }
++      std::ranges::sort(old);
++      // (down to three quarters of the budget, half when forced: not one at a time every sweep)
++      const size_t target = force ? g_pipelineBudget / 2 : g_pipelineBudget * 3 / 4;
++      for (const auto& [use, ref] : old) {
++        if (g_pipelines.size() <= target) {
++          break;
++        }
++        g_pipelines.erase(ref);
++      }
++    }
++    gone = before - g_pipelines.size();
++    live = g_pipelines.size();
++  }
++  if (gone != 0) {
++    Log.info("Pipelines let go: {} (unused, or of a layout no longer drawn), {} live", gone, live);
++  }
++}
++
+ void begin_pipeline_frame() {
+   g_blockingWaitNs.store(0, std::memory_order_relaxed);
+   if (!g_hasPipelineThread) {
+@@ -1385,6 +1476,25 @@ void begin_pipeline_frame() {
+   if (g_pipelineLayoutKey != scene_render_target_layout().key) {
+     rebuild_pipeline_cache();
+   }
++  if (current_frame() % 60 == 0) {
++    let_go_of_pipelines(false);
++  }
++}
++
++void set_pipeline_budget(size_t budget, uint32_t idleFrames) {
++  {
++    std::lock_guard lock{g_pipelineMutex};
++    g_pipelineBudget = budget;
++    g_pipelineIdleFrames = std::max(idleFrames, 120u);
++  }
++  Log.info("Pipeline budget: {} (unused for {} frames: let go past it)", budget, idleFrames);
++}
++
++void trim_pipelines() { let_go_of_pipelines(true); }
++
++size_t live_pipelines() {
++  std::lock_guard lock{g_pipelineMutex};
++  return g_pipelines.size();
+ }
+ 
+ void end_pipeline_frame() {
+@@ -1401,10 +1511,10 @@ void end_pipeline_frame() {
+ bool get_pipeline(PipelineRef ref, CompiledPipeline& pipeline) {
+   std::lock_guard guard{g_pipelineMutex};
+   const auto it = g_pipelines.find(ref);
+-  if (it == g_pipelines.end() || !it->second.main) {
++  if (it == g_pipelines.end() || !it->second.pipeline.main) {
+     return false;
+   }
+-  pipeline = it->second;
++  pipeline = it->second.pipeline;
+   return true;
+ }
+ 
+diff --git a/lib/gfx/pipeline_cache.hpp b/lib/gfx/pipeline_cache.hpp
+index 6f2afb5..35adf36 100644
+--- a/lib/gfx/pipeline_cache.hpp
++++ b/lib/gfx/pipeline_cache.hpp
+@@ -36,6 +36,10 @@ void shutdown_pipeline_cache();
+ void begin_pipeline_frame();
+ void end_pipeline_frame();
+ void rebuild_pipeline_cache();
++// AuroraSetPipelineBudget, AuroraTrimPipelines, AuroraLivePipelines (pipeline_cache.cpp: let_go_of_pipelines)
++void set_pipeline_budget(size_t budget, uint32_t idleFrames);
++void trim_pipelines();
++size_t live_pipelines();
+ 
+ PipelineRef find_pipeline(const gx::PipelineConfig& config, const RenderTargetLayout& layout, bool blocking = false);
+ PipelineRef find_pipeline(const clear::PipelineConfig& config, const RenderTargetLayout& layout, bool blocking = false);
+-- 
+2.53.0
+

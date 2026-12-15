@@ -1,0 +1,52 @@
+{
+ "desc": "Remake sound effects: battle attacks don't sound like jumping (tester report 11-28). In Rogueport's square (gor_01) with the music and ambience at 0, the attack sounds play once each, 90 frames apart, from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only); headless. Mario's leap voice plays the remake's voice under its own name, not his battle jump; a jump attack's bounces (SFX_BTL_JUMP_CONTINUE1-10, Multibounce's), the partners' shared battle jump, the run-away stamp, the hammer's spin and the Bandit's laugh play the game's; a Goomba's hit, the hammer's swing, Goombella's Headbonk and Nice play the remake's; no sound takes Mario's battle jump or his field jump, none comes out QUIETER (audio.wav holds them in order)",
+ "groups": [
+  "remake_sfx",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_REMAKE_SFX_PLAY": "+200,SFX_VOICE_MARIO_BATTLE_JUMP1,SFX_BTL_JUMP_CONTINUE1,SFX_BTL_JUMP_CONTINUE2,SFX_BTL_JUMP_CONTINUE5,SFX_BTL_JUMP_CONTINUE10,SFX_BTL_JUMP_TUGITUGI1,SFX_PARTY_BATTLE_JUMP1,SFX_MARIO_BATTLE_STAMP1,SFX_MARIO_HAMMER_KAITEN1,SFX_ENM_BORODO_LAUGH1,SFX_ENM_KURI_DAMAGED1,SFX_MARIO_HAMMER_SWING1,SFX_BTL_KURI_ATTACK1,SFX_PARTY_DAMAGE1,SFX_SYSTEM_NICE1,SFX_SYSTEM_GOOD1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "settings": {
+  "remake_sfx_on": 1,
+  "music_volume": 0,
+  "ambience_volume": 0
+ },
+ "log_must": [
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] test plays SFX_SYSTEM_GOOD1$",
+  "^\\[remake sfx\\] SFX_VOICE_MARIO_BATTLE_JUMP1 -> #h2533cc0565f3e18a",
+  "^\\[remake sfx\\] SFX_BTL_JUMP_CONTINUE2: the game's \\(no remake counterpart\\)",
+  "^\\[remake sfx\\] SFX_BTL_JUMP_CONTINUE10: the game's \\(no remake counterpart\\)",
+  "^\\[remake sfx\\] SFX_BTL_JUMP_TUGITUGI1: the game's \\(no remake counterpart\\)",
+  "^\\[remake sfx\\] SFX_PARTY_BATTLE_JUMP1: the game's \\(no remake counterpart\\)",
+  "^\\[remake sfx\\] SFX_MARIO_BATTLE_STAMP1: the game's \\(no remake counterpart\\)",
+  "^\\[remake sfx\\] SFX_MARIO_HAMMER_KAITEN1: the game's \\(no remake counterpart\\)",
+  "^\\[remake sfx\\] SFX_ENM_BORODO_LAUGH1: the game's \\(no remake counterpart\\)",
+  "^\\[remake sfx\\] SFX_ENM_KURI_DAMAGED1 -> #h485f5df5963f3d5d",
+  "^\\[remake sfx\\] SFX_MARIO_HAMMER_SWING1 -> #h699dde197a72cd98",
+  "^\\[remake sfx\\] SFX_BTL_KURI_ATTACK1 -> #h7306452dd3b4c061",
+  "^\\[remake sfx\\] SFX_SYSTEM_NICE1 -> #h783828409948c826"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive",
+  "^\\[remake sfx\\] SFX_\\S+ -> #h321b41d3e85610e2",
+  "^\\[remake sfx\\] SFX_\\S+ -> #hfc96eb8fa2bc9624",
+  "QUIETER"
+ ],
+ "timeout": 300
+}

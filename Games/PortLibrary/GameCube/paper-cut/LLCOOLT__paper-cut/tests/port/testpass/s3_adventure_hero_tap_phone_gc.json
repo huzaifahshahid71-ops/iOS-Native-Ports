@@ -1,0 +1,46 @@
+{
+ "desc": "Adventure setup on a phone held sideways (touch build, 2532x1170): the hero picked by a finger: a tap on the Peach tile (dev finger arow:Peach) picks her through Play as's own Settings row (still hero_peach); the GameCube menu look",
+ "groups": [
+  "s3",
+  "s3_adventure"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_ADVENTURE_SETUP": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "build": "touch",
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 60",
+  "dev finger arow:Peach",
+  "wait 40",
+  "shot hero_peach",
+  "end"
+ ],
+ "expect_shots": [
+  "hero_peach"
+ ],
+ "log_must": [
+  "^\\[s3\\] adventure: page shown for file 1 \\(",
+  "^\\[s3\\] adventure: Peach pressed by the pointer$",
+  "^\\[s3\\] adventure: hero -> Peach$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600
+}

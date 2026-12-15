@@ -1,0 +1,42 @@
+{
+ "desc": "The game's Mono (game_sound_mode 0) with Find your way by sound on: its own sounds (their own device, placed left or right by where each thing is) all in the middle, as the game's are in Mono; each play logged with $TTYD_BUS_BALANCE: every '[bus-balance] guide' line 0.0 dB",
+ "groups": [
+  "sound_guide",
+  "aoracle_mono",
+  "monosweep"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_SOUND_GUIDE_WHERE": "240",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_BUS_BALANCE": 1
+ },
+ "settings": {
+  "background_input": 1,
+  "sound_guide": 2,
+  "game_sound_mode": 0
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[bus-balance\\] guide#\\d+: left/right [+-]0\\.0 dB",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[bus-balance\\] guide#\\d+: left/right [+-](0\\.[1-9]|[1-9]\\d*\\.\\d|nan|inf)",
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 300
+}

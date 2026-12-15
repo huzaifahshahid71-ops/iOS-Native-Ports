@@ -1,0 +1,44 @@
+{
+ "desc": "Remake sound effects (port/include/port/remake_sfx.h), from the tester's own extracted remake ($PAPERCUT_REMAKE_DIR, read on the device only): Mario jumps three times in Petal Meadows (hei_01); his jump plays the remake's wave (SFX_MARIO_JUMP1 -> the remake's) with the game's own sound silent underneath; every sound played is logged, the remake's or the game's (audio.wav holds the mix to listen to)",
+ "groups": [
+  "remake_sfx",
+  "audio"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "env": {
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}",
+  "TTYD_REMAKE_SFX": "1",
+  "TTYD_REMAKE_SFX_LOG": "1",
+  "TTYD_GOD": "1",
+  "TTYD_AUDIO_WAV": "{out}/audio.wav",
+  "TTYD_MAP": "hei_01,w_bero",
+  "TTYD_STORY": "25",
+  "TTYD_EXIT_FRAMES": 2000,
+  "TTYD_REMAKE_SFX_COVERAGE": "1"
+ },
+ "input": [
+  "wait 160",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 90",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake sfx\\] coverage: (2[3-9]\\d\\d|[3-9]\\d\\d\\d) of \\d+ sounds play the remake's",
+  "^\\[remake sfx\\] sound archive: [1-9]\\d* sounds",
+  "^\\[remake sfx\\] SFX_MARIO_JUMP1 -> #hfc96eb8fa2bc9624",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "(?<! 0 )can't be read",
+  "^\\[remake sfx\\] no sound archive"
+ ],
+ "timeout": 300
+}

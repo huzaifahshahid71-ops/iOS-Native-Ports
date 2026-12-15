@@ -1,0 +1,64 @@
+{
+ "desc": "Labs graduation, play: 'Calmer fades' (fewer_flashes) saved on (its effect is set before the game starts), its rows looked at where they are (tagged Experimental), then played: Less flashing (less_flashing 1) covers the scripts' short white fades too: the Thousand-Year Door's first pedestal scene (tik_05, story 17, run by its own script) flashes the screen white for 150 ms as the map is written; that fade is drawn at a quarter of its strength",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_fewer_flashes"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_STORY_KICK": "rel_tik__mahojin_event",
+  "TTYD_STORY_KICK_AFTER": "300",
+  "TTYD_LABS": null,
+  "TTYD_SET_lab_fewer_flashes": "1",
+  "TTYD_PAUSE_ROW": "Accessibility/Seeing/Less flashing"
+ },
+ "settings": {
+  "less_flashing": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 180",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "dev until nomenu 300",
+  "wait 30",
+  "wait 3000",
+  "shot after",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "kick rel_tik__mahojin_event",
+  "\\[rules\\] less flashing: a 150 ms flash toned down",
+  "\\[pause\\] row 'Accessibility/Seeing/Less flashing': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 320,
+ "log_must_not": [
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "expect_shots": [
+  "labs_on"
+ ],
+ "start": "tik_05.s17"
+}

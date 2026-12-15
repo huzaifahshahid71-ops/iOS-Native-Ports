@@ -1,0 +1,78 @@
+{
+ "desc": "Archipelago, chapters in any order: chapter 3's way in on a server's seed, chapters 5, 2, 6 done first; the server gives the apworld's smallest set of items for Glitzville (Blimp Ticket, Bobbery), and the station's blimp attendant, the Blimp Ticket held: aboard, the blimp to Glitzville (tou_20, whose arrival scene goes on to the square, tou_01: chapter 3 begun) (tools/port/ap_open_check.py)",
+ "groups": [
+  "archipelago",
+  "ap_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/ap_standin_server.py",
+   "args": [
+    "--spawn",
+    "--port",
+    "{aport}",
+    "--slot",
+    "Mario",
+    "--seconds",
+    "600",
+    "--items",
+    "77772013,77772016",
+    "--slot-data",
+    "{\"goal\":1,\"goal_stars\":7,\"palace_stars\":7,\"palace_skip\":0,\"westside\":0,\"remote_items\":0,\"death_link\":0,\"blue_pipe_toggle\":1}"
+   ],
+   "dest": "ap_server.jsonl"
+  }
+ ],
+ "env": {
+  "TTYD_STORY": "21",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Mario",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_OPEN_SEED": "APWAYS",
+  "TTYD_OPEN_AP": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_GOD": "1",
+  "TTYD_EXIT_FRAMES": 24000,
+  "TTYD_MAP": "gor_04",
+  "TTYD_OPEN_TRACKS": "5:268,2:119,6:346",
+  "TTYD_STORY_KICK": "talk:rel_gor__hikosenkakari_talk",
+  "TTYD_STORY_KICK_AFTER": "600",
+  "TTYD_OPEN_ITEMS": "0x34"
+ },
+ "input": [
+  "wait 600",
+  "wait 420",
+  "where items",
+  "press_until_control a 6000",
+  "where",
+  "goto A_noriba",
+  "wait 30",
+  "press a",
+  "press_until_map a tou_20 6000",
+  "press_until_control a 9000",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "\\[open\\] archipelago file: seed 'APWAYS'",
+  "archipelago: connected as Mario",
+  "archipelago: the game's side built in",
+  "\\[open\\] chapter 3: story 125 -> 127",
+  "archipelago: gave item \\d+ \\(game item 0x[0-9A-F]+\\), 2 of 2"
+ ],
+ "log_must_not": [
+  "walk_to \\S+: not reached",
+  "\\*\\*\\* crash",
+  "\\[input\\] FAIL",
+  "archipelago: the server refused",
+  "archipelago: can't connect"
+ ],
+ "timeout": 480
+}

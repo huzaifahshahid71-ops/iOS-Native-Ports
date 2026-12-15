@@ -1,0 +1,34 @@
+{
+ "desc": "4x MSAA from the start: Rogueport's plaza captured (read back from the resolved scene, Aurora 0100), no readback refused",
+ "groups": [
+  "settings"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 1200
+ },
+ "settings": {
+  "msaa": 1
+ },
+ "input": [
+  "press_until_control b 600",
+  "wait 60",
+  "shot msaa",
+  "wait 2",
+  "end"
+ ],
+ "expect_shots": [
+  "msaa"
+ ],
+ "log_must_not": [
+  "(?i)validation error",
+  "(?i)device lost",
+  "(?i)assert",
+  "\\[shot\\] readback refused"
+ ],
+ "timeout": 300
+}

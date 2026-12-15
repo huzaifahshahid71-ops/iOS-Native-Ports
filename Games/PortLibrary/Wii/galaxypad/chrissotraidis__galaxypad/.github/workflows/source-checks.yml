@@ -1,0 +1,61 @@
+name: Source checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: source-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-checks:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install source-check dependency
+        run: brew install ripgrep
+      - name: Record toolchain
+        run: |
+          xcodebuild -version
+          clang --version
+          python3 --version
+      - name: Check out pinned runtime sources
+        run: bash scripts/bootstrap-dependencies.sh --sources-only
+      - name: Run source and dependency regression checks
+        run: bash scripts/check-repository.sh
+      - name: Verify tests left dependency sources unchanged
+        run: python3 scripts/dependency-lock.py
+  ios-build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: brew install cmake ninja ripgrep
+      # The New engine (ref/galaxypad-engine) needs C++20 std::jthread, which
+      # Xcode 16's iOS libc++ does not provide. An explicit version, not "latest".
+      - name: Select Xcode 26.3
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+      - name: Record toolchain
+        run: |
+          xcodebuild -version
+          clang --version
+      - name: Check out pinned Apple build sources
+        run: bash scripts/bootstrap-dependencies.sh
+      - name: Build the iOS runtime and app without private game inputs
+        env:
+          GALAXYPAD_IOS_SDK: iphoneos
+        run: |
+          bash scripts/build-ios-simulator-core.sh
+          bash scripts/build-ios-engine.sh
+          bash scripts/build-ios-simulator-app.sh
+      - name: Verify build left dependency sources unchanged
+        run: python3 scripts/dependency-lock.py

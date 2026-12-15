@@ -1,0 +1,55 @@
+{
+ "desc": "Luigi's partners join (M3), 'from the start' (luigi_met_all): story 112 with only Goombella joined: all six join at once regardless of their hosts, quietly (no scene, no talk, no wait NPC), at the first field frame. Shot: room. Needs portLuigiJoinRegister() called from portLuigiPartnerRegister (M1's luigi_partners_pc.c) and the friends' setting headless (M1); if headless can't run the talk yet, the row waits for headless.",
+ "groups": [
+  "luigi_partners",
+  "lpm",
+  "lpm_join"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "0",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "112",
+  "TTYD_PARTY": "1"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1,
+  "luigi_met_all": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot room",
+  "wait 60",
+  "where npcs",
+  "end"
+ ],
+ "log_must": [
+  "^\\[luigi\\] Blooey joined \\(start\\)$",
+  "^\\[luigi\\] Jerry joined \\(start\\)$",
+  "^\\[luigi\\] Torque joined \\(start\\)$",
+  "^\\[luigi\\] Hayzee joined \\(start\\)$",
+  "^\\[luigi\\] Screamy joined \\(start\\)$",
+  "^\\[luigi\\] Patty joined \\(start\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "walk_to \\S+: not reached",
+  "no floor at",
+  "\\[luigi\\] \\S+ joined \\(talk\\)",
+  "\\[luigi\\] join: \\S+ waits in",
+  "\\[luigi\\] join: notice"
+ ],
+ "timeout": 360,
+ "backend": "headless"
+}

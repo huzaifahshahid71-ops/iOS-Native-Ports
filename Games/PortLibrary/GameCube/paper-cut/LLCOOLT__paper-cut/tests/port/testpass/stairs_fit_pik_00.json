@@ -1,0 +1,47 @@
+{
+ "desc": "Remake rooms, the stairs fit (REMAKE_ROOMS_SPEC 10, R19): by the train: Poshley Heights' station (pik_00). GameCube collision stays the only collision; the drawn treads move onto the GameCube ramp (drawn only) and the game's stairs report (remake_autofit.inc stairsReport, measured with the feet probe on the drawn mesh) must find every staircase ok: no cell where the feet as drawn float over a tread by more than the limit (6, or half the ramp's span over one tread) or sink into it by more than 1. Its twin with TTYD_REMAKE_AUTOFIT_STAIRS=0 shows the old numbers",
+ "groups": [
+  "stairs_fit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "pik_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_WINDOW_SIZE": "640x480",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_ROOMS_DEV": "1",
+  "TTYD_REMAKE_FEETLOG": "1",
+  "TTYD_REMAKE_STAIRS_REPORT": "1"
+ },
+ "settings": {
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "remake_look": 1,
+  "remake_rooms": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1
+ },
+ "input": [
+  "wait_map pik_00 900",
+  "wait 120",
+  "shot stairs",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] pik_00: autofit: stairs fit: \\d+ staircases ok, 0 over",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^\\[remake3d\\] pik_00: autofit: stairs \\d+ at .*: over$",
+  "\\*\\*\\* crash",
+  "OSPanic"
+ ],
+ "timeout": 420
+}

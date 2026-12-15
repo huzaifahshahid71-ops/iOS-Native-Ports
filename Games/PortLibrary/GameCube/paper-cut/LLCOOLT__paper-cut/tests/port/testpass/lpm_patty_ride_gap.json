@@ -1,0 +1,105 @@
+{
+ "desc": "Luigi's partners: Patty (member 34) on Yoshi's engine does Yoshi's flutter gap. The full run's segment 89d (las_21, the floating blocks) from its checkpoint: las_19's switch2 drops 19blk2, back in las_21 partner 4 out is Patty; X standing by the arrival shelf with the 100 gap (x -300..-200, at -120) ahead is his Spin Ride (the gap ahead makes it a ride, not his Hop), the game's own yoshi_use on his entry; the run-up and A held from 19blk1's edge: his hover over the gap onto the stairs (x -200..-131, -120)",
+ "groups": [
+  "luigi_partners",
+  "luigi_partners_patty"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "89d_floating_blocks"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "89d_floating_blocks"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_STORY_WATCH": 120,
+  "TTYD_GOD_POWER": 3,
+  "TTYD_AUTO_CHOICE": "pc_cj_rows:1",
+  "TTYD_WATCHDOG": 60,
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci"
+ },
+ "settings": {
+  "pm64_partners": 0,
+  "luigi_partners": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "practice member 34 join",
+  "practice member 34 wear",
+  "practice member 34 show",
+  "press_until_control a 3000",
+  "where",
+  "where mobjs",
+  "walk_to -440 0 200 run",
+  "walk_to w_bero 900",
+  "press_until_control a 3000",
+  "where",
+  "walk_to 630 -45 300 run",
+  "walk_to 606 -45 100",
+  "jump_to 586 -45",
+  "jump_to 556 -45",
+  "jump_to 525 -45",
+  "jump_to 490 -45",
+  "where",
+  "walk_to 478 -45 100",
+  "hold left 4",
+  "wait 10",
+  "press b",
+  "wait 60",
+  "press_until_control a 600",
+  "where",
+  "where mobjs",
+  "walk_to 630 -45 900 run",
+  "walk_to e_bero_2 600",
+  "press_until_control a 3000",
+  "where",
+  "where mobjs",
+  "walk_to -560 0 300 run",
+  "walk_to -440 0 300 run",
+  "party 4",
+  "wait 40",
+  "press x",
+  "wait 40",
+  "walk_to -390 0 200 run",
+  "where",
+  "run_jump -305",
+  "where",
+  "wait 10",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] practice member 34 wear: joined 1, .*worn 1",
+  "^\\[patty\\] Spin Ride$",
+  "^\\[host_jobs\\] ride on the wearer's entry",
+  "^\\[input\\] where: map 'las_21', Mario at (-200|-1\\d\\d) -1[0-2]\\d "
+ ],
+ "log_must_not": [
+  "\\[tex\\] draw skipped",
+  "\\[eff\\] effect skipped",
+  "\\[story\\] STUCK",
+  "OSPanic",
+  "\\*\\*\\* crash",
+  "^\\[patty\\] Hop"
+ ],
+ "allow_failures": [
+  "input"
+ ],
+ "timeout": 900
+}

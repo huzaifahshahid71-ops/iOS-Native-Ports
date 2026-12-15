@@ -1,0 +1,36 @@
+{
+ "desc": "Remake music on a phone: the remake's soundtrack chosen (remake_music 1, saved: setup) with its folder unreadable (TTYD_REMAKE_MUSIC_DIR at a folder that is not there: setup, as an iPhone folder whose access was lost). The game's own music plays and the first track says why, once, on screen: the log's '[remake] soundtrack' line with the Remake music page's words. Before, it played the game's music without a word.",
+ "groups": [
+  "lab_remake_music",
+  "rmusic_phone"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 500,
+  "TTYD_REMAKE_MUSIC_DIR": "{out}/remake_folder_gone"
+ },
+ "settings": {
+  "remake_music": 1
+ },
+ "input": [
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[remake\\] folder: \\S*remake_folder_gone can't be read",
+  "^\\[remake\\] soundtrack: the remake's chosen, none of it to play \\(That folder can't be read\\. Pick it again\\.\\): the game's own music plays; said on screen$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "^\\[music\\] BGM_\\S+: Remake:"
+ ],
+ "timeout": 200
+}

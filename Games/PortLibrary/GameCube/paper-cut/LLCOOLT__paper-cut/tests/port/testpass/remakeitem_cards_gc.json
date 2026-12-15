@@ -1,0 +1,90 @@
+{
+ "desc": "Field items in the GameCube look, hei_00 (the twin of remakeitem_cards): a badge (Power Jump), a Star Piece, a Shine Sprite and a key (castle key 0x0C). Each dropped 40 units to Mario's right (drop_ahead) with Mario 100 units further right each time, so each still shows one item (all on one spot, the first coin hid the heart and flower: r64_itemfield1). Full-resolution stills (TTYD_SHOT_FINAL, 1280x960) as each lands and 6 frames on, to judge the card against the remake gallery: its way up and its aspect.",
+ "groups": [
+  "remake_look"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_LABS": "remake_icons,remake_models,remake_maps",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WINDOW_SIZE": "1280x960"
+ },
+ "settings": {
+  "remake_models_on": 0,
+  "remake_maps_on": 0,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "playable_luigi": 0
+ },
+ "input": [
+  "press_until_control b 900",
+  "goto -250 27 50",
+  "wait 20",
+  "drop_ahead 0xF0",
+  "wait 2",
+  "shot badge_0",
+  "wait 6",
+  "shot badge_1",
+  "wait 30",
+  "goto -150 27 50",
+  "wait 20",
+  "drop_ahead 0x7D",
+  "wait 2",
+  "shot starpiece_0",
+  "wait 6",
+  "shot starpiece_1",
+  "wait 30",
+  "goto -50 27 50",
+  "wait 20",
+  "drop_ahead 0x57",
+  "wait 2",
+  "shot shine_0",
+  "wait 6",
+  "shot shine_1",
+  "wait 30",
+  "goto 50 27 50",
+  "wait 20",
+  "drop_ahead 0x0C",
+  "wait 2",
+  "shot key_0",
+  "wait 6",
+  "shot key_1",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "badge_0",
+  "badge_1",
+  "starpiece_0",
+  "starpiece_1",
+  "shine_0",
+  "shine_1",
+  "key_0",
+  "key_1"
+ ],
+ "timeout": 900,
+ "log_must": [
+  "^\\[input\\] drop_ahead 0xf0 by Mario",
+  "^\\[input\\] drop_ahead 0x7d by Mario",
+  "^\\[input\\] drop_ahead 0x57 by Mario",
+  "^\\[input\\] drop_ahead 0xc by Mario",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)"
+ ]
+}

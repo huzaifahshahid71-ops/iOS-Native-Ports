@@ -1,0 +1,46 @@
+{
+ "desc": "upgrade: this release loads file 4 of 0.5.1's card (77_station, saved by 0.5.1): at the place and story 0.5.1 saved it (upgrade_check compares the where lines)",
+ "groups": [
+  "upgrade"
+ ],
+ "versions": [
+  "us"
+ ],
+ "user_from": "upgrade_060_slot3",
+ "user_gen": [
+  {
+   "script": "tools/port/mp_card.py",
+   "dest": "file4.gci",
+   "args": [
+    "@USA/Card A/01-G8ME-mariost_save_file.gci",
+    "--slot",
+    "3",
+    "--region",
+    "{version}"
+   ]
+  }
+ ],
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_LOAD_SAVE": "{out}/user/file4.gci",
+  "TTYD_LOAD_SAVE_SLOT": "3",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 3000
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 60",
+  "where",
+  "shot loaded",
+  "end"
+ ],
+ "expect_shots": [
+  "loaded"
+ ],
+ "log_must": [
+  "^\\[input\\] where: map '\\w+', Mario at",
+  "\\[warp\\] save file4\\.gci"
+ ],
+ "timeout": 300
+}

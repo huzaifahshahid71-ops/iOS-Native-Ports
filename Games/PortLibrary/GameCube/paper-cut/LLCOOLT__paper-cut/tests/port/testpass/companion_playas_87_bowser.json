@@ -1,0 +1,83 @@
+{
+ "desc": "GitHub #87 (AYN Thor, 0.5.1 EU, second screen on): with a pick other than Mario, the second screen's Start menu drew the pick on its Mario page, and luigi_pc.c's slots were put back after each of its frames, so every frame loaded the pick's model again into the menu's own 64-pose pool: full within a second, then a write through NULL in animPoseEntry (portLuigiUpdate from winMarioDisp). Here as Bowser: the menu on its Mario page, opened again 16 times (the coins changed); its pool back to 0 at every reopen, nothing fills, no crash",
+ "groups": [
+  "bugs",
+  "companion",
+  "crash",
+  "play_as",
+  "release"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_SET_skip_scenes": "1",
+  "TTYD_COMPANION_WINDOW": 1,
+  "TTYD_COMPANION_VIEW": "menu",
+  "TTYD_COMPANION_DUMP": 1,
+  "TTYD_COMPANION_TAB": 0,
+  "TTYD_LUIGI_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 12000
+ },
+ "settings": {
+  "playable_luigi": 3
+ },
+ "input": [
+  "wait 200",
+  "press_until_control b 900",
+  "wait 120",
+  "companion shot c00_open",
+  "coins 100",
+  "wait 150",
+  "coins 101",
+  "wait 150",
+  "coins 100",
+  "wait 150",
+  "coins 101",
+  "wait 150",
+  "coins 100",
+  "wait 150",
+  "coins 101",
+  "wait 150",
+  "coins 100",
+  "wait 150",
+  "coins 101",
+  "wait 150",
+  "coins 100",
+  "wait 150",
+  "coins 101",
+  "wait 150",
+  "coins 100",
+  "wait 150",
+  "coins 101",
+  "wait 150",
+  "coins 100",
+  "wait 150",
+  "coins 101",
+  "wait 150",
+  "coins 100",
+  "wait 150",
+  "coins 101",
+  "wait 150",
+  "companion shot c01_after",
+  "where",
+  "end"
+ ],
+ "timeout": 600,
+ "log_must": [
+  "\\[companion\\] window open",
+  "\\[companion\\] menu reopened: poses in use 0 of 64",
+  "\\[play-as\\] menu: Mario \\S+ 3 ",
+  "where: map 'gor_01'"
+ ],
+ "log_must_not": [
+  "\\*\\*\\* crash",
+  "\\[companion\\] menu reopened: poses in use [1-9]",
+  "\\[anim\\] pool full",
+  "\\[companion\\] menu: its pose pool holds"
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "desc": "Settings redesign, the Tattle Log's other logs by a finger: the Card players key tapped (its book: still tap_cards), This game tapped (the Tattle Log again: still tap_game). The GameCube menu look, a phone held sideways (touch build, 2532x1170). The taps are fingers on the window (dev finger, window fractions: through the touch controls' own hit test)",
+ "groups": [
+  "s3",
+  "s3_journal",
+  "s3_journal_tattle_tap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_QUIT_TO_LAUNCHER": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_GSWF": "64",
+  "TTYD_LABS": "all,-pm64_integration"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1
+ },
+ "build": "touch",
+ "timeout": 900,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log down 4 300",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "dev finger 0.2795 0.348 4",
+  "wait 60",
+  "shot tap_cards",
+  "dev finger 0.2795 0.269 4",
+  "wait 60",
+  "shot tap_game",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "tap_cards",
+  "tap_game"
+ ],
+ "log_must": [
+  "^\\[s3\\] journal: Tattle Log page Card players$",
+  "^\\[s3\\] journal: Tattle Log page This game$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "font: no glyph for",
+  "\\[flows\\] FAIL"
+ ]
+}

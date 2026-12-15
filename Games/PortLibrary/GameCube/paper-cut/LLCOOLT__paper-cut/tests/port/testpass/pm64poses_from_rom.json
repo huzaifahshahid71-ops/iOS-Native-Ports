@@ -1,0 +1,57 @@
+{
+ "desc": "The PM64 partners' poses made on the device from the player's own ROM: with the ROM linked (a fresh user folder), every partner's tables are made from our poses files with the ROM's sprite times and drawings filled in (pm64_poses_pc.cpp; nothing of them in the repository), then baked on its TTYD model, and Goombario is drawn posed in the field",
+ "groups": [
+  "pm64",
+  "pm64_paper_look",
+  "pm64poses"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 1,
+  "pm64_met_all": 1,
+  "pm64_paper_look": 1
+ },
+ "env": {
+  "TTYD_PM64_ROM": "{pm64rom}",
+  "TTYD_PM64_LOG": "1",
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1,2,3,4,5,6,7",
+  "TTYD_WHEEL_TEST": "9,90",
+  "TTYD_EXIT_FRAMES": 900
+ },
+ "input": [
+  "wait 160",
+  "shot posed",
+  "end"
+ ],
+ "expect_shots": [
+  "posed"
+ ],
+ "log_must": [
+  "\\[pm64\\] poses: goombario: [0-9]+ rows made with the linked ROM's sprites",
+  "\\[pm64\\] poses: kooper: [0-9]+ rows made with the linked ROM's sprites",
+  "\\[pm64\\] poses: bombette: [0-9]+ rows made with the linked ROM's sprites",
+  "\\[pm64\\] poses: parakarry: [0-9]+ rows made with the linked ROM's sprites",
+  "\\[pm64\\] poses: watt: [0-9]+ rows made with the linked ROM's sprites",
+  "\\[pm64\\] poses: sushie: [0-9]+ rows made with the linked ROM's sprites",
+  "\\[pm64\\] poses: lakilester: [0-9]+ rows made with the linked ROM's sprites",
+  "\\[pm64\\] poses: bow: [0-9]+ rows made with the linked ROM's sprites",
+  "\\[pm64\\] poses: c_kurio_pc: [0-9]+ rows posed",
+  "\\[pm64\\] poses: c_resaresa_pc: [0-9]+ rows posed",
+  "\\[pm64\\] models: 8 of 8 partners' TTYD models made from the disc",
+  "\\[pm64\\] Goombario in 1's place",
+  "\\[pm64\\] TTYD look: Goombario drawn as a TTYD model \\(field\\)$"
+ ],
+ "log_must_not": [
+  "\\[pm64\\] poses: .*couldn't be made",
+  "\\[pm64\\] poses: .*couldn't bake",
+  "\\[pm64\\] models: .*fails its check"
+ ],
+ "new": true,
+ "timeout": 200,
+ "start": "gor_01.s405.p1-2-3-4-5-6-7"
+}

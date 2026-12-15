@@ -1,0 +1,50 @@
+{
+ "desc": "upgrade, Labs carry-over: a 0.5.1 settings.txt has no lab_ lines (Labs did not exist), so item_wheel, bros_attacks, pm64_boss_places, pm64_haven_bosses and pm64_foes_fit take their 0.6.0 defaults (on: none of them read back off), not 'its switch was off'",
+ "groups": [
+  "upgrade"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "user_files": [
+  "tests/port/upgrade/0.5.1/upg060/settings.txt>settings.txt",
+  "tests/port/upgrade/0.4.1/card1.gci>USA/Card A/01-G8ME-mariost_save_file.gci"
+ ],
+ "env": {
+  "TTYD_LABS": null,
+  "TTYD_LOAD_SAVE": "{out}/user/USA/Card A/01-G8ME-mariost_save_file.gci",
+  "TTYD_LOAD_SAVE_SLOT": "0",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 8000,
+  "TTYD_SETTINGS_DUMP": "{out}/settings_dump.txt"
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control a 3000",
+  "wait 120",
+  "where",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "^settings: .* left out",
+  "^settings: no room",
+  "^\\[labs\\] .* its switch is gone, and was off"
+ ],
+ "file_must": {
+  "settings_dump.txt": [
+   "(?m)^extra\titem_wheel\t1\t"
+  ]
+ },
+ "timeout": 300,
+ "file_must_not": {
+  "settings_dump.txt": [
+   "(?m)^extra\t(bros_attacks|pm64_boss_places|pm64_haven_bosses|pm64_foes_fit)\t0\t",
+   "(?m)^extra\titem_wheel\t0\t"
+  ]
+ }
+}

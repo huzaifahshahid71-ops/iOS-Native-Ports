@@ -1,0 +1,92 @@
+{
+ "desc": "Rawk Hawk in the locker room (rawk_hawk_locker on), through its transitions after the ending: in tou_08 he is set, a talk opened and closed, the Start menu opened and closed with him in the room; Mario leaves by the north door (n_bero, to tou_04) and comes back (Practice's warp to tou_08's n_bero, the way tou_04's s_bero_6 comes in): he is set again, clear of the bed; a game state saved and loaded in the room (the room rebuilt): he is there again",
+ "groups": [
+  "grad_d",
+  "grad_rawk_hawk_locker",
+  "grad_d_transitions",
+  "t_postgame"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MESSAGE_LOG_PRINT": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "fast_travel": 1,
+  "pg_rawk_hawk": 1
+ },
+ "start": "tou_08.s405.p1-2-3",
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot clip_start",
+  "where npcs",
+  "shot room_1",
+  "walk_to npc pg_rawk_hawk",
+  "until still 600",
+  "wait 10",
+  "press a",
+  "wait 90",
+  "press a",
+  "wait 60",
+  "press a",
+  "wait 60",
+  "expect control 600",
+  "press_until_menu start 600",
+  "wait 60",
+  "press b",
+  "wait 40",
+  "shot menu_closed",
+  "walk_to n_bero 900",
+  "wait_map tou_04 900",
+  "until still 600",
+  "wait 60",
+  "shot lobby",
+  "practice warp tou_08 n_bero",
+  "wait_map tou_08 900",
+  "until still 600",
+  "wait 60",
+  "where npcs",
+  "shot room_2",
+  "state save 1",
+  "wait 30",
+  "state load 1",
+  "wait 120",
+  "until still 600",
+  "where npcs",
+  "shot room_3",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 400,
+ "expect_shots": [
+  "clip_start",
+  "room_1",
+  "menu_closed",
+  "lobby",
+  "room_2",
+  "room_3",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[postgame\\] pg_rawk_hawk set in tou_08",
+  "\\[worldnpc\\] pg_rawk_hawk in tou_08 at .*: clear",
+  "\\[message log\\] .*Yo, champ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[worldnpc\\] OVERLAP pg_rawk_hawk",
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for",
+  "\\*\\*\\* crash"
+ ]
+}

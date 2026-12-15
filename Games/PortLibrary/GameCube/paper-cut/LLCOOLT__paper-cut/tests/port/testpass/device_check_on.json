@@ -1,0 +1,50 @@
+{
+ "desc": "Device check: asked as the game plays in Rogueport's plaza (TTYD_DEVICE_CHECK_START), its short parts measured, the result card over the held game (device_check), Keep mine: the player's settings as before",
+ "groups": [
+  "device_check"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "settings": {
+  "supersample": 0,
+  "bloom": 1
+ },
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 2400,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_DEVICE_CHECK_START": "1",
+  "TTYD_DEVICE_CHECK_TEST": "120"
+ },
+ "input": [
+  "wait 1500",
+  "shot after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[device check\\] asked: up to [23] parts",
+  "^\\[device check\\] part 1 of [23]$",
+  "^\\[device check\\] part 1: .* fps",
+  "^\\[device check\\] verdict [0-3]: suggests part [1-3]",
+  "^\\[device check\\] kept the player's own$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "device_check",
+  "after"
+ ],
+ "file_must": {
+  "user/settings.txt": [
+   "(?m)^bloom=1$"
+  ]
+ }
+}

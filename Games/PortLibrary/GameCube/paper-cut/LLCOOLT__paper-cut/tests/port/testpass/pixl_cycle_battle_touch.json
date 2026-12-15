@@ -1,0 +1,81 @@
+{
+ "desc": "The battle's Change Partner with Pixls (touch controls): Koops out in the Rogueport Sewers; Mario's ring to Tactics, Change Partner: Goombella, Tippi, Tiptron, Koops, Thoreau, Barry (Thudley and Cudge on Bobbery and Vivian since the spread), each Pixl with its own icon; down to Barry and A: Barry in Koops's place",
+ "groups": [
+  "pixl_cycle",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "2,1",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}",
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_GOD": 1,
+  "TTYD_FOE_HP": 999,
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "pm64_join": 0,
+  "pm64_partners": 0,
+  "spm_pixl_on_1": 0,
+  "spm_pixl_on_2": 0,
+  "background_input": 1
+ },
+ "input": [
+  "wait 160",
+  "battle 25",
+  "wait_seq 4 1500",
+  "dev until battle menu mario 3000",
+  "dev wait 30",
+  "shot clip_start",
+  "dev touch stick-left 4",
+  "dev wait 30",
+  "shot ring_tactics",
+  "dev touch a 4",
+  "dev wait 30",
+  "dev touch a 4",
+  "dev wait 40",
+  "shot partner_list",
+  "dev touch stick-down 4",
+  "dev wait 20",
+  "dev touch stick-down 4",
+  "dev wait 20",
+  "shot barry_row",
+  "dev touch a 4",
+  "dev wait 240",
+  "shot changed",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "ring_tactics",
+  "partner_list",
+  "barry_row",
+  "changed"
+ ],
+ "log_must": [
+  "^\\[pixl\\] battle: Barry in 2's place"
+ ],
+ "log_must_not": [
+  "\\[flows\\] (FAIL|STUCK)",
+  "font: no glyph for"
+ ],
+ "timeout": 500,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 4000,
+  "window": "640x480",
+  "feature": "Pixls: the battle's Change Partner",
+  "shows": "the Pixl rows, Barry picked"
+ },
+ "build": "touch"
+}

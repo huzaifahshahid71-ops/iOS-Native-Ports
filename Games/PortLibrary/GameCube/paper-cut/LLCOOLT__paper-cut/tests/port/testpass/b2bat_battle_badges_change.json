@@ -1,0 +1,79 @@
+{
+ "desc": "Badges in battle, Change them (on here; See them is the default): HP Plus and Power Plus worn; a fight, Tactics lists Badges last (up from its top); A opens every badge Mario has, worn first, with BP left; A takes the first worn one off (BP back), B leaves with the change made: the turn is used (Mario waits), HP no more than the new most, and the partner's menu comes next. Stills: Tactics with Badges, the list, the list after the change, the partner's turn",
+ "groups": [
+  "battle_aids",
+  "ballot2_battle",
+  "b2bat_battle_badges"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_GOD": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_BADGES": "0x116,0x104",
+  "TTYD_BP": "15"
+ },
+ "settings": {
+  "battle_log": 0,
+  "audience_notes": 0,
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "battle_badges": 2
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait 20",
+  "wait_command mario 3000",
+  "wait 30",
+  "press left",
+  "wait 30",
+  "press a",
+  "wait 30",
+  "press up",
+  "wait 20",
+  "shot tactics_badges",
+  "press a",
+  "wait 30",
+  "shot list",
+  "press a",
+  "wait 20",
+  "shot changed",
+  "press b",
+  "wait 60",
+  "wait_command partner 3000",
+  "wait 30",
+  "shot partner_turn",
+  "end"
+ ],
+ "log_must": [
+  "^\\[rule\\] battle_badges on: Tactics lists Badges \\(change them\\)",
+  "^\\[badges\\] open: 2 badges Mario has, change them$",
+  "^\\[badges\\] take off: .*\\(BP -?[0-9]+/[0-9]+\\)$",
+  "^\\[badges\\] close: a change made, the turn used$",
+  "^\\[badges\\] Mario: HP [0-9]+/[0-9]+, FP [0-9]+/[0-9]+$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "tactics_badges",
+  "list",
+  "changed",
+  "partner_turn"
+ ]
+}

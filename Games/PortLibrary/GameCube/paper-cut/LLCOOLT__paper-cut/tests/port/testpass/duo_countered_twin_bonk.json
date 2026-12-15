@@ -1,0 +1,47 @@
+{
+ "desc": "Duo moves on a foe whose counter hurts the attacker (TTYD_AUTO_BROS_COUNTERED: Twin Bonk on the Spiky Goomba): the counter ends the move and the battle goes on, no hang",
+ "groups": [
+  "duo",
+  "team_attacks"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_FOE_HP": 20,
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_AUTO_DUO": "twin_bonk",
+  "TTYD_P1_PRESS": "a@ac,b@acb",
+  "TTYD_AUTO_BROS_COUNTERED": 1
+ },
+ "settings": {
+  "duo_moves": 2,
+  "ac_attack_assist": 0
+ },
+ "input": [
+  "wait 60",
+  "battle 0",
+  "wait_seq 4 1200",
+  "wait_command any 1500",
+  "wait_duo 1 3000",
+  "wait_command any 3000",
+  "end"
+ ],
+ "log_must": [
+  "^\\[duo\\] twin_bonk \\(",
+  "countered",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\bassert"
+ ],
+ "timeout": 600,
+ "new": true,
+ "start": "hei_01.s70.x0ac069"
+}

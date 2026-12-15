@@ -1,0 +1,84 @@
+{
+ "desc": "Roguelike online, a race (Aurora, no window; docs/ROGUELIKE.md \"Online\", R10): two games in a relay room playing together on the full run's segment 3 checkpoint; the host starts a race (TTYD_ROGUE_NET=race: seed 778, 3 floors, Easy), both games play the same run each on their own, the guest's draft slower (TTYD_ROGUE_PICK 60 on the host, 600 on the guest) so the host wins first: its win ends the guest's run (\"Another player won the race\", the run left), and the race is over for everyone",
+ "groups": [
+  "mpparty"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/mp_card.py",
+   "dest": "start.gci",
+   "args": [
+    "tests/port/full_run/checkpoints/{version}/03_sewers.sav",
+    "--region",
+    "{version}",
+    "--card"
+   ]
+  }
+ ],
+ "env": {
+  "TTYD_RESULTS_PICK": "leave",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_TURNS": 200,
+  "TTYD_GOD": "1",
+  "TTYD_GOD_POWER": "10",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_STORY_WATCH": "1200",
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "press_until_control a 3000",
+     "wait_peer coop 6000",
+     "wait 10000",
+     "wait 600"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": 1,
+     "TTYD_ROGUE_NET": "race,778,3,0",
+     "TTYD_ROGUE_PICK": "60"
+    },
+    "log_must": [
+     "\\[roguenet\\] a race started here: seed 778, 3 floors, difficulty 0",
+     "\\[rogue\\] run over: won on floor 3 of 3",
+     "\\[roguenet\\] this game's race run is over \\(won on floor 3\\): told the others",
+     "\\[roguenet\\] player 2's run: floor \\d of 3, left"
+    ]
+   },
+   {
+    "role": "guest",
+    "backend": "offscreen",
+    "input": [
+     "wait_seq 2 3000",
+     "wait_peer here 6000",
+     "wait 10600"
+    ],
+    "env": {
+     "TTYD_SYNC_AT": 400,
+     "TTYD_ROGUE_PICK": "600"
+    },
+    "log_must": [
+     "\\[roguenet\\] the host started a race: seed 778, 3 floors, difficulty 0",
+     "\\[roguenet\\] player 1 won the race: this run ends",
+     "\\[rogue\\] run over: left on floor [1-3] of 3",
+     "\\[roguenet\\] the versus run is over for everyone: playing together again"
+    ]
+   }
+  ]
+ },
+ "log_must_not": [
+  "\\[roguenet\\] the host's start refused here"
+ ],
+ "timeout": 1200
+}

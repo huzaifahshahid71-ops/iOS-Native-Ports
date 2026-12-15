@@ -1,0 +1,48 @@
+{
+ "desc": "Character packs for partners (ballot 2 #70): two broken partner packs (tools/port/char_pack_broken.py: a Play as pack's key, pronouns=, in Goombella's pack; a stand-in for an animation Goombella hasn't) are refused with a plain message naming the line or the name; the good partner template beside them still loads as her skin; the game plays on",
+ "groups": [
+  "charpack"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "headless",
+ "user_files": [
+  "examples/character_packs/cutout_goombella>mods/cutout_goombella"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/char_pack_broken.py",
+   "args": [
+    "partner_mario_key"
+   ],
+   "dest": "mods/broken_partner_mario_key"
+  },
+  {
+   "script": "tools/port/char_pack_broken.py",
+   "args": [
+    "partner_standin"
+   ],
+   "dest": "mods/broken_partner_standin"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 600
+ },
+ "input": [
+  "wait 300",
+  "end"
+ ],
+ "log_must": [
+  "^\\[charpack\\] broken_partner_mario_key refused: character.txt line \\d+: a partner's pack has no pronouns \\(Play as packs only\\)",
+  "^\\[charpack\\] broken_partner_standin refused: standin.PKR_NOPE_1: goombella has no animation of that name",
+  "^\\[charpack\\] example.cutout_goombella \\(cutout_goombella, Cut-out\\) loaded: dresses goombella",
+  "^\\[charpack\\] 3 character packs, 1 loaded$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 200
+}

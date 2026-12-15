@@ -1,0 +1,86 @@
+{
+ "desc": "Wardrobe saved looks (#29): the Start menu's Wardrobe tab (five rights from Mario), past Looks and the outline, down to Save this look, A saves Look 1 (Mario's colours as they are); up to Cap and shirt, right changes it; down to Look, right wears Look 1 again (quick-switch): the cap back to its own colour. Shots: saved, changed, worn",
+ "groups": [
+  "wardrobe",
+  "menus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 2000
+ },
+ "input": [
+  "wait 300",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right wardrobe 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "wait 30",
+  "shot saved",
+  "press up",
+  "wait 10",
+  "press up",
+  "wait 10",
+  "press up",
+  "wait 10",
+  "press up",
+  "wait 10",
+  "press up",
+  "wait 10",
+  "press right",
+  "wait 30",
+  "shot changed",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press right",
+  "wait 30",
+  "shot worn",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "saved",
+  "changed",
+  "worn"
+ ],
+ "log_must": [
+  "\\[wardrobe\\] look 1 saved: Look 1 \\(pick 0, costume 0\\)",
+  "\\[wardrobe\\] look 1 worn: Look 1$",
+  "^\\[burst\\] \\S*clip_end: until frame"
+ ],
+ "timeout": 240,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "Wardrobe saved looks",
+  "shows": "the whole scenario, from its start to its end"
+ },
+ "start": "gor_01.s405"
+}

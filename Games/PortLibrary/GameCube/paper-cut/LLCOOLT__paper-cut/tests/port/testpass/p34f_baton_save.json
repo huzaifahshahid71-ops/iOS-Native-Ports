@@ -1,0 +1,64 @@
+{
+ "desc": "Players 3 and 4's ability baton, save safety (T14): Goombella out, Yoshi joined; player 3's companion is Yoshi. Player 3's X trades places: Yoshi comes out as Mario's partner and the ride starts at once (Mario on Yoshi), Goombella stands in player 3's place. The file is saved while the trade stands (Mario riding): the trade goes back first, at once (Goombella Mario's partner, player 3's Yoshi again), then the save is written. Loaded again (quick resume's Continue): Goombella is Mario's partner, player 3's companion Yoshi, no trade. Shots: traded (Mario on Yoshi), saved, reloaded",
+ "groups": [
+  "coop",
+  "p34_field",
+  "p34"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "21",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1,4",
+  "TTYD_SET_second_player": "1",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "background_input": 1,
+  "quick_resume": 1,
+  "coop_moves": 1
+ },
+ "input": [
+  "pad 3 none",
+  "wait 120",
+  "where coop 600",
+  "pad 3 x",
+  "wait 60",
+  "where coop",
+  "shot traded",
+  "save",
+  "wait 60",
+  "where coop",
+  "shot saved",
+  "resume_continue",
+  "wait_seq 2 3000",
+  "press_until_control b 1500",
+  "wait 120",
+  "where coop",
+  "shot reloaded",
+  "end"
+ ],
+ "expect_shots": [
+  "traded",
+  "saved",
+  "reloaded"
+ ],
+ "timeout": 400,
+ "log_must": [
+  "player 3's companion comes \\(16\\)",
+  "^\\[coop\\] baton: P3 takes the partner's place \\(4\\), P2 walks 13$",
+  "\\[coop\\] baton: P3 takes the partner's place(?s:.*)\\[coop\\] baton: P3 gives the partner's place back \\(save\\): Mario's partner 1, P3's companion 16(?s:.*)\\[savefiles\\] file \\w+ saved",
+  "\\[savefiles\\] file \\w+ saved(?s:.*)player 3's companion comes \\(16\\)"
+ ],
+ "log_must_not": [
+  "\\[coop\\] baton: P3's X refused",
+  "\\[savefiles\\] file \\w+ saved(?s:.*)\\[coop\\] baton: P3 takes",
+  "OSPanic",
+  "\\bassert"
+ ]
+}

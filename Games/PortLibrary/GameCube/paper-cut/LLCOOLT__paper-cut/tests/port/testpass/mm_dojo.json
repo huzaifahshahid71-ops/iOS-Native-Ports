@@ -1,0 +1,88 @@
+{
+ "desc": "Modes matrix: Action-command dojo started from the Start menu's Modes hub (Battles > Enter the dojo), played to its end; the review clip from the menu opening",
+ "groups": [
+  "modes_matrix",
+  "mm_func"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_ACHIEVEMENT_FILE": "1",
+  "TTYD_MODERUN": "1",
+  "TTYD_MODERUN_EXIT": "900",
+  "TTYD_PAUSE_ROW": "Modes/Battles/Enter the dojo",
+  "TTYD_EXIT_FRAMES": 200000,
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_BATTLE_ASSIST": 0,
+  "TTYD_AUTO_BATTLE_TURNS": "200",
+  "TTYD_GOD": "1",
+  "TTYD_MODERUN_LEAVE": "4000",
+  "TTYD_RESULTS_PICK": "leave"
+ },
+ "settings": {
+  "background_input": 1,
+  "achievements": 1,
+  "skip_scenes": 1,
+  "skip_any_scene": 1,
+  "battle_speed": 2
+ },
+ "input": [
+  "wait 240",
+  "goto -170 0 160",
+  "wait 10",
+  "shot clip_start",
+  "press start",
+  "wait 60",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 90",
+  "shot 01_page",
+  "press a",
+  "wait 20",
+  "press a",
+  "wait_seq 4 4000",
+  "wait_command mario 4000",
+  "wait_command partner 4000",
+  "wait_command mario 4000",
+  "wait_command partner 4000",
+  "wait 10",
+  "shot 02_dojo",
+  "wait_seq 2 30000",
+  "until still 1200",
+  "wait 20",
+  "shot clip_end",
+  "wait 1200",
+  "wait 3000",
+  "end"
+ ],
+ "expect_shots": [
+  "01_page"
+ ],
+ "log_must": [
+  "\\[dojo\\] started from gor_01",
+  "\\[dojo\\] [a-z]+: (in time|early|late|too long|no press|mashed|done|missed)",
+  "\\[dojo\\] ended",
+  "\\[moderun\\] Action-command dojo started",
+  "\\[moderun\\] Action-command dojo over after",
+  "\\[moderun\\] control back after Action-command dojo: ",
+  "\\[moderun\\] check after Action-command dojo: .*story same",
+  "\\[moderun\\] done"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "max_mb": 12,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Action-command dojo",
+  "shows": "Start menu > Modes > Battles > Enter the dojo -> its end"
+ }
+}

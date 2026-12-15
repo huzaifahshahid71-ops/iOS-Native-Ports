@@ -1,0 +1,72 @@
+{
+ "desc": "Gameplay matrix, off: Gameplay > Console-accurate mode turned off from its row in the Start menu ($TTYD_PAUSE_ROW puts the cursor there), the menu closed; then every setting that changes play locked (a section of the full settings page (its ImGui switch, focused by name)) [OPEN: staging not settled]",
+ "groups": [
+  "gameplay_matrix",
+  "gm_off",
+  "gm_open"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_EXIT_FRAMES": 60000,
+  "TTYD_SETTINGS_SEARCH": "Console-accurate mode",
+  "TTYD_SETTINGS_FOCUS": "Console-accurate mode",
+  "TTYD_SETTINGS_TABS_LOG": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "console_accurate": 1
+ },
+ "input": [
+  "wait 240",
+  "press_until_control b 1500",
+  "wait 30",
+  "shot clip_start",
+  "dev pad 1 attach",
+  "dev wait 60",
+  "key F1 4",
+  "wait 90",
+  "shot 01_row",
+  "dev pad 1 south 2",
+  "dev wait 20",
+  "wait 30",
+  "shot 02_set",
+  "key Escape 4",
+  "wait 90",
+  "where",
+  "wait 60",
+  "shot clip_end",
+  "wait 120",
+  "end"
+ ],
+ "expect_shots": [
+  "01_row",
+  "02_set"
+ ],
+ "log_must": [
+  "^\\[settings\\] focus: Console\\-accurate\\ mode$",
+  "^\\[console\\] console-accurate mode off: "
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Console-accurate mode (off)",
+  "shows": "Start menu > Settings > Gameplay > Console-accurate mode turned off -> every setting that changes play locked"
+ },
+ "file_must_not": {
+  "user/settings.txt": [
+   "(?m)^console_accurate=1$"
+  ]
+ }
+}

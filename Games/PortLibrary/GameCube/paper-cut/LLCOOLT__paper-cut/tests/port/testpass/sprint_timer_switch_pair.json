@@ -1,0 +1,43 @@
+{
+ "desc": "Sprint held (200 %) while one of Petal Meadows' timer switches counts (hei_00's sw_1 hit, story 32, before Koops joins): Mario walks at his own speed until the countdown ends, so he alone can't reach sw_2 in time and the way to Hooktail Castle stays shut (angel_150: Sprint pressed both switches, the story jumped past Koops's joining and he was lost). Mario stands on sw_1's own bank, west of it (-70 27 0, on the floor, as coop_p2_b_timer_switch: at y 10 he started under it and fell to the way in).",
+ "groups": [
+  "gameplus"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_00",
+  "TTYD_STORY": "32",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_PARTY": "1",
+  "TTYD_WALK_BOOST_HELD": "1",
+  "TTYD_EXIT_FRAMES": 1500
+ },
+ "settings": {
+  "walk_boost": 1,
+  "walk_boost_speed": 200
+ },
+ "input": [
+  "wait 60",
+  "goto -70 27 0",
+  "wait 30",
+  "mobj_hit sw_1",
+  "wait 20",
+  "stick -127 0 30",
+  "wait 300",
+  "where",
+  "end"
+ ],
+ "timeout": 300,
+ "log_must": [
+  "\\[input\\] mobj_hit: sw_1",
+  "\\[gameplus\\] walk boost: off while a timer switch pair counts \\(player 1\\)",
+  "\\[input\\] where: map 'hei_00', .*story 32,"
+ ],
+ "log_must_not": [
+  "story 34"
+ ]
+}

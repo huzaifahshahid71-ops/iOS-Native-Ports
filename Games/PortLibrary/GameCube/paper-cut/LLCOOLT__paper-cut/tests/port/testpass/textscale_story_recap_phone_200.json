@@ -1,0 +1,105 @@
+{
+ "desc": "Text scale (0.6.0, port/include/port/text_scale.h): the story recap card (grown with its letters) on an iPhone held sideways (2532x1170 at 460 ppi) at Large text 200%. Judge: every label readable and inside its panel, no row over another, nothing past the screen's edges or across a book's spine; at 200 % the letters plainly larger than at 100 %.",
+ "groups": [
+  "grad_e",
+  "grad_recap",
+  "grad_e_en",
+  "textscale"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "150",
+  "TTYD_PARTY": "1,2,5,4",
+  "TTYD_EXIT_FRAMES": 4000,
+  "TTYD_LABS": "recap",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1,
+  "widescreen": 1,
+  "large_text": 4
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "dev expect menu open",
+  "wait 60",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log up recap 300",
+  "wait 30",
+  "shot journal_recap_row",
+  "press a",
+  "wait_page 300",
+  "wait 40",
+  "press y",
+  "wait 40",
+  "press a",
+  "wait 150",
+  "shot recap_page1",
+  "press a",
+  "wait 40",
+  "shot recap_page2",
+  "press a",
+  "wait 40",
+  "shot recap_page3",
+  "press left",
+  "wait 40",
+  "press b",
+  "wait 60",
+  "shot recap_closed",
+  "through stick 60 0",
+  "expect control 90",
+  "release",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "journal_recap_row",
+  "recap_page1",
+  "recap_page2",
+  "recap_page3",
+  "recap_closed",
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[recap\\] asked for from the Journal",
+  "^\\[recap\\] built: story 150, chapter 3, map gor_01",
+  "^\\[recap\\] shown \\(from the Journal\\)",
+  "^\\[recap\\] page 3",
+  "^\\[recap\\] closed \\(skipped, on page 2\\)",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[flows\\] ok: menu open",
+  "^\\[s3\\] journal: progress: Recap page$",
+  "^\\[s3\\] journal: progress: Recap asked$"
+ ],
+ "log_must_not": [
+  "\\[input\\] FAIL",
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "feature": "\"Previously on...\"",
+  "shows": "the whole scenario, from its start to its end"
+ }
+}

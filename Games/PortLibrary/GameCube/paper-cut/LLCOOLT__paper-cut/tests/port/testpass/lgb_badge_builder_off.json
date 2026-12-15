@@ -1,0 +1,72 @@
+{
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_BADGE_BUILD": "$:200:10:20",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_LABS": "badge_builder",
+  "TTYD_PAUSE_ROW": "Extras/New badges and dishes/Fuse badges"
+ },
+ "settings": {
+  "badge_builder": 0
+ },
+ "timeout": 600,
+ "desc": "Labs B, badge_builder off by its own row: the Settings tab on Fuse badges set Off (the still on it), the room plays as before",
+ "groups": [
+  "labs_b",
+  "labs_b_badge_builder",
+  "labs_b_off"
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 120",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot row",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 3 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press x",
+  "wait 30",
+  "shot badges_x",
+  "through stick 0 100",
+  "press_until_control b 600",
+  "wait 30",
+  "expect control 150",
+  "release",
+  "wait 30",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "row",
+  "badges_x"
+ ],
+ "log_must": [
+  "\\[pause\\] row 'Extras/New badges and dishes/Fuse badges': the cursor on it",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[badgebuild\\] (combined|split)",
+  "\\[pause\\] set Fuse badges: "
+ ],
+ "transition_exempt": "an OFF pass: the room as before, the Lab's own run plays it through",
+ "start": "gor_01.s405.xc659f0"
+}

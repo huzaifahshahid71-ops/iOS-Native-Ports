@@ -1,0 +1,57 @@
+--- a/src/runtime/platform.cpp
++++ b/src/runtime/platform.cpp
+@@ -134,8 +134,13 @@
+   FaultContext f;
+ #if defined(_WIN32)
+   const auto* c = static_cast<const CONTEXT*>(uc);
++#if defined(__aarch64__) || defined(_M_ARM64)
++  f.pc = uintptr_t(c->Pc);
++  f.caller = uintptr_t(c->Lr);  // link register
++#else
+   f.pc = uintptr_t(c->Rip);
+   f.caller = *reinterpret_cast<const uintptr_t*>(c->Rsp);
++#endif
+   return f;
+ #elif defined(__SWITCH__)
+   (void)uc;  // no signals there
+@@ -269,7 +274,12 @@
+ bool RedirectToCall(void* uc, void (*fn)()) {
+ #if defined(_WIN32)
+   auto* c = static_cast<CONTEXT*>(uc);
++#if defined(__aarch64__) || defined(_M_ARM64)
++  c->Lr = c->Pc + 4;  // as on Darwin arm64: lr inside the faulting instruction
++  c->Pc = reinterpret_cast<DWORD64>(fn);
++#else
+   c->Rip = reinterpret_cast<DWORD64>(fn);
++#endif
+   return true;
+ #elif defined(__SWITCH__)
+   (void)uc;
+--- a/src/runtime/platform.h
++++ b/src/runtime/platform.h
+@@ -88,9 +88,10 @@
+ #elif defined(__aarch64__)
+   // FZ (24), RMode (22-23), the trap enables IDE (15) and IXE..IOE
+   // (8-12), and FEAT_AFP's NEP, AH and FIZ (0-2).
+-#if defined(__SWITCH__)
++#if defined(__SWITCH__) || defined(_WIN32)
+   // newlib's fegetenv packs FPCR's trap enables with the sticky FPSR flags
+-  // (bits 0-4), which are routinely set: read FPCR itself.
++  // (bits 0-4), which are routinely set; the UCRT's fenv_t holds its own
++  // encoding, not FPCR: read FPCR itself.
+   uint64_t fpcr;
+   __asm__ volatile("mrs %0, fpcr" : "=r"(fpcr));
+ #elif defined(__ANDROID__)
+--- a/src/runtime/process.cpp
++++ b/src/runtime/process.cpp
+@@ -16,6 +16,10 @@
+ #endif
+ 
+ #include <thread>
++#if defined(_WIN32)
++// MinGW's winpthreads (libc++'s <thread>, llvm-mingw's, does not bring it in, as libstdc++'s does)
++#include <pthread.h>
++#endif
+ #include <algorithm>
+ #include <cctype>
+ #include <cstdio>

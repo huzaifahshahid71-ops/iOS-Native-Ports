@@ -1,0 +1,77 @@
+{
+ "desc": "Mowz's Wardrobe colours (cosmetic_mowz_mask, cosmetic_mowz_cape set far from their own): following in the Rogueport Sewers (tik_01), on the Start menu's Party tab, and in a battle there (TTYD_COSMETIC_DUMP: each recoloured texture dumped with its spots counted)",
+ "groups": [
+  "cosmetics_look",
+  "cosmetics"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_STORY": "405",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_MAP": "tik_01",
+  "TTYD_PARTY": "7",
+  "TTYD_COSMETIC_DUMP": "{out}",
+  "TTYD_EXIT_FRAMES": 4000
+ },
+ "settings": {
+  "cosmetic_mowz_mask": 3,
+  "cosmetic_mowz_cape": 6
+ },
+ "input": [
+  "press_until_control b 900",
+  "wait 30",
+  "shot clip_start",
+  "stick 0 -127 30",
+  "wait 20",
+  "shot field_front",
+  "stick -127 0 40",
+  "wait 20",
+  "shot field_side",
+  "press start",
+  "wait 60",
+  "press_until_tab right 1 600",
+  "wait 30",
+  "shot party_tab",
+  "press b",
+  "wait 40",
+  "battle",
+  "wait_seq 4",
+  "wait_command mario 3600",
+  "wait 30",
+  "shot battle",
+  "stick -127 0 3",
+  "wait 20",
+  "shot battle_tactics",
+  "shot clip_end",
+  "wait 10",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "width": 480,
+  "dither": "light",
+  "feature": "Wardrobe: Mowz's colours",
+  "shows": "following in the field -> the Party tab -> in battle"
+ },
+ "expect_shots": [
+  "field_front",
+  "party_tab",
+  "battle"
+ ],
+ "log_must": [
+  "\\[cosmetics\\] dump ",
+  "^\\[input\\] frame \\d+: wait_command mario",
+  "^\\[burst\\] \\S*clip_end: until frame",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "font: no glyph for"
+ ],
+ "timeout": 420,
+ "new": true
+}

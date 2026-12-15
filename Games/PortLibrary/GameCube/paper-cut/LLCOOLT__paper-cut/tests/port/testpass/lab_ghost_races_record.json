@@ -1,0 +1,44 @@
+{
+ "desc": "Lab ghost_races: a replay recorded (its ghost track with it) from the full run's segment 5 checkpoint, out of Frankly's house and down the pipe to the sewers (tests/port/input/ghost_race_route.txt), saved after 4800 frames into the user folder's replays for lab_ghost_races_* (run this first in the same run)",
+ "groups": [
+  "labs_a",
+  "labs_a_play"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  },
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "05_blooper"
+   ],
+   "dest": "start.gci"
+  }
+ ],
+ "env": {
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_AUTO_CHOICE": "mac_0_121_02_yesno:1",
+  "TTYD_LOAD_SAVE": "{out}/user/start.gci",
+  "TTYD_REPLAY_RECORD": "1",
+  "TTYD_REPLAY_FRAMES": "4800",
+  "TTYD_REPLAY_EXIT": "1",
+  "TTYD_LABS": "ghost_races"
+ },
+ "input": "tests/port/input/ghost_race_route.txt",
+ "log_must": [
+  "^\\[replay\\] saved .*replays/.*\\.pcreplay \\(4800 frames\\)"
+ ],
+ "log_must_not": [
+  "no ghost"
+ ],
+ "timeout": 300
+}

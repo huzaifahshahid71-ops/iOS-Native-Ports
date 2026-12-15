@@ -1,0 +1,64 @@
+{
+ "desc": "Try a badge before you buy, off: Dazzle's trade as the game has it (tik_00, a finished file, 99 Star Pieces): Yes to a trade, A on the list's first badge, his own Yes/No (no Try it first); No (Down, A; a second Down stays on No): back to his list, B: his farewell, control back; no battle",
+ "groups": [
+  "b2qol"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "tik_00",
+  "TTYD_STORY": 405,
+  "TTYD_PARTY": "1",
+  "TTYD_GOD": 1,
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_STORY_KICK": "talk:rel_tik__starmaniac_talk",
+  "TTYD_STORY_KICK_AFTER": "300"
+ },
+ "settings": {
+  "badge_try": 0,
+  "skip_scenes": 1
+ },
+ "input": [
+  "wait 200",
+  "practice stat pieces 99",
+  "wait 100",
+  "press_until_choice a 2400",
+  "shot 01_trade",
+  "press a",
+  "press_until_holds a list 900",
+  "wait 20",
+  "shot 02_list",
+  "press a",
+  "press_until_choice a 900",
+  "shot 03_ask",
+  "press down",
+  "wait 10",
+  "press down",
+  "wait 10",
+  "press a",
+  "press_until_holds a list 900",
+  "wait 20",
+  "press b",
+  "press_until_control a 900",
+  "wait 30",
+  "shot 07_after",
+  "end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "\\[input\\] FAIL",
+  "\\[badge try\\]"
+ ],
+ "timeout": 300,
+ "expect_shots": [
+  "03_ask",
+  "07_after"
+ ]
+}

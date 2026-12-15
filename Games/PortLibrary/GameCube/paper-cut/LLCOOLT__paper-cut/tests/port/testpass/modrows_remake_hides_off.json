@@ -1,0 +1,51 @@
+{
+ "desc": "modrows_remake_hides_on with Remake characters off: the mod's Mario (the GameCube model, its textures from the mod: [files] line) and no notice",
+ "groups": [
+  "modrows",
+  "mods",
+  "remake_anim"
+ ],
+ "versions": [
+  "us"
+ ],
+ "settings": {
+  "remake_models_on": 0
+ },
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_EXIT_FRAMES": 3000,
+  "TTYD_REMAKE_ROOT": "{remakedir}"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modrows_fixture.py",
+   "args": [
+    "remakechar",
+    "{tree}"
+   ],
+   "dest": "mods"
+  }
+ ],
+ "input": [
+  "wait_seq 2 3000",
+  "until still 900",
+  "wait 30",
+  "shot mario",
+  "end"
+ ],
+ "log_must": [
+  "^\\[files\\] a/a_mario- \\(\\d+ bytes\\) from mod test\\.modrows\\.remakechar: decoded",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "^\\[remake3d\\] \\S+: the mod .* drawn over by Remake characters"
+ ],
+ "expect_shots": [
+  "mario"
+ ],
+ "timeout": 300,
+ "new": true
+}

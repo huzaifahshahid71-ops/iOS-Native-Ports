@@ -1,0 +1,73 @@
+// Downhill Revived's APK (finding 091). The native libraries are prebuilt by
+// port/tools/build_host64.py --target android-arm64 and copied into src/main/jniLibs by port/android/build_apk.py,
+// which also adds SDL's Java sources (org.libsdl.app) and the icons; Gradle only packages and signs.
+//
+// Two build types: debug (debuggable, the debug key ANDROID_USER_HOME holds) for development, and
+// release (not debuggable, no R8: SDL's Java is reached from C through JNI by name, finding 143)
+// signed with the release key, named only by the environment (build_apk.py --release checks them):
+// DHD_ANDROID_KEYSTORE (the keystore file), DHD_ANDROID_KEYSTORE_PASS, DHD_ANDROID_KEY_ALIAS and
+// DHD_ANDROID_KEY_PASS. The key is kept by the maintainer, outside the repository.
+plugins {
+    id 'com.android.application'
+}
+
+def releaseKeystore = System.getenv('DHD_ANDROID_KEYSTORE')
+
+android {
+    namespace = "app.downhillrevived"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "app.downhillrevived"
+        minSdk = 29   // Android 10 (finding 191); build_apk.py's check_release reads it here
+        targetSdk = 35
+        versionCode = project.hasProperty('dhdVersionCode') ? project.dhdVersionCode.toInteger() : 1
+        versionName = project.hasProperty('dhdVersionName') ? project.dhdVersionName : "0.0"
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+    compileOptions {   // SDL's Java needs 8; 17 is what AGP 8.7 targets without warnings
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv('DHD_ANDROID_KEYSTORE_PASS')
+                keyAlias = System.getenv('DHD_ANDROID_KEY_ALIAS')
+                keyPassword = System.getenv('DHD_ANDROID_KEY_PASS')
+                // schemes v2 and v3, both asked for: v3 (Android 9 and later, so Android 10 too) allows
+                // a key rotation later on; with only v3 asked for AGP leaves out v2 (seen at minSdk 29
+                // and 30, findings 143, 191), and without it AGP signs v2 only. v2 as well keeps the
+                // APK readable by any installer or store that checks v2 only; v1 is off from minSdk 24.
+                // apksigner verify reports v2 only for API 24-27 (build_apk.py's check_release)
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            debuggable = true
+            jniDebuggable = true
+        }
+        release {
+            debuggable = false
+            jniDebuggable = false
+            minifyEnabled = false
+            shrinkResources = false
+            signingConfig = releaseKeystore ? signingConfigs.release : null
+        }
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false   // stored uncompressed and page-aligned: loaded from the APK
+            keepDebugSymbols += ['**/*.so']  // already stripped (build_host64.py keeps libmain.debug.so)
+        }
+    }
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}

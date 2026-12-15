@@ -1,0 +1,97 @@
+{
+ "desc": "Sticker Star's Lightbulb in battle, whole attack seen and heard (tik_01's ambush, the game linked): picked from the item list, its model out in a puff of smoke playing its animation, the attack landing, its fade; a clip from the pick to Mario back home, stills through it, the mix recorded and every logged sound effect and the music checked by the audio oracle (heard once, no gap, no doubled or looping cue). Watch: the Thing in its place at its size, facing the foes, textures whole, no effect left behind",
+ "groups": [
+  "ss_things",
+  "ss_things_battle",
+  "ssth_audit"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_MAP": "tik_01",
+  "TTYD_STORY": 405,
+  "TTYD_SS_SOURCE": "{ssdisc}",
+  "TTYD_ITEMS": "0x1E3",
+  "TTYD_EXIT_FRAMES": 5200,
+  "TTYD_SURROUND_WAV": "{out}/audio.wav",
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_SFX_LOG": 1
+ },
+ "settings": {
+  "ss_link": 1,
+  "ss_things": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 160",
+  "battle",
+  "until battle menu 1800",
+  "wait 20",
+  "press_until_holds left battle cursor=item 300",
+  "wait 10",
+  "press a",
+  "wait 40",
+  "shot item_list",
+  "press a",
+  "wait 30",
+  "shot target",
+  "press a",
+  "shot clip_start",
+  "wait 70",
+  "shot t070",
+  "wait 30",
+  "shot t100",
+  "wait 20",
+  "shot t120",
+  "wait 20",
+  "shot t140",
+  "wait 30",
+  "shot t170",
+  "wait 40",
+  "shot t210",
+  "wait 60",
+  "shot t270",
+  "wait 300",
+  "shot after",
+  "end"
+ ],
+ "clip": {
+  "from": "@clip_start",
+  "frames": 600,
+  "step": 2,
+  "width": 640,
+  "max_mb": 24,
+  "feature": "Sticker Star Things: Lightbulb",
+  "shows": "the Thing out, its attack, its fade"
+ },
+ "expect_shots": [
+  "item_list",
+  "t100",
+  "t140",
+  "after"
+ ],
+ "log_must": [
+  "\\[input\\] battle with ",
+  "^\\[ssthings\\] Lightbulb: model a/\\S+, animation ",
+  "^\\[ssthings\\] Lightbulb out on the stage \\(its model"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "STUCK",
+  "couldn't be made",
+  "\\*\\*\\* crash",
+  "TWICE: ",
+  "^\\[sfx\\] no such sound"
+ ],
+ "timeout": 300,
+ "audio_oracle": {
+  "music": true,
+  "sfx": true,
+  "sfx_missing_share": 1.0
+ }
+}

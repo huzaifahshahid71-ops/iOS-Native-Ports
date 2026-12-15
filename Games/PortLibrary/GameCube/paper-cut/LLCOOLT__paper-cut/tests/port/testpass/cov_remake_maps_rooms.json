@@ -1,0 +1,96 @@
+{
+ "desc": "Coverage 0.6.0, remake_maps: Remake maps on (saved: setup; the toggle itself is grad_remake_maps), Rogueport by pad: the plaza, walked through its east exit into the east side (gor_02), back to the plaza and through its south exit (the next room): each room drawn as the remake builds it (its model read, its objects placed, its light probed) with the GameCube's floor under Mario (the feet log: the GameCube floor and the remake's), a still per room",
+ "groups": [
+  "cov_060",
+  "lab_remake_maps"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODEL_LOG": "1",
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_LABS": null,
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_FEETLOG": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1,
+  "remake_models_on": 0,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 0,
+  "texture_remake_ui": 0,
+  "texture_remake_hud": 0,
+  "texture_remake_battle": 0,
+  "texture_remake_tattle": 0,
+  "playable_luigi": 0
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 30",
+  "shot clip_start",
+  "shot room1",
+  "walk_to e_bero 1800",
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "shot room2",
+  "walk_to w_bero 1800",
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "shot room1_back",
+  "walk_to s_bero 1800",
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 60",
+  "shot room3",
+  "shot clip_end",
+  "where",
+  "end"
+ ],
+ "expect_shots": [
+  "room1",
+  "room2",
+  "room1_back",
+  "room3"
+ ],
+ "log_must": [
+  "^\\[remake3d\\] placement: gor_01, \\d+ objects",
+  "^\\[remake3d\\] probes: gor_01, ",
+  "^\\[remake3d\\] placement: gor_02, \\d+ objects",
+  "^\\[remake3d\\] states gor_02 ",
+  "^\\[remake3d\\] placement: (?!gor_0[12],)\\S+, \\d+ objects",
+  "^\\[remake3d\\] feet at .*: gc floor .*, remake floor .*, dy ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\bassert",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 600,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 4000,
+  "window": "640x480",
+  "feature": "Graphics/Remake look and HD/Remake maps",
+  "shows": "three Rogueport rooms walked through, each as the remake builds it"
+ },
+ "start": "gor_01.s405"
+}

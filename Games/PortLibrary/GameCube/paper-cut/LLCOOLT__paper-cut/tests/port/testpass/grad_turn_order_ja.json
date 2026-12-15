@@ -1,0 +1,77 @@
+{
+ "desc": "Labs graduation, look (ja): Labs graduation, play: 'Turn order in battle' (turn_order) switched on in the Start menu's Settings where it is, tagged Experimental (no Labs page), its rows set there, then played: Turn order and enemy intent (battle_order 2): Petal Meadows' Goombas (hei_01, battle 4). The list names who acts this turn, Mario first, and each Goomba's box reads its one attack, ATK 1 (its script uses one weapon and draws no lots); a shot shows the list at the top right and the boxes",
+ "groups": [
+  "labs_grad",
+  "labs_grad_c",
+  "lab_turn_order",
+  "labs_look"
+ ],
+ "versions": [
+  "jp"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_BATTLE_ORDER_LOG": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 5400,
+  "TTYD_LABS": null,
+  "TTYD_PAUSE_ROW": "Accessibility/Ways to play/Turn order"
+ },
+ "settings": {
+  "background_input": 1,
+  "menu_language": 6
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "wait 20",
+  "shot clip_start",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "shot labs_off",
+  "press right",
+  "wait 20",
+  "press right",
+  "wait 20",
+  "wait 20",
+  "shot labs_on",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press b",
+  "wait 30",
+  "press_until_control b 1500",
+  "wait 30",
+  "battle 4",
+  "wait_command mario 1800",
+  "wait 30",
+  "shot order",
+  "end"
+ ],
+ "expect_shots": [
+  "labs_off",
+  "labs_on",
+  "order"
+ ],
+ "log_must": [
+  "\\[battle order\\] turn 1: Mario \\(now\\), Goombella, Goomba",
+  "\\[battle order\\] Goomba: ATK 1$",
+  "\\[pause\\] row 'Accessibility/Ways to play/Turn order': the cursor on it",
+  "\\[pause\\] set Turn order: .*\\(1\\)$",
+  "\\[pause\\] set Turn order: .*\\(2\\)$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[battle order\\] Goomba: \\?",
+  "STUCK",
+  "\\[pause\\] row '.*': not found"
+ ],
+ "timeout": 300,
+ "start": "hei_00.s405"
+}

@@ -1,0 +1,43 @@
+{
+ "desc": "No Sticker Star linked (the player's first start, Lab ss_link on): Petal Meadows (hei_01, story 405), headless, with ss_music set in settings.txt: nothing changes, the game's own music plays and the link reads nothing",
+ "groups": [
+  "sticker_star",
+  "ss_music"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_LABS": "ss_link",
+  "TTYD_MAP": "hei_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_MUSIC_LOG": 1,
+  "TTYD_EXIT_FRAMES": 1800
+ },
+ "settings": {
+  "ss_music": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "wait 600",
+  "end"
+ ],
+ "log_must": [
+  "^\\[music log\\] BGM on: channel \\d asks BGM_STG1_HEI1 ",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "OSPanic",
+  "\\[input\\] FAIL",
+  "can't be played",
+  "\\[music\\] \\S+: Sticker Star: ",
+  "open ss:",
+  "^\\[ss\\] linked",
+  "^\\[ss\\] the link read back"
+ ],
+ "timeout": 300
+}

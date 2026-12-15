@@ -1,0 +1,56 @@
+{
+ "desc": "Gameplay matrix, the file screen, on: Remake > Save-file details on in the settings, the title, the file select with a played file 1 (the full run's 91_shadow_queen checkpoint): file 1's partner, date and medal under its name (off: the game's own file panel)",
+ "groups": [
+  "gameplay_matrix",
+  "gm_file"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_gen": [
+  {
+   "script": "tools/port/full_run_card.py",
+   "args": [
+    "91_shadow_queen"
+   ],
+   "dest": "USA/Card A/01-G8ME-mariost_save_file.gci"
+  }
+ ],
+ "env": {
+  "TTYD_RULE_TRACE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000
+ },
+ "settings": {
+  "background_input": 1,
+  "skip_any_scene": 1,
+  "save_file_details": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "shot clip_start",
+  "press_until_seq start 6 1200",
+  "wait 600",
+  "shot f0_files",
+  "wait 60",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "f0_files"
+ ],
+ "timeout": 400,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 4,
+  "frames": 7200,
+  "window": "640x480",
+  "feature": "Save-file details on the file screen (on)",
+  "shows": "file 1's partner, date and medal under its name (off: the game's own file panel)"
+ },
+ "log_must": [
+  "^\\[rule\\] save_file_details on: a file's partner, date and medal shown"
+ ]
+}

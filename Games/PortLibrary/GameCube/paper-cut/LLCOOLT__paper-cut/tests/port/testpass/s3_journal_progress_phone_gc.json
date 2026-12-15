@@ -1,0 +1,78 @@
+{
+ "desc": "Settings redesign, the Journal's Progress book: opened (still progress), Y to its Recap page (still recap_page), down to Story recap and right (the switch steps, still recap_switch), up and A on Show the recap: the menu closes and the recap opens over the field (still recap_shown). The GameCube menu look, a phone held sideways (touch build, 2532x1170)",
+ "groups": [
+  "s3",
+  "s3_journal",
+  "s3_journal_progress"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_QUIT_TO_LAUNCHER": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_GSWF": "64"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1
+ },
+ "build": "touch",
+ "timeout": 900,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log down 11 300",
+  "wait 20",
+  "press a",
+  "wait_page 300",
+  "wait 40",
+  "shot progress",
+  "press y",
+  "wait 40",
+  "shot recap_page",
+  "press down",
+  "wait 20",
+  "press right",
+  "wait 30",
+  "shot recap_switch",
+  "press up",
+  "wait 20",
+  "press a",
+  "wait 200",
+  "shot recap_shown",
+  "press b",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "progress",
+  "recap_page",
+  "recap_switch",
+  "recap_shown"
+ ],
+ "log_must": [
+  "^\\[s3\\] journal: progress: Recap page$",
+  "^\\[s3\\] journal: progress: Story recap (Off|After \\d+ days?)$",
+  "^\\[s3\\] journal: progress: Recap asked$",
+  "^\\[recap\\] asked for from the Journal$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "font: no glyph for"
+ ]
+}

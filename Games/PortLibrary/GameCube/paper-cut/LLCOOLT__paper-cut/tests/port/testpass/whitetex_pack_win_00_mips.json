@@ -1,0 +1,52 @@
+{
+ "desc": "White/see-through textures (guilt6909's HD pack, Discord #14): Boggly Woods' first room with a pack of its own pictures x4 as RGBA PNGs with _mip1-3 files beside them (as Dolphin packs ship them); each must look as whitetex_nopack_win_00 (black fills black, nothing see-through, no white)",
+ "groups": [
+  "whitetex",
+  "platform-tex"
+ ],
+ "versions": [
+  "us"
+ ],
+ "env": {
+  "TTYD_MAP": "win_00",
+  "TTYD_EXIT_FRAMES": 900,
+  "TTYD_STORY": 405
+ },
+ "texpack_from": "whitetex_texdump_win_00",
+ "texpack_scale": 1,
+ "user_gen": [
+  {
+   "script": "tools/port/gen_texpack_real.py",
+   "dest": "textures",
+   "args": [
+    "{repo}/local-docs/testpass/{run}/whitetex_texdump_win_00/{version}/cache/texture_dumps",
+    "mips",
+    "4"
+   ]
+  }
+ ],
+ "input": [
+  "until still 1200",
+  "wait 20",
+  "shot arrive",
+  "hold right 90",
+  "wait 20",
+  "shot right",
+  "hold left 180",
+  "wait 20",
+  "shot left",
+  "end"
+ ],
+ "expect_shots": [
+  "arrive",
+  "right",
+  "left"
+ ],
+ "log_must_not": [
+  "(?i)out of memory",
+  "(?i)device lost",
+  "texture_replacement: (failed|could not|expected)"
+ ],
+ "timeout": 240,
+ "new": true
+}

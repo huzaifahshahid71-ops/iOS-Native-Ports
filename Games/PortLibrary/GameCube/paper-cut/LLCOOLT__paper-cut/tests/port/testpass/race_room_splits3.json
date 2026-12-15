@@ -1,0 +1,80 @@
+{
+ "desc": "Race room (port/include/port/race_room.h) on the stand-in relay, three runners, each in their own game (no online play: \"link\": false): the host's room, then two runners joining by its code (typed in lower case, and without its dash); one takes the guest's place, the other finds it taken and comes in as a peer. The host starts the race once all three are in, each runner makes two test splits on their own race clock, and every game's board ends with all three runners and both splits of each (the host's from the runners' splits through the relay's framing, the runners' from the host's board)",
+ "groups": [
+  "racerooms"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "env": {
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}",
+  "TTYD_RACE_TEST_SPLIT": "120,240",
+  "TTYD_RACE_EXIT_WHEN": "3:2",
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "env": {
+     "TTYD_RACE_HOST": "RACE-TST3",
+     "TTYD_RACE_GO_WHEN": 3
+    },
+    "log_must": [
+     "^\\[race\\] in the room RACE-TST3 as its host",
+     "^\\[race\\] place 1: 'Test Guest2?' is in the race room",
+     "^\\[race\\] place 2: 'Test Guest2?' is in the race room",
+     "^\\[race\\] the race starts",
+     "^\\[race\\] runner 'Test Guest' split 2 at",
+     "^\\[race\\] runner 'Test Guest2' split 2 at",
+     "^\\[race\\] board: 3 runners, racing:(?=.*'Test Host' \\(me\\) chapter -?\\d+, 2 splits)(?=.*'Test Guest' chapter -?\\d+, 2 splits)(?=.*'Test Guest2' chapter -?\\d+, 2 splits)",
+     "^\\[race\\] test: done"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "env": {
+     "TTYD_RACE_JOIN": "race-tst3",
+     "TTYD_RACE_AT": 60
+    },
+    "log_must": [
+     "^\\[race\\] in the room RACE-TST3 as (the guest|a peer)",
+     "^\\[race\\] the race starts",
+     "^\\[race\\] split 2 at \\d+: kind 4",
+     "^\\[race\\] board: 3 runners, racing:(?=.*'Test Host' chapter -?\\d+, 2 splits)(?=.*'Test Guest' \\(me\\) chapter -?\\d+, 2 splits)(?=.*'Test Guest2' chapter -?\\d+, 2 splits)",
+     "^\\[race\\] test: done"
+    ]
+   },
+   {
+    "role": "guest2",
+    "link": false,
+    "env": {
+     "TTYD_RACE_JOIN": "RACETST3",
+     "TTYD_RACE_AT": 60
+    },
+    "log_must": [
+     "^\\[race\\] in the room RACE-TST3 as (the guest|a peer)",
+     "^\\[race\\] the race starts",
+     "^\\[race\\] split 2 at \\d+: kind 4",
+     "^\\[race\\] board: 3 runners, racing:(?=.*'Test Host' chapter -?\\d+, 2 splits)(?=.*'Test Guest' chapter -?\\d+, 2 splits)(?=.*'Test Guest2' \\(me\\) chapter -?\\d+, 2 splits)",
+     "^\\[race\\] test: done"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "log_must_not": [
+  "turned away by the host",
+  "\\[race\\] test: couldn't"
+ ],
+ "timeout": 240
+}

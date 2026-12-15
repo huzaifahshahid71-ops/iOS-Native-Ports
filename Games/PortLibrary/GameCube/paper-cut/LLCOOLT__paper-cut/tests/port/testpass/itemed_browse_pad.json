@@ -1,0 +1,67 @@
+{
+ "desc": "The item editor found by browsing, by controller (Discord #testers 11-26: 'item editor is missing unless you look it up'). Remake look's own 'Items' piece (Graphics, inside Remake characters) shares the label, and the inside-a-panel list is by label alone, so Tools > Edit the file's Items was taken as drawn inside Graphics' panel and was on no page, Start menu or full page, found only by search. Now a holder counts only on its row's own tab. Start > Settings home > Tools (A) > R three times to Edit the file: Items is listed between Stats and Badges in battle; down to it, A opens the full settings page on Tools > Edit the file. Shots: the page with Items, the full page.",
+ "groups": [
+  "settings",
+  "discover",
+  "practice"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 5000
+ },
+ "timeout": 300,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right settings 600",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "dev hover row:Tools",
+  "wait 20",
+  "press a",
+  "wait 60",
+  "press r",
+  "wait 40",
+  "press r",
+  "wait 40",
+  "press r",
+  "wait 40",
+  "shot edit_page",
+  "dev hover row:Items",
+  "wait 20",
+  "shot on_items",
+  "press a",
+  "wait 120",
+  "shot full_page",
+  "dev key esc 4",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "edit_page",
+  "on_items",
+  "full_page"
+ ],
+ "log_must": [
+  "^\\[s3\\] home: Tools opened \\(by pad\\)$",
+  "^\\[pause\\] sub-tab Edit the file \\(by pad\\): 6 of 8 rows' room$",
+  "^\\[s3\\] settings page: Tools > Edit the file$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "OSPanic",
+  "\\[flows\\] FAIL"
+ ],
+ "ui_shots": true
+}

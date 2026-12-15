@@ -1,0 +1,86 @@
+name: shader-packs
+# Horizon PE: shader packs players use, read as the game reads them, at this commit and at BASE.
+# The packs Modrinth lists most downloaded (tools/shader_packs_fetch.py, never committed) go
+# through the game's pack loader (crates/horizon-shaders/tests/integration/real_packs.rs): every
+# program translated and written for Vulkan, DirectX 12, OpenGL and Metal (BACKENDS=1). No pack
+# may be worse here than at BASE (tools/shader_packs_compare.py). And Photon's plants move from
+# the player's eye (issue 19), the shader crates' own tests pass, and the render crate's
+# terrain fade test.
+# On a push of the shader crate to sync/0.9.0 BASE is the commit before the push.
+on:
+  push:
+    branches: [sync/0.9.0]
+    paths:
+      - .github/workflows/shader-packs.yml
+      - tools/shader_packs_fetch.py
+      - tools/shader_packs_compare.py
+      - crates/horizon-shaders/**
+  workflow_dispatch:
+    inputs:
+      base:
+        description: The commit to compare with
+        required: true
+permissions:
+  contents: read
+env:
+  HORIZON_TELEMETRY_URL: "off"
+  CARGO_TERM_COLOR: never
+
+jobs:
+  packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Rust, and a software GPU for the fade test
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev libvulkan1 mesa-vulkan-drivers
+          bash tools/ci/rustup_install.sh --profile minimal
+      - name: The packs
+        run: python3 tools/shader_packs_fetch.py "$RUNNER_TEMP/packs"
+      - name: The shader crate's tests and the terrain fade test
+        env:
+          HORIZON_REQUIRE_GPU: 1
+        run: |
+          cargo test -p horizon-shaders --release
+          cargo test -p horizon-client-render --release --lib -- --nocapture fade_test 2>&1 | tee fade.txt
+          test "${PIPESTATUS[0]}" = 0
+          ! grep -q '^SKIP' fade.txt
+      - name: Photon's plants
+        run: |
+          HORIZON_TEST_PHOTON="$(cat "$RUNNER_TEMP/photon.txt")" cargo test -p horizon-shaders --release \
+            --test integration -- --ignored --nocapture photon_plants_move_from_the_players_eye
+      - name: The packs at this commit
+        env:
+          HORIZON_TEST_SHADER_PACKS: ${{ runner.temp }}/packs
+          BACKENDS: "1"
+          SHOW_ERRORS: "1"
+        run: |
+          mkdir -p reports
+          cargo test -p horizon-shaders --release --test integration -- --ignored --nocapture \
+            --exact real_packs::real_packs_read > reports/new.txt 2>&1 || { tail -n 60 reports/new.txt; exit 1; }
+          grep -c '^SUMMARY' reports/new.txt
+      - name: The packs at the base
+        env:
+          HORIZON_TEST_SHADER_PACKS: ${{ runner.temp }}/packs
+          BACKENDS: "1"
+          SHOW_ERRORS: "1"
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          BASE: ${{ inputs.base || github.event.before }}
+        run: |
+          git worktree add "$RUNNER_TEMP/base" "$BASE"
+          cd "$RUNNER_TEMP/base"
+          cargo test -p horizon-shaders --release --test integration -- --ignored --nocapture \
+            --exact real_packs::real_packs_read > "$GITHUB_WORKSPACE/reports/base.txt" 2>&1 \
+            || { tail -n 60 "$GITHUB_WORKSPACE/reports/base.txt"; exit 1; }
+          grep -c '^SUMMARY' "$GITHUB_WORKSPACE/reports/base.txt"
+      - name: No pack worse
+        run: python3 tools/shader_packs_compare.py reports/base.txt reports/new.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: shader-pack-reports
+          path: reports/
+          retention-days: 14

@@ -1,0 +1,75 @@
+{
+ "desc": "Settings redesign, the Journal's Notes book by a finger: Where next? tapped (the cursor there), tapped again (asked: still tap_next); Paper notes tapped twice (switched: still tap_switch). The GameCube menu look, a phone held sideways (touch build, 2532x1170)",
+ "groups": [
+  "s3",
+  "s3_journal",
+  "s3_journal_notes_tap"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_QUIT_TO_LAUNCHER": "1",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63",
+  "TTYD_GSWF": "64"
+ },
+ "settings": {
+  "settings_subtabs": 1,
+  "background_input": 1,
+  "paper_notes": 0
+ },
+ "build": "touch",
+ "timeout": 900,
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "until still 900",
+  "press_until_menu start 600",
+  "wait 50",
+  "press_until_tab right 4 600",
+  "wait 20",
+  "press a",
+  "wait 40",
+  "press_until_log down 13 300",
+  "wait 20",
+  "press a",
+  "wait_page 300",
+  "wait 40",
+  "tap 0.4133 0.3823",
+  "wait 30",
+  "tap 0.4133 0.3823",
+  "wait 40",
+  "shot tap_next",
+  "tap 0.4133 0.5031",
+  "wait 30",
+  "tap 0.4133 0.5031",
+  "wait 40",
+  "press a",
+  "wait 40",
+  "shot tap_switch",
+  "press b",
+  "wait 40",
+  "press b",
+  "wait 40",
+  "end"
+ ],
+ "expect_shots": [
+  "tap_next",
+  "tap_switch"
+ ],
+ "log_must": [
+  "^\\[s3\\] journal: notes: Where next asked$",
+  "^\\[s3\\] journal: notes: Paper notes on$",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "Assertion",
+  "font: no glyph for"
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "desc": "Modes in the world, blocks nothing: each host placed in hei_07 stands clear of the room's ways out, doors, counters, people, blocks and items, a sign flat on a wall (blocksAt, signOnWall: 'clear', never 'not placed'); stills of where every host stands, the remake look (playtest1 11-23)",
+ "groups": [
+  "world_entrances",
+  "world_hosts_clear"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "hei_07",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 6000,
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_REMAKE_ROOT": "{remakedir}",
+  "TTYD_REMAKE_MODELS": "1",
+  "TTYD_REMAKE_MAPS": "1"
+ },
+ "settings": {
+  "remake_look": 1,
+  "remake_models_on": 1,
+  "remake_maps_on": 1,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto 60 0 60",
+  "wait 60",
+  "shot quiz",
+  "end"
+ ],
+ "expect_shots": [
+  "quiz"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_\\w+ in hei_07: the game's own host, its offer on",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "\\[world\\] .*not placed",
+  "\\[world\\] error: "
+ ],
+ "timeout": 600,
+ "user_from": "remake2d_prepare"
+}

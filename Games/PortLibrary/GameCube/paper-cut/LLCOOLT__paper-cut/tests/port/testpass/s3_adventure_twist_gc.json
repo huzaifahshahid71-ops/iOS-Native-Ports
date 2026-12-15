@@ -1,0 +1,49 @@
+{
+ "desc": "Adventure setup: twists switched by the mouse: a click on Mirror turns Mirror mode on through its own Settings row, a click on Hardcore the next new file's hardcore through its form's row (still twists: both tiles chosen, This file names them); the GameCube menu look, 16:9",
+ "groups": [
+  "s3",
+  "s3_adventure"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_ADVENTURE_SETUP": "1"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "press_until_seq a 1 4800",
+  "press_until_seq start 6 1200",
+  "wait 420",
+  "press a",
+  "wait 600",
+  "press a",
+  "wait 300",
+  "press a",
+  "wait 60",
+  "dev click arow:Mirror",
+  "wait 40",
+  "dev click arow:Hardcore",
+  "wait 40",
+  "shot twists",
+  "end"
+ ],
+ "expect_shots": [
+  "twists"
+ ],
+ "log_must": [
+  "^\\[s3\\] adventure: page shown for file 1 \\(",
+  "^\\[s3\\] adventure: Mirror -> On$",
+  "^\\[s3\\] adventure: Hardcore -> On$",
+  "^\\[input\\] end$"
+ ],
+ "timeout": 600
+}

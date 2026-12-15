@@ -1,0 +1,56 @@
+{
+ "desc": "Skip the launcher on, a modded disc given at start (TTYD_DISC, as a catalog app passes one; tools/port/make_modded_disc.py's copy of the tester's US disc, made at test time): not straight in, the launcher shows once with that disc chosen and its notice card asked; a controller's A (a gamepad button event, as the system sends one) on Play anyway, where the focus starts: the game starts on it, the answer kept so the next start goes straight in",
+ "groups": [
+  "menus",
+  "launcher",
+  "mods",
+  "general"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "settings": {
+  "window_w": 1600,
+  "window_h": 900,
+  "launcher_skip": 1
+ },
+ "env": {
+  "TTYD_NO_LAUNCHER": null,
+  "TTYD_LAUNCHER_STILL": 1,
+  "TTYD_EXIT_FRAMES": 300,
+  "TTYD_DISC": "{out}/user/discs/modded.iso",
+  "TTYD_LAUNCHER_SHOT": "3:moddisc_skip_notice",
+  "TTYD_LAUNCHER_INPUT": "4:pad_a"
+ },
+ "user_gen": [
+  {
+   "script": "tools/port/make_modded_disc.py",
+   "dest": "discs/modded.iso",
+   "args": [
+    "{repo}",
+    "{version}"
+   ]
+  }
+ ],
+ "expect_shots": [
+  "moddisc_skip_notice"
+ ],
+ "log_must": [
+  "^\\[launcher\\] a disc given at start, Skip the launcher on, a modded disc not answered yet: the launcher, its notice",
+  "^\\[launcher\\] modded disc notice: modded\\.iso \\(1 code files differ\\)",
+  "\\[launcher\\] test input: pad_a\n(?:.*\n)*?\\[launcher\\] modded disc: Play anyway: modded\\.iso"
+ ],
+ "log_must_not": [
+  "no such item",
+  "OSPanic"
+ ],
+ "file_must": {
+  "user/disc_code.txt": [
+   "\t1\t30\t1\t.*modded\\.iso"
+  ]
+ },
+ "exit": "any",
+ "timeout": 120,
+ "disc": false
+}

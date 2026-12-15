@@ -1,0 +1,50 @@
+{
+ "desc": "Options on the partner wheel (settings3), a phone held sideways (touch build): the prompt stands clear of the touch controls (still wheel_prompt); a tap on it (slot:99) opens the wheel's Options window (still wheel_options)",
+ "groups": [
+  "s3",
+  "s3_wheel"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1,2,3",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 1500,
+  "TTYD_SHOT_FINAL": "1",
+  "TTYD_WHEEL_TEST": "-1,400",
+  "TTYD_TOUCH_DEVICE": "2532x1170@460,141,0,141,63"
+ },
+ "settings": {
+  "background_input": 1
+ },
+ "input": [
+  "until still 1320",
+  "wait 60",
+  "shot wheel_prompt",
+  "dev finger slot:99",
+  "dev wait 60",
+  "shot wheel_options",
+  "wait 60",
+  "end"
+ ],
+ "expect_shots": [
+  "wheel_prompt",
+  "wheel_options"
+ ],
+ "log_must": [
+  "\\[wheel\\] test: set 0, 3 shown",
+  "^\\[s3\\] wheel: options$",
+  "^\\[s3\\] options: .* opened",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "STUCK",
+  "^\\[flows\\] FAIL"
+ ],
+ "timeout": 300,
+ "build": "touch"
+}

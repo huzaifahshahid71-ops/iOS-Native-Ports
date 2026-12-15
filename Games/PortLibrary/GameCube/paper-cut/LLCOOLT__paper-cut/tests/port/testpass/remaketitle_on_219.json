@@ -1,0 +1,67 @@
+{
+ "desc": "Remake title ON at 21:9: the remake's title (its scene with the pillars swaying to the remake's title music, its logo dropping in, its credit line, Press Start on Txt_Access), Play, and the remake's centre curtain down and up onto the file select with no memory card messages",
+ "groups": [
+  "remake_2d",
+  "remake_title"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "user_from": "remake2d_prepare",
+ "env": {
+  "TTYD_TITLE_MENU": 1,
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_REMAKE_MUSIC_DIR": "{remakedir}"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1680,
+  "window_h": 720,
+  "texture_remake_icons": 1,
+  "texture_remake_ui": 1,
+  "texture_remake_hud": 1,
+  "texture_remake_battle": 1,
+  "texture_remake_tattle": 1,
+  "remake_music": 1,
+  "aspect_ratio": 4
+ },
+ "input": [
+  "wait 2",
+  "dev until remake scripts 12000",
+  "wait_seq 1 2000",
+  "wait 900",
+  "shot title",
+  "press start",
+  "wait 120",
+  "shot title_menu",
+  "press a",
+  "wait 30",
+  "shot curtain",
+  "wait_seq 6 900",
+  "wait 60",
+  "dev until message none 1200",
+  "wait 60",
+  "shot file_select",
+  "wait 30",
+  "end"
+ ],
+ "expect_shots": [
+  "title",
+  "title_menu",
+  "curtain",
+  "file_select"
+ ],
+ "log_must": [
+  "^\\[remake ui\\] set registered: ",
+  "^\\[remake layout\\] ui/demo/#hdbf7db944c2ea8c5.bfres.zst: read",
+  "^\\[remake title\\] the pillars' sways from the title script: read",
+  "^\\[music\\] BGM_TITLE1: Remake: .*after its intro"
+ ],
+ "log_must_not": [
+  "texture_replacement: (failed to load|could not|expected \\d+x\\d+|virtual read callback threw)",
+  "OSPanic",
+  "\\[input\\] FAIL"
+ ],
+ "timeout": 600
+}

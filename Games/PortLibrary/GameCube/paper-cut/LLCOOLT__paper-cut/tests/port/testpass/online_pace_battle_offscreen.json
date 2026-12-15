@@ -1,0 +1,74 @@
+{
+ "desc": "#112: a shared battle where the guest's clock ran 12.3 s ahead of the host's (TTYD_PACE_TEST_AHEAD_MS) starts it on the host's clock, moving it back under the frames' schedule: the frames are paced from now (\"[vi] the game clock moved back\"), and with the schedule kept under TTYD_FAST (TTYD_PACE_TEST) no frame would wait more than 2 fields (before, every frame after the curtain waited the 12.3 s) (offscreen)",
+ "groups": [
+  "online",
+  "pacing",
+  "online_aurora"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "offscreen",
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 11,
+  "TTYD_EXIT_FRAMES": 6600,
+  "TTYD_LABS": "all",
+  "TTYD_PACE_TEST": 1
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 200",
+     "give 148",
+     "battle 4",
+     "wait 6000"
+    ],
+    "env": {
+     "TTYD_SYNC_PICK": -1
+    },
+    "log_must": [
+     "shared battle begins",
+     "\\[vi\\] pace test: longest wait"
+    ],
+    "log_must_not": [
+     "\\[vi\\] pace test: a frame would wait"
+    ],
+    "backend": "offscreen"
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer battle 8000",
+     "wait 6200"
+    ],
+    "env": {
+     "TTYD_PACE_TEST_AHEAD_MS": 12300,
+     "TTYD_PACE_TEST_AT": 300
+    },
+    "log_must": [
+     "\\[vi\\] pace test: this game's clock put 12300 ms ahead",
+     "shared battle begins",
+     "\\[vi\\] the game clock moved back [0-9]+ ms",
+     "\\[vi\\] pace test: longest wait"
+    ],
+    "log_must_not": [
+     "\\[vi\\] pace test: a frame would wait"
+    ],
+    "backend": "offscreen"
+   }
+  ],
+  "check": {
+   "battle_ended": true
+  }
+ },
+ "timeout": 420,
+ "new": true
+}

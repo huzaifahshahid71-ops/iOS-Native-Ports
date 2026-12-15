@@ -1,0 +1,3183 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 9a0f98e..5d53972 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -140,8 +140,27 @@ else()
+     # cellPad and cellAudio select their SDL2 backends unconditionally off
+     # Windows (see PAD_BACKEND_SDL2 / AUDIO_BACKEND_SDL2), so SDL2 is required
+     # here -- docs/BUILDING.md already lists it as the Linux/macOS dependency.
+-    find_package(SDL2 QUIET)
+-    if(SDL2_FOUND)
++    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++        # iOS: no SDL2 (sdl2-compat dlopens SDL3, which an app cannot do).
++        # cellPad.c / cellAudio.c include <SDL2/SDL.h>; PS3RECOMP_IOS_SDL2_SHIM
++        # holds a header of that name mapping their SDL2 calls onto SDL3.
++        if(NOT PS3RECOMP_IOS_SDL2_SHIM)
++            message(FATAL_ERROR "iOS: pass -DPS3RECOMP_IOS_SDL2_SHIM=<dir with SDL2/SDL.h>")
++        endif()
++        find_package(SDL3 CONFIG REQUIRED COMPONENTS SDL3-static)
++        target_include_directories(ps3recomp_runtime PRIVATE "${PS3RECOMP_IOS_SDL2_SHIM}")
++        target_link_libraries(ps3recomp_runtime PUBLIC SDL3::SDL3-static)
++        set(SDL2_FOUND FALSE)
++        set(PS3RECOMP_IOS_SDL ON)
++        target_compile_definitions(ps3recomp_runtime PUBLIC PS3RECOMP_IOS=1
++        # no SPU local-store debug hooks in the device build (spu_context.h)
++        PS3RECOMP_SPU_LS_NO_DBG=1)
++        message(STATUS "  SDL:          SDL3 ${SDL3_VERSION} through the SDL2 shim (iOS)")
++    else()
++        find_package(SDL2 QUIET)
++    endif()
++    if(PS3RECOMP_IOS_SDL)
++    elseif(SDL2_FOUND)
+         if(TARGET SDL2::SDL2)
+             target_link_libraries(ps3recomp_runtime PRIVATE SDL2::SDL2)
+         else()
+@@ -168,10 +187,16 @@ if(APPLE)
+         "-framework Metal"
+         "-framework QuartzCore"
+         "-framework Foundation"
+-        "-framework AppKit"
+         # PS3_UPSCALE=metalfx (macOS 13+); weak, so older systems still start.
+         "-weak_framework MetalFX"
+     )
++    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++        target_link_libraries(ps3recomp_runtime PUBLIC
++            "-framework UIKit" "-framework CoreGraphics" "-framework GameController"
++            "-framework ImageIO")
++    else()
++        target_link_libraries(ps3recomp_runtime PUBLIC "-framework AppKit")
++    endif()
+     set_source_files_properties(
+         "${CMAKE_CURRENT_SOURCE_DIR}/libs/video/rsx_metal_backend.m"
+         PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+@@ -431,7 +456,7 @@ endif()
+ # run. Builds on any POSIX host: it picks Metal on Apple and the null backend's
+ # headless software path everywhere else, so Linux -- which has no real backend
+ # yet -- can still run the whole guest command stream end to end in CI.
+-if(UNIX)
++if(UNIX AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+     add_executable(ps3recomp_host
+         runtime/host/host_posix.c
+         runtime/host/host_stubs.c
+@@ -485,7 +510,7 @@ endif()
+ #
+ # The HLE NID table is generated exactly as a port generates it, so the smoke
+ # title's firmware imports resolve through the same bridge a game's do.
+-if(UNIX)
++if(UNIX AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+     find_package(Python3 COMPONENTS Interpreter QUIET)
+     if(NOT Python3_Interpreter_FOUND)
+         message(STATUS "  Boot smoke:   no python3; ps3recomp_boot_smoke not built")
+diff --git a/include/ps3emu/apple_mach_vm.h b/include/ps3emu/apple_mach_vm.h
+new file mode 100644
+index 0000000..fd768a5
+--- /dev/null
++++ b/include/ps3emu/apple_mach_vm.h
+@@ -0,0 +1,34 @@
++/*
++ * mach_vm_region on every Apple platform.
++ *
++ * macOS has <mach/mach_vm.h>. The iOS SDK ships that header as "unsupported"
++ * (an #error), but the same kernel call is there as vm_region_64, whose
++ * address and size are vm_address_t / vm_size_t: 64-bit on arm64 like the
++ * mach_vm_ types, but distinct C types, so it is wrapped rather than renamed.
++ */
++#ifndef PS3EMU_APPLE_MACH_VM_H
++#define PS3EMU_APPLE_MACH_VM_H
++
++#include <TargetConditionals.h>
++#include <mach/mach.h>
++
++#if TARGET_OS_IPHONE
++static inline kern_return_t ps3emu_mach_vm_region(vm_map_t task, mach_vm_address_t* address,
++                                                  mach_vm_size_t* size, vm_region_flavor_t flavor,
++                                                  vm_region_info_t info,
++                                                  mach_msg_type_number_t* count,
++                                                  mach_port_t* object_name)
++{
++    vm_address_t a = (vm_address_t)*address;
++    vm_size_t    s = 0;
++    const kern_return_t kr = vm_region_64(task, &a, &s, flavor, info, count, object_name);
++    *address = (mach_vm_address_t)a;
++    *size    = (mach_vm_size_t)s;
++    return kr;
++}
++#  define mach_vm_region ps3emu_mach_vm_region
++#else
++#  include <mach/mach_vm.h>
++#endif
++
++#endif /* PS3EMU_APPLE_MACH_VM_H */
+diff --git a/include/ps3emu/ps3_ftrace.h b/include/ps3emu/ps3_ftrace.h
+index 403b8fe..369349a 100644
+--- a/include/ps3emu/ps3_ftrace.h
++++ b/include/ps3emu/ps3_ftrace.h
+@@ -239,10 +239,62 @@ static inline void ps3_ft_usleep(uint32_t tid, uint32_t lr, uint64_t t0, uint64_
+ /* A PPU thread's name, for the report's labels. */
+ static inline void ps3_ft_name(uint32_t tid, const char* name)
+ {
+-    if (tid >= PS3_FT_TIDS || !name || !PS3_FT_ON()) return;
++    /* Kept whether or not a trace is on: one started later (ps3_ft_start)
++     * still names the threads that already exist. */
++    if (tid >= PS3_FT_TIDS || !name) return;
++    (void)PS3_FT_ON();
+     snprintf(g_ps3_ft.names[tid], sizeof g_ps3_ft.names[tid], "%s", name);
+ }
+ 
++/* Start a trace now, as PS3_FTRACE would have at boot: <secs> seconds from
++ * <delay> seconds from now into <path>, at most <cap> spans (a host's "record
++ * a trace" button: on a phone the boot-time variable is awkward to aim at the
++ * scene that is slow). Only from "off" -- not while one records, nor while
++ * PS3_FTRACE's own is set up. The span buffer is kept for the next one.
++ * 0 started, -1 busy, -2 no memory. */
++static inline int ps3_ft_start(double delay, double secs, const char* path, uint32_t cap)
++{
++    ps3_ft_state* s = &g_ps3_ft;
++    (void)PS3_FT_ON();                         /* settle the boot-time read first */
++    int expect = 3;
++    if (!path || !*path || secs <= 0 ||
++        !__atomic_compare_exchange_n(&s->on, &expect, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
++        return -1;
++    if (!s->buf || s->cap < cap) {
++        ps3_ft_rec* b = (ps3_ft_rec*)calloc(cap, sizeof(ps3_ft_rec));
++        if (!b) { __atomic_store_n(&s->on, 3, __ATOMIC_RELEASE); return -2; }
++        s->buf = b;                            /* an old, smaller one is leaked: a straggler may still hold it */
++        s->cap = cap;
++    } else memset(s->buf, 0, (size_t)s->cap * sizeof(ps3_ft_rec));
++    memset(s->us, 0, sizeof s->us);
++    s->n = 0; s->dropped = 0;
++    s->min = 20000ull; s->merge = 300000ull; s->kinds = 0xFFFFFFFFu;
++    snprintf(s->path, sizeof s->path, "%s", path);
++    s->base  = ps3_ft_now();
++    s->start = s->base + (uint64_t)(delay * 1e9);
++    s->end   = s->start + (uint64_t)(secs * 1e9);
++    __atomic_store_n(&s->dumped, 0, __ATOMIC_RELEASE);
++    fprintf(stderr, "[ftrace] recording %.1f s from %.1f s from now into %s\n", secs, delay, s->path);
++    __atomic_store_n(&s->on, 2, __ATOMIC_RELEASE);
++    return 0;
++}
++
++/* 0 idle, 1 armed (before its start), 2 recording, 3 written. *left: seconds
++ * to the next phase change. */
++static inline int ps3_ft_status(double* left)
++{
++    const ps3_ft_state* s = &g_ps3_ft;
++    const int on = __atomic_load_n(&s->on, __ATOMIC_ACQUIRE);
++    if (left) *left = 0;
++    if (on == 2) {
++        const uint64_t now = ps3_ft_now();
++        if (now < s->start) { if (left) *left = (double)(s->start - now) / 1e9; return 1; }
++        if (now < s->end)   { if (left) *left = (double)(s->end - now) / 1e9;   return 2; }
++        return 2;                                     /* past the end, dump pending */
++    }
++    return __atomic_load_n(&s->dumped, __ATOMIC_ACQUIRE) ? 3 : 0;
++}
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/include/ps3emu/ps3_toggles.h b/include/ps3emu/ps3_toggles.h
+index 5cf4233..986c95f 100644
+--- a/include/ps3emu/ps3_toggles.h
++++ b/include/ps3emu/ps3_toggles.h
+@@ -295,6 +295,10 @@ static inline int ps3_toggle_get(const char* name, int def)
+  * Call from ONE thread that runs every frame. Does nothing without the
+  * variable. libs/misc/ps3_toggles.c. */
+ void ps3_toggles_poll(void);
++/* Apply the environment again (a host that sets it after the first read). */
++void ps3_toggles_env_reload(void);
++/* Set a built-in knob now, by name (a host's settings UI). 1 if it is one. */
++int ps3_toggle_set_live(const char* name, const char* text);
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/libs/audio/cellAudio.c b/libs/audio/cellAudio.c
+index d063d62..0a7d8cc 100644
+--- a/libs/audio/cellAudio.c
++++ b/libs/audio/cellAudio.c
+@@ -751,6 +751,9 @@ static void* audio_mix_thread_func(void* arg)
+ {
+     (void)arg;
+     printf("[cellAudio] Mixing thread started\n");
++#if defined(__APPLE__)
++    pthread_setname_np("audio-mix");
++#endif
+ 
+     /* Pace by what the device has actually consumed. The old loop mixed a
+      * block and then slept a fixed 2-5 ms -- with a block being 256 samples
+@@ -770,7 +773,10 @@ static void* audio_mix_thread_func(void* arg)
+         unsigned long long ahead_us = mixed * CELL_AUDIO_BLOCK_SAMPLES * 1000000ull / 48000ull;
+         if (audio_backend_queued_samples() >= CELL_AUDIO_BLOCK_SAMPLES * 4 ||
+             ahead_us > el_us + 4ull * CELL_AUDIO_BLOCK_SAMPLES * 1000000ull / 48000ull) {
+-            usleep(1000);
++            /* Half a block (2.7 ms) of ~4 queued: a 1 ms poll was a thousand
++             * wake-ups a second, which iOS honours, each one taking a core
++             * from the SPU threads for a moment. */
++            usleep((useconds_t)(CELL_AUDIO_BLOCK_SAMPLES * 1000000ull / 48000ull / 2u));
+             continue;
+         }
+         mixed++;
+diff --git a/libs/filesystem/cellFs.c b/libs/filesystem/cellFs.c
+index 17d29b9..501fe71 100644
+--- a/libs/filesystem/cellFs.c
++++ b/libs/filesystem/cellFs.c
+@@ -75,6 +75,22 @@ static void init_default_mappings(void)
+     cellfs_add_path_mapping("/dev_flash/", "gamedata/dev_flash/");
+     cellfs_add_path_mapping("/app_home/",  "gamedata/app_home/");
+     cellfs_add_path_mapping("/dev_usb000/","gamedata/dev_usb/");
++
++    /* The roots ppu_fs.cpp, sys_fs.c and cellGame.c already use, so that every
++     * path the guest names lands in one place whichever library call names it.
++     * A disc title's first-boot install writes ICON0.PNG.tmp through sys_fs
++     * (into $PS3_HDD0_ROOT/game/<id>_INSTALL) and renames it through cellFsRename,
++     * which looked for it under ./gamedata/dev_hdd0 and failed. */
++    { static const struct { const char* env; const char* prefix; } roots[] = {
++          { "PS3_HDD0_ROOT", "/dev_hdd0/" }, { "PS3_VFS_ROOT", "/dev_bdvd/" },
++          { "PS3_VFS_ROOT", "/app_home/" },  { "PS3_DEV_FLASH", "/dev_flash/" } };
++      for (size_t i = 0; i < sizeof roots / sizeof roots[0]; i++) {
++          const char* r = getenv(roots[i].env);
++          if (!r || !*r) continue;
++          char host[CELL_FS_MAX_FS_PATH_LENGTH];
++          snprintf(host, sizeof host, "%s/", r);
++          cellfs_add_path_mapping(roots[i].prefix, host);
++      } }
+ }
+ 
+ void cellfs_set_root_path(const char* root)
+@@ -158,8 +174,11 @@ static int translate_path(const char* ps3_path, char* host_buf, size_t buf_size)
+         return -1;
+ 
+     const char* remainder = ps3_path + best_len;
+-    snprintf(host_buf, buf_size, "%s/%s%s", s_root_path,
+-             s_path_mappings[best].host_path, remainder);
++    const char* hp = s_path_mappings[best].host_path;
++    if (hp[0] == '/' || (hp[0] && hp[1] == ':'))     /* an absolute root: no cwd prefix */
++        snprintf(host_buf, buf_size, "%s%s", hp, remainder);
++    else
++        snprintf(host_buf, buf_size, "%s/%s%s", s_root_path, hp, remainder);
+ 
+     /* A mapped path with an empty remainder ends in a separator ("…/dev_hdd0/"),
+      * and stat() rejects that on Windows -- so the directory a game asks about
+diff --git a/libs/input/cellPad.c b/libs/input/cellPad.c
+index c320887..4b45902 100644
+--- a/libs/input/cellPad.c
++++ b/libs/input/cellPad.c
+@@ -678,7 +678,7 @@ static int pad_trig_send(SDL_GameController* gc, int right, int left) { return p
+ /* Another program holding the controller (macOS): Steam with Steam Input on
+  * rewrites the DualSense's output reports, so the light bar and the trigger
+  * effects never show. Said once, when the first DualSense opens. */
+-#if defined(__APPLE__)
++#if defined(__APPLE__) && !defined(PS3RECOMP_IOS)   /* no libproc (nor Steam) on iOS */
+ #include <libproc.h>
+ static void pad_warn_steam(void)
+ {
+diff --git a/libs/misc/ps3_toggles.c b/libs/misc/ps3_toggles.c
+index 49beb54..5b00dab 100644
+--- a/libs/misc/ps3_toggles.c
++++ b/libs/misc/ps3_toggles.c
+@@ -160,6 +160,56 @@ static uint64_t toggles_now_ns(void)
+     return ps3_ft_now();   /* monotonic, the timeline's own clock */
+ }
+ 
++/* The frame trace from a host's button (ps3_ftrace.h ps3_ft_start / _status),
++ * exported for code that does not include the header (the iOS shell). */
++int ps3_ftrace_start_now(double delay_s, double secs, const char* path)
++{
++    return ps3_ft_start(delay_s, secs, path, 1u << 20);   /* 1 M spans, 32 MB */
++}
++int ps3_ftrace_status(double* left) { return ps3_ft_status(left); }
++
++/* Re-read every built-in knob from the environment and apply what differs
++ * from the first read, watchers included, each change logged "(environment)".
++ * For a host that sets the environment after the toggles were first read: the
++ * iOS shell sets it from Info.plist and env.txt at launch, and on the phone
++ * the knobs read here (frame generation, the Metal encoder thread) stayed at
++ * their defaults while plain getenv settings worked (build 9). Called once at
++ * the program's start; cheap and harmless where nothing changed. */
++void ps3_toggles_env_reload(void)
++{
++    ps3_toggles_seed();
++    ps3_toggle_state* s = &g_ps3_toggles;
++    int changed = 0;
++    for (int id = 0; id < PS3T_COUNT; id++) {
++        const char* e = getenv(ps3_toggle_def_of(id)->name);
++        const int v = ps3_toggle_env_parse(id, e);
++        char str[PS3_TOGGLE_STR];
++        snprintf(str, sizeof str, "%s", e ? e : "");
++        ps3_toggle_lock();
++        const int differs = s->env_value[id] != v || strcmp(s->env_str[id], str) != 0;
++        if (differs) { s->env_value[id] = v; memcpy(s->env_str[id], str, PS3_TOGGLE_STR); }
++        ps3_toggle_unlock();
++        if (differs) { toggle_apply(id, str, 0); changed++; }
++    }
++    fprintf(stderr, "[toggle] environment re-read at the program's start: %d knob(s) differed from the first read;"
++                    " PS3_FRAMEGEN=%d PS3RECOMP_METAL_ENCODE_THREAD=%d\n", changed,
++            ps3_toggle_value(PS3T_FRAMEGEN), ps3_toggle_value(PS3T_METAL_ENCODE_THREAD));
++}
++
++/* A knob set from the host's own UI (the iOS settings panel), as the toggle
++ * file would set it: a built-in knob's watchers run; any other name is kept
++ * for ps3_toggle_get() ("" unsets it). The change is logged. */
++int ps3_toggle_set_live(const char* name, const char* text)
++{
++    if (!name || !text) return 0;
++    ps3_toggles_seed();
++    for (int id = 0; id < PS3T_COUNT; id++)
++        if (!strcmp(ps3_toggle_def_of(id)->name, name)) { toggle_apply(id, text, 1); return 1; }
++    /* Not a built-in knob: kept where ps3_toggle_get() looks (PS3_FPS_LOCK). */
++    toggle_apply_extra(name, text, *text != 0);
++    return 1;
++}
++
+ void ps3_toggles_poll(void)
+ {
+     static int s_on = -1;              /* -1 not read yet, 0 no file, 1 polling */
+diff --git a/libs/system/cellGame.c b/libs/system/cellGame.c
+index 3c161f4..7dc7bee 100644
+--- a/libs/system/cellGame.c
++++ b/libs/system/cellGame.c
+@@ -117,6 +117,33 @@ static void ensure_dirs(const char* path)
+     HOST_MKDIR(tmp);
+ }
+ 
++/* A directory tree's size in KB, each file rounded up to 1 KB (links followed:
++ * an install file may be a clone or a link of the disc's, ppu_fs_dedupe.h). */
++#ifndef _WIN32
++#include <dirent.h>
++static u64 dir_size_kb(const char* path, int depth)
++{
++    if (depth > 16) return 0;
++    DIR* d = opendir(path);
++    if (!d) return 0;
++    u64 kb = 0;
++    struct dirent* e;
++    while ((e = readdir(d)) != NULL) {
++        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
++        char sub[CELL_GAME_PATH_MAX];
++        snprintf(sub, sizeof(sub), "%s/%s", path, e->d_name);
++        struct stat st;
++        if (stat(sub, &st) != 0) continue;
++        if (S_ISDIR(st.st_mode)) kb += dir_size_kb(sub, depth + 1);
++        else kb += ((u64)st.st_size + 1023) / 1024;
++    }
++    closedir(d);
++    return kb;
++}
++#else
++static u64 dir_size_kb(const char* path, int depth) { (void)path; (void)depth; return 0; }
++#endif
++
+ static int dir_exists(const char* path)
+ {
+     HOST_STAT_T st;
+@@ -770,8 +797,21 @@ s32 cellGameGetSizeKB(s32* sizeKB)
+     if (!sizeKB_ea)
+         return CELL_GAME_ERROR_PARAM;
+ 
+-    /* Report the content directory's size (guest addr; 0 for now). */
+-    vm_write32(sizeKB_ea, 0);
++    /* The size of the content the open check session names (the dir the
++     * DataCheck before this asked about), as firmware and RPCS3 count it: every
++     * file rounded up to 1 KB. It used to be 0 always. A disc title that checks
++     * its HDD install this way (inFAMOUS 2: DataCheck of <id>_INSTALL, sizeKB
++     * NOTCALC, then GetSizeKB) read 0 KB as an install with nothing in it and
++     * quit with a "not enough space" dialog on every boot after the first. */
++    u64 kb = 0;
++    if (s_check_dir[0]) {
++        char path[CELL_GAME_PATH_MAX];
++        snprintf(path, sizeof(path), "%s/%s", content_root(), s_check_dir);
++        kb = dir_size_kb(path, 0);
++    }
++    if (kb > INT32_MAX) kb = INT32_MAX;
++    printf("[cellGame] GetSizeKB -> %llu KB ('%s')\n", (unsigned long long)kb, s_check_dir);
++    vm_write32(sizeKB_ea, (u32)kb);
+     return CELL_OK;
+ }
+ 
+diff --git a/libs/video/cellGcmSys.c b/libs/video/cellGcmSys.c
+index c709f45..30b644e 100644
+--- a/libs/video/cellGcmSys.c
++++ b/libs/video/cellGcmSys.c
+@@ -126,6 +126,10 @@ static volatile int s_flip_pending = 0;
+ 
+ /* Flips handed to the present (GCM_FLIP_STATS). */
+ static volatile unsigned s_flips_shown;
++/* A flip the guest asked for that has not been presented yet (frame clock:
++ * PS3_FLIP_DIV holds it to every n-th vblank). */
++int cellGcm_flip_pending_peek(void) { return s_flip_pending; }
++
+ int cellGcm_take_flip_pending(void)
+ {
+     int v = s_flip_pending;
+@@ -1908,7 +1912,7 @@ void cellGcm_ref_on_poll(void)
+               if (hd < 0) { const char* e = getenv("PS3_HANG_DUMP"); hd = e && *e == '1'; }
+               if (hd) { extern void ps3_thread_dump_now(const char* why);
+                         ps3_thread_dump_now("the GPU has had nothing to do for 2 s"); } }
+-#if !defined(_WIN32)
++#if !defined(_WIN32) && !defined(PS3RECOMP_IOS)
+             /* PS3_HANG_SAMPLE=<prefix>: also a 2 s `sample` of the host
+              * threads (RSX, SPU, PPU) to <prefix>.<ref>.txt. macOS only. */
+             { const char* hs = getenv("PS3_HANG_SAMPLE");
+diff --git a/libs/video/ps3_overlay.mm b/libs/video/ps3_overlay.mm
+index d59916d..0889cc6 100644
+--- a/libs/video/ps3_overlay.mm
++++ b/libs/video/ps3_overlay.mm
+@@ -10,7 +10,10 @@
+  * Built with -fobjc-arc (CMakeLists.txt).
+  */
+ #import <Metal/Metal.h>
++#include <TargetConditionals.h>
++#if !TARGET_OS_IPHONE
+ #import <AppKit/AppKit.h>
++#endif
+ #include "imgui.h"
+ #include "backends/imgui_impl_metal.h"
+ #include "ps3_overlay.h"
+@@ -150,15 +153,39 @@ static bool headless_env(void)
+     return env_on("PS3RECOMP_METAL_HEADLESS") || getenv("HEADLESS") != NULL;
+ }
+ 
+-__attribute__((constructor)) static void ps3_overlay_preload(void)
++/* A variable the player (or the launcher) set, as opposed to a host's default:
++ * the iOS shell sets its Info.plist defaults in the environment too and lists
++ * their names in PS3_ENV_DEFAULTS, so the menu's saved choice can win over
++ * them -- only env.txt, the player's own file, wins over the menu there. */
++static bool env_user_set(const char* name)
+ {
+-    if (overlay_off()) return;
+-    for (int i = 0; i < V_N; i++) s_env_set[i] = getenv(kVar[i]) != NULL;
++    if (!getenv(name)) return false;
++    const char* d = getenv("PS3_ENV_DEFAULTS");
++    if (!d || !*d) return true;
++    const size_t n = strlen(name);
++    for (const char* q = d; (q = strstr(q, name)) != NULL; q += n)
++        if ((q == d || q[-1] == ',') && (q[n] == ',' || q[n] == 0)) return false;
++    return true;
++}
++
++/* Read the settings file and apply it to the environment. Normally from the
++ * constructor below; again from ps3_overlay_preload_late at the program's
++ * start when the constructor ran before the host had set PS3_OVERLAY_INI
++ * (iOS: the shell sets the environment in didFinishLaunching, after every
++ * constructor -- the menu then never loaded or saved anything there, so its
++ * "applies when the game restarts" settings, the internal resolution among
++ * them, never applied). */
++static bool s_preloaded;              /* the file was found and read */
++static void overlay_preload_body(void)
++{
++    if (s_preloaded || overlay_off()) return;
++    for (int i = 0; i < V_N; i++) s_env_set[i] = env_user_set(kVar[i]);
+     /* Headless runs never read the player's file. */
+     if (headless_env()) return;
+     const char* p = getenv("PS3_OVERLAY_INI");
+     if (!p || !*p) return;
+     snprintf(s_ini_path, sizeof s_ini_path, "%s", p);
++    s_preloaded = true;
+     FILE* f = fopen(s_ini_path, "r");
+     if (!f) return;
+     char line[256];
+@@ -184,6 +211,7 @@ __attribute__((constructor)) static void ps3_overlay_preload(void)
+     fprintf(stderr, "[overlay] %s: %d setting(s) applied, %d left to the environment\n",
+             s_ini_path, applied, kept);
+ }
++__attribute__((constructor)) static void ps3_overlay_preload(void) { overlay_preload_body(); }
+ 
+ static void set_value(int v, const char* fmt, ...)
+ {
+@@ -219,6 +247,49 @@ static int settings_save(void)
+     return ok;
+ }
+ 
++/* For a host whose environment is set after the constructors (iOS): call at
++ * the program's start, before anything reads the variables. A no-op when the
++ * constructor already read the file. */
++extern "C" void ps3_overlay_preload_late(void) { overlay_preload_body(); }
++
++/* A menu setting from outside the menu (the iOS shell's settings panel), by
++ * its variable name. _get: the value the next start will use ("" = the
++ * default) -- what was chosen this session, else the file's, else the
++ * environment's. _set: choose it and save the file now; returns 1 when
++ * written, 0 when the name is not a menu setting or there is no file
++ * (PS3_OVERLAY_INI). Like a change in the menu, it applies where the menu's
++ * would: the internal resolution at the next start. */
++extern "C" void ps3_overlay_setting_get(const char* var, char* out, size_t n)
++{
++    if (!out || !n) return;
++    out[0] = 0;
++    for (int i = 0; i < V_N; i++) {
++        if (strcmp(var, kVar[i])) continue;
++        pthread_mutex_lock(&s_set_lock);
++        const char* v = s_value[i][0] ? s_value[i] : s_saved[i];
++        if (!*v && getenv(kVar[i])) v = getenv(kVar[i]);
++        snprintf(out, n, "%s", v);
++        pthread_mutex_unlock(&s_set_lock);
++        return;
++    }
++}
++extern "C" int ps3_overlay_setting_set(const char* var, const char* value)
++{
++    for (int i = 0; i < V_N; i++) {
++        if (strcmp(var, kVar[i])) continue;
++        set_value(i, "%s", value ? value : "");
++        return settings_save();
++    }
++    return 0;
++}
++/* Set by the player (env.txt, a launcher), so it wins over the menu and the
++ * panel at the next start. */
++extern "C" int ps3_overlay_setting_forced(const char* var)
++{
++    for (int i = 0; i < V_N; i++) if (!strcmp(var, kVar[i])) return s_env_set[i];
++    return 0;
++}
++
+ /* ---- state ---------------------------------------------------------------- */
+ static id<MTLDevice> s_dev;
+ static bool s_enabled, s_headless, s_force_open, s_imgui_ready, s_pt;
+@@ -408,6 +479,7 @@ static ImGuiKey key_from_vk(unsigned vk)
+     }
+ }
+ 
++#if !TARGET_OS_IPHONE
+ /* An event while a cell waits for its new input: 1 = taken. */
+ static int cap_event(NSEvent* ev, NSEventType t)
+ {
+@@ -571,6 +643,14 @@ extern "C" int ps3_overlay_handle_event(void* nsevent, double view_w, double vie
+         return 0;
+     }
+ }
++#else  /* iOS: no NSEvents; the menu is driven by the controller (L3+R3) */
++extern "C" int ps3_overlay_handle_event(void* nsevent, double view_w, double view_h,
++                                        double drawable_w, double drawable_h)
++{
++    (void)nsevent; (void)view_w; (void)view_h; (void)drawable_w; (void)drawable_h;
++    return 0;
++}
++#endif
+ 
+ /* ---- performance numbers ---------------------------------------------------- */
+ enum { FT_N = 180 };
+@@ -701,12 +781,15 @@ struct Ui {
+     int   res, res_start;   /* PS3_RES_SCALE: index in kResScale; -1 n/a */
+     int   asp, asp_start;   /* PS3_ASPECT: index in kAspect; -1 n/a */
+ };
+-/* PS3_RES_SCALE choices of the menu (the variable takes any 1..4). */
+-static const char* const kResScale[] = { "1", "1.5", "2", "3" };
++/* PS3_RES_SCALE choices of the menu (the variable takes any 0.5..4). Below
++ * native for a slower GPU (a phone): everything the game renders is that much
++ * smaller and the present scales it up (with MetalFX when it is on). */
++enum { RES_N = 9 };
++static const char* const kResScale[RES_N] = { "0.5", "0.625", "0.75", "0.875", "1", "1.5", "2", "3", "4" };
+ static int res_scale_index(double v)
+ {
+     int best = 0;
+-    for (int i = 1; i < 4; i++) if (fabs(atof(kResScale[i]) - v) < fabs(atof(kResScale[best]) - v)) best = i;
++    for (int i = 1; i < RES_N; i++) if (fabs(atof(kResScale[i]) - v) < fabs(atof(kResScale[best]) - v)) best = i;
+     return best;
+ }
+ /* PS3_ASPECT choices of the menu ("" = the game's 16:9). */
+@@ -911,10 +994,12 @@ static void tab_image(void)
+ 
+     /* PS3_RES_SCALE: the game's render targets at 1.5, 2 or 3 times 720p. */
+     ImGui::BeginDisabled(s_ui.res_start < 0);
+-    { const char* rn_en[4] = { "720p (native)", "1080p (1.5x)", "1440p (2x)", "4K (3x)" };
+-      const char* rn_pt[4] = { "720p (nativa)", "1080p (1,5x)", "1440p (2x)", "4K (3x)" };
+-      int ri = s_ui.res < 0 ? 0 : s_ui.res;
+-      if (ImGui::Combo(L("Internal resolution", "Resolução interna"), &ri, s_pt ? rn_pt : rn_en, 4)) {
++    { const char* rn_en[RES_N] = { "640x360 (50%)", "800x450 (62.5%)", "960x540 (75%)", "1120x630 (87.5%)",
++                                   "720p (native)", "1080p (1.5x)", "1440p (2x)", "4K (3x)", "2880p (4x)" };
++      const char* rn_pt[RES_N] = { "640x360 (50%)", "800x450 (62,5%)", "960x540 (75%)", "1120x630 (87,5%)",
++                                   "720p (nativa)", "1080p (1,5x)", "1440p (2x)", "4K (3x)", "2880p (4x)" };
++      int ri = s_ui.res < 0 ? res_scale_index(1.0) : s_ui.res;
++      if (ImGui::Combo(L("Internal resolution", "Resolução interna"), &ri, s_pt ? rn_pt : rn_en, RES_N)) {
+           s_ui.res = ri;
+           set_value(V_RES_SCALE, "%s", kResScale[ri]);
+       } }
+@@ -925,8 +1010,8 @@ static void tab_image(void)
+     else if (s_ui.res != s_ui.res_start)
+         ImGui::TextColored(ImVec4(1.0f, 0.60f, 0.20f, 1.0f), "%s", L("Applies when the game restarts.", "Vale quando o jogo reiniciar."));
+     else
+-        hint(L("Applies when the game restarts. Higher costs GPU time (see the HUD).",
+-               "Vale quando o jogo reiniciar. Mais alta custa tempo de GPU (veja o HUD)."));
++        hint(L("Applies when the game restarts. Lower is faster and softer, higher costs GPU time (see the HUD).",
++               "Vale quando o jogo reiniciar. Mais baixa é mais rápida e suave, mais alta custa tempo de GPU (veja o HUD)."));
+ 
+     /* PS3_ASPECT: a wider picture (hor+), the HUD kept 16:9. */
+     ImGui::BeginDisabled(s_ui.asp_start < 0);
+diff --git a/libs/video/rsx_draw_engine.c b/libs/video/rsx_draw_engine.c
+index 4ca345d..ef0b3d1 100644
+--- a/libs/video/rsx_draw_engine.c
++++ b/libs/video/rsx_draw_engine.c
+@@ -5,7 +5,7 @@
+ #include "../../include/ps3emu/log_first.h"   /* PS3_LOG_FIRST */
+ #if defined(__APPLE__)
+ #include <mach/mach.h>
+-#include <mach/mach_vm.h>
++#include "ps3emu/apple_mach_vm.h"
+ #endif
+ #include <time.h>
+ /*
+@@ -3633,6 +3633,9 @@ static struct {
+     int depth_engine;            /* PS3_FRAMEGEN_DEPTH=engine: always take it here (diagnostic) */
+     struct { double m[16], eye[3]; int valid; } cur, prev, prev2;
+     u32 cur_depth;
++    double hist_step[8], hist_turn[8];   /* the last frames' camera motion (cut test) */
++    int hist_i, hist_n;
++    u32 cuts;                            /* cuts found (FPSLOG line) */
+ } s_fg = { .on = -1, .hud_n = -1 };
+ static void eng_fg_set(int id, int v) { (void)id; __atomic_store_n(&s_fg.on, v != 0, __ATOMIC_RELAXED); }
+ static int eng_fg_on(void)
+@@ -3746,6 +3749,23 @@ static u32 eng_fg_depth_here(void)
+ 
+ /* Before a present: hand the backend the frame's depth and motion, or say
+  * that it has none. */
++/* PS3RECOMP_ENG_FPSLOG: why presents went without a frame for the
++ * interpolator, every 600 presents with frame generation on. */
++static u32 s_fgw[6];   /* presents, no camera, no depth, no draws, bad camera, handed over */
++static void eng_fg_why(int k)
++{
++    static int on = -1;
++    if (on < 0) on = getenv("PS3RECOMP_ENG_FPSLOG") ? 1 : 0;
++    if (!on) return;
++    s_fgw[k]++;
++    if (++s_fgw[0] < 600) return;
++    fprintf(stderr, "[rsx framegen] engine, last %u presents: %u handed over (%u at a camera cut, not interpolated);"
++                    " without: %u no camera, %u no depth, %u no draws, %u camera rejected\n", s_fgw[0], s_fgw[5], s_fg.cuts,
++            s_fgw[1], s_fgw[2], s_fgw[3], s_fgw[4]);
++    s_fg.cuts = 0;
++    memset(s_fgw, 0, sizeof s_fgw);
++}
++
+ static void eng_fg_present(u32 target)
+ {
+     if (!g.be || !g.be->framegen_frame) return;
+@@ -3765,7 +3785,46 @@ static void eng_fg_present(u32 target)
+          * about to be presented is the scene. */
+         if (!f.has_hud) g.be->framegen_scene(g.be->user, sf->handle);
+         f.depth = s_fg.cur_depth;
+-        f.have_prev  = s_fg.prev.valid &&
++        /* A cutscene's cut, against the camera's own recent motion: the
++         * interpolator blended the two shots of a cut it was not told about
++         * (both characters' heads doubled on the phone, build 11). The old
++         * test (eng_fg_reproj) only caught a turn past 60 degrees or a jump of
++         * ~1000 near-plane distances; inFAMOUS 2's cuts measured (Mac, 12289
++         * frames) jumped 85-2178 units and turned 21-175 degrees from a camera
++         * that had moved a median 0.01-1 unit and 0.3 degrees a frame, while
++         * steady motion stays within ~4x its median (jitter of an irregular
++         * frame time) and a fly-through moves 600-5000 units every frame. A
++         * cut: a turn over 12 degrees and over 6x the median of the last 8
++         * frames' turns + 1, or a step over 5 near-plane distances and over 4x
++         * the median step + 1 near distance. The frame after a cut has a
++         * previous frame of the same shot again. */
++        int cut = 0;
++        if (s_fg.prev.valid) {
++            double a[3], b[3], la = 0, lb = 0, dot = 0, d2 = 0;
++            eng_fg_point(s_fg.cur.m, 0.5, 0.5, 0.0, a); eng_fg_point(s_fg.prev.m, 0.5, 0.5, 0.0, b);
++            for (int k = 0; k < 3; k++) { la += a[k] * a[k]; lb += b[k] * b[k]; dot += a[k] * b[k];
++                const double d = s_fg.cur.eye[k] - s_fg.prev.eye[k]; d2 += d * d; }
++            const double turn = (la > 0 && lb > 0) ? acos(fmax(-1.0, fmin(1.0, dot / sqrt(la * lb)))) * 57.29577951308232 : 0.0;
++            const double step = sqrt(d2), near_d = sqrt(la);
++            double hs[8], ht[8]; int n = 0;
++            for (int i = 0; i < 8 && i < s_fg.hist_n; i++) { hs[n] = s_fg.hist_step[i]; ht[n] = s_fg.hist_turn[i]; n++; }
++            double ms = 0, mt = 0;
++            if (n) {   /* medians (insertion sort of <= 8) */
++                for (int i = 1; i < n; i++) for (int j = i; j > 0 && hs[j] < hs[j - 1]; j--) { const double t = hs[j]; hs[j] = hs[j - 1]; hs[j - 1] = t; }
++                for (int i = 1; i < n; i++) for (int j = i; j > 0 && ht[j] < ht[j - 1]; j--) { const double t = ht[j]; ht[j] = ht[j - 1]; ht[j - 1] = t; }
++                ms = hs[n / 2]; mt = ht[n / 2];
++            }
++            cut = (turn > 12.0 && turn > 6.0 * mt + 1.0) ||
++                  (near_d > 0 && step > 5.0 * near_d && step > 4.0 * ms + near_d);
++            s_fg.hist_step[s_fg.hist_i] = step; s_fg.hist_turn[s_fg.hist_i] = turn;
++            s_fg.hist_i = (s_fg.hist_i + 1) % 8; if (s_fg.hist_n < 8) s_fg.hist_n++;
++            if (cut) s_fg.cuts++;
++            /* PS3_FG_CUTLOG=1: every frame's step and turn, cuts marked. */
++            { static int cl = -1; if (cl < 0) { const char* e = getenv("PS3_FG_CUTLOG"); cl = e && *e == '1'; }
++              if (cl) fprintf(stderr, "[fg-cut] f=%u step=%.3f turn=%.2f near=%.3f%s\n", g.frames, step, turn, near_d,
++                              cut ? " CUT" : ""); }
++        } else s_fg.hist_n = 0;
++        f.have_prev  = s_fg.prev.valid && !cut &&
+                        eng_fg_reproj(s_fg.cur.m, s_fg.cur.eye, s_fg.prev.m, s_fg.prev.eye, f.reproj);
+         f.have_prev2 = f.have_prev && s_fg.prev2.valid &&
+                        eng_fg_reproj(s_fg.cur.m, s_fg.cur.eye, s_fg.prev2.m, s_fg.prev2.eye, f.reproj2);
+@@ -3783,7 +3842,8 @@ static void eng_fg_present(u32 target)
+         f.fovy_deg = (lt > 0 && lb > 0) ? (float)(acos(fmax(-1.0, fmin(1.0, dot / sqrt(lt * lb)))) * 57.29577951308232) : 60.0f;
+         f.aspect = sf->h ? (float)sf->w / (float)sf->h : 16.0f / 9.0f;
+         if (!(f.near_ > 0) || !(f.far_ > f.near_) || !(f.fovy_deg > 1.0f)) f.depth = 0;
+-    }
++        eng_fg_why(f.depth ? 5 : 4);
++    } else eng_fg_why(!s_fg.cur.valid ? 1 : !s_fg.cur_depth ? 2 : 3);
+     g.be->framegen_frame(g.be->user, &f);
+     if (f.depth) { s_fg.prev2 = s_fg.prev; s_fg.prev = s_fg.cur; }
+     else s_fg.prev.valid = s_fg.prev2.valid = 0;
+@@ -4425,6 +4485,26 @@ static u32 uploaded_hud_n(u32 n_verts, u32 n_draw, int indexed) { return indexed
+  * last draw was in, a count of frames that drew ("slices"), the slice that
+  * last drew a composite (0 none yet) and whether this one has. */
+ static u64 s_hud_fp[8];
++static u32 s_hud_fullscreen;      /* overlay draws stretched as full-screen passes (stats) */
++/* PS3_ASPECT_HUD_FULLSCREEN=0: pin full-screen overlay passes to 16:9 too (the old way). */
++static int s_aspect_wide_fullscreen(void)
++{
++    static int on = -1;
++    if (on < 0) { const char* e = getenv("PS3_ASPECT_HUD_FULLSCREEN"); on = !(e && *e == '0'); }
++    return on;
++}
++/* PS3_ASPECT_2D=stretch (default) | bars: a frame of 2D alone (the main menu's
++ * pages, motion comics with their sparks and lightning, loading screens,
++ * movies) fills the wide picture, stretched; =bars keeps it 16:9 between
++ * black bars, as builds 15-17 did (the effects and the main menu did not
++ * expand to fill the screen). The HUD over a 3D frame keeps 16:9
++ * either way. */
++static int s_aspect_2d_bars(void)
++{
++    static int on = -1;
++    if (on < 0) { const char* e = getenv("PS3_ASPECT_2D"); on = e && !strcmp(e, "bars"); }
++    return on;
++}
+ static int s_hud_n = -1, s_hud_after;
+ static u32 s_hud_frame = ~0u, s_hud_slice, s_hud_seen;
+ 
+@@ -5043,6 +5123,21 @@ static void sink_end(void* user, const rsx_dispatch* r)
+               for (u32 c = g.vpc_lo; c < g.vpc_lo + g.vpc_n && c < g.vpc_lo + 6u && c < RSX_DSP_NUM_CONSTANTS; c++) {
+                   float v4[4]; memcpy(v4, g.rsx.constants[c], sizeof v4);
+                   fprintf(stderr, "[hudlog]   c[%u] = (%g %g %g %g)\n", c, v4[0], v4[1], v4[2], v4[3]); }
++              /* Every attribute the draw fetches, not only 0: a 2D overlay may
++               * carry its position in another one. */
++              if (dc.verts && !(dc.vbuf_hit && indexed))
++                  for (int at = 0; at < 16; at++) {
++                      const s8 sl = layout.slot_by_attr[at];
++                      if (sl < 0) continue;
++                      float amn[4] = { 1e30f, 1e30f, 1e30f, 1e30f }, amx[4] = { -1e30f, -1e30f, -1e30f, -1e30f };
++                      for (u32 v = 0; v < uploaded_hud_n(dc.n_verts, n_draw, indexed); v++) {
++                          const float* q = (const float*)((const u8*)dc.verts + (size_t)v * layout.stride + (size_t)sl * 16u);
++                          for (int c = 0; c < 4; c++) { if (q[c] < amn[c]) amn[c] = q[c]; if (q[c] > amx[c]) amx[c] = q[c]; } }
++                      fprintf(stderr, "[hudlog]   attr %d: x[%g,%g] y[%g,%g] z[%g,%g] w[%g,%g]\n", at,
++                              amn[0], amx[0], amn[1], amx[1], amn[2], amx[2], amn[3], amx[3]);
++                  }
++              else fprintf(stderr, "[hudlog]   (vertices from the vertex cache: verts=%p vbuf_hit=%d indexed=%d)\n",
++                           (const void*)dc.verts, dc.vbuf_hit, indexed);
+           } } }
+     /* PS3_ASPECT_HUD_AFTER=<fp hex>[,<fp hex>..]: the title's 2D overlay for
+      * a backend rendering wide (PS3_ASPECT, set_hud). The listed fragment
+@@ -5097,7 +5192,29 @@ static void sink_end(void* user, const rsx_dispatch* r)
+             for (int k = 0; k < s_hud_n; k++) if (fk && fk == s_hud_fp[k]) composite = 1;
+             display = g.surfaces[target].w == g.width && g.surfaces[target].h == g.height;
+             if (composite) { s_hud_after = 1; s_hud_seen = s_hud_slice; }
+-            else if (display) hud = s_hud_after || !s_hud_seen || s_hud_slice - s_hud_seen > 1u;
++            else if (display) hud = s_hud_after || (s_aspect_2d_bars() && (!s_hud_seen || s_hud_slice - s_hud_seen > 1u));
++            /* A full-screen pass among the overlay (a tint over the main menu,
++             * a flash, a screen-wide effect): its positions already cover the
++             * whole clip space (a quad or the [-1,3] triangle, w = 1). Pinned
++             * to 16:9 like the HUD, it stopped at the 16:9 edges -- a lighter
++             * band in the middle of the wide menu (user, build 17). It
++             * stretches with the 3D picture instead; everything smaller keeps
++             * the HUD's 16:9. */
++            if (hud && s_aspect_wide_fullscreen()) {
++                const s8 ps = layout.slot_by_attr[0];
++                const u32 nv = uploaded_hud_n(dc.n_verts, n_draw, indexed);
++                if (ps >= 0 && dc.verts && !(dc.vbuf_hit && indexed) && nv && nv <= 6) {
++                    float mn[4] = { 1e30f, 1e30f, 1e30f, 1e30f }, mx[4] = { -1e30f, -1e30f, -1e30f, -1e30f };
++                    for (u32 v = 0; v < nv; v++) {
++                        const float* q = (const float*)((const u8*)dc.verts + (size_t)v * layout.stride + (size_t)ps * 16u);
++                        for (int c = 0; c < 4; c++) { if (q[c] < mn[c]) mn[c] = q[c]; if (q[c] > mx[c]) mx[c] = q[c]; } }
++                    if (mn[0] <= -0.99f && mx[0] >= 0.99f && mn[1] <= -0.99f && mx[1] >= 0.99f &&
++                        mx[0] <= 3.01f && mx[1] <= 3.01f && mn[3] == 1.0f && mx[3] == 1.0f) {
++                        hud = 0;
++                        s_hud_fullscreen++;
++                    }
++                }
++            }
+         }
+         g.be->set_hud(g.be->user, hud ? 1 : (s_hud_n && display ? 2 : 0), g.surfaces[target].w);
+     }
+@@ -5378,7 +5495,7 @@ static void eng_present(u32 buffer_id)
+     /* PS3_ASPECT_HUD_AFTER: a frame of overlay alone (no composite in it or
+      * the one before) is presented with black bars beside its 16:9. */
+     if (g.be->set_hud && s_hud_n > 0 && g.guest_draws && s_hud_frame == g.frames)
+-        g.be->set_hud(g.be->user, (!s_hud_after && (!s_hud_seen || s_hud_slice - s_hud_seen > 1u)) ? 3 : 4, 0);
++        g.be->set_hud(g.be->user, (s_aspect_2d_bars() && !s_hud_after && (!s_hud_seen || s_hud_slice - s_hud_seen > 1u)) ? 3 : 4, 0);
+     eng_fg_present(target);
+     { const u64 t = eng_ds_now();
+       g.be->present(g.be->user, g.surfaces[target].handle);
+@@ -5673,6 +5790,15 @@ int rsx_draw_engine_write_back(int local, u32 offset, u32 pitch)
+ int rsx_draw_engine_write_back_to(int local, u32 offset, u32 pitch, int dst_local, u32 dst_offset)
+ {
+     if (!g.ready || !g.be->readback || !g.be->submit_and_wait) return 0;
++    /* PS3RECOMP_ENG_WB_LOG=<n>: the first n write-back blits, source and
++     * destination -- where a build's light-job inputs land, for
++     * PS3RECOMP_ENG_GPU_LIGHT=<normals dst>:<depth dst> on another executable. */
++    { static int cap = -1, n = 0;
++      if (cap < 0) { const char* e = getenv("PS3RECOMP_ENG_WB_LOG"); cap = e ? atoi(e) : 0; }
++      if (n < cap) { n++;
++          fprintf(stderr, "[rsx engine] write-back blit src %s:0x%08X pitch %u -> dst %s:0x%08X\n",
++                  local ? "local" : "main", offset, pitch, dst_local < 0 ? "?" : dst_local ? "local" : "main",
++                  dst_offset); } }
+     if (eng_gpu_light_blit(local ? RSX_LOCATION_LOCAL : RSX_LOCATION_MAIN, offset, pitch,
+                            dst_local, dst_offset)) return 0;
+     /* PS3RECOMP_ENG_WRITEBACK=0 turns the write-back off, 1 writes colour
+diff --git a/libs/video/rsx_metal_backend.m b/libs/video/rsx_metal_backend.m
+index 46df30c..0ce38bf 100644
+--- a/libs/video/rsx_metal_backend.m
++++ b/libs/video/rsx_metal_backend.m
+@@ -51,10 +51,13 @@
+ #import <QuartzCore/QuartzCore.h>
+ #if !TARGET_OS_IPHONE
+ #  import <AppKit/AppKit.h>
++#else
++#  import <ImageIO/ImageIO.h>   /* PS3_LUT without NSImage */
+ #endif
+-/* PS3_UPSCALE=metalfx (macOS 13+). The framework is weak-linked, so a binary
+- * built here still starts on an older system and simply goes without it. */
+-#if !TARGET_OS_IPHONE && __has_include(<MetalFX/MetalFX.h>)
++/* PS3_UPSCALE=metalfx (macOS 13+, iOS 16+) and PS3_FRAMEGEN (macOS 26+,
++ * iOS 26+). The framework is weak-linked, so a binary built here still starts
++ * on an older system and simply goes without it. */
++#if __has_include(<MetalFX/MetalFX.h>)
+ #  import <MetalFX/MetalFX.h>
+ #  define GFX_HAVE_METALFX 1
+ #endif
+@@ -109,7 +112,9 @@ static id<MTLCommandQueue> s_queue;
+ static CAMetalLayer*       s_layer;      /* windowed only   */
+ static id<MTLTexture>      s_offscreen;  /* headless only   */
+ static id<MTLTexture>      s_depth;      /* depth + stencil, both surfaces  */
++#if !TARGET_OS_IPHONE
+ static NSWindow*           s_window;
++#endif
+ static int                 s_headless;
+ static int                 s_closed;
+ static int                 s_ready;
+@@ -253,17 +258,22 @@ static void res_scale_load(void)
+     aspect_load();
+     if (!e || !*e) return;
+     double v = 0.0;
+-    if (!strcasecmp(e, "720p") || !strcasecmp(e, "native")) v = 1.0;
++    if (!strcasecmp(e, "540p")) v = 0.75;
++    else if (!strcasecmp(e, "720p") || !strcasecmp(e, "native")) v = 1.0;
+     else if (!strcasecmp(e, "1080p")) v = 1.5;
+     else if (!strcasecmp(e, "1440p")) v = 2.0;
+     else if (!strcasecmp(e, "4k") || !strcasecmp(e, "2160p")) v = 3.0;
+     else { char* end = NULL; v = strtod(e, &end); if (end && (*end == 'x' || *end == 'X')) end++;
+            if (!end || *end) v = 0.0; }
+-    if (!(v >= 1.0 && v <= 4.0)) {
+-        fprintf(stderr, "[RSX metal] PS3_RES_SCALE=%s: expected 1..4 (1, 1.5, 2, 3) or 720p/1080p/1440p/4k; native\n", e);
++    if (!(v >= 0.5 && v <= 4.0)) {
++        fprintf(stderr, "[RSX metal] PS3_RES_SCALE=%s: expected 0.5..4 (0.75, 1, 1.5, 2, 3) or 540p/720p/1080p/1440p/4k; native\n", e);
+         return;
+     }
+-    s_res_scale = (float)(floor(v * 4.0 + 0.5) / 4.0);   /* quarter steps */
++    /* Quarter steps from 1 up; eighths below (0.625 = 800x450, 0.75 =
++     * 960x540, 0.875 = 1120x630). Below 1 is for a slower GPU (the phone):
++     * every target, copy and resolve is that much smaller, and the present
++     * scales the picture back up to the screen. */
++    s_res_scale = v >= 1.0 ? (float)(floor(v * 4.0 + 0.5) / 4.0) : (float)(floor(v * 8.0 + 0.5) / 8.0);
+     res_axes_update();
+ }
+ 
+@@ -420,8 +430,18 @@ static void gfx_lut_load(id<MTLDevice> dev)
+ {
+     const char* path = getenv("PS3_LUT");
+     if (!path || !*path || !dev) return;
++#if TARGET_OS_IPHONE
++    /* No NSImage on iOS: ImageIO decodes the same files. The image is
++     * released when this function returns (the bitmap below is a copy). */
++    CGImageSourceRef src = CGImageSourceCreateWithURL(
++        (__bridge CFURLRef)[NSURL fileURLWithPath:@(path)], NULL);
++    CGImageRef cg = src ? CGImageSourceCreateImageAtIndex(src, 0, NULL) : NULL;
++    if (src) CFRelease(src);
++    if (cg) CFAutorelease(cg);
++#else
+     NSImage* img = [[NSImage alloc] initWithContentsOfFile:@(path)];
+     CGImageRef cg = img ? [img CGImageForProposedRect:NULL context:nil hints:nil] : NULL;
++#endif
+     if (!cg) { fprintf(stderr, "[RSX metal] PS3_LUT=%s: cannot read the image; no LUT\n", path); return; }
+     const size_t w = CGImageGetWidth(cg), h = CGImageGetHeight(cg);
+     if (h < 2 || h > 256 || w != h * h) {
+@@ -702,6 +722,114 @@ static void fps_track_drawable(id<CAMetalDrawable> drawable) { (void)drawable; }
+ void rsx_metal_backend_note_guest_frame(void) {}
+ #endif
+ 
++/* ---- display pacing (PS3_DISPLAY_FPS) and what reached the screen ---------
++ * PS3_DISPLAY_FPS=<n>: every picture stays on screen at least 1/n s
++ * (presentDrawable:afterMinimumDuration:), so the display changes picture on
++ * a steady beat even when frames are handed over unevenly -- with frame
++ * generation, the interpolated picture and the real one 1/n s apart. Unset
++ * = present at the next refresh, as before.
++ *
++ * PS3RECOMP_ENG_FPSLOG: every 10 s, from the drawables' presented times (when
++ * the display actually showed them): how many pictures, the spacing between
++ * them (median, 95th percentile, longest) and how many gaps were over 40 ms,
++ * the drops a player sees; plus drawables that were never shown. */
++static double s_min_present_s = -1.0;
++static double present_min_s(void)
++{
++    if (s_min_present_s < 0.0) {
++        const char* e = getenv("PS3_DISPLAY_FPS");
++        const double f = e ? atof(e) : 0.0;
++        s_min_present_s = (f >= 10.0 && f <= 240.0) ? 1.0 / f : 0.0;
++        if (s_min_present_s > 0.0)
++            fprintf(stderr, "[RSX metal] PS3_DISPLAY_FPS=%.0f: each picture on screen at least %.1f ms\n",
++                    f, s_min_present_s * 1e3);
++    }
++    return s_min_present_s;
++}
++static struct {
++    pthread_mutex_t mu;
++    double last, t0;
++    u32 hist[201];          /* intervals in 1 ms buckets, 200+ in the last */
++    u32 n, dropped, over40;
++    double longest;
++} s_disp = { .mu = PTHREAD_MUTEX_INITIALIZER };
++static void display_track(id<CAMetalDrawable> drawable)
++{
++    static int on = -1;
++    if (on < 0) on = getenv("PS3RECOMP_ENG_FPSLOG") ? 1 : 0;
++    if (!on || !drawable) return;
++    [drawable addPresentedHandler:^(id<MTLDrawable> shown) {
++        const double t = shown.presentedTime;
++        pthread_mutex_lock(&s_disp.mu);
++        if (t <= 0.0) s_disp.dropped++;
++        else {
++            if (s_disp.last > 0.0) {
++                const double ms = (t - s_disp.last) * 1e3;
++                s_disp.hist[ms < 200.0 ? (int)ms : 200]++;
++                if (ms > 40.0) s_disp.over40++;
++                if (ms > s_disp.longest) s_disp.longest = ms;
++                s_disp.n++;
++            }
++            s_disp.last = t;
++            if (s_disp.t0 <= 0.0) s_disp.t0 = t;
++            if (t - s_disp.t0 >= 10.0 && s_disp.n) {
++                u32 acc = 0; int med = -1, p95 = -1;
++                for (int i = 0; i <= 200; i++) {
++                    acc += s_disp.hist[i];
++                    if (med < 0 && acc * 2 >= s_disp.n) med = i;
++                    if (p95 < 0 && acc * 20 >= s_disp.n * 19u) p95 = i;
++                }
++                fprintf(stderr, "[display] %.1f pictures/s on screen; spacing median %d ms, 95%% under %d ms, longest %.0f ms;"
++                                " %u gap(s) over 40 ms, %u never shown\n",
++                        s_disp.n / (t - s_disp.t0), med + 1, p95 + 1, s_disp.longest, s_disp.over40, s_disp.dropped);
++                memset(s_disp.hist, 0, sizeof s_disp.hist);
++                s_disp.n = s_disp.dropped = s_disp.over40 = 0; s_disp.longest = 0.0; s_disp.t0 = t;
++            }
++        }
++        pthread_mutex_unlock(&s_disp.mu);
++    }];
++}
++/* Every present of a drawable comes through here. */
++static void eng_present_drawable(id<MTLCommandBuffer> cb, id<CAMetalDrawable> drawable)
++{
++    fps_track_drawable(drawable);
++    display_track(drawable);
++    const double m = present_min_s();
++    if (m > 0.0) [cb presentDrawable:drawable afterMinimumDuration:m];
++    else         [cb presentDrawable:drawable];
++}
++
++/* GPU time of the command buffers that carry the frames (the present's and
++ * the mid-frame flushes'), summed for a host's performance report: with the
++ * frames counted elsewhere it gives GPU ms per frame, i.e. whether a slow
++ * device is GPU- or CPU-bound. Two relaxed adds per command buffer. */
++static u64 s_gpu_stat_ns;
++static u32 s_gpu_stat_cbs;
++static void gpu_stat_add(id<MTLCommandBuffer> cb)
++{
++    const double g = [cb GPUEndTime] - [cb GPUStartTime];
++    if (g > 0 && g < 10.0) {
++        __atomic_add_fetch(&s_gpu_stat_ns, (u64)(g * 1e9), __ATOMIC_RELAXED);
++        __atomic_add_fetch(&s_gpu_stat_cbs, 1u, __ATOMIC_RELAXED);
++    }
++}
++/* PS3_GPU_LABELS=1: name the frame's encoders (draw pass with its target
++ * size, SSAO, light, depth resolve, copy, present) for a Metal System Trace
++ * or a GPU capture. Off: nothing is formatted. */
++static int gpu_labels_on(void)
++{
++    static int on = -1;
++    if (on < 0) { const char* e = getenv("PS3_GPU_LABELS"); on = e && *e == '1'; }
++    return on;
++}
++#define ENC_LABEL(enc, ...) do { if (gpu_labels_on() && (enc)) (enc).label = [NSString stringWithFormat:__VA_ARGS__]; } while (0)
++
++void rsx_metal_gpu_stats(unsigned long long* ns, unsigned* cbs)
++{
++    if (ns)  *ns  = __atomic_load_n(&s_gpu_stat_ns, __ATOMIC_RELAXED);
++    if (cbs) *cbs = __atomic_load_n(&s_gpu_stat_cbs, __ATOMIC_RELAXED);
++}
++
+ /* ---- vertex layout ----------------------------------------------------------
+  * Every draw carries all 16 RSX vertex attributes as float4, fetched on the
+  * CPU by rsx_fetch_attrib: 256 bytes per vertex, attribute i at offset i*16.
+@@ -1466,6 +1594,70 @@ static int create_window(const char* title)
+ }
+ #endif
+ 
++#if TARGET_OS_IPHONE
++/* iOS: the app shell (ios/app in infamous2-recomp) owns the UIWindow and a
++ * full-screen view backed by a CAMetalLayer, and the backend draws into that
++ * layer -- the same windowed present path as the Mac's NSView layer
++ * (nextDrawable, letterboxed by contentsGravity). ps3_ios_metal_layer()
++ * blocks until the view exists. There is no window to manage: no title,
++ * fullscreen modes, cursor capture or event pump; the shell handles touch,
++ * controllers come through SDL3 (cellPad.c). */
++extern void* ps3_ios_metal_layer(void);
++static int create_window(const char* title)
++{
++    (void)title;
++    CAMetalLayer* layer = (__bridge CAMetalLayer*)ps3_ios_metal_layer();
++    if (!layer) return -1;
++    /* The picture's size; with PS3_UPSCALE=metalfx and a picture smaller than
++     * the screen (PS3_RES_SCALE below 1), the drawable is the screen's own
++     * pixels fitted to the picture's shape and the present's MetalFX spatial
++     * scaler fills it (gfx_metalfx), instead of Core Animation stretching a
++     * 960x540 drawable to 2868x1320 bilinearly. */
++    __block CGSize want = CGSizeMake((CGFloat)res_px_x(s_width), (CGFloat)res_px(s_height));
++    const char* up = getenv("PS3_UPSCALE");
++    const int metalfx = up && !strcasecmp(up, "metalfx");
++    void (^setup)(void) = ^{
++        layer.device          = s_dev;
++        layer.pixelFormat     = MTLPixelFormatBGRA8Unorm;
++        layer.framebufferOnly = YES;
++        if (metalfx) {
++            const CGFloat sc = layer.contentsScale > 0 ? layer.contentsScale : 1.0;
++            const CGFloat bw = layer.bounds.size.width * sc, bh = layer.bounds.size.height * sc;
++            const CGFloat vw = bw > bh ? bw : bh, vh = bw > bh ? bh : bw;   /* landscape */
++            const double  a  = (double)want.width / (double)want.height;
++            CGFloat fw = vw, fh = vh;
++            if (vw / vh > a) fw = (CGFloat)floor(vh * a + 0.5); else fh = (CGFloat)floor(vw / a + 0.5);
++            /* PS3_UPSCALE_MAX=<k>: MetalFX makes at most k times the picture
++             * and Core Animation scales the rest of the way to the screen (in
++             * the display pipeline, at no GPU cost to the game). Past 2x the
++             * spatial scaler adds little a 460 ppi screen shows, and its
++             * output -- 2867x1320 on a 16 Pro Max, every pass after it at that
++             * size too -- was GPU time and heat the phone then took back as
++             * frame rate. Unset or 0: the screen's own pixels, as before. */
++            { const char* mx = getenv("PS3_UPSCALE_MAX");
++              const double k = mx ? atof(mx) : 0.0;
++              if (k >= 1.0 && fw > want.width * k) {
++                  const double r = want.width * k / fw;
++                  fw = (CGFloat)floor(fw * r + 0.5); fh = (CGFloat)floor(fh * r + 0.5);
++              } }
++            if (fw > want.width && fh > want.height && fw <= 8192 && fh <= 8192) want = CGSizeMake(fw, fh);
++        }
++        layer.drawableSize    = want;
++        layer.contentsGravity = kCAGravityResizeAspect;
++        layer.backgroundColor = CGColorGetConstantColor(kCGColorBlack);
++        layer.maximumDrawableCount = 3;
++    };
++    if ([NSThread isMainThread]) setup();
++    else dispatch_sync(dispatch_get_main_queue(), setup);
++    s_layer = layer;
++    fprintf(stderr, "[RSX metal] iOS layer: picture %ux%u, drawable %ux%u%s\n",
++            (unsigned)res_px_x(s_width), (unsigned)res_px(s_height),
++            (unsigned)want.width, (unsigned)want.height,
++            (want.width > res_px_x(s_width)) ? " (MetalFX upscaling)" : "");
++    return 0;
++}
++#endif
++
+ static int create_placeholders(void)
+ {
+     MTLTextureDescriptor* td =
+@@ -4535,20 +4727,226 @@ static u32 s_par_workers;               /* threads started (0 = none yet) */
+ static u32 s_par_jobs, s_par_waits;     /* stats: jobs submitted, encode waits */
+ static double s_par_wait_ms;
+ static int s_par_on = -1;               /* PS3T_SHADER_PARALLEL */
++static double s_par_fn_ms, s_par_pso_ms;      /* stats: the builds' function compiles, their pipeline states */
++static u32 s_par_arch_hits;                   /* pipeline states found in the archive */
+ static void eng_par_set(int id, int v) { (void)id; __atomic_store_n(&s_par_on, v != 0, __ATOMIC_RELAXED); }
+ 
++/* ---- warm-up and the pipeline archive (PS3_SHADER_CACHE) -------------------
++ * The cache keeps each translation's MSL, but every run still compiled that
++ * MSL (newLibraryWithSource) and built the pipeline state the first time the
++ * game drew with it, and the frame waited: the phone, build 17, 526 builds
++ * with every translation from the cache, encoding waited 102 times, 17.3 s in
++ * all (hitches of 0.3-1.4 s). Two things now take that out of play:
++ *
++ *   warm-up  PS3_SHADER_PREWARM (default on): from the first pipeline on, two
++ *            UTILITY threads compile every cached translation into its
++ *            function, keyed by the cache key, while the logos, the menus and
++ *            the intro play; eng_function takes the finished function instead
++ *            of compiling. A first sight before the warm-up reached it
++ *            compiles as before.
++ *   archive  the pipeline states as compiled for this GPU, in Metal binary
++ *            archives next to the MSL (pso-<time>.metalar): each run looks
++ *            them up in the ones earlier runs wrote (read only) and adds what
++ *            it had to build to one of its own, written out from a serial
++ *            UTILITY queue every 20 s and when the app leaves the foreground
++ *            (rsx_metal_pipeline_archive_flush). The newest 12 files are kept.
++ *            PS3_PSO_ARCHIVE=0: off. An OS update makes old entries miss,
++ *            which only means building them again. */
++typedef struct { u64 key; void* fn; } ScWarm;            /* fn: CFBridgingRetain'd id<MTLFunction> */
++#define SC_WARM_SIZE 8192u
++static ScWarm s_sc_warm[SC_WARM_SIZE];
++static pthread_mutex_t s_sc_warm_mu = PTHREAD_MUTEX_INITIALIZER;
++static char** s_sc_warm_files; static u32 s_sc_warm_nfiles, s_sc_warm_next;
++static u32 s_sc_warm_done, s_sc_warm_used;
++static double s_sc_warm_ms;
++static id<MTLFunction> compile_guest_function(const char* msl, const char* what);
++
++static id<MTLFunction> sc_warm_get(u64 key)
++{
++    if (!key) return nil;
++    id<MTLFunction> fn = nil;
++    pthread_mutex_lock(&s_sc_warm_mu);
++    for (u32 p = (u32)(key ^ (key >> 32)) & (SC_WARM_SIZE - 1u), n = 0; n < SC_WARM_SIZE; n++, p = (p + 1) & (SC_WARM_SIZE - 1u)) {
++        if (!s_sc_warm[p].key) break;
++        if (s_sc_warm[p].key == key) { fn = (__bridge id<MTLFunction>)s_sc_warm[p].fn; s_sc_warm_used++; break; }
++    }
++    pthread_mutex_unlock(&s_sc_warm_mu);
++    return fn;
++}
++static void sc_warm_put(u64 key, id<MTLFunction> fn)
++{
++    pthread_mutex_lock(&s_sc_warm_mu);
++    for (u32 p = (u32)(key ^ (key >> 32)) & (SC_WARM_SIZE - 1u), n = 0; n < SC_WARM_SIZE; n++, p = (p + 1) & (SC_WARM_SIZE - 1u)) {
++        if (s_sc_warm[p].key == key) break;
++        if (!s_sc_warm[p].key) { s_sc_warm[p].key = key; s_sc_warm[p].fn = (void*)CFBridgingRetain(fn); break; }
++    }
++    pthread_mutex_unlock(&s_sc_warm_mu);
++}
++static void* sc_warm_worker(void* arg)
++{
++    (void)arg;
++    pthread_setname_np("ps3recomp.shader-warm");
++    char* msl = (char*)malloc(sizeof s_msl);
++    for (;;) {
++        pthread_mutex_lock(&s_sc_warm_mu);
++        const u32 i = s_sc_warm_next < s_sc_warm_nfiles ? s_sc_warm_next++ : ~0u;
++        pthread_mutex_unlock(&s_sc_warm_mu);
++        if (i == ~0u || !msl) break;
++        const char* name = s_sc_warm_files[i];
++        const u64 key = strtoull(name, NULL, 16);
++        if (!key || sc_warm_get(key)) continue;
++        if (!sc_msl_get(key, msl, sizeof s_msl)) continue;
++        @autoreleasepool {
++            const double t0 = (double)clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
++            id<MTLFunction> fn = compile_guest_function(msl, name);
++            const double ms = ((double)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - t0) / 1e6;
++            if (fn) sc_warm_put(key, fn);
++            pthread_mutex_lock(&s_sc_warm_mu);
++            s_sc_warm_done++; s_sc_warm_ms += ms;
++            const int last = s_sc_warm_done == s_sc_warm_nfiles;
++            pthread_mutex_unlock(&s_sc_warm_mu);
++            if (last) fprintf(stderr, "[shader cache] warm-up: %u cached translation(s) compiled, %.0f ms of"
++                                      " compile time on 2 background threads\n", s_sc_warm_done, s_sc_warm_ms);
++        }
++    }
++    free(msl);
++    return NULL;
++}
++static void sc_warm_start(void)
++{
++    static int started;
++    if (started++ || !sc_on()) return;
++    const char* e = getenv("PS3_SHADER_PREWARM");
++    if (e && *e == '0') return;
++    DIR* d = opendir(s_sc_dir);
++    if (!d) return;
++    u32 cap = 0;
++    struct dirent* de;
++    while ((de = readdir(d))) {
++        const size_t n = strlen(de->d_name);
++        if (n != 20 || strcmp(de->d_name + 16, ".msl")) continue;
++        if (s_sc_warm_nfiles == cap) {
++            cap = cap ? cap * 2 : 1024;
++            char** g = (char**)realloc(s_sc_warm_files, cap * sizeof *g);
++            if (!g) break;
++            s_sc_warm_files = g;
++        }
++        s_sc_warm_files[s_sc_warm_nfiles++] = strdup(de->d_name);
++    }
++    closedir(d);
++    if (!s_sc_warm_nfiles) return;
++    pthread_attr_t at;
++    pthread_attr_init(&at);
++    pthread_attr_set_qos_class_np(&at, QOS_CLASS_UTILITY, 0);
++    pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
++    for (int i = 0; i < 2; i++) { pthread_t t; pthread_create(&t, &at, sc_warm_worker, NULL); }
++    pthread_attr_destroy(&at);
++    fprintf(stderr, "[shader cache] warm-up: compiling %u cached translation(s) in the background\n", s_sc_warm_nfiles);
++}
++
++static NSArray* s_pso_read;                  /* earlier runs' archives, looked up only */
++static id s_pso_write;                       /* id<MTLBinaryArchive>: this run's additions (s_pso_q only) */
++static dispatch_queue_t s_pso_q;
++static char s_pso_path[1300];
++static u32 s_pso_added, s_pso_saved;
++static uint64_t s_pso_saved_ns;
++static void pso_archive_save_on_q(void)
++{
++    if (@available(macOS 11.0, iOS 14.0, *)) {
++        if (!s_pso_write || s_pso_added == s_pso_saved) return;
++        NSError* e = nil;
++        if ([(id<MTLBinaryArchive>)s_pso_write serializeToURL:[NSURL fileURLWithPath:@(s_pso_path)] error:&e]) {
++            s_pso_saved = s_pso_added;
++            fprintf(stderr, "[shader cache] pipeline archive: %u pipeline state(s) saved to %s\n", s_pso_saved, s_pso_path);
++        } else fprintf(stderr, "[shader cache] pipeline archive: save failed: %s\n", [[e localizedDescription] UTF8String]);
++        s_pso_saved_ns = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
++    }
++}
++/* Write this run's additions now (the iOS shell, when the app leaves the
++ * foreground: it may be ended there without another chance). */
++void rsx_metal_pipeline_archive_flush(void)
++{
++    if (s_pso_q) dispatch_sync(s_pso_q, ^{ pso_archive_save_on_q(); });
++}
++static void pso_archive_init(void)
++{
++    static int done;
++    if (done++ || !sc_on()) return;
++    const char* e = getenv("PS3_PSO_ARCHIVE");
++    if (e && *e == '0') return;
++    if (@available(macOS 11.0, iOS 14.0, *)) {
++        NSFileManager* fm = [NSFileManager defaultManager];
++        NSString* dir = @(s_sc_dir);
++        NSMutableArray<NSString*>* files = [NSMutableArray array];
++        for (NSString* f in [fm contentsOfDirectoryAtPath:dir error:nil])
++            if ([f hasPrefix:@"pso-"] && [f hasSuffix:@".metalar"]) [files addObject:f];
++        [files sortUsingSelector:@selector(compare:)];
++        while (files.count > 12) { [fm removeItemAtPath:[dir stringByAppendingPathComponent:files[0]] error:nil]; [files removeObjectAtIndex:0]; }
++        NSMutableArray* read = [NSMutableArray array];
++        for (NSString* f in files) {
++            MTLBinaryArchiveDescriptor* d = [MTLBinaryArchiveDescriptor new];
++            d.url = [NSURL fileURLWithPath:[dir stringByAppendingPathComponent:f]];
++            NSError* err = nil;
++            id<MTLBinaryArchive> a = [s_dev newBinaryArchiveWithDescriptor:d error:&err];
++            if (a) [read addObject:a];
++            else { fprintf(stderr, "[shader cache] pipeline archive %s unreadable (%s): removed\n", f.UTF8String,
++                           [[err localizedDescription] UTF8String]);
++                   [fm removeItemAtPath:[dir stringByAppendingPathComponent:f] error:nil]; }
++        }
++        s_pso_read = read.count ? [read copy] : nil;
++        NSError* err = nil;
++        s_pso_write = [s_dev newBinaryArchiveWithDescriptor:[MTLBinaryArchiveDescriptor new] error:&err];
++        snprintf(s_pso_path, sizeof s_pso_path, "%s/pso-%010ld.metalar", s_sc_dir, (long)time(NULL));
++        s_pso_q = dispatch_queue_create("ps3recomp.pso-archive",
++                      dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
++        fprintf(stderr, "[shader cache] pipeline archive: %lu earlier file(s) loaded; this run's additions go to %s\n",
++                (unsigned long)read.count, s_pso_path);
++    }
++}
++/* A pipeline state for pd: from the archives when they have it, else built,
++ * and then added to this run's archive. */
++static id<MTLRenderPipelineState> pso_build(MTLRenderPipelineDescriptor* pd, NSError** err)
++{
++    if (@available(macOS 11.0, iOS 14.0, *)) {
++        if (s_pso_read) {
++            pd.binaryArchives = s_pso_read;
++            id<MTLRenderPipelineState> p = [s_dev newRenderPipelineStateWithDescriptor:pd
++                                                                              options:MTLPipelineOptionFailOnBinaryArchiveMiss
++                                                                           reflection:nil error:nil];
++            if (p) { __atomic_add_fetch(&s_par_arch_hits, 1, __ATOMIC_RELAXED); return p; }
++            pd.binaryArchives = nil;
++        }
++        id<MTLRenderPipelineState> p = [s_dev newRenderPipelineStateWithDescriptor:pd error:err];
++        if (p && s_pso_write && s_pso_q) {
++            MTLRenderPipelineDescriptor* c = [pd copy];
++            dispatch_async(s_pso_q, ^{
++                @autoreleasepool {
++                    NSError* e = nil;
++                    if ([(id<MTLBinaryArchive>)s_pso_write addRenderPipelineFunctionsWithDescriptor:c error:&e]) s_pso_added++;
++                    if (clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - s_pso_saved_ns > 20000000000ull) pso_archive_save_on_q();
++                }
++            });
++        }
++        return p;
++    }
++    return [s_dev newRenderPipelineStateWithDescriptor:pd error:err];
++}
++
+ static void eng_par_run(EngParJob* j)
+ {
++    double tf0, tf1;
+     @autoreleasepool {
+         MTLRenderPipelineDescriptor* pd = (MTLRenderPipelineDescriptor*)CFBridgingRelease(j->pd);
++        tf0 = (double)clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+         id<MTLFunction> v = eng_function(j->vs, RSX_SHADER_STAGE_VERTEX, "vp");
+         id<MTLFunction> f = v ? eng_function(j->ps, RSX_SHADER_STAGE_FRAGMENT, "fp") : nil;
++        tf1 = (double)clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+         id<MTLRenderPipelineState> built = nil;
+         if (v && f) {
+             pd.vertexFunction = v; pd.fragmentFunction = f;
+             NSError* e = nil;
+             const uint64_t t0 = PS3_FT_ON() ? ps3_ft_now() : 0;
+-            built = [s_dev newRenderPipelineStateWithDescriptor:pd error:&e];
++            built = pso_build(pd, &e);
+             if (t0) ps3_ft_span(PS3_FT_COMPILE, 3, built != nil, 0, t0, ps3_ft_now());
+             if (!built) fprintf(stderr, "[rsx engine/metal] pipeline state failed: %s\n",
+                                 [[e localizedDescription] UTF8String]);
+@@ -4558,10 +4956,12 @@ static void eng_par_run(EngParJob* j)
+         s_eng_pipe[j->slot].pso = built;
+         __atomic_store_n(&s_eng_pipe[j->slot].ready, built ? 1 : 0, __ATOMIC_RELEASE);
+     }
++    const double tp1 = (double)clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+     free(j->vs); free(j->ps);
+     const u32 slot = j->slot;
+     if (j->next != j) free(j);   /* next == j: a job on the caller's stack */
+     pthread_mutex_lock(&s_par_mu);
++    s_par_fn_ms += (tf1 - tf0) / 1e6; s_par_pso_ms += (tp1 - tf1) / 1e6;
+     __atomic_store_n(&s_eng_pipe[slot].building, 0, __ATOMIC_RELEASE);
+     s_par_inflight--;
+     pthread_cond_broadcast(&s_par_done);
+@@ -4609,6 +5009,8 @@ static int eng_par_ready(void)
+       char* out = (char*)malloc(64 * 1024); char log[256];
+       if (out) { (void)rsx_hlsl_to_msl(warm, RSX_SHADER_STAGE_FRAGMENT, out, 64 * 1024, log, sizeof log); free(out); } }
+     (void)sc_on();
++    pso_archive_init();
++    sc_warm_start();
+     int n = 0;
+     const char* e = getenv("PS3_SHADER_WORKERS");
+     if (e && atoi(e) > 0) n = atoi(e);
+@@ -4735,6 +5137,17 @@ static id<MTLFunction> eng_function(const char* hlsl, int stage,
+         const u64 sc_key = sc_on() ? fnv1a64(&stage, sizeof stage, fnv1a64(hlsl, (u32)strlen(hlsl), s_sc_salt)) : 0;
+         int msl_rc;
+         log[0] = 0;
++        id<MTLFunction> warm = sc_warm_get(sc_key);
++        if (warm) {
++            __atomic_add_fetch(&s_sc_hits, 1, __ATOMIC_RELAXED);
++            free(msl); free(log);
++            pthread_mutex_lock(&s_func_mu);
++            s_eng_func[at].fn   = warm;
++            s_eng_func[at].busy = 0;
++            pthread_cond_broadcast(&s_func_cv);
++            pthread_mutex_unlock(&s_func_mu);
++            return warm;
++        }
+         if (sc_key && sc_msl_get(sc_key, msl, sizeof s_msl)) {
+             msl_rc = 0; __atomic_add_fetch(&s_sc_hits, 1, __ATOMIC_RELAXED);
+         } else {
+@@ -5770,6 +6183,7 @@ static int eng_encode_clear(id<MTLCommandBuffer> cb, const EngRecord* r)
+         return 0;
+     }
+     id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:rp];
++    ENC_LABEL(enc, @"clear");
+     if (!enc) return 0;
+     [enc endEncoding];
+     return 1;
+@@ -5793,6 +6207,7 @@ static void eng_encode_records(id<MTLCommandBuffer> cb, id<MTLBuffer> stage)
+             if (!src || !dst) continue;
+             s_ft_copies++;
+             id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
++            ENC_LABEL(b, @"copy");
+             [b copyFromTexture:src toTexture:dst];
+             [b endEncoding];
+             continue;
+@@ -5813,6 +6228,7 @@ static void eng_encode_records(id<MTLCommandBuffer> cb, id<MTLBuffer> stage)
+                 rp.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+                 rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+                 id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
++                ENC_LABEL(e, @"ssao");
+                 if (!e) break;
+                 s_ft_passes++;
+                 /* The upsample at the scaled size when its output is (ssao_up4s_fs). */
+@@ -5842,6 +6258,7 @@ static void eng_encode_records(id<MTLCommandBuffer> cb, id<MTLBuffer> stage)
+             rp.colorAttachments[1].loadAction = MTLLoadActionDontCare;
+             rp.colorAttachments[1].storeAction = MTLStoreActionStore;
+             id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
++            ENC_LABEL(e, @"light");
+             if (!e) continue;
+             s_ft_passes++;
+             [e setRenderPipelineState:s_eng_light_pso];
+@@ -5863,6 +6280,7 @@ static void eng_encode_records(id<MTLCommandBuffer> cb, id<MTLBuffer> stage)
+             rp.colorAttachments[0].loadAction  = MTLLoadActionDontCare;
+             rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+             id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
++            ENC_LABEL(e, @"depth resolve");
+             if (!e) continue;
+             s_ft_resolves++;
+             [e setRenderPipelineState:pso];
+@@ -6014,6 +6432,7 @@ static void eng_encode_records(id<MTLCommandBuffer> cb, id<MTLBuffer> stage)
+         }
+ 
+         id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:rp];
++        ENC_LABEL(enc, @"draws %ux%u x%u", (unsigned)(attach ? [rp.colorAttachments[0].texture width] : [zbuf width]), (unsigned)(attach ? [rp.colorAttachments[0].texture height] : [zbuf height]), (unsigned)nrt);
+         /* A draw's pipeline declares as many colour attachments as its record
+          * named, so a pass that could not bind them all takes its clears and
+          * skips those draws rather than encoding a mismatch. */
+@@ -6071,6 +6490,7 @@ static id<MTLTexture> gfx_fxaa(id<MTLCommandBuffer> cb, id<MTLTexture> src)
+     rp.colorAttachments[0].loadAction  = MTLLoadActionDontCare;
+     rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+     id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
++    ENC_LABEL(e, @"fxaa");
+     if (!e) return nil;
+     const float rcp[2] = { 1.0f / (float)[src width], 1.0f / (float)[src height] };
+     [e setRenderPipelineState:s_gfx_fxaa_pso];
+@@ -6367,6 +6787,7 @@ static int eng_blit_to_display(id<MTLCommandBuffer> cb, id<MTLTexture> src,
+     rp.colorAttachments[0].loadAction  = MTLLoadActionDontCare;
+     rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+     id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
++    ENC_LABEL(e, @"present");
+     if (!e) return 0;
+     [e setRenderPipelineState:s_eng_blit_pso];
+     [e setFragmentTexture:src atIndex:0];
+@@ -6411,6 +6832,11 @@ static int eng_blit_to_display(id<MTLCommandBuffer> cb, id<MTLTexture> src,
+ /* PS3RECOMP_ENG_FPSLOG: where a present's time goes, per 10 s. */
+ static u64 s_pt_ns[4];          /* in-flight wait, nextDrawable, encode, commit */
+ static u32 s_pt_n;
++/* ...and the RSX thread's waits for the GPU: mid-frame flushes that wait
++ * (a write-back to guest memory, a fence) and readbacks. Each one stops the
++ * frame until the GPU has caught up, so CPU and GPU time add up. */
++static u64 s_sync_ns[2];        /* flush waits, readback waits */
++static u32 s_sync_n[2];
+ static u64 eng_pt_now(void)
+ {
+     struct timespec ts;
+@@ -6425,10 +6851,18 @@ static void eng_pt_report(void)
+     const u64 now = eng_pt_now();
+     if (!t0) t0 = now;
+     if (now - t0 < 10000000000ull) return;
++    static u64 g_last; static u32 cb_last;      /* GPU time per present (gpu_stat_add) */
++    const u64 g = __atomic_load_n(&s_gpu_stat_ns, __ATOMIC_RELAXED);
++    const u32 cbs = __atomic_load_n(&s_gpu_stat_cbs, __ATOMIC_RELAXED);
+     fprintf(stderr, "[rsx present] %u presents: in-flight wait %.0f ms, nextDrawable %.0f ms,"
+-            " encode %.0f ms, commit %.0f ms; objects %u live of %u\n", s_pt_n,
++            " encode %.0f ms, commit %.0f ms; gpu %.1f ms/present (%u cbs); waits for the GPU: %u flushes %.0f ms,"
++            " %u readbacks %.0f ms; objects %u live of %u\n", s_pt_n,
+             s_pt_ns[0] / 1e6, s_pt_ns[1] / 1e6, s_pt_ns[2] / 1e6, s_pt_ns[3] / 1e6,
++            s_pt_n ? (double)(g - g_last) / 1e6 / s_pt_n : 0.0, cbs - cb_last,
++            s_sync_n[0], s_sync_ns[0] / 1e6, s_sync_n[1], s_sync_ns[1] / 1e6,
+             s_eng_obj_count - s_eng_obj_free_count, s_eng_obj_count);
++    g_last = g; cb_last = cbs;
++    memset(s_sync_ns, 0, sizeof s_sync_ns); memset(s_sync_n, 0, sizeof s_sync_n);
+     memset(s_pt_ns, 0, sizeof s_pt_ns); s_pt_n = 0; t0 = now;
+ }
+ 
+@@ -6577,6 +7011,12 @@ static void shot_write(id<MTLBuffer> buf, NSUInteger w, NSUInteger h, int bgra,
+ 
+ static void eng_enc_join(void);
+ #include "rsx_metal_framegen.h"   /* PS3_FRAMEGEN: MetalFX frame interpolation */
++/* The last present showed a generated picture before the real one: the
++ * frame clock's PS3_FLIP_DIV=0 holds the game to 30 while it does. */
++static volatile int s_fg_active;
++static volatile unsigned s_fg_generated;   /* generated pictures shown, ever */
++int rsx_metal_framegen_active(void) { return __atomic_load_n(&s_fg_active, __ATOMIC_RELAXED); }
++unsigned rsx_metal_framegen_count(void) { return __atomic_load_n(&s_fg_generated, __ATOMIC_RELAXED); }
+ 
+ /* One submission's records into a command buffer and commit it: on the RSX
+  * thread, or on the encoder thread (PS3RECOMP_METAL_ENCODE_THREAD, worker =
+@@ -6718,8 +7158,11 @@ static int eng_encode_commit_body(id<MTLTexture> present_dst, const EngRecord* r
+         id<MTLTexture> shot_src = nil;
+         if (present_dst && dst) {
+             id<MTLTexture> fg_pic = fgj ? fg_encode(cb, fgj, present_dst) : nil;
+-            if (fg_pic && (drawable || (s_headless && fg_headless_pace())) &&
+-                (fg_real = fg_real_target(dst)) != nil) {
++            const int fg_paced = fg_pic && (drawable || (s_headless && fg_headless_pace())) &&
++                                 (fg_real = fg_real_target(dst)) != nil;
++            __atomic_store_n(&s_fg_active, fg_paced, __ATOMIC_RELAXED);
++            if (fg_paced) __atomic_add_fetch(&s_fg_generated, 1u, __ATOMIC_RELAXED);
++            if (fg_paced) {
+                 shown = eng_blit_to_display(cb, fg_pic, dst);
+                 const int real = eng_blit_to_display(cb, present_dst, fg_real);
+                 reduced = (shown | real) & ENG_BLIT_REDUCED;
+@@ -6740,7 +7183,7 @@ static int eng_encode_commit_body(id<MTLTexture> present_dst, const EngRecord* r
+         /* F12 / the dump trigger: the picture as it goes to the screen. */
+         NSUInteger shot_w = 0, shot_h = 0; int shot_bgra = 0;
+         id<MTLBuffer> shot = shot_encode(cb, shot_src, &shot_w, &shot_h, &shot_bgra);
+-        if (drawable && shown) { fps_track_drawable(drawable); [cb presentDrawable:drawable]; }
++        if (drawable && shown) eng_present_drawable(cb, drawable);
+         if (PS3_FT_ON()) ps3_ft_span(PS3_FT_GPU_ENCODE, 0, present_dst ? 1u : 0u, ft_nrec, pt, eng_pt_now());
+         if (windowed_present) { pt1 = eng_pt_now(); s_pt_ns[2] += pt1 - pt; pt = pt1; }
+         if (windowed_present) {
+@@ -6752,6 +7195,7 @@ static int eng_encode_commit_body(id<MTLTexture> present_dst, const EngRecord* r
+             const u32 ft_passes = s_ft_passes, ft_rc = s_ft_resolves | (s_ft_copies << 16);
+             const int ph_kind = reduced ? PH_REDUCED : PH_FRAME;
+             [cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
++                gpu_stat_add(done);
+                 if (PS3_FT_ON()) {
+                     const double gpu_s = [done GPUEndTime] - [done GPUStartTime];
+                     const u64 w1 = eng_pt_now();
+@@ -6788,14 +7232,20 @@ static int eng_encode_commit_body(id<MTLTexture> present_dst, const EngRecord* r
+                     pthread_mutex_lock(&s_par_mu);
+                     fprintf(stderr, "[shader cache] parallel: %u pipeline build(s) so far on %u worker(s);"
+                                     " encoding waited %u time(s), %.0f ms in all; %u draw(s) dropped"
+-                                    " (a pipeline that did not build)\n",
+-                            s_par_jobs, s_par_workers, s_par_waits, s_par_wait_ms, s_sc_async_skipped);
++                                    " (a pipeline that did not build); the builds: functions %.0f ms, pipeline"
++                                    " states %.0f ms (%u from the archive); warm-up %u of %u compiled, %u used\n",
++                            s_par_jobs, s_par_workers, s_par_waits, s_par_wait_ms, s_sc_async_skipped,
++                            s_par_fn_ms, s_par_pso_ms, s_par_arch_hits, s_sc_warm_done, s_sc_warm_nfiles,
++                            s_sc_warm_used);
+                     last_jobs = s_par_jobs;
+                     pthread_mutex_unlock(&s_par_mu); } }
+         } else {
+             const u64 ft_w0 = PS3_FT_ON() ? eng_pt_now() : 0;
++            const u64 sw0 = eng_pt_now();
+             [cb commit];
+             [cb waitUntilCompleted];
++            s_sync_ns[0] += eng_pt_now() - sw0; s_sync_n[0]++;
++            gpu_stat_add(cb);
+             if (ft_w0) {
+                 const u64 w1 = eng_pt_now();
+                 ps3_ft_span(PS3_FT_GPU_WAIT, 0, present_dst ? 1u : 0u,
+@@ -7184,8 +7634,10 @@ static void eng_readback_body(id<MTLTexture> t, u32 x, u32 y, u32 w, u32 h,
+                 sourceSize:MTLSizeMake(w, h, 1) toBuffer:buf destinationOffset:0
+          destinationBytesPerRow:(NSUInteger)w * bpp destinationBytesPerImage:(NSUInteger)w * h * bpp];
+         [b endEncoding];
++        const u64 rw0 = eng_pt_now();
+         [cb commit];
+         [cb waitUntilCompleted];
++        s_sync_ns[1] += eng_pt_now() - rw0; s_sync_n[1]++;
+         const u8* src = (const u8*)[buf contents];
+         for (u32 row = 0; row < h; row++)
+             memcpy((u8*)out + (size_t)row * out_pitch, src + (size_t)row * w * bpp, (size_t)w * bpp);
+@@ -7335,9 +7787,6 @@ int rsx_metal_backend_init(u32 width, u32 height, const char* title)
+ 
+         const char* hl = getenv("PS3RECOMP_METAL_HEADLESS");
+         s_headless = (hl && *hl && *hl != '0');
+-#if TARGET_OS_IPHONE
+-        s_headless = 1;
+-#endif
+         gfx_options_load();
+ 
+         s_dev = MTLCreateSystemDefaultDevice();
+@@ -7352,13 +7801,7 @@ int rsx_metal_backend_init(u32 width, u32 height, const char* title)
+             return -1;
+         }
+ 
+-        int rc;
+-#if TARGET_OS_IPHONE
+-        s_headless = 1;
+-        rc = create_offscreen();
+-#else
+-        rc = s_headless ? create_offscreen() : create_window(title);
+-#endif
++        int rc = s_headless ? create_offscreen() : create_window(title);
+         if (rc != 0) {
+             fprintf(stderr, "[RSX metal] surface creation failed\n");
+             return -1;
+@@ -7779,7 +8222,7 @@ void rsx_metal_backend_present(void)
+         if (enc) [enc endEncoding];
+         if (__builtin_expect(g_ps3_overlay_active, 0)) ps3_overlay_render((__bridge void*)cb, (__bridge void*)target);
+ 
+-        if (drawable && drawn) { fps_track_drawable(drawable); [cb presentDrawable:drawable]; }
++        if (drawable && drawn) eng_present_drawable(cb, drawable);
+ 
+         if (s_headless) {
+             /* The readback below must see a completed frame. */
+diff --git a/libs/video/rsx_metal_framegen.h b/libs/video/rsx_metal_framegen.h
+index ed68a45..24f762b 100644
+--- a/libs/video/rsx_metal_framegen.h
++++ b/libs/video/rsx_metal_framegen.h
+@@ -4,7 +4,7 @@
+  *
+  * The title renders at its own rate (inFAMOUS 2: 30-37 fps on an M4 Pro) and
+  * every frame is presented twice as two different pictures: first a frame
+- * MTLFXFrameInterpolator (macOS 26+) makes between the previous one and this
++ * MTLFXFrameInterpolator (macOS 26+, iOS 26+) makes between the previous one and this
+  * one, then, half a frame interval later, the frame itself. Opt-in, off by
+  * default, live (PS3_TOGGLE_FILE). When it cannot run (older macOS, a GPU
+  * without it, a title or port that supplies no camera) one line says why and
+@@ -96,16 +96,32 @@ static struct {
+     FgFrame* pending;           /* this present's frame (RSX thread) */
+     /* encode side */
+     id<MTLLibrary> lib;
+-    id<MTLRenderPipelineState> mv_pso, hud_pso, copy_pso;
+-    MTLPixelFormat hud_fmt, copy_fmt;
++    id<MTLRenderPipelineState> mv_pso, hud_pso, copy_pso, luma_pso, me_px_pso;
++    id<MTLComputePipelineState> lv_k, stats_k;
++    id<MTLTexture> mv_cam;          /* PS3_FG_ME: the camera's motion */
++    id<MTLTexture> luma[2], lv[4];  /* luma with mips (this, previous); block vectors per level */
++    id<MTLBuffer> gate[4];          /* unexplained-block counts, one per frame in flight */
++    u32 gate_i, gate_blocks;
++    int gate_ok;                    /* this frame's motion was measured (the counts are its) */
++    float gate_pct;                 /* PS3_FG_GATE: % of blocks unexplained -> the real frame */
++    float gate_area;                /* PS3_FG_GATE_AREA: % of the picture uncovered -> the real frame */
++    int gate_lv;                    /* PS3_FG_GATE_LEVEL: which threshold (0..3: 0.04 .. 0.12), default 3 */
++    u32 held, held_r, held_a, held_f; /* frames the gate held: all, unexplained blocks, uncovered area, fast */
++    float gate_fast;                /* PS3_FG_GATE_FAST: % of blocks moving over 32 px -> the real frame */
++    int gate_all;                   /* PS3_FG_GATE_MOTION=all (default): the whole motion, not the camera's residual */
++    float gate_fast_px;             /* PS3_FG_GATE_FAST_PX: "fast" is over this many pixels at 720 lines (scaled) */
++    float local_lo, local_hi;       /* PS3_FG_LOCAL=lo,hi: the real frame where no motion explains the change */
++    int me;                         /* PS3_FG_ME (default 1); -1 unread */
++    MTLPixelFormat hud_fmt, copy_fmt, pick_fmt;
++    id<MTLRenderPipelineState> pick_pso;
+     id<MTLTexture> mv, out, hud_out, real[3];
+     u32 real_n;
+-    id fi[3];                   /* id<MTLFXFrameInterpolator>: live, test, test with zero motion */
+-    int fi_ui[3];
+-    u32 calls[3];               /* encodes since the last history reset */
++    id fi[4];                   /* id<MTLFXFrameInterpolator>: live, test, test with zero motion, test camera-only */
++    int fi_ui[4];
++    u32 calls[4];               /* encodes since the last history reset */
+     u32 frames, interpolated;   /* for the periodic line */
+     u64 stat_ns;
+-} s_fg = { .on = -1 };
++} s_fg = { .on = -1, .me = -1 };
+ 
+ static void fg_set(int id, int v) { (void)id; __atomic_store_n(&s_fg.on, v != 0, __ATOMIC_RELAXED); }
+ static int fg_on(void)
+@@ -173,10 +189,27 @@ static void eng_framegen_scene(void* user, u32 surface)
+     s_fg.scene_recorded = 1;
+ }
+ 
++/* PS3RECOMP_ENG_FPSLOG: where the backend turned frames down. */
++static u32 s_fgb[5];   /* frames, no depth, no scene copy, size/format mismatch, first of a run */
++static void fg_why(int k)
++{
++    static int on = -1;
++    if (on < 0) on = getenv("PS3RECOMP_ENG_FPSLOG") ? 1 : 0;
++    if (!on) return;
++    s_fgb[k]++;
++    if (k || ++s_fgb[0] < 600) return;
++    fprintf(stderr, "[rsx framegen] backend, last %u frames: refused for no depth %u, no scene copy %u,"
++                    " size/format %u; first of a run %u\n", s_fgb[0], s_fgb[1], s_fgb[2], s_fgb[3], s_fgb[4]);
++    memset(s_fgb, 0, sizeof s_fgb);
++}
++
+ static void eng_framegen_frame(void* user, const struct rsx_framegen_frame* f)
+ {
+     (void)user;
+     s_fg.pending = nil;
++    if (fg_on()) fg_why(0);
++    if (fg_on() && f && f->depth && !s_fg.scene_recorded) fg_why(2);
++    else if (fg_on() && f && f->depth && !eng_obj(f->depth)) fg_why(1);
+     const int ok = fg_on() && f && f->depth && s_fg.scene_recorded && eng_obj(f->depth);
+     s_fg.scene_recorded = 0;
+     if (!ok) { s_fg.run = 0; return; }
+@@ -234,6 +267,252 @@ static NSString* const kFgMSL = @
+ "    if (h.w * p.misc.x > 0.0) mv = clamp(h.xy / h.w - uv, float2(-2.0), float2(2.0));\n"
+ "    return float4(mv, 0.0, 1.0);\n"
+ "}\n"
++/* PS3_FG_ME: motion measured between the two pictures, coarse to fine, the
++ * camera's motion as one of the guesses. The camera alone says every point
++ * stays put in the world, which is wrong for whatever moves with the camera:
++ * characters on a moving boat, the player the camera follows, the boat's own
++ * deck. The interpolator moved them by the camera's motion -- heads doubled a
++ * head's width apart and the deck smeared off the bottom of the screen (the
++ * boat to New Marais, phone, build 13; the opening cutscene on the Mac).
++ *
++ * Both pictures go to luma with mip levels (fg_luma_fs). Per level, from
++ * 1/8 size up (fg_lv_fs), each block of 8x8 texels of that level picks the
++ * vector, in full-size pixels, with the smallest sum of luma differences
++ * between the block and the previous picture where the vector points, from:
++ * the camera's vector at its centre, no motion, the vectors of its block and
++ * the 4 around it one level coarser, and on the coarsest level every vector
++ * on a grid of +-6 texels (+-48 px); then refined by one texel and half a
++ * texel. Anything but the camera's vector pays a fixed cost, so flat areas
++ * (sky, fog), where every vector matches, keep the camera's exact motion. A
++ * sample that points outside the previous picture costs as much as a large
++ * difference. Per pixel (fg_me_pixel_fs): its own camera vector or the vector
++ * of its 8x8 block or one around it, scored over 3x3 pixels in colour, so the
++ * edge between a character and the scene behind follows the picture.
++ *
++ * The finest level also counts the blocks no vector explains (mean luma
++ * difference over 0.04, 0.06, 0.08, 0.12) into a small buffer; fg_pick_fs
++ * shows the real frame instead of the interpolated one when too many are
++ * (PS3_FG_GATE): what the interpolator makes of motion nobody measured is
++ * pieces of the picture in the wrong places (characters torn into patches in
++ * fast camera moves, Mac test), and a frame shown twice is not.
++ * Vectors previous - current; written back in UV units. */
++"constant float3 fg_luma = float3(0.299, 0.587, 0.114);\n"
++"constant float2 fg_dirs[8] = { float2(-1.0, -1.0), float2(0.0, -1.0), float2(1.0, -1.0), float2(-1.0, 0.0),\n"
++"                               float2(1.0, 0.0), float2(-1.0, 1.0), float2(0.0, 1.0), float2(1.0, 1.0) };\n"
++"fragment float fg_luma_fs(FgOut i [[stage_in]], texture2d<float> src [[texture(0)]]) {\n"
++"    return dot(src.read(uint2(i.pos.xy)).rgb, fg_luma);\n"
++"}\n"
++"struct FgLv { float2 full; float lod; float pen; float bad0, bad1, bad2, bad3; int wide; int parent; int count; int pad; };\n"
++/* One threadgroup of 64 per block: each thread holds one texel of the block
++ * and scores every 64th candidate, then the best is reduced in threadgroup
++ * memory and refined by eight threads at a time (one per direction). As one
++ * thread per block (the first version) the coarse level's 175 candidates ran
++ * one after the other in 135 threads: 45-60 ms of GPU per frame on an M1. */
++"static float fg_lv_cost(threadgroup const float* cy, float2 o, float2 lsz, texture2d<float> lp, sampler s,\n"
++"                        float2 v, constant FgLv& p) {\n"
++"    float2 d = v / p.full; float c = 0.0;\n"
++"    for (int k = 0; k < 64; k++) {\n"
++"        float2 q = (min(o + float2(k & 7, k >> 3), lsz - 1.0) + 0.5) / lsz + d;\n"
++"        if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) { c += 0.15; continue; }\n"
++"        c += abs(cy[k] - lp.sample(s, q, level(p.lod)).r);\n"
++"    }\n"
++"    return c;\n"
++"}\n"
++"kernel void fg_lv_k(uint2 tg [[threadgroup_position_in_grid]],\n"
++"                    uint t [[thread_index_in_threadgroup]],\n"
++"                    texture2d<float> lc [[texture(0)]],\n"
++"                    texture2d<float> lp [[texture(1)]],\n"
++"                    texture2d<float> cam [[texture(2)]],\n"
++"                    texture2d<float> up [[texture(3)]],\n"
++"                    texture2d<float, access::write> outv [[texture(4)]],\n"
++"                    sampler s [[sampler(0)]],\n"
++"                    constant FgLv& p [[buffer(0)]],\n"
++"                    device atomic_uint* bad [[buffer(1)]]) {\n"
++"    threadgroup float cy[64];\n"
++"    threadgroup float2 cand[192];\n"
++"    threadgroup float rc[64];\n"
++"    threadgroup float2 rv[64];\n"
++"    threadgroup uint ncand;\n"
++"    uint L = uint(p.lod);\n"
++"    float2 lsz = float2(lc.get_width(L), lc.get_height(L));\n"
++"    float2 o = float2(tg) * 8.0;\n"
++"    if (o.x >= lsz.x || o.y >= lsz.y) return;\n"
++"    cy[t] = lc.sample(s, (min(o + float2(t & 7, t >> 3), lsz - 1.0) + 0.5) / lsz, level(p.lod)).r;\n"
++"    float tex = exp2(p.lod);\n"
++"    if (t == 0) {\n"
++"        float2 cuv = min(o + 4.0, lsz - 1.0) / lsz;\n"
++"        uint n = 0;\n"
++"        cand[n++] = cam.read(uint2(min(cuv * p.full, p.full - 1.0))).xy * p.full;\n"
++"        cand[n++] = float2(0.0);\n"
++"        if (p.parent) {\n"
++"            int2 pb = int2(tg) / 2, pl = int2(up.get_width(), up.get_height()) - 1;\n"
++"            cand[n++] = up.read(uint2(clamp(pb, int2(0), pl))).xy;\n"
++"            cand[n++] = up.read(uint2(clamp(pb + int2(-1, 0), int2(0), pl))).xy;\n"
++"            cand[n++] = up.read(uint2(clamp(pb + int2(1, 0), int2(0), pl))).xy;\n"
++"            cand[n++] = up.read(uint2(clamp(pb + int2(0, -1), int2(0), pl))).xy;\n"
++"            cand[n++] = up.read(uint2(clamp(pb + int2(0, 1), int2(0), pl))).xy;\n"
++"        }\n"
++"        if (p.wide) for (int y = -6; y <= 6; y++) for (int x = -6; x <= 6; x++) if (x || y) cand[n++] = float2(x, y) * tex;\n"
++"        ncand = n;\n"
++"    }\n"
++"    threadgroup_barrier(mem_flags::mem_threadgroup);\n"
++/* A flat block (sky, fog, a dark coat: luma spread under 3 of 255) matches
++ * every vector about equally; what it picked was noise -- fast vectors in
++ * the sky that the gate took for motion. It keeps the camera's. */
++"    if (t == 0) {\n"
++"        float m = 0.0, m2 = 0.0;\n"
++"        for (int k = 0; k < 64; k++) { m += cy[k]; m2 += cy[k] * cy[k]; }\n"
++"        m /= 64.0; float sd = sqrt(max(m2 / 64.0 - m * m, 0.0));\n"
++"        if (sd < 0.012) ncand = 1;\n"
++"    }\n"
++"    threadgroup_barrier(mem_flags::mem_threadgroup);\n"
++"    bool flat = ncand == 1;\n"
++"    float2 vc = cand[0];\n"
++"    float bc = 1e9; float2 bv = vc;\n"
++"    for (uint k = t; k < ncand; k += 64) {\n"
++"        float2 v = cand[k];\n"
++"        float c = fg_lv_cost(cy, o, lsz, lp, s, v, p) + (k > 0 && length(v - vc) > 0.75 ? p.pen : 0.0);\n"
++"        if (c < bc) { bc = c; bv = v; }\n"
++"    }\n"
++"    rc[t] = bc; rv[t] = bv;\n"
++"    threadgroup_barrier(mem_flags::mem_threadgroup);\n"
++"    for (uint st = 32; st > 0; st >>= 1) {\n"
++"        if (t < st && rc[t + st] < rc[t]) { rc[t] = rc[t + st]; rv[t] = rv[t + st]; }\n"
++"        threadgroup_barrier(mem_flags::mem_threadgroup);\n"
++"    }\n"
++"    for (int r = 0; r < (flat ? 0 : 2); r++) {\n"
++"        float2 at = rv[0]; float atc = rc[0];\n"
++"        threadgroup_barrier(mem_flags::mem_threadgroup);\n"
++"        if (t < 8) {\n"
++"            float2 v = at + fg_dirs[t] * (r == 0 ? 1.0 : 0.5) * tex;\n"
++"            float c = fg_lv_cost(cy, o, lsz, lp, s, v, p) + (length(v - vc) > 0.75 ? p.pen : 0.0);\n"
++"            if (c < atc) { rc[t] = c; rv[t] = v; } else { rc[t] = atc; rv[t] = at; }\n"
++"        }\n"
++"        threadgroup_barrier(mem_flags::mem_threadgroup);\n"
++"        for (uint st = 4; st > 0; st >>= 1) {\n"
++"            if (t < st && rc[t + st] < rc[t]) { rc[t] = rc[t + st]; rv[t] = rv[t + st]; }\n"
++"            threadgroup_barrier(mem_flags::mem_threadgroup);\n"
++"        }\n"
++"    }\n"
++"    if (t != 0) return;\n"
++"    float r = rc[0] / 64.0;\n"
++"    if (p.count) {\n"
++"        if (r > p.bad0) atomic_fetch_add_explicit(&bad[0], 1u, memory_order_relaxed);\n"
++"        if (r > p.bad1) atomic_fetch_add_explicit(&bad[1], 1u, memory_order_relaxed);\n"
++"        if (r > p.bad2) atomic_fetch_add_explicit(&bad[2], 1u, memory_order_relaxed);\n"
++"        if (r > p.bad3) atomic_fetch_add_explicit(&bad[3], 1u, memory_order_relaxed);\n"
++"    }\n"
++"    outv.write(float4(rv[0], r, 0.0), tg);\n"
++"}\n"
++/* The finest blocks' field: where neighbouring blocks move apart, the
++ * picture between them is uncovered in the frame halfway, and the
++ * interpolator has to invent it -- about the gap times the edge, halved.
++ * bad[4] sums that area in pixels; bad[5] counts blocks moving over p.fast_all px.
++ * bad[6] and bad[7] are the same two over the motion the camera does NOT
++ * explain (the block's vector minus the camera's at its centre): a camera
++ * turn moves every block 40-90 px between two of the phone's frames and the
++ * camera's vectors describe it exactly, so counted on the whole motion the
++ * gate held most frames of play (build 14 on the phone: 124-137 of 150
++ * frames in 10 s shown as the real frame, the picture back at 15 a second).
++ * The fast threshold is p.fast pixels (32 at 720 lines, scaled). */
++"struct FgSt { float2 full; float fast; float fast_all; };\n"
++"static float2 fg_res_at(texture2d<float> blk, texture2d<float> cam, uint2 b, float2 full) {\n"
++"    float2 c = min(float2(b) * 8.0 + 4.0, full - 1.0);\n"
++"    return blk.read(b).xy - cam.read(uint2(c)).xy * full;\n"
++"}\n"
++"kernel void fg_stats_k(uint2 b [[thread_position_in_grid]],\n"
++"                       texture2d<float> blk [[texture(0)]],\n"
++"                       texture2d<float> cam [[texture(1)]],\n"
++"                       device atomic_uint* bad [[buffer(0)]],\n"
++"                       constant FgSt& p [[buffer(1)]]) {\n"
++"    uint2 n = uint2(blk.get_width(), blk.get_height());\n"
++"    if (b.x >= n.x || b.y >= n.y) return;\n"
++"    float2 v = blk.read(b).xy, r = fg_res_at(blk, cam, b, p.full);\n"
++"    float d = 0.0, dr = 0.0;\n"
++"    if (b.x + 1 < n.x) { d = max(d, length(v - blk.read(b + uint2(1, 0)).xy));\n"
++"                         dr = max(dr, length(r - fg_res_at(blk, cam, b + uint2(1, 0), p.full))); }\n"
++"    if (b.y + 1 < n.y) { d = max(d, length(v - blk.read(b + uint2(0, 1)).xy));\n"
++"                         dr = max(dr, length(r - fg_res_at(blk, cam, b + uint2(0, 1), p.full))); }\n"
++"    if (d > 2.0) atomic_fetch_add_explicit(&bad[4], uint(4.0 * d + 0.5), memory_order_relaxed);\n"
++"    if (length(v) > p.fast_all) atomic_fetch_add_explicit(&bad[5], 1u, memory_order_relaxed);\n"
++"    if (dr > 2.0) atomic_fetch_add_explicit(&bad[6], uint(4.0 * dr + 0.5), memory_order_relaxed);\n"
++"    if (length(r) > p.fast) atomic_fetch_add_explicit(&bad[7], 1u, memory_order_relaxed);\n"
++"}\n"
++"struct FgPx { float pen; float pad0, pad1, pad2; };\n"
++"fragment float4 fg_me_pixel_fs(FgOut i [[stage_in]],\n"
++"                               texture2d<float> cur [[texture(0)]],\n"
++"                               texture2d<float> prev [[texture(1)]],\n"
++"                               texture2d<float> cam [[texture(2)]],\n"
++"                               texture2d<float> blk [[texture(3)]],\n"
++"                               sampler s [[sampler(0)]],\n"
++"                               constant FgPx& p [[buffer(0)]]) {\n"
++"    float2 size = float2(cur.get_width(), cur.get_height());\n"
++"    int2 lim = int2(size) - 1;\n"
++"    int2 px = int2(i.pos.xy);\n"
++"    float2 vc = cam.read(uint2(px)).xy * size;\n"
++"    int2 b = px / 8, bl = int2(blk.get_width(), blk.get_height()) - 1;\n"
++"    float3 cc[9];\n"
++"    for (int k = 0; k < 9; k++) cc[k] = cur.read(uint2(clamp(px + int2(k % 3 - 1, k / 3 - 1), int2(0), lim))).rgb;\n"
++"    float2 cand[6];\n"
++"    cand[0] = vc;\n"
++"    cand[1] = blk.read(uint2(clamp(b, int2(0), bl))).xy;\n"
++"    cand[2] = blk.read(uint2(clamp(b + int2(-1, 0), int2(0), bl))).xy;\n"
++"    cand[3] = blk.read(uint2(clamp(b + int2(1, 0), int2(0), bl))).xy;\n"
++"    cand[4] = blk.read(uint2(clamp(b + int2(0, -1), int2(0), bl))).xy;\n"
++"    cand[5] = blk.read(uint2(clamp(b + int2(0, 1), int2(0), bl))).xy;\n"
++"    float2 best = vc; float bc = 1e9;\n"
++"    for (int c = 0; c < 6; c++) {\n"
++"        float2 v = cand[c];\n"
++"        float e = (c > 0 && length(v - vc) > 0.75) ? p.pen : 0.0;\n"
++"        for (int k = 0; k < 9; k++) {\n"
++"            float2 q = float2(px + int2(k % 3 - 1, k / 3 - 1)) + 0.5 + v;\n"
++"            if (q.x < 0.0 || q.y < 0.0 || q.x > size.x || q.y > size.y) { e += 0.45; continue; }\n"
++"            float3 d = abs(cc[k] - prev.sample(s, q / size).rgb);\n"
++"            e += d.r + d.g + d.b;\n"
++"        }\n"
++"        if (e < bc) { bc = e; best = v; }\n"
++"    }\n"
++"    return float4(best / size, 0.0, 1.0);\n"
++"}\n"
++/* The picture shown before the frame: the real frame when the gate says the
++ * motion was not measured (g[0] blocks or more over counter g[1]), too much of
++ * the picture would be uncovered (g[3] pixels or more in counter g[5]) or too
++ * many blocks move fast (g[4] or more in counter g[6]), else the interpolated one with the title's HUD
++ * put back (g[2]: wherever the finished frame is not the 3D picture, the
++ * finished frame). */
++/* Where the block search found no good match (lightning, sparks, smoke, a
++ * flash: what changes every frame instead of moving), the interpolator's
++ * guess is pieces of the effect in the wrong places, one picture in two:
++ * the effect blinked (phone, build 15). There the picture before the frame
++ * is the frame itself, faded in over lo..hi of the block's best mean luma
++ * difference (lv[0].z, sampled between block centres so the edge is soft):
++ * the effect then changes 15 times a second, whole. Only where the block
++ * hardly moves (under 1.5 px, gone by 4): on a moving arm the frame's own
++ * copy of the arm landed beside the interpolated one as dark patches (Mac,
++ * the fall into the storm). lo >= hi: off. */
++"struct FgLocal { float lo, hi, pad0, pad1; };\n"
++"fragment float4 fg_pick_fs(FgOut i [[stage_in]],\n"
++"                           texture2d<float> interp [[texture(0)]],\n"
++"                           texture2d<float> scene [[texture(1)]],\n"
++"                           texture2d<float> fin [[texture(2)]],\n"
++"                           texture2d<float> blk [[texture(3)]],\n"
++"                           sampler s [[sampler(0)]],\n"
++"                           device const uint* bad [[buffer(0)]],\n"
++"                           constant uint* g [[buffer(1)]],\n"
++"                           constant FgLocal& lc [[buffer(2)]]) {\n"
++"    uint2 px = uint2(i.pos.xy);\n"
++"    float4 b = fin.read(px);\n"
++"    if ((g[0] && bad[g[1] & 3u] >= g[0]) || (g[3] && bad[g[5] & 7u] >= g[3]) || (g[4] && bad[g[6] & 7u] >= g[4])) return b;\n"
++"    if (g[2]) { float3 d = abs(scene.read(px).rgb - b.rgb); if (max(d.r, max(d.g, d.b)) > 0.0) return b; }\n"
++"    float4 a = interp.read(px);\n"
++"    if (lc.hi > lc.lo) {\n"
++"        float2 uv = (float2(px) + 0.5) / float2(interp.get_width(), interp.get_height());\n"
++"        float4 bv = blk.sample(s, uv);\n"
++"        float w = smoothstep(lc.lo, lc.hi, bv.z) * (1.0 - smoothstep(1.5, 4.0, length(bv.xy)));\n"
++"        a = mix(a, b, w);\n"
++"    }\n"
++"    return a;\n"
++"}\n"
+ /* The title's HUD back over the interpolated picture: wherever the finished
+  * frame is not the 3D picture, the finished frame. */
+ "fragment float4 fg_hud_fs(FgOut i [[stage_in]],\n"
+@@ -268,6 +547,22 @@ static id<MTLRenderPipelineState> fg_pso(NSString* fs, MTLPixelFormat fmt)
+     return p;
+ }
+ 
++static id<MTLComputePipelineState> fg_kernel(NSString* name)
++{
++    if (!s_fg.lib && !fg_pso(@"fg_copy_fs", MTLPixelFormatBGRA8Unorm)) return nil;   /* builds the library */
++    NSError* err = nil;
++    id<MTLFunction> f = [s_fg.lib newFunctionWithName:name];
++    id<MTLComputePipelineState> k = f ? [s_dev newComputePipelineStateWithFunction:f error:&err] : nil;
++    if (!k) fprintf(stderr, "[RSX metal] PS3_FRAMEGEN kernel %s: %s\n", [name UTF8String],
++                    err ? [[err localizedDescription] UTF8String] : "not in the library");
++    else if ([k maxTotalThreadsPerThreadgroup] < 64) {
++        fprintf(stderr, "[RSX metal] PS3_FRAMEGEN kernel %s: only %lu threads per group\n", [name UTF8String],
++                (unsigned long)[k maxTotalThreadsPerThreadgroup]);
++        k = nil;
++    }
++    return k;
++}
++
+ static id<MTLTexture> fg_tex(id<MTLTexture> have, MTLPixelFormat fmt, NSUInteger w, NSUInteger h, MTLTextureUsage usage)
+ {
+     if (have && [have width] == w && [have height] == h && [have pixelFormat] == fmt &&
+@@ -304,9 +599,193 @@ static int fg_encode_mv(id<MTLCommandBuffer> cb, id<MTLTexture> depth, const flo
+     return 1;
+ }
+ 
++/* PS3_FG_ME=0: the camera's motion only (the old vectors). */
++static int fg_me_on(void)
++{
++    if (s_fg.me < 0) {
++        const char* e = getenv("PS3_FG_ME");
++        s_fg.me = !(e && *e == '0');
++        e = getenv("PS3_FG_GATE");
++        /* Build 15 defaults: hold only what interpolation cannot do -- 10% of
++         * blocks no vector explains (a flash, an explosion, lightning that is
++         * different every frame), or 30% of blocks moving over 64 px of a
++         * 720-line picture between two rendered frames (a whip pan). Build 14
++         * held at 5% of blocks over 32 px (any camera turn at the phone's
++         * 15 a second) or 45% of the picture uncovered: 124-137 of 150
++         * frames of play on the phone, i.e. 15 pictures a second with a
++         * judder instead of 30. The uncovered-area test is off (0): clean
++         * pictures reached 15-31% at 15 a second and play went higher.
++         *
++         * Build 14's calibration, on the intro and the opening cutscene (Mac): 36
++         * triples against the real middle frame (frames 66 ms apart) and 40
++         * frames of the live path at the phone's 15 a second, looked at.
++         * Blocks over 0.06-0.08 of luma are common in clean results (hair,
++         * sunglasses, the comic's ink a pixel off), and at 15 a second even
++         * clean shots had 3-4% of blocks over 0.12 and 15-31% of the picture
++         * uncovered by the estimate. What held apart the torn and smeared
++         * pictures (a comic panel changing, an explosion, whip pans) from
++         * the clean ones was motion: every one had 6-94% of its blocks moving
++         * over 32 px, every clean one under 0.2%. So: 5% of blocks fast, or
++         * the extremes of the other two (10% unexplained, 45% uncovered). */
++        s_fg.gate_pct = e && *e ? (float)atof(e) : 10.0f;
++        e = getenv("PS3_FG_GATE_LEVEL");
++        s_fg.gate_lv = e && *e ? atoi(e) & 3 : 3;
++        e = getenv("PS3_FG_GATE_AREA");
++        s_fg.gate_area = e && *e ? (float)atof(e) : 0.0f;
++        e = getenv("PS3_FG_GATE_FAST");
++        s_fg.gate_fast = e && *e ? (float)atof(e) : 30.0f;
++        /* PS3_FG_LOCAL=<lo>,<hi> (mean luma difference per texel of a block's
++         * best match, which includes the 0.02 a vector other than the
++         * camera's pays): default 0.08,0.14 -- ~1% of blocks in ordinary
++         * play (effects, particles), none on clean surfaces; =0 off. */
++        e = getenv("PS3_FG_LOCAL");
++        s_fg.local_lo = 0.08f; s_fg.local_hi = 0.14f;
++        if (e && *e) { float lo = 0, hi = 0;
++            if (sscanf(e, "%f,%f", &lo, &hi) == 2 && hi > lo) { s_fg.local_lo = lo; s_fg.local_hi = hi; }
++            else s_fg.local_lo = s_fg.local_hi = 0.0f; }
++        e = getenv("PS3_FG_GATE_FAST_PX");
++        s_fg.gate_fast_px = e && *e && atof(e) > 0 ? (float)atof(e) : 64.0f;
++        /* PS3_FG_GATE_MOTION=camera: the uncovered and fast tests count the
++         * motion the camera does not explain; =all (default) the whole
++         * motion. The camera's own vectors are not good enough to subtract
++         * (Mac, 15 a second: 1.15-1.6x the measured motion in turns), so
++         * camera is a diagnostic. */
++        e = getenv("PS3_FG_GATE_MOTION");
++        s_fg.gate_all = !(e && !strcmp(e, "camera"));
++        if (s_fg.me)
++            fprintf(stderr, "[RSX metal] PS3_FRAMEGEN motion: measured between the pictures, the camera's as a guess;"
++                            " the real frame instead when %.1f%% of blocks are unexplained (PS3_FG_GATE), %.1f%% of"
++                            " the picture would be uncovered (PS3_FG_GATE_AREA) or %.1f%% of blocks move over %.0f px"
++                            " at 720 lines (PS3_FG_GATE_FAST, _PX; 0 = never), %s (PS3_FG_GATE_MOTION);"
++                            " the real frame locally where a block's best match is off by %.2f..%.2f (PS3_FG_LOCAL)\n",
++                    s_fg.gate_pct, s_fg.gate_area, s_fg.gate_fast, s_fg.gate_fast_px,
++                    s_fg.gate_all ? "the whole motion" : "beyond the camera's own motion", s_fg.local_lo, s_fg.local_hi);
++        else fprintf(stderr, "[RSX metal] PS3_FRAMEGEN motion: the camera's only (PS3_FG_ME=0)\n");
++    }
++    return s_fg.me;
++}
++
++static const float kFgBad[4] = { 0.04f, 0.06f, 0.08f, 0.12f };
++
++/* The camera's vectors `cam` checked against the two pictures (PS3_FG_ME,
++ * above) into `out`; the unexplained-block counts go to the gate buffer
++ * s_fg.gate[s_fg.gate_i]. 0: not possible here (sizes differ), use `cam`. */
++static int fg_encode_me(id<MTLCommandBuffer> cb, id<MTLTexture> cur, id<MTLTexture> prev, id<MTLTexture> cam,
++                        id<MTLTexture> out)
++{
++    if (!fg_me_on() || !s_eng_linear_sampler) return 0;
++    const NSUInteger w = [cam width], h = [cam height];
++    if ([cur width] != w || [cur height] != h || [prev width] != w || [prev height] != h ||
++        [out width] != w || [out height] != h || w < 64 || h < 64) return 0;
++    if (!s_fg.luma_pso && !(s_fg.luma_pso = fg_pso(@"fg_luma_fs", MTLPixelFormatR16Float))) { s_fg.me = 0; return 0; }
++    if (!s_fg.lv_k && !(s_fg.lv_k = fg_kernel(@"fg_lv_k"))) { s_fg.me = 0; return 0; }
++    if (!s_fg.stats_k && !(s_fg.stats_k = fg_kernel(@"fg_stats_k"))) { s_fg.me = 0; return 0; }
++    if (!s_fg.me_px_pso && !(s_fg.me_px_pso = fg_pso(@"fg_me_pixel_fs", MTLPixelFormatRG16Float))) { s_fg.me = 0; return 0; }
++    const MTLTextureUsage use = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
++    for (int k = 0; k < 2; k++) {
++        id<MTLTexture> t = s_fg.luma[k];
++        if (!t || [t width] != w || [t height] != h) {
++            MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Float
++                                                                                          width:w height:h mipmapped:YES];
++            td.mipmapLevelCount = 4;
++            td.usage = use; td.storageMode = MTLStorageModePrivate;
++            s_fg.luma[k] = [s_dev newTextureWithDescriptor:td];
++            if (!s_fg.luma[k]) return 0;
++        }
++    }
++    for (int L = 0; L < 4; L++) {
++        const NSUInteger lw = MAX((NSUInteger)1, w >> L), lh = MAX((NSUInteger)1, h >> L);
++        s_fg.lv[L] = fg_tex(s_fg.lv[L], MTLPixelFormatRGBA16Float, (lw + 7) / 8, (lh + 7) / 8,
++                            MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite);
++        if (!s_fg.lv[L]) return 0;
++    }
++    for (int k = 0; k < 4; k++)
++        if (!s_fg.gate[k] && !(s_fg.gate[k] = [s_dev newBufferWithLength:64 options:MTLResourceStorageModeShared])) return 0;
++    s_fg.gate_i = (s_fg.gate_i + 1) & 3;
++    id<MTLBuffer> gb = s_fg.gate[s_fg.gate_i];
++    s_fg.gate_blocks = (u32)([s_fg.lv[0] width] * [s_fg.lv[0] height]);
++
++    /* luma of both pictures, with their mip levels */
++    for (int k = 0; k < 2; k++) {
++        id<MTLRenderCommandEncoder> e = fg_pass(cb, s_fg.luma[k]);
++        if (!e) return 0;
++        [e setRenderPipelineState:s_fg.luma_pso];
++        [e setFragmentTexture:k ? prev : cur atIndex:0];
++        [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
++        [e endEncoding];
++    }
++    id<MTLBlitCommandEncoder> bl = [cb blitCommandEncoder];
++    [bl generateMipmapsForTexture:s_fg.luma[0]];
++    [bl generateMipmapsForTexture:s_fg.luma[1]];
++    [bl fillBuffer:gb range:NSMakeRange(0, 64) value:0];
++    [bl endEncoding];
++
++    /* What another vector has to win by: 0.02 of luma per texel for a block
++     * (5 of 255 -- above the noise of sampling between pixels, far under a
++     * face against the scene behind it), 0.06 per colour channel over 3x3. */
++    for (int L = 3; L >= 0; L--) {
++        struct { float full[2]; float lod, pen, bad[4]; int wide, parent, count, pad; } prm;
++        prm.full[0] = (float)w; prm.full[1] = (float)h;
++        prm.lod = (float)L; prm.pen = 64.0f * 0.02f;
++        for (int k = 0; k < 4; k++) prm.bad[k] = kFgBad[k];
++        prm.wide = L == 3; prm.parent = L < 3; prm.count = L == 0; prm.pad = 0;
++        id<MTLComputeCommandEncoder> c = [cb computeCommandEncoder];
++        if (!c) return 0;
++        [c setComputePipelineState:s_fg.lv_k];
++        [c setTexture:s_fg.luma[0] atIndex:0];
++        [c setTexture:s_fg.luma[1] atIndex:1];
++        [c setTexture:cam atIndex:2];
++        [c setTexture:L < 3 ? s_fg.lv[L + 1] : s_fg.lv[L] atIndex:3];
++        [c setTexture:s_fg.lv[L] atIndex:4];
++        [c setSamplerState:s_eng_linear_sampler atIndex:0];
++        [c setBytes:&prm length:sizeof prm atIndex:0];
++        [c setBuffer:gb offset:0 atIndex:1];
++        [c dispatchThreadgroups:MTLSizeMake([s_fg.lv[L] width], [s_fg.lv[L] height], 1)
++          threadsPerThreadgroup:MTLSizeMake(64, 1, 1)];
++        if (L == 0) {
++            const struct { float full[2], fast, fast_all; } st = { { (float)w, (float)h }, 32.0f * (float)h / 720.0f,
++                                                                    s_fg.gate_fast_px * (float)h / 720.0f };
++            [c setComputePipelineState:s_fg.stats_k];
++            [c setTexture:s_fg.lv[0] atIndex:0];
++            [c setTexture:cam atIndex:1];
++            [c setBuffer:gb offset:0 atIndex:0];
++            [c setBytes:&st length:sizeof st atIndex:1];
++            [c dispatchThreadgroups:MTLSizeMake(([s_fg.lv[0] width] + 7) / 8, ([s_fg.lv[0] height] + 7) / 8, 1)
++              threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
++        }
++        [c endEncoding];
++    }
++    const struct { float pen, pad0, pad1, pad2; } px = { 9.0f * 3.0f * 0.02f, 0, 0, 0 };
++    id<MTLRenderCommandEncoder> e = fg_pass(cb, out);
++    if (!e) return 0;
++    [e setRenderPipelineState:s_fg.me_px_pso];
++    [e setFragmentTexture:cur atIndex:0];
++    [e setFragmentTexture:prev atIndex:1];
++    [e setFragmentTexture:cam atIndex:2];
++    [e setFragmentTexture:s_fg.lv[0] atIndex:3];
++    [e setFragmentSamplerState:s_eng_linear_sampler atIndex:0];
++    [e setFragmentBytes:&px length:sizeof px atIndex:0];
++    [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
++    [e endEncoding];
++    s_fg.gate_ok = 1;
++    return 1;
++}
++
++/* The motion handed to the interpolator for `prev` -> `cur`: the camera's
++ * through `reproj`, then measured (PS3_FG_ME). Returns the texture to use. */
++static id<MTLTexture> fg_motion(id<MTLCommandBuffer> cb, id<MTLTexture> depth, const float* reproj,
++                                id<MTLTexture> cur, id<MTLTexture> prev, id<MTLTexture> out)
++{
++    const MTLTextureUsage use = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
++    s_fg.gate_ok = 0;
++    s_fg.mv_cam = fg_tex(s_fg.mv_cam, MTLPixelFormatRG16Float, [depth width], [depth height], use);
++    if (!s_fg.mv_cam || !fg_encode_mv(cb, depth, reproj, s_fg.mv_cam)) return nil;
++    return fg_encode_me(cb, cur, prev, s_fg.mv_cam, out) ? out : s_fg.mv_cam;
++}
++
+ /* Interpolator `slot` for these sizes and formats, or nil (and frame
+  * generation is off for good). */
+-static id fg_interpolator(int slot, id<MTLTexture> color, id<MTLTexture> depth, int ui) API_AVAILABLE(macos(26.0))
++static id fg_interpolator(int slot, id<MTLTexture> color, id<MTLTexture> depth, int ui) API_AVAILABLE(macos(26.0), ios(26.0))
+ {
+     id<MTLFXFrameInterpolator> fi = (id<MTLFXFrameInterpolator>)s_fg.fi[slot];
+     if (fi && [fi outputWidth] == [color width] && [fi outputHeight] == [color height] &&
+@@ -341,7 +820,7 @@ static id fg_interpolator(int slot, id<MTLTexture> color, id<MTLTexture> depth,
+ /* One interpolation into `out`: the frame between `prev` and `cur`. */
+ static int fg_encode_interp(id<MTLCommandBuffer> cb, int slot, const FgFrame* j, id<MTLTexture> prev,
+                             id<MTLTexture> cur, id<MTLTexture> mv, id<MTLTexture> ui, int reset,
+-                            float dt, id<MTLTexture> out) API_AVAILABLE(macos(26.0))
++                            float dt, id<MTLTexture> out) API_AVAILABLE(macos(26.0), ios(26.0))
+ {
+     id<MTLFXFrameInterpolator> fi = (id<MTLFXFrameInterpolator>)fg_interpolator(slot, cur, j->depth, ui != nil);
+     if (!fi) return 0;
+@@ -374,22 +853,73 @@ static id<MTLTexture> fg_encode(id<MTLCommandBuffer> cb, FgFrame* j, id<MTLTextu
+ {
+ #if FG_HAVE
+     if (!j || s_fg.failed) return nil;
+-    if (@available(macOS 26.0, *)) {
++    if (@available(macOS 26.0, iOS 26.0, *)) {
+         const NSUInteger w = [j->scene width], h = [j->scene height];
+         const MTLPixelFormat fmt = [j->scene pixelFormat];
+-        if ([fin width] != w || [fin height] != h || [fin pixelFormat] != fmt) return nil;
++        if ([fin width] != w || [fin height] != h || [fin pixelFormat] != fmt) {
++            static int said;
++            if (!said++)
++                fprintf(stderr, "[rsx framegen] the 3D copy is %lux%lu format %lu, the finished frame %lux%lu format %lu:"
++                                " not interpolated\n", (unsigned long)w, (unsigned long)h, (unsigned long)fmt,
++                        (unsigned long)[fin width], (unsigned long)[fin height], (unsigned long)[fin pixelFormat]);
++            fg_why(3);
++            return nil;
++        }
+         s_fg.mv = fg_tex(s_fg.mv, MTLPixelFormatRG16Float, [j->depth width], [j->depth height],
+                          MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead);
+         s_fg.out = fg_tex(s_fg.out, fmt, w, h, MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead);
+         if (!s_fg.mv || !s_fg.out) { fg_fail("no memory for its targets"); return nil; }
+         s_fg.frames++;
+-        if (!j->have_prev) return nil;          /* nothing to interpolate from */
+-        if (!fg_encode_mv(cb, j->depth, j->reproj, s_fg.mv)) { fg_fail("the motion pass failed"); return nil; }
++        if (!j->have_prev) { fg_why(4); return nil; }   /* nothing to interpolate from */
++        id<MTLTexture> mv = fg_motion(cb, j->depth, j->reproj, j->scene, j->prev, s_fg.mv);
++        if (!mv) { fg_fail("the motion pass failed"); return nil; }
+         const int ui = s_fg.ui_metalfx && j->has_hud;
+-        if (!fg_encode_interp(cb, 0, j, j->prev, j->scene, s_fg.mv, ui ? fin : nil, j->run <= 2,
++        if (!fg_encode_interp(cb, 0, j, j->prev, j->scene, mv, ui ? fin : nil, j->run <= 2,
+                               j->dt, s_fg.out))
+             return nil;
+         s_fg.interpolated++;
++        if (s_fg.gate_ok) {
++            /* measured motion: the gate (and the HUD) in one pass */
++            if (!s_fg.pick_pso || s_fg.pick_fmt != fmt) {
++                s_fg.pick_pso = fg_pso(@"fg_pick_fs", fmt); s_fg.pick_fmt = fmt;
++                if (!s_fg.pick_pso) { fg_fail("the gate pass failed"); return nil; }
++            }
++            const u32 thr = s_fg.gate_pct > 0.0f ? (u32)ceilf(s_fg.gate_pct * 0.01f * (float)s_fg.gate_blocks) : 0u;
++            const u32 thr_a = s_fg.gate_area > 0.0f
++                            ? (u32)ceilf(s_fg.gate_area * 0.01f * (float)[j->scene width] * (float)[j->scene height]) : 0u;
++            const u32 thr_f = s_fg.gate_fast > 0.0f ? (u32)ceilf(s_fg.gate_fast * 0.01f * (float)s_fg.gate_blocks) : 0u;
++            const u32 ia = s_fg.gate_all ? 4u : 6u, iff = s_fg.gate_all ? 5u : 7u;
++            const u32 g[8] = { thr, (u32)s_fg.gate_lv, (u32)(j->has_hud && !ui), thr_a, thr_f, ia, iff, 0 };
++            id<MTLBuffer> gb = s_fg.gate[s_fg.gate_i];
++            s_fg.hud_out = fg_tex(s_fg.hud_out, fmt, w, h, MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead);
++            id<MTLRenderCommandEncoder> e = s_fg.hud_out ? fg_pass(cb, s_fg.hud_out) : nil;
++            if (!e) return nil;
++            [e setRenderPipelineState:s_fg.pick_pso];
++            [e setFragmentTexture:s_fg.out atIndex:0];
++            [e setFragmentTexture:j->scene atIndex:1];
++            [e setFragmentTexture:fin atIndex:2];
++            [e setFragmentBuffer:gb offset:0 atIndex:0];
++            [e setFragmentBytes:g length:sizeof g atIndex:1];
++            const float lc[4] = { s_fg.local_lo, s_fg.local_hi, 0.0f, 0.0f };
++            [e setFragmentTexture:s_fg.lv[0] atIndex:3];
++            [e setFragmentSamplerState:s_eng_linear_sampler atIndex:0];
++            [e setFragmentBytes:lc length:sizeof lc atIndex:2];
++            [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
++            [e endEncoding];
++            if (thr || thr_a || thr_f) {
++                const int lv = s_fg.gate_lv;
++                [cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
++                    (void)done;
++                    const u32* c = (const u32*)[gb contents];
++                    const int r = thr && c[lv] >= thr, a = thr_a && c[ia] >= thr_a, f = thr_f && c[iff] >= thr_f;
++                    if (r || a || f) __atomic_add_fetch(&s_fg.held, 1u, __ATOMIC_RELAXED);
++                    if (f) __atomic_add_fetch(&s_fg.held_f, 1u, __ATOMIC_RELAXED);
++                    if (r) __atomic_add_fetch(&s_fg.held_r, 1u, __ATOMIC_RELAXED);
++                    if (a) __atomic_add_fetch(&s_fg.held_a, 1u, __ATOMIC_RELAXED);
++                }];
++            }
++            return s_fg.hud_out;
++        }
+         if (!j->has_hud || ui) return s_fg.out;
+         if (!s_fg.hud_pso || s_fg.hud_fmt != fmt) {
+             s_fg.hud_pso = fg_pso(@"fg_hud_fs", fmt); s_fg.hud_fmt = fmt;
+@@ -406,7 +936,7 @@ static id<MTLTexture> fg_encode(id<MTLCommandBuffer> cb, FgFrame* j, id<MTLTextu
+         [e endEncoding];
+         return s_fg.hud_out;
+     }
+-    fg_fail("needs macOS 26");
++    fg_fail("needs macOS 26 / iOS 26");
+     return nil;
+ #else
+     (void)cb; (void)j; (void)fin;
+@@ -426,7 +956,7 @@ static struct {
+     u32 shown, flushed;
+ } s_fgp = { .mu = PTHREAD_MUTEX_INITIALIZER, .cv = PTHREAD_COND_INITIALIZER, .done = PTHREAD_COND_INITIALIZER };
+ 
+-#if FG_HAVE && !TARGET_OS_IPHONE
++#if FG_HAVE
+ static void* fg_pacer_main(void* arg)
+ {
+     (void)arg;
+@@ -462,7 +992,7 @@ static void* fg_pacer_main(void* arg)
+                 }
+                 /* no copy, no present: the drawable's contents are undefined
+                  * (DontCare) and the interpolated picture stays up instead */
+-                if (drawable && e) { fps_track_drawable(drawable); [cb presentDrawable:drawable]; }
++                if (drawable && e) eng_present_drawable(cb, drawable);
+                 [cb addCompletedHandler:^(id<MTLCommandBuffer> done) { present_health(done, PH_COPY); }];
+                 [cb commit];
+             }
+@@ -495,7 +1025,7 @@ static void fg_pacer_flush(void)
+  * drawable's size and format). nil: no pacing possible, present as usual. */
+ static id<MTLTexture> fg_real_target(id<MTLTexture> drawable_tex)
+ {
+-#if FG_HAVE && !TARGET_OS_IPHONE
++#if FG_HAVE
+     const MTLPixelFormat fmt = [drawable_tex pixelFormat];
+     if (!s_fg.copy_pso || s_fg.copy_fmt != fmt) {
+         fg_pacer_flush();
+@@ -515,7 +1045,7 @@ static id<MTLTexture> fg_real_target(id<MTLTexture> drawable_tex)
+ /* After the frame's command buffer is committed: show `tex` in `after_s`. */
+ static void fg_pacer_schedule(id<MTLTexture> tex, float after_s)
+ {
+-#if FG_HAVE && !TARGET_OS_IPHONE
++#if FG_HAVE
+     if (!s_fgp.started) {
+         pthread_t th;
+         pthread_attr_t at;
+@@ -548,8 +1078,13 @@ static void fg_report(void)
+     const u32 shown = s_fgp.shown, flushed = s_fgp.flushed;
+     s_fgp.shown = s_fgp.flushed = 0;
+     pthread_mutex_unlock(&s_fgp.mu);
+-    fprintf(stderr, "[rsx framegen] %u frames with a camera, %u interpolated; %u real frames paced"
+-            " (%u early: the next frame came first)\n", s_fg.frames, s_fg.interpolated, shown, flushed);
++    const u32 held = __atomic_exchange_n(&s_fg.held, 0u, __ATOMIC_RELAXED);
++    const u32 hr = __atomic_exchange_n(&s_fg.held_r, 0u, __ATOMIC_RELAXED);
++    const u32 ha = __atomic_exchange_n(&s_fg.held_a, 0u, __ATOMIC_RELAXED);
++    const u32 hf = __atomic_exchange_n(&s_fg.held_f, 0u, __ATOMIC_RELAXED);
++    fprintf(stderr, "[rsx framegen] %u frames with a camera, %u interpolated (%u of them shown as the real frame:"
++            " %u unexplained, %u uncovered, %u fast); %u real frames paced (%u early: the next frame came first)\n",
++            s_fg.frames, s_fg.interpolated, held, hr, ha, hf, shown, flushed);
+     s_fg.frames = s_fg.interpolated = 0; s_fg.stat_ns = now;
+ }
+ 
+@@ -573,13 +1108,67 @@ static void fg_test_dump(const char* dir, u32 k, const char* name, id<MTLTexture
+ /* After the present was committed (RSX thread, headless). Frames 1, 3, 5...
+  * of a run are the stream the test interpolator sees; the even ones are the
+  * truth it is compared with. */
++/* PS3_FG_LIVEDUMP=<dir> (headless, diagnostic): every PS3_FG_LIVEDUMP_EVERY-th
++ * frame (default 15) the live path's own work -- the two real frames, the
++ * interpolated picture before the gate, the motion -- with the gate's counts
++ * in L<k>_meta.txt; at most PS3_FG_LIVEDUMP_MAX (default 40). For frames
++ * rendered at the phone's rate (PS3_FPS_LOCK=30), where there is no real
++ * middle frame to compare with. Read by tools/framegen_live.py. */
++static void fg_live_dump(FgFrame* j)
++{
++    static const char* dir = (const char*)-1;
++    static u32 every, max_n, n, k;
++    static long at;
++    if (dir == (const char*)-1) {
++        dir = getenv("PS3_FG_LIVEDUMP"); if (dir && !*dir) dir = NULL;
++        const char* a = getenv("PS3_FG_LIVEDUMP_AT"); at = a ? atol(a) : 0;   /* unix time to start at */
++        const char* e = getenv("PS3_FG_LIVEDUMP_EVERY"); every = e && atoi(e) > 0 ? (u32)atoi(e) : 15u;
++        e = getenv("PS3_FG_LIVEDUMP_MAX"); max_n = e && atoi(e) > 0 ? (u32)atoi(e) : 40u;
++    }
++    if (!dir || !j || !j->have_prev || !s_fg.gate_ok || !s_fg.out || k >= max_n) return;
++    if (at && time(NULL) < at) return;
++    if (++n % every) return;
++    id<MTLCommandBuffer> cb = [s_queue commandBuffer];
++    [cb commit];
++    [cb waitUntilCompleted];
++    u32 c[16];
++    memcpy(c, [s_fg.gate[s_fg.gate_i] contents], sizeof c);
++    fg_test_dump(dir, k, "prev", j->prev, 4);
++    if (s_fg.mv_cam) fg_test_dump(dir, k, "mvc", s_fg.mv_cam, 4);
++    fg_test_dump(dir, k, "cur", j->scene, 4);
++    fg_test_dump(dir, k, "interp", s_fg.out, 4);
++    if (s_fg.hud_out) fg_test_dump(dir, k, "shown", s_fg.hud_out, 4);
++    fg_test_dump(dir, k, "mv", s_fg.mv, 4);
++    char path[1024];
++    snprintf(path, sizeof path, "%s/L%03u_meta.txt", dir, k);
++    FILE* f = fopen(path, "w");
++    if (f) {
++        const MTLPixelFormat fmt = [j->scene pixelFormat];
++        fprintf(f, "gate %u %u %u %u of %u area %u fast %u rarea %u rfast %u\nbgra %d\ndt %g\ntime %ld\n", c[0], c[1], c[2], c[3],
++                s_fg.gate_blocks, c[4], c[5], c[6], c[7], (fmt == MTLPixelFormatBGRA8Unorm || fmt == MTLPixelFormatBGRA8Unorm_sRGB) ? 1 : 0,
++                j->dt, (long)time(NULL));
++        fclose(f);
++    }
++    /* the files are named t<k>_<name>: rename to L<k>_ so the two dumps can share a folder */
++    const char* names[] = { "prev", "cur", "interp", "mv", "mvc", "shown" };
++    for (int i = 0; i < 6; i++) {
++        char a[1024], b[1024];
++        const NSUInteger w = [j->scene width], h = [j->scene height];
++        snprintf(a, sizeof a, "%s/t%03u_%s_%lux%lu.raw", dir, k, names[i], (unsigned long)w, (unsigned long)h);
++        snprintf(b, sizeof b, "%s/L%03u_%s_%lux%lu.raw", dir, k, names[i], (unsigned long)w, (unsigned long)h);
++        rename(a, b);
++    }
++    k++;
++}
++
+ static void fg_test_step(FgFrame* j, id<MTLTexture> fin)
+ {
+ #if FG_HAVE
++    fg_live_dump(j);
+     const char* dir = fg_test_dir();
+     if (!dir || !j || s_fg.failed) return;
+-    if (@available(macOS 26.0, *)) {
+-        static id<MTLTexture> mv2, mv0, out, out0;
++    if (@available(macOS 26.0, iOS 26.0, *)) {
++        static id<MTLTexture> mv2, mv0, out, out0, mv2m, outc;
+         static u32 triples, dumps, every, max_dumps, stream;
+         static long at;
+         static double gpu_ms; static u32 gpu_n;
+@@ -597,12 +1186,26 @@ static void fg_test_step(FgFrame* j, id<MTLTexture> fin)
+         mv0  = fg_tex(mv0, MTLPixelFormatRG16Float, [j->depth width], [j->depth height], use);
+         out  = fg_tex(out, fmt, w, h, use);
+         out0 = fg_tex(out0, fmt, w, h, use);
+-        if (!mv2 || !mv0 || !out || !out0) return;
++        mv2m = fg_tex(mv2m, MTLPixelFormatRG16Float, [j->depth width], [j->depth height], use);
++        outc = fg_tex(outc, fmt, w, h, use);
++        if (!mv2 || !mv0 || !out || !out0 || !mv2m || !outc) return;
+         eng_enc_join();
+         const int reset = (stream == 0);
+         id<MTLCommandBuffer> cb = [s_queue commandBuffer];
+-        if (!fg_encode_mv(cb, j->depth, j->reproj2, mv2) ||
+-            !fg_encode_interp(cb, 1, j, j->prev2, j->scene, mv2, nil, reset, j->dt * 2.0f, out)) return;
++        /* the motion alone first, to time it and read its gate counts */
++        id<MTLCommandBuffer> cbm = [s_queue commandBuffer];
++        if (!fg_encode_mv(cbm, j->depth, j->reproj2, mv2)) return;
++        id<MTLTexture> mvt = fg_encode_me(cbm, j->scene, j->prev2, mv2, mv2m) ? mv2m : mv2;
++        [cbm commit];
++        [cbm waitUntilCompleted];
++        const double gme = ([cbm GPUEndTime] - [cbm GPUStartTime]) * 1e3;
++        u32 gcnt[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
++        if (mvt == mv2m) memcpy(gcnt, [s_fg.gate[s_fg.gate_i] contents], sizeof gcnt);
++        static double me_ms; static u32 me_n;
++        me_ms += gme; me_n++;
++        if (me_n % 100u == 0) fprintf(stderr, "[framegen test] motion (camera + measured) %.2f ms GPU on average\n", me_ms / me_n);
++        if (!fg_encode_interp(cb, 1, j, j->prev2, j->scene, mvt, nil, reset, j->dt * 2.0f, out)) return;
++        if (mvt != mv2 && !fg_encode_interp(cb, 3, j, j->prev2, j->scene, mv2, nil, reset, j->dt * 2.0f, outc)) return;
+         [cb commit];
+         [cb waitUntilCompleted];
+         const double g1 = ([cb GPUEndTime] - [cb GPUStartTime]) * 1e3;
+@@ -627,7 +1230,8 @@ static void fg_test_step(FgFrame* j, id<MTLTexture> fin)
+         fg_test_dump(dir, k, "c2", j->scene, 4);
+         fg_test_dump(dir, k, "interp", out, 4);
+         fg_test_dump(dir, k, "interp0", out0, 4);
+-        fg_test_dump(dir, k, "mv", mv2, 4);
++        if (mvt != mv2) { fg_test_dump(dir, k, "interpc", outc, 4); fg_test_dump(dir, k, "mvc", mv2, 4); }
++        fg_test_dump(dir, k, "mv", mvt, 4);
+         fg_test_dump(dir, k, "depth", j->depth, 4);
+         /* The live path's own work for this frame: the picture shown before
+          * it (between N+1 and N+2, HUD put back) and the finished frame. */
+@@ -639,6 +1243,8 @@ static void fg_test_step(FgFrame* j, id<MTLTexture> fin)
+         snprintf(path, sizeof path, "%s/t%03u_meta.txt", dir, k);
+         FILE* f = fopen(path, "w");
+         if (f) {
++            fprintf(f, "gate %u %u %u %u of %u area %u fast %u\nme_ms %.3f\n", gcnt[0], gcnt[1], gcnt[2], gcnt[3],
++                    s_fg.gate_blocks, gcnt[4], gcnt[5], gme);
+             fprintf(f, "time %ld\nrun %u\ngpu_ms %.3f\nbgra %d\nnear %g\nfar %g\nfovy %g\ndt %g\nhas_hud %d\nreproj2",
+                     (long)time(NULL), j->run, g1,
+                     (fmt == MTLPixelFormatBGRA8Unorm || fmt == MTLPixelFormatBGRA8Unorm_sRGB) ? 1 : 0,
+diff --git a/runtime/platform/win32_compat.c b/runtime/platform/win32_compat.c
+index 11a7480..342be78 100644
+--- a/runtime/platform/win32_compat.c
++++ b/runtime/platform/win32_compat.c
+@@ -49,7 +49,7 @@
+  * while all that is wanted here is the ucontext_t a signal handler is given. */
+ #  include <sys/ucontext.h>
+ #  include <mach/mach.h>
+-#  include <mach/mach_vm.h>
++#  include "ps3emu/apple_mach_vm.h"
+ #  include <mach/thread_act.h>
+ #  include <pthread/qos.h>
+ #else
+@@ -405,6 +405,24 @@ BOOL CancelWaitableTimer(HANDLE h)
+ static void apply_priority(pthread_t pt, DWORD tid, int level, int is_self)
+ {
+ #if defined(__APPLE__)
++    /* The calling thread: its QoS class only. pthread_setschedparam takes a
++     * thread OUT of the QoS system (class 0x00, a fixed priority -- 35 for
++     * ABOVE_NORMAL), after which pthread_set_qos_class_self_np is refused
++     * (EPERM), so the old order left every thread that raised itself with no
++     * class at all, under the USER_INITIATED SPU threads. The iPhone's RSX
++     * thread (PS3_HOT_QOS, the frame clock) then got a core ~40% of the time
++     * while it was ready to run ~92% of it (builds 9-16: [perf] rsx 0.37
++     * cores, [prof] busy 92%), and the frame rate was what it could walk. */
++    if (is_self) {
++        qos_class_t q = QOS_CLASS_DEFAULT;
++        if      (level >= THREAD_PRIORITY_ABOVE_NORMAL) q = QOS_CLASS_USER_INTERACTIVE;
++        else if (level == THREAD_PRIORITY_NORMAL)       q = QOS_CLASS_USER_INITIATED;
++        else if (level >= THREAD_PRIORITY_LOWEST)       q = QOS_CLASS_UTILITY;
++        else                                            q = QOS_CLASS_BACKGROUND;
++        pthread_set_qos_class_self_np(q, 0);
++        (void)tid;
++        return;
++    }
+     struct sched_param sp; int policy = SCHED_OTHER;
+     if (pthread_getschedparam(pt, &policy, &sp) == 0) {
+         int lo = sched_get_priority_min(policy), hi = sched_get_priority_max(policy);
+diff --git a/runtime/ppu/ppu_fs.cpp b/runtime/ppu/ppu_fs.cpp
+index 4e07b78..a8b4e66 100644
+--- a/runtime/ppu/ppu_fs.cpp
++++ b/runtime/ppu/ppu_fs.cpp
+@@ -192,6 +192,8 @@ static int fd_alloc_dir(DIR* d)
+ }
+ 
+ /* ---- handlers ---- */
++#include "ppu_fs_dedupe.h"   /* a disc install's copies become clones of the disc files */
++
+ static void cellFsOpen(ppu_context* ctx)
+ {
+     char gpath[1024], hpath[1100];
+@@ -251,6 +253,7 @@ static void cellFsOpen(ppu_context* ctx)
+     if (fd_ptr) vm_write32(fd_ptr, (uint32_t)fd);
+     g_fd_usm[fd] = (strstr(gpath, ".usm") != nullptr) ? 1 : 0;
+     lang_on_open(fd, hpath);   /* a language's archive TOC / movie tracks to patch on read */
++    dd_on_open(fd, hpath, oflags);
+     /* FS_CALLER=1: name the guest function that opened each file. A title whose
+      * streaming layer opens a file and never reads it (You Don't Know Jack's
+      * movies) is diagnosed from the opener: its sibling read path is the one
+@@ -370,8 +373,10 @@ static void cellFsClose(ppu_context* ctx)
+         fprintf(stderr, "[fs] close fd=%d  (by %s)\n", fd, w); }
+     if (fd >= 0 && fd < FS_MAX && g_files[fd]) {
+         if (g_fd_usm[fd] && getenv("PS3_FSLOG_READS")) fprintf(stderr, "[USMRD] CLOSE usm fd=%d\n", fd);
++        const int dd = dd_close_begin(fd);
+         fclose(g_files[fd]); g_files[fd] = nullptr; g_fd_usm[fd] = 0;
+         lang_on_close(fd);
++        if (dd) dd_close_finish(fd);
+     }
+     ctx->gpr[3] = CELL_OK;
+ }
+@@ -405,6 +410,7 @@ static void cellFsRead(ppu_context* ctx)
+     uint64_t nbytes = ctx->gpr[5];
+     uint32_t nread_ptr = (uint32_t)ctx->gpr[6];
+     if (fd < 0 || fd >= FS_MAX || !g_files[fd]) { ctx->gpr[3] = (uint64_t)(int64_t)CELL_FS_EIO; return; }
++    dd_materialize(fd);
+     uint64_t raw_nbytes = ctx->gpr[5];
+     long fpos_before = ftell(g_files[fd]);
+     if (ppu_vm_size && (uint64_t)buf + nbytes > ppu_vm_size) nbytes = ppu_vm_size - buf;
+@@ -492,6 +498,11 @@ static void cellFsWrite(ppu_context* ctx)
+     uint32_t nwr_ptr = (uint32_t)ctx->gpr[6];
+     if (fd < 0 || fd >= FS_MAX || !g_files[fd]) { ctx->gpr[3] = (uint64_t)(int64_t)CELL_FS_EIO; return; }
+     fs_prefault(buf, nbytes);   /* kernel READS the buffer; same reserved-page trap */
++    if (dd_write(fd, vm_base + buf, (size_t)nbytes)) {     /* matched the disc: nothing to store */
++        if (nwr_ptr) vm_write64(nwr_ptr, nbytes);
++        ctx->gpr[3] = CELL_OK;
++        return;
++    }
+     size_t n = fwrite(vm_base + buf, 1, (size_t)nbytes, g_files[fd]);
+     /* DIAGNOSTIC (PS3_FSLOG_BT=1): dump the guest back-chain when the game logs the
+      * render-config failure, to locate setScreenRenderTargetInternal & the config obj. */
+@@ -575,6 +586,15 @@ static void cellFsLseek(ppu_context* ctx)
+         fprintf(stderr, "[fs] lseek fd=%d off=%lld whence=%u tid=%llu  (by %s)\n", fd, (long long)off, wh,
+                 (unsigned long long)ctx->thread_id, w); }
+     int worigin = (wh == CELL_FS_SEEK_END) ? SEEK_END : (wh == CELL_FS_SEEK_CUR) ? SEEK_CUR : SEEK_SET;
++    if (g_dd[fd].src) {   /* deduplicating: a seek to where it already is changes nothing */
++        const int64_t to = (worigin == SEEK_SET) ? off : (int64_t)g_dd[fd].pos + off;
++        if (to == (int64_t)g_dd[fd].pos) {
++            if (pos_ptr) vm_write64(pos_ptr, g_dd[fd].pos);
++            ctx->gpr[3] = CELL_OK;
++            return;
++        }
++        dd_materialize(fd);
++    }
+     fseek(g_files[fd], (long)off, worigin);
+     long p = ftell(g_files[fd]);
+     if (pos_ptr) vm_write64(pos_ptr, (uint64_t)p);
+@@ -635,6 +655,7 @@ static void cellFsFstat(ppu_context* ctx)
+     fseek(g_files[fd], 0, SEEK_END);
+     long sz = ftell(g_files[fd]);
+     fseek(g_files[fd], cur, SEEK_SET);
++    if (g_dd[fd].src) sz = (long)g_dd[fd].pos;   /* deduplicating: the size it has been written to */
+     /* FS_FSTAT_CAP=<bytes>: DIAGNOSTIC. Report a smaller size than the file
+      * has. You Don't Know Jack reads a 100 KB archive whole but only probes
+      * (open/fstat/close) its 500 KB and 2.4 MB ones; if that branch is driven
+diff --git a/runtime/ppu/ppu_fs_dedupe.h b/runtime/ppu/ppu_fs_dedupe.h
+new file mode 100644
+index 0000000..dd2314c
+--- /dev/null
++++ b/runtime/ppu/ppu_fs_dedupe.h
+@@ -0,0 +1,153 @@
++/*
++ * ppu_fs_dedupe.h -- a disc title's HDD install without a second copy of its data.
++ *
++ * A disc game copies some of its files from /dev_bdvd to an install folder on
++ * the HDD at first boot (inFAMOUS 2: install1/infamous1.psarc_s,
++ * install2/infamous2.psarc_s, the TV movies, ~2.4 GB, into
++ * /dev_hdd0/game/<id>_INSTALL/USRDIR). Here both sides are files on the same
++ * device, so the copy only costs space and time -- on a phone, gigabytes.
++ *
++ * When the guest opens a file for writing (create/truncate) at
++ * <hdd0>/game/<x>_INSTALL/USRDIR/<rel> and the disc has PS3_GAME/USRDIR/<rel>,
++ * its writes are compared with the disc file at the same offset instead of
++ * being written. While everything matches nothing is stored; at close, if the
++ * whole file matched, the install file becomes an APFS clone of the disc file
++ * (no space; a symlink where cloning is not possible). The first write that
++ * differs -- or a seek, read, stat or sync on the descriptor -- writes the
++ * matched part out for real and the file goes on as a plain one, so the guest
++ * always sees exactly what it wrote.
++ *
++ * PS3_INSTALL_DEDUPE=0 turns it off. Included by ppu_fs.cpp, which owns g_files.
++ */
++#pragma once
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <fcntl.h>
++#include <sys/stat.h>
++#include <unistd.h>
++#if defined(__APPLE__)
++#  include <sys/clonefile.h>
++#endif
++
++/* ppu_vfs_root, FS_MAX and g_files come from ppu_fs.cpp, which includes this. */
++
++struct FsDedupe {
++    FILE*    src;          /* the disc file, NULL = not deduplicating */
++    uint64_t pos;          /* bytes the guest has written (all matching) */
++    uint64_t src_size;
++    char     dst[1100];    /* the install file */
++    char     srcp[1100];
++};
++static FsDedupe g_dd[FS_MAX];
++static uint64_t g_dd_saved, g_dd_files;
++
++static int dd_enabled(void)
++{
++    static int on = -1;
++    if (on < 0) { const char* e = getenv("PS3_INSTALL_DEDUPE"); on = !(e && e[0] == '0'); }
++    return on;
++}
++
++static void dd_on_open(int fd, const char* hpath, int oflags)
++{
++    if (fd < 0 || fd >= FS_MAX) return;
++    g_dd[fd].src = nullptr;
++    if (!dd_enabled() || !ppu_vfs_root) return;
++    if ((oflags & O_ACCMODE) == O_RDONLY || (oflags & O_APPEND) || !(oflags & (O_CREAT | O_TRUNC))) return;
++    const char* m = strstr(hpath, "_INSTALL/USRDIR/");
++    if (!m || !strstr(hpath, "/game/")) return;
++    const char* rel = m + strlen("_INSTALL/USRDIR/");
++    char src[1100];
++    snprintf(src, sizeof src, "%s/PS3_GAME/USRDIR/%s", ppu_vfs_root, rel);
++    struct stat st;
++    if (stat(src, &st) != 0 || (st.st_mode & S_IFMT) != S_IFREG || st.st_size <= 0) return;
++    FILE* f = fopen(src, "rb");
++    if (!f) return;
++    g_dd[fd].src = f;
++    g_dd[fd].pos = 0;
++    g_dd[fd].src_size = (uint64_t)st.st_size;
++    snprintf(g_dd[fd].dst, sizeof g_dd[fd].dst, "%s", hpath);
++    snprintf(g_dd[fd].srcp, sizeof g_dd[fd].srcp, "%s", src);
++}
++
++/* Write what has matched so far into the real file and stop deduplicating. */
++static void dd_materialize(int fd)
++{
++    if (fd < 0 || fd >= FS_MAX || !g_dd[fd].src) return;
++    FsDedupe* d = &g_dd[fd];
++    FILE* out = g_files[fd];
++    fseek(d->src, 0, SEEK_SET);
++    fseek(out, 0, SEEK_SET);
++    static char buf[1 << 20];
++    uint64_t left = d->pos;
++    while (left) {
++        const size_t want = left < sizeof buf ? (size_t)left : sizeof buf;
++        const size_t got = fread(buf, 1, want, d->src);
++        if (!got) break;
++        fwrite(buf, 1, got, out);
++        left -= got;
++    }
++    fclose(d->src);
++    d->src = nullptr;
++    if (d->pos) fprintf(stderr, "[fs] install copy %s differs from the disc after %llu bytes: written normally\n",
++                        d->dst, (unsigned long long)d->pos);
++}
++
++/* A write on a deduplicating descriptor: 1 = it matched the disc and is
++ * accounted for, 0 = the caller writes it (the descriptor is a plain file now). */
++static int dd_write(int fd, const uint8_t* p, size_t n)
++{
++    if (fd < 0 || fd >= FS_MAX || !g_dd[fd].src) return 0;
++    FsDedupe* d = &g_dd[fd];
++    if (d->pos + n > d->src_size) { dd_materialize(fd); return 0; }
++    static uint8_t buf[1 << 20];
++    size_t done = 0;
++    fseek(d->src, (long)d->pos, SEEK_SET);
++    while (done < n) {
++        const size_t want = (n - done) < sizeof buf ? (n - done) : sizeof buf;
++        if (fread(buf, 1, want, d->src) != want || memcmp(buf, p + done, want) != 0) {
++            dd_materialize(fd);
++            return 0;
++        }
++        done += want;
++    }
++    d->pos += n;
++    return 1;
++}
++
++/* At close, before the descriptor's FILE is closed: 1 = the whole file matched
++ * (dd_close_finish replaces it once it is closed), 0 = nothing more to do. */
++static int dd_close_begin(int fd)
++{
++    if (fd < 0 || fd >= FS_MAX || !g_dd[fd].src) return 0;
++    FsDedupe* d = &g_dd[fd];
++    if (d->pos != d->src_size) { dd_materialize(fd); return 0; }
++    fclose(d->src);
++    d->src = nullptr;
++    return 1;
++}
++
++/* After the close: the install file becomes a clone (or link) of the disc file. */
++static void dd_close_finish(int fd)
++{
++    FsDedupe* d = &g_dd[fd];
++    unlink(d->dst);
++    int ok = 0;
++#if defined(__APPLE__)
++    ok = clonefile(d->srcp, d->dst, 0) == 0;
++#endif
++    const char* how = "a clone";
++    if (!ok) { ok = symlink(d->srcp, d->dst) == 0; how = "a link"; }
++    if (!ok) {   /* neither: copy it after all */
++        FILE* in = fopen(d->srcp, "rb"); FILE* out = fopen(d->dst, "wb");
++        static char buf[1 << 20]; size_t got;
++        while (in && out && (got = fread(buf, 1, sizeof buf, in)) > 0) fwrite(buf, 1, got, out);
++        if (in) fclose(in);
++        if (out) fclose(out);
++        how = "a copy";
++    }
++    g_dd_saved += d->src_size; g_dd_files++;
++    fprintf(stderr, "[fs] install %s: %s of the disc file (%llu bytes; %llu files, %.1f MB not duplicated so far)\n",
++            d->dst, how, (unsigned long long)d->src_size, (unsigned long long)g_dd_files, g_dd_saved / 1048576.0);
++}
+diff --git a/runtime/ppu/ppu_fs_lang.h b/runtime/ppu/ppu_fs_lang.h
+index c110aca..b375e19 100644
+--- a/runtime/ppu/ppu_fs_lang.h
++++ b/runtime/ppu/ppu_fs_lang.h
+@@ -239,6 +239,33 @@ static void lang_redirect_host(char* path, size_t cap)
+         if (is_voice && dl < sizeof g_lang.voice_dir)
+             snprintf(g_lang.voice_dir, sizeof g_lang.voice_dir, "%.*s", (int)dl, path);
+     }
++    if (is_voice && !lang_file_exists(path)) {
++        /* This language's dub is not here (a phone given the subtitles of every
++         * language but only some dubs, to save space): the chosen dub if it is
++         * here, else PS3_VOICE_FALLBACK (default english). Menus and subtitles
++         * stay this language; the movies keep their own track for it (every
++         * .bik carries all the dubs), as lang_scan_bik swaps only for a chosen
++         * PS3_VOICE_LANG. */
++        char fb[LANG_NAME_MAX];
++        const char* fe = getenv("PS3_VOICE_FALLBACK");
++        lang_norm(fe ? fe : "english", fb, "PS3_VOICE_FALLBACK");
++        const char* tries[2] = { want, fb };
++        for (const char* t : tries) {
++            if (!t[0] || !strcmp(t, stem)) continue;
++            snprintf(cand, sizeof cand, "%.*s%s%s", (int)dl, path, t, kVoice);
++            if (!lang_file_exists(cand)) continue;
++            char key[160];
++            snprintf(key, sizeof key, "missing:%s", base);
++            lang_log_once(key, "voice: %s is not on this device, the dub is %s%s", base, t, kVoice);
++            {
++                std::lock_guard<std::mutex> lk(g_lang.mx);
++                snprintf(g_lang.used_voice, LANG_NAME_MAX, "%s", t);
++            }
++            snprintf(path, cap, "%s", cand);
++            return;
++        }
++        return;
++    }
+     if (!want[0] || !strcmp(want, stem)) return;
+     snprintf(cand, sizeof cand, "%.*s%s%s", (int)dl, path, want, is_text ? kText : kVoice);
+     char key[160];
+diff --git a/runtime/ppu/ppu_loader.cpp b/runtime/ppu/ppu_loader.cpp
+index f28892a..46e856e 100644
+--- a/runtime/ppu/ppu_loader.cpp
++++ b/runtime/ppu/ppu_loader.cpp
+@@ -787,6 +787,26 @@ extern "C" void ppu_log_host_chain(const char* tag);  /* fwd decl (defined below
+  * work was posted. spu_coh_is_reserved reads a global that stays zero until an
+  * SPU reserves its first line, so an ordinary store pays one branch. */
+ extern "C" int  spu_coh_is_reserved(uint32_t addr);
++/* spu_coh_is_reserved inline: it is on every PPU store, twice (before and
++ * after the store), and as a call into spu_coherency.c it was ~10% of a
++ * store-heavy PPU thread (a Bink sound thread, profiled on iOS). Same loads. */
++#ifndef PS3_COH_RESERVED_FAST
++#define PS3_COH_RESERVED_FAST 1
++#ifdef __cplusplus
++extern "C" {
++#endif
++extern unsigned char g_spu_coh_bitmap[];
++extern int g_spu_coh_armed;
++#ifdef __cplusplus
++}
++#endif
++static inline int coh_reserved_fast(uint32_t addr)
++{
++    if (__builtin_expect(!__atomic_load_n(&g_spu_coh_armed, __ATOMIC_ACQUIRE), 0)) return 0;
++    const uint32_t line = addr >> 7;                   /* 128-byte lines */
++    return (__atomic_load_n(&g_spu_coh_bitmap[line >> 3], __ATOMIC_RELAXED) >> (line & 7)) & 1u;
++}
++#endif
+ extern "C" void spu_lockline_lock(void);
+ extern "C" void spu_lockline_unlock(void);
+ extern "C" uint64_t spu_lockline_mask_ea(uint32_t ea);
+@@ -1544,7 +1564,8 @@ static int vm_diag_init(void)
+ }
+ static inline int vm_diag(void)
+ {
+-    const int d = g_vm_diag;
++    /* relaxed: decided once at the first access, never changes after */
++    const int d = g_vm_diag.load(std::memory_order_relaxed);
+     return __builtin_expect(d >= 0, 1) ? d : vm_diag_init();
+ }
+ 
+@@ -1610,7 +1631,7 @@ static PPU_THREAD_LOCAL int      g_vcall_sp = 0;
+ #define VM_WRITE_COH(a, src, n)                                               \
+     do {                                                                      \
+         const uint32_t _ca = (uint32_t)(a);                                  \
+-        if (spu_coh_is_reserved(_ca)) {                                        \
++        if (coh_reserved_fast(_ca)) {                                        \
+             const uint64_t _llm = spu_lockline_mask_range(_ca, (uint32_t)(n)); \
+             spu_lockline_lock_mask(_llm);                                     \
+             gm_store_bytes(vm_base + _ca, (src), (n));                           \
+@@ -1620,7 +1641,7 @@ static PPU_THREAD_LOCAL int      g_vcall_sp = 0;
+             gm_store_bytes(vm_base + _ca, (src), (n));                           \
+             /* store, then re-check: see spu_coh_reserve */                  \
+             __atomic_signal_fence(__ATOMIC_SEQ_CST);                          \
+-            if (spu_coh_is_reserved(_ca)) {                                    \
++            if (coh_reserved_fast(_ca)) {                                    \
+                 const uint64_t _llm = spu_lockline_mask_range(_ca, (uint32_t)(n)); \
+                 spu_lockline_lock_mask(_llm);                                 \
+                 spu_coh_notify_write_from_ppu(_ca);                           \
+@@ -1937,9 +1958,19 @@ static void ww_arm_inline_window(uint32_t ww)
+     g_ww_lo = ww & ~15u;
+     g_ww_hi = (ww & ~15u) + len;
+ }
++/* The watches below, out of line: every guest store comes through here, and
++ * the body is far too big to inline, so the fast "nothing armed" test was a
++ * call per store (~20% of a store-heavy PPU thread on iOS, ~13% of the main
++ * thread on an M1). barrier_watch_hit is that test, inline; the rest only
++ * runs with a diagnostic armed. */
++static __attribute__((noinline)) void barrier_watch_slow(uint32_t a, uint32_t v, int width, void* ra);
+ static inline void barrier_watch_hit(uint32_t a, uint32_t v, int width, void* ra)
+ {
+     if (__builtin_expect(!vm_diag() && !g_barrier_sync_watch, 1)) return;
++    barrier_watch_slow(a, v, width, ra);
++}
++static __attribute__((noinline)) void barrier_watch_slow(uint32_t a, uint32_t v, int width, void* ra)
++{
+     /* PPU_WVAL=<hexvalue>: log every PPU store that WRITES this value, wherever
+      * it lands. PPU_WWATCH answers "who writes this address"; when a bad value is
+      * copied from node to node down a list, that only ever catches the copy.
+@@ -2061,6 +2092,16 @@ static inline void barrier_watch_hit(uint32_t a, uint32_t v, int width, void* ra
+     }
+ }
+ 
++/* ppu_recomp.h's inline stores: an SPU reserved the line between the check
++ * and the store -- raise its lost-reservation event as VM_WRITE_COH does. */
++extern "C" void vm_coh_after_store(uint32_t ea, uint32_t n)
++{
++    const uint64_t llm = spu_lockline_mask_range(ea, n);
++    spu_lockline_lock_mask(llm);
++    spu_coh_notify_write_from_ppu(ea);
++    spu_lockline_unlock_mask(llm);
++}
++
+ /* See the note on the forward declaration above ppu_stwcx32. */
+ extern "C" void ppu_ww_note_atomic(uint32_t ea, uint32_t val, int width, void* ra)
+ {
+diff --git a/runtime/ppu/ppu_memory.h b/runtime/ppu/ppu_memory.h
+index 9d2d263..fa98087 100644
+--- a/runtime/ppu/ppu_memory.h
++++ b/runtime/ppu/ppu_memory.h
+@@ -140,10 +140,33 @@ void        spu_coh_notify_write_from_ppu(uint32_t addr);
+ }
+ #endif
+ 
++/* spu_coh_is_reserved inline: it is on every PPU store, twice (before and
++ * after the store), and as a call into spu_coherency.c it was ~10% of a
++ * store-heavy PPU thread (a Bink sound thread, profiled on iOS). Same loads. */
++#ifndef PS3_COH_RESERVED_FAST
++#define PS3_COH_RESERVED_FAST 1
++#ifdef __cplusplus
++extern "C" {
++#endif
++extern unsigned char g_spu_coh_bitmap[];
++extern int g_spu_coh_armed;
++#ifdef __cplusplus
++}
++#endif
++static inline int coh_reserved_fast(uint32_t addr)
++{
++    if (__builtin_expect(!__atomic_load_n(&g_spu_coh_armed, __ATOMIC_ACQUIRE), 0)) return 0;
++    const uint32_t line = addr >> 7;                   /* 128-byte lines */
++    return (__atomic_load_n(&g_spu_coh_bitmap[line >> 3], __ATOMIC_RELAXED) >> (line & 7)) & 1u;
++}
++#endif
++
+ #define VM_WRITE_COH(addr, src, n)                                               \
+     do {                                                                      \
+         const uint32_t _ca = (uint32_t)(addr);                                  \
+-        if (spu_coh_is_reserved(_ca)) {                                        \
++        /* rare: keep the plain store on the hot path (it was split off as */ \
++        /* "cold" into outlined fragments, ~4 calls per guest store) */       \
++        if (__builtin_expect(coh_reserved_fast(_ca), 0)) {                   \
+             const uint64_t _llm = spu_lockline_mask_range(_ca, (uint32_t)(n)); \
+             spu_lockline_lock_mask(_llm);                                     \
+             gm_store_bytes(vm_ptr8(_ca), (src), (n));                           \
+@@ -153,7 +176,7 @@ void        spu_coh_notify_write_from_ppu(uint32_t addr);
+             gm_store_bytes(vm_ptr8(_ca), (src), (n));                           \
+             /* store, then re-check: see spu_coh_reserve */                  \
+             __atomic_signal_fence(__ATOMIC_SEQ_CST);                          \
+-            if (spu_coh_is_reserved(_ca)) {                                    \
++            if (__builtin_expect(coh_reserved_fast(_ca), 0)) {               \
+                 const uint64_t _llm = spu_lockline_mask_range(_ca, (uint32_t)(n)); \
+                 spu_lockline_lock_mask(_llm);                                 \
+                 spu_coh_notify_write_from_ppu(_ca);                           \
+diff --git a/runtime/spu/spu_coherency.c b/runtime/spu/spu_coherency.c
+index d72176c..651fa22 100644
+--- a/runtime/spu/spu_coherency.c
++++ b/runtime/spu/spu_coherency.c
+@@ -204,14 +204,16 @@ void spu_lockline_unlock(void) { spu_lockline_unlock_mask(~0ull); }
+ #define SPU_COH_LINES       (1u << (32 - SPU_COH_LINE_SHIFT))   /* 2^25 lines */
+ #define SPU_COH_BITMAP_SZ   (SPU_COH_LINES / 8)                 /* 4 MiB */
+ 
+-static unsigned char s_coh_bitmap[SPU_COH_BITMAP_SZ];
++unsigned char g_spu_coh_bitmap[SPU_COH_BITMAP_SZ];   /* spu_coh_is_reserved_inl reads it */
++#define s_coh_bitmap g_spu_coh_bitmap
+ 
+ /* Zero until the first GETLLAR anywhere. Keeps the PPU fast path off the
+  * bitmap entirely for a title that runs no SPU code, and keeps every existing
+  * test that stores through vm_write* paying one compare against a hot global.
+  * Written once, under the lock; read unlocked, where a stale zero costs at most
+  * one missed event on the very first reservation of the run. */
+-static int s_coh_armed;
++int g_spu_coh_armed;                                  /* likewise */
++#define s_coh_armed g_spu_coh_armed
+ 
+ /* The SPU contexts that have reserved a line. Sized to match the MFC engine
+  * registry in spu_channels.c, which is the ceiling on live SPU contexts. */
+diff --git a/runtime/spu/spu_coherency.h b/runtime/spu/spu_coherency.h
+index a166531..9274b30 100644
+--- a/runtime/spu/spu_coherency.h
++++ b/runtime/spu/spu_coherency.h
+@@ -82,6 +82,11 @@ uint32_t spu_coh_ppu_held_line(void);
+  * lookup guarded by a global that is zero until the first GETLLAR. */
+ int spu_coh_is_reserved(uint32_t addr);
+ 
++/* The bitmap and arming flag behind it, exported for the inline copy of this
++ * check on the PPU store path (ppu_memory.h / ppu_loader.cpp: coh_reserved_fast). */
++extern unsigned char g_spu_coh_bitmap[];
++extern int g_spu_coh_armed;
++
+ /* A store by the PPU landed on `ea`'s line. Raise SPU_EVENT_LR on every SPU
+  * whose live reservation covers it, drop that reservation, and wake the host
+  * thread in case it is parked in `rdch SPU_RdEventStat`.
+diff --git a/runtime/spu/spu_context.h b/runtime/spu/spu_context.h
+index d67c9be..bbb0b36 100644
+--- a/runtime/spu/spu_context.h
++++ b/runtime/spu/spu_context.h
+@@ -576,6 +576,16 @@ SPU_GATE int g_spu_smc_watch  = -1;  /* spu_ls_write_probe_smc (SPU_SMC_WATCH)
+ SPU_GATE int g_wws_code_probe = 0;   /* WWS code-buffer resolution, capped      */
+ SPU_GATE int g_wws_read_probe = 0;
+ extern int g_spu_ls_dbg;     /* any LS debug hook armed (spu_channels.c) */
++/* PS3RECOMP_SPU_LS_NO_DBG (a device build): the LS debug hooks compiled out of
++ * every inlined local-store access. The run-time gate costs a load and a branch
++ * per access, and since an LS store is a byte store that may alias anything,
++ * the flag is loaded again after every one; the hooks only serve SPU_LS_WATCH,
++ * SPU_LS_LOWREAD, SPU_SMC_WATCH and SPU_WWS_PROBES diagnostics. */
++#ifdef PS3RECOMP_SPU_LS_NO_DBG
++#define SPU_LS_DBG_ARMED() 0
++#else
++#define SPU_LS_DBG_ARMED() __builtin_expect(g_spu_ls_dbg != 0, 0)
++#endif
+ static __attribute__((noinline, cold)) void spu_ls_read_probe(const spu_context* ctx, uint32_t lsa)
+ {
+     /* SPU_LS_LOWREAD=1: a job that reads its OWN first bytes as data is
+@@ -620,7 +630,7 @@ static __attribute__((noinline, cold)) void spu_ls_read_probe(const spu_context*
+ static inline __attribute__((always_inline)) u128 spu_ls_read128(const spu_context* ctx, uint32_t lsa)
+ {
+     u128 v;
+-    if (__builtin_expect(g_spu_ls_dbg != 0, 0)) {
++    if (SPU_LS_DBG_ARMED()) {
+         spu_ls_read_probe(ctx, lsa);
+         spu_ls_watch_hit2(ctx, lsa & (SPU_LS_MASK & ~0xFu), 0, &ctx->ls[lsa & (SPU_LS_MASK & ~0xFu)],
+                           (uint32_t)ctx->pc & SPU_LS_MASK, ctx->gpr[0]._u32[0] & SPU_LS_MASK);
+@@ -707,7 +717,7 @@ static inline __attribute__((always_inline)) void spu_ls_write128(spu_context* c
+      * why it resolves to an empty buffer: the resolved address, the whole
+      * bufferSetArray (0xDF0), and the live loadCommands (0xC00) whose RunJob
+      * command (commandNum==5) names the code buffer set. */
+-    if (__builtin_expect(g_spu_ls_dbg != 0, 0) && lsa == 0x1320 && ctx->image_id == 2 && ctx->policy_mode)
++    if (SPU_LS_DBG_ARMED() && lsa == 0x1320 && ctx->image_id == 2 && ctx->policy_mode)
+         spu_ls_write_probe_pre(ctx, lsa, val);
+ #if SPU_LS_FAST
+     uint32_t w0 = SPU_BSWAP32(val._u32[0]), w1 = SPU_BSWAP32(val._u32[1]);
+@@ -723,7 +733,7 @@ static inline __attribute__((always_inline)) void spu_ls_write128(spu_context* c
+         p[i*4 + 3] = (uint8_t)w;
+     }
+ #endif
+-    if (__builtin_expect(g_spu_ls_dbg != 0, 0)) {
++    if (SPU_LS_DBG_ARMED()) {
+         spu_ls_watch_hit2(ctx, lsa, 1, p, (uint32_t)ctx->pc & SPU_LS_MASK,
+                           ctx->gpr[0]._u32[0] & SPU_LS_MASK);
+         if (g_spu_smc_watch) spu_ls_write_probe_smc(ctx, lsa, p);
+@@ -740,7 +750,7 @@ static inline __attribute__((always_inline)) void spu_ls_write128(spu_context* c
+ #include <arm_neon.h>
+ static inline __attribute__((always_inline)) u128 spu_ls_read128_lean(const spu_context* ctx, uint32_t lsa)
+ {
+-    if (__builtin_expect(g_spu_ls_dbg != 0, 0)) {
++    if (SPU_LS_DBG_ARMED()) {
+         spu_ls_read_probe(ctx, lsa);
+         spu_ls_watch_hit2(ctx, lsa & (SPU_LS_MASK & ~0xFu), 0, &ctx->ls[lsa & (SPU_LS_MASK & ~0xFu)],
+                           (uint32_t)ctx->pc & SPU_LS_MASK, ctx->gpr[0]._u32[0] & SPU_LS_MASK);
+@@ -758,7 +768,7 @@ static __attribute__((noinline, cold)) void spu_ls_write128_dbg(spu_context* ctx
+ }
+ static inline __attribute__((always_inline)) void spu_ls_write128_lean(spu_context* ctx, uint32_t lsa, u128 val)
+ {
+-    if (__builtin_expect(g_spu_ls_dbg != 0, 0)) { spu_ls_write128_dbg(ctx, lsa, val); return; }
++    if (SPU_LS_DBG_ARMED()) { spu_ls_write128_dbg(ctx, lsa, val); return; }
+     vst1q_u8(&ctx->ls[lsa & (SPU_LS_MASK & ~0xFu)], vrev32q_u8(vld1q_u8(val._u8)));
+ }
+ #else
+diff --git a/runtime/spu/spu_dma.h b/runtime/spu/spu_dma.h
+index 7c8d3fc..c48df99 100644
+--- a/runtime/spu/spu_dma.h
++++ b/runtime/spu/spu_dma.h
+@@ -25,6 +25,28 @@
+ #include <stdio.h>
+ #include "../platform/win32_compat.h"
+ 
++/* Is any 128-byte line of [a0, a1] (line addresses, inclusive) reserved by an
++ * SPU? spu_coh_is_reserved over the span, inline: the same armed flag and
++ * bitmap (spu_coherency.c exports them), 8 lines per bitmap byte. */
++extern unsigned char g_spu_coh_bitmap[];
++extern int g_spu_coh_armed;
++static inline int spu_dma_span_reserved(uint32_t a0, uint32_t a1)
++{
++    if (!__atomic_load_n(&g_spu_coh_armed, __ATOMIC_ACQUIRE)) return 0;
++    uint32_t l0 = a0 >> 7;
++    const uint32_t l1 = a1 >> 7;
++    if (l1 < l0) return 1;                      /* wraps the address space: let the per-line path decide */
++    while (l0 <= l1) {
++        const unsigned b = __atomic_load_n(&g_spu_coh_bitmap[l0 >> 3], __ATOMIC_RELAXED);
++        if (b) {
++            const unsigned lo = l0 & 7u, hi = ((l1 >> 3) == (l0 >> 3)) ? (l1 & 7u) : 7u;
++            if (b & ((0xFFu << lo) & (0xFFu >> (7u - hi)))) return 1;
++        }
++        l0 = (l0 | 7u) + 1u;
++    }
++    return 0;
++}
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -730,11 +752,12 @@ static inline int mfc_do_transfer(spu_context* spu, uint32_t lsa, uint64_t ea,
+             spu_lockguard_check(spu, (uint32_t)ea, (const uint8_t*)ls_ptr, size, "PUT");
+             uint32_t a0 = (uint32_t)ea & ~127u;
+             uint32_t a1 = ((uint32_t)ea + size - 1u) & ~127u;
+-            int span_reserved = 0;
+-            for (uint32_t a = a0; ; a += 128u) {
+-                if (spu_coh_is_reserved(a)) { span_reserved = 1; break; }
+-                if (a == a1) break;
+-            }
++            /* The scan inline (spu_dma_span_reserved): it was two calls into
++             * spu_coherency.c per 128-byte line of every PUT, before and after
++             * the copy -- 256 calls for a 16 KB PUT -- for a bitmap that is
++             * nearly all zero. Same loads; one armed-flag read per scan, and
++             * the per-line loops below run only when some line is reserved. */
++            const int span_reserved = spu_dma_span_reserved(a0, a1);
+             if (span_reserved) {
+                 /* Every line of the span, so no line is seen half-written: a
+                  * 128-byte line is written whole on Cell (mcx X8b). */
+@@ -748,6 +771,8 @@ static inline int mfc_do_transfer(spu_context* spu, uint32_t lsa, uint64_t ea,
+                 spu_lockline_unlock_mask(llm);
+             } else {
+                 gm_copy_to((uint8_t*)ea_ptr, ls_ptr, size);
++                __atomic_signal_fence(__ATOMIC_SEQ_CST);   /* the copy, then the re-check */
++                if (spu_dma_span_reserved(a0, a1))
+                 for (uint32_t a = a0; ; a += 128u) {
+                     if (spu_coh_is_reserved(a)) {
+                         const uint64_t llm = spu_lockline_mask_ea(a);
+diff --git a/runtime/syscalls/lv2_register.c b/runtime/syscalls/lv2_register.c
+index 44bd1fd..91b3d92 100644
+--- a/runtime/syscalls/lv2_register.c
++++ b/runtime/syscalls/lv2_register.c
+@@ -52,6 +52,25 @@ extern void spu_raw_note_image(uint32_t src_ea, uint32_t entry);
+ #include "../platform/win32_compat.h"   /* QueryPerformanceCounter shim for the SPU_SPEED timing */
+ #include "../platform/host_qos.h"       /* PS3_QOS: SPU threads at USER_INTERACTIVE */
+ 
++/* PS3_SPU_QOS=initiated: the SPU host threads take QOS_CLASS_USER_INITIATED,
++ * one class under the PPU main thread and the RSX thread, instead of the same
++ * class (PS3_QOS / PS3_HOT_QOS, unchanged otherwise). For a CPU with few
++ * performance cores: an iPhone has 2, and with seven SPU threads, the PPU and
++ * the RSX all USER_INTERACTIVE the two serial threads spent most of their time
++ * on the efficiency cores (build 8: ~2.4x the M1's CPU time per frame on the
++ * same work). One class lower the SPU threads still run anywhere, but the
++ * serial threads get the fast cores first. Returns 1 when set (it then also
++ * applies the class to the calling thread). */
++static int spu_qos_initiated(void)
++{
++    static int m = -1;
++    if (m < 0) { const char* e = getenv("PS3_SPU_QOS"); m = (e && !strcmp(e, "initiated")) ? 1 : 0; }
++#if defined(__APPLE__)
++    if (m) pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED, 0);
++#endif
++    return m;
++}
++
+ /* ---------------------------------------------------------------------------
+  * TTY syscalls (used by PS3 CRT for debug output)
+  *
+@@ -1053,6 +1072,12 @@ static void* spu_exec_thread_proc(void* arg)
+     { ULONG g = 256 * 1024; SetThreadStackGuarantee(&g); }  /* let SO reach the reporter */
+ #endif
+     spu_thread_t* t = (spu_thread_t*)arg;
++#if defined(__APPLE__)
++    /* Named for profilers and the iOS shell's [perf] line (CPU per kind). */
++    { char nm[32]; snprintf(nm, sizeof nm, "spu%u.%u", (unsigned)t->group_id, (unsigned)t->index);
++      pthread_setname_np(nm); }
++#endif
++    if (!spu_qos_initiated()) {
+     ps3_host_qos_self(1);   /* PS3_QOS (host_qos.h): the SPUs set the frame rate */
+     /* PS3_HOT_QOS=1: on an SPU-bound title these threads are the frame-rate
+      * ceiling, and at the default QoS macOS is free to run them on the
+@@ -1061,6 +1086,7 @@ static void* spu_exec_thread_proc(void* arg)
+     { static int q = -1;
+       if (q < 0) { const char* e = getenv("PS3_HOT_QOS"); q = e ? atoi(e) : 0; }
+       if (q) SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL); }
++    }
+     spu_lifted_thread_result r;
+     spu_lifted_thread_run(t->sctx, &r);
+     t->exit_status = r.exit_status;
+@@ -1093,7 +1119,7 @@ static void* spu_fallback_thread_proc(void* arg)
+     { ULONG g = 256 * 1024; SetThreadStackGuarantee(&g); }  /* let SO reach the reporter */
+ #endif
+     spu_thread_t* t = (spu_thread_t*)arg;
+-    ps3_host_qos_self(1);   /* PS3_QOS (host_qos.h) */
++    if (!spu_qos_initiated()) ps3_host_qos_self(1);   /* PS3_QOS (host_qos.h) */
+     int32_t rc = 0;
+     if (t->fb_handler) {
+         rc = t->fb_handler(t->tid, t->args_ea, t->args_size, t->fb_user);
+diff --git a/runtime/syscalls/sys_ppu_thread.c b/runtime/syscalls/sys_ppu_thread.c
+index 8763bb6..aad810a 100644
+--- a/runtime/syscalls/sys_ppu_thread.c
++++ b/runtime/syscalls/sys_ppu_thread.c
+@@ -131,6 +131,11 @@ static void* ppu_host_thread_proc(void* param)
+ #endif
+ {
+     ppu_thread_info* info = (ppu_thread_info*)param;
++#if defined(__APPLE__)
++    /* Named for profilers and the iOS shell's [perf] line (CPU per kind). */
++    { char nm[64]; snprintf(nm, sizeof nm, "ppu:%s", info->name[0] ? info->name : "?");
++      pthread_setname_np(nm); }
++#endif
+ 
+     /* PS3_QOS (host_qos.h): a new pthread starts at QOS_CLASS_DEFAULT on
+      * macOS, where the game's own frame, SPURS and streaming threads can land
+diff --git a/runtime/syscalls/sys_timer.c b/runtime/syscalls/sys_timer.c
+index 76e2c4e..9f75a80 100644
+--- a/runtime/syscalls/sys_timer.c
++++ b/runtime/syscalls/sys_timer.c
+@@ -341,6 +341,15 @@ int64_t sys_timer_usleep(ppu_context* ctx)
+           } while ((uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec < deadline);
+           return CELL_OK;
+       } }
++    /* PS3_USLEEP_MIN_US=<n>: a shorter sleep lasts n microseconds. The opposite
++     * case: iOS honours nanosleep(3 us) almost exactly, so a guest that polls
++     * with usleep(3) (inFAMOUS 2's main thread waiting on its SPU jobs, lr
++     * 0x000AAD5C) spins -- a whole core, on a phone with two fast ones that
++     * the SPU threads need. macOS never sleeps under ~50 us, which is where
++     * the frame rates this port was tuned for were measured. */
++    { static long min_us = -1;
++      if (min_us < 0) { const char* e = getenv("PS3_USLEEP_MIN_US"); min_us = e ? atol(e) : 0; if (min_us < 0) min_us = 0; }
++      if (usec > 0 && usec < (uint64_t)min_us) usec = (uint64_t)min_us; }
+     if (usec > 0) {
+         struct timespec ts;
+         ts.tv_sec  = (time_t)(usec / 1000000);
+diff --git a/tools/ppu_lifter.py b/tools/ppu_lifter.py
+index cf8907c..90f69f1 100644
+--- a/tools/ppu_lifter.py
++++ b/tools/ppu_lifter.py
+@@ -218,6 +218,88 @@ static inline uint64_t vm_read64_inl(uint64_t a)
+ #define vm_read64(a) vm_read64_inl(a)
+ #endif
+ 
++/* Inline guest-store fast paths, the stores' twin of the loads above. Every
++ * lifted store was an out-of-line call (vm_write8..64), whose ordinary path
++ * the compiler had split off as "cold" into outlined fragments: on the iPhone
++ * ~30% of inFAMOUS 2's PPU main thread was in those calls (vm_write64 13%,
++ * its .cold 7%, vm_write32 ~5%, OUTLINED_FUNCTION_* ~10%). The same rules as
++ * the runtime's VM_WRITE_COH: a line an SPU holds a reservation on, checked
++ * before the store (then the out-of-line path stores under the line's lock)
++ * and again after it (then vm_coh_after_store raises the lost-reservation
++ * event); the null page, the raw-SPU windows, the end of the mapping, a null
++ * sweep or the barrier watch in progress go out of line as before. */
++#ifdef __cplusplus
++extern "C" {
++#endif
++extern unsigned char g_spu_coh_bitmap[];
++extern int      g_spu_coh_armed;
++extern uint32_t g_null_sweep_hi;
++extern uint32_t g_barrier_sync_watch;
++void vm_coh_after_store(uint32_t ea, uint32_t n);
++#ifdef __cplusplus
++}
++#endif
++static inline int vm_coh_line_reserved(uint32_t ea)
++{
++    if (!__atomic_load_n(&g_spu_coh_armed, __ATOMIC_ACQUIRE)) return 0;
++    const uint32_t line = ea >> 7;
++    return (__atomic_load_n(&g_spu_coh_bitmap[line >> 3], __ATOMIC_RELAXED) >> (line & 7)) & 1u;
++}
++static inline int vm_st_inl_ok(uint32_t ea, uint32_t n)
++{
++    return vm_inl_ok(ea, n) &&
++           __builtin_expect(__atomic_load_n(&g_null_sweep_hi, __ATOMIC_RELAXED) == 0 &&
++                            __atomic_load_n(&g_barrier_sync_watch, __ATOMIC_RELAXED) == 0, 1) &&
++           !__builtin_expect(vm_coh_line_reserved(ea), 0);
++}
++#define VM_ST_INL_AFTER(ea, n) do { __atomic_signal_fence(__ATOMIC_SEQ_CST); \
++    if (__builtin_expect(vm_coh_line_reserved(ea), 0)) vm_coh_after_store((ea), (n)); } while (0)
++static inline void vm_write8_inl(uint64_t a, uint8_t v)
++{
++    const uint32_t ea = (uint32_t)a;
++    if (vm_st_inl_ok(ea, 1)) { __atomic_store_n(vm_base + ea, v, __ATOMIC_RELAXED); VM_ST_INL_AFTER(ea, 1); return; }
++    vm_write8(a, v);
++}
++static inline void vm_write16_inl(uint64_t a, uint16_t v)
++{
++    const uint32_t ea = (uint32_t)a;
++    if (vm_st_inl_ok(ea, 2)) {
++        const uint16_t r = __builtin_bswap16(v);
++        if (!(ea & 1u)) __atomic_store_n((uint16_t*)(vm_base + ea), r, __ATOMIC_RELAXED);
++        else memcpy(vm_base + ea, &r, 2);
++        VM_ST_INL_AFTER(ea, 2); return; }
++    vm_write16(a, v);
++}
++static inline void vm_write32_inl(uint64_t a, uint32_t v)
++{
++    const uint32_t ea = (uint32_t)a;
++    if (vm_st_inl_ok(ea, 4)) {
++        const uint32_t r = __builtin_bswap32(v);
++        if (!(ea & 3u)) __atomic_store_n((uint32_t*)(vm_base + ea), r, __ATOMIC_RELAXED);
++        else memcpy(vm_base + ea, &r, 4);
++        VM_ST_INL_AFTER(ea, 4); return; }
++    vm_write32(a, v);
++}
++static inline void vm_write64_inl(uint64_t a, uint64_t v)
++{
++    const uint32_t ea = (uint32_t)a;
++    if (vm_st_inl_ok(ea, 8)) {
++        const uint64_t r = __builtin_bswap64(v);
++        if (!(ea & 7u)) __atomic_store_n((uint64_t*)(vm_base + ea), r, __ATOMIC_RELAXED);
++        else memcpy(vm_base + ea, &r, 8);
++        VM_ST_INL_AFTER(ea, 8); return; }
++    vm_write64(a, v);
++}
++/* Only in the lifted translation units (the build defines PPU_INLINE_STORES
++ * for them): runtime files include this header for ppu_context and declare
++ * vm_write* themselves, which a function-like macro would rewrite. */
++#if defined(PPU_INLINE_STORES) && !defined(PPU_NO_INLINE_LOADS) && !defined(PPU_NO_INLINE_STORES)
++#define vm_write8(a, v)  vm_write8_inl((a), (v))
++#define vm_write16(a, v) vm_write16_inl((a), (v))
++#define vm_write32(a, v) vm_write32_inl((a), (v))
++#define vm_write64(a, v) vm_write64_inl((a), (v))
++#endif
++
+ /* Syscall handler */
+ #ifdef __cplusplus
+ extern "C"

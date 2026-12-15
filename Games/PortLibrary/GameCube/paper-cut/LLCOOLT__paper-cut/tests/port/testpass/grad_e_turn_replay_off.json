@@ -1,0 +1,54 @@
+{
+ "desc": "Instant replay of stylish turns (Lab stylish_replay alone): Petal Meadows Goombas (hei_00, battle 4), the computer playing; the first turn scoring 1 or more (TTYD_TURN_REPLAY_MIN=1) is offered ('Replay {Z}' lower right, its time running out), taken (TTYD_TURN_REPLAY_AUTO: the controller's Z (the keyboard's Q is the same Z on the pad), or a click or a tap on the prompt through the window's own events), played from the turning camera with Skip and Save beside its banner, saved halfway (Y, a click or a tap on Save: 'Turn replay saved' notice), and the game put back exactly: the battle plays on. OFF: every Lab off (TTYD_LABS=none): the same play. The OFF proof: the same battle ran",
+ "groups": [
+  "grad_e",
+  "grad_stylish_replay",
+  "grad_e_off"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_GOD": "1",
+  "TTYD_AUTO_BATTLE": "1",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_TURN_REPLAY_LOG": "1",
+  "TTYD_TURN_REPLAY_MIN": "1",
+  "TTYD_EXIT_FRAMES": 9000,
+  "TTYD_LABS": "none",
+  "TTYD_TURN_REPLAY_AUTO": "pad"
+ },
+ "settings": {
+  "background_input": 1,
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1
+ },
+ "input": [
+  "wait 60",
+  "shot clip_start",
+  "audience 100",
+  "stars 1",
+  "battle 4",
+  "wait_seq 4 1500",
+  "wait_seq 2 7200",
+  "until still 900",
+  "wait 20",
+  "shot clip_end",
+  "end"
+ ],
+ "timeout": 600,
+ "expect_shots": [
+  "clip_end"
+ ],
+ "log_must": [
+  "^\\[input\\] end$",
+  "^\\[input\\] battle 4 of "
+ ],
+ "log_must_not": [
+  "\\[turnreplay\\]",
+  "OSPanic"
+ ],
+ "start": "hei_00.s0"
+}

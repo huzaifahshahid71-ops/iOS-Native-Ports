@@ -1,0 +1,104 @@
+{
+ "desc": "online co-op, both games with Super Paper Mario linked and the Pixl party on: the guest plays player 2 (Koops, out) and picks Barry on its Character strip (its own controller: Start, Character, two to the right of Koops), once in the host's field: the host's game takes it, Koops' place wears Barry there (spm_pixl_on_2 2, his own HP in the place) and the guest draws Barry from the host's word; the host's player 3 (a controller on the host's computer) picks Tippi on their strip (three to the right of their companion, Ms. Mowz as herself: Dottie, Goombella, then Tippi), a copy on their companion, and the guest draws the host's companion's ghost as Tippi; then a shared Petal Meadows battle; both games' progress must match after it",
+ "groups": [
+  "coop",
+  "lab_spm_pixl_party"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "env": {
+  "TTYD_AUTO_BATTLE": 1,
+  "TTYD_GOD": 1,
+  "TTYD_AUTO_TEXT": 1,
+  "TTYD_MAP": "hei_03",
+  "TTYD_STORY": 405,
+  "TTYD_EXIT_FRAMES": 7000,
+  "TTYD_PARTY": "2,1,3,4,5,6,7",
+  "TTYD_LABS": "spm_link,spm_pixl_party",
+  "TTYD_SPM_SOURCE": "{spmdisc}"
+ },
+ "online": {
+  "players": [
+   {
+    "role": "host",
+    "input": [
+     "wait_peer here 6000",
+     "wait_peer field 4000",
+     "wait 1100",
+     "shot field",
+     "battle 4",
+     "until battle menu 2400",
+     "wait 20",
+     "shot battle",
+     "wait 4000"
+    ],
+    "backend": "offscreen",
+    "env": {
+     "TTYD_P3_PRESS": "start@1000,a@1040,right+full@1080+3,right+full@1088+3,right+full@1096+3,start@1140,down+full@1160+25"
+    },
+    "settings": {
+     "pm64_partners": 0,
+     "spm_pixl_on_1": 0,
+     "spm_pixl_on_2": 0
+    },
+    "log_must": [
+     "\\[coop\\] player 2 picks Pixl 10 \\(\\S+, on partner 2: the partner wears it\\)",
+     "\\[spm\\] Pixl \\S+: in the field in partner 2's place",
+     "\\[coop\\] player 2's look: 110 on partner 2 \\(\\S+\\)",
+     "\\[coop\\] player 3 picks Pixl \\d+ \\(\\S+, on partner \\d, a copy\\)",
+     "co-op: seats' characters 2:2 3:\\d 4:0 \\(looks 110 1\\d\\d 0(, baton \\d+)?\\)"
+    ],
+    "log_must_not": [
+     "OSPanic",
+     "\\bassert"
+    ]
+   },
+   {
+    "role": "guest",
+    "input": [
+     "wait_peer field 9000",
+     "wait 200",
+     "press start",
+     "wait 30",
+     "press a",
+     "wait 30",
+     "press right",
+     "wait 6",
+     "press right",
+     "wait 40",
+     "press start",
+     "wait 60",
+     "shot field",
+     "wait_peer battle 9000",
+     "wait 600",
+     "shot battle",
+     "wait 4000"
+    ],
+    "backend": "offscreen",
+    "settings": {
+     "pm64_partners": 0,
+     "spm_pixl_on_1": 0,
+     "spm_pixl_on_2": 0
+    },
+    "log_must": [
+     "\\[playermenu\\] player 2: picked Pixl 10",
+     "co-op: the host's seats' characters 2:2 3:\\d 4:0 \\(looks 110 1\\d\\d 0(, baton \\d+)?\\)",
+     "\\[spm\\] Pixl \\S+: in the field in partner 2's place",
+     "\\[spm\\] Pixl \\S+: a co-op guest's ghost of the host's companion drawn as it"
+    ],
+    "log_must_not": [
+     "\\[spm\\] Pixl party: spm_pixl_on_",
+     "OSPanic",
+     "\\bassert"
+    ]
+   }
+  ],
+  "check": {
+   "battle_ended": true
+  }
+ },
+ "timeout": 480
+}

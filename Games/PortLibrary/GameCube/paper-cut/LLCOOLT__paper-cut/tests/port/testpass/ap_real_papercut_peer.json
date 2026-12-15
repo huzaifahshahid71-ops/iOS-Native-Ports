@@ -1,0 +1,76 @@
+{
+ "desc": "Archipelago built in against a REAL server (Archipelago 0.6.8's MultiServer.py with the TTYD apworld 0.14.1: the ap-rig folder, tools/port/ap_real_server.py, seed ttyd_smoke: Mario's TTYD slot and Checker's ChecksFinder slot): Paper Cut's own Archipelago world (tools/archipelago/papercut, packed as an .apworld) against a REAL Archipelago 0.6.8 server, seed pc_smoke (slot Cut, Paper Cut; slot Checker, ChecksFinder): Checker (ChecksFinder, a real peer) finds its places: the Paper Cut items the multiworld put there come to Cut and are given; then Checker's DeathLink takes Cut through the game's Game Over",
+ "groups": [
+  "ap_real"
+ ],
+ "versions": [
+  "us"
+ ],
+ "backend": "headless",
+ "new": true,
+ "needs_ap_rig": [
+  "pc_smoke"
+ ],
+ "user_gen": [
+  {
+   "script": "tools/port/ap_real_server.py",
+   "args": [
+    "--seed",
+    "pc_smoke",
+    "--port",
+    "{aport}",
+    "--seconds",
+    "300"
+   ],
+   "dest": "ap_server.log"
+  }
+ ],
+ "mid_gen": [
+  {
+   "script": "tools/port/ap_real_peer.py",
+   "args": [
+    "--slot",
+    "Checker",
+    "--game",
+    "ChecksFinder",
+    "--port",
+    "{aport}",
+    "--wait",
+    "2",
+    "--do",
+    "checks",
+    "--do",
+    "deathlink"
+   ],
+   "dest": "ap_peer.jsonl",
+   "when": "archipelago: Paper Cut's own world"
+  }
+ ],
+ "env": {
+  "TTYD_MAP": "gor_01",
+  "TTYD_PARTY": "1",
+  "TTYD_NO_MODS": "1",
+  "TTYD_AP_SERVER": "ws://127.0.0.1:{aport}",
+  "TTYD_AP_SLOT": "Cut",
+  "TTYD_AP_SOCKET": "mbedtls",
+  "TTYD_AUTO_TEXT": "1",
+  "TTYD_EXIT_FRAMES": 20000,
+  "TTYD_STORY": "25"
+ },
+ "input": "tests/port/input/ap_real_peer.txt",
+ "log_must": [
+  "archipelago: connected as Cut",
+  "archipelago: Received Mode: .+ from Checker\\.",
+  "archipelago: Paper Cut: gave Special place: Bowser's Castle",
+  "archipelago: DeathLink from Checker",
+  "archipelago: DeathLink in: Mario's HP to 0",
+  "archipelago: DeathLink taken: Game Over",
+  "\\[input\\] end"
+ ],
+ "log_must_not": [
+  "archipelago: the server refused",
+  "archipelago: can't connect",
+  "archipelago: DeathLink sent"
+ ],
+ "timeout": 300
+}

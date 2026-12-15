@@ -1,0 +1,62 @@
+{
+ "desc": "Race room with the Playbill's titles worn (the stand-in relay, no online play): the runner's title id rides at the end of its hello, the host's board carries every runner's after the runners (where an older game reads nothing), and each board shows both titles",
+ "groups": [
+  "racerooms",
+  "labs_purpose"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "backend": "offscreen",
+ "env": {
+  "TTYD_SYNC_TEST_RELAY": "127.0.0.1:{relay}",
+  "TTYD_RACE_TEST_SPLIT": "120",
+  "TTYD_RACE_EXIT_WHEN": "2:1",
+  "TTYD_LABS": "all"
+ },
+ "online": {
+  "link": "relay",
+  "players": [
+   {
+    "role": "host",
+    "link": false,
+    "env": {
+     "TTYD_RACE_HOST": "RACE-TST7",
+     "TTYD_RACE_GO_WHEN": 2,
+     "TTYD_PLAYBILL_TITLE": "title.critic"
+    },
+    "log_must": [
+     "^\\[race\\] the race starts",
+     "^\\[race\\] board: 2 runners, racing:(?=.*'Test Host' title title\\.critic \\(me\\))(?=.*'Test Guest' title title\\.regular chapter)",
+     "^\\[race\\] test: done"
+    ]
+   },
+   {
+    "role": "guest",
+    "link": false,
+    "env": {
+     "TTYD_RACE_JOIN": "RACE-TST7",
+     "TTYD_RACE_AT": 60,
+     "TTYD_PLAYBILL_TITLE": "title.regular"
+    },
+    "log_must": [
+     "^\\[race\\] the race starts",
+     "^\\[race\\] board: 2 runners, racing:(?=.*'Test Host' title title\\.critic chapter)(?=.*'Test Guest' title title\\.regular \\(me\\))",
+     "^\\[race\\] test: done"
+    ]
+   }
+  ],
+  "check": {
+   "linked": false,
+   "drift": false,
+   "progress": false,
+   "names": false
+  }
+ },
+ "log_must_not": [
+  "turned away by the host",
+  "\\[race\\] test: couldn't"
+ ],
+ "timeout": 300
+}

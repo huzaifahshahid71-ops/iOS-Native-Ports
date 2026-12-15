@@ -1,0 +1,37 @@
+{
+  "name": "demo",
+  "title": "Map Studio demo",
+  "mode": "single",
+  "theme": "castle",
+  "rooms": [
+    { "id": "hall", "rect": [0, 0, 4096, 3072], "light": 4,
+      "things": [ { "thing": "player start", "spot": "west", "facing": "east" },
+                  { "thing": "shotgun", "spot": "center" },
+                  { "thing": "torch", "spot": "north" } ] },
+    { "id": "vault", "size": [2048, 2048], "east_of": "hall", "gap": 128, "floor_tex": "marble", "flicker": "torch",
+      "things": [ { "thing": "doctors bag" } ] },
+    { "id": "pit", "rect": [1024, 1024, 2048, 2048], "in": "hall", "sink": 512, "floor_tex": "stone_dark" },
+    { "id": "lift1", "rect": [3072, 2048, 3840, 2816], "in": "hall", "lift": { "to": 1024 } },
+    { "id": "yard", "size": [6144, 4096], "south_of": "hall", "gap": 256, "align": "start", "sky": true,
+      "inside": [ { "id": "hut", "rect": [1024, 4352, 2560, 5632], "walls": 128, "theme": "manor", "height": 1536 },
+                  { "id": "pool", "rect": [4096, 5120, 5120, 6144], "lava": true } ] },
+    { "id": "ramp", "size": [1024, 2048], "east_of": "vault", "gap": 0, "align": "start", "slope": { "floor": { "dir": "east", "rise": 512 } }, "secret": true },
+    { "id": "top", "size": [2048, 2048], "east_of": "ramp", "gap": 0, "align": "start", "floor": 512, "exit": true }
+  ],
+  "connections": [
+    { "id": "d1", "type": "door", "between": ["hall", "vault"], "key": "skull" },
+    { "id": "gate", "type": "door", "between": ["hall", "yard"], "width": 1024, "use": false },
+    { "id": "hutdoor", "type": "door", "between": ["yard", "hut"], "side": "north" },
+    { "id": "w1", "type": "window", "between": ["hall", "yard"], "align": "end", "bars": true }
+  ],
+  "things": [
+    { "id": "boss", "thing": "axe zombie", "room": "yard", "spot": "ne" },
+    { "thing": "skull key", "room": "hut" },
+    { "thing": "bloodbath start", "room": "yard", "count": 2 }
+  ],
+  "switches": [ { "id": "s1", "room": "hall", "wall": "south", "look": "lever" } ],
+  "links": [
+    { "when": "s1", "do": "open", "target": "gate" },
+    { "when": "boss dies", "do": "toggle", "target": "lift1" }
+  ]
+}

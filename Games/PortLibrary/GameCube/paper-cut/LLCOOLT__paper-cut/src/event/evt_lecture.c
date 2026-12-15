@@ -1,0 +1,213 @@
+// Script commands for the tutorial (lecture) scenes: system level checks and camera save/load.
+#include "evt/evt_lecture.h"
+#include "driver/camdrv.h"
+#include "manager/evtmgr_cmd.h"
+#include "mario/mario.h"
+#include "mario/mario_party.h"
+#include "mario/mariost.h"
+#include "party.h"
+#ifdef TARGET_PC
+#include "driver/effdrv.h"
+#include "port/tutorials.h"
+#include "driver/icondrv.h"
+#include "driver/itemdrv.h"
+#include "mario/mario_cam.h"
+#include <stdio.h>
+#include <string.h>
+#endif
+
+static Vec stPt;
+static Vec stAt;
+static Vec stMpos;
+static Vec stPpos;
+static Vec stXpos;
+static f32 stMdir1;
+static f32 stMdir2;
+static f32 stMdir3;
+static f32 stMdir4;
+static f32 stPdir1;
+static f32 stPdir2;
+static f32 stPdir3;
+static f32 stPdir4;
+static f32 stXdir1;
+static f32 stXdir2;
+static f32 stXdir3;
+static f32 stXdir4;
+static void* lect_work;
+
+/** s32 level */
+USER_FUNC(lect_set_systemlevel) {
+    marioStSystemLevel(evtGetValue(event, *event->args));
+    return EVT_RETURN_DONE;
+}
+
+/**
+ * Has no effect: reads the system level with marioStGetSystemLevel and discards the result; no arguments.
+ * The lecture scripts of every area (evt_lect_dou, evt_lect_gor, evt_lect_tik ...) still call it.
+ * Guess: a leftover debug check.
+ */
+USER_FUNC(lect_test_systemlevel) {
+    marioStGetSystemLevel();
+    return EVT_RETURN_DONE;
+}
+
+/** save the camera, Mario, partner and follower positions */
+USER_FUNC(lect_cam_save) {
+    CameraEntry* camera;
+    MarioWork* mario;
+    PartyEntry* party;
+    PartyEntry* extra;
+
+    camera = camGetPtr(CAMERA_3D);
+    mario = marioGetPtr();
+    party = partyGetPtr(marioGetPartyId());
+    extra = partyGetPtr(marioGetExtraPartyId());
+
+    stPt = camera->cameraPos;
+    stAt = camera->cameraAt;
+    stMpos = mario->position;
+    stMdir1 = mario->displayDirection;
+    stMdir2 = mario->displayDirectionTarget;
+    stMdir3 = mario->directionView;
+    stMdir4 = mario->moveDirection;
+    if (party) {
+        stPpos = party->position;
+        stPdir1 = party->displayDirection;
+        stPdir2 = party->displayDirectionTarget;
+        stPdir3 = party->targetDir;
+        stPdir4 = party->moveDir;
+    }
+    if (extra) {
+        stXpos = extra->position;
+        stXdir1 = extra->displayDirection;
+        stXdir2 = extra->displayDirectionTarget;
+        stXdir3 = extra->targetDir;
+        stXdir4 = extra->moveDir;
+    }
+    return EVT_RETURN_DONE;
+}
+
+/** s32 msec */
+USER_FUNC(lect_cam_load) {
+    EvtWord* args = event->args;
+    s32 msec;
+    CameraEntry* camera;
+    MarioWork* mario;
+    PartyEntry* party;
+    PartyEntry* extra;
+
+    msec = evtGetValue(event, *args++);
+    camera = camGetPtr(CAMERA_3D);
+    mario = marioGetPtr();
+    party = partyGetPtr(marioGetPartyId());
+    extra = partyGetPtr(marioGetExtraPartyId());
+
+    camera->presetPos = camera->cameraPos;
+    camera->presetAt = camera->cameraAt;
+    camera->storedPos = stPt;
+    camera->storedAt = stAt;
+    camera->startTimeA = gp->renderTime;
+    camera->durationA = OSMillisecondsToTicks(msec);
+    camera->stateA = 3;
+    camera->curveA = 11;
+
+    mario->position = stMpos;
+    mario->displayDirection = stMdir1;
+    mario->displayDirectionTarget = stMdir2;
+    mario->directionView = stMdir3;
+    mario->moveDirection = stMdir4;
+    if (party) {
+        party->position = stPpos;
+        party->displayDirection = stPdir1;
+        party->displayDirectionTarget = stPdir2;
+        party->targetDir = stPdir3;
+        party->moveDir = stPdir4;
+    }
+    if (extra) {
+        extra->position = stXpos;
+        extra->displayDirection = stXdir1;
+        extra->displayDirectionTarget = stXdir2;
+        extra->targetDir = stXdir3;
+        extra->moveDir = stXdir4;
+    }
+    return EVT_RETURN_DONE;
+}
+
+#ifdef TARGET_PC
+/* PC port: the map whose script set lect_work. Each area's ceremony (all_juyoitem_lecture_rel) is set by the map
+ * that hands out its upgrade, right before it does, and uses that map's NPCs and its rel's own functions. Anywhere
+ * else (an upgrade the open world placed on another map) lect_work is NULL or another map's, so the plain
+ * ceremony below runs instead (Fixes #32: a NULL CALL_CHILD crashed in evtChildEntry). The script is the visit's
+ * only: leaving the map forgets it (portLectureMapLeft), so a later visit to the same map (another story state, its
+ * lecture NPC maybe absent, and in a module build the area's REL loaded anew) never runs a ceremony no script of
+ * that visit set (#36). */
+static char lect_work_map[sizeof(((GlobalWork*)0)->currentMapName)];
+
+void portLectureMapLeft(void) {
+    lect_work = NULL;
+    lect_work_map[0] = '\0';
+}
+
+/** Ends an important item's get without a lecture: what each area's juyoitem_end does (LW(8) item, LW(9) effect). */
+static USER_FUNC(port_juyoitem_end) {
+    ItemEntry* item = (ItemEntry*)event->lwData[8];
+    EffectEntry* effect = (EffectEntry*)event->lwData[9];
+
+    if (effect != NULL) {
+        effSoftDelete(effect);
+    }
+    marioSetCamId(4);
+    if (item != NULL) {
+        iconFlagOff(item->name, ICON_FLAG_EFFECT_B);
+        iconFlagOn(item->name, ICON_FLAG_HIDDEN);
+    }
+    return EVT_RETURN_DONE;
+}
+
+// clang-format off
+static EVT_BEGIN(port_juyoitem_lecture_plain)
+    CALL(port_juyoitem_end)
+    RETURN
+EVT_END();
+// clang-format on
+#endif
+
+/** void* evt */
+USER_FUNC(lect_juyoitem_rel_set) {
+    lect_work = (void*)evtGetValue(event, *event->args);
+#ifdef TARGET_PC
+    strncpy(lect_work_map, gp->currentMapName, sizeof(lect_work_map) - 1);
+    lect_work_map[sizeof(lect_work_map) - 1] = '\0';
+#endif
+    return EVT_RETURN_DONE;
+}
+
+/** void* evt (out) */
+USER_FUNC(lect_juyoitem_rel_get) {
+#ifdef TARGET_PC
+    if (lect_work != NULL && strcmp(lect_work_map, gp->currentMapName) == 0 &&
+        portTutorialsSkip("the boots' or hammer's lesson")) {
+        /* Skip the tutorials (port/include/port/tutorials.h): the item kept, its ending without the lesson */
+        evtSetValue(event, *event->args, (EvtWord)port_juyoitem_lecture_plain);
+        return EVT_RETURN_DONE;
+    }
+    if (lect_work == NULL || strcmp(lect_work_map, gp->currentMapName) != 0) {
+        printf("[lecture] important item on %s: no lecture here (set on '%s'), plain ending\n", gp->currentMapName,
+               lect_work_map);
+        fflush(stdout);
+        evtSetValue(event, *event->args, (EvtWord)port_juyoitem_lecture_plain);
+        return EVT_RETURN_DONE;
+    }
+#endif
+    evtSetValue(event, *event->args, (EvtWord)lect_work);
+    return EVT_RETURN_DONE;
+}
+
+// clang-format off
+EVT_BEGIN(all_juyoitem_lecture)
+    CALL(lect_juyoitem_rel_get, LW(0))
+    CALL_CHILD(LW(0))
+    RETURN
+    END
+EVT_END();
+// clang-format on

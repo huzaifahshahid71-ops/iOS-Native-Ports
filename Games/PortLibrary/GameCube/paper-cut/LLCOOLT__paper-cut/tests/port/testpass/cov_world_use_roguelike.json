@@ -1,0 +1,99 @@
+{
+ "desc": "Modes in the world by the controller: Mario put beside pc_we_pit in tik_06 (goto, the stick towards it), talked to (dev pad 1 A; the speech's pages by scripted A), Roguelike picked from its offers (their order pinned), its question answered by the pad (answer 1); Mario led to the door, the mode starts (its own start line). Setup: goto beside the host; every pick's Show switch on.",
+ "groups": [
+  "cov_060",
+  "lab_world_entrances"
+ ],
+ "versions": [
+  "us"
+ ],
+ "new": true,
+ "env": {
+  "TTYD_MAP": "tik_06",
+  "TTYD_STORY": "405",
+  "TTYD_PARTY": "1",
+  "TTYD_EXIT_FRAMES": 12000,
+  "TTYD_LABS": "all,-pm64_integration",
+  "TTYD_SET_world_entrances": "1",
+  "TTYD_SET_mode_on_dungeon_master": "1",
+  "TTYD_SET_mode_on_leaderboards": "1",
+  "TTYD_SET_mode_on_pit_coop": "1"
+ },
+ "settings": {
+  "window_w": 1280,
+  "window_h": 720,
+  "widescreen": 1,
+  "background_input": 1
+ },
+ "input": [
+  "wait_seq 2 3000",
+  "press_until_control b 3000",
+  "wait 60",
+  "goto -175 0 -110",
+  "wait 30",
+  "hold up 4",
+  "wait 40",
+  "dev pad 1 attach",
+  "dev wait 30",
+  "shot clip_start",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot talk",
+  "press_until_choice a 1500",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot choice",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev wait 10",
+  "shot picked",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until choice 900",
+  "dev until message typed 900",
+  "dev wait 24",
+  "shot question",
+  "dev pad 1 down 4",
+  "dev wait 14",
+  "dev pad 1 a 4",
+  "dev wait 30",
+  "dev until pick 30000",
+  "dev wait 60",
+  "shot started",
+  "shot clip_end",
+  "end"
+ ],
+ "expect_shots": [
+  "talk",
+  "choice",
+  "picked",
+  "question",
+  "started"
+ ],
+ "log_must": [
+  "\\[world\\] pc_we_pit in tik_06: placed at",
+  "\\[world\\] pc_we_pit: talk",
+  "^\\[world\\] pc_we_pit offers: Pit of 1000(?: \\(Experimental\\))?, Roguelike(?: \\(Experimental\\))?, The Paper Tower(?: \\(Experimental\\))?, Pit of 100 Trials in co\\-op(?: \\(Experimental\\))?$",
+  "\\[world\\] pc_we_pit: Roguelike \\(answer 1\\) to start",
+  "\\[world\\] pc_we_pit: Mario led to",
+  "\\[world\\] pc_we_pit: the mode started",
+  "\\[rogue\\] run from tik_06: seed \\d+",
+  "^\\[input\\] end$"
+ ],
+ "log_must_not": [
+  "font: no glyph for",
+  "No messages",
+  "\\[world\\] the request lapsed",
+  "\\[world\\] .*not placed",
+  "\\[world\\] .*: not started",
+  "\\[world\\] the Start menu: "
+ ],
+ "timeout": 900,
+ "clip": {
+  "from": "@clip_start",
+  "to": "@clip_end",
+  "step": 3
+ }
+}
