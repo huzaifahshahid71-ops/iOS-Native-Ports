@@ -49,7 +49,7 @@
 - `SpidermanSDiOS` — `ibuhs/SpidermanSDiOS` @ `61f8e59eda3b`
 - `WolverineiOS` — `ibuhs/WolverineiOS` @ `4691e0e945ee`
 - `Spiderman3iOS` — `ibuhs/Spiderman3iOS` @ `7eda21ea1f53`
-- `GTAViOS` — `ibuhs/GTAViOS` @ `8e2af8e78372`
+- `GTAViOS` — `ibuhs/GTAViOS` @ `f4203478748d`
 - `AmazingSpidermaniOS` — `ibuhs/AmazingSpidermaniOS` @ `a5450cf62fa1`
 - `AmazingSpiderman2iOS` — `ibuhs/AmazingSpiderman2iOS` @ `78f139b65720`
 - `LanterniOS` — `ibuhs/LanterniOS` @ `d51cd8788d30`
